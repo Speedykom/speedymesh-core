@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   BiChart,
   BiGitMerge,
@@ -50,7 +51,6 @@ export const MenuData = [
         icon: BiGitPullRequest,
         scope: 'process:read',
       },
-
       {
         title: 'pipelines',
         href: '/pipelines',
@@ -81,6 +81,7 @@ export const MenuData = [
 export const SideNavLinks = (prop: MenuProps) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
+
   return (
     <>
       {MenuData.map((group) => (
@@ -89,14 +90,11 @@ export const SideNavLinks = (prop: MenuProps) => {
             animate={prop.controlstextopacity}
             className="text-gray-500 ml-4 text-sm font-bold mb-2"
           >
-            {prop?.isOpen ? t(`menu.${group?.name}`) : ''}
+            {prop.isOpen ? t(`menu.${group.name}`) : ''}
           </motion.p>
 
           {group.items
-            .filter(
-              ({ title, scope }) =>
-                t(`menu.${title}`) === t('menu.home') || hasPermission(scope)
-            )
+            .filter(({ scope }) => scope === '' || hasPermission(scope))
             .map((item) => (
               <NavLink
                 key={item.title}
@@ -105,9 +103,8 @@ export const SideNavLinks = (prop: MenuProps) => {
                 className="hover:bg-gray-400/40 px-4 py-3 flex w-full cursor-pointer"
               >
                 <item.icon className="text-lg" />
-
-                <motion.p animate={prop?.controlstext} className="ml-4 text-sm">
-                  {prop?.isOpen ? t(`menu.${item?.title}`) : ''}
+                <motion.p animate={prop.controlstext} className="ml-4 text-sm">
+                  {prop.isOpen ? t(`menu.${item.title}`) : ''}
                 </motion.p>
               </NavLink>
             ))}

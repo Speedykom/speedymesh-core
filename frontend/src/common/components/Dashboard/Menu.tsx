@@ -57,6 +57,12 @@ export const MenuData = [
         icon: BiGitMerge,
         scope: 'pipeline:read',
       },
+      {
+        title: 'dataProducts',
+        href: '/data-products',
+        icon: BiGitMerge,
+        scope: '',
+      },
     ],
   },
   {

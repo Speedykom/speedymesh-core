@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 PROVIDER_NAME = os.getenv("PROVIDER_NAME")
 
 AIRFLOW_KEYCLOAK_APP_REALM = os.getenv(
-    "AIRFLOW_KEYCLOAK_APP_REALM", "regional-pandemic-analytics"
+    "AIRFLOW_KEYCLOAK_APP_REALM", "speedymesh"
 )
 AIRFLOW_KEYCLOAK_CLIENT_ID = os.getenv("AIRFLOW_KEYCLOAK_CLIENT_ID")
 AIRFLOW_KEYCLOAK_CLIENT_SECRET = os.getenv("AIRFLOW_KEYCLOAK_CLIENT_SECRET")

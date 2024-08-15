@@ -1,9 +1,6 @@
 import React from 'react';
 import { Card, Callout, Badge } from '@tremor/react';
-import {
-  UserGroupIcon,
-  ShieldCheckIcon,
-} from '@heroicons/react/24/outline';
+import { UserGroupIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 
 interface ContractCardProps {
   title: string;
@@ -33,8 +30,8 @@ export default function ContractCard({
 
       <div className="flex items-center text-gray-600 mb-4">
         <Badge
-          icon={status === 'Passed' ? ShieldCheckIcon : null}
           color={status === 'Passed' ? 'green' : 'red'}
+          {...(status === 'Passed' && { icon: ShieldCheckIcon })}
         >
           {status}
         </Badge>
@@ -42,7 +39,9 @@ export default function ContractCard({
 
       <div className="flex items-center text-gray-600 mb-4">
         <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
-        <span className="font-medium text-blue-500">{noConsumer} consumers</span>
+        <span className="font-medium text-blue-500">
+          {noConsumer} consumers
+        </span>
       </div>
 
       <Callout

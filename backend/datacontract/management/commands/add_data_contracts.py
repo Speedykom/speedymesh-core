@@ -14,24 +14,6 @@ class Command(BaseCommand):
         disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
 
         # Data Contract 1
-        quality_attributes_1 = QualityAttributes.objects.create(
-            id=uuid.uuid4(),
-            contract_id=uuid.uuid4(),
-            attribute="accuracy",
-            criteria=">= 99.8"
-        )
-
-        service_level_objectives_1 = ServiceLevelObjectives.objects.create(
-            id=uuid.uuid4(),
-            contract_id=uuid.uuid4(),
-            availability="99.9%",
-            retention="7 years",
-            latency="1 hour",
-            freshness="1 day",
-            frequency="daily",
-            backup="daily"
-        )
-
         data_contract_1 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Healthcare Analytics Contract",
@@ -49,28 +31,26 @@ class Command(BaseCommand):
                 }
             }
         )
-        data_contract_1.quality_attributes.add(quality_attributes_1)
-        data_contract_1.service_level_objectives.add(service_level_objectives_1)
+
+        quality_attributes_1 = QualityAttributes.objects.create(
+            id=uuid.uuid4(),
+            contract=data_contract_1,  
+            attribute="accuracy",
+            criteria=">= 99.8"
+        )
+
+        service_level_objectives_1 = ServiceLevelObjectives.objects.create(
+            id=uuid.uuid4(),
+            contract=data_contract_1, 
+            availability="99.9%",
+            retention="7 years",
+            latency="1 hour",
+            freshness="1 day",
+            frequency="daily",
+            backup="daily"
+        )
 
         # Data Contract 2
-        quality_attributes_2 = QualityAttributes.objects.create(
-            id=uuid.uuid4(),
-            contract_id=uuid.uuid4(),
-            attribute="completeness",
-            criteria=">= 97.5"
-        )
-
-        service_level_objectives_2 = ServiceLevelObjectives.objects.create(
-            id=uuid.uuid4(),
-            contract_id=uuid.uuid4(),
-            availability="99.7%",
-            retention="5 years",
-            latency="2 hours",
-            freshness="12 hours",
-            frequency="twice daily",
-            backup="weekly"
-        )
-
         data_contract_2 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Animal Health Monitoring Contract",
@@ -88,28 +68,26 @@ class Command(BaseCommand):
                 }
             }
         )
-        data_contract_2.quality_attributes.add(quality_attributes_2)
-        data_contract_2.service_level_objectives.add(service_level_objectives_2)
+
+        quality_attributes_2 = QualityAttributes.objects.create(
+            id=uuid.uuid4(),
+            contract=data_contract_2,  
+            attribute="completeness",
+            criteria=">= 97.5"
+        )
+
+        service_level_objectives_2 = ServiceLevelObjectives.objects.create(
+            id=uuid.uuid4(),
+            contract=data_contract_2,  
+            availability="99.7%",
+            retention="5 years",
+            latency="2 hours",
+            freshness="12 hours",
+            frequency="twice daily",
+            backup="weekly"
+        )
 
         # Data Contract 3
-        quality_attributes_3 = QualityAttributes.objects.create(
-            id=uuid.uuid4(),
-            contract_id=uuid.uuid4(),
-            attribute="timeliness",
-            criteria=">= 95.0"
-        )
-
-        service_level_objectives_3 = ServiceLevelObjectives.objects.create(
-            id=uuid.uuid4(),
-            contract_id=uuid.uuid4(),
-            availability="99.5%",
-            retention="10 years",
-            latency="4 hours",
-            freshness="24 hours",
-            frequency="daily",
-            backup="monthly"
-        )
-
         data_contract_3 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Disease Outbreak Data Contract",
@@ -127,7 +105,23 @@ class Command(BaseCommand):
                 }
             }
         )
-        data_contract_3.quality_attributes.add(quality_attributes_3)
-        data_contract_3.service_level_objectives.add(service_level_objectives_3)
+
+        quality_attributes_3 = QualityAttributes.objects.create(
+            id=uuid.uuid4(),
+            contract=data_contract_3,  
+            attribute="timeliness",
+            criteria=">= 95.0"
+        )
+
+        service_level_objectives_3 = ServiceLevelObjectives.objects.create(
+            id=uuid.uuid4(),
+            contract=data_contract_3,  
+            availability="99.5%",
+            retention="10 years",
+            latency="4 hours",
+            freshness="24 hours",
+            frequency="daily",
+            backup="monthly"
+        )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data contracts.'))

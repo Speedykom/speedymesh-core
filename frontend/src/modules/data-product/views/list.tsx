@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ProductCard from '../components/ProductCard';
+import { Tab, TabGroup, TabList } from '@tremor/react';
 
 const products = [
   {
@@ -30,28 +31,54 @@ const products = [
 
 export default function DataProductList() {
   const [searchInput, setSearchInput] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6; // Set to 6 items per page
 
   const filteredProducts = products.filter((product) =>
     product.title.toLowerCase().includes(searchInput.toLowerCase())
   );
 
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const currentItems = filteredProducts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const handlePageChange = (pageNumber: number) => {
+    setCurrentPage(pageNumber);
+  };
+
   return (
     <div>
-      <nav className="mb-5">
+      <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">Data Products</h2>
           <p className="mt-2 text-gray-600">data products</p>
         </div>
+        <button className="bg-blue-500 text-white px-4 py-2 rounded-md">
+          Add Data Product
+        </button>
       </nav>
-      <input
-        type="text"
-        placeholder="Search"
-        className="w-full border border-gray-300 rounded-md p-2 mb-3"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <TabGroup defaultIndex={0}>
+        <TabList variant="line">
+          <Tab value="1">All</Tab>
+          <Tab value="2">Created by Me</Tab>
+          <Tab value="3">Created by Team</Tab>
+        </TabList>
+      </TabGroup>
+      <div className="mt-4">
+        {' '}
+        {/* Added space here */}
+        <input
+          type="text"
+          placeholder="Search"
+          className="w-full border border-gray-300 rounded-md p-2 mb-3"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+      </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2">
-        {filteredProducts.map((product, index) => (
+        {currentItems.map((product, index) => (
           <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <ProductCard
               title={product.title}
@@ -65,6 +92,35 @@ export default function DataProductList() {
           </li>
         ))}
       </ul>
+      <div className="flex justify-center items-center mt-4">
+        <button
+          onClick={() => handlePageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
+        >
+          Previous
+        </button>
+        {[...Array(totalPages)].map((_, index) => (
+          <button
+            key={index}
+            onClick={() => handlePageChange(index + 1)}
+            className={`px-3 py-1 mx-1 border ${
+              currentPage === index + 1
+                ? 'bg-blue-500 text-white rounded-md'
+                : 'text-blue-500'
+            }`}
+          >
+            {index + 1}
+          </button>
+        ))}
+        <button
+          onClick={() => handlePageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 }

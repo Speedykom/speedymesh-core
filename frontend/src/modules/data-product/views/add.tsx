@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   TextInput,
   MultiSelect,
@@ -24,9 +24,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     accessRole: [] as string[],
     dataContract: [] as string[],
     description: '',
-    dataFields: [
-      { name: 'Field 1', type: 'String', mandatory: false },
-    ],
+    dataFields: [{ name: 'Field 1', type: 'String', mandatory: false }],
     ruleTitle: '',
     ruleDescription: '',
     editingIndex: -1,
@@ -34,7 +32,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldType: 'String',
   });
 
-  if (!isOpen) return null;
+  const sidebarRef = useRef<HTMLDivElement>(null);
 
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber);
@@ -122,9 +120,31 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
+  // Close sidebar when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        sidebarRef.current &&
+        !sidebarRef.current.contains(event.target as Node)
+      ) {
+        onClose();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [onClose]);
+
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-end items-start z-50">
-      <div className="bg-white w-80 md:w-[503px] p-6 h-screen overflow-y-auto relative flex flex-col">
+      <div
+        ref={sidebarRef}
+        className="bg-white w-80 md:w-[503px] p-6 h-screen overflow-y-auto relative flex flex-col"
+      >
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-gray-500 hover:text-gray-800"
@@ -257,169 +277,135 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <tbody>
                     {formData.dataFields.map((field, index) => (
                       <tr key={index}>
-                        <td className="p-1 border-b text-center">
-                          {formData.editingIndex === index ? (
-                            <TextInput
-                              value={formData.newFieldName}
-                              onChange={(e) =>
-                                handleInputChange(
-                                  'newFieldName',
-                                  e.target.value
-                                )
-                              }
-                              className="mx-auto w-24"
-                            />
-                          ) : (
-                            field.name
-                          )}
-                        </td>
-                        <td className="p-1 border-b text-center">
-                          {formData.editingIndex === index ? (
-                            <Select
-                              value={formData.newFieldType}
-                              onValueChange={(value) =>
-                                handleInputChange('newFieldType', value)
-                              }
-                              className="mx-auto w-24"
-                            >
-                              <SelectItem value="String">String</SelectItem>
-                              <SelectItem value="Number">Number</SelectItem>
-                              <SelectItem value="Date">Date</SelectItem>
-                            </Select>
-                          ) : (
-                            field.type
-                          )}
-                        </td>
+                        <td className="p-1 border-b">{field.name}</td>
+                        <td className="p-1 border-b">{field.type}</td>
                         <td className="p-1 border-b text-center">
                           <input
                             type="checkbox"
                             checked={field.mandatory}
-                            onChange={() =>
-                              setFormData((prevData) => {
-                                const updatedFields = [...prevData.dataFields];
-                                updatedFields[index].mandatory =
-                                  !updatedFields[index].mandatory;
-                                return {
-                                  ...prevData,
-                                  dataFields: updatedFields,
-                                };
-                              })
-                            }
-                            className="mx-auto"
+                            onChange={(e) => {
+                              const updatedFields = [...formData.dataFields];
+                              updatedFields[index].mandatory = e.target.checked;
+                              setFormData((prevData) => ({
+                                ...prevData,
+                                dataFields: updatedFields,
+                              }));
+                            }}
                           />
                         </td>
                         <td className="p-1 border-b text-center">
-                          {formData.editingIndex === index ? (
-                            <>
-                              <button
-                                onClick={handleSaveEdit}
-                                className="bg-green-500 text-white px-2 py-1 rounded-md text-xs font-semibold"
-                              >
-                                Save
-                              </button>
-                              <button
-                                onClick={handleCancelEdit}
-                                className="bg-gray-500 text-white px-2 py-1 rounded-md text-xs font-semibold ml-2"
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                onClick={() => handleEditField(index)}
-                                className="bg-blue-500 text-white px-2 py-1 rounded-md text-xs font-semibold"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => handleDeleteField(index)}
-                                className="bg-red-500 text-white px-2 py-1 rounded-md text-xs font-semibold ml-2"
-                              >
-                                Delete
-                              </button>
-                            </>
-                          )}
+                          <button
+                            onClick={() => handleEditField(index)}
+                            className="text-blue-500 hover:text-blue-800"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteField(index)}
+                            className="text-red-500 hover:text-red-800 ml-2"
+                          >
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <div className="mt-4 flex flex-col">
-                  <div className="flex space-x-2 mb-4">
+                {formData.editingIndex === -1 ? (
+                  <div className="mt-4">
                     <TextInput
                       value={formData.newFieldName}
                       onChange={(e) =>
                         handleInputChange('newFieldName', e.target.value)
                       }
                       placeholder="Field Name"
-                      className="flex-1 w-24"
+                      className="mr-2"
                     />
                     <Select
                       value={formData.newFieldType}
                       onValueChange={(value) =>
                         handleInputChange('newFieldType', value)
                       }
-                      className="flex-1 w-24"
+                      className="mr-2"
                     >
                       <SelectItem value="String">String</SelectItem>
                       <SelectItem value="Number">Number</SelectItem>
-                      <SelectItem value="Date">Date</SelectItem>
+                      <SelectItem value="Boolean">Boolean</SelectItem>
                     </Select>
+                    <button
+                      onClick={handleAddNewInput}
+                      className="bg-blue-500 text-white px-2 py-1 rounded-md"
+                    >
+                      Add Field
+                    </button>
                   </div>
-                  <button
-                    onClick={handleAddNewInput}
-                    className="bg-green-500 text-white px-4 py-2 rounded-md font-semibold"
-                  >
-                    Add a new input
-                  </button>
-                </div>
+                ) : (
+                  <div className="mt-4">
+                    <TextInput
+                      value={formData.newFieldName}
+                      onChange={(e) =>
+                        handleInputChange('newFieldName', e.target.value)
+                      }
+                      placeholder="Field Name"
+                      className="mr-2"
+                    />
+                    <Select
+                      value={formData.newFieldType}
+                      onValueChange={(value) =>
+                        handleInputChange('newFieldType', value)
+                      }
+                      className="mr-2"
+                    >
+                      <SelectItem value="String">String</SelectItem>
+                      <SelectItem value="Number">Number</SelectItem>
+                      <SelectItem value="Boolean">Boolean</SelectItem>
+                    </Select>
+                    <button
+                      onClick={handleSaveEdit}
+                      className="bg-green-500 text-white px-2 py-1 rounded-md mr-2"
+                    >
+                      Save
+                    </button>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="bg-red-500 text-white px-2 py-1 rounded-md"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
-
-              <div className="mt-6 p-4 border border-gray-300 rounded-md shadow-md">
+              <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Rules
+                  Rule Title
                 </h3>
-                <div className="mt-4">
-                  <h4 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    Title
-                  </h4>
-                  <TextInput
-                    value={formData.ruleTitle}
-                    onChange={(e) =>
-                      handleInputChange('ruleTitle', e.target.value)
-                    }
-                    className="mt-2"
-                  />
-                </div>
-                <div className="mt-4">
-                  <h4 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    Description
-                  </h4>
-                  <Textarea
-                    value={formData.ruleDescription}
-                    onChange={(e) =>
-                      handleInputChange('ruleDescription', e.target.value)
-                    }
-                    className="mt-2"
-                    placeholder="Type here..."
-                  />
-                </div>
-                <div className="mt-4 flex justify-end">
-                  <button
-                    onClick={handleCancelEdit}
-                    className="bg-gray-500 text-white px-4 py-2 rounded-md font-semibold mr-2"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleAddRule}
-                    className="bg-blue-500 text-white px-4 py-2 rounded-md font-semibold"
-                  >
-                    Add Rule
-                  </button>
-                </div>
+                <TextInput
+                  value={formData.ruleTitle}
+                  onChange={(e) =>
+                    handleInputChange('ruleTitle', e.target.value)
+                  }
+                  className="mt-2"
+                />
               </div>
+              <div className="mt-4">
+                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
+                  Rule Description
+                </h3>
+                <Textarea
+                  value={formData.ruleDescription}
+                  onChange={(e) =>
+                    handleInputChange('ruleDescription', e.target.value)
+                  }
+                  className="mt-2"
+                  placeholder="Type here..."
+                />
+              </div>
+              <button
+                onClick={handleAddRule}
+                className="bg-blue-500 text-white px-4 py-2 mt-4 rounded-md"
+              >
+                Add Rule
+              </button>
             </>
           )}
         </div>

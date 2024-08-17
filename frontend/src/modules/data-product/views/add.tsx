@@ -26,10 +26,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     description: '',
     dataFields: [
       { name: 'Field 1', type: 'String', mandatory: false },
-      // Add more fields as needed
     ],
     ruleTitle: '',
     ruleDescription: '',
+    editingIndex: -1,
+    newFieldName: '',
+    newFieldType: 'String',
   });
 
   if (!isOpen) return null;
@@ -53,25 +55,66 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handleAddNewInput = () => {
-    const newField = { name: '', type: 'String', mandatory: false };
     setFormData((prevData) => ({
       ...prevData,
-      dataFields: [...prevData.dataFields, newField],
+      dataFields: [
+        ...prevData.dataFields,
+        {
+          name: prevData.newFieldName,
+          type: prevData.newFieldType,
+          mandatory: false,
+        },
+      ],
+      newFieldName: '',
+      newFieldType: 'String',
+    }));
+  };
+
+  const handleEditField = (index: number) => {
+    const field = formData.dataFields[index];
+    setFormData((prevData) => ({
+      ...prevData,
+      editingIndex: index,
+      newFieldName: field.name,
+      newFieldType: field.type,
+    }));
+  };
+
+  const handleSaveEdit = () => {
+    setFormData((prevData) => {
+      const updatedFields = [...prevData.dataFields];
+      updatedFields[prevData.editingIndex] = {
+        name: prevData.newFieldName,
+        type: prevData.newFieldType,
+        mandatory: updatedFields[prevData.editingIndex].mandatory,
+      };
+      return {
+        ...prevData,
+        dataFields: updatedFields,
+        editingIndex: -1,
+        newFieldName: '',
+        newFieldType: 'String',
+      };
+    });
+  };
+
+  const handleDeleteField = (index: number) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      dataFields: prevData.dataFields.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleCancelEdit = () => {
+    setFormData((prevData) => ({
+      ...prevData,
+      editingIndex: -1,
+      newFieldName: '',
+      newFieldType: 'String',
     }));
   };
 
   const handleAddRule = () => {
-    // Implement your logic for adding a rule here
-    // You can use a debugger or other methods instead of console.log if needed
-    // console.log('Rule Added:', formData.ruleTitle, formData.ruleDescription);
-    setFormData((prevData) => ({
-      ...prevData,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-  };
-
-  const handleCancelRule = () => {
     setFormData((prevData) => ({
       ...prevData,
       ruleTitle: '',
@@ -181,7 +224,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="3">Contract 3</MultiSelectItem>
                 </MultiSelect>
               </div>
-              <div className="mt-6">
+              <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
                   Description
                 </h3>
@@ -196,30 +239,56 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
             </>
           )}
-
           {currentPage === 2 && (
             <>
-              <div className="mt-4">
+              <div className="mt-6 p-4 border border-gray-300 rounded-md shadow-md">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
                   Data Fields
                 </h3>
-                <table className="w-full mt-2 border border-gray-300 text-sm">
+                <table className="w-full border-collapse">
                   <thead>
-                    <tr className="bg-gray-100">
-                      <th className="p-1 border-b text-center">Name</th>
-                      <th className="p-1 border-b text-center">Type</th>
-                      <th className="p-1 border-b text-center">Mandatory</th>
-                      <th className="p-1 border-b text-center">Actions</th>
+                    <tr>
+                      <th className="p-1 border-b">Field Name</th>
+                      <th className="p-1 border-b">Type</th>
+                      <th className="p-1 border-b">Mandatory</th>
+                      <th className="p-1 border-b">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {formData.dataFields.map((field, index) => (
                       <tr key={index}>
                         <td className="p-1 border-b text-center">
-                          {field.name}
+                          {formData.editingIndex === index ? (
+                            <TextInput
+                              value={formData.newFieldName}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  'newFieldName',
+                                  e.target.value
+                                )
+                              }
+                              className="mx-auto w-24"
+                            />
+                          ) : (
+                            field.name
+                          )}
                         </td>
                         <td className="p-1 border-b text-center">
-                          {field.type}
+                          {formData.editingIndex === index ? (
+                            <Select
+                              value={formData.newFieldType}
+                              onValueChange={(value) =>
+                                handleInputChange('newFieldType', value)
+                              }
+                              className="mx-auto w-24"
+                            >
+                              <SelectItem value="String">String</SelectItem>
+                              <SelectItem value="Number">Number</SelectItem>
+                              <SelectItem value="Date">Date</SelectItem>
+                            </Select>
+                          ) : (
+                            field.type
+                          )}
                         </td>
                         <td className="p-1 border-b text-center">
                           <input
@@ -240,18 +309,64 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                           />
                         </td>
                         <td className="p-1 border-b text-center">
-                          <button className="bg-blue-500 text-white px-2 py-1 rounded-md text-xs font-semibold">
-                            Edit
-                          </button>
-                          <button className="bg-red-500 text-white px-2 py-1 rounded-md text-xs font-semibold ml-2">
-                            Delete
-                          </button>
+                          {formData.editingIndex === index ? (
+                            <>
+                              <button
+                                onClick={handleSaveEdit}
+                                className="bg-green-500 text-white px-2 py-1 rounded-md text-xs font-semibold"
+                              >
+                                Save
+                              </button>
+                              <button
+                                onClick={handleCancelEdit}
+                                className="bg-gray-500 text-white px-2 py-1 rounded-md text-xs font-semibold ml-2"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                onClick={() => handleEditField(index)}
+                                className="bg-blue-500 text-white px-2 py-1 rounded-md text-xs font-semibold"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleDeleteField(index)}
+                                className="bg-red-500 text-white px-2 py-1 rounded-md text-xs font-semibold ml-2"
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <div className="mt-4 flex justify-end">
+                <div className="mt-4 flex flex-col">
+                  <div className="flex space-x-2 mb-4">
+                    <TextInput
+                      value={formData.newFieldName}
+                      onChange={(e) =>
+                        handleInputChange('newFieldName', e.target.value)
+                      }
+                      placeholder="Field Name"
+                      className="flex-1 w-24"
+                    />
+                    <Select
+                      value={formData.newFieldType}
+                      onValueChange={(value) =>
+                        handleInputChange('newFieldType', value)
+                      }
+                      className="flex-1 w-24"
+                    >
+                      <SelectItem value="String">String</SelectItem>
+                      <SelectItem value="Number">Number</SelectItem>
+                      <SelectItem value="Date">Date</SelectItem>
+                    </Select>
+                  </div>
                   <button
                     onClick={handleAddNewInput}
                     className="bg-green-500 text-white px-4 py-2 rounded-md font-semibold"
@@ -292,7 +407,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 </div>
                 <div className="mt-4 flex justify-end">
                   <button
-                    onClick={handleCancelRule}
+                    onClick={handleCancelEdit}
                     className="bg-gray-500 text-white px-4 py-2 rounded-md font-semibold mr-2"
                   >
                     Cancel

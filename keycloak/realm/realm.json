@@ -1930,6 +1930,30 @@
               "scopes": "[\"user:update\",\"user:read\"]",
               "applyPolicies": "[\"user_policy\"]"
             }
+          },
+          {
+            "id": "b4dd2b63-04e4-47a2-ad03-6a272631e5d7",
+            "name": "Data Product Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"data-product:read\"]",
+              "applyPolicies": "[\"user_policy\",\"admin-policy\"]"
+            }
+          },
+          {
+            "id": "cf39fd04-dc9a-40ae-8c15-7f2980c6ffea",
+            "name": "Data Contract Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"data-contract:read\"]",
+              "applyPolicies": "[\"user_policy\",\"admin-policy\"]"
+            }
           }
         ],
         "scopes": [
@@ -2032,6 +2056,18 @@
             "id": "8b067647-9450-4b91-a27f-d9d2eaf46964",
             "name": "data:add",
             "iconUri": ""
+          },
+          {
+            "id": "861a4037-914d-410d-a5e5-7eb2a217fc7e",
+            "name": "data-product:read",
+            "iconUri": "",
+            "displayName": "data-product:read"
+          },
+          {
+            "id": "c8de309c-3033-4843-a99e-c78d71cbe725",
+            "name": "data-contract:read",
+            "iconUri": "",
+            "displayName": "data-contract:read"
           }
         ],
         "decisionStrategy": "UNANIMOUS"

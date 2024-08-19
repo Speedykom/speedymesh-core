@@ -31,7 +31,7 @@ export const AddDataContract = ({
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const owners: string[] = ["User1", "User2", "User3"];
+  const owners: string[] = ['User1', 'User2', 'User3'];
 
   const footer = (
     <div className="space-x-2 p-2">
@@ -40,7 +40,9 @@ export const AddDataContract = ({
         disabled={!!errors.dataContractName}
         onClick={handleSubmit((values) => {
           if (!permittedCharactersRegex.test(values.dataContractName)) {
-            toast.error(t('dataContract.createDataContract.invalidContractName'));
+            toast.error(
+              t('dataContract.createDataContract.invalidContractName')
+            );
             return;
           }
           // TODO: Add API call to create data contract
@@ -70,26 +72,34 @@ export const AddDataContract = ({
         <div className="flex flex-col space-y-3">
           {/* Title */}
           <div>
-            <label>{t('dataContract.createDataContract.dataContractTitleLabel')}</label>
+            <label>
+              {t('dataContract.createDataContract.dataContractTitleLabel')}
+            </label>
             <TextInput
               {...register('dataContractTitle', {
                 required: true,
                 pattern: {
                   value: permittedCharactersRegex,
-                  message: t('dataContract.createDataContract.invaliddataContractTitle'),
+                  message: t(
+                    'dataContract.createDataContract.invaliddataContractTitle'
+                  ),
                 },
               })}
               error={!!errors.dataContractTitle}
               errorMessage={errors?.dataContractTitle?.message?.toString()}
               type="text"
               className="w-full h-12"
-              placeholder={t('dataContract.createDataContract.dataContractTitleLabel')}
+              placeholder={t(
+                'dataContract.createDataContract.dataContractTitleLabel'
+              )}
             />
           </div>
-          
+
           {/* Version */}
           <div>
-            <label>{t('dataContract.createDataContract.dataContractVersionLabel')}</label>
+            <label>
+              {t('dataContract.createDataContract.dataContractVersionLabel')}
+            </label>
             <TextInput
               {...register('dataContractTitle', {
                 required: true,
@@ -98,13 +108,17 @@ export const AddDataContract = ({
               errorMessage={errors?.dataContractTitle?.message?.toString()}
               type="text"
               className="w-full h-12"
-              placeholder={t('dataContract.createDataContract.dataContractVersionLabel')}
+              placeholder={t(
+                'dataContract.createDataContract.dataContractVersionLabel'
+              )}
             />
           </div>
 
           {/* Select Owners options */}
           <div>
-            <label>{t('dataContract.createDataContract.dataContractOwnerLabel')}</label>
+            <label>
+              {t('dataContract.createDataContract.dataContractOwnerLabel')}
+            </label>
             <Controller
               name="dataContractOwner"
               control={control}
@@ -112,24 +126,26 @@ export const AddDataContract = ({
               render={({ field }) => (
                 <SearchSelect
                   {...field}
-                  placeholder={t('dataContract.createDataContract.dataContractOwnerLabel')}
+                  placeholder={t(
+                    'dataContract.createDataContract.dataContractOwnerLabel'
+                  )}
                 >
                   {/* Map through owners and add each one as an option */}
                   {owners.map((owner) => (
-                    <SearchSelectItem
-                      value={owner}
-                    >
-                      {owner}
-                    </SearchSelectItem>
+                    <SearchSelectItem value={owner}>{owner}</SearchSelectItem>
                   ))}
                 </SearchSelect>
               )}
             />
           </div>
-          
+
           {/* Description */}
           <div>
-            <label>{t('dataContract.createDataContract.dataContractDescriptionLabel')}</label>
+            <label>
+              {t(
+                'dataContract.createDataContract.dataContractDescriptionLabel'
+              )}
+            </label>
             <Textarea
               {...register('dataContractDescription', {
                 required: true,
@@ -138,7 +154,9 @@ export const AddDataContract = ({
               error={!!errors.dataContractDescription}
               errorMessage={errors?.dataContractDescription?.message?.toString()}
               className="w-full h-12"
-              placeholder={t('dataContract.createDataContract.dataContractDescriptionLabel')}
+              placeholder={t(
+                'dataContract.createDataContract.dataContractDescriptionLabel'
+              )}
             />
           </div>
         </div>

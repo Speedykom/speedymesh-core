@@ -45,7 +45,9 @@ export default function DataContractsList() {
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataContract.title')}</h2>
-          <p className="mt-2 text-gray-600">{t('dataContract.titleDescription')}</p>
+          <p className="mt-2 text-gray-600">
+            {t('dataContract.titleDescription')}
+          </p>
         </div>
         <div>
           <Button
@@ -80,10 +82,7 @@ export default function DataContractsList() {
         ))}
       </ul>
       {addComponent && (
-        <AddDataContract
-          panelState={addComponent}
-          closePanel={closePanel}
-        />
+        <AddDataContract panelState={addComponent} closePanel={closePanel} />
       )}
     </div>
   );

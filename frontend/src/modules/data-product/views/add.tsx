@@ -32,6 +32,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     editingIndex: -1,
     newFieldName: '',
     newFieldType: 'String',
+    tags: [] as string[],
   });
 
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -304,6 +305,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="mt-2"
                   placeholder="Type here..."
                 />
+              </div>
+              <div className="mt-4">
+                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
+                  Tags
+                </h3>
+                <MultiSelect
+                  value={formData.tags}
+                  onValueChange={(values) => handleInputChange('tags', values)}
+                  className="mt-2"
+                >
+                  <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
+                  <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
+                  <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
+                </MultiSelect>
               </div>
             </>
           )}

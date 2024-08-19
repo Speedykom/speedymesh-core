@@ -26,7 +26,7 @@ export default function ProductCard({
   calloutTitle,
 }: ProductCardProps) {
   return (
-    <Card className="p-4 border border-gray-300 rounded shadow-md bg-white dark:bg-gray-800">
+    <Card className="p-4 border border-gray-300 rounded shadow-md bg-white">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-xl font-semibold text-black">{title}</h2>
         <Badge icon={CheckIcon} color="blue">

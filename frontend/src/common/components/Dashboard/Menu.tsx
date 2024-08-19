@@ -68,7 +68,7 @@ export const MenuData = [
       {
         title: 'dataProducts',
         href: '/data-products',
-        icon: BiGitMerge,
+        icon: FiGitMerge,
         scope: '',
       },
     ],

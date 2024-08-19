@@ -1,11 +1,12 @@
 import {
-  BiChart,
-  BiGitMerge,
-  BiGitPullRequest,
-  BiHome,
-  BiTable,
-  BiUser,
-} from 'react-icons/bi';
+  FiBarChart2,
+  FiDatabase,
+  FiFileText,
+  FiGitMerge,
+  FiUsers,
+} from 'react-icons/fi';
+import { BiHome, BiTable, BiGitPullRequest } from 'react-icons/bi';
+
 import { motion, AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
 import { NavLink } from '../link';
@@ -36,25 +37,31 @@ export const MenuData = [
       {
         title: 'charts',
         href: '/charts',
-        icon: BiChart,
+        icon: FiBarChart2,
         scope: 'chart:read',
       },
-    ],
-  },
-  {
-    name: 'manage',
-    items: [
       {
         title: 'processChains',
         href: '/process-chains',
         icon: BiGitPullRequest,
         scope: 'process:read',
       },
-
+      {
+        title: 'dataProducts',
+        href: '/data-products',
+        icon: FiDatabase,
+        scope: 'data-product:read',
+      },
+      {
+        title: 'dataContracts',
+        href: '/data-contracts',
+        icon: FiFileText,
+        scope: 'data-contract:read',
+      },
       {
         title: 'pipelines',
         href: '/pipelines',
-        icon: BiGitMerge,
+        icon: FiGitMerge,
         scope: 'pipeline:read',
       },
     ],
@@ -65,7 +72,7 @@ export const MenuData = [
       {
         title: 'accounts',
         href: '/users',
-        icon: BiUser,
+        icon: FiUsers,
         scope: 'user:read',
       },
     ],
@@ -79,13 +86,6 @@ export const SideNavLinks = (prop: MenuProps) => {
     <>
       {MenuData.map((group) => (
         <div key={group.name} className="my-4 flex flex-col">
-          <motion.p
-            animate={prop.controlstextopacity}
-            className="text-gray-500 ml-4 text-sm font-bold mb-2"
-          >
-            {prop?.isOpen ? t(`menu.${group?.name}`) : ''}
-          </motion.p>
-
           {group.items
             .filter(
               ({ title, scope }) =>

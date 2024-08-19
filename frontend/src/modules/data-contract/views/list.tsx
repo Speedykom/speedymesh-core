@@ -1,0 +1,65 @@
+import React, { useState } from 'react';
+import ContractCard from '../components/ContractCard';
+
+const contracts = [
+  {
+    title: 'Covid Data',
+    owner: 'MoH Sudan',
+    status: 'Passed',
+    noConsumer: 2,
+    description: 'All covid 19 data, updated every day',
+  },
+  {
+    title: 'Avian Influenza Data',
+    owner: 'South Africa',
+    status: 'Passed',
+    noConsumer: 2,
+    description: 'All influenza data, updated every week',
+  },
+  {
+    title: 'Rainfall Data',
+    owner: 'Cameroon',
+    status: 'Passed',
+    noConsumer: 2,
+    description: 'All rainfall data, updated every week',
+  },
+];
+
+export default function DataContractsList() {
+  const [searchInput, setSearchInput] = useState('');
+
+  const filteredContracts = contracts.filter((contract) =>
+    contract.title.toLowerCase().includes(searchInput.toLowerCase())
+  );
+
+  return (
+    <div>
+      <nav className="mb-5">
+        <div>
+          <h2 className="text-3xl">Data Contracts</h2>
+          <p className="mt-2 text-gray-600">Manage your data contracts here</p>
+        </div>
+      </nav>
+      <input
+        type="text"
+        placeholder="Search"
+        className="w-full border border-gray-300 rounded-md p-2 mb-3"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+      />
+      <ul role="list" className="flex list-none flex-wrap -mx-2">
+        {filteredContracts.map((contract, index) => (
+          <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+            <ContractCard
+              title={contract.title}
+              owner={contract.owner}
+              status={contract.status}
+              noConsumer={contract.noConsumer}
+              description={contract.description}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

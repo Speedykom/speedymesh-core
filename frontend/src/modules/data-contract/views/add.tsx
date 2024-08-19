@@ -23,7 +23,6 @@ export const AddDataContract = ({
   const {
     register,
     control,
-    setValue,
     handleSubmit,
     formState: { errors },
   } = useForm({ mode: 'onChange' });
@@ -132,7 +131,9 @@ export const AddDataContract = ({
                 >
                   {/* Map through owners and add each one as an option */}
                   {owners.map((owner) => (
-                    <SearchSelectItem value={owner}>{owner}</SearchSelectItem>
+                    <SearchSelectItem key={owner} value={owner}>
+                      {owner}
+                    </SearchSelectItem>
                   ))}
                 </SearchSelect>
               )}

@@ -16,6 +16,7 @@ interface AddDataProductProps {
 
 const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   const [currentPage, setCurrentPage] = useState(1);
+  const [editingRuleIndex, setEditingRuleIndex] = useState(-1);
   const [formData, setFormData] = useState({
     name: '',
     inputData: [] as string[],
@@ -125,7 +126,49 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
-  // Close sidebar when clicking outside
+  const handleEditRule = (index: number) => {
+    const rule = formData.rules[index];
+    setFormData((prevData) => ({
+      ...prevData,
+      ruleTitle: rule.title,
+      ruleDescription: rule.description,
+    }));
+    setEditingRuleIndex(index);
+  };
+
+  const handleSaveEditRule = () => {
+    setFormData((prevData) => {
+      const updatedRules = [...prevData.rules];
+      updatedRules[editingRuleIndex] = {
+        title: prevData.ruleTitle,
+        description: prevData.ruleDescription,
+      };
+      return {
+        ...prevData,
+        rules: updatedRules,
+        ruleTitle: '',
+        ruleDescription: '',
+      };
+    });
+    setEditingRuleIndex(-1);
+  };
+
+  const handleDeleteRule = (index: number) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      rules: prevData.rules.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleCancelEditRule = () => {
+    setFormData((prevData) => ({
+      ...prevData,
+      ruleTitle: '',
+      ruleDescription: '',
+    }));
+    setEditingRuleIndex(-1);
+  };
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -377,7 +420,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               {/* Rules Section */}
               <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
-                {/* Added Rules Display */}
                 {formData.rules.length > 0 && (
                   <div className="mb-4">
                     <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -387,6 +429,39 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                       {formData.rules.map((rule, index) => (
                         <li key={index}>
                           <strong>{rule.title}</strong>: {rule.description}
+                          <div className="mt-2 space-x-2">
+                            {editingRuleIndex === index ? (
+                              <>
+                                <button
+                                  onClick={handleSaveEditRule}
+                                  className="text-blue-500 hover:text-blue-700"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  onClick={handleCancelEditRule}
+                                  className="text-gray-500 hover:text-gray-700"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  onClick={() => handleEditRule(index)}
+                                  className="text-blue-500 hover:text-blue-700"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteRule(index)}
+                                  className="text-red-500 hover:text-red-700"
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>

@@ -350,12 +350,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                           <input
                             type="checkbox"
                             checked={field.mandatory}
-                            onChange={() => {
+                            onChange={(e) => {
                               const updatedFields = [...formData.dataFields];
-                              updatedFields[index] = {
-                                ...updatedFields[index],
-                                mandatory: !updatedFields[index].mandatory,
-                              };
+                              updatedFields[index].mandatory = e.target.checked;
                               setFormData((prevData) => ({
                                 ...prevData,
                                 dataFields: updatedFields,

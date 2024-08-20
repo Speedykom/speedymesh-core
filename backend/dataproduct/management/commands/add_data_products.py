@@ -37,8 +37,40 @@ class Command(BaseCommand):
                 "type": "analytics"
             },
             usage_guidelines="Use for healthcare analytics and reporting.",
-            output_ports="api/v1/healthcare/analytics",
-            input_ports="api/v1/healthcare/input",
+            input_ports=[
+                {
+                    "source": "Operational System A",
+                    "data_contract": {
+                        "schema": "schema_v1",
+                        "expected_format": "CSV",
+                        "ingestion_method": "file drop",
+                        "location": "/data/incoming/system_a/"
+                    }
+                }
+            ],
+            output_ports=[
+                {
+                    "type": "SQL view",
+                    "access_method": "API endpoint",
+                    "format": "JSON",
+                    "location": "https://api.example.com/v1/healthcare/analytics"
+                }
+            ],
+            discovery_port={
+                "metadata": {
+                    "description": "Analytics data for the healthcare sector.",
+                    "tags": ["healthcare", "analytics", "public health"],
+                    "schema": {
+                        "fields": [
+                            {"name": "patient_id", "type": "string"},
+                            {"name": "age", "type": "integer"},
+                            {"name": "conditions", "type": "array"}
+                        ]
+                    }
+                },
+                "documentation": "https://docs.example.com/healthcare_analytics",
+                "accessibility": "Open to healthcare providers"
+            },
             consumers="healthcare_providers",
             data_pipeline="ETL_pipeline_1"
         )
@@ -74,8 +106,40 @@ class Command(BaseCommand):
                 "type": "monitoring"
             },
             usage_guidelines="Use for monitoring animal health and vaccinations.",
-            output_ports="api/v1/animal_health/monitoring",
-            input_ports="api/v1/animal_health/input",
+            input_ports=[
+                {
+                    "source": "Operational System B",
+                    "data_contract": {
+                        "schema": "schema_v2",
+                        "expected_format": "JSON",
+                        "ingestion_method": "API",
+                        "location": "https://api.example.com/v1/animal_health/input"
+                    }
+                }
+            ],
+            output_ports=[
+                {
+                    "type": "Stream",
+                    "access_method": "Kafka topic",
+                    "format": "Parquet",
+                    "location": "kafka://broker1:9092/topic_animal_health"
+                }
+            ],
+            discovery_port={
+                "metadata": {
+                    "description": "Health monitoring data for animals.",
+                    "tags": ["animal health", "monitoring", "veterinary"],
+                    "schema": {
+                        "fields": [
+                            {"name": "animal_id", "type": "string"},
+                            {"name": "species", "type": "string"},
+                            {"name": "vaccinations", "type": "array"}
+                        ]
+                    }
+                },
+                "documentation": "https://docs.example.com/animal_health_monitoring",
+                "accessibility": "Open to veterinarians"
+            },
             consumers="veterinarians",
             data_pipeline="ETL_pipeline_2"
         )
@@ -108,8 +172,41 @@ class Command(BaseCommand):
                 "type": "outbreak"
             },
             usage_guidelines="Use for tracking and managing disease outbreaks.",
-            output_ports="api/v1/disease/outbreaks",
-            input_ports="api/v1/disease/input",
+            input_ports=[
+                {
+                    "source": "Operational System C",
+                    "data_contract": {
+                        "schema": "schema_v3",
+                        "expected_format": "JSON",
+                        "ingestion_method": "API",
+                        "location": "https://api.example.com/v1/disease/input"
+                    }
+                }
+            ],
+            output_ports=[
+                {
+                    "type": "SQL view",
+                    "access_method": "API endpoint",
+                    "format": "JSON",
+                    "location": "https://api.example.com/v1/disease/outbreaks"
+                }
+            ],
+            discovery_port={
+                "metadata": {
+                    "description": "Data on disease outbreaks.",
+                    "tags": ["disease", "outbreak", "epidemiology"],
+                    "schema": {
+                        "fields": [
+                            {"name": "disease", "type": "string"},
+                            {"name": "cases", "type": "integer"},
+                            {"name": "deaths", "type": "integer"},
+                            {"name": "recovered", "type": "integer"}
+                        ]
+                    }
+                },
+                "documentation": "https://docs.example.com/disease_outbreak_data",
+                "accessibility": "Open to epidemiologists"
+            },
             consumers="epidemiologists",
             data_pipeline="ETL_pipeline_3"
         )

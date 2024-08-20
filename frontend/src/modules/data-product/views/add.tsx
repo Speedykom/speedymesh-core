@@ -302,7 +302,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   onChange={(e) =>
                     handleInputChange('description', e.target.value)
                   }
-                  className="mt-2"
+                  className="mt-2 resize-none"
                   placeholder="Type here..."
                 />
               </div>

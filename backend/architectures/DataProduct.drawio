@@ -1,18 +1,18 @@
 <mxfile host="65bd71144e">
     <diagram id="zqKwkC92rZyd9bv7FUzZ" name="Page-1">
-        <mxGraphModel dx="704" dy="436" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+        <mxGraphModel dx="1540" dy="502" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
                 <mxCell id="4" value="DataProduct" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" parent="1" vertex="1">
-                    <mxGeometry x="200" y="50" width="380" height="298" as="geometry">
+                    <mxGeometry x="340" y="50" width="380" height="298" as="geometry">
                         <mxRectangle x="390" y="10" width="120" height="30" as="alternateBounds"/>
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="5" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="4" vertex="1">
                     <mxGeometry y="26" width="380" height="8" as="geometry"/>
                 </mxCell>
-                <mxCell id="6" value="+ id: UUID&#10;+ name: String&#10;+ description : String&#10;+ owner_id : UUID&#10;+ creation_date: Date&#10;+ last_update: Date&#10;+ quality_metrics : QualityMetrics&#10;+ metadata: Metadata&#10;+ usage_guidelines: String&#10;+ output_ports: String&#10;+ input_ports: String&#10;+ consumers: &#10;+ data pipeline" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="4" vertex="1">
+                <mxCell id="6" value="+ id: UUID&#10;+ name: String&#10;+ description : String&#10;+ owner_id : UUID&#10;+ creation_date: Date&#10;+ last_update: Date&#10;+ quality_metrics : QualityMetrics&#10;+ metadata: Metadata&#10;+ usage_guidelines: String&#10;+ output_ports: Json&#10;+ input_ports: Json&#10;+ discovery_port : Json&#10;+ consumers : String&#10;+ data_pipeline : String&#10;+ audit_trail : Json" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="4" vertex="1">
                     <mxGeometry y="34" width="380" height="216" as="geometry"/>
                 </mxCell>
                 <mxCell id="7" value="+ addDataProduct()&#10;+ editDataProduct(id: UUID)&#10;+ viewDataProduct(id: UUID)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="4" vertex="1">
@@ -26,44 +26,11 @@
                 <mxCell id="9" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="8" vertex="1">
                     <mxGeometry y="26" width="380" height="8" as="geometry"/>
                 </mxCell>
-                <mxCell id="10" value="+ id: UUID&#10;+ name: String&#10;+ description : String&#10;+ owner_id : UUID&#10;+ data_product_id : UUID&#10;+ terms_conditions: String&#10;+ quality_attributes: String&#10;+ service_level_objectives: ServiceLevelObjectives&#10;+ billing_details: String&#10;+ creation_date: Date&#10;+ last_update: Date" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="8" vertex="1">
+                <mxCell id="10" value="+ id : UUID&#10;+ name : String&#10;+ description : String&#10;+ owner_id : UUID&#10;+ data_product_id : UUID&#10;+ terms_conditions : String&#10;+ billing_details : String&#10;+ creation_date : Date&#10;+ last_update : Date&#10;+ data : Json&#10;+ service_level_objectives : Json&#10;+ quality_attributes : Json" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="8" vertex="1">
                     <mxGeometry y="34" width="380" height="174" as="geometry"/>
                 </mxCell>
                 <mxCell id="11" value="+ addDataContract()&#10;+ editDataContract(id: UUID)&#10;+ viewDataContract(id: UUID)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="8" vertex="1">
                     <mxGeometry y="208" width="380" height="112" as="geometry"/>
-                </mxCell>
-                <mxCell id="12" value="ServiceLevelObjectives" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" parent="1" vertex="1">
-                    <mxGeometry x="200" y="440" width="380" height="208" as="geometry">
-                        <mxRectangle x="390" y="10" width="120" height="30" as="alternateBounds"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="13" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="12" vertex="1">
-                    <mxGeometry y="26" width="380" height="8" as="geometry"/>
-                </mxCell>
-                <mxCell id="14" value="+ id: UUID&#10;+ contract_id: UUID&#10;+ availability: String&#10;+ retention: String&#10;+ latency: String&#10;+ freshness: String&#10;+ frequency: String&#10;+ backup: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="12" vertex="1">
-                    <mxGeometry y="34" width="380" height="174" as="geometry"/>
-                </mxCell>
-                <mxCell id="16" value="QualityAttributes&#10;" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" parent="1" vertex="1">
-                    <mxGeometry x="780" y="440" width="380" height="208" as="geometry">
-                        <mxRectangle x="390" y="10" width="120" height="30" as="alternateBounds"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="17" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="16" vertex="1">
-                    <mxGeometry y="26" width="380" height="8" as="geometry"/>
-                </mxCell>
-                <mxCell id="18" value="+ id: UUID&#10;+ contract_id: UUID &#10;+ attribute: String&#10;+ criteria: String" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="16" vertex="1">
-                    <mxGeometry y="34" width="380" height="174" as="geometry"/>
-                </mxCell>
-                <mxCell id="19" value="QualityMetrics&#10;" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;" parent="1" vertex="1">
-                    <mxGeometry x="780" y="670" width="380" height="208" as="geometry">
-                        <mxRectangle x="390" y="10" width="120" height="30" as="alternateBounds"/>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="20" value="" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=inherit;" parent="19" vertex="1">
-                    <mxGeometry y="26" width="380" height="8" as="geometry"/>
-                </mxCell>
-                <mxCell id="21" value="+ id: UUID&#10;+ product_id: UUID &#10;+ accuracy: Decimal&#10;+ completeness: Decimal&#10;+ timeliness: Decimal" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" parent="19" vertex="1">
-                    <mxGeometry y="34" width="380" height="174" as="geometry"/>
                 </mxCell>
             </root>
         </mxGraphModel>

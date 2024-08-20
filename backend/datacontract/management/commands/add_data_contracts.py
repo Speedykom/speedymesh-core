@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from datacontract.models import DataContract, QualityAttributes, ServiceLevelObjectives
+from datacontract.models import DataContract
 from dataproduct.models import DataProduct
 import uuid
 from datetime import date
@@ -29,25 +29,18 @@ class Command(BaseCommand):
                     "provider": "Healthcare Analytics Provider",
                     "consumer": "Public Health Department"
                 }
+            },
+            quality_attributes={
+                "accuracy": ">= 99.8"
+            },
+            service_level_objectives={
+                "availability": "99.9%",
+                "retention": "7 years",
+                "latency": "1 hour",
+                "freshness": "1 day",
+                "frequency": "daily",
+                "backup": "daily"
             }
-        )
-
-        quality_attributes_1 = QualityAttributes.objects.create(
-            id=uuid.uuid4(),
-            contract=data_contract_1,  
-            attribute="accuracy",
-            criteria=">= 99.8"
-        )
-
-        service_level_objectives_1 = ServiceLevelObjectives.objects.create(
-            id=uuid.uuid4(),
-            contract=data_contract_1, 
-            availability="99.9%",
-            retention="7 years",
-            latency="1 hour",
-            freshness="1 day",
-            frequency="daily",
-            backup="daily"
         )
 
         # Data Contract 2
@@ -66,25 +59,18 @@ class Command(BaseCommand):
                     "provider": "Animal Health Monitoring Provider",
                     "consumer": "Veterinary Clinics"
                 }
+            },
+            quality_attributes={
+                "completeness": ">= 97.5"
+            },
+            service_level_objectives={
+                "availability": "99.7%",
+                "retention": "5 years",
+                "latency": "2 hours",
+                "freshness": "12 hours",
+                "frequency": "twice daily",
+                "backup": "weekly"
             }
-        )
-
-        quality_attributes_2 = QualityAttributes.objects.create(
-            id=uuid.uuid4(),
-            contract=data_contract_2,  
-            attribute="completeness",
-            criteria=">= 97.5"
-        )
-
-        service_level_objectives_2 = ServiceLevelObjectives.objects.create(
-            id=uuid.uuid4(),
-            contract=data_contract_2,  
-            availability="99.7%",
-            retention="5 years",
-            latency="2 hours",
-            freshness="12 hours",
-            frequency="twice daily",
-            backup="weekly"
         )
 
         # Data Contract 3
@@ -103,25 +89,18 @@ class Command(BaseCommand):
                     "provider": "Disease Outbreak Data Provider",
                     "consumer": "Epidemiologists"
                 }
+            },
+            quality_attributes={
+                "timeliness": ">= 95.0"
+            },
+            service_level_objectives={
+                "availability": "99.5%",
+                "retention": "10 years",
+                "latency": "4 hours",
+                "freshness": "24 hours",
+                "frequency": "daily",
+                "backup": "monthly"
             }
-        )
-
-        quality_attributes_3 = QualityAttributes.objects.create(
-            id=uuid.uuid4(),
-            contract=data_contract_3,  
-            attribute="timeliness",
-            criteria=">= 95.0"
-        )
-
-        service_level_objectives_3 = ServiceLevelObjectives.objects.create(
-            id=uuid.uuid4(),
-            contract=data_contract_3,  
-            availability="99.5%",
-            retention="10 years",
-            latency="4 hours",
-            freshness="24 hours",
-            frequency="daily",
-            backup="monthly"
         )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data contracts.'))

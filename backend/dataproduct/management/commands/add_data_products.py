@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from dataproduct.models import DataProduct, QualityMetrics
+from dataproduct.models import DataProduct
 import uuid
 from datetime import date
 
@@ -8,14 +8,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         # Data Product 1
-        quality_metrics_1 = QualityMetrics.objects.create(
-            id=uuid.uuid4(),
-            product_id=uuid.uuid4(),
-            accuracy=99.8,
-            completeness=98.5,
-            timeliness=97.0
-        )
-
         data_product_1 = DataProduct.objects.create(
             id=uuid.uuid4(),
             name="Healthcare Analytics",
@@ -35,7 +27,11 @@ class Command(BaseCommand):
                     "location": "New York"
                 }
             },
-            quality_metrics=quality_metrics_1,
+            quality_metrics={
+                "accuracy": 99.8,
+                "completeness": 98.5,
+                "timeliness": 97.0
+            },
             metadata={
                 "source": "hospital_records",
                 "type": "analytics"
@@ -48,14 +44,6 @@ class Command(BaseCommand):
         )
 
         # Data Product 2
-        quality_metrics_2 = QualityMetrics.objects.create(
-            id=uuid.uuid4(),
-            product_id=uuid.uuid4(),
-            accuracy=99.0,
-            completeness=97.5,
-            timeliness=96.0
-        )
-
         data_product_2 = DataProduct.objects.create(
             id=uuid.uuid4(),
             name="Animal Health Monitoring",
@@ -76,7 +64,11 @@ class Command(BaseCommand):
                     "number_of_animals": 200
                 }
             },
-            quality_metrics=quality_metrics_2,
+            quality_metrics={
+                "accuracy": 99.0,
+                "completeness": 97.5,
+                "timeliness": 96.0
+            },
             metadata={
                 "source": "farm_records",
                 "type": "monitoring"
@@ -89,14 +81,6 @@ class Command(BaseCommand):
         )
 
         # Data Product 3
-        quality_metrics_3 = QualityMetrics.objects.create(
-            id=uuid.uuid4(),
-            product_id=uuid.uuid4(),
-            accuracy=98.5,
-            completeness=97.0,
-            timeliness=95.0
-        )
-
         data_product_3 = DataProduct.objects.create(
             id=uuid.uuid4(),
             name="Disease Outbreak Data",
@@ -114,7 +98,11 @@ class Command(BaseCommand):
                     {"location_id": "L102", "region": "Africa", "country": "DRC"}
                 ]
             },
-            quality_metrics=quality_metrics_3,
+            quality_metrics={
+                "accuracy": 98.5,
+                "completeness": 97.0,
+                "timeliness": 95.0
+            },
             metadata={
                 "source": "health_department",
                 "type": "outbreak"

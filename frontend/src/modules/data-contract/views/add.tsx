@@ -1,13 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Drawer from '@/common/components/common/Drawer';
 import {
   Button,
-  SearchSelect,
-  SearchSelectItem,
+  MultiSelect,
+  MultiSelectItem,
   Textarea,
   TextInput,
 } from '@tremor/react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 
@@ -20,13 +20,35 @@ export const AddDataContract = ({
   panelState,
   closePanel,
 }: AddDataContractProps) => {
-  const {
-    register,
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({ mode: 'onChange' });
+  const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
+
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [formData, setFormData] = useState({
+    title: '',
+    version: '',
+    owners: [] as string[],
+    description: '',
+  });
+
+  const handleInputChange = (key: keyof typeof formData, value: any) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      [key]: value,
+    }));
+
+    if (value.trim() === '') {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        [key]: `${key} is required`,
+      }));
+    } else {
+      setErrors((prevErrors) => {
+        const rest = { [key]: '', ...prevErrors };
+        return rest;
+      });
+    }
+  };
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
@@ -75,23 +97,19 @@ export const AddDataContract = ({
               {t('dataContract.createDataContract.dataContractTitleLabel')}
             </label>
             <TextInput
-              {...register('dataContractTitle', {
-                required: true,
-                pattern: {
-                  value: permittedCharactersRegex,
-                  message: t(
-                    'dataContract.createDataContract.invaliddataContractTitle'
-                  ),
-                },
-              })}
-              error={!!errors.dataContractTitle}
-              errorMessage={errors?.dataContractTitle?.message?.toString()}
+              value={formData.title}
+              onChange={(e) => handleInputChange('title', e.target.value)}
               type="text"
-              className="w-full h-12"
+              className={`w-full h-12 ${
+                errors.title ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractTitleLabel'
               )}
             />
+            {errors.title && (
+              <span className="text-red-500 text-sm">{errors.title}</span>
+            )}
           </div>
 
           {/* Version */}
@@ -100,17 +118,19 @@ export const AddDataContract = ({
               {t('dataContract.createDataContract.dataContractVersionLabel')}
             </label>
             <TextInput
-              {...register('dataContractTitle', {
-                required: true,
-              })}
-              error={!!errors.dataContractTitle}
-              errorMessage={errors?.dataContractTitle?.message?.toString()}
+              value={formData.version}
+              onChange={(e) => handleInputChange('version', e.target.value)}
               type="text"
-              className="w-full h-12"
+              className={`w-full h-12 ${
+                errors.version ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractVersionLabel'
               )}
             />
+            {errors.version && (
+              <span className="text-red-500 text-sm">{errors.version}</span>
+            )}
           </div>
 
           {/* Select Owners options */}
@@ -118,26 +138,20 @@ export const AddDataContract = ({
             <label>
               {t('dataContract.createDataContract.dataContractOwnerLabel')}
             </label>
-            <Controller
-              name="dataContractOwner"
-              control={control}
-              defaultValue={''}
-              render={({ field }) => (
-                <SearchSelect
-                  {...field}
-                  placeholder={t(
-                    'dataContract.createDataContract.dataContractOwnerLabel'
-                  )}
-                >
-                  {/* Map through owners and add each one as an option */}
-                  {owners.map((owner) => (
-                    <SearchSelectItem key={owner} value={owner}>
-                      {owner}
-                    </SearchSelectItem>
-                  ))}
-                </SearchSelect>
+            <MultiSelect
+              value={formData.owners}
+              onValueChange={(values) => handleInputChange('owners', values)}
+              className="mt-2"
+              placeholder={t(
+                'dataContract.createDataContract.dataContractOwnerLabel'
               )}
-            />
+            >
+              {owners.map((owner) => (
+                <MultiSelectItem key={owner} value={owner}>
+                  {owner}
+                </MultiSelectItem>
+              ))}
+            </MultiSelect>
           </div>
 
           {/* Description */}
@@ -148,17 +162,19 @@ export const AddDataContract = ({
               )}
             </label>
             <Textarea
-              {...register('dataContractDescription', {
-                required: true,
-              })}
+              value={formData.description}
+              onChange={(e) => handleInputChange('description', e.target.value)}
               maxLength={100}
-              error={!!errors.dataContractDescription}
-              errorMessage={errors?.dataContractDescription?.message?.toString()}
-              className="w-full h-12"
+              className={`w-full h-12 ${
+                errors.description ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractDescriptionLabel'
               )}
             />
+            {errors.description && (
+              <span className="text-red-500 text-sm">{errors.description}</span>
+            )}
           </div>
         </div>
       </div>

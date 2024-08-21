@@ -35,16 +35,34 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     tags: [] as string[],
   });
 
-  const sidebarRef = useRef<HTMLDivElement>(null);
+  const [errors, setErrors] = useState({
+    name: '',
+    inputData: '',
+    date: '',
+    scheduleInterval: '',
+    accessRole: '',
+    dataContract: '',
+    description: '',
+    tags: '',
+    rules: '',
+    ruleTitle: '',
+    ruleDescription: '',
+    dataFields: '',
+    editingIndex: '',
+    newFieldName: '',
+    newFieldType: '',
+  });
 
-  const handlePageChange = (pageNumber: number) => {
-    setCurrentPage(pageNumber);
-  };
+  const sidebarRef = useRef<HTMLDivElement>(null);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
       ...prevData,
       [key]: value,
+    }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      [key]: value ? '' : prevErrors[key],
     }));
   };
 
@@ -53,9 +71,27 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       ...prevData,
       date,
     }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      date: date ? '' : 'Date is required',
+    }));
   };
 
   const handleAddNewInput = () => {
+    if (!formData.newFieldName) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        name: 'Field name is required',
+      }));
+      return;
+    }
+    if (!formData.newFieldType) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        type: 'Field type is required',
+      }));
+      return;
+    }
     setFormData((prevData) => ({
       ...prevData,
       dataFields: [
@@ -68,6 +104,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       ],
       newFieldName: '',
       newFieldType: 'String',
+    }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      name: '',
+      type: '',
     }));
   };
 
@@ -170,6 +211,68 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     setEditingRuleIndex(-1);
   };
 
+  const validatePage1 = () => {
+    let valid = true;
+    const newErrors: typeof errors = {
+      name: '',
+      inputData: '',
+      date: '',
+      scheduleInterval: '',
+      accessRole: '',
+      dataContract: '',
+      description: '',
+      tags: '',
+      rules: '', // Add missing fields
+      ruleTitle: '', // Add missing fields
+      ruleDescription: '', // Add missing fields
+      dataFields: '', // Add missing fields
+      editingIndex: '', // Add missing fields
+      newFieldName: '', // Add missing fields
+      newFieldType: '', // Add missing fields
+    };
+
+    if (!formData.name) {
+      newErrors.name = 'Name is required';
+      valid = false;
+    }
+    if (formData.inputData.length === 0) {
+      newErrors.inputData = 'At least one input data is required';
+      valid = false;
+    }
+    if (!formData.date) {
+      newErrors.date = 'Date is required';
+      valid = false;
+    }
+    if (!formData.scheduleInterval) {
+      newErrors.scheduleInterval = 'Schedule Interval is required';
+      valid = false;
+    }
+    if (formData.accessRole.length === 0) {
+      newErrors.accessRole = 'At least one access role is required';
+      valid = false;
+    }
+    if (formData.dataContract.length === 0) {
+      newErrors.dataContract = 'At least one data contract is required';
+      valid = false;
+    }
+    if (!formData.description) {
+      newErrors.description = 'Description is required';
+      valid = false;
+    }
+    if (formData.tags.length === 0) {
+      newErrors.tags = 'At least one tag is required';
+      valid = false;
+    }
+
+    setErrors(newErrors);
+    return valid;
+  };
+
+  const handlePageChange = (pageNumber: number) => {
+    if (pageNumber === 2 && !validatePage1()) return;
+    setCurrentPage(pageNumber);
+  };
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -218,6 +321,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   onChange={(e) => handleInputChange('name', e.target.value)}
                   className="mt-2"
                 />
+                {errors.name && (
+                  <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                )}
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -234,6 +340,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="2">Option 2</MultiSelectItem>
                   <MultiSelectItem value="3">Option 3</MultiSelectItem>
                 </MultiSelect>
+                {errors.inputData && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.inputData}
+                  </p>
+                )}
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -244,6 +355,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   onValueChange={handleDateChange}
                   className="mt-2"
                 />
+                {errors.date && (
+                  <p className="text-red-500 text-sm">{errors.date}</p>
+                )}
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -260,6 +374,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <SelectItem value="2">Option Two</SelectItem>
                   <SelectItem value="3">Option Three</SelectItem>
                 </Select>
+                {errors.scheduleInterval && (
+                  <p className="text-red-500 text-sm">
+                    {errors.scheduleInterval}
+                  </p>
+                )}
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -276,6 +395,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="2">Role 2</MultiSelectItem>
                   <MultiSelectItem value="3">Role 3</MultiSelectItem>
                 </MultiSelect>
+                {errors.accessRole && (
+                  <p className="text-red-500 text-sm">{errors.accessRole}</p>
+                )}
               </div>
               <div className="mt-6">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -292,6 +414,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="2">Contract 2</MultiSelectItem>
                   <MultiSelectItem value="3">Contract 3</MultiSelectItem>
                 </MultiSelect>
+                {errors.dataContract && (
+                  <p className="text-red-500 text-sm">{errors.dataContract}</p>
+                )}
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -305,6 +430,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="mt-2 resize-none"
                   placeholder="Type here..."
                 />
+                {errors.description && (
+                  <p className="text-red-500 text-sm">{errors.description}</p>
+                )}
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -319,6 +447,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
                   <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
                 </MultiSelect>
+                {errors.tags && (
+                  <p className="text-red-500 text-sm">{errors.tags}</p>
+                )}
               </div>
             </>
           )}
@@ -489,6 +620,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   }
                   className="mt-1"
                 />
+                {errors.ruleTitle && (
+                  <p className="text-red-500 text-sm">{errors.ruleTitle}</p>
+                )}
+
                 <h4 className="block text-blueGray-600 text-xs font-bold mt-4 mb-1">
                   Rule Description
                 </h4>
@@ -500,6 +635,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="mt-1"
                   placeholder="Type rule description here..."
                 />
+                {errors.ruleDescription && (
+                  <p className="text-red-500 text-sm">
+                    {errors.ruleDescription}
+                  </p>
+                )}
+
                 <button
                   onClick={handleAddRule}
                   className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"

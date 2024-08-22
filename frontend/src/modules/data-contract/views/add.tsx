@@ -37,15 +37,22 @@ export const AddDataContract = ({
       [key]: value,
     }));
 
-    if (value.trim() === '') {
+    // If value is type of string and empty, set error
+    if (typeof value == typeof '' && value.trim() === '') {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        [key]: `${key} is required`,
+      }));
+    } else if (typeof value == typeof [] && value.length === 0) {
       setErrors((prevErrors) => ({
         ...prevErrors,
         [key]: `${key} is required`,
       }));
     } else {
       setErrors((prevErrors) => {
-        const rest = { [key]: '', ...prevErrors };
-        return rest;
+        // Remove this key from the errors
+        delete prevErrors[key];
+        return { ...prevErrors };
       });
     }
   };
@@ -141,7 +148,9 @@ export const AddDataContract = ({
             <MultiSelect
               value={formData.owners}
               onValueChange={(values) => handleInputChange('owners', values)}
-              className="mt-2"
+              className={`mt-2 ${
+                errors.owners ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractOwnerLabel'
               )}
@@ -152,6 +161,9 @@ export const AddDataContract = ({
                 </MultiSelectItem>
               ))}
             </MultiSelect>
+            {errors.owners && (
+              <span className="text-red-500 text-sm">{errors.owners}</span>
+            )}
           </div>
 
           {/* Description */}

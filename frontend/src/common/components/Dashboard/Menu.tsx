@@ -65,12 +65,6 @@ export const MenuData = [
         icon: FiGitMerge,
         scope: 'pipeline:read',
       },
-      {
-        title: 'dataProducts',
-        href: '/data-products',
-        icon: FiGitMerge,
-        scope: '',
-      },
     ],
   },
   {

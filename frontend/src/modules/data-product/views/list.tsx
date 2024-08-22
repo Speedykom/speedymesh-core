@@ -32,13 +32,16 @@ const products = [
 
 export default function DataProductList() {
   const [searchInput, setSearchInput] = useState('');
+  const [filter, setFilter] = useState('All'); // Added filter state
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const itemsPerPage = 6;
 
-  const filteredProducts = products.filter((product) =>
-    product.title.toLowerCase().includes(searchInput.toLowerCase())
-  );
+  const filteredProducts = products
+    .filter((product) =>
+      product.title.toLowerCase().includes(searchInput.toLowerCase())
+    )
+    .filter((product) => (filter === 'All' ? true : product.access === filter));
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(
@@ -74,16 +77,29 @@ export default function DataProductList() {
           <Tab value="3">Created by Team</Tab>
         </TabList>
       </TabGroup>
-      <div className="mt-4">
+      <div className="mt-4 flex items-center justify-between gap-4">
+        {' '}
         <input
           type="text"
           placeholder="Search"
-          className="w-full border border-gray-300 rounded-md p-2 mb-3"
+          className="border border-gray-300 rounded-md p-2"
+          style={{ width: '360px', height: '36px' }}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
+        <select
+          className="border border-gray-300 rounded-md p-2"
+          style={{ width: '240px', height: '36px' }}
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="All">All</option>
+          <option value="Public">Public</option>
+          <option value="Restricted">Restricted</option>
+          <option value="Private">Private</option>
+        </select>
       </div>
-      <ul role="list" className="flex list-none flex-wrap -mx-2">
+      <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product, index) => (
           <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <ProductCard

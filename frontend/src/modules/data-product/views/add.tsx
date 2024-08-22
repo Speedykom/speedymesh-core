@@ -222,13 +222,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       dataContract: '',
       description: '',
       tags: '',
-      rules: '', // Add missing fields
-      ruleTitle: '', // Add missing fields
-      ruleDescription: '', // Add missing fields
-      dataFields: '', // Add missing fields
-      editingIndex: '', // Add missing fields
-      newFieldName: '', // Add missing fields
-      newFieldType: '', // Add missing fields
+      rules: '',
+      ruleTitle: '',
+      ruleDescription: '',
+      dataFields: '',
+      editingIndex: '',
+      newFieldName: '',
+      newFieldType: '',
     };
 
     if (!formData.name) {
@@ -356,7 +356,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="mt-2"
                 />
                 {errors.date && (
-                  <p className="text-red-500 text-sm">{errors.date}</p>
+                  <p className="text-red-500 text-xs mt-1">{errors.date}</p>
                 )}
               </div>
               <div className="mt-4">
@@ -375,7 +375,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <SelectItem value="3">Option Three</SelectItem>
                 </Select>
                 {errors.scheduleInterval && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-red-500 text-xs mt-1">
                     {errors.scheduleInterval}
                   </p>
                 )}
@@ -396,7 +396,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="3">Role 3</MultiSelectItem>
                 </MultiSelect>
                 {errors.accessRole && (
-                  <p className="text-red-500 text-sm">{errors.accessRole}</p>
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.accessRole}
+                  </p>
                 )}
               </div>
               <div className="mt-6">
@@ -415,7 +417,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="3">Contract 3</MultiSelectItem>
                 </MultiSelect>
                 {errors.dataContract && (
-                  <p className="text-red-500 text-sm">{errors.dataContract}</p>
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.dataContract}
+                  </p>
                 )}
               </div>
               <div className="mt-4">
@@ -431,7 +435,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   placeholder="Type here..."
                 />
                 {errors.description && (
-                  <p className="text-red-500 text-sm">{errors.description}</p>
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.description}
+                  </p>
                 )}
               </div>
               <div className="mt-4">
@@ -448,7 +454,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
                 </MultiSelect>
                 {errors.tags && (
-                  <p className="text-red-500 text-sm">{errors.tags}</p>
+                  <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
                 )}
               </div>
             </>

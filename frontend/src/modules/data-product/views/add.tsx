@@ -123,6 +123,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handleSaveEdit = () => {
+    if (!formData.newFieldName) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        newFieldName: 'Field name is required',
+      }));
+      return;
+    }
+    if (!formData.newFieldType) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        newFieldType: 'Field type is required',
+      }));
+      return;
+    }
     setFormData((prevData) => {
       const updatedFields = [...prevData.dataFields];
       updatedFields[prevData.editingIndex] = {
@@ -138,6 +152,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
         newFieldType: 'String',
       };
     });
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      newFieldName: '',
+      newFieldType: '',
+    }));
   };
 
   const handleDeleteField = (index: number) => {
@@ -157,12 +176,31 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handleAddRule = () => {
+    if (!formData.ruleTitle) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        ruleTitle: 'Rule title is required',
+      }));
+      return;
+    }
+    if (!formData.ruleDescription) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        ruleDescription: 'Rule description is required',
+      }));
+      return;
+    }
     setFormData((prevData) => ({
       ...prevData,
       rules: [
         ...prevData.rules,
         { title: prevData.ruleTitle, description: prevData.ruleDescription },
       ],
+      ruleTitle: '',
+      ruleDescription: '',
+    }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
       ruleTitle: '',
       ruleDescription: '',
     }));
@@ -179,6 +217,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handleSaveEditRule = () => {
+    if (!formData.ruleTitle) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        ruleTitle: 'Rule title is required',
+      }));
+      return;
+    }
+    if (!formData.ruleDescription) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        ruleDescription: 'Rule description is required',
+      }));
+      return;
+    }
     setFormData((prevData) => {
       const updatedRules = [...prevData.rules];
       updatedRules[editingRuleIndex] = {
@@ -193,6 +245,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       };
     });
     setEditingRuleIndex(-1);
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      ruleTitle: '',
+      ruleDescription: '',
+    }));
   };
 
   const handleDeleteRule = (index: number) => {
@@ -526,6 +583,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     }
                     className="mt-2"
                   />
+                  {errors.newFieldName && (
+                    <p className="text-red-500 text-sm">
+                      {errors.newFieldName}
+                    </p>
+                  )}
                 </div>
                 <div className="mt-4">
                   <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
@@ -542,6 +604,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     <SelectItem value="Number">Number</SelectItem>
                     <SelectItem value="Boolean">Boolean</SelectItem>
                   </Select>
+                  {errors.newFieldType && (
+                    <p className="text-red-500 text-sm">
+                      {errors.newFieldType}
+                    </p>
+                  )}
                 </div>
                 {formData.editingIndex !== -1 ? (
                   <>

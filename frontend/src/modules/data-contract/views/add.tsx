@@ -148,9 +148,7 @@ export const AddDataContract = ({
             <MultiSelect
               value={formData.owners}
               onValueChange={(values) => handleInputChange('owners', values)}
-              className={`mt-2 ${
-                errors.owners ? 'border border-red-600' : ''
-              }`}
+              className={`mt-2 ${errors.owners ? 'border border-red-600' : ''}`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractOwnerLabel'
               )}

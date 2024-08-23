@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-const { t } = useTranslation();
 
 const LearnMore: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="m-4 p-4 bg-gray-200 border border-gray-300 rounded">
       <h2 className="text-xl font-bold text-green-600 mb-2">

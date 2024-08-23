@@ -29,6 +29,9 @@ export const AddDataContract = ({
     version: '',
     owners: [] as string[],
     description: '',
+    freshness: '',
+    rowCount: '',
+    availability: '',
   });
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
@@ -96,10 +99,10 @@ export const AddDataContract = ({
       width={350}
       footer={footer}
     >
-      <div className="w-96 px-3">
+      <div className="w-96 px-3 overflow-y-scroll">
         <div className="flex flex-col space-y-3">
           {/* Title */}
-          <div>
+          <div className="flex flex-col space-y-1">
             <label>
               {t('dataContract.createDataContract.dataContractTitleLabel')}
             </label>
@@ -107,9 +110,8 @@ export const AddDataContract = ({
               value={formData.title}
               onChange={(e) => handleInputChange('title', e.target.value)}
               type="text"
-              className={`w-full h-12 ${
-                errors.title ? 'border border-red-600' : ''
-              }`}
+              className={`w-full h-12 ${errors.title ? 'border border-red-600' : ''
+                }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractTitleLabel'
               )}
@@ -120,7 +122,7 @@ export const AddDataContract = ({
           </div>
 
           {/* Version */}
-          <div>
+          <div className="flex flex-col space-y-1">
             <label>
               {t('dataContract.createDataContract.dataContractVersionLabel')}
             </label>
@@ -128,9 +130,8 @@ export const AddDataContract = ({
               value={formData.version}
               onChange={(e) => handleInputChange('version', e.target.value)}
               type="text"
-              className={`w-full h-12 ${
-                errors.version ? 'border border-red-600' : ''
-              }`}
+              className={`w-full h-12 ${errors.version ? 'border border-red-600' : ''
+                }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractVersionLabel'
               )}
@@ -141,7 +142,7 @@ export const AddDataContract = ({
           </div>
 
           {/* Select Owners options */}
-          <div>
+          <div className="flex flex-col space-y-1">
             <label>
               {t('dataContract.createDataContract.dataContractOwnerLabel')}
             </label>
@@ -165,7 +166,7 @@ export const AddDataContract = ({
           </div>
 
           {/* Description */}
-          <div>
+          <div className="flex flex-col space-y-1">
             <label>
               {t(
                 'dataContract.createDataContract.dataContractDescriptionLabel'
@@ -175,15 +176,80 @@ export const AddDataContract = ({
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               maxLength={100}
-              className={`w-full h-12 ${
-                errors.description ? 'border border-red-600' : ''
-              }`}
+              className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''
+                }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractDescriptionLabel'
               )}
             />
             {errors.description && (
               <span className="text-red-500 text-sm">{errors.description}</span>
+            )}
+          </div>
+
+          {/* Freshness */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.createDataContract.dataContractFreshnessLabel')}
+            </label>
+            <TextInput
+              value={formData.freshness}
+              onChange={(e) => handleInputChange('freshness', e.target.value)}
+              type="text"
+              className={`w-full h-12 ${errors.freshness ? 'border border-red-600' : ''
+                }`}
+              placeholder={t(
+                'dataContract.createDataContract.dataContractFreshnessLabel'
+              )}
+            />
+            {errors.freshness && (
+              <span className="text-red-500 text-sm">{errors.freshness}</span>
+            )}
+          </div>
+
+          {/* RowCount */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.createDataContract.dataContractRowCountLabel')}
+            </label>
+            <TextInput
+              value={formData.rowCount}
+              onChange={(e) => handleInputChange('rowCount', e.target.value)}
+              type="text"
+              className={`w-full h-12 ${errors.rowCount ? 'border border-red-600' : ''
+                }`}
+              placeholder={t(
+                'dataContract.createDataContract.dataContractRowCountLabel'
+              )}
+            />
+            {errors.rowCount && (
+              <span className="text-red-500 text-sm">{errors.rowCount}</span>
+            )}
+          </div>
+
+          {/* Availability */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t(
+                'dataContract.createDataContract.dataContractAvailabilityLabel'
+              )}
+            </label>
+            <TextInput
+              value={formData.availability}
+              onChange={(e) =>
+                handleInputChange('availability', e.target.value)
+              }
+              type="text"
+              className={`w-full h-12 ${errors.availability ? 'border border-red-600' : ''
+                }`}
+              placeholder={t(
+                'dataContract.createDataContract.dataContractAvailabilityLabel'
+              )}
+            />
+            {errors.availability && (
+              <span className="text-red-500 text-sm">
+                {errors.availability}
+              </span>
             )}
           </div>
         </div>

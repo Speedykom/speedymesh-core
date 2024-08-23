@@ -44,12 +44,12 @@ export const AddDataContract = ({
     if (typeof value == typeof '' && value.trim() === '') {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        [key]: `${key} is required`,
+        [key]: `${key} ${t('dataContract.createDataContract.isRequired')}`,
       }));
     } else if (typeof value == typeof [] && value.length === 0) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        [key]: `${key} is required`,
+        [key]: `${key} ${t('dataContract.createDataContract.isRequired')}`,
       }));
     } else {
       setErrors((prevErrors) => {
@@ -110,8 +110,9 @@ export const AddDataContract = ({
               value={formData.title}
               onChange={(e) => handleInputChange('title', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.title ? 'border border-red-600' : ''
-                }`}
+              className={`w-full h-12 ${
+                errors.title ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractTitleLabel'
               )}
@@ -130,8 +131,9 @@ export const AddDataContract = ({
               value={formData.version}
               onChange={(e) => handleInputChange('version', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.version ? 'border border-red-600' : ''
-                }`}
+              className={`w-full h-12 ${
+                errors.version ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractVersionLabel'
               )}
@@ -176,8 +178,9 @@ export const AddDataContract = ({
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               maxLength={100}
-              className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''
-                }`}
+              className={`w-full h-12 resize-none ${
+                errors.description ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractDescriptionLabel'
               )}
@@ -196,8 +199,9 @@ export const AddDataContract = ({
               value={formData.freshness}
               onChange={(e) => handleInputChange('freshness', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.freshness ? 'border border-red-600' : ''
-                }`}
+              className={`w-full h-12 ${
+                errors.freshness ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractFreshnessLabel'
               )}
@@ -216,8 +220,9 @@ export const AddDataContract = ({
               value={formData.rowCount}
               onChange={(e) => handleInputChange('rowCount', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.rowCount ? 'border border-red-600' : ''
-                }`}
+              className={`w-full h-12 ${
+                errors.rowCount ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractRowCountLabel'
               )}
@@ -240,8 +245,9 @@ export const AddDataContract = ({
                 handleInputChange('availability', e.target.value)
               }
               type="text"
-              className={`w-full h-12 ${errors.availability ? 'border border-red-600' : ''
-                }`}
+              className={`w-full h-12 ${
+                errors.availability ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.createDataContract.dataContractAvailabilityLabel'
               )}

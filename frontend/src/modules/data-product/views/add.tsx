@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   TextInput,
   MultiSelect,
@@ -8,6 +8,7 @@ import {
   SelectItem,
   Textarea,
 } from '@tremor/react';
+import Drawer from '../../../common/components/common/Drawer';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -52,8 +53,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
-
-  const sidebarRef = useRef<HTMLDivElement>(null);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -330,37 +329,33 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     setCurrentPage(pageNumber);
   };
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        sidebarRef.current &&
-        !sidebarRef.current.contains(event.target as Node)
-      ) {
-        onClose();
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [onClose]);
-
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-end items-start z-50">
-      <div
-        ref={sidebarRef}
-        className="bg-white w-80 md:w-[503px] p-6 h-screen overflow-y-auto relative flex flex-col"
-      >
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-500 hover:text-gray-800"
-        >
-          &times;
-        </button>
-        <h2 className="text-xl font-semibold">Add Data Product</h2>
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Add Data Product"
+      width={400}
+      placement="right"
+      footer={
+        <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="bg-gray-200 text-gray-600 py-2 px-4 rounded-md disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === 2}
+            className="bg-blue-500 text-white py-2 px-4 rounded-md disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
+      }
+    >
+      <div className="w-96 px-3">
         <p className="text-gray-600 mt-2">
           Fill in the details to add a new data product.
         </p>
@@ -724,27 +719,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
             </>
           )}
         </div>
-
-        {/* Page Controls */}
-        <div className="mt-4 flex justify-between">
-          <button
-            onClick={() => handlePageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            className="bg-gray-200 text-gray-600 py-2 px-4 rounded-md disabled:opacity-50"
-          >
-            Previous
-          </button>
-          <button
-            onClick={() => handlePageChange(currentPage + 1)}
-            disabled={currentPage === 2}
-            className="bg-blue-500 text-white py-2 px-4 rounded-md disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
       </div>
-    </div>
+    </Drawer>
   );
 };
-
 export default AddDataProduct;

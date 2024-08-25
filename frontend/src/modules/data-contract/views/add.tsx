@@ -192,9 +192,7 @@ export const AddDataContract = ({
 
           {/* Freshness */}
           <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.createDataContract.dataContractFreshnessLabel')}
-            </label>
+            <label>{t('dataContract.createDataContract.Freshness')}</label>
             <TextInput
               value={formData.freshness}
               onChange={(e) => handleInputChange('freshness', e.target.value)}
@@ -202,9 +200,7 @@ export const AddDataContract = ({
               className={`w-full h-12 ${
                 errors.freshness ? 'border border-red-600' : ''
               }`}
-              placeholder={t(
-                'dataContract.createDataContract.dataContractFreshnessLabel'
-              )}
+              placeholder={t('dataContract.createDataContract.Freshness')}
             />
             {errors.freshness && (
               <span className="text-red-500 text-sm">{errors.freshness}</span>
@@ -213,9 +209,7 @@ export const AddDataContract = ({
 
           {/* RowCount */}
           <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.createDataContract.dataContractRowCountLabel')}
-            </label>
+            <label>{t('dataContract.createDataContract.RowCount')}</label>
             <TextInput
               value={formData.rowCount}
               onChange={(e) => handleInputChange('rowCount', e.target.value)}
@@ -223,9 +217,7 @@ export const AddDataContract = ({
               className={`w-full h-12 ${
                 errors.rowCount ? 'border border-red-600' : ''
               }`}
-              placeholder={t(
-                'dataContract.createDataContract.dataContractRowCountLabel'
-              )}
+              placeholder={t('dataContract.createDataContract.RowCount')}
             />
             {errors.rowCount && (
               <span className="text-red-500 text-sm">{errors.rowCount}</span>
@@ -234,11 +226,7 @@ export const AddDataContract = ({
 
           {/* Availability */}
           <div className="flex flex-col space-y-1">
-            <label>
-              {t(
-                'dataContract.createDataContract.dataContractAvailabilityLabel'
-              )}
-            </label>
+            <label>{t('dataContract.createDataContract.Availability')}</label>
             <TextInput
               value={formData.availability}
               onChange={(e) =>
@@ -248,9 +236,7 @@ export const AddDataContract = ({
               className={`w-full h-12 ${
                 errors.availability ? 'border border-red-600' : ''
               }`}
-              placeholder={t(
-                'dataContract.createDataContract.dataContractAvailabilityLabel'
-              )}
+              placeholder={t('dataContract.createDataContract.Availability')}
             />
             {errors.availability && (
               <span className="text-red-500 text-sm">

@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   FiBarChart2,
   FiDatabase,
@@ -82,15 +83,13 @@ export const MenuData = [
 export const SideNavLinks = (prop: MenuProps) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
+
   return (
     <>
       {MenuData.map((group) => (
         <div key={group.name} className="my-4 flex flex-col">
           {group.items
-            .filter(
-              ({ title, scope }) =>
-                t(`menu.${title}`) === t('menu.home') || hasPermission(scope)
-            )
+            .filter(({ scope }) => scope === '' || hasPermission(scope))
             .map((item) => (
               <NavLink
                 key={item.title}
@@ -99,9 +98,8 @@ export const SideNavLinks = (prop: MenuProps) => {
                 className="hover:bg-gray-400/40 px-4 py-3 flex w-full cursor-pointer"
               >
                 <item.icon className="text-lg" />
-
-                <motion.p animate={prop?.controlstext} className="ml-4 text-sm">
-                  {prop?.isOpen ? t(`menu.${item?.title}`) : ''}
+                <motion.p animate={prop.controlstext} className="ml-4 text-sm">
+                  {prop.isOpen ? t(`menu.${item.title}`) : ''}
                 </motion.p>
               </NavLink>
             ))}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
+import AddDataProduct from './add';
 
 const products = [
   {
@@ -33,7 +34,8 @@ export default function DataProductList() {
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All'); // Added filter state
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6; // Set to 6 items per page
+  const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const itemsPerPage = 6;
 
   const filteredProducts = products
     .filter((product) =>
@@ -51,6 +53,9 @@ export default function DataProductList() {
     setCurrentPage(pageNumber);
   };
 
+  const openSidebar = () => setSidebarOpen(true);
+  const closeSidebar = () => setSidebarOpen(false);
+
   return (
     <div>
       <nav className="mb-5 flex justify-between items-center">
@@ -58,7 +63,10 @@ export default function DataProductList() {
           <h2 className="text-3xl">Data Products</h2>
           <p className="mt-2 text-gray-600">data products</p>
         </div>
-        <button className="bg-blue-500 text-white px-4 py-2 rounded-md">
+        <button
+          className="bg-blue-500 text-white px-4 py-2 rounded-md"
+          onClick={openSidebar}
+        >
           Add Data Product
         </button>
       </nav>
@@ -135,6 +143,7 @@ export default function DataProductList() {
           Next
         </button>
       </div>
+      <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
     </div>
   );
 }

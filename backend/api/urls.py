@@ -78,6 +78,6 @@ urlpatterns = [
 
     # endpoint for Organization
     path("organizations/", organization_view.OrganizationsView.as_view()),
+    path("organizations/create/", organization_view.OrganizationsView.as_view()),
     path("organization/<str:id>/", organization_view.OrganizationView.as_view()),
-     
 ]

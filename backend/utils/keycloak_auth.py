@@ -37,6 +37,15 @@ def get_keycloak_admin():
         verify=False)
 
 
+def get_client_id():
+    config = settings.KEYCLOAK_CONFIG
+    keycloak_admin = get_keycloak_admin()
+    clients = keycloak_admin.get_clients()
+    for client in clients:
+        if client["clientId"] == config["KEYCLOAK_CLIENT_ID"]:
+            return client["id"]
+    return None
+
 def get_keycloak_openid(request = None) -> KeycloakOpenID:
         """
         :param get_response:

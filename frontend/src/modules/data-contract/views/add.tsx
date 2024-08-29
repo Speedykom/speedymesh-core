@@ -47,7 +47,11 @@ export const AddDataContract = ({
 
   const owners: string[] = ['User1', 'User2', 'User3'];
 
-  const handleInputChange = (key: keyof typeof formData, value: any, fieldLabel?: string) => {
+  const handleInputChange = (
+    key: keyof typeof formData,
+    value: any,
+    fieldLabel?: string
+  ) => {
     setFormData((prevData) => ({
       ...prevData,
       [key]: value,
@@ -69,7 +73,9 @@ export const AddDataContract = ({
       } else {
         setErrors((prevErrors) => ({
           ...prevErrors,
-          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t('dataContract.createDataContract.isRequired')}`,
+          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
+            'dataContract.createDataContract.isRequired'
+          )}`,
         }));
       }
     }
@@ -78,12 +84,16 @@ export const AddDataContract = ({
     if (typeof value == typeof '' && value.trim() === '') {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t('dataContract.createDataContract.isRequired')}`,
+        [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
+          'dataContract.createDataContract.isRequired'
+        )}`,
       }));
     } else if (typeof value == typeof [] && value.length === 0) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t('dataContract.createDataContract.isRequired')}`,
+        [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
+          'dataContract.createDataContract.isRequired'
+        )}`,
       }));
     } else {
       setErrors((prevErrors) => {
@@ -98,14 +108,18 @@ export const AddDataContract = ({
     if (!formData.newFieldName) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        newFieldName: `${t('dataContract.createDataContract.dataFields.name')} ${t('dataContract.createDataContract.isRequired')}`,
+        newFieldName: `${t(
+          'dataContract.createDataContract.dataFields.name'
+        )} ${t('dataContract.createDataContract.isRequired')}`,
       }));
       return;
     }
     if (!formData.newFieldType) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        type: `${t('dataContract.createDataContract.dataFields.name')} ${t('dataContract.createDataContract.isRequired')}`,
+        type: `${t('dataContract.createDataContract.dataFields.name')} ${t(
+          'dataContract.createDataContract.isRequired'
+        )}`,
       }));
       return;
     }
@@ -143,14 +157,18 @@ export const AddDataContract = ({
     if (!formData.newFieldName) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        newFieldName: `${t('dataContract.createDataContract.dataFields.name')} ${t('dataContract.createDataContract.isRequired')}`,
+        newFieldName: `${t(
+          'dataContract.createDataContract.dataFields.name'
+        )} ${t('dataContract.createDataContract.isRequired')}`,
       }));
       return;
     }
     if (!formData.newFieldType) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        newFieldType: `${t('dataContract.createDataContract.dataFields.type')} ${t('dataContract.createDataContract.isRequired')}`,
+        newFieldType: `${t(
+          'dataContract.createDataContract.dataFields.type'
+        )} ${t('dataContract.createDataContract.isRequired')}`,
       }));
       return;
     }
@@ -196,12 +214,16 @@ export const AddDataContract = ({
     if (!formData.ruleTitle) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        ruleTitle: `${t('dataContract.createDataContract.rules.ruleTitle')} ${t('dataContract.createDataContract.isRequired')}`,
+        ruleTitle: `${t('dataContract.createDataContract.rules.ruleTitle')} ${t(
+          'dataContract.createDataContract.isRequired'
+        )}`,
       }));
       if (!formData.ruleDescription) {
         setErrors((prevErrors) => ({
           ...prevErrors,
-          ruleDescription: `${t('dataContract.createDataContract.rules.ruleDescription')} ${t('dataContract.createDataContract.isRequired')}`,
+          ruleDescription: `${t(
+            'dataContract.createDataContract.rules.ruleDescription'
+          )} ${t('dataContract.createDataContract.isRequired')}`,
         }));
       }
       return;
@@ -209,7 +231,9 @@ export const AddDataContract = ({
     if (!formData.ruleDescription) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        ruleDescription: `${t('dataContract.createDataContract.rules.ruleDescription')} ${t('dataContract.createDataContract.isRequired')}`,
+        ruleDescription: `${t(
+          'dataContract.createDataContract.rules.ruleDescription'
+        )} ${t('dataContract.createDataContract.isRequired')}`,
       }));
       return;
     }
@@ -243,14 +267,18 @@ export const AddDataContract = ({
     if (!formData.ruleTitle) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        ruleTitle: `${t('dataContract.createDataContract.rules.ruleTitle')} ${t('dataContract.createDataContract.isRequired')}`,
+        ruleTitle: `${t('dataContract.createDataContract.rules.ruleTitle')} ${t(
+          'dataContract.createDataContract.isRequired'
+        )}`,
       }));
       return;
     }
     if (!formData.ruleDescription) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        ruleDescription: `${t('dataContract.createDataContract.rules.ruleDescription')} ${t('dataContract.createDataContract.isRequired')}`,
+        ruleDescription: `${t(
+          'dataContract.createDataContract.rules.ruleDescription'
+        )} ${t('dataContract.createDataContract.isRequired')}`,
       }));
       return;
     }
@@ -300,7 +328,7 @@ export const AddDataContract = ({
       version: 'dataContractVersionLabel',
       owners: 'dataContractOwnerLabel',
       description: 'dataContractDescriptionLabel',
-      email: 'dataContractEmailLabel'
+      email: 'dataContractEmailLabel',
     };
     Object.entries(firstPageFormDatas).forEach(([key, fieldLabel]) => {
       const value: any = formData[key as keyof typeof formData];
@@ -316,7 +344,9 @@ export const AddDataContract = ({
         } else {
           setErrors((prevErrors) => ({
             ...prevErrors,
-            [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t('dataContract.createDataContract.isRequired')}`,
+            [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
+              'dataContract.createDataContract.isRequired'
+            )}`,
           }));
         }
       }
@@ -325,13 +355,17 @@ export const AddDataContract = ({
       if (typeof value == typeof '' && value.trim() === '') {
         setErrors((prevErrors) => ({
           ...prevErrors,
-          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t('dataContract.createDataContract.isRequired')}`,
+          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
+            'dataContract.createDataContract.isRequired'
+          )}`,
         }));
         valid = false;
       } else if (typeof value == typeof [] && value.length === 0) {
         setErrors((prevErrors) => ({
           ...prevErrors,
-          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t('dataContract.createDataContract.isRequired')}`,
+          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
+            'dataContract.createDataContract.isRequired'
+          )}`,
         }));
         valid = false;
       } else {
@@ -415,10 +449,17 @@ export const AddDataContract = ({
                 </label>
                 <TextInput
                   value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value, 'dataContractNameLabel')}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'name',
+                      e.target.value,
+                      'dataContractNameLabel'
+                    )
+                  }
                   type="text"
-                  className={`w-full h-12 ${errors.name ? 'border border-red-600' : ''
-                    }`}
+                  className={`w-full h-12 ${
+                    errors.name ? 'border border-red-600' : ''
+                  }`}
                   placeholder={t(
                     'dataContract.createDataContract.dataContractNameLabel'
                   )}
@@ -431,14 +472,23 @@ export const AddDataContract = ({
               {/* Version */}
               <div className="flex flex-col space-y-1">
                 <label>
-                  {t('dataContract.createDataContract.dataContractVersionLabel')}
+                  {t(
+                    'dataContract.createDataContract.dataContractVersionLabel'
+                  )}
                 </label>
                 <TextInput
                   value={formData.version}
-                  onChange={(e) => handleInputChange('version', e.target.value, 'dataContractVersionLabel')}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'version',
+                      e.target.value,
+                      'dataContractVersionLabel'
+                    )
+                  }
                   type="text"
-                  className={`w-full h-12 ${errors.version ? 'border border-red-600' : ''
-                    }`}
+                  className={`w-full h-12 ${
+                    errors.version ? 'border border-red-600' : ''
+                  }`}
                   placeholder={t(
                     'dataContract.createDataContract.dataContractVersionLabel'
                   )}
@@ -457,16 +507,25 @@ export const AddDataContract = ({
                 </label>
                 <Textarea
                   value={formData.description}
-                  onChange={(e) => handleInputChange('description', e.target.value, 'dataContractDescriptionLabel')}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'description',
+                      e.target.value,
+                      'dataContractDescriptionLabel'
+                    )
+                  }
                   maxLength={100}
-                  className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''
-                    }`}
+                  className={`w-full h-12 resize-none ${
+                    errors.description ? 'border border-red-600' : ''
+                  }`}
                   placeholder={t(
                     'dataContract.createDataContract.dataContractDescriptionLabel'
                   )}
                 />
                 {errors.description && (
-                  <span className="text-red-500 text-sm">{errors.description}</span>
+                  <span className="text-red-500 text-sm">
+                    {errors.description}
+                  </span>
                 )}
               </div>
 
@@ -477,8 +536,16 @@ export const AddDataContract = ({
                 </label>
                 <MultiSelect
                   value={formData.owners}
-                  onValueChange={(values) => handleInputChange('owners', values, 'dataContractOwnerLabel')}
-                  className={`mt-2 ${errors.owners ? 'border border-red-600' : ''}`}
+                  onValueChange={(values) =>
+                    handleInputChange(
+                      'owners',
+                      values,
+                      'dataContractOwnerLabel'
+                    )
+                  }
+                  className={`mt-2 ${
+                    errors.owners ? 'border border-red-600' : ''
+                  }`}
                   placeholder={t(
                     'dataContract.createDataContract.dataContractOwnerLabel'
                   )}
@@ -496,14 +563,25 @@ export const AddDataContract = ({
 
               {/* Email */}
               <div className="flex flex-col space-y-1">
-                <label>{t('dataContract.createDataContract.dataContractEmailLabel')}</label>
+                <label>
+                  {t('dataContract.createDataContract.dataContractEmailLabel')}
+                </label>
                 <TextInput
                   value={formData.email}
-                  onChange={(e) => handleInputChange('email', e.target.value, 'dataContractEmailLabel')}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'email',
+                      e.target.value,
+                      'dataContractEmailLabel'
+                    )
+                  }
                   type="text"
-                  className={`w-full h-12 ${errors.email ? 'border border-red-600' : ''
-                    }`}
-                  placeholder={t('dataContract.createDataContract.dataContractEmailLabel')}
+                  className={`w-full h-12 ${
+                    errors.email ? 'border border-red-600' : ''
+                  }`}
+                  placeholder={t(
+                    'dataContract.createDataContract.dataContractEmailLabel'
+                  )}
                 />
                 {errors.email && (
                   <span className="text-red-500 text-sm">{errors.email}</span>
@@ -516,15 +594,31 @@ export const AddDataContract = ({
             <>
               {/* Data Fields */}
               <div className="flex flex-col space-y-1">
-                <label>{t('dataContract.createDataContract.dataContractDataFieldsLabel')}</label>
+                <label>
+                  {t(
+                    'dataContract.createDataContract.dataContractDataFieldsLabel'
+                  )}
+                </label>
                 <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
                   <table className="w-full border-collapse">
                     <thead>
                       <tr className="text-xs">
-                        <th className="p-1 border-b text-center">{t('dataContract.createDataContract.dataFields.name')}</th>
-                        <th className="p-1 border-b text-center">{t('dataContract.createDataContract.dataFields.type')}</th>
-                        <th className="p-1 border-b text-center">{t('dataContract.createDataContract.dataFields.mandatory')}</th>
-                        <th className="p-1 border-b text-center">{t('dataContract.createDataContract.dataFields.actions')}</th>
+                        <th className="p-1 border-b text-center">
+                          {t('dataContract.createDataContract.dataFields.name')}
+                        </th>
+                        <th className="p-1 border-b text-center">
+                          {t('dataContract.createDataContract.dataFields.type')}
+                        </th>
+                        <th className="p-1 border-b text-center">
+                          {t(
+                            'dataContract.createDataContract.dataFields.mandatory'
+                          )}
+                        </th>
+                        <th className="p-1 border-b text-center">
+                          {t(
+                            'dataContract.createDataContract.dataFields.actions'
+                          )}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -542,7 +636,8 @@ export const AddDataContract = ({
                               checked={field.mandatory}
                               onChange={(e) => {
                                 const updatedFields = [...formData.dataFields];
-                                updatedFields[index].mandatory = e.target.checked;
+                                updatedFields[index].mandatory =
+                                  e.target.checked;
                                 setFormData((prevData) => ({
                                   ...prevData,
                                   dataFields: updatedFields,
@@ -555,13 +650,17 @@ export const AddDataContract = ({
                               onClick={() => handleEditField(index)}
                               className="text-blue-500 hover:text-blue-700"
                             >
-                              {t('dataContract.createDataContract.rules.editRuleButton')}
+                              {t(
+                                'dataContract.createDataContract.rules.editRuleButton'
+                              )}
                             </button>
                             <button
                               onClick={() => handleDeleteField(index)}
                               className="text-red-500 hover:text-red-700"
                             >
-                              {t('dataContract.createDataContract.rules.deleteRuleButton')}
+                              {t(
+                                'dataContract.createDataContract.rules.deleteRuleButton'
+                              )}
                             </button>
                           </td>
                         </tr>
@@ -570,12 +669,18 @@ export const AddDataContract = ({
                   </table>
                   <div className="mt-4">
                     <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                      {t('dataContract.createDataContract.dataFields.newFieldName')}
+                      {t(
+                        'dataContract.createDataContract.dataFields.newFieldName'
+                      )}
                     </h3>
                     <TextInput
                       value={formData.newFieldName}
                       onChange={(e) =>
-                        handleInputChange('newFieldName', e.target.value, 'dataFields.newFieldName')
+                        handleInputChange(
+                          'newFieldName',
+                          e.target.value,
+                          'dataFields.newFieldName'
+                        )
                       }
                       className="mt-2"
                     />
@@ -587,18 +692,32 @@ export const AddDataContract = ({
                   </div>
                   <div className="mt-4">
                     <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                      {t('dataContract.createDataContract.dataFields.newFieldType')}
+                      {t(
+                        'dataContract.createDataContract.dataFields.newFieldType'
+                      )}
                     </h3>
                     <Select
                       value={formData.newFieldType}
                       onValueChange={(value) =>
-                        handleInputChange('newFieldType', value, 'dataFields.newFieldType')
+                        handleInputChange(
+                          'newFieldType',
+                          value,
+                          'dataFields.newFieldType'
+                        )
                       }
                       className="mt-2"
                     >
-                      <SelectItem value="String">{t('dataContract.createDataContract.dataFields.String')}</SelectItem>
-                      <SelectItem value="Number">{t('dataContract.createDataContract.dataFields.Number')}</SelectItem>
-                      <SelectItem value="Boolean">{t('dataContract.createDataContract.dataFields.Boolean')}</SelectItem>
+                      <SelectItem value="String">
+                        {t('dataContract.createDataContract.dataFields.String')}
+                      </SelectItem>
+                      <SelectItem value="Number">
+                        {t('dataContract.createDataContract.dataFields.Number')}
+                      </SelectItem>
+                      <SelectItem value="Boolean">
+                        {t(
+                          'dataContract.createDataContract.dataFields.Boolean'
+                        )}
+                      </SelectItem>
                     </Select>
                     {errors.newFieldType && (
                       <p className="text-red-500 text-sm">
@@ -612,13 +731,17 @@ export const AddDataContract = ({
                         onClick={handleSaveEdit}
                         className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
                       >
-                        {t('dataContract.createDataContract.rules.editRuleButton')}
+                        {t(
+                          'dataContract.createDataContract.rules.editRuleButton'
+                        )}
                       </button>
                       <button
                         onClick={handleCancelEdit}
                         className="bg-gray-500 text-white mt-4 px-4 py-2 ml-2 rounded-md"
                       >
-                        {t('dataContract.createDataContract.rules.cancelRuleButton')}
+                        {t(
+                          'dataContract.createDataContract.rules.cancelRuleButton'
+                        )}
                       </button>
                     </>
                   ) : (
@@ -626,7 +749,9 @@ export const AddDataContract = ({
                       onClick={handleAddNewInput}
                       className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50 mt-4"
                     >
-                      {t('dataContract.createDataContract.dataFields.addNewInput')}
+                      {t(
+                        'dataContract.createDataContract.dataFields.addNewInput'
+                      )}
                     </button>
                   )}
                 </div>
@@ -634,7 +759,11 @@ export const AddDataContract = ({
 
               {/* Rules Section */}
               <div className="flex flex-col space-y-1">
-                <label>{t('dataContract.createDataContract.dataContractTermsAndRulesLabel')}</label>
+                <label>
+                  {t(
+                    'dataContract.createDataContract.dataContractTermsAndRulesLabel'
+                  )}
+                </label>
                 <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
                   {formData.rules.length > 0 && (
                     <div className="mb-4">
@@ -652,13 +781,17 @@ export const AddDataContract = ({
                                     onClick={handleSaveEditRule}
                                     className="text-blue-500 hover:text-blue-700"
                                   >
-                                    {t('dataContract.createDataContract.rules.saveRuleButton')}
+                                    {t(
+                                      'dataContract.createDataContract.rules.saveRuleButton'
+                                    )}
                                   </button>
                                   <button
                                     onClick={handleCancelEditRule}
                                     className="text-gray-500 hover:text-gray-700"
                                   >
-                                    {t('dataContract.createDataContract.rules.cancelRuleButton')}
+                                    {t(
+                                      'dataContract.createDataContract.rules.cancelRuleButton'
+                                    )}
                                   </button>
                                 </>
                               ) : (
@@ -667,13 +800,17 @@ export const AddDataContract = ({
                                     onClick={() => handleEditRule(index)}
                                     className="text-blue-500 hover:text-blue-700"
                                   >
-                                    {t('dataContract.createDataContract.rules.editRuleButton')}
+                                    {t(
+                                      'dataContract.createDataContract.rules.editRuleButton'
+                                    )}
                                   </button>
                                   <button
                                     onClick={() => handleDeleteRule(index)}
                                     className="text-red-500 hover:text-red-700"
                                   >
-                                    {t('dataContract.createDataContract.rules.deleteRuleButton')}
+                                    {t(
+                                      'dataContract.createDataContract.rules.deleteRuleButton'
+                                    )}
                                   </button>
                                 </>
                               )}
@@ -689,7 +826,11 @@ export const AddDataContract = ({
                   <TextInput
                     value={formData.ruleTitle}
                     onChange={(e) =>
-                      handleInputChange('ruleTitle', e.target.value, 'rules.ruleTitle')
+                      handleInputChange(
+                        'ruleTitle',
+                        e.target.value,
+                        'rules.ruleTitle'
+                      )
                     }
                     className="mt-1"
                   />
@@ -703,11 +844,17 @@ export const AddDataContract = ({
                   <Textarea
                     value={formData.ruleDescription}
                     onChange={(e) =>
-                      handleInputChange('ruleDescription', e.target.value, 'rules.ruleDescription')
+                      handleInputChange(
+                        'ruleDescription',
+                        e.target.value,
+                        'rules.ruleDescription'
+                      )
                     }
                     maxLength={100}
                     className="mt-1 h-12 resize-none"
-                    placeholder={t('dataContract.createDataContract.rules.ruleDescriptionPlaceholder')}
+                    placeholder={t(
+                      'dataContract.createDataContract.rules.ruleDescriptionPlaceholder'
+                    )}
                   />
                   {errors.ruleDescription && (
                     <p className="text-red-500 text-sm">

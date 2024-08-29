@@ -1,0 +1,98 @@
+from django.shortcuts import render
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from keycloak import KeycloakOpenIDConnection
+from utils.keycloak_auth import get_keycloak_admin, get_client_id, get_current_user_id
+from django.http import JsonResponse
+from keycloak.exceptions import KeycloakPostError
+
+# Create your views here.
+class TeamsView(APIView):
+    def get(self, request):
+        '''Endpoint for listing all the Teams in Organization or teams the use is a member of'''
+        # GET ALL THE GROUPS THE CURRENT USER IS A MEMBER OF 
+        #current_user = get_current_user_id(request)
+        current_user_id = "009e85f2-19fc-4261-863a-33c6caf30c23"
+        keycloak_admin = get_keycloak_admin()
+        groups = keycloak_admin.get_user_groups(current_user_id)
+        if len(groups) == 0:
+            data = {"organizations": []}
+            return Response(data)
+
+        parent_group = groups[0]["path"].split("/")[1]
+        
+        teams = [group for group in groups if group["path"] != f"/{parent_group}"]
+        data = {"organizations": teams}
+
+        return Response(data)
+
+    def post(self, request):
+        '''
+            Endpoint for creating a team
+            Required Parameters:
+                name : string : name of the organization
+                admin_id : uuid : id of the user that will be the manager of the organization 
+        '''
+        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
+        name = request.POST.get("name")
+        admin_id = request.POST.get("admin_id")
+        if name == None or admin_id == None:
+            error_message = {
+                "error" : "Missing Parameters"
+            }
+            return JsonResponse(error_message, status=400)
+        team = {
+            "name":name
+        }
+        keycloak_admin = get_keycloak_admin()
+        current_user_id = "f789bfa6-4f8c-4dc7-9f54-95647c511512"
+        groups = keycloak_admin.get_user_groups(current_user_id)
+        
+        
+        parent_group = groups[0]["path"].split("/")[1]
+        parent_group_id = ""
+        for group in groups:
+            if group["name"] == parent_group:
+                parent_group_id = group["id"]
+                break
+
+
+        try:
+            group_id = keycloak_admin.create_group(team, parent=parent_group_id)
+        except KeycloakPostError as e:
+            if e.response_code == 409:
+                error_message = f"Organization '{name}' already exists."
+                return JsonResponse({"error": error_message}, status=409)
+            return JsonResponse({"error": "An unexpected error occurred while creating the Team."}, status=500)
+        ## Create role teamName_admin
+        team_admin_role = {
+            "name": name+"_admin",
+            "description": f"This role is for managing the {name} team",
+        }
+        client_id = get_client_id()
+        role_name = keycloak_admin.create_client_role(client_id, team_admin_role)
+        role = keycloak_admin.get_client_role(client_id, role_name)
+        keycloak_admin.assign_client_role(admin_id, client_id, [role])
+        keycloak_admin.group_user_add(admin_id, group_id)
+        message = {
+            "message": "Organization created successfully"
+        }
+        keycloak_admin.group_user_add(current_user_id, group_id)
+
+        return Response(message)
+    
+
+class TeamView(APIView):
+    def get(self, request, id):
+        '''Endpoint for viewing an Organization in Speedymesh'''
+        keycloak_admin = get_keycloak_admin()
+        group = keycloak_admin.get_group(id)
+        data = {"organization": group}
+        return Response(data)
+    
+
+    
+
+
+

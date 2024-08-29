@@ -10,7 +10,7 @@ from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
 from organization import views as organization_view
-
+from team import views as team_view
 urlpatterns = [
     
     ## ---------------------- Auth Endpoints -----------------------------------
@@ -80,4 +80,7 @@ urlpatterns = [
     path("organizations/", organization_view.OrganizationsView.as_view()),
     path("organizations/create/", organization_view.OrganizationsView.as_view()),
     path("organization/<str:id>/", organization_view.OrganizationView.as_view()),
+    # endpoint for Teams
+    path("teams/", team_view.TeamsView.as_view()),
+    path("teams/create/", team_view.TeamsView.as_view())
 ]

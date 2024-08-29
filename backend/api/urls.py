@@ -9,7 +9,7 @@ from hop.views import GetSingleHopAPIView, NewHopAPIView
 from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
-
+from organization import views as organization_view
 
 urlpatterns = [
     
@@ -75,4 +75,9 @@ urlpatterns = [
     # endpoint for uploading data
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
+
+    # endpoint for Organization
+    path("organizations/", organization_view.OrganizationsView.as_view()),
+    path("organization/<str:id>/", organization_view.OrganizationView.as_view()),
+     
 ]

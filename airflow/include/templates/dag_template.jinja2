@@ -34,7 +34,7 @@ minio_ftp_server = Variable.get("minio_ftp_server")
 minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 
 superset_base_url = Variable.get('superset_base_url')
-repan_db_name = Variable.get('repan_db_name')
+speedymesh_db_name = Variable.get('speedymesh_db_name')
 
 druid_admin_password = Variable.get('druid_admin_password')
 druid_auth = HTTPBasicAuth('admin', druid_admin_password)
@@ -160,7 +160,7 @@ class SupersetOperator(BaseOperator):
   def prepare_db(self, client: SupersetClient) -> int:
     druid_url = urllib.parse.urlparse(druid_router_url)
     connection_str = "druid://admin:{}@{}/druid/v2/sql/".format(druid_admin_password, druid_url.netloc)
-    db_id = client.ensure_db_exists(repan_db_name, connection_str)
+    db_id = client.ensure_db_exists(speedymesh_db_name, connection_str)
     return db_id
 
 

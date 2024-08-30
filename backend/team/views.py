@@ -83,7 +83,7 @@ class TeamsView(APIView):
             return JsonResponse({"error": "An unexpected error occurred while creating the Team."}, status=500)
         ## Create role teamName_admin
         team_admin_role = {
-            "name": name+"team_admin",
+            "name": name+"_team_admin",
             "description": f"This role is for managing the {name} team",
         }
         role_name = keycloak_admin.create_client_role(client_id, team_admin_role)
@@ -106,8 +106,3 @@ class TeamView(APIView):
         data = {"organization": group}
         return Response(data)
     
-
-    
-
-
-

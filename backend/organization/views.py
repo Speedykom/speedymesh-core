@@ -46,7 +46,7 @@ class OrganizationsView(APIView):
 
         ## Create role organizationName_admin
         organization_admin_role = {
-            "name": name+"organization_admin",
+            "name": name+"_organization_admin",
             "description": f"This role is for managing the {name} organization",
         }
         client_id = get_client_id()

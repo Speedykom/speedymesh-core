@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   TextInput,
   MultiSelect,
@@ -8,6 +8,7 @@ import {
   SelectItem,
   Textarea,
   Callout,
+  Card,
 } from '@tremor/react';
 import { FaCheckCircle } from 'react-icons/fa';
 import { TiWarning } from 'react-icons/ti';
@@ -50,6 +51,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldType: '',
   });
   const [callout, setCallout] = useState({ index: -1, valid: false });
+  const calloutRef = useRef<HTMLDivElement | null>(null);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -236,6 +238,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     if (pageNumber === 2 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
+
+  const handleClickOutside = (event: MouseEvent) => {
+    if (
+      calloutRef.current &&
+      !calloutRef.current.contains(event.target as Node) &&
+      !document.querySelector('.tremor-drawer')?.contains(event.target as Node)
+    ) {
+      setCallout({ index: -1, valid: false });
+    }
+  };
+
+  useEffect(() => {
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   return (
     <Drawer
@@ -491,15 +510,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 </table>
 
                 {callout.index !== -1 && (
-                  <Callout
-                    className="mt-4"
-                    title={callout.valid ? 'Valid' : 'Invalid'}
-                    color={callout.valid ? 'green' : 'red'}
-                  >
-                    {callout.valid
-                      ? 'This field is valid.'
-                      : 'This field is invalid.'}
-                  </Callout>
+                  <Card className="absolute left-full ml-4 top-0">
+                    <Callout
+                      className="mt-4"
+                      title={callout.valid ? 'Valid' : 'Invalid'}
+                      color={callout.valid ? 'green' : 'red'}
+                    >
+                      {callout.valid
+                        ? 'This field is valid.'
+                        : 'This field is invalid.'}
+                    </Callout>
+                  </Card>
                 )}
 
                 <div className="mt-4">
@@ -566,7 +587,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   </button>
                 )}
               </div>
-              {/* Rules Section */}
             </>
           )}
         </div>

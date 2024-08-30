@@ -7,7 +7,10 @@ import {
   Select,
   SelectItem,
   Textarea,
+  Callout,
 } from '@tremor/react';
+import { FaCheckCircle } from 'react-icons/fa';
+import { TiWarning } from 'react-icons/ti';
 import Drawer from '../../../common/components/common/Drawer';
 
 interface AddDataProductProps {
@@ -25,7 +28,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     accessRole: [] as string[],
     dataContract: [] as string[],
     description: '',
-    dataFields: [{ name: 'Field 1', type: 'String', mandatory: false }],
+    dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
     newFieldName: '',
     newFieldType: 'String',
@@ -46,6 +49,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
+  const [callout, setCallout] = useState({ index: -1, valid: false });
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -91,7 +95,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
         {
           name: prevData.newFieldName,
           type: prevData.newFieldType,
-          mandatory: false,
+          valid: false,
         },
       ],
       newFieldName: '',
@@ -134,7 +138,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       updatedFields[prevData.editingIndex] = {
         name: prevData.newFieldName,
         type: prevData.newFieldType,
-        mandatory: updatedFields[prevData.editingIndex].mandatory,
+        valid: updatedFields[prevData.editingIndex].valid,
       };
       return {
         ...prevData,
@@ -167,6 +171,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
+  const handleIconClick = (index: number, valid: boolean) => {
+    setCallout({
+      index,
+      valid,
+    });
+  };
+
   const validatePage1 = () => {
     let valid = true;
     const newErrors: typeof errors = {
@@ -178,6 +189,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       dataContract: '',
       description: '',
       tags: '',
+      dataFields: '',
       editingIndex: '',
       newFieldName: '',
       newFieldType: '',
@@ -252,7 +264,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 Previous
               </button>
               <button
-                onClick={handleAddDataProduct}
+                //onClick={handleAddDataProduct}
                 className="bg-blue-500 text-white py-2 px-4 rounded-md"
               >
                 Add Data Product
@@ -429,7 +441,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     <tr className="text-xs">
                       <th className="p-1 border-b text-center">Field Name</th>
                       <th className="p-1 border-b text-center">Type</th>
-                      <th className="p-1 border-b text-center">Mandatory</th>
+                      <th className="p-1 border-b text-center">
+                        Validity Check
+                      </th>
                       <th className="p-1 border-b text-center">Actions</th>
                     </tr>
                   </thead>
@@ -443,18 +457,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                           {field.type}
                         </td>
                         <td className="p-1 border-b text-center">
-                          <input
-                            type="checkbox"
-                            checked={field.mandatory}
-                            onChange={(e) => {
-                              const updatedFields = [...formData.dataFields];
-                              updatedFields[index].mandatory = e.target.checked;
-                              setFormData((prevData) => ({
-                                ...prevData,
-                                dataFields: updatedFields,
-                              }));
-                            }}
-                          />
+                          <div className="flex items-center justify-center">
+                            {field.valid ? (
+                              <FaCheckCircle
+                                className="text-green-500 cursor-pointer"
+                                onClick={() => handleIconClick(index, true)}
+                              />
+                            ) : (
+                              <TiWarning
+                                className="text-red-500 cursor-pointer"
+                                onClick={() => handleIconClick(index, false)}
+                              />
+                            )}
+                          </div>
                         </td>
                         <td className="p-1 border-b text-center space-x-2">
                           <button
@@ -474,6 +489,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     ))}
                   </tbody>
                 </table>
+
+                {callout.index !== -1 && (
+                  <Callout
+                    className="mt-4"
+                    title={callout.valid ? 'Valid' : 'Invalid'}
+                    color={callout.valid ? 'green' : 'red'}
+                  >
+                    {callout.valid
+                      ? 'This field is valid.'
+                      : 'This field is invalid.'}
+                  </Callout>
+                )}
+
                 <div className="mt-4">
                   <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
                     New Field Name
@@ -491,6 +519,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     </p>
                   )}
                 </div>
+
                 <div className="mt-4">
                   <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
                     New Field Type
@@ -512,6 +541,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     </p>
                   )}
                 </div>
+
                 {formData.editingIndex !== -1 ? (
                   <>
                     <button

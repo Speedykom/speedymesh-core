@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, get_client_id, get_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, get_client_id, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 
@@ -12,7 +12,7 @@ class TeamsView(APIView):
     def get(self, request):
         '''Endpoint for listing all the Teams in Organization or teams the use is a member of'''
         # GET ALL THE GROUPS THE CURRENT USER IS A MEMBER OF 
-        #current_user = get_current_user_id(request)
+        #current_user_id = retriece_current_user_id(request)
         current_user_id = "009e85f2-19fc-4261-863a-33c6caf30c23"
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_user_groups(current_user_id)
@@ -34,7 +34,8 @@ class TeamsView(APIView):
                 name : string : name of the organization
                 admin_id : uuid : id of the user that will be the manager of the organization 
         '''
-        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
+        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS 
+
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")
         if name == None or admin_id == None:
@@ -46,7 +47,7 @@ class TeamsView(APIView):
             "name":name
         }
         keycloak_admin = get_keycloak_admin()
-        current_user_id = "f789bfa6-4f8c-4dc7-9f54-95647c511512"
+        current_user_id = retrieve_current_user_id(request)
         groups = keycloak_admin.get_user_groups(current_user_id)
         
         

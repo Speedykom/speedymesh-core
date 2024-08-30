@@ -8,7 +8,6 @@ import {
 } from '@tremor/react';
 import React, { useState } from 'react';
 import Modal from 'react-modal';
-import { HiSquare3Stack3D } from 'react-icons/hi2';
 import { FaUserCircle } from 'react-icons/fa';
 import { HiUserGroup } from 'react-icons/hi';
 import { Slide, toast } from 'react-toastify';
@@ -90,25 +89,7 @@ export default function AccessManagementDataProductDialog({
                   {t('accessManagement.required')}
                 </p>
               </div>
-              <div className="flex flex-row gap-x-2">
-                <Card
-                  className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
-                    consumerChoice === 1
-                      ? 'border-blue-600'
-                      : 'border-transparent'
-                  } border-[.2rem]`}
-                  onClick={() => setConsumerChoice(1)}
-                >
-                  <div className="border-dashed h-full w-full border-[#575757] border-[.3px] rounded px-3 py-5">
-                    <div className="flex flex-row items-center text-lg gap-x-3">
-                      <HiSquare3Stack3D size={50} />
-                      <p>{t('accessManagement.dataProduct')}</p>
-                    </div>
-                    <p className="text-[.7rem] text-[#575757] italic">
-                      {t('accessManagement.dataProductDesc')}
-                    </p>
-                  </div>
-                </Card>
+              <div className="flex flex-row gap-x-2 justify-center">
                 <Card
                   className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
                     consumerChoice === 2
@@ -147,34 +128,7 @@ export default function AccessManagementDataProductDialog({
                 </Card>
               </div>
             </div>
-            {consumerChoice === 1 ? (
-              <div className="space-y-1">
-                <div className="flex flex-row justify-between">
-                  <p className="text-[#575757] text-sm">
-                    {t('accessManagement.consumerDataProduct')}
-                  </p>
-                  <p className="text-[#575757] text-sm">
-                    {t('accessManagement.required')}
-                  </p>
-                </div>
-                <div>
-                  <Select
-                    defaultValue="0"
-                    placeholder={t(
-                      'accessManagement.consumerDataProductPlaceholder'
-                    )}
-                  >
-                    <SelectItem value="1">
-                      Products Latest (Team Products)
-                    </SelectItem>
-                    <SelectItem value="2">
-                      One Health Analytics (Team Marketing)
-                    </SelectItem>
-                    <SelectItem value="3">Orders (Team Checkout)</SelectItem>
-                  </Select>
-                </div>
-              </div>
-            ) : consumerChoice === 2 ? (
+            {consumerChoice === 2 ? (
               <div className="space-y-1">
                 <div className="flex flex-row justify-between">
                   <p className="text-[#575757] text-sm">

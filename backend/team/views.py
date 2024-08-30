@@ -91,7 +91,7 @@ class TeamsView(APIView):
         keycloak_admin.assign_client_role(admin_id, client_id, [role])
         keycloak_admin.group_user_add(admin_id, group_id)
         message = {
-            "message": "Organization created successfully"
+            "message": "Team created successfully"
         }
         keycloak_admin.group_user_add(current_user_id, group_id)
 

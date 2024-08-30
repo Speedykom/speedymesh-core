@@ -234,20 +234,31 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       placement="right"
       footer={
         <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
-          <button
-            onClick={() => handlePageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            className="bg-gray-200 text-gray-600 py-2 px-4 rounded-md disabled:opacity-50"
-          >
-            Previous
-          </button>
-          <button
-            onClick={() => handlePageChange(currentPage + 1)}
-            disabled={currentPage === 2}
-            className="bg-blue-500 text-white py-2 px-4 rounded-md disabled:opacity-50"
-          >
-            Next
-          </button>
+          {currentPage === 1 && (
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              className="bg-blue-500 text-white py-2 px-4 rounded-md"
+            >
+              Next
+            </button>
+          )}
+
+          {currentPage === 2 && (
+            <>
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                className="bg-gray-200 text-gray-600 py-2 px-4 rounded-md"
+              >
+                Previous
+              </button>
+              <button
+                onClick={handleAddDataProduct}
+                className="bg-blue-500 text-white py-2 px-4 rounded-md"
+              >
+                Add Data Product
+              </button>
+            </>
+          )}
         </div>
       }
     >

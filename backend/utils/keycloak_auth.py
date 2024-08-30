@@ -91,7 +91,7 @@ def retrieve_current_user_id(request):
             jwt_token = request.headers["Authorization"].split(" ")[1]
         except IndexError:
             return None
-        decoded_jwt = jwt.decode(jwt_token, options={"verify_signature": False})
+        decoded_jwt = jwt.decode(jwt_token, options={"verify_signature": True})
         return decoded_jwt["sub"]
 
 

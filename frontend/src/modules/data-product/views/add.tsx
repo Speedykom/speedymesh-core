@@ -17,7 +17,6 @@ interface AddDataProductProps {
 
 const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [editingRuleIndex, setEditingRuleIndex] = useState(-1);
   const [formData, setFormData] = useState({
     name: '',
     inputData: [] as string[],
@@ -27,9 +26,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     dataContract: [] as string[],
     description: '',
     dataFields: [{ name: 'Field 1', type: 'String', mandatory: false }],
-    ruleTitle: '',
-    ruleDescription: '',
-    rules: [] as { title: string; description: string }[],
     editingIndex: -1,
     newFieldName: '',
     newFieldType: 'String',
@@ -45,9 +41,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     dataContract: '',
     description: '',
     tags: '',
-    rules: '',
-    ruleTitle: '',
-    ruleDescription: '',
     dataFields: '',
     editingIndex: '',
     newFieldName: '',
@@ -174,99 +167,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
-  const handleAddRule = () => {
-    if (!formData.ruleTitle) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleTitle: 'Rule title is required',
-      }));
-      return;
-    }
-    if (!formData.ruleDescription) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleDescription: 'Rule description is required',
-      }));
-      return;
-    }
-    setFormData((prevData) => ({
-      ...prevData,
-      rules: [
-        ...prevData.rules,
-        { title: prevData.ruleTitle, description: prevData.ruleDescription },
-      ],
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-  };
-
-  const handleEditRule = (index: number) => {
-    const rule = formData.rules[index];
-    setFormData((prevData) => ({
-      ...prevData,
-      ruleTitle: rule.title,
-      ruleDescription: rule.description,
-    }));
-    setEditingRuleIndex(index);
-  };
-
-  const handleSaveEditRule = () => {
-    if (!formData.ruleTitle) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleTitle: 'Rule title is required',
-      }));
-      return;
-    }
-    if (!formData.ruleDescription) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleDescription: 'Rule description is required',
-      }));
-      return;
-    }
-    setFormData((prevData) => {
-      const updatedRules = [...prevData.rules];
-      updatedRules[editingRuleIndex] = {
-        title: prevData.ruleTitle,
-        description: prevData.ruleDescription,
-      };
-      return {
-        ...prevData,
-        rules: updatedRules,
-        ruleTitle: '',
-        ruleDescription: '',
-      };
-    });
-    setEditingRuleIndex(-1);
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-  };
-
-  const handleDeleteRule = (index: number) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      rules: prevData.rules.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleCancelEditRule = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-    setEditingRuleIndex(-1);
-  };
-
   const validatePage1 = () => {
     let valid = true;
     const newErrors: typeof errors = {
@@ -278,10 +178,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       dataContract: '',
       description: '',
       tags: '',
-      rules: '',
-      ruleTitle: '',
-      ruleDescription: '',
-      dataFields: '',
       editingIndex: '',
       newFieldName: '',
       newFieldType: '',
@@ -630,92 +526,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 )}
               </div>
               {/* Rules Section */}
-              <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
-                {formData.rules.length > 0 && (
-                  <div className="mb-4">
-                    <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                      Added Rules
-                    </h3>
-                    <ul className="list-disc pl-5 space-y-2">
-                      {formData.rules.map((rule, index) => (
-                        <li key={index}>
-                          <strong>{rule.title}</strong>: {rule.description}
-                          <div className="mt-2 space-x-2">
-                            {editingRuleIndex === index ? (
-                              <>
-                                <button
-                                  onClick={handleSaveEditRule}
-                                  className="text-blue-500 hover:text-blue-700"
-                                >
-                                  Save
-                                </button>
-                                <button
-                                  onClick={handleCancelEditRule}
-                                  className="text-gray-500 hover:text-gray-700"
-                                >
-                                  Cancel
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  onClick={() => handleEditRule(index)}
-                                  className="text-blue-500 hover:text-blue-700"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  onClick={() => handleDeleteRule(index)}
-                                  className="text-red-500 hover:text-red-700"
-                                >
-                                  Delete
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Rule Title
-                </h3>
-                <TextInput
-                  value={formData.ruleTitle}
-                  onChange={(e) =>
-                    handleInputChange('ruleTitle', e.target.value)
-                  }
-                  className="mt-1"
-                />
-                {errors.ruleTitle && (
-                  <p className="text-red-500 text-sm">{errors.ruleTitle}</p>
-                )}
-
-                <h4 className="block text-blueGray-600 text-xs font-bold mt-4 mb-1">
-                  Rule Description
-                </h4>
-                <Textarea
-                  value={formData.ruleDescription}
-                  onChange={(e) =>
-                    handleInputChange('ruleDescription', e.target.value)
-                  }
-                  className="mt-1"
-                  placeholder="Type rule description here..."
-                />
-                {errors.ruleDescription && (
-                  <p className="text-red-500 text-sm">
-                    {errors.ruleDescription}
-                  </p>
-                )}
-
-                <button
-                  onClick={handleAddRule}
-                  className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
-                >
-                  Add Rule
-                </button>
-              </div>
             </>
           )}
         </div>

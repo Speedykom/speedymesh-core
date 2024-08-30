@@ -36,8 +36,10 @@ export default function DataProductDetailsPage() {
               Covid-19 Deaths
             </p>
             <Button
+              variant="light"
+              size="xs"
               onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-5 h-9 bg-[#777777] hover:bg-[#828282] outline-none"
+              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
             >
               {t('accessManagement.requrestAccessBtn')}
             </Button>

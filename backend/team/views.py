@@ -12,8 +12,10 @@ class TeamsView(APIView):
     def get(self, request):
         '''Endpoint for listing all the Teams in Organization or teams the use is a member of'''
         # GET ALL THE GROUPS THE CURRENT USER IS A MEMBER OF 
-        #current_user_id = retriece_current_user_id(request)
-        current_user_id = "009e85f2-19fc-4261-863a-33c6caf30c23"
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized"}, status=404)
+        #current_user_id = "009e85f2-19fc-4261-863a-33c6caf30c23"
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_user_groups(current_user_id)
         if len(groups) == 0:
@@ -34,8 +36,23 @@ class TeamsView(APIView):
                 name : string : name of the organization
                 admin_id : uuid : id of the user that will be the manager of the organization 
         '''
-        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS 
+        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS an organization admin to create a team
+        keycloak_admin = get_keycloak_admin()
+        
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
+        client_id = get_client_id()
 
+        current_user_roles = keycloak_admin.get_client_roles_of_user(current_user_id, client_id)
+
+        is_organization_admin = False
+        for role in current_user_roles:
+            if "_admin" in role["name"]:
+                is_organization_admin = True
+                break
+        if not is_organization_admin:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")
         if name == None or admin_id == None:
@@ -46,7 +63,6 @@ class TeamsView(APIView):
         team = {
             "name":name
         }
-        keycloak_admin = get_keycloak_admin()
         current_user_id = retrieve_current_user_id(request)
         groups = keycloak_admin.get_user_groups(current_user_id)
         
@@ -71,7 +87,6 @@ class TeamsView(APIView):
             "name": name+"_admin",
             "description": f"This role is for managing the {name} team",
         }
-        client_id = get_client_id()
         role_name = keycloak_admin.create_client_role(client_id, team_admin_role)
         role = keycloak_admin.get_client_role(client_id, role_name)
         keycloak_admin.assign_client_role(admin_id, client_id, [role])

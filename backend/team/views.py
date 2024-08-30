@@ -10,12 +10,13 @@ from keycloak.exceptions import KeycloakPostError
 # Create your views here.
 class TeamsView(APIView):
     def get(self, request):
-        '''Endpoint for listing all the Teams in Organization or teams the use is a member of'''
+        '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
         # GET ALL THE GROUPS THE CURRENT USER IS A MEMBER OF 
         current_user_id = retrieve_current_user_id(request)
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized"}, status=404)
         #current_user_id = "009e85f2-19fc-4261-863a-33c6caf30c23"
+
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_user_groups(current_user_id)
         if len(groups) == 0:
@@ -43,12 +44,10 @@ class TeamsView(APIView):
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized to create a team"}, status=404)
         client_id = get_client_id()
-
         current_user_roles = keycloak_admin.get_client_roles_of_user(current_user_id, client_id)
-
         is_organization_admin = False
         for role in current_user_roles:
-            if "_admin" in role["name"]:
+            if "organization_admin" in role["name"]:
                 is_organization_admin = True
                 break
         if not is_organization_admin:
@@ -84,7 +83,7 @@ class TeamsView(APIView):
             return JsonResponse({"error": "An unexpected error occurred while creating the Team."}, status=500)
         ## Create role teamName_admin
         team_admin_role = {
-            "name": name+"_admin",
+            "name": name+"team_admin",
             "description": f"This role is for managing the {name} team",
         }
         role_name = keycloak_admin.create_client_role(client_id, team_admin_role)

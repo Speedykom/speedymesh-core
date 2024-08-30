@@ -82,16 +82,13 @@ def get_keycloak_openid(request = None) -> KeycloakOpenID:
 
 
 def retrieve_current_user_id(request):
-    if request is None:
-        return None
-    elif not request.headers["Authorization"]:
-        return None
-    else :
-        try :
-            jwt_token = request.headers["Authorization"].split(" ")[1]
-        except IndexError:
-            return None
-        decoded_jwt = jwt.decode(jwt_token, options={"verify_signature": True})
+    try:
+        jwt_token = request.headers["Authorization"].split(" ")[1]
+        decoded_jwt = jwt.decode(jwt_token, options={"verify_signature": False})
         return decoded_jwt["sub"]
+    except KeyError:
+        return None
+    except IndexError:
+        return None
 
 

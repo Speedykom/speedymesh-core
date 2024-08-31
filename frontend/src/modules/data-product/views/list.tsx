@@ -103,7 +103,7 @@ export default function DataProductList() {
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product, index) => (
           <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <Link href={'/data-product/1'}>
+            <Link href={'/data-products/1'}>
               <ProductCard
                 title={product.title}
                 country={product.country}

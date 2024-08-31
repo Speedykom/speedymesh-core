@@ -47,7 +47,7 @@ export default function AccessManagementDataProductDialog({
 
   const { t } = useTranslation();
 
-  const [consumerChoice, setConsumerChoice] = useState<number>(1);
+  const [consumerChoice, setConsumerChoice] = useState<number>(2);
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal

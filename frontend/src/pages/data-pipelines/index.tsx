@@ -14,15 +14,87 @@ import { CiSaveDown2 } from 'react-icons/ci';
 import { RiDeleteBin6Line } from 'react-icons/ri';
 import Image from 'next/image';
 import { IoIosWarning } from 'react-icons/io';
+import { useTranslation } from 'react-i18next';
+
+const validColors = [
+  'green',
+  'red',
+  'slate',
+  'gray',
+  'zinc',
+  'neutral',
+  'stone',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const;
+
+type ColorType = (typeof validColors)[number];
+
+const dummyCardData = [
+  {
+    title: 'MPox Cases',
+    location: 'Sudan',
+    consumers: 10,
+    lastUpdate: '07/11/2024 21:50',
+    userGroup: 'MoH Sudan',
+    status: 'Valid',
+    statusColor: 'green' as ColorType,
+    statusIcon: IoCheckmarkCircle,
+  },
+  {
+    title: 'Avian Influenza',
+    location: 'South Africa',
+    consumers: 1,
+    lastUpdate: '07/11/2024 21:50',
+    userGroup: 'John Doe',
+    status: 'Valid',
+    statusColor: 'green' as ColorType,
+    statusIcon: IoCheckmarkCircle,
+  },
+  {
+    title: 'Monthly Rainfall',
+    location: 'Cameroon',
+    consumers: 2,
+    lastUpdate: '07/11/2024 21:50',
+    userGroup: 'Environment Team X',
+    status: 'Invalid',
+    statusColor: 'red' as ColorType,
+    statusIcon: IoIosWarning,
+  },
+  {
+    title: 'Rabies Cases in Malawi',
+    location: 'Malawi',
+    consumers: 10,
+    lastUpdate: '07/11/2024 21:50',
+    userGroup: 'MoH Malawi',
+    status: 'Valid',
+    statusColor: 'green' as ColorType,
+    statusIcon: IoCheckmarkCircle,
+  },
+];
 
 export default function DataPipelinesPage() {
+  const { t } = useTranslation();
   return (
     <Layout>
       <div className="px-4 max-w-6xl">
         <div className="flex flex-row justify-between h-20 items-center">
           <h1 className="font-semibold text-lg">Data Pipelines</h1>
           <Button variant="primary" size="md" className="h-10">
-            Add Data Pipeline
+            {t('dataPipelines.title')}
           </Button>
         </div>
         <div className="flex justify-between">
@@ -34,7 +106,7 @@ export default function DataPipelinesPage() {
           <div>
             <Select
               defaultValue=""
-              placeholder="Filter by ..."
+              placeholder={t('dataPipelines.filterPlaceholder')}
               className="w-32"
             >
               <SelectItem value="1">Consumers(s)</SelectItem>
@@ -45,186 +117,64 @@ export default function DataPipelinesPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-4 my-6 mx-w-4xl">
-          <Card className="w-[360px] space-y-1">
-            <div className="flex flex-row">
-              <div className="basis-5/6">
-                <p className="font-semibold text-xl">MPox Cases</p>
-                <p className="text-gray-500 text-sm">Sudan</p>
+          {dummyCardData.map((card, index) => (
+            <Card key={index} className="w-[360px] space-y-1">
+              <div className="flex flex-row">
+                <div className="basis-5/6">
+                  <p className="font-semibold text-xl">{card.title}</p>
+                  <p className="text-gray-500 text-sm">{card.location}</p>
+                </div>
+                <div className="basis-1/6">
+                  <Image
+                    src={'/data-pipeline-icon.png'}
+                    width="30"
+                    height="30"
+                    alt="data pipeline icon"
+                  />
+                </div>
               </div>
-              <div className="basis-1/6">
-                <Image
-                  src={'/data-pipeline-icon.png'}
-                  width="30"
-                  height="30"
-                  alt="data pipeline icon"
-                />
+              <div>
+                <p className="text-sm text-gray-500">
+                  <span className="font-bold">{card.consumers}</span>{' '}
+                  {t('dataPipelines.consumers')}
+                </p>
+                <p className="text-gray-500 text-sm">
+                  {t('dataPipelines.lastUpdate')} {card.lastUpdate}
+                </p>
               </div>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">
-                <span className="font-bold">10</span> Consumer(s)
-              </p>
-              <p className="text-gray-500 text-sm">
-                Last Update : 07/11/2024 21:50
-              </p>
-            </div>
-            <div className="flex flex-row gap-x-1 items-center">
-              <HiUserGroup size={'20'} className="text-gray-500" />
-              <span className="text-gray-500 text-sm">MoH Sudan</span>
-            </div>
-            <Callout
-              title="Valid"
-              color="green"
-              icon={IoCheckmarkCircle}
-              className="!p-[0.5rem] !my-2"
-            />
-            <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
-              <Button variant="primary" className="basis-8/12">
-                Save as Template
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <CiSaveDown2 className="text-3xl" />
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <RiDeleteBin6Line className="text-2xl" />
-              </Button>
-            </div>
-          </Card>
-          <Card className="w-[360px] space-y-1">
-            <div className="flex flex-row">
-              <div className="basis-5/6">
-                <p className="font-semibold text-xl">Avian Influenza</p>
-                <p className="text-gray-500 text-sm">South Africa</p>
+              <div className="flex flex-row gap-x-1 items-center">
+                <HiUserGroup size={'20'} className="text-gray-500" />
+                <span className="text-gray-500 text-sm">{card.userGroup}</span>
               </div>
-              <div className="basis-1/6">
-                <Image
-                  src={'/data-pipeline-icon.png'}
-                  width="30"
-                  height="30"
-                  alt="data pipeline icon"
-                />
+              <Callout
+                title={
+                  card.status === 'Valid'
+                    ? t('dataPipelines.validB')
+                    : t('dataPipelines.invalidB')
+                }
+                color={card.statusColor}
+                icon={card.statusIcon}
+                className="!p-[0.5rem] !my-2"
+              />
+              <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
+                <Button variant="primary" className="basis-8/12">
+                  {t('dataPipelines.saveBtn')}
+                </Button>
+                <Button
+                  variant="light"
+                  className="basis-2/12 border rounded-md"
+                >
+                  <CiSaveDown2 className="text-3xl" />
+                </Button>
+                <Button
+                  variant="light"
+                  className="basis-2/12 border rounded-md"
+                >
+                  <RiDeleteBin6Line className="text-2xl" />
+                </Button>
               </div>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">
-                <span className="font-bold">1</span> Consumer(s)
-              </p>
-              <p className="text-gray-500 text-sm">
-                Last Update : 07/11/2024 21:50
-              </p>
-            </div>
-            <div className="flex flex-row gap-x-1 items-center">
-              <HiUserGroup size={'20'} className="text-gray-500" />
-              <span className="text-gray-500 text-sm">John Doe</span>
-            </div>
-            <Callout
-              title="Valid"
-              color="green"
-              icon={IoCheckmarkCircle}
-              className="!p-[0.5rem] !my-2"
-            />
-            <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
-              <Button variant="primary" className="basis-8/12">
-                Save as Template
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <CiSaveDown2 className="text-3xl" />
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <RiDeleteBin6Line className="text-2xl" />
-              </Button>
-            </div>
-          </Card>
-          <Card className="w-[360px] space-y-1">
-            <div className="flex flex-row">
-              <div className="basis-5/6">
-                <p className="font-semibold text-xl">Monthly Rainfall</p>
-                <p className="text-gray-500 text-sm">Cameroon</p>
-              </div>
-              <div className="basis-1/6">
-                <Image
-                  src={'/data-pipeline-icon.png'}
-                  width="30"
-                  height="30"
-                  alt="data pipeline icon"
-                />
-              </div>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">
-                <span className="font-bold">2</span> Consumer(s)
-              </p>
-              <p className="text-gray-500 text-sm">
-                Last Update : 07/11/2024 21:50
-              </p>
-            </div>
-            <div className="flex flex-row gap-x-1 items-center">
-              <HiUserGroup size={'20'} className="text-gray-500" />
-              <span className="text-gray-500 text-sm">Environment Team X</span>
-            </div>
-            <Callout
-              title="Invalid"
-              color="red"
-              icon={IoIosWarning}
-              className="!p-[0.5rem] !my-2"
-            />
-            <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
-              <Button variant="primary" className="basis-8/12">
-                Save as Template
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <CiSaveDown2 className="text-3xl" />
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <RiDeleteBin6Line className="text-2xl" />
-              </Button>
-            </div>
-          </Card>
-          <Card className="w-[360px] space-y-1">
-            <div className="flex flex-row">
-              <div className="basis-5/6">
-                <p className="font-semibold text-xl">Rabies Cases in Malawi</p>
-                <p className="text-gray-500 text-sm">Malawi</p>
-              </div>
-              <div className="basis-1/6">
-                <Image
-                  src={'/data-pipeline-icon.png'}
-                  width="30"
-                  height="30"
-                  alt="data pipeline icon"
-                />
-              </div>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">
-                <span className="font-bold">10</span> Consumer(s)
-              </p>
-              <p className="text-gray-500 text-sm">
-                Last Update : 07/11/2024 21:50
-              </p>
-            </div>
-            <div className="flex flex-row gap-x-1 items-center">
-              <HiUserGroup size={'20'} className="text-gray-500" />
-              <span className="text-gray-500 text-sm">MoH Malawi</span>
-            </div>
-            <Callout
-              title="Valid"
-              color="green"
-              icon={IoCheckmarkCircle}
-              className="!p-[0.5rem] !my-2"
-            />
-            <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
-              <Button variant="primary" className="basis-8/12">
-                Save as Template
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <CiSaveDown2 className="text-3xl" />
-              </Button>
-              <Button variant="light" className="basis-2/12 border rounded-md">
-                <RiDeleteBin6Line className="text-2xl" />
-              </Button>
-            </div>
-          </Card>
+            </Card>
+          ))}
         </div>
       </div>
     </Layout>

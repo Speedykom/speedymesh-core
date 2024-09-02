@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 import { AuthProvider } from '@/common/hooks/use-auth';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
+import 'react-quill/dist/quill.snow.css';
 
 function CsrApp({ Component, pageProps }: AppProps) {
   return (

@@ -260,6 +260,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
+      //className="relative z-10"
       title="Add Data Product"
       width={400}
       placement="right"
@@ -510,7 +511,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 </table>
 
                 {callout.index !== -1 && (
-                  <Card className="absolute left-full ml-4 top-0">
+                  <Card
+                    className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50"
+                    style={{ width: '300px', left: 'calc(50% + 75px)' }}
+                  >
                     <Callout
                       className="mt-4"
                       title={callout.valid ? 'Valid' : 'Invalid'}

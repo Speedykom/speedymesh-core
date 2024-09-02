@@ -527,7 +527,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     />
 
                     <Callout
-                      className="mt-8"
+                      className="mt-4"
                       title={callout.valid ? 'Valid' : 'Invalid'}
                       color={callout.valid ? 'green' : 'red'}
                     >

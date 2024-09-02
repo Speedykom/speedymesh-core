@@ -15,79 +15,13 @@ import { RiDeleteBin6Line } from 'react-icons/ri';
 import Image from 'next/image';
 import { IoIosWarning } from 'react-icons/io';
 import { useTranslation } from 'react-i18next';
-
-const validColors = [
-  'green',
-  'red',
-  'slate',
-  'gray',
-  'zinc',
-  'neutral',
-  'stone',
-  'orange',
-  'amber',
-  'yellow',
-  'lime',
-  'emerald',
-  'teal',
-  'cyan',
-  'sky',
-  'blue',
-  'indigo',
-  'violet',
-  'purple',
-  'fuchsia',
-  'pink',
-  'rose',
-] as const;
-
-type ColorType = (typeof validColors)[number];
-
-const dummyCardData = [
-  {
-    title: 'MPox Cases',
-    location: 'Sudan',
-    consumers: 10,
-    lastUpdate: '07/11/2024 21:50',
-    userGroup: 'MoH Sudan',
-    status: 'Valid',
-    statusColor: 'green' as ColorType,
-    statusIcon: IoCheckmarkCircle,
-  },
-  {
-    title: 'Avian Influenza',
-    location: 'South Africa',
-    consumers: 1,
-    lastUpdate: '07/11/2024 21:50',
-    userGroup: 'John Doe',
-    status: 'Valid',
-    statusColor: 'green' as ColorType,
-    statusIcon: IoCheckmarkCircle,
-  },
-  {
-    title: 'Monthly Rainfall',
-    location: 'Cameroon',
-    consumers: 2,
-    lastUpdate: '07/11/2024 21:50',
-    userGroup: 'Environment Team X',
-    status: 'Invalid',
-    statusColor: 'red' as ColorType,
-    statusIcon: IoIosWarning,
-  },
-  {
-    title: 'Rabies Cases in Malawi',
-    location: 'Malawi',
-    consumers: 10,
-    lastUpdate: '07/11/2024 21:50',
-    userGroup: 'MoH Malawi',
-    status: 'Valid',
-    statusColor: 'green' as ColorType,
-    statusIcon: IoCheckmarkCircle,
-  },
-];
+import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
+import { useState } from 'react';
 
 export default function DataPipelinesPage() {
+  const [searchInput, setSearchInput] = useState<string>('');
   const { t } = useTranslation();
+  const { data } = useGetAllPipelinesQuery(searchInput);
   return (
     <Layout>
       <div className="px-4 max-w-6xl">
@@ -102,6 +36,8 @@ export default function DataPipelinesPage() {
             icon={IoIosSearch}
             placeholder="Search..."
             className="w-[350px]"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
           />
           <div>
             <Select
@@ -117,12 +53,12 @@ export default function DataPipelinesPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-4 my-6 mx-w-4xl">
-          {dummyCardData.map((card, index) => (
+          {data?.data.map((card, index) => (
             <Card key={index} className="w-[360px] space-y-1">
               <div className="flex flex-row">
                 <div className="basis-5/6">
-                  <p className="font-semibold text-xl">{card.title}</p>
-                  <p className="text-gray-500 text-sm">{card.location}</p>
+                  <p className="font-semibold text-xl">{card.name}</p>
+                  <p className="text-gray-500 text-sm">{'location'}</p>
                 </div>
                 <div className="basis-1/6">
                   <Image
@@ -135,25 +71,29 @@ export default function DataPipelinesPage() {
               </div>
               <div>
                 <p className="text-sm text-gray-500">
-                  <span className="font-bold">{card.consumers}</span>{' '}
+                  <span className="font-bold">{1}</span>{' '}
                   {t('dataPipelines.consumers')}
                 </p>
                 <p className="text-gray-500 text-sm">
-                  {t('dataPipelines.lastUpdate')} {card.lastUpdate}
+                  {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
                 </p>
               </div>
               <div className="flex flex-row gap-x-1 items-center">
                 <HiUserGroup size={'20'} className="text-gray-500" />
-                <span className="text-gray-500 text-sm">{card.userGroup}</span>
+                <span className="text-gray-500 text-sm">{'Group Name'}</span>
               </div>
               <Callout
                 title={
-                  card.status === 'Valid'
+                  card.check_text === 'ValidPipeline'
                     ? t('dataPipelines.validB')
                     : t('dataPipelines.invalidB')
                 }
-                color={card.statusColor}
-                icon={card.statusIcon}
+                color={card.check_text === 'ValidPipeline' ? 'green' : 'red'}
+                icon={
+                  card.check_text === 'ValidPipeline'
+                    ? IoCheckmarkCircle
+                    : IoIosWarning
+                }
                 className="!p-[0.5rem] !my-2"
               />
               <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">

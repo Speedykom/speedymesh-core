@@ -12,6 +12,7 @@ import {
 } from '@tremor/react';
 import { FaCheckCircle } from 'react-icons/fa';
 import { TiWarning } from 'react-icons/ti';
+import { GoX } from 'react-icons/go';
 import Drawer from '../../../common/components/common/Drawer';
 
 interface AddDataProductProps {
@@ -178,6 +179,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       index,
       valid,
     });
+  };
+
+  const handleDismissCallout = () => {
+    setCallout({ index: -1, valid: false });
   };
 
   const validatePage1 = () => {
@@ -515,15 +520,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50"
                     style={{ width: '300px', left: 'calc(50% + 75px)' }}
                   >
-                    <Callout
-                      className="mt-4"
-                      title={callout.valid ? 'Valid' : 'Invalid'}
-                      color={callout.valid ? 'green' : 'red'}
-                    >
-                      {callout.valid
-                        ? 'This field is valid.'
-                        : 'This field is invalid.'}
-                    </Callout>
+                      <GoX
+                        onClick={handleDismissCallout}
+                        className="absolute top-2 right-2 text-gray-600 cursor-pointer"
+                        size={15}
+                      />
+
+                      <Callout
+                        className="mt-8"
+                        title={callout.valid ? 'Valid' : 'Invalid'}
+                        color={callout.valid ? 'green' : 'red'}
+                      >
+                        {callout.valid
+                          ? 'This field is valid.'
+                          : 'This field is invalid.'}
+                      </Callout>
                   </Card>
                 )}
 

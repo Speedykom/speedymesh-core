@@ -44,10 +44,10 @@ class TeamsView(APIView):
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized to create a team"}, status=404)
         client_id = get_client_id()
-        current_user_roles = keycloak_admin.get_client_roles_of_user(current_user_id, client_id)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
         is_organization_admin = False
         for role in current_user_roles:
-            if "organization_admin" in role["name"]:
+            if role["name"] == "organization_admin" :
                 is_organization_admin = True
                 break
         if not is_organization_admin:
@@ -82,18 +82,21 @@ class TeamsView(APIView):
                 return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the Team."}, status=500)
         ## Create role teamName_admin
-        team_admin_role = {
-            "name": name+"_team_admin",
-            "description": f"This role is for managing the {name} team",
-        }
-        role_name = keycloak_admin.create_client_role(client_id, team_admin_role)
-        role = keycloak_admin.get_client_role(client_id, role_name)
-        keycloak_admin.assign_client_role(admin_id, client_id, [role])
-        keycloak_admin.group_user_add(admin_id, group_id)
+        # team_admin_role = {
+        #     "name": name+"_team_admin",
+        #     "description": f"This role is for managing the {name} team",
+        # }
+        # role_name = keycloak_admin.create_client_role(client_id, team_admin_role)
+        # role = keycloak_admin.get_client_role(client_id, role_name)
+        team_admin_realm_role = keycloak_admin.get_realm_role("team_admin")
+        keycloak_admin.assign_realm_roles(admin_id, [team_admin_realm_role])
+
+        
         message = {
             "message": "Team created successfully"
         }
         keycloak_admin.group_user_add(current_user_id, group_id)
+        keycloak_admin.group_user_add(admin_id, group_id)
 
         return Response(message)
     
@@ -106,3 +109,15 @@ class TeamView(APIView):
         data = {"organization": group}
         return Response(data)
     
+
+class AddMemberTeam(APIView):
+    def get(self, request):
+        #### After verification
+        return "form"
+    
+    def post(self, request):
+        ### VERIFY IF THE USER HAS ROLE _team_admin
+        return None     
+
+
+

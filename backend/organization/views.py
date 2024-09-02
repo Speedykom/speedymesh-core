@@ -45,14 +45,15 @@ class OrganizationsView(APIView):
 
 
         ## Create role organizationName_admin
-        organization_admin_role = {
-            "name": name+"_organization_admin",
-            "description": f"This role is for managing the {name} organization",
-        }
-        client_id = get_client_id()
-        role_name = keycloak_admin.create_client_role(client_id, organization_admin_role)
-        role = keycloak_admin.get_client_role(client_id, role_name)
-        keycloak_admin.assign_client_role(admin_id, client_id, [role])
+        # organization_admin_role = {
+        #     "name": name+"_organization_admin",
+        #     "description": f"This role is for managing the {name} organization",
+        # }
+        #client_id = get_client_id()
+        # role_name = keycloak_admin.create_client_role(client_id, organization_admin_role)
+        #role = keycloak_admin.get_client_role(client_id, role_name)
+        org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
+        keycloak_admin.assign_realm_roles(admin_id, [org_admin_realm_role])
         keycloak_admin.group_user_add(admin_id, group_id)
         message = {
             "message": "Organization created successfully"

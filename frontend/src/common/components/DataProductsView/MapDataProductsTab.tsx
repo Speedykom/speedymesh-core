@@ -1,4 +1,6 @@
+import { ISelectedTabs } from '@/pages/data-products/[id]';
 import { Handle, Position, ReactFlow } from '@xyflow/react';
+import { Dispatch, SetStateAction } from 'react';
 
 const CustomNodeInput = ({
   data,
@@ -154,7 +156,25 @@ const edges = [
   { id: '2-3', source: '2', target: '3', animated: true },
 ];
 
-export default function MapDataProductsTab() {
+export default function MapDataProductsTab({
+  setSelectedTabs,
+}: {
+  setSelectedTabs: Dispatch<SetStateAction<ISelectedTabs>>;
+}) {
+  function handleFlow() {
+    setSelectedTabs((prevState: any) => ({
+      ...prevState,
+      tabsListOne: 1,
+    }));
+  }
+
+  function handleNodeClick() {
+    setSelectedTabs((prevState: any) => ({
+      ...prevState,
+      tabsListOne: 0,
+    }));
+  }
+
   return (
     <>
       <div className="font-bold text-2xl my-5">Data Map</div>
@@ -165,6 +185,8 @@ export default function MapDataProductsTab() {
           edges={edges}
           zoomOnScroll={false}
           zoomOnPinch={false}
+          onEdgeClick={handleFlow}
+          onNodeClick={handleNodeClick}
         ></ReactFlow>
       </div>
     </>

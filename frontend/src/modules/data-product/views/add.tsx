@@ -14,6 +14,7 @@ import { FaCheckCircle } from 'react-icons/fa';
 import { TiWarning } from 'react-icons/ti';
 import { GoX } from 'react-icons/go';
 import Drawer from '../../../common/components/common/Drawer';
+import { useTranslation } from 'react-i18next';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ interface AddDataProductProps {
 }
 
 const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [formData, setFormData] = useState({
     name: '',
@@ -72,7 +74,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
-      date: date ? '' : 'Date is required',
+      date: date ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -80,14 +82,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     if (!formData.newFieldName) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        name: 'Field name is required',
+        name: t('errors.fieldNameRequired'),
       }));
       return;
     }
     if (!formData.newFieldType) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        type: 'Field type is required',
+        type: t('errors.fieldTypeRequired'),
       }));
       return;
     }
@@ -125,14 +127,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     if (!formData.newFieldName) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        newFieldName: 'Field name is required',
+        newFieldName: t('errors.fieldNameRequired'),
       }));
       return;
     }
     if (!formData.newFieldType) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        newFieldType: 'Field type is required',
+        newFieldType: t('errors.fieldTypeRequired'),
       }));
       return;
     }
@@ -203,35 +205,35 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     };
 
     if (!formData.name) {
-      newErrors.name = 'Name is required';
+      newErrors.name = t('errors.nameRequired');
       valid = false;
     }
     if (formData.inputData.length === 0) {
-      newErrors.inputData = 'At least one input data is required';
+      newErrors.inputData = t('errors.inputDataRequired');
       valid = false;
     }
     if (!formData.date) {
-      newErrors.date = 'Date is required';
+      newErrors.date = t('errors.dateRequired');
       valid = false;
     }
     if (!formData.scheduleInterval) {
-      newErrors.scheduleInterval = 'Schedule Interval is required';
+      newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
     if (formData.accessRole.length === 0) {
-      newErrors.accessRole = 'At least one access role is required';
+      newErrors.accessRole = t('errors.accessRoleRequired');
       valid = false;
     }
     if (formData.dataContract.length === 0) {
-      newErrors.dataContract = 'At least one data contract is required';
+      newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
     }
     if (!formData.description) {
-      newErrors.description = 'Description is required';
+      newErrors.description = t('errors.descriptionRequired');
       valid = false;
     }
     if (formData.tags.length === 0) {
-      newErrors.tags = 'At least one tag is required';
+      newErrors.tags = t('errors.tagsRequired');
       valid = false;
     }
 
@@ -266,7 +268,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={onClose}
       //className="relative z-10"
-      title="Add Data Product"
+      title={t('addDataProduct.title')}
       width={400}
       placement="right"
       footer={
@@ -276,7 +278,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               onClick={() => handlePageChange(currentPage + 1)}
               className="bg-blue-500 text-white py-2 px-4 rounded-md"
             >
-              Next
+              {t('addDataProduct.nextButton')}
             </button>
           )}
 
@@ -286,13 +288,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 onClick={() => handlePageChange(currentPage - 1)}
                 className="bg-gray-200 text-gray-600 py-2 px-4 rounded-md"
               >
-                Previous
+                {t('addDataProduct.previousButton')}
               </button>
               <button
                 //onClick={handleAddDataProduct}
                 className="bg-blue-500 text-white py-2 px-4 rounded-md"
               >
-                Add Data Product
+                {t('addDataProduct.addButton')}
               </button>
             </>
           )}
@@ -310,7 +312,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
             <>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Name
+                  {t('addDataProduct.name')}
                 </h3>
                 <TextInput
                   value={formData.name}
@@ -323,7 +325,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Input Data
+                  {t('addDataProduct.inputData')}
                 </h3>
                 <MultiSelect
                   value={formData.inputData}
@@ -344,7 +346,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Date
+                  {t('addDataProduct.date')}
                 </h3>
                 <DatePicker
                   value={formData.date}
@@ -357,7 +359,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Schedule Interval
+                  {t('addDataProduct.scheduleInterval')}
                 </h3>
                 <Select
                   value={formData.scheduleInterval}
@@ -378,7 +380,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Access Role
+                  {t('addDataProduct.accessRole')}
                 </h3>
                 <MultiSelect
                   value={formData.accessRole}
@@ -399,7 +401,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-6">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Data Contract
+                  {t('addDataProduct.dataContract')}
                 </h3>
                 <MultiSelect
                   value={formData.dataContract}
@@ -420,7 +422,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Description
+                  {t('addDataProduct.description')}
                 </h3>
                 <Textarea
                   value={formData.description}
@@ -428,7 +430,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     handleInputChange('description', e.target.value)
                   }
                   className="mt-2 resize-none"
-                  placeholder="Type here..."
+                  placeholder={t('addDataProduct.descriptionPlaceholder')}
                 />
                 {errors.description && (
                   <p className="text-red-500 text-xs mt-1">
@@ -438,7 +440,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Tags
+                  {t('addDataProduct.tags')}
                 </h3>
                 <MultiSelect
                   value={formData.tags}
@@ -459,17 +461,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
             <>
               <div className="mt-6 p-4 border border-gray-300 rounded-md shadow-md">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Data Fields
+                  {t('addDataProduct.dataFields')}
                 </h3>
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="text-xs">
-                      <th className="p-1 border-b text-center">Field Name</th>
-                      <th className="p-1 border-b text-center">Type</th>
                       <th className="p-1 border-b text-center">
-                        Validity Check
+                        {t('addDataProduct.fieldName')}
                       </th>
-                      <th className="p-1 border-b text-center">Actions</th>
+                      <th className="p-1 border-b text-center">
+                        {t('addDataProduct.type')}
+                      </th>
+                      <th className="p-1 border-b text-center">
+                        {t('addDataProduct.validityCheck')}
+                      </th>
+                      <th className="p-1 border-b text-center">
+                        {t('addDataProduct.actions')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -501,13 +509,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                             onClick={() => handleEditField(index)}
                             className="text-blue-500 hover:text-blue-700"
                           >
-                            Edit
+                            {t('addDataProduct.edit')}
                           </button>
                           <button
                             onClick={() => handleDeleteField(index)}
                             className="text-red-500 hover:text-red-700"
                           >
-                            Delete
+                            {t('addDataProduct.delete')}
                           </button>
                         </td>
                       </tr>
@@ -540,7 +548,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
 
                 <div className="mt-4">
                   <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    New Field Name
+                    {t('addDataProduct.newFieldName')}
                   </h3>
                   <TextInput
                     value={formData.newFieldName}
@@ -558,7 +566,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
 
                 <div className="mt-4">
                   <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    New Field Type
+                    {t('addDataProduct.newFieldType')}
                   </h3>
                   <Select
                     value={formData.newFieldType}
@@ -584,13 +592,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                       onClick={handleSaveEdit}
                       className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
                     >
-                      Save Edit
+                      {t('addDataProduct.saveEdit')}
                     </button>
                     <button
                       onClick={handleCancelEdit}
                       className="bg-gray-500 text-white mt-4 px-4 py-2 ml-2 rounded-md"
                     >
-                      Cancel Edit
+                      {t('addDataProduct.cancelEdit')}
                     </button>
                   </>
                 ) : (
@@ -598,7 +606,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     onClick={handleAddNewInput}
                     className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
                   >
-                    Add New Input
+                    {t('addDataProduct.addNewInput')}
                   </button>
                 )}
               </div>

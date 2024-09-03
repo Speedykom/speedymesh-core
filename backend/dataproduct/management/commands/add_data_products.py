@@ -76,7 +76,10 @@ class Command(BaseCommand):
             },
             consumers="healthcare_providers",
             data_pipeline="ETL_pipeline_1",
-            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json"  # Linking to a MinIO object
+            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",  
+            organization="Tunisia",
+            team="Ministers of Health",
+            domain="Human Health"
         )
 
         # Data Product 2
@@ -146,7 +149,10 @@ class Command(BaseCommand):
             },
             consumers="veterinarians",
             data_pipeline="ETL_pipeline_2",
-            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json"  # Linking to a MinIO object
+            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",  
+            organization="African Union",
+            team="Veterinary Institutes",
+            domain="Animal Health"
         )
 
         # Data Product 3
@@ -214,7 +220,10 @@ class Command(BaseCommand):
             },
             consumers="epidemiologists",
             data_pipeline="ETL_pipeline_3",
-            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json"  # Linking to a MinIO object
+            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",  
+            organization="World Health Organization",
+            team="Global Health Security Team",
+            domain="Human Health"
         )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data products.'))

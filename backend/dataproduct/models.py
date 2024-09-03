@@ -18,3 +18,6 @@ class DataProduct(models.Model):
     consumers = models.TextField()
     data_pipeline = models.TextField()
     audit_trail = models.TextField()
+    organization = models.TextField()
+    team = models.TextField()
+    domain = models.TextField()

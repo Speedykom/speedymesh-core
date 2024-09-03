@@ -6,6 +6,7 @@ from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, get_client_id, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
+from utils.generators import get_random_secret
 
 # Create your views here.
 class TeamsView(APIView):
@@ -116,8 +117,55 @@ class AddMemberTeam(APIView):
         return "form"
     
     def post(self, request):
+        '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin
-        return None     
+        keycloak_admin = get_keycloak_admin()
 
+        current_user_id = retrieve_current_user_id(request)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
+        is_team_admin = False
+        for role in current_user_roles:
+            if role["name"] == "organization_admin" :
+                is_team_admin = True
+                break
+        
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
+        
+        team = keycloak_admin.get_user_groups(current_user_id)[1]["id"]
+        
+        generate_password = get_random_secret(10)
+
+        form_data = {
+            "firstName": request.data.get("firstName", None),
+            "lastName": request.data.get("lastName", None),
+            "username": request.data.get("username", None),
+            "email": request.data.get("email", None),
+            "enabled": request.data.get("enabled", None),
+            "emailVerified": request.data.get("emailVerified", None),
+            "attributes": {
+                "code": request.data.get("code", None),
+                "phone": request.data.get("phone", None),
+                "gender": request.data.get("gender", None),
+                "country": request.data.get("country", None),
+            },
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": generate_password,
+                    "temporary": True
+                }
+            ]
+        }
+        keycloak_admin = get_keycloak_admin()
+        try:
+            keycloak_admin.create_user(form_data)
+        except Exception:
+            return JsonResponse({"message": "cannot create the user"}, status=400)
+        user_id = keycloak_admin.get_user_id(form_data["username"])
+        keycloak_admin.group_user_add(user_id, team)
+        return JsonResponse({"message":"user added successfully"})
 
 

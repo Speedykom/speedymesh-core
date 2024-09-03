@@ -82,5 +82,6 @@ urlpatterns = [
     path("organization/<str:id>/", organization_view.OrganizationView.as_view()),
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),
-    path("teams/create/", team_view.TeamsView.as_view())
+    path("teams/create/", team_view.TeamsView.as_view()),
+    path("teams/adduser", team_view.AddMemberTeam.as_view()),
 ]

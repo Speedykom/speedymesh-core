@@ -21,7 +21,6 @@ class Command(BaseCommand):
             owner_id=uuid.uuid4(),
             data_product=healthcare_analytics,
             terms_conditions="Use for healthcare analytics and reporting.",
-            billing_details="Free for public healthcare institutions.",
             creation_date=date.today(),
             last_update=date.today(),
             data={
@@ -51,7 +50,6 @@ class Command(BaseCommand):
             owner_id=uuid.uuid4(),
             data_product=animal_health_monitoring,
             terms_conditions="Use for monitoring animal health and vaccinations.",
-            billing_details="Subscription based, monthly fee.",
             creation_date=date.today(),
             last_update=date.today(),
             data={
@@ -81,7 +79,6 @@ class Command(BaseCommand):
             owner_id=uuid.uuid4(),
             data_product=disease_outbreak_data,
             terms_conditions="Use for tracking and managing disease outbreaks.",
-            billing_details="Free for public health organizations.",
             creation_date=date.today(),
             last_update=date.today(),
             data={

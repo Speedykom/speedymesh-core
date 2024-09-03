@@ -9,7 +9,6 @@ class DataContract(models.Model):
     owner_id = models.UUIDField()
     data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE)
     terms_conditions = models.TextField()
-    billing_details = models.TextField()
     creation_date = models.DateField()
     last_update = models.DateField()
     service_level_objectives = JSONField() 

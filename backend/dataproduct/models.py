@@ -17,3 +17,4 @@ class DataProduct(models.Model):
     discovery_port = JSONField() 
     consumers = models.TextField()
     data_pipeline = models.TextField()
+    audit_trail = models.TextField()

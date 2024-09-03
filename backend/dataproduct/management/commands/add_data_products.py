@@ -7,6 +7,9 @@ class Command(BaseCommand):
     help = 'Add dummy data to the DataProduct model'
 
     def handle(self, *args, **kwargs):
+        # Base MinIO URL
+        minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
+
         # Data Product 1
         data_product_1 = DataProduct.objects.create(
             id=uuid.uuid4(),
@@ -72,7 +75,8 @@ class Command(BaseCommand):
                 "accessibility": "Open to healthcare providers"
             },
             consumers="healthcare_providers",
-            data_pipeline="ETL_pipeline_1"
+            data_pipeline="ETL_pipeline_1",
+            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json"  # Linking to a MinIO object
         )
 
         # Data Product 2
@@ -141,7 +145,8 @@ class Command(BaseCommand):
                 "accessibility": "Open to veterinarians"
             },
             consumers="veterinarians",
-            data_pipeline="ETL_pipeline_2"
+            data_pipeline="ETL_pipeline_2",
+            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json"  # Linking to a MinIO object
         )
 
         # Data Product 3
@@ -208,7 +213,8 @@ class Command(BaseCommand):
                 "accessibility": "Open to epidemiologists"
             },
             consumers="epidemiologists",
-            data_pipeline="ETL_pipeline_3"
+            data_pipeline="ETL_pipeline_3",
+            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json"  # Linking to a MinIO object
         )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data products.'))

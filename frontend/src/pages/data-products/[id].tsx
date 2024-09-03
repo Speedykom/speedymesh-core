@@ -7,6 +7,7 @@ import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProd
 import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
+import InputPorts from '@/common/components/DataProductsView/InputPorts';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -84,7 +85,13 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabGeneral')}
                   </p>
                 </Tab>
-                <Tab value="general" className="flex flex-col items-center">
+                <Tab
+                  value="general"
+                  className="flex flex-col items-center"
+                  onClick={() =>
+                    setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
+                  }
+                >
                   <HiUser
                     size={17}
                     className="inline-block relative bottom-[0.1rem] mr-2"
@@ -134,6 +141,7 @@ export default function DataProductDetailsPage() {
           </div>
         </nav>
         {selectedTabs.tabsListOne === 0 && <GeneralDataProducts />}
+        {selectedTabs.tabsListOne === 1 && <InputPorts />}
         {selectedTabs.tabsListOne === 4 && <GovernanceDataProductsTab />}
         <section className="my-7">
           <div className="space-y-2">

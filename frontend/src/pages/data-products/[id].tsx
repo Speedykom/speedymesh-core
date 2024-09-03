@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 
-interface ISelectedTabs {
+export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
 }
@@ -66,6 +66,7 @@ export default function DataProductDetailsPage() {
             <TabGroup
               defaultIndex={selectedTabs.tabsListOne}
               className={i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'}
+              index={selectedTabs.tabsListOne}
             >
               <TabList variant="line">
                 <Tab
@@ -180,7 +181,9 @@ export default function DataProductDetailsPage() {
             </TabGroup>
           </div>
         </section>
-        {selectedTabs.tabsListTwo === 0 && <MapDataProductsTab />}
+        {selectedTabs.tabsListTwo === 0 && (
+          <MapDataProductsTab setSelectedTabs={setSelectedTabs} />
+        )}
       </div>
     </Layout>
   );

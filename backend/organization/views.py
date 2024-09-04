@@ -12,6 +12,18 @@ class OrganizationsView(APIView):
     def get(self, request):
         '''Endpoint for listing all the Organizations in Speedymesh'''
         keycloak_admin = get_keycloak_admin()
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_super_admin = False
+        for role in current_user_roles:
+            if role["name"] == "super_admin" :
+                is_super_admin = True
+                break
+        if not is_super_admin:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        
         groups = keycloak_admin.get_groups()
         data = {"organizations": groups}
         return Response(data)
@@ -58,15 +70,6 @@ class OrganizationsView(APIView):
                 return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the organization."}, status=500)
 
-
-        ## Create role organizationName_admin
-        # organization_admin_role = {
-        #     "name": name+"_organization_admin",
-        #     "description": f"This role is for managing the {name} organization",
-        # }
-        #client_id = get_client_id()
-        # role_name = keycloak_admin.create_client_role(client_id, organization_admin_role)
-        #role = keycloak_admin.get_client_role(client_id, role_name)
         org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
         keycloak_admin.assign_realm_roles(admin_id, [org_admin_realm_role])
         keycloak_admin.group_user_add(admin_id, group_id)
@@ -80,6 +83,18 @@ class OrganizationView(APIView):
     def get(self, request, id):
         '''Endpoint for viewing an Organization in Speedymesh'''
         keycloak_admin = get_keycloak_admin()
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_super_admin = False
+        for role in current_user_roles:
+            if role["name"] == "super_admin" :
+                is_super_admin = True
+                break
+        if not is_super_admin:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        
         group = keycloak_admin.get_group(id)
         data = {"organization": group}
         return Response(data)

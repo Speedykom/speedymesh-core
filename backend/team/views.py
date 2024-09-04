@@ -12,13 +12,20 @@ from utils.generators import get_random_secret
 class TeamsView(APIView):
     def get(self, request):
         '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
-        # GET ALL THE GROUPS THE CURRENT USER IS A MEMBER OF 
+        keycloak_admin = get_keycloak_admin()
+
         current_user_id = retrieve_current_user_id(request)
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized"}, status=404)
-        #current_user_id = "009e85f2-19fc-4261-863a-33c6caf30c23"
-
-        keycloak_admin = get_keycloak_admin()
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_team_admin = False
+        for role in current_user_roles:
+            if role["name"] == "team_admin" :
+                is_team_admin = True
+                break
+        if not is_team_admin:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        
         groups = keycloak_admin.get_user_groups(current_user_id)
         if len(groups) == 0:
             data = {"organizations": []}
@@ -81,13 +88,7 @@ class TeamsView(APIView):
                 error_message = f"Organization '{name}' already exists."
                 return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the Team."}, status=500)
-        ## Create role teamName_admin
-        # team_admin_role = {
-        #     "name": name+"_team_admin",
-        #     "description": f"This role is for managing the {name} team",
-        # }
-        # role_name = keycloak_admin.create_client_role(client_id, team_admin_role)
-        # role = keycloak_admin.get_client_role(client_id, role_name)
+
         team_admin_realm_role = keycloak_admin.get_realm_role("team_admin")
         keycloak_admin.assign_realm_roles(admin_id, [team_admin_realm_role])
 
@@ -103,8 +104,20 @@ class TeamsView(APIView):
 
 class TeamView(APIView):
     def get(self, request, id):
-        '''Endpoint for viewing an Organization in Speedymesh'''
+        '''Endpoint for viewing a team in Speedymesh'''
         keycloak_admin = get_keycloak_admin()
+
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_team_admin = False
+        for role in current_user_roles:
+            if role["name"] == "super_admin" :
+                is_team_admin = True
+                break
+        if not is_team_admin:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
         group = keycloak_admin.get_group(id)
         data = {"organization": group}
         return Response(data)

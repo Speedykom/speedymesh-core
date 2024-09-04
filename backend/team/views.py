@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, get_client_id, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -43,8 +43,7 @@ class TeamsView(APIView):
         
         current_user_id = retrieve_current_user_id(request)
         if current_user_id is None:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
-        client_id = get_client_id()
+            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
         current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
         is_organization_admin = False
         for role in current_user_roles:
@@ -52,7 +51,7 @@ class TeamsView(APIView):
                 is_organization_admin = True
                 break
         if not is_organization_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
+            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")
         if name == None or admin_id == None:

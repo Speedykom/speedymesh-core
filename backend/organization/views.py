@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, get_client_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 
@@ -24,6 +24,21 @@ class OrganizationsView(APIView):
                 admin_id : uuid : id of the user that will be the manager of the organization 
         '''
         ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
+
+        keycloak_admin = get_keycloak_admin()
+        
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_super_admin = False
+        for role in current_user_roles:
+            if role["name"] == "super_admin" :
+                is_super_admin = True
+                break
+        if not is_super_admin:
+            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+        
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")
         if name == None or admin_id == None:

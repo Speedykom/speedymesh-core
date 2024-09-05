@@ -9,7 +9,7 @@ from hop.views import GetSingleHopAPIView, NewHopAPIView
 from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
-
+from dataproduct.views import ObjectVersionListView
 
 urlpatterns = [
     
@@ -75,4 +75,7 @@ urlpatterns = [
     # endpoint for uploading data
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
+
+        # ---------------------- Data Product Endpoints --------------------------
+    path("dataproduct/versions/<str:object_name>", ObjectVersionListView.as_view(), name="list_object_versions"),
 ]

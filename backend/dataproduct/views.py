@@ -14,15 +14,20 @@ class ObjectVersionListView(APIView):
         List all versions of a specific object in the MinIO bucket.
         The object name is passed directly as part of the URL.
         """
-        bucket_name = 'data-products'  
+        bucket_name = 'data-products' 
 
         try:
-            # Fetch all object versions
-            versions = client.list_object_versions(bucket_name, prefix=object_name)
+            # Fetch object versions
+            versions = client.list_objects(
+                bucket_name, 
+                prefix=object_name, 
+                include_version=True  # This will include version IDs in the result
+            )
 
             version_list = []
             for version in versions:
                 version_list.append({
+                    'object_name': version.object_name,
                     'version_id': version.version_id,
                     'is_latest': version.is_latest,
                     'last_modified': version.last_modified,

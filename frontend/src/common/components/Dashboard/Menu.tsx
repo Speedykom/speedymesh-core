@@ -92,13 +92,14 @@ export const SideNavLinks = (prop: MenuProps) => {
               <a
                 key={item.title}
                 href={item.href}
-                className={`text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300 ${
-                  prop.isOpen ? 'block' : 'hidden'
-                }`}
+                className={`text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300`}
                 style={{ transition: 'color 0.3s' }}
               >
                 <item.icon className="text-lg" />
-                <motion.p animate={prop.controlstext} className="ml-4 text-sm">
+                <motion.p
+                  animate={prop.controlstext}
+                  className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
+                >
                   {prop.isOpen ? t(`menu.${item.title}`) : ''}
                 </motion.p>
               </a>

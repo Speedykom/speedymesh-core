@@ -190,6 +190,7 @@ export default function MapDataProductsTab({
           onEdgeClick={handleFlow}
           onNodeClick={handleNodeClick}
           proOptions={proOptions}
+          fitView
         ></ReactFlow>
       </div>
     </>

@@ -156,6 +156,8 @@ const edges = [
   { id: '2-3', source: '2', target: '3', animated: true },
 ];
 
+const proOptions = { hideAttribution: true };
+
 export default function MapDataProductsTab({
   setSelectedTabs,
 }: {
@@ -187,6 +189,7 @@ export default function MapDataProductsTab({
           zoomOnPinch={false}
           onEdgeClick={handleFlow}
           onNodeClick={handleNodeClick}
+          proOptions={proOptions}
         ></ReactFlow>
       </div>
     </>

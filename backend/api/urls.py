@@ -77,5 +77,5 @@ urlpatterns = [
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
         # ---------------------- Data Product Endpoints --------------------------
-    path("dataproduct/versions/<str:object_name>", ObjectVersionListView.as_view(), name="list_object_versions"),
+path("dataproduct/<str:object_name>/versions", ObjectVersionListView.as_view(), name="list_object_versions"),
 ]

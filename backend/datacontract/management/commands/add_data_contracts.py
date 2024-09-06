@@ -23,12 +23,6 @@ class Command(BaseCommand):
             terms_conditions="Use for healthcare analytics and reporting.",
             creation_date=date.today(),
             last_update=date.today(),
-            data={
-                "contract_details": {
-                    "provider": "Healthcare Analytics Provider",
-                    "consumer": "Public Health Department"
-                }
-            },
             quality_attributes={
                 "accuracy": ">= 99.8"
             },
@@ -52,12 +46,6 @@ class Command(BaseCommand):
             terms_conditions="Use for monitoring animal health and vaccinations.",
             creation_date=date.today(),
             last_update=date.today(),
-            data={
-                "contract_details": {
-                    "provider": "Animal Health Monitoring Provider",
-                    "consumer": "Veterinary Clinics"
-                }
-            },
             quality_attributes={
                 "completeness": ">= 97.5"
             },
@@ -81,12 +69,6 @@ class Command(BaseCommand):
             terms_conditions="Use for tracking and managing disease outbreaks.",
             creation_date=date.today(),
             last_update=date.today(),
-            data={
-                "contract_details": {
-                    "provider": "Disease Outbreak Data Provider",
-                    "consumer": "Epidemiologists"
-                }
-            },
             quality_attributes={
                 "timeliness": ">= 95.0"
             },

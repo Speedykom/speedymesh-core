@@ -25,4 +25,8 @@ create_bucket "minio-remote" "parquets"
 create_bucket "minio-remote" "repan-bucket"
 create_bucket "minio-remote" "avatars"
 
+# Create the "data-products" bucket and enable versioning
+create_bucket "minio-remote" "data-products"
+mc version enable "minio-remote/data-products"
+
 mc mirror  /tmp/templates/ minio-remote/pipelines/templates

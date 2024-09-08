@@ -1,14 +1,14 @@
+import React from 'react';
 import {
-  BiChart,
-  BiGitMerge,
-  BiGitPullRequest,
-  BiHome,
-  BiTable,
-  BiUser,
-} from 'react-icons/bi';
+  FiBarChart2,
+  FiDatabase,
+  FiFileText,
+  FiGitMerge,
+  FiUsers,
+} from 'react-icons/fi';
+import { BiHome, BiTable, BiGitPullRequest } from 'react-icons/bi';
 import { motion, AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
-import { NavLink } from '../link';
 import { useTranslation } from 'react-i18next';
 
 interface MenuProps {
@@ -36,25 +36,31 @@ export const MenuData = [
       {
         title: 'charts',
         href: '/charts',
-        icon: BiChart,
+        icon: FiBarChart2,
         scope: 'chart:read',
       },
-    ],
-  },
-  {
-    name: 'manage',
-    items: [
       {
         title: 'processChains',
         href: '/process-chains',
         icon: BiGitPullRequest,
         scope: 'process:read',
       },
-
+      {
+        title: 'dataProducts',
+        href: '/data-products',
+        icon: FiDatabase,
+        scope: 'data-product:read',
+      },
+      {
+        title: 'dataContracts',
+        href: '/data-contracts',
+        icon: FiFileText,
+        scope: 'data-contract:read',
+      },
       {
         title: 'pipelines',
         href: '/pipelines',
-        icon: BiGitMerge,
+        icon: FiGitMerge,
         scope: 'pipeline:read',
       },
     ],
@@ -65,7 +71,7 @@ export const MenuData = [
       {
         title: 'accounts',
         href: '/users',
-        icon: BiUser,
+        icon: FiUsers,
         scope: 'user:read',
       },
     ],
@@ -75,35 +81,28 @@ export const MenuData = [
 export const SideNavLinks = (prop: MenuProps) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
+
   return (
     <>
       {MenuData.map((group) => (
         <div key={group.name} className="my-4 flex flex-col">
-          <motion.p
-            animate={prop.controlstextopacity}
-            className="text-gray-500 ml-4 text-sm font-bold mb-2"
-          >
-            {prop?.isOpen ? t(`menu.${group?.name}`) : ''}
-          </motion.p>
-
           {group.items
-            .filter(
-              ({ title, scope }) =>
-                t(`menu.${title}`) === t('menu.home') || hasPermission(scope)
-            )
+            .filter(({ scope }) => scope === '' || hasPermission(scope))
             .map((item) => (
-              <NavLink
+              <a
                 key={item.title}
                 href={item.href}
-                activeClassName="bg-prim text-white hover:bg-prim-hover"
-                className="hover:bg-gray-400/40 px-4 py-3 flex w-full cursor-pointer"
+                className={`text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300`}
+                style={{ transition: 'color 0.3s' }}
               >
                 <item.icon className="text-lg" />
-
-                <motion.p animate={prop?.controlstext} className="ml-4 text-sm">
-                  {prop?.isOpen ? t(`menu.${item?.title}`) : ''}
+                <motion.p
+                  animate={prop.controlstext}
+                  className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
+                >
+                  {prop.isOpen ? t(`menu.${item.title}`) : ''}
                 </motion.p>
-              </NavLink>
+              </a>
             ))}
         </div>
       ))}

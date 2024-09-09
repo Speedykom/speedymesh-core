@@ -51,7 +51,7 @@ def download_pipeline_minio():
 # Ingest to druid
 class DruidOperator(BaseOperator):
   def __init__(self, **kwargs):
-    super().__init__(task_id = 'repan_druid_ingestion', **kwargs)
+    super().__init__(task_id = 'speedymesh_druid_ingestion', **kwargs)
     self.base_url = "{}/druid/indexer/v1/task".format(druid_coordinator_url)
 
   def execute(self, context: Context):

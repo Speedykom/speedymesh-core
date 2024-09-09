@@ -59,15 +59,16 @@ class OrganizationsView(APIView):
         
         current_user_id = retrieve_current_user_id(request)
         if current_user_id is None:
-            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+            return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
         is_super_admin = False
         for role in current_user_roles:
             if role["name"] == "super_admin" :
                 is_super_admin = True
                 break
+        print(is_super_admin)
         if not is_super_admin:
-            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+            return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")

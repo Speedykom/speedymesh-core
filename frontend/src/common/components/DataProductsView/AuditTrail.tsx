@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 import { CiEdit } from 'react-icons/ci';
 
 function Line() {
@@ -10,12 +11,15 @@ function Line() {
 }
 
 export default function AuditTrail() {
+  const { t } = useTranslation();
   return (
     <div className="bg-gray-100 border-[.5px] p-2 rounded-md">
       <div className="mt-1 mb-5">
-        <h2 className="text-xl font-semibold text-gray-600">Audit Trail</h2>
+        <h2 className="text-xl font-semibold text-gray-600">
+          {t('auditTrail.auditTrail')}
+        </h2>
         <p className="text-sm font-medium text-gray-600">
-          All changes that have been performed
+          {t('auditTrail.title')}
         </p>
       </div>
       <div className="space-y-4">
@@ -33,9 +37,11 @@ export default function AuditTrail() {
               <span className="cursor-pointer font-semibold text-blue-500">
                 COVID-19 Deaths{' '}
               </span>
-              Data Product updated
+              {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
-                <Link href="/data-products/history/1"> See Changes</Link>
+                <Link href="/data-products/history/1">
+                  {t('auditTrail.changes')}
+                </Link>
               </span>
             </p>
             <p className="font-normal italic text-gray-600">
@@ -57,9 +63,11 @@ export default function AuditTrail() {
               <span className="cursor-pointer font-semibold text-blue-500">
                 COVID-19 Deaths{' '}
               </span>
-              Data Product updated
+              {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
-                <Link href="/data-products/history/1"> See Changes</Link>
+                <Link href="/data-products/history/1">
+                  {t('auditTrail.changes')}
+                </Link>
               </span>
             </p>
             <p className="font-normal italic text-gray-600">
@@ -81,9 +89,11 @@ export default function AuditTrail() {
               <span className="cursor-pointer font-semibold text-blue-500">
                 COVID-19 Deaths{' '}
               </span>
-              Data Product updated
+              {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
-                <Link href="/data-products/history/1"> See Changes</Link>
+                <Link href="/data-products/history/1">
+                  {t('auditTrail.changes')}
+                </Link>
               </span>
             </p>
             <p className="font-normal italic text-gray-600">
@@ -102,9 +112,11 @@ export default function AuditTrail() {
               <span className="cursor-pointer font-semibold text-blue-500">
                 COVID-19 Deaths{' '}
               </span>
-              Data Product updated
+              {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
-                <Link href="/data-products/history/1"> See Changes</Link>
+                <Link href="/data-products/history/1">
+                  {t('auditTrail.changes')}
+                </Link>
               </span>
             </p>
             <p className="font-normal italic text-gray-600">

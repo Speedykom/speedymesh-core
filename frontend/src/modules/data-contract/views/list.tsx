@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import ContractCard from '../components/ContractCard';
+import { Button } from '@tremor/react';
+import { useTranslation } from 'react-i18next';
+import { AddDataContract } from './add';
 
 const contracts = [
   {
@@ -27,6 +30,11 @@ const contracts = [
 
 export default function DataContractsList() {
   const [searchInput, setSearchInput] = useState('');
+  const [addComponent, setAddComponent] = useState(false);
+  const { t } = useTranslation();
+  const closePanel = () => {
+    setAddComponent(false);
+  };
 
   const filteredContracts = contracts.filter((contract) =>
     contract.title.toLowerCase().includes(searchInput.toLowerCase())
@@ -34,10 +42,23 @@ export default function DataContractsList() {
 
   return (
     <div>
-      <nav className="mb-5">
+      <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">Data Contracts</h2>
-          <p className="mt-2 text-gray-600">Manage your data contracts here</p>
+          <h2 className="text-3xl">{t('dataContract.title')}</h2>
+          <p className="mt-2 text-gray-600">
+            {t('dataContract.titleDescription')}
+          </p>
+        </div>
+        <div>
+          <Button
+            className="bg-prim hover:bg-prim-hover border-0"
+            onClick={(event) => {
+              event.preventDefault();
+              setAddComponent(true);
+            }}
+          >
+            {t('dataContract.createDataContract.addButton')}
+          </Button>
         </div>
       </nav>
       <input
@@ -60,6 +81,9 @@ export default function DataContractsList() {
           </li>
         ))}
       </ul>
+      {addComponent && (
+        <AddDataContract panelState={addComponent} closePanel={closePanel} />
+      )}
     </div>
   );
 }

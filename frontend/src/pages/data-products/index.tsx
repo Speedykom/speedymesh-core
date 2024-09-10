@@ -7,7 +7,11 @@ export default function DataProducts() {
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('data-product:read') ? <DataProductList /> : <Unauthorized />}
+      {hasPermission('data-product:read') ? (
+        <DataProductList />
+      ) : (
+        <Unauthorized />
+      )}
     </Layout>
   );
 }

@@ -19,3 +19,7 @@ export interface DataProduct {
   team: string;
   domain: string;
 }
+
+export interface DataProductResponse {
+  data_products: DataProduct[];
+}

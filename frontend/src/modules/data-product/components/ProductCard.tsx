@@ -1,6 +1,9 @@
 import React from 'react';
 import { Card, Callout } from '@tremor/react';
-import { UserGroupIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import {
+  UserGroupIcon,
+  ExclamationTriangleIcon,
+} from '@heroicons/react/24/outline';
 
 interface ProductCardProps {
   title: string;

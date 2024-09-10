@@ -12,7 +12,7 @@ from supersets import views as superset_view
 from dataproduct.views import ObjectVersionListView
 
 urlpatterns = [
-    
+
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/login", auth_view.LoginAPI.as_view()),  # app login
     path(
@@ -77,5 +77,5 @@ urlpatterns = [
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
         # ---------------------- Data Product Endpoints --------------------------
-path("dataproduct/<str:object_name>/versions", ObjectVersionListView.as_view(), name="list_object_versions"),
+    path("dataproduct", include("dataproduct.urls")),
 ]

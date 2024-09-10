@@ -12,16 +12,16 @@ export const dataProductApi = createApi({
   tagTypes: ['DataProduct'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<DataProduct[], void>({
-      query: () => '/data-products/',
+      query: () => '/dataproduct/',
       providesTags: ['DataProduct'],
     }),
     getDataProduct: builder.query<DataProduct, string>({
-      query: (id) => `/data-products/${id}/`,
+      query: (id) => `/dataproduct/${id}/`,
       providesTags: ['DataProduct'],
     }),
     createDataProduct: builder.mutation<void, DataProductCreateUpdateRequest>({
       query: (dataProduct) => ({
-        url: '/data-products/',
+        url: '/dataproduct/',
         method: 'POST',
         body: dataProduct,
       }),
@@ -32,7 +32,7 @@ export const dataProductApi = createApi({
       { id: string; data: DataProductCreateUpdateRequest }
     >({
       query: ({ id, data }) => ({
-        url: `/data-products/${id}/`,
+        url: `/dataproduct/${id}/`,
         method: 'PUT',
         body: data,
       }),
@@ -40,7 +40,7 @@ export const dataProductApi = createApi({
     }),
     deleteDataProduct: builder.mutation<void, string>({
       query: (id) => ({
-        url: `/data-products/${id}/`,
+        url: `/dataproduct/${id}/`,
         method: 'DELETE',
       }),
       invalidatesTags: ['DataProduct'],
@@ -49,12 +49,12 @@ export const dataProductApi = createApi({
       { status: string; versions: DataProductVersion[] },
       string
     >({
-      query: (id) => `/data-products/${id}/versions/`,
+      query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
     uploadObjectVersion: builder.mutation<void, { id: string; file: File }>({
       query: ({ id, file }) => ({
-        url: `/data-products/${id}/upload/`,
+        url: `/dataproduct/${id}/upload/`,
         method: 'POST',
         body: file,
         formData: true,
@@ -66,7 +66,7 @@ export const dataProductApi = createApi({
       { id: string; versionId: string }
     >({
       query: ({ id, versionId }) => ({
-        url: `/data-products/${id}/delete-version/`,
+        url: `/dataproduct/${id}/delete-version/`,
         method: 'DELETE',
         params: { version_id: versionId },
       }),

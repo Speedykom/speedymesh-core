@@ -21,7 +21,7 @@ export default function DataProductList() {
     .filter((product) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
     )
-    .filter((product) => (filter === 'All' ? true : product.access === filter));
+    .filter((product) => (filter === 'All' ? true : product.team === filter));
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(
@@ -87,8 +87,7 @@ export default function DataProductList() {
                 country={product.metadata?.country || 'Unknown'}
                 noConsumer={product.consumers || '0'}
                 update={product.last_update || 'Unknown'}
-                access={product.access || 'Unknown'}
-                badgeText={product.badgeText || 'N/A'}
+                team={product.team || 'Unknown'}
                 calloutTitle={product.name}
               />
             </Link>

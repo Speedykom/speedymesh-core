@@ -23,3 +23,12 @@ export interface DataProduct {
 export interface DataProductResponse {
   data_products: DataProduct[];
 }
+
+export interface DataProductVersion {
+  object_name: string;
+  version_id: string;
+  is_latest: boolean;
+  last_modified: string;
+  size: number;
+  etag: string;
+}

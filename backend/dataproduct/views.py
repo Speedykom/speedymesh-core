@@ -12,6 +12,12 @@ class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:write",
+        "PUT": "data-product:update",
+        "DELETE": "data-product:delete",
+    }
 
     def list(self, request):
         """List all DataProducts"""

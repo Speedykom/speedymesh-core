@@ -5,8 +5,10 @@ import {
 } from 'diff2html/lib/ui/js/diff2html-ui';
 import * as JsDiff from 'diff';
 import 'diff2html/bundles/css/diff2html.min.css';
+import { useTranslation } from 'react-i18next';
 
 export default function DifferenceViewer() {
+  const { t } = useTranslation();
   const oldYaml = `data_product:
     id: 1
     name: Covid-19 Deaths
@@ -130,7 +132,7 @@ export default function DifferenceViewer() {
       <div>
         <div className="my-3">
           <h2 className="text-xl">Diff</h2>
-          <p>The changes are based on the YAML.</p>
+          <p>{t('differenceViewer.diffLabel')}</p>
         </div>
         <div
           id="diff-container"
@@ -140,8 +142,8 @@ export default function DifferenceViewer() {
       <div className="space-y-6">
         <div>
           <div className="mt-7 mb-1">
-            <h2 className="text-xl">Target</h2>
-            <p>The selected version</p>
+            <h2 className="text-xl">{t('differenceViewer.target')}</h2>
+            <p>{t('differenceViewer.targetLabel')}</p>
           </div>
           <div
             id="new-yaml-container"
@@ -150,8 +152,8 @@ export default function DifferenceViewer() {
         </div>
         <div>
           <div className="mt-7 mb-1">
-            <h2 className="text-xl">Source</h2>
-            <p>The previous version.</p>
+            <h2 className="text-xl">{t('differenceViewer.source')}</h2>
+            <p>{t('differenceViewer.sourceLabel')}</p>
           </div>
           <div
             id="old-yaml-container"

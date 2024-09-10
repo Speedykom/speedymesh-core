@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useListDataProductsQuery } from '../data-product'; // Adjust the path as needed
+import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';

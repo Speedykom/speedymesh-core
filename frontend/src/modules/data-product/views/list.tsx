@@ -1,46 +1,25 @@
 import React, { useState } from 'react';
+import { useListDataProductsQuery } from '../data-product'; // Adjust the path as needed
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import Link from 'next/link';
 
-const products = [
-  {
-    title: 'Data Product 1',
-    country: 'USA',
-    noConsumer: '1500',
-    update: '2024-08-12',
-    access: 'Public',
-    badgeText: 'New',
-  },
-  {
-    title: 'Data Product 2',
-    country: 'Canada',
-    noConsumer: '1200',
-    update: '2024-07-30',
-    access: 'Restricted',
-    badgeText: 'Updated',
-  },
-  {
-    title: 'Data Product 3',
-    country: 'Germany',
-    noConsumer: '1800',
-    update: '2024-08-01',
-    access: 'Private',
-    badgeText: 'Trending',
-  },
-];
-
 export default function DataProductList() {
+  const { data, isLoading, isError } = useListDataProductsQuery();
   const [searchInput, setSearchInput] = useState('');
-  const [filter, setFilter] = useState('All'); // Added filter state
+  const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const itemsPerPage = 6;
 
+  if (isLoading) return <p>Loading...</p>;
+  if (isError) return <p>Error loading data.</p>;
+
+  const products = data || []; // Ensure products is an array
   const filteredProducts = products
     .filter((product) =>
-      product.title.toLowerCase().includes(searchInput.toLowerCase())
+      product.name.toLowerCase().includes(searchInput.toLowerCase())
     )
     .filter((product) => (filter === 'All' ? true : product.access === filter));
 
@@ -79,7 +58,6 @@ export default function DataProductList() {
         </TabList>
       </TabGroup>
       <div className="mt-4 flex items-center justify-between gap-4">
-        {' '}
         <input
           type="text"
           placeholder="Search"
@@ -101,17 +79,17 @@ export default function DataProductList() {
         </select>
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
-        {currentItems.map((product, index) => (
-          <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <Link href={'/data-products/1'}>
+        {currentItems.map((product) => (
+          <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+            <Link href={`/data-products/${product.id}`}>
               <ProductCard
-                title={product.title}
-                country={product.country}
-                noConsumer={product.noConsumer}
-                update={product.update}
-                access={product.access}
-                badgeText={product.badgeText}
-                calloutTitle={product.title}
+                title={product.name}
+                country={product.metadata?.country || 'Unknown'}
+                noConsumer={product.consumers || '0'}
+                update={product.last_update || 'Unknown'}
+                access={product.access || 'Unknown'}
+                badgeText={product.badgeText || 'N/A'}
+                calloutTitle={product.name}
               />
             </Link>
           </li>

@@ -11,7 +11,7 @@ interface ProductCardProps {
   country: string;
   noConsumer: string;
   update: string;
-  access: string;
+  team: string;
   badgeText: string;
   calloutTitle: string;
 }
@@ -21,7 +21,7 @@ export default function ProductCard({
   country,
   noConsumer,
   update,
-  access,
+  team,
   badgeText,
   calloutTitle,
 }: ProductCardProps) {
@@ -38,7 +38,7 @@ export default function ProductCard({
       <h3 className="mt-2 text-gray-600">Update: {update}</h3>
       <h3 className="mt-2 text-gray-600 mb-4 flex items-center">
         <UserGroupIcon className="w-4 h-4 mr-1" />
-        Access: {access}
+        Team: {team}
       </h3>
       <div className="w-full mb-4">
         <Callout

@@ -1,12 +1,33 @@
-from django.shortcuts import render
-
-# Create your views here.
-=======
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from utils.minio import client
 from minio.error import S3Error
+from .models import DataProduct
+from .serializers import DataProductSerializer
+
+class DataProductView(APIView):
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
+    
+    def get(self, request):
+        """
+        List all data products
+        """
+        data_products = DataProduct.objects.all()
+        serializer = DataProductSerializer(data_products, many=True)
+        return Response(serializer.data)
+    
+    def post(self, request):
+        """
+        Create a new data product
+        """
+        serializer = DataProductSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class ObjectVersionListView(APIView):
     keycloak_scopes = {

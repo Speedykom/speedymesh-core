@@ -1,13 +1,14 @@
 from django.db import models
 from django.db.models import JSONField
+import uuid
 
 class DataProduct(models.Model):
-    id = models.UUIDField(primary_key=True, editable=False)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     description = models.TextField()
     owner_id = models.UUIDField()
-    creation_date = models.DateField()
-    last_update = models.DateField()
+    creation_date = models.DateField(auto_now_add=True)
+    last_update = models.DateField(auto_now=True)
     data = JSONField()  
     quality_metrics = JSONField()  
     metadata = JSONField()  

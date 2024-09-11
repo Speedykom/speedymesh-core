@@ -29,7 +29,7 @@ def get_current_user_name(request):
 def get_keycloak_admin():
     config = settings.KEYCLOAK_CONFIG
     return KeycloakAdmin(
-        server_url=config['KEYCLOAK_INTERNAL_SERVER_URL'] + "/auth",
+        server_url=config['KEYCLOAK_INTERNAL_SERVER_URL'] ,
         username=config['KEYCLOAK_ADMIN_USERNAME'],
         password=config['KEYCLOAK_ADMIN_PASSWORD'],
         realm_name=config['KEYCLOAK_REALM'],

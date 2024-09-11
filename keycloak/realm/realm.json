@@ -3541,7 +3541,7 @@
     "frontendUrl": "",
     "acr.loa.map": "{}"
   },
-  "keycloakVersion": "20.0.0",
+  "keycloakVersion": "21.0.0",
   "userManagedAccessAllowed": false,
   "clientProfiles": {
     "profiles": []

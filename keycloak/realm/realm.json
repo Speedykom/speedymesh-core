@@ -2068,7 +2068,7 @@
             "name": "data-contract:read",
             "iconUri": "",
             "displayName": "data-contract:read"
-          }
+          },
           {
             "id": "90831bf5-4fda-407b-8384-2553562b85f7",
             "name": "data-product:add",

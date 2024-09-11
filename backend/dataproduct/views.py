@@ -14,7 +14,7 @@ class DataProductViewSet(ViewSet):
     """
     keycloak_scopes = {
         "GET": "data-product:read",
-        "POST": "data-product:write",
+        "POST": "data-product:add",
         "PUT": "data-product:update",
         "DELETE": "data-product:delete",
     }

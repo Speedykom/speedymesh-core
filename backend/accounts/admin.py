@@ -1,3 +1,3 @@
 from django.contrib import admin
 
-admin.site.site_header = 'SpeedyMesh - Admin'
+admin.site.site_header = 'SPEEDYMESH - Admin'

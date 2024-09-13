@@ -1939,7 +1939,7 @@
             "logic": "POSITIVE",
             "decisionStrategy": "UNANIMOUS",
             "config": {
-              "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\"]",
+              "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
               "applyPolicies": "[\"user_policy\",\"admin-policy\"]"
             }
           },

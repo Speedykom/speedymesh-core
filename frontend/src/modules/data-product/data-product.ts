@@ -12,7 +12,7 @@ export const dataProductApi = createApi({
   tagTypes: ['DataProduct'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<DataProduct[], void>({
-      query: () => '/dataproduct/',
+      query: () => '/dataproduct',
       providesTags: ['DataProduct'],
     }),
     getDataProduct: builder.query<DataProduct, string>({

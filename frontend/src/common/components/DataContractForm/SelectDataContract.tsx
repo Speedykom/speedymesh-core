@@ -51,9 +51,8 @@ export default function SelectDataContract({
             {suggestionsDummyData.map((e: dataContract, index: number) => (
               <ListItem key={index}>
                 <span
-                  className={`text-sm cursor-pointer ${
-                    selectedIndex === index ? 'font-semibold underline' : ''
-                  }`}
+                  className={`text-sm cursor-pointer ${selectedIndex === index ? 'font-semibold underline' : ''
+                    }`}
                   onClick={() => setSelectedIndex(index)}
                 >
                   {e.dataContract}
@@ -73,11 +72,11 @@ export default function SelectDataContract({
           selectedIndex === null ? 'flex flex-col items-end my-4' : 'hidden'
         }
       >
-        <p className="text-sm font-medium text-gray-500">
+        <p className="text-xs font-medium text-gray-500">
           Data Contract not found ?
         </p>
         <div
-          className="text-lg text-blue-600 font-medium underline cursor-pointer"
+          className="text-base text-blue-600 font-medium underline cursor-pointer"
           onClick={() => setCurrentPage(51)}
         >
           Create Data Contract

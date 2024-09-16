@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
+import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -109,7 +110,16 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabOutputPorts')}
                   </p>
                 </Tab>
-                <Tab value="general" className="flex flex-col items-center">
+                <Tab
+                  value="general"
+                  onClick={() =>
+                    setSelectedTabs((prevState) => ({
+                      ...prevState,
+                      tabsListOne: 3,
+                    }))
+                  }
+                  className="flex flex-col items-center"
+                >
                   <HiUser
                     size={17}
                     className="inline-block relative bottom-[0.1rem] mr-2"
@@ -142,6 +152,7 @@ export default function DataProductDetailsPage() {
         </nav>
         {selectedTabs.tabsListOne === 0 && <GeneralDataProducts />}
         {selectedTabs.tabsListOne === 1 && <InputPorts />}
+        {selectedTabs.tabsListOne === 3 && <AuditTrail />}
         {selectedTabs.tabsListOne === 4 && <GovernanceDataProductsTab />}
         <section className="my-7">
           <div className="space-y-2">

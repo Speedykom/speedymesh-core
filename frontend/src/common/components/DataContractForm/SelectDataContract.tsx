@@ -51,8 +51,9 @@ export default function SelectDataContract({
             {suggestionsDummyData.map((e: dataContract, index: number) => (
               <ListItem key={index}>
                 <span
-                  className={`text-sm cursor-pointer ${selectedIndex === index ? 'font-semibold underline' : ''
-                    }`}
+                  className={`text-sm cursor-pointer ${
+                    selectedIndex === index ? 'font-semibold underline' : ''
+                  }`}
                   onClick={() => setSelectedIndex(index)}
                 >
                   {e.dataContract}

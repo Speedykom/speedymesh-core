@@ -20,13 +20,4 @@ urlpatterns = [
         'get': 'list_object_versions'
     }), name='data-product-versions'),
 
-    # Upload a new version of a DataProduct
-    path("/<str:pk>/upload/", DataProductViewSet.as_view({
-        'post': 'upload_object_version'
-    }), name='data-product-upload'),
-
-    # Delete a specific version of a DataProduct
-    path("/<str:pk>/delete-version/", DataProductViewSet.as_view({
-        'delete': 'delete_object_version'
-    }), name='data-product-delete-version'),
 ]

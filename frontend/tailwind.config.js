@@ -28,36 +28,17 @@ module.exports = {
 
       colors: {
         // light mode
-        tremor: {
-          brand: {
-            faint: '#1d4ed8', //
-            muted: '#bfdbfe', // blue-200
-            subtle: '#60a5fa', // blue-400
-            DEFAULT: '#1d4ed8', // blue-200
-            emphasis: '#1d4ed8', // blue-700
-            inverted: '#ffffff', // white
-          },
-          background: {
-            muted: '#f9fafb', // gray-50
-            subtle: '#f3f4f6', // gray-100
-            DEFAULT: '#ffffff', // white
-            emphasis: '#374151', // gray-700
-          },
-          border: {
-            DEFAULT: '#e5e7eb', // gray-200
-          },
-          ring: {
-            DEFAULT: '#e5e7eb', // gray-200
-          },
-          content: {
-            subtle: '#9ca3af', // gray-400
-            DEFAULT: '#6b7280', // gray-500
-            emphasis: '#374151', // gray-700
-            strong: '#111827', // gray-900
-            inverted: '#ffffff', // white
-          },
+        primary: {
+          DEFAULT: "#3B82F6",
+        },
+        secondary: {
+          DEFAULT: '#047857',
+        },
+        accent: {
+          DEFAULT: "#1E1E1E",
         },
       },
+
       boxShadow: {
         // light
         'tremor-input': '0 1px 2px 0 rgb(0 0 0 / 0.05)',
@@ -66,11 +47,13 @@ module.exports = {
         'tremor-dropdown':
           '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
       },
+
       borderRadius: {
         'tremor-small': '0.375rem',
         'tremor-default': '0.5rem',
         'tremor-full': '9999px',
       },
+
       fontSize: {
         'tremor-label': ['0.75rem'],
         'tremor-default': ['0.875rem', { lineHeight: '1.25rem' }],
@@ -78,6 +61,7 @@ module.exports = {
         'tremor-metric': ['1.875rem', { lineHeight: '2.25rem' }],
       },
     },
+
     fontFamily: {
       body: [
         'Inter',

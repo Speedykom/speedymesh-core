@@ -26,6 +26,19 @@ class Command(BaseCommand):
             quality_attributes={
                 "accuracy": ">= 99.8"
             },
+            schema={
+                "type": "sql-ddl",
+                "specification": """
+                    CREATE TABLE healthcare_data (
+                        patient_id STRING PRIMARY KEY,
+                        treatment_code INTEGER,
+                        diagnosis_code INTEGER,
+                        billing_code INTEGER,
+                        date_of_service TIMESTAMP
+                    );
+                """
+            },
+            version="1.0.0",
             service_level_objectives={
                 "availability": "99.9%",
                 "retention": "7 years",
@@ -49,6 +62,18 @@ class Command(BaseCommand):
             quality_attributes={
                 "completeness": ">= 97.5"
             },
+            schema={
+                "type": "sql-ddl",
+                "specification": """
+                    CREATE TABLE animal_health_data (
+                        animal_id STRING PRIMARY KEY,
+                        health_status STRING,
+                        last_checkup_date TIMESTAMP,
+                        vaccination_records STRING
+                    );
+                """
+            },
+            version="1.0.0",
             service_level_objectives={
                 "availability": "99.7%",
                 "retention": "5 years",
@@ -72,6 +97,19 @@ class Command(BaseCommand):
             quality_attributes={
                 "timeliness": ">= 95.0"
             },
+            schema={
+                "type": "sql-ddl",
+                "specification": """
+                    CREATE TABLE outbreak_data (
+                        outbreak_id STRING PRIMARY KEY,
+                        disease_name STRING,
+                        reported_cases INTEGER,
+                        location STRING,
+                        report_date TIMESTAMP
+                    );
+                """
+            },
+            version="1.0.0",
             service_level_objectives={
                 "availability": "99.5%",
                 "retention": "10 years",

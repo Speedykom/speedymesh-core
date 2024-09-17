@@ -52,26 +52,6 @@ export const dataProductApi = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
-    uploadObjectVersion: builder.mutation<void, { id: string; file: File }>({
-      query: ({ id, file }) => ({
-        url: `/dataproduct/${id}/upload/`,
-        method: 'POST',
-        body: file,
-        formData: true,
-      }),
-      invalidatesTags: ['DataProduct'],
-    }),
-    deleteObjectVersion: builder.mutation<
-      void,
-      { id: string; versionId: string }
-    >({
-      query: ({ id, versionId }) => ({
-        url: `/dataproduct/${id}/delete-version/`,
-        method: 'DELETE',
-        params: { version_id: versionId },
-      }),
-      invalidatesTags: ['DataProduct'],
-    }),
   }),
 });
 
@@ -82,6 +62,4 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useListObjectVersionsQuery,
-  useUploadObjectVersionMutation,
-  useDeleteObjectVersionMutation,
 } = dataProductApi;

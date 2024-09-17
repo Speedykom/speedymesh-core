@@ -35,11 +35,21 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def create(self, request):
-        """Create a new DataProduct"""
+        """Create a new DataProduct (or a new version if it exists)"""
         serializer = DataProductSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save(creation_date=datetime.now(), last_update=datetime.now())
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            # Save DataProduct in DB
+            data_product = serializer.save(creation_date=datetime.now(), last_update=datetime.now())
+
+            # Upload as new version in MinIO
+            try:
+                file = request.FILES['file']
+                bucket_name = 'data-products'
+                object_name = data_product.name
+                client.put_object(bucket_name, object_name, file, file.size)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            except S3Error as e:
+                return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -58,9 +68,21 @@ class DataProductViewSet(ViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def destroy(self, request, pk=None):
-        """Delete a DataProduct"""
+        """Delete a DataProduct and all its versions from MinIO"""
         try:
             data_product = DataProduct.objects.get(id=pk)
+            bucket_name = 'data-products'
+            object_name = data_product.name
+
+            # Delete all versions from MinIO
+            try:
+                versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
+                for version in versions:
+                    client.remove_object(bucket_name, object_name, version_id=version.version_id)
+            except S3Error as e:
+                return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Delete DataProduct from the DB
             data_product.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
         except DataProduct.DoesNotExist:
@@ -80,7 +102,6 @@ class DataProductViewSet(ViewSet):
         object_name = data_product.name
 
         try:
-            # Fetch object versions from MinIO
             versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
             version_list = [{
                 'object_name': version.object_name,
@@ -94,55 +115,4 @@ class DataProductViewSet(ViewSet):
             return Response({"status": "success", "versions": version_list}, status=status.HTTP_200_OK)
         except S3Error as e:
             return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @action(detail=True, methods=['post'], url_path='upload')
-    def upload_object_version(self, request, pk=None):
-        """
-        Upload a new version of a data product to the MinIO bucket.
-        """
-        try:
-            data_product = DataProduct.objects.get(id=pk)
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        bucket_name = 'data-products'
-        object_name = data_product.name
-
-        try:
-            file = request.FILES['file']
-            client.put_object(bucket_name, object_name, file, file.size)
-
-            return Response({"status": "success", "message": f"New version of {object_name} created successfully"},
-                            status=status.HTTP_201_CREATED)
-        except S3Error as e:
-            return Response({"status": "error", "message": f"Unable to upload object version: {str(e)}"},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @action(detail=True, methods=['delete'], url_path='delete-version')
-    def delete_object_version(self, request, pk=None):
-        """
-        Delete a specific version of a data product in the MinIO bucket.
-        """
-        version_id = request.query_params.get('version_id', None)
-
-        if not version_id:
-            return Response({"error": "Version ID is required"}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            data_product = DataProduct.objects.get(id=pk)
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        bucket_name = 'data-products'
-        object_name = data_product.name
-
-        try:
-            # Remove a specific version from MinIO
-            client.remove_object(bucket_name, object_name, version_id=version_id)
-
-            return Response({"status": "success", "message": f"Version {version_id} of {object_name} deleted successfully"},
-                            status=status.HTTP_200_OK)
-        except S3Error as e:
-            return Response({"status": "error", "message": f"Unable to delete version: {str(e)}"},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)

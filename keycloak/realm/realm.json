@@ -2180,6 +2180,17 @@
           }
         },
         {
+          "id": "de626735-007d-4112-94f3-0b7f6934b5ac",
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
           "id": "b42e9310-af9f-4a98-b3b4-97ae14f064d5",
           "name": "audience resolve",
           "protocol": "openid-connect",
@@ -3559,7 +3570,7 @@
     "frontendUrl": "",
     "acr.loa.map": "{}"
   },
-  "keycloakVersion": "20.0.0",
+  "keycloakVersion": "25.0",
   "userManagedAccessAllowed": false,
   "clientProfiles": {
     "profiles": []

@@ -11,6 +11,7 @@ const contracts = [
     status: 'Passed',
     noConsumer: 2,
     description: 'All covid 19 data, updated every day',
+    validation: 'Valid',
   },
   {
     title: 'Avian Influenza Data',
@@ -18,6 +19,7 @@ const contracts = [
     status: 'Passed',
     noConsumer: 2,
     description: 'All influenza data, updated every week',
+    validation: 'Invalid',
   },
   {
     title: 'Rainfall Data',
@@ -25,6 +27,7 @@ const contracts = [
     status: 'Passed',
     noConsumer: 2,
     description: 'All rainfall data, updated every week',
+    validation: 'Valid',
   },
 ];
 
@@ -77,6 +80,7 @@ export default function DataContractsList() {
               status={contract.status}
               noConsumer={contract.noConsumer}
               description={contract.description}
+              validation={contract.validation}
             />
           </li>
         ))}

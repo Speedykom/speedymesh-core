@@ -7,8 +7,10 @@ import {
   FiUsers,
 } from 'react-icons/fi';
 import { BiHome, BiTable, BiGitPullRequest } from 'react-icons/bi';
+
 import { motion, AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
+import { NavLink } from '../link';
 import { useTranslation } from 'react-i18next';
 
 interface MenuProps {
@@ -89,20 +91,17 @@ export const SideNavLinks = (prop: MenuProps) => {
           {group.items
             .filter(({ scope }) => scope === '' || hasPermission(scope))
             .map((item) => (
-              <a
+              <NavLink
                 key={item.title}
                 href={item.href}
-                className={`text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300`}
-                style={{ transition: 'color 0.3s' }}
+                activeClassName="bg-prim text-white hover:bg-prim-hover"
+                className="hover:bg-gray-400/40 px-4 py-3 flex w-full cursor-pointer"
               >
                 <item.icon className="text-lg" />
-                <motion.p
-                  animate={prop.controlstext}
-                  className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
-                >
+                <motion.p animate={prop.controlstext} className="ml-4 text-sm">
                   {prop.isOpen ? t(`menu.${item.title}`) : ''}
                 </motion.p>
-              </a>
+              </NavLink>
             ))}
         </div>
       ))}

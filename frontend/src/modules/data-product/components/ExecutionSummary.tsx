@@ -22,7 +22,7 @@ export default function ExecutionSummary() {
       id: 1,
       executionDate: '2024-09-01',
       task: 'Data Extraction',
-      taskOrder: 1,
+      taskOrder: 1 / 4,
       status: 'ok',
       log: 'View Log',
     },
@@ -30,7 +30,7 @@ export default function ExecutionSummary() {
       id: 2,
       executionDate: '2024-09-02',
       task: 'Data Transformation',
-      taskOrder: 2,
+      taskOrder: 2 / 4,
       status: 'nok',
       log: 'View Log',
     },
@@ -38,7 +38,7 @@ export default function ExecutionSummary() {
       id: 3,
       executionDate: '2024-09-03',
       task: 'Data Loading',
-      taskOrder: 3,
+      taskOrder: 3 / 4,
       status: 'ok',
       log: 'View Log',
     },
@@ -46,7 +46,7 @@ export default function ExecutionSummary() {
       id: 4,
       executionDate: '2024-09-04',
       task: 'Report Generation',
-      taskOrder: 4,
+      taskOrder: 4 / 4,
       status: 'nok',
       log: 'View Log',
     },
@@ -69,7 +69,7 @@ export default function ExecutionSummary() {
             <TableCell>{item.executionDate}</TableCell>
             <TableCell>{item.task}</TableCell>
             <TableCell>
-              <Badge className="inline-flex items-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset bg-gray-50 text-gray-900 ring-gray-500/30">
+              <Badge className="inline-flex items-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
                 {item.taskOrder}
               </Badge>
             </TableCell>

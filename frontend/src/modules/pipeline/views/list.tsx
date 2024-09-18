@@ -1,16 +1,12 @@
 import {
   Button,
   Card,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  Icon,
+  Callout,
+  TextInput,
+  Select,
+  SelectItem,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import MediaQuery from 'react-responsive';
 import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
@@ -25,14 +21,14 @@ import { AddPipeline } from './add';
 import { DeletePipeline } from './delete';
 import { UploadPipeline } from './upload';
 import { TemplateModal } from './template-modal';
-import {
-  ArrowDownTrayIcon,
-  TrashIcon,
-  XCircleIcon,
-  CheckCircleIcon,
-} from '@heroicons/react/24/outline';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
+import { RiDeleteBin6Line } from 'react-icons/ri';
+import { CiSaveDown2 } from 'react-icons/ci';
+import { IoIosSearch, IoIosWarning } from 'react-icons/io';
+import { IoCheckmarkCircle } from 'react-icons/io5';
+import { HiUserGroup } from 'react-icons/hi';
+import Image from 'next/image';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -139,7 +135,7 @@ export const MyPipelines = () => {
         </div>
         <div className="flex">
           <Button
-            className="bg-prim hover:bg-green-900  border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
+            variant="primary"
             size="xs"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(currentPage - 1)}
@@ -147,7 +143,7 @@ export const MyPipelines = () => {
             &larr; {t('prev')}
           </Button>
           <Button
-            className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4  focus:outline-none cursor-pointer"
+            variant="primary"
             size="xs"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(currentPage + 1)}
@@ -167,80 +163,80 @@ export const MyPipelines = () => {
       : data?.data;
 
     return visiblePipelines?.map((item, index) => {
-      let statusIcon;
-      if (item.check_status === 'success') {
-        statusIcon = (
-          <Icon
-            size="lg"
-            icon={CheckCircleIcon}
-            color="green"
-            tooltip={t(item.check_text)}
-          />
-        );
-      } else if (item.check_status === 'failed') {
-        statusIcon = (
-          <Icon
-            size="lg"
-            icon={XCircleIcon}
-            color="red"
-            tooltip={t(item.check_text)}
-          />
-        );
-      } else {
-        statusIcon = (
-          <Icon
-            size="lg"
-            icon={XCircleIcon}
-            color="red"
-            tooltip={t(item.check_text)}
-          />
-        );
-      }
       return (
-        <TableRow key={index}>
-          <TableCell className="font-sans">{item?.name}</TableCell>
-          <MediaQuery minWidth={1090}>
-            <TableCell className="whitespace-normal">
-              {item?.description}
-            </TableCell>
-          </MediaQuery>
-          <TableCell>{statusIcon}</TableCell>
-          <TableCell>
-            <div className="flex space-x-2 justify-end">
-              <Button
+        <Card key={index} className="w-[360px] space-y-1">
+          <div className="flex flex-row">
+            <div className="basis-5/6">
+              <p
+                className="font-semibold text-xl cursor-pointer"
                 onClick={() =>
                   router.push(`/pipelines/${encodeURIComponent(item?.name)}`)
                 }
-                className="hover:bg-blue-500 hover:text-white focus:outline-none focus:bg-blue-500 focus:text-white"
               >
-                {t('view')}
-              </Button>
-              <Button
-                onClick={() => saveAsTemplate(item?.name)}
-                disabled={item?.check_status === 'failed'}
-                className="hover:bg-blue-500 hover:text-white focus:outline-none focus:bg-blue-500 focus:text-white"
-              >
-                {t('savePipelineAsTemplate.saveButton')}
-              </Button>
-              <Icon
-                onClick={() => downloadPipeline(item?.name)}
-                size="lg"
-                icon={ArrowDownTrayIcon}
-                tooltip={t('download')}
-                className="cursor-pointer"
-                variant="shadow"
-              />
-              <Icon
-                onClick={() => showPipelineDeleteConfirmModal(item?.name)}
-                size="lg"
-                icon={TrashIcon}
-                tooltip={t('delete')}
-                className="cursor-pointer"
-                variant="shadow"
+                {item.name}
+              </p>
+              <p className="text-gray-500 text-sm">{'location'}</p>
+            </div>
+            <div className="basis-1/6">
+              <Image
+                src={'/data-pipeline-icon.png'}
+                width="30"
+                height="30"
+                alt="data pipeline icon"
               />
             </div>
-          </TableCell>
-        </TableRow>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">
+              <span className="font-bold">{1}</span>{' '}
+              {t('dataPipelines.consumers')}
+            </p>
+            <p className="text-gray-500 text-sm">
+              {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
+            </p>
+          </div>
+          <div className="flex flex-row gap-x-1 items-center">
+            <HiUserGroup size={'20'} className="text-gray-500" />
+            <span className="text-gray-500 text-sm">{'Group Name'}</span>
+          </div>
+          <Callout
+            title={
+              item.check_text === 'ValidPipeline'
+                ? t('dataPipelines.validB')
+                : t('dataPipelines.invalidB')
+            }
+            color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
+            icon={
+              item.check_text === 'ValidPipeline'
+                ? IoCheckmarkCircle
+                : IoIosWarning
+            }
+            className="!p-[0.5rem] !my-2"
+          />
+          <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
+            <Button
+              className="basis-8/12 bg-green-600 hover:bg-green-700"
+              onClick={() => saveAsTemplate(item?.name)}
+              disabled={item?.check_status === 'failed'}
+            >
+              {t('dataPipelines.saveBtn')}
+            </Button>
+            <Button
+              variant="light"
+              className="basis-2/12 border rounded-md"
+              onClick={() => downloadPipeline(item?.name)}
+            >
+              <CiSaveDown2 className="text-3xl text-green-600" />
+            </Button>
+            <Button
+              variant="light"
+              className="basis-2/12 border rounded-md"
+              onClick={() => showPipelineDeleteConfirmModal(item?.name)}
+            >
+              <RiDeleteBin6Line className="text-2xl text-green-600" />
+            </Button>
+          </div>
+        </Card>
       );
     });
   };
@@ -266,13 +262,13 @@ export const MyPipelines = () => {
     <div className="">
       <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('myPipelines')}</h2>
-          <p className="my-2 text-gray-600"> {t('createYourPipeline')}</p>
+          <h2 className="text-2xl">{t('myPipelines')}</h2>
         </div>
-        <div className="flex">
+        <div className="flex gap-x-1">
           {hasPermission('pipeline:add') && (
             <Button
-              className="bg-prim hover:bg-prim-hover border-0 mr-2"
+              size="md"
+              className="h-8 bg-green-600 hover:bg-green-700 text-white"
               onClick={showConfirmModal}
             >
               {t('createPipeline')}
@@ -280,7 +276,8 @@ export const MyPipelines = () => {
           )}
           {hasPermission('pipeline:add') && (
             <Button
-              className="bg-prim hover:bg-prim-hover border-0"
+              className="h-8 bg-green-600 hover:bg-green-700 text-white"
+              size="md"
               onClick={showUploadModal}
             >
               {t('uploadPipeline')}
@@ -288,32 +285,32 @@ export const MyPipelines = () => {
           )}
         </div>
       </nav>
-      <input
-        type="text"
-        placeholder={t('searchForPipelines')}
-        className="w-full border border-gray-300 rounded-md p-2 mb-3"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <div className="flex flex-row justify-between">
+        <TextInput
+          icon={IoIosSearch}
+          placeholder="Search..."
+          className="w-[350px]"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+        <div>
+          <Select
+            defaultValue=""
+            placeholder={t('dataPipelines.filterPlaceholder')}
+            className="w-32"
+          >
+            <SelectItem value="1">Consumers(s)</SelectItem>
+            <SelectItem value="2">Last Update</SelectItem>
+            <SelectItem value="3">Valid</SelectItem>
+            <SelectItem value="3">Invalid</SelectItem>
+          </Select>
+        </div>
+      </div>
       <div>
-        <Card className="bg-white">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>{t('name')}</TableHeaderCell>
-                <MediaQuery minWidth={1090}>
-                  <TableHeaderCell className="">
-                    {t('description')}
-                  </TableHeaderCell>
-                </MediaQuery>
-                <TableHeaderCell>{t('checkStatus')}</TableHeaderCell>
-                <TableHeaderCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>{renderTableData()}</TableBody>
-          </Table>
-          {renderPagination()}
-        </Card>
+        <div className="flex flex-row gap-4 flex-wrap my-4">
+          {renderTableData()}
+        </div>
+        {renderPagination()}
       </div>
       <AddPipeline
         state={drawer}

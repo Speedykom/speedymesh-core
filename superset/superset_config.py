@@ -91,7 +91,7 @@ AUTH_USER_REGISTRATION_ROLE = os.getenv('AUTH_USER_REGISTRATION_ROLE','Public')
 # authentication. Taken from env, where `SUPERSET_JWT_USER_MAPPING` is a semicolon(;) separated list
 # of colon (:) separated pairs of JWT `sub` or `preferred_username` values to superset usernames,
 # e.g.: `jwt_user:superset_user;foo:bar;another:user`
-SPEEDYMESH_JWT_USER_MAPPING = dict(
+REPAN_JWT_USER_MAPPING = dict(
     (jwt, ass) for jwt, ass in
         map(
             lambda pair: pair.split(':'),
@@ -373,8 +373,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             superset_user_name = None
             for claim in ["sub", "preferred_username"]:
                 remote = jwt_data[claim]
-                if remote in SPEEDYMESH_JWT_USER_MAPPING:
-                    superset_user_name = SPEEDYMESH_JWT_USER_MAPPING[remote]
+                if remote in REPAN_JWT_USER_MAPPING:
+                    superset_user_name = REPAN_JWT_USER_MAPPING[remote]
                     break
             if superset_user_name is None:
                 superset_user_name = jwt_data["preferred_username"]

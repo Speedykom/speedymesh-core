@@ -20,6 +20,6 @@ COPY keycloak/web.xml /usr/local/tomcat/webapps/ROOT/WEB-INF
 COPY keycloak/keycloak.json /usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.template.json
 COPY run-web.sh /tmp/
 
-USER SPEEDYMESH
+USER hop
 
 CMD ["/bin/bash", "/tmp/run-web.sh"]

@@ -47,10 +47,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_yasg",
     "storages",
-    "rest_framework_swagger",
-    "dataproduct",
-    "datacontract"
-
+    "rest_framework_swagger"
 ]
 
 MIDDLEWARE = [
@@ -89,17 +86,24 @@ WSGI_APPLICATION = "core.wsgi.application"
 
 DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "True").lower() in ("true", "1", "t")
 
-DATABASES = {
-    "default": {
-        "ENGINE": os.getenv("DB_ENGINE", "django.db.backends.postgresql"),
-        "USER": os.getenv("DB_USER"),
-        "PASSWORD": os.getenv("DB_PASSWORD"),
-        "NAME": os.getenv("DB_NAME"),
-        "PORT": os.getenv("DB_PORT"),
-        "HOST": os.getenv("DB_HOST"),
+if DEVELOPMENT_MODE is True:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
+        }
     }
-}
-    
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": os.getenv("DB_ENGINE", "django.db.backends.postgresql"),
+            "USER": os.environ.get("DB_USER"),
+            "PASSWORD": os.environ.get("DB_PASSWORD"),
+            "NAME": os.environ.get("DB_NAME"),
+            "PORT": os.environ.get("DB_PORT"),
+            "HOST": os.environ.get("DB_HOST"),
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {

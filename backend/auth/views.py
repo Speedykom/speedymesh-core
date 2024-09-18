@@ -288,7 +288,7 @@ class ResetPasswordAPI(APIView):
             token = jwt.encode(payload, APP_SECRET_KEY, algorithm='HS256')
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
-            SendMail("Speedymesh Reset Password", payload, redirectUri)
+            SendMail("SpeedyMesh Reset Password", payload, redirectUri)
 
             return Response({'message': 'Reset password link has been sent to your email'}, status=status.HTTP_200_OK)
         except Exception as err:

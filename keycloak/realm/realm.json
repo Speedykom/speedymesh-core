@@ -81,6 +81,33 @@
         "attributes": {}
       },
       {
+        "id": "56631626-1694-4083-a9ca-4b64928d7f8f",
+        "name": "super_admin",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
+        "attributes": {}
+      },
+      {
+        "id": "de8e559a-189a-450d-9126-61b10e6f5bb4",
+        "name": "team_admin",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
+        "attributes": {}
+      },
+      {
+        "id": "06480100-3286-4bad-8f05-1b54bd74bfc2",
+        "name": "organization_admin",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
+        "attributes": {}
+      },
+      {
         "id": "48ffed22-78a6-4c9b-82e8-e80e5de635ec",
         "name": "Digital_Health_Officer",
         "description": "",
@@ -594,118 +621,7 @@
       ]
     }
   },
-  "groups": [
-    {
-      "id": "ab59819a-e715-4571-aa31-38dbe95415c2",
-      "name": "airflow_admin",
-      "path": "/airflow_admin",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "airflow": ["airflow_admin"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "6bac130c-6a73-4fa8-8f74-b90de858b306",
-      "name": "airflow_op",
-      "path": "/airflow_op",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "airflow": ["airflow_op"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "80a04553-f406-4437-962b-b05905f08055",
-      "name": "airflow_public",
-      "path": "/airflow_public",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "airflow": ["airflow_public"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "896cba9e-1a1f-465e-b438-45689c063a08",
-      "name": "airflow_user",
-      "path": "/airflow_user",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "airflow": ["airflow_user"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "8a3e1414-8703-40e8-8a48-f7f825941e07",
-      "name": "airflow_viewer",
-      "path": "/airflow_viewer",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "airflow": ["airflow_viewer"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "a690674f-a4e9-4051-a6bd-f3d06c669e83",
-      "name": "superset_admin",
-      "path": "/superset_admin",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "superset": ["superset_admin"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "39632599-9ade-437f-bdde-85b4ad598323",
-      "name": "superset_alpha",
-      "path": "/superset_alpha",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "superset": ["superset_alpha"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "d16567a7-0ad3-4e29-b517-52f7a7e00e32",
-      "name": "superset_gamma",
-      "path": "/superset_gamma",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "superset": ["superset_gamma"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "93d99f2f-ae8c-4d71-89ad-8454e01ce105",
-      "name": "superset_public",
-      "path": "/superset_public",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "superset": ["superset_public"]
-      },
-      "subGroups": []
-    },
-    {
-      "id": "1262f8e5-1b83-4a46-a0a3-1e75e3b3b5b8",
-      "name": "superset_sql_lab",
-      "path": "/superset_sql_lab",
-      "attributes": {},
-      "realmRoles": [],
-      "clientRoles": {
-        "superset": ["superset_sql_lab"]
-      },
-      "subGroups": []
-    }
-  ],
+  "groups": [],
   "defaultRole": {
     "id": "572dfa3e-534c-4076-be0f-649ce12cd111",
     "name": "default-roles-stack",

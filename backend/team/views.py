@@ -1,0 +1,197 @@
+from django.shortcuts import render
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from keycloak import KeycloakOpenIDConnection
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from django.http import JsonResponse
+from keycloak.exceptions import KeycloakPostError
+from utils.generators import get_random_secret
+
+# Create your views here.
+class TeamsView(APIView):
+    def get(self, request, id=None):
+        if id is None:
+            '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
+            keycloak_admin = get_keycloak_admin()
+
+            current_user_id = retrieve_current_user_id(request)
+            if current_user_id is None:
+                return JsonResponse({"message": "unauthorized"}, status=404)
+            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+            is_team_admin = False
+            for role in current_user_roles:
+                if role["name"] == "team_admin" or role["name"] == "organization_admin" :
+                    is_team_admin = True
+                    break
+            print(is_team_admin)
+            if not is_team_admin:
+                return JsonResponse({"message": "Unauthorized"}, status=404)
+            
+            groups = keycloak_admin.get_user_groups(current_user_id)
+            if len(groups) == 0:
+                data = {"organizations": []}
+                return Response(data)
+
+            parent_group = groups[0]["path"].split("/")[1]
+            
+            teams = [group for group in groups if group["path"] != f"/{parent_group}"]
+            data = {"organizations": teams}
+
+            return Response(data)
+        else :
+            keycloak_admin = get_keycloak_admin()
+            current_user_id = retrieve_current_user_id(request)
+            if current_user_id is None:
+                return JsonResponse({"message": "Unauthorized"}, status=404)
+            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+            is_super_admin = False
+            for role in current_user_roles:
+                if role["name"] == "organization_admin" or "team_admin" :
+                    is_super_admin = True
+                    break
+            if not is_super_admin:
+                return JsonResponse({"message": "Unauthorized"}, status=404)
+            
+            group = keycloak_admin.get_group(id)
+            data = {"team": group}
+            return Response(data)
+
+    def post(self, request):
+        '''
+            Endpoint for creating a team
+            Required Parameters:
+                name : string : name of the organization
+                admin_id : uuid : id of the user that will be the manager of the organization 
+        '''
+        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS an organization admin to create a team
+        keycloak_admin = get_keycloak_admin()
+        
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_organization_admin = False
+        for role in current_user_roles:
+            if role["name"] == "organization_admin" :
+                is_organization_admin = True
+                break
+        if not is_organization_admin:
+            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+        name = request.POST.get("name")
+        admin_id = request.POST.get("admin_id")
+        if name == None or admin_id == None:
+            error_message = {
+                "error" : "Missing Parameters"
+            }
+            return JsonResponse(error_message, status=400)
+        team = {
+            "name":name
+        }
+        current_user_id = retrieve_current_user_id(request)
+        groups = keycloak_admin.get_user_groups(current_user_id)
+        
+        
+        parent_group = groups[0]["path"].split("/")[1]
+        parent_group_id = ""
+        for group in groups:
+            if group["name"] == parent_group:
+                parent_group_id = group["id"]
+                break
+
+
+        try:
+            group_id = keycloak_admin.create_group(team, parent=parent_group_id)
+        except KeycloakPostError as e:
+            if e.response_code == 409:
+                error_message = f"Organization '{name}' already exists."
+                return JsonResponse({"error": error_message}, status=409)
+            return JsonResponse({"error": "An unexpected error occurred while creating the Team."}, status=500)
+
+        team_admin_realm_role = keycloak_admin.get_realm_role("team_admin")
+        keycloak_admin.assign_realm_roles(admin_id, [team_admin_realm_role])
+
+        
+        message = {
+            "message": "Team created successfully"
+        }
+        keycloak_admin.group_user_add(current_user_id, group_id)
+        keycloak_admin.group_user_add(admin_id, group_id)
+
+        return Response(message)
+    
+
+    
+
+class TeamMemberManagement(APIView):
+    def get(self, request):
+        keycloak_admin = get_keycloak_admin()
+        current_user_id = retrieve_current_user_id(request)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized"}, status=404)
+        is_team_admin = False
+        for role in current_user_roles:
+            if role["name"] == "team_admin" :
+                is_team_admin = True
+                break
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
+        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
+
+        members = keycloak_admin.get_group_members(team)
+        return JsonResponse({'members': members})
+    
+    def post(self, request):
+        '''Create a user and add it to the team'''
+        ### VERIFY IF THE USER HAS ROLE _team_admin
+        keycloak_admin = get_keycloak_admin()
+
+        current_user_id = retrieve_current_user_id(request)
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
+        is_team_admin = False
+        for role in current_user_roles:
+            if role["name"] == "team_admin" :
+                is_team_admin = True
+                break
+        
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
+        
+        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
+        
+        generate_password = get_random_secret(10)
+
+        form_data = {
+            "firstName": request.data.get("firstName", None),
+            "lastName": request.data.get("lastName", None),
+            "username": request.data.get("username", None),
+            "email": request.data.get("email", None),
+            "enabled": request.data.get("enabled", None),
+            "emailVerified": request.data.get("emailVerified", None),
+            "attributes": {
+                "code": request.data.get("code", None),
+                "phone": request.data.get("phone", None),
+                "gender": request.data.get("gender", None),
+                "country": request.data.get("country", None),
+            },
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": generate_password,
+                    "temporary": True
+                }
+            ]
+        }
+        keycloak_admin = get_keycloak_admin()
+        try:
+            keycloak_admin.create_user(form_data)
+        except Exception:
+            return JsonResponse({"message": "cannot create the user"}, status=400)
+        user_id = keycloak_admin.get_user_id(form_data["username"])
+        keycloak_admin.group_user_add(user_id, team)
+        return JsonResponse({"message":"user added successfully"})
+
+

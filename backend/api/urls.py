@@ -77,4 +77,9 @@ urlpatterns = [
 
         # ---------------------- Data Product Endpoints --------------------------
     path("dataproduct", include("dataproduct.urls")),
+
+
+    
+        # ---------------------- Data Contract Endpoints --------------------------
+    path("datacontract/", include("datacontract.urls")),
 ]

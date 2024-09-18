@@ -3,48 +3,119 @@ from django.shortcuts import render
 # Create your views here.
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.decorators import action
 from rest_framework import status
-from utils.minio import client
 from minio.error import S3Error
+from utils.minio import client
+from .models import DataProduct
+from .serializers import DataProductSerializer
+from datetime import datetime
 
-class ObjectVersionListView(APIView):
+class DataProductViewSet(ViewSet):
+    """
+    ViewSet for managing DataProduct objects in DB.
+    """
     keycloak_scopes = {
-        "GET": "pipeline:read",
+        "GET": "data-product:read",
+        "POST": "data-product:add",
+        "PUT": "data-product:update",
+        "DELETE": "data-product:delete",
     }
 
-    def get(self, request, object_name):
+    def list(self, request):
+        """List all DataProducts"""
+        data_products = DataProduct.objects.all()
+        serializer = DataProductSerializer(data_products, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def get(self, request, pk=None):
+        """Retrieve a specific DataProduct by ID"""
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+            serializer = DataProductSerializer(data_product)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    def create(self, request):
+        """Create a new DataProduct (or a new version if it exists)"""
+        serializer = DataProductSerializer(data=request.data)
+        if serializer.is_valid():
+            # Save DataProduct in DB
+            data_product = serializer.save(creation_date=datetime.now(), last_update=datetime.now())
+
+            # Upload as new version in MinIO
+            try:
+                file = request.FILES['file']
+                bucket_name = 'data-products'
+                object_name = data_product.name
+                client.put_object(bucket_name, object_name, file, file.size)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            except S3Error as e:
+                return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def update(self, request, pk=None):
+        """Update an existing DataProduct"""
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = DataProductSerializer(data_product, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(last_update=datetime.now())
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def destroy(self, request, pk=None):
+        """Delete a DataProduct and all its versions from MinIO"""
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+            bucket_name = 'data-products'
+            object_name = data_product.name
+
+            # Delete all versions from MinIO
+            try:
+                versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
+                for version in versions:
+                    client.remove_object(bucket_name, object_name, version_id=version.version_id)
+            except S3Error as e:
+                return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Delete DataProduct from the DB
+            data_product.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    @action(detail=True, methods=['get'], url_path='versions')
+    def list_object_versions(self, request, pk=None):
         """
         List all versions of a specific object in the MinIO bucket.
-        The object name is passed directly as part of the URL.
         """
-        bucket_name = 'data-products' 
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        bucket_name = 'data-products'
+        object_name = data_product.name
 
         try:
-            # Fetch object versions
-            versions = client.list_objects(
-                bucket_name, 
-                prefix=object_name, 
-                include_version=True  # This will include version IDs in the result
-            )
+            versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
+            version_list = [{
+                'object_name': version.object_name,
+                'version_id': version.version_id,
+                'is_latest': version.is_latest,
+                'last_modified': version.last_modified,
+                'size': version.size,
+                'etag': version.etag,
+            } for version in versions]
 
-            version_list = []
-            for version in versions:
-                version_list.append({
-                    'object_name': version.object_name,
-                    'version_id': version.version_id,
-                    'is_latest': version.is_latest,
-                    'last_modified': version.last_modified,
-                    'size': version.size,
-                    'etag': version.etag,
-                })
-
-            return Response(
-                {"status": "success", "versions": version_list}, 
-                status=status.HTTP_200_OK
-            )
-
+            return Response({"status": "success", "versions": version_list}, status=status.HTTP_200_OK)
         except S3Error as e:
-            return Response(
-                {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+            return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)

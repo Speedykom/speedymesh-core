@@ -97,6 +97,11 @@ DATABASES = {
         "PASSWORD": os.getenv("DB_PASSWORD"),
         "PORT": os.getenv("DB_PORT"),
         "HOST": os.getenv("DB_HOST"),
+        "TEST": {
+            "NAME": os.getenv("DB_NAME"),
+            "USER": os.getenv("DB_USER"),
+            "PASSWORD": os.getenv("DB_PASSWORD"),
+        }
     }
 }
     

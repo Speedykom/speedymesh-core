@@ -6,6 +6,8 @@ USER root
 RUN apt update \
     && apt install -y chromium-driver chromium-l10n \
     && apt clean
+COPY speedymesh-superset-startup.sh /usr/bin/speedymesh-superset-startup.sh
 USER superset
 
 VOLUME ["/app/import"]
+CMD ["/usr/bin/speedymesh-superset-startup.sh"]

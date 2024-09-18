@@ -167,13 +167,9 @@ class CustomSecurityManager(AirflowSecurityManager):
                 + keycloak_openid.public_key()
                 + "\n-----END PUBLIC KEY-----"
             )
-            options = {
-                "verify_signature": True,
-                "verify_aud": False,
-                "verify_exp": True,
-            }
             full_data = keycloak_openid.decode_token(
-                resp["access_token"], key=KEYCLOAK_PUBLIC_KEY, options=options
+                resp["access_token"], 
+                True
             )
             # logger.debug("Full User info from Keycloak: %s", full_data)
 
@@ -210,14 +206,10 @@ class CustomSecurityManager(AirflowSecurityManager):
                     + keycloak_openid.public_key()
                     + "\n-----END PUBLIC KEY-----"
                 )
-                options = {
-                    "verify_signature": True,
-                    "verify_aud": False,
-                    "verify_exp": True,
-                }
+                
                 try:
                     full_data = keycloak_openid.decode_token(
-                        access_token, key=KEYCLOAK_PUBLIC_KEY, options=options
+                        access_token, True
                     )
                     keycloak_admin = KeycloakAdmin(
                         server_url=AIRFLOW_KEYCLOAK_EXTERNAL_URL + "/auth",

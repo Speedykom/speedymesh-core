@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
-import Link from 'next/link';
 
 const products = [
   {
@@ -103,17 +102,15 @@ export default function DataProductList() {
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product, index) => (
           <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <Link href={'/data-products/1'}>
-              <ProductCard
-                title={product.title}
-                country={product.country}
-                noConsumer={product.noConsumer}
-                update={product.update}
-                access={product.access}
-                badgeText={product.badgeText}
-                calloutTitle={product.title}
-              />
-            </Link>
+            <ProductCard
+              title={product.title}
+              country={product.country}
+              noConsumer={product.noConsumer}
+              update={product.update}
+              access={product.access}
+              badgeText={product.badgeText}
+              calloutTitle={product.title}
+            />
           </li>
         ))}
       </ul>

@@ -9,7 +9,6 @@ from hop.views import GetSingleHopAPIView, NewHopAPIView
 from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
-from dataproduct.views import ObjectVersionListView
 from organization import views as organizations_view
 from team import views as team_view
 

@@ -9,10 +9,9 @@ from hop.views import GetSingleHopAPIView, NewHopAPIView
 from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
-from dataproduct.views import ObjectVersionListView
 
 urlpatterns = [
-    
+
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/login", auth_view.LoginAPI.as_view()),  # app login
     path(
@@ -77,5 +76,5 @@ urlpatterns = [
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
         # ---------------------- Data Product Endpoints --------------------------
-path("dataproduct/<str:object_name>/versions", ObjectVersionListView.as_view(), name="list_object_versions"),
+    path("dataproduct", include("dataproduct.urls")),
 ]

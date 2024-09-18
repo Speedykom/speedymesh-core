@@ -1855,7 +1855,7 @@
             "logic": "POSITIVE",
             "decisionStrategy": "UNANIMOUS",
             "config": {
-              "scopes": "[\"data-product:read\"]",
+              "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
               "applyPolicies": "[\"user_policy\",\"admin-policy\"]"
             }
           },
@@ -1984,6 +1984,24 @@
             "name": "data-contract:read",
             "iconUri": "",
             "displayName": "data-contract:read"
+          },
+          {
+            "id": "90831bf5-4fda-407b-8384-2553562b85f7",
+            "name": "data-product:add",
+            "iconUri": "",
+            "displayName": "data-product:add"
+          },
+          {
+            "id": "3b73cbe2-82f5-4cb9-aba9-d6da7baf565d",
+            "name": "data-product:delete",
+            "iconUri": "",
+            "displayName": "data-product:delete"
+          },
+          {
+            "id": "13d49191-afb8-44fb-8ed5-f935c50dbb1a",
+            "name": "data-product:update",
+            "iconUri": "",
+            "displayName": "data-product:update"
           }
         ],
         "decisionStrategy": "UNANIMOUS"
@@ -2075,6 +2093,17 @@
             "claim.name": "realm_access.roles",
             "jsonType.label": "String",
             "multivalued": "true"
+          }
+        },
+        {
+          "id": "de626735-007d-4112-94f3-0b7f6934b5ac",
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "access.token.claim": "true"
           }
         },
         {
@@ -3457,7 +3486,7 @@
     "frontendUrl": "",
     "acr.loa.map": "{}"
   },
-  "keycloakVersion": "20.0.0",
+  "keycloakVersion": "25.0",
   "userManagedAccessAllowed": false,
   "clientProfiles": {
     "profiles": []

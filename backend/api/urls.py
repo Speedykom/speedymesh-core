@@ -12,8 +12,9 @@ from supersets import views as superset_view
 from dataproduct.views import ObjectVersionListView
 from organization import views as organizations_view
 from team import views as team_view
+
 urlpatterns = [
-    
+
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/login", auth_view.LoginAPI.as_view()),  # app login
     path(
@@ -77,8 +78,8 @@ urlpatterns = [
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
-        # ---------------------- Data Product Endpoints --------------------------
-    path("dataproduct/<str:object_name>/versions", ObjectVersionListView.as_view(), name="list_object_versions"),
+    # ---------------------- Data Product Endpoints --------------------------
+    path("dataproduct", include("dataproduct.urls")),
 
     # endpoint for Organization
     path("organizations/", organizations_view.OrganizationsView.as_view()),
@@ -86,5 +87,5 @@ urlpatterns = [
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),
     path("teams/members", team_view.TeamMemberManagement.as_view()),
-    path("teams/<str:id>", team_view.TeamsView.as_view()),
+    path("teams/<str:id>", team_view.TeamsView.as_view())
 ]

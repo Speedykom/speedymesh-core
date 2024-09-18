@@ -10,6 +10,7 @@ from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
 
+
 urlpatterns = [
     
     ## ---------------------- Auth Endpoints -----------------------------------

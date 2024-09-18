@@ -1,15 +1,13 @@
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableFoot,
   TableHead,
   TableHeaderCell,
-  TableRoot,
   TableRow,
-} from '@/components/Table';
-import { Badge } from '@/components/Badge';
+} from '@tremor/react';
+import { Badge } from '@tremor/react';
 import { Button } from '@tremor/react';
 
 export default function ExecutionSummary() {
@@ -56,47 +54,45 @@ export default function ExecutionSummary() {
   ];
 
   return (
-    <TableRoot>
-      <Table>
-        <TableCaption>Execution Summary</TableCaption>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Execution Date</TableHeaderCell>
-            <TableHeaderCell>Task</TableHeaderCell>
-            <TableHeaderCell>Task Order</TableHeaderCell>
-            <TableHeaderCell>Status</TableHeaderCell>
-            <TableHeaderCell>Log</TableHeaderCell>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Execution Date</TableHeaderCell>
+          <TableHeaderCell>Task</TableHeaderCell>
+          <TableHeaderCell>Task Order</TableHeaderCell>
+          <TableHeaderCell>Status</TableHeaderCell>
+          <TableHeaderCell>Log</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {data.map((item) => (
+          <TableRow key={item.id}>
+            <TableCell>{item.executionDate}</TableCell>
+            <TableCell>{item.task}</TableCell>
+            <TableCell>
+              <Badge className="inline-flex items-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset bg-gray-50 text-gray-900 ring-gray-500/30">
+                {item.taskOrder}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              <Badge
+                className={`inline-flex items-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${
+                  item.status === 'ok'
+                    ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
+                    : 'bg-red-50 text-red-900 ring-red-600/20'
+                }`}
+              >
+                {item.status.toUpperCase()}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              <Button size="xs" variant="secondary">
+                {item.log}
+              </Button>
+            </TableCell>
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {data.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.executionDate}</TableCell>
-              <TableCell>{item.task}</TableCell>
-              <TableCell>
-                <Badge variant="neutral">{item.taskOrder}</Badge>
-              </TableCell>
-              <TableCell>
-                <Badge variant={item.status === 'ok' ? 'success' : 'error'}>
-                  {item.status.toUpperCase()}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Button size="xs" variant="secondary">
-                  {item.log}
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableFoot>
-          <TableRow>
-            <TableHeaderCell colSpan={5} scope="row" className="text-right">
-              Total Tasks: {data.length}
-            </TableHeaderCell>
-          </TableRow>
-        </TableFoot>
-      </Table>
-    </TableRoot>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

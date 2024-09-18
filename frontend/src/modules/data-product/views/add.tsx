@@ -400,7 +400,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  Schedule Interval
+                  Date
                 </h3>
                 <DatePicker
                   value={formData.date}
@@ -413,7 +413,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
               <div className="mt-4">
                 <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.scheduleInterval')}
+                  Schedule Interval
                 </h3>
                 <Select
                   value={formData.scheduleInterval}
@@ -584,7 +584,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     </p>
                   )}
                 </div>
-
                 <div className="mt-4">
                   <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
                     New Field Type

@@ -10,9 +10,8 @@ from auth import views as auth_view
 from roles import views as role_view
 from supersets import views as superset_view
 
-
 urlpatterns = [
-    
+
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/login", auth_view.LoginAPI.as_view()),  # app login
     path(
@@ -75,4 +74,7 @@ urlpatterns = [
     # endpoint for uploading data
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
+
+        # ---------------------- Data Product Endpoints --------------------------
+    path("dataproduct", include("dataproduct.urls")),
 ]

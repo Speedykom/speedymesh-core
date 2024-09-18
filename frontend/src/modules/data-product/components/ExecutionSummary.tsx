@@ -14,7 +14,7 @@ export default function ExecutionSummary() {
     id: number;
     executionDate: string;
     task: string;
-    taskOrder: number;
+    taskOrder: string;
     status: string;
     log: string;
   }> = [

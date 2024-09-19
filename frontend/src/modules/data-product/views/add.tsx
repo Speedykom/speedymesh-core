@@ -300,13 +300,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="px-7 font-normal h-8"
                   onClick={() => handlePageChange(currentPage - 2)}
                 >
-                  Previous
+                  {t('createProduct.prev')}
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
                   onClick={() => setCurrentPage(currentPage + 1)}
                 >
-                  Continue
+                  {t('createProduct.cont')}
                 </Button>
               </div>
             </div>
@@ -318,14 +318,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="px-7 font-normal h-8"
                   onClick={() => handlePageChange(currentPage - 1)}
                 >
-                  Previous
+                  {t('createProduct.prev')}
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
                   disabled={selectedIndex == null ? true : false}
                   onClick={onClose}
                 >
-                  Finish
+                  {t('createProduct.fin')}
                 </Button>
               </div>
             </div>
@@ -337,10 +337,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   className="px-7 font-normal h-8"
                   onClick={() => handlePageChange(4)}
                 >
-                  Previous
+                  {t('createProduct.prev')}
                 </Button>
                 <Button className="px-7 font-normal h-8" onClick={onClose}>
-                  Finish
+                  {t('createProduct.fin')}
                 </Button>
               </div>
             </div>
@@ -353,10 +353,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
           {currentPage === 1 && (
             <>
               <div className="absolute top-6 space-y-2">
-                <h1 className="font-semibold text-lg">Add Data Product</h1>
+                <h1 className="font-semibold text-lg">
+                  {t('createProduct.addDataTitle')}
+                </h1>
                 <p className="text-gray-500">
-                  To create a Data Product, you need to specify all the
-                  characteristics
+                  {t('createProduct.addDataDesc')}
                 </p>
               </div>
               <div className="space-y-2">
@@ -389,6 +390,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     {t('addDataProduct.scheduleInterval')}
                   </h3>
                   <Select
+                    placeholder={t('createProduct.placeholderAddType')}
                     value={formData.scheduleInterval}
                     onValueChange={(value) =>
                       handleInputChange('scheduleInterval', value)

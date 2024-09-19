@@ -94,7 +94,7 @@ export default function ExecutionSummary() {
                   </TableCell>
                   <TableCell className="text-center py-2">
                     <Badge className="flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
-                      <GiAerialSignal className="inline-block align-middle" />
+                      <GiAerialSignal className="inline-block align-middle mr-2" />
                       <span className="align-middle">{item.taskOrder}</span>
                     </Badge>
                   </TableCell>

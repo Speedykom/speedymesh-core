@@ -1,20 +1,21 @@
 from django.db import models
 from django.db.models import JSONField
+import uuid
 
 class DataProduct(models.Model):
-    id = models.UUIDField(primary_key=True, editable=False)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     description = models.TextField()
-    owner_id = models.UUIDField()
+    owner_id = models.UUIDField(default=uuid.uuid4, editable=False)
     creation_date = models.DateField()
     last_update = models.DateField()
-    data = JSONField()  
-    quality_metrics = JSONField()  
-    metadata = JSONField()  
+    data = JSONField()
+    quality_metrics = JSONField()
+    metadata = JSONField()
     usage_guidelines = models.TextField()
-    output_ports = JSONField()  
-    input_ports = JSONField()   
-    discovery_port = JSONField() 
+    output_ports = JSONField()
+    input_ports = JSONField()
+    discovery_port = JSONField()
     consumers = models.TextField()
     data_pipeline = models.TextField()
     audit_trail = models.TextField()

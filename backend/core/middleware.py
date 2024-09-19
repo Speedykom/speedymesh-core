@@ -82,7 +82,8 @@ class KeycloakMiddleware(MiddlewareMixin):
         config = settings.KEYCLOAK_CONFIG
         default_access = config.get('KEYCLOAK_DEFAULT_ACCESS', "DENY")
         method_validate_token = config.get('KEYCLOAK_METHOD_VALIDATE_TOKEN', "INTROSPECT")
-        client_public_key = "-----BEGIN PUBLIC KEY-----\n" + keycloak.public_key() + "\n-----END PUBLIC KEY-----"
+        # This public key is commented since by default, the decode_token method will use the same method public_key() to generate the key 
+        # client_public_key = "-----BEGIN PUBLIC KEY-----\n" + keycloak.public_key() + "\n-----END PUBLIC KEY-----"
 
         auth_header = request.META.get('HTTP_AUTHORIZATION').split()
         token = auth_header[1] if len(auth_header) == 2 else auth_header[0]
@@ -99,9 +100,11 @@ class KeycloakMiddleware(MiddlewareMixin):
         try:
             user_permissions = keycloak.get_permissions(token,
                                                              method_token_info=method_validate_token.lower(),
-                                                             key=client_public_key,
-                                                             options={"verify_aud": False})
-        except:
+                                                             validate=False,
+                                                            #  key=client_public_key,
+                                                            #   options={"verify_aud": False}
+                                                            )
+        except Exception as e :
             return JsonResponse({"detail": AuthenticationFailed.default_detail},
                                 status=AuthenticationFailed.status_code)
 

@@ -29,4 +29,8 @@ create_bucket "minio-remote" "avatars"
 create_bucket "minio-remote" "data-products"
 mc version enable "minio-remote/data-products"
 
+# Create the "data-contracts" bucket and enable versioning
+create_bucket "minio-remote" "data-contracts"
+mc version enable "minio-remote/data-contracts"
+
 mc mirror  /tmp/templates/ minio-remote/pipelines/templates

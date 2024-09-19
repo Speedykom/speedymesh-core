@@ -2,6 +2,7 @@ from keycloak import KeycloakAdmin, KeycloakOpenID
 from django.conf import settings
 from typing import Union
 from core.user_id import get_current_user_id, get_current_user_name
+import jwt 
 
 def get_current_user_id(request=None) -> Union[str, None]:
     """Retrieves the ID (username) of the user who made the request
@@ -37,6 +38,15 @@ def get_keycloak_admin():
         verify=False)
 
 
+def get_client_id():
+    config = settings.KEYCLOAK_CONFIG
+    keycloak_admin = get_keycloak_admin()
+    clients = keycloak_admin.get_clients()
+    for client in clients:
+        if client["clientId"] == config["KEYCLOAK_CLIENT_ID"]:
+            return client["id"]
+    return None
+
 def get_keycloak_openid(request = None) -> KeycloakOpenID:
         """
         :param get_response:
@@ -68,3 +78,17 @@ def get_keycloak_openid(request = None) -> KeycloakOpenID:
                                        custom_headers=custom_headers,
                                        verify=False) # @todo : add env var for local dev
         return keycloak
+
+
+
+def retrieve_current_user_id(request):
+    try:
+        jwt_token = request.headers["Authorization"].split(" ")[1]
+        decoded_jwt = jwt.decode(jwt_token, options={"verify_signature": False})
+        return decoded_jwt["sub"]
+    except KeyError:
+        return None
+    except IndexError:
+        return None
+
+

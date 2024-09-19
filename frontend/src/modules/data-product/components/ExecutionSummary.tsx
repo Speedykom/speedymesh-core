@@ -10,6 +10,7 @@ import {
   Card,
 } from '@tremor/react';
 import { GiAerialSignal } from 'react-icons/gi';
+import { LuArrowDownRight, LuArrowUp } from 'react-icons/lu';
 
 export default function ExecutionSummary() {
   const data: Array<{
@@ -86,13 +87,27 @@ export default function ExecutionSummary() {
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge
-                    className={`inline-flex items-center justify-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${
+                    className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${
                       item.status === 'ok'
                         ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
                         : 'bg-red-50 text-red-900 ring-red-600/20'
                     }`}
                   >
-                    {item.status.toUpperCase()}
+                    {item.status === 'ok' ? (
+                      <>
+                        <LuArrowUp className="inline-block align-middle" />
+                        <span className="ml-1">
+                          {item.status.toUpperCase()}
+                        </span>{' '}
+                      </>
+                    ) : (
+                      <>
+                        <LuArrowDownRight className="inline-block align-middle" />
+                        <span className="ml-1">
+                          {item.status.toUpperCase()}
+                        </span>{' '}
+                      </>
+                    )}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-center">

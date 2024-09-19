@@ -10,7 +10,7 @@ interface props {
   placement?: string;
   width?: number;
   footer?: ReactNode;
-  createContractIndex: number;
+  createContractIndex?: number;
 }
 
 const Portal = ({ children }: Pick<props, 'children'>) => {

@@ -11,8 +11,11 @@ import {
 } from '@tremor/react';
 import { GiAerialSignal } from 'react-icons/gi';
 import { LuArrowDownRight, LuArrowUp } from 'react-icons/lu';
+import { useTranslation } from 'react-i18next';
 
 export default function ExecutionSummary() {
+  const { t } = useTranslation();
+
   const data: Array<{
     id: number;
     executionDate: string;
@@ -58,7 +61,9 @@ export default function ExecutionSummary() {
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Execution Summary</h1>
+        <h1 className="text-2xl font-bold">
+          {t('dataProductExecution.executionSummary')}
+        </h1>
       </div>
 
       <div className="flex flex-grow">
@@ -67,19 +72,19 @@ export default function ExecutionSummary() {
             <TableHead>
               <TableRow>
                 <TableHeaderCell className="text-center py-2">
-                  Execution Date
+                  {t('dataProductExecution.executionDate')}
                 </TableHeaderCell>
                 <TableHeaderCell className="text-center py-2">
-                  Task
+                  {t('dataProductExecution.task')}
                 </TableHeaderCell>
                 <TableHeaderCell className="text-center py-2">
-                  Task Order
+                  {t('dataProductExecution.taskOrder')}
                 </TableHeaderCell>
                 <TableHeaderCell className="text-center py-2">
-                  Status
+                  {t('dataProductExecution.status')}
                 </TableHeaderCell>
                 <TableHeaderCell className="text-center py-2">
-                  Log
+                  {t('dataProductExecution.log')}
                 </TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -139,18 +144,20 @@ export default function ExecutionSummary() {
         <div className="w-1/3 flex flex-col">
           <Card className="p-4 flex-grow">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-bold">Execution Summary</h2>
+              <h2 className="text-2xl font-bold">
+                {t('dataProductExecution.executionSummary')}
+              </h2>
             </div>
-            <p className="mb-4">Control the execution process:</p>
+            <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
             <Button size="md" variant="primary" className="mb-2 w-full">
-              Enable
+              {t('dataProductExecution.enable')}
             </Button>
             <Button
               size="md"
               variant="secondary"
               className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
             >
-              Disable
+              {t('dataProductExecution.disable')}
             </Button>
           </Card>
         </div>

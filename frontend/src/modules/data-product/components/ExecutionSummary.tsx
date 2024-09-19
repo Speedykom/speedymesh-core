@@ -9,6 +9,7 @@ import {
   Button,
   Card,
 } from '@tremor/react';
+import { GiAerialSignal } from 'react-icons/gi';
 
 export default function ExecutionSummary() {
   const data: Array<{
@@ -78,13 +79,14 @@ export default function ExecutionSummary() {
                 </TableCell>
                 <TableCell className="text-center">{item.task}</TableCell>
                 <TableCell className="text-center">
-                  <Badge className="inline-flex items-center justify-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
-                    {item.taskOrder}
+                  <Badge className="flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
+                    <GiAerialSignal className="inline-block align-middle" />{' '}
+                    <span className="align-middle">{item.taskOrder}</span>
                   </Badge>
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge
-                    className={`inline-flex items-center justify-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${
+                    className={`inline-flex items-center justify-center gap-x-1 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${
                       item.status === 'ok'
                         ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
                         : 'bg-red-50 text-red-900 ring-red-600/20'

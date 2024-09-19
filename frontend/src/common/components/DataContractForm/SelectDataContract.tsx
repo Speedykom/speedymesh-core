@@ -2,6 +2,7 @@ import { Card, ListItem, TextInput, List } from '@tremor/react';
 import { RiSearchLine } from 'react-icons/ri';
 import { IoCheckmarkCircleSharp } from 'react-icons/io5';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface dataContract {
   dataContract: string;
@@ -28,16 +29,19 @@ export default function SelectDataContract({
   setSelectedIndex: React.Dispatch<React.SetStateAction<number | null>>;
   setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
 }) {
+  const { t } = useTranslation();
   return (
     <div>
       <div className="absolute top-6 space-y-2">
         <h1 className="font-semibold text-base">
-          Search for an existing data contract
+          {t('createProduct.searchTitle')}
         </h1>
         <p className="text-gray-500 text-sm">
-          You can either select an existing data contract or create a new one by
-          pressing the <span className="font-bold">"Create Data Contract"</span>{' '}
-          underlined button.
+          {t('createProduct.searchDesc1')}
+          <span className="font-bold">
+            {t('createProduct.searchDesc2')}
+          </span>{' '}
+          {t('createProduct.searchDesc3')}
         </p>
       </div>
       <div className="space-y-5 mt-20">
@@ -46,7 +50,9 @@ export default function SelectDataContract({
           placeholder="Search for a data contract ..."
         />
         <Card className="w-full space-y-2">
-          <h1 className="text-lg font-semibold">Suggestions</h1>
+          <h1 className="text-lg font-semibold">
+            {t('createProduct.searchSugg')}
+          </h1>
           <List>
             {suggestionsDummyData.map((e: dataContract, index: number) => (
               <ListItem key={index}>
@@ -74,13 +80,13 @@ export default function SelectDataContract({
         }
       >
         <p className="text-xs font-medium text-gray-500">
-          Data Contract not found ?
+          {t('createProduct.searchRedirMsg')}
         </p>
         <div
           className="text-base text-blue-600 font-medium underline cursor-pointer"
           onClick={() => setCurrentPage(51)}
         >
-          Create Data Contract
+          {t('createProduct.searchRedirBtn')}
         </div>
       </div>
     </div>

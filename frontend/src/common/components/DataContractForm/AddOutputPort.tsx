@@ -1,44 +1,65 @@
 import { TextInput } from '@tremor/react';
+import { useTranslation } from 'react-i18next';
 
 export default function OutputPortForm() {
+  const { t } = useTranslation();
   return (
     <div>
       <div className="absolute top-6 space-y-2">
-        <h1 className="font-semibold text-lg">Add Output Port</h1>
+        <h1 className="font-semibold text-lg">
+          {t('createProduct.outputTitle')}
+        </h1>
         <p className="text-gray-500">
-          Add an output port to data product{' '}
+          {t('createProduct.outputDesc')}{' '}
           <span className="font-semibold">XY</span>
         </p>
       </div>
       <div className="space-y-4 mt-12">
         <div className="space-y-1">
-          <div className="font-medium text-sm text-gray-600">Type</div>
+          <div className="font-medium text-sm text-gray-600">
+            {t('createProduct.outputTypeLabel')}
+          </div>
           <p className="font-normal text-sm text-gray-700">
             S3 Bucket (By Default)
           </p>
         </div>
         <div className="space-y-1">
-          <div className="font-medium text-sm text-gray-600">Location</div>
+          <div className="font-medium text-sm text-gray-600">
+            {t('createProduct.outputLocationLabel')}
+          </div>
           <TextInput
             className="max-w-xs"
-            placeholder="S3 Bucket Path"
+            placeholder={t('createProduct.placeholderS3Path')}
             required
           />
         </div>
         <div className="space-y-1">
-          <div className="font-medium text-sm text-gray-600">Endpoint URL</div>
-          <TextInput className="max-w-xs" placeholder="S3 URL" required />
-        </div>
-        <div className="space-y-1">
-          <div className="font-medium text-sm text-gray-600">Format</div>
+          <div className="font-medium text-sm text-gray-600">
+            {t('createProduct.outputUrlLabel')}
+          </div>
           <TextInput
             className="max-w-xs"
-            placeholder="Enter data format (e.g., CSV, JSON)"
+            placeholder={t('createProduct.placeholderS3URL')}
+            required
           />
         </div>
         <div className="space-y-1">
-          <div className="font-medium text-sm text-gray-600">Delimiter</div>
-          <TextInput className="max-w-xs" placeholder="Enter Delimiter" />
+          <div className="font-medium text-sm text-gray-600">
+            {t('createProduct.outputFormatLabel')}
+          </div>
+          <TextInput
+            className="max-w-xs"
+            placeholder={t('createProduct.placeholderFormat')}
+          />
+        </div>
+        <div className="space-y-1">
+          <div className="font-medium text-sm text-gray-600">
+            {t('createProduct.outputDelimLabel')}
+          </div>
+          <TextInput
+            className="max-w-xs"
+            placeholder={t('createProduct.placeholderDelim')}
+          />
         </div>
       </div>
     </div>

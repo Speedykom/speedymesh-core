@@ -59,7 +59,6 @@ export default function ExecutionSummary() {
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Execution Summary</h1>
-        <h2 className="text-2xl font-bold">Execution Summary</h2>
       </div>
 
       <div className="flex flex-grow">
@@ -139,12 +138,18 @@ export default function ExecutionSummary() {
 
         <div className="w-1/3 flex flex-col">
           <Card className="p-4 flex-grow">
-            <h2 className="text-2xl font-bold mb-4">Execution Summary</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-2xl font-bold">Execution Summary</h2>
+            </div>
             <p className="mb-4">Control the execution process:</p>
             <Button size="md" variant="primary" className="mb-2 w-full">
               Enable
             </Button>
-            <Button size="md" variant="secondary" className="w-full">
+            <Button
+              size="md"
+              variant="secondary"
+              className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+            >
               Disable
             </Button>
           </Card>

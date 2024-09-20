@@ -9,6 +9,7 @@ import AccessManagementDataProductDialog from '@/common/components/DataProductsV
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
+import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -173,6 +174,9 @@ export default function DataProductDetailsPage() {
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
                 <Tab
+                  onClick={() =>
+                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 1 }))
+                  }
                   className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
                   value="2"
                 >
@@ -203,6 +207,7 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListTwo === 0 && (
           <MapDataProductsTab setSelectedTabs={setSelectedTabs} />
         )}
+        {selectedTabs.tabsListTwo === 1 && <ExecutionSummary />}
       </div>
     </Layout>
   );

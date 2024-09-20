@@ -45,6 +45,13 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
+    requestAccess: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/dataproduct/${id}/request-access/`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['DataProduct'],
+    }),
     listObjectVersions: builder.query<
       { status: string; versions: DataProductVersion[] },
       string
@@ -61,5 +68,6 @@ export const {
   useCreateDataProductMutation,
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
+  useRequestAccessMutation,
   useListObjectVersionsQuery,
 } = dataProductApi;

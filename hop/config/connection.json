@@ -1,0 +1,13 @@
+[
+    {
+      "name": "MinIO DataProduct Connection",
+      "type": "S3",
+      "hostname": "minio", 
+      "port": 9000,
+      "accessKey": "${minio_access_key}",
+      "secretKey": "${minio_secret_key}",
+      "bucket": "dataproduct",
+      "ssl": false
+    }
+  ]
+  

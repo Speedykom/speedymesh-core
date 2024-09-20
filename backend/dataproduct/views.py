@@ -1,3 +1,6 @@
+from backend.core import settings
+from django.core.mail import send_mail
+from backend.core.user_id import get_current_user_name
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -121,6 +124,33 @@ class DataProductViewSet(ViewSet):
             return Response(status=status.HTTP_204_NO_CONTENT)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    @action(detail=True, methods=['post'], url_path='request-access')
+    def request_access(self, request, pk=None):
+        """
+        Handle access request for a DataProduct.
+        """
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+            #TODO - Implement Keycloak integration to get Owner email or store it in the data model
+            owner_email = data_product.owner.email
+            username = get_current_user_name(request)
+            subject = f"Access Request for {data_product.name}"
+            message = f"User {username} has requested access to the data product {data_product.name}."
+            html_message = f"""
+            <html>
+                <body>
+                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product.name}</strong>.</p>
+                    <p>Please review the request and take the necessary actions.</p>
+                </body>
+            </html>
+            """
+            send_mail(subject, message, settings.EMAIL_HOST_USER, [owner_email], html_message=html_message)
+
+            return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
 
     @action(detail=True, methods=['get'], url_path='versions')
     def list_object_versions(self, request, pk=None):

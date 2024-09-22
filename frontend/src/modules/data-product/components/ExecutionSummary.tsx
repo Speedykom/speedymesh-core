@@ -21,20 +21,20 @@ export default function ExecutionSummary() {
   const { t } = useTranslation();
   const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new1');
 
-  const latestDagRunId =
-    dagRunsData && dagRunsData.dag_runs && dagRunsData.dag_runs.length > 0
-      ? dagRunsData.dag_runs[0].dag_run_id
-      : null;
+  const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
-  // Always call the hook, but handle the case where latestDagRunId is null
   const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
     dag_id: 'new1',
-    dag_run_id: latestDagRunId || '', // Use an empty string if null
+    dag_run_id: latestDagRunId || '',
   });
 
   const allTasks = taskData?.tasks || [];
 
-  // Handle case where there are no tasks or latestDagRunId is null
+  const sortedTasks = [...allTasks].sort(
+    (a, b) =>
+      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+  );
+
   if (!latestDagRunId) {
     return (
       <div>
@@ -42,11 +42,6 @@ export default function ExecutionSummary() {
       </div>
     );
   }
-
-  allTasks.sort(
-    (a, b) =>
-      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-  );
 
   return (
     <div className="flex flex-col">
@@ -79,8 +74,8 @@ export default function ExecutionSummary() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {allTasks.map((task, index) => {
-                let badgeColor =
+              {sortedTasks.map((task, index) => {
+                const badgeColor =
                   task.state === 'ok'
                     ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
                     : 'bg-red-50 text-red-900 ring-red-600/20';

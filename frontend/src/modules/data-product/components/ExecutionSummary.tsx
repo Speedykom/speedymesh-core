@@ -81,9 +81,9 @@ export default function ExecutionSummary() {
                     : 'bg-red-50 text-red-900 ring-red-600/20';
                 const icon =
                   task.state === 'success' ? (
-                    <LuArrowUp />
+                    <LuArrowUp className="inline-block align-middle" />
                   ) : (
-                    <LuArrowDownRight />
+                    <LuArrowDownRight className="inline-block align-middle" />
                   );
                 const statusText = task.state === 'success' ? 'OK' : 'NOK';
 

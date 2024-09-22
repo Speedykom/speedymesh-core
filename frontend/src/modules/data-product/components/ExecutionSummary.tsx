@@ -114,7 +114,7 @@ export default function ExecutionSummary() {
                     </TableCell>
                     <TableCell className="text-center py-2">
                       <Button size="xs" variant="primary">
-                        {t('dataProductExecution.viewLog')}
+                        {t('dataProductExecution.log')}
                       </Button>
                     </TableCell>
                   </TableRow>

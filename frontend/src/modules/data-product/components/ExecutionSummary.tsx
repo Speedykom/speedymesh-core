@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -12,51 +13,38 @@ import {
 import { GiAerialSignal } from 'react-icons/gi';
 import { LuArrowDownRight, LuArrowUp } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import {
+  useGetProcessHistoryByIdQuery,
+  useGetProcessHistoryTasksbyIdQuery,
+} from '@/modules/process/process';
+import { DagRunTask } from '@/modules/process/interface';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
 
-  const data: Array<{
-    id: number;
-    executionDate: string;
-    task: string;
-    taskOrder: string;
-    status: string;
-    log: string;
-  }> = [
-    {
-      id: 1,
-      executionDate: '2024-09-01',
-      task: 'Data Extraction',
-      taskOrder: '1 / 4',
-      status: 'ok',
-      log: 'View Log',
-    },
-    {
-      id: 2,
-      executionDate: '2024-09-02',
-      task: 'Data Transformation',
-      taskOrder: '2 / 4',
-      status: 'nok',
-      log: 'View Log',
-    },
-    {
-      id: 3,
-      executionDate: '2024-09-03',
-      task: 'Data Loading',
-      taskOrder: '3 / 4',
-      status: 'ok',
-      log: 'View Log',
-    },
-    {
-      id: 4,
-      executionDate: '2024-09-04',
-      task: 'Report Generation',
-      taskOrder: '4 / 4',
-      status: 'nok',
-      log: 'View Log',
-    },
-  ];
+  const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new1');
+
+  const [allTasks, setAllTasks] = useState<DagRunTask[]>([]);
+
+  useEffect(() => {
+    const fetchAllTasks = async () => {
+      if (dagRunsData) {
+        const tasks: DagRunTask[] = [];
+        for (const dagRun of dagRunsData.dag_runs) {
+          const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
+            dag_id: 'new1',
+            dag_run_id: dagRun.dag_run_id,
+          });
+          if (taskData?.tasks) {
+            tasks.push(...taskData.tasks);
+          }
+        }
+        setAllTasks(tasks);
+      }
+    };
+
+    fetchAllTasks();
+  }, [dagRunsData]);
 
   return (
     <div className="flex flex-col">
@@ -89,52 +77,46 @@ export default function ExecutionSummary() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {data.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="text-center py-2">
-                    {item.executionDate}
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    {item.task}
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
-                      <GiAerialSignal className="inline-block align-middle mr-2" />
-                      <span className="align-middle">{item.taskOrder}</span>
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    <Badge
-                      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${
-                        item.status === 'ok'
-                          ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
-                          : 'bg-red-50 text-red-900 ring-red-600/20'
-                      }`}
-                    >
-                      {item.status === 'ok' ? (
-                        <>
-                          <LuArrowUp className="inline-block align-middle" />
-                          <span className="ml-1 align-middle">
-                            {item.status.toUpperCase()}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <LuArrowDownRight className="inline-block align-middle" />
-                          <span className="ml-1 align-middle">
-                            {item.status.toUpperCase()}
-                          </span>
-                        </>
-                      )}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    <Button size="xs" variant="primary">
-                      {item.log}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {allTasks.map((task, index) => {
+                let badgeColor =
+                  task.state === 'ok'
+                    ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
+                    : 'bg-red-50 text-red-900 ring-red-600/20';
+                let icon =
+                  task.state === 'ok' ? <LuArrowUp /> : <LuArrowDownRight />;
+
+                return (
+                  <TableRow key={task.task_id}>
+                    <TableCell className="text-center py-2">
+                      {new Date(task.start_date).toLocaleDateString() || 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      {task.task_id || 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
+                        <GiAerialSignal className="inline-block align-middle mr-2" />
+                        <span className="align-middle">{`${index + 1} / ${allTasks.length}`}</span>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      <Badge
+                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${badgeColor}`}
+                      >
+                        {icon}
+                        <span className="ml-1 align-middle">
+                          {task.state.toUpperCase()}
+                        </span>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      <Button size="xs" variant="primary">
+                        {t('dataProductExecution.viewLog')}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>

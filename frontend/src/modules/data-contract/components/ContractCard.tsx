@@ -30,11 +30,11 @@ export default function ContractCard({
   };
 
   return (
-    <Card className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
-      <div className="flex justify-between items-center mb-4">
+<Card className="w-96 h-80 p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
+<div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">{title}</h2>
         <TrashIcon
-          className="h-5 w-5 text-red-500 cursor-pointer"
+          className="h-6 w-6 text-red-500 cursor-pointer"
           onClick={() => setShowDeleteConfirmation(true)}
         />
       </div>

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import {
   Table,
   TableBody,
@@ -17,46 +16,38 @@ import {
   useGetProcessHistoryByIdQuery,
   useGetProcessHistoryTasksbyIdQuery,
 } from '@/modules/process/process';
-import { DagRunTask } from '@/modules/process/interface';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
   const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new1');
-  const [allTasks, setAllTasks] = useState<DagRunTask[]>([]);
 
-  useEffect(() => {
-    const fetchAllTasks = async () => {
-      if (dagRunsData) {
-        const tasks: DagRunTask[] = [];
+  const latestDagRunId =
+    dagRunsData && dagRunsData.dag_runs && dagRunsData.dag_runs.length > 0
+      ? dagRunsData.dag_runs[0].dag_run_id
+      : null;
 
-        const promises = dagRunsData.dag_runs.map(async (dagRun) => {
-          const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
-            dag_id: 'new1',
-            dag_run_id: dagRun.dag_run_id,
-          });
+  // Always call the hook, but handle the case where latestDagRunId is null
+  const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
+    dag_id: 'new1',
+    dag_run_id: latestDagRunId || '', // Use an empty string if null
+  });
 
-          return taskData;
-        });
+  const allTasks = taskData?.tasks || [];
 
-        const results = await Promise.all(promises);
-
-        results.forEach((taskData) => {
-          if (taskData?.tasks) {
-            tasks.push(...taskData.tasks);
-          }
-        });
-
-        setAllTasks(tasks);
-      }
-    };
-
-    fetchAllTasks();
-  }, [dagRunsData]);
+  // Handle case where there are no tasks or latestDagRunId is null
+  if (!latestDagRunId) {
+    return (
+      <div>
+        <h1>{t('dataProductExecution.noExecutionData')}</h1>
+      </div>
+    );
+  }
 
   allTasks.sort(
     (a, b) =>
       new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
   );
+
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">

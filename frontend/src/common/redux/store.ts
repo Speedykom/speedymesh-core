@@ -11,6 +11,7 @@ import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
 import { dataApi } from '@/modules/data/data';
 import sidebarSlice from '../components/Dashboard/SidebarSlice';
+import { dataContractApi } from '@/modules/data-contract/data-contract';  // Import the dataContractApi
 
 export const store = configureStore({
   reducer: {
@@ -24,6 +25,7 @@ export const store = configureStore({
     [hopAuthApi.reducerPath]: hopAuthApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
     [roleApi.reducerPath]: roleApi.reducer,
+    [dataContractApi.reducerPath]: dataContractApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
   },
@@ -38,7 +40,8 @@ export const store = configureStore({
       .concat(hopAuthApi.middleware)
       .concat(pipelineApi.middleware)
       .concat(userApi.middleware)
-      .concat(roleApi.middleware),
+      .concat(roleApi.middleware)
+      .concat(dataContractApi.middleware), 
 });
 
 // Infer the `RootState` and `AppDispatch` types from the store itself

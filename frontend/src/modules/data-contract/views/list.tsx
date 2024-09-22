@@ -3,51 +3,48 @@ import ContractCard from '../components/ContractCard';
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
-
-const contracts = [
-  {
-    title: 'Covid Data',
-    owner: 'MoH Sudan',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All covid 19 data, updated every day',
-  },
-  {
-    title: 'Avian Influenza Data',
-    owner: 'South Africa',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All influenza data, updated every week',
-  },
-  {
-    title: 'Rainfall Data',
-    owner: 'Cameroon',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All rainfall data, updated every week',
-  },
-];
+import { useGetAllDataContractsQuery } from '../data-contract'; // Import the API hook
 
 export default function DataContractsList() {
   const [searchInput, setSearchInput] = useState('');
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
+
+  // Fetch the contracts using the API hook
+  const { data: contractsData, error, isLoading } = useGetAllDataContractsQuery();
+
   const closePanel = () => {
     setAddComponent(false);
   };
 
+  // Use dummy status and fallback if contractsData is not fetched yet
+  const contracts = contractsData?.map((contract) => ({
+    title: contract.name,
+    owner: contract.owner_name,
+    status: 'Passed', // Dummy status for now
+    noConsumer: contract.consumers.length,
+    description: contract.description,
+  })) || [];
+
+  // Filter contracts based on the search input
   const filteredContracts = contracts.filter((contract) =>
     contract.title.toLowerCase().includes(searchInput.toLowerCase())
   );
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>Error fetching data contracts.</div>;
+  }
 
   return (
     <div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataContract.title')}</h2>
-          <p className="mt-2 text-gray-600">
-            {t('dataContract.titleDescription')}
-          </p>
+          <p className="mt-2 text-gray-600">{t('dataContract.titleDescription')}</p>
         </div>
         <div>
           <Button
@@ -74,7 +71,7 @@ export default function DataContractsList() {
             <ContractCard
               title={contract.title}
               owner={contract.owner}
-              status={contract.status}
+              status={contract.status} // Using the dummy status for now
               noConsumer={contract.noConsumer}
               description={contract.description}
             />

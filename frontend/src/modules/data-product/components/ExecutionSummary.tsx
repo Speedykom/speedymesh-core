@@ -46,6 +46,10 @@ export default function ExecutionSummary() {
     fetchAllTasks();
   }, [dagRunsData]);
 
+  allTasks.sort(
+    (a, b) =>
+      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+  );
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">

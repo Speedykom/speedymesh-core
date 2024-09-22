@@ -7,5 +7,10 @@ urlpatterns = [
         'get': 'retrieve',
         'put': 'update',
         'delete': 'destroy'
-    }), name='data-contract-detail')
+    }), name='data-contract-detail'),
+
+    # Retrieve all DataContracts
+    path("", DataContractViewSet.as_view({
+        'get': 'list'
+    }), name='data-contract-list'),
 ]

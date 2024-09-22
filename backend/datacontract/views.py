@@ -15,7 +15,12 @@ class DataContractViewSet(ViewSet):
         "PUT": "data-contract:update",
         "DELETE": "data-contract:delete",
     }"""
-
+    def list(self, request):
+        """Retrieve all DataContracts"""
+        data_contracts = DataContract.objects.all()
+        serializer = DataContractSerializer(data_contracts, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID"""
         try:

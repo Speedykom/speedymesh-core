@@ -3,7 +3,7 @@ import ContractCard from '../components/ContractCard';
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
-import { useGetAllDataContractsQuery } from '../data-contract'; // Import the API hook
+import { useGetAllDataContractsQuery } from '../data-contract'; 
 
 export default function DataContractsList() {
   const [searchInput, setSearchInput] = useState('');
@@ -19,6 +19,7 @@ export default function DataContractsList() {
 
   // Use dummy status and fallback if contractsData is not fetched yet
   const contracts = contractsData?.map((contract) => ({
+    id: contract.id, 
     title: contract.name,
     owner: contract.owner_name,
     status: 'Passed', // Dummy status for now
@@ -69,6 +70,7 @@ export default function DataContractsList() {
         {filteredContracts.map((contract, index) => (
           <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <ContractCard
+              id={contract.id}
               title={contract.title}
               owner={contract.owner}
               status={contract.status} // Using the dummy status for now

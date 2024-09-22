@@ -21,24 +21,31 @@ import { DagRunTask } from '@/modules/process/interface';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
-
   const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new1');
-
   const [allTasks, setAllTasks] = useState<DagRunTask[]>([]);
 
   useEffect(() => {
     const fetchAllTasks = async () => {
       if (dagRunsData) {
         const tasks: DagRunTask[] = [];
-        for (const dagRun of dagRunsData.dag_runs) {
+
+        const promises = dagRunsData.dag_runs.map(async (dagRun) => {
           const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
             dag_id: 'new1',
             dag_run_id: dagRun.dag_run_id,
           });
+
+          return taskData;
+        });
+
+        const results = await Promise.all(promises);
+
+        results.forEach((taskData) => {
           if (taskData?.tasks) {
             tasks.push(...taskData.tasks);
           }
-        }
+        });
+
         setAllTasks(tasks);
       }
     };

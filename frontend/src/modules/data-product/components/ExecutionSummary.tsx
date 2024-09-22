@@ -76,11 +76,16 @@ export default function ExecutionSummary() {
             <TableBody>
               {sortedTasks.map((task, index) => {
                 const badgeColor =
-                  task.state === 'ok'
+                  task.state === 'success'
                     ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
                     : 'bg-red-50 text-red-900 ring-red-600/20';
-                let icon =
-                  task.state === 'ok' ? <LuArrowUp /> : <LuArrowDownRight />;
+                const icon =
+                  task.state === 'success' ? (
+                    <LuArrowUp />
+                  ) : (
+                    <LuArrowDownRight />
+                  );
+                const statusText = task.state === 'success' ? 'OK' : 'NOK';
 
                 return (
                   <TableRow key={task.task_id}>
@@ -104,9 +109,7 @@ export default function ExecutionSummary() {
                         className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${badgeColor}`}
                       >
                         {icon}
-                        <span className="ml-1 align-middle">
-                          {task.state.toUpperCase()}
-                        </span>
+                        <span className="ml-1 align-middle">{statusText}</span>
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center py-2">

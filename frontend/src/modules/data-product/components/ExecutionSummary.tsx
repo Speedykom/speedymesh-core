@@ -149,26 +149,35 @@ export default function ExecutionSummary() {
               </h2>
             </div>
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
-            <Button
-              size="md"
-              variant="primary"
-              className="mb-2 w-full"
-              onClick={handleRunProcess}
-              disabled={isProcessEnabled}
-            >
-              {t('dataProductExecution.run')}
-            </Button>
-            <Button
-              size="md"
-              variant="secondary"
-              className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
-              onClick={handleToggleProcessStatus}
-              disabled={!isProcessEnabled}
-            >
-              {isProcessEnabled
-                ? t('dataProductExecution.disable')
-                : t('dataProductExecution.enable')}
-            </Button>
+            {isProcessEnabled ? (
+              <>
+                <Button
+                  size="md"
+                  variant="primary"
+                  className="mb-2 w-full"
+                  onClick={handleRunProcess}
+                >
+                  {t('dataProductExecution.run')}
+                </Button>
+                <Button
+                  size="md"
+                  variant="secondary"
+                  className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+                  onClick={handleToggleProcessStatus}
+                >
+                  {t('dataProductExecution.disable')}
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="md"
+                variant="secondary"
+                className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+                onClick={handleToggleProcessStatus}
+              >
+                {t('dataProductExecution.enable')}
+              </Button>
+            )}
           </Card>
         </div>
       </div>

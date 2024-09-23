@@ -22,13 +22,15 @@ import { useState } from 'react';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
-  const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new12');
+  const { data: dagRunsData, refetch: refetchDagRuns } =
+    useGetProcessHistoryByIdQuery('new12');
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
-  const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
-    dag_id: 'new12',
-    dag_run_id: latestDagRunId || '',
-  });
+  const { data: taskData, refetch: refetchTasks } =
+    useGetProcessHistoryTasksbyIdQuery({
+      dag_id: 'new12',
+      dag_run_id: latestDagRunId || '',
+    });
 
   const allTasks = taskData?.tasks || [];
   const sortedTasks = [...allTasks].sort(
@@ -45,11 +47,15 @@ export default function ExecutionSummary() {
 
     if ('data' in response) {
       setIsProcessEnabled(!isProcessEnabled);
+      refetchTasks();
+      refetchDagRuns();
     }
   };
 
-  const handleRunProcess = () => {
-    runProcessById('new12');
+  const handleRunProcess = async () => {
+    await runProcessById('new12');
+    refetchTasks();
+    refetchDagRuns();
   };
 
   if (!latestDagRunId) {

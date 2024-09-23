@@ -15,12 +15,13 @@ import { useTranslation } from 'react-i18next';
 import {
   useGetProcessHistoryByIdQuery,
   useGetProcessHistoryTasksbyIdQuery,
+  useToggleProcessStatusMutation,
 } from '@/modules/process/process';
+import { useState } from 'react';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
   const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new1');
-
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
   const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
@@ -29,11 +30,19 @@ export default function ExecutionSummary() {
   });
 
   const allTasks = taskData?.tasks || [];
-
   const sortedTasks = [...allTasks].sort(
     (a, b) =>
       new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
   );
+
+  const [toggleProcessStatus] = useToggleProcessStatusMutation();
+  const [isProcessEnabled, setIsProcessEnabled] = useState(false);
+
+  const handleToggleProcessStatus = () => {
+    toggleProcessStatus('new1').then(() => {
+      setIsProcessEnabled(!isProcessEnabled);
+    });
+  };
 
   if (!latestDagRunId) {
     return (
@@ -134,13 +143,21 @@ export default function ExecutionSummary() {
               </h2>
             </div>
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
-            <Button size="md" variant="primary" className="mb-2 w-full">
+            <Button
+              size="md"
+              variant="primary"
+              className="mb-2 w-full"
+              onClick={handleToggleProcessStatus}
+              disabled={isProcessEnabled}
+            >
               {t('dataProductExecution.enable')}
             </Button>
             <Button
               size="md"
               variant="secondary"
               className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+              onClick={handleToggleProcessStatus}
+              disabled={!isProcessEnabled}
             >
               {t('dataProductExecution.disable')}
             </Button>

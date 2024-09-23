@@ -79,6 +79,9 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints --------------------------
     path("dataproduct", include("dataproduct.urls")),
+    
+    # ---------------------- Data Contract Endpoints --------------------------
+    path("datacontract/", include("datacontract.urls")),
 
     # endpoint for Organization
     path("organizations/", organizations_view.OrganizationsView.as_view()),
@@ -86,5 +89,6 @@ urlpatterns = [
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),
     path("teams/members", team_view.TeamMemberManagement.as_view()),
-    path("teams/<str:id>", team_view.TeamsView.as_view())
+    path("teams/<str:id>", team_view.TeamsView.as_view()),
+    path("datacontract", include("datacontract.urls")),
 ]

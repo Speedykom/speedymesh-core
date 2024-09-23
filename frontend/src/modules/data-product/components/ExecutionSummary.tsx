@@ -40,10 +40,12 @@ export default function ExecutionSummary() {
   const [runProcessById] = useRunProcessByIdMutation();
   const [isProcessEnabled, setIsProcessEnabled] = useState(false);
 
-  const handleToggleProcessStatus = () => {
-    toggleProcessStatus('new12').then(() => {
+  const handleToggleProcessStatus = async () => {
+    const response = await toggleProcessStatus('new12');
+
+    if ('data' in response) {
       setIsProcessEnabled(!isProcessEnabled);
-    });
+    }
   };
 
   const handleRunProcess = () => {

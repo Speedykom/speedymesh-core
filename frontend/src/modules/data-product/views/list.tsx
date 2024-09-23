@@ -1,54 +1,33 @@
 import React, { useState } from 'react';
-import ProductCard from '../components/ProductCard';
+// import { useListDataProductsQuery } from '../data-product';
+// import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
-import Link from 'next/link';
-
-const products = [
-  {
-    title: 'Data Product 1',
-    country: 'USA',
-    noConsumer: '1500',
-    update: '2024-08-12',
-    access: 'Public',
-    badgeText: 'New',
-  },
-  {
-    title: 'Data Product 2',
-    country: 'Canada',
-    noConsumer: '1200',
-    update: '2024-07-30',
-    access: 'Restricted',
-    badgeText: 'Updated',
-  },
-  {
-    title: 'Data Product 3',
-    country: 'Germany',
-    noConsumer: '1800',
-    update: '2024-08-01',
-    access: 'Private',
-    badgeText: 'Trending',
-  },
-];
+// import Link from 'next/link';
 
 export default function DataProductList() {
+  // const { data, isLoading, isError } = useListDataProductsQuery();
   const [searchInput, setSearchInput] = useState('');
-  const [filter, setFilter] = useState('All'); // Added filter state
+  const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const itemsPerPage = 6;
+  // const itemsPerPage = 6;
 
-  const filteredProducts = products
-    .filter((product) =>
-      product.title.toLowerCase().includes(searchInput.toLowerCase())
-    )
-    .filter((product) => (filter === 'All' ? true : product.access === filter));
+  // if (isLoading) return <p>Loading...</p>;
+  // if (isError) return <p>Error loading data.</p>;
 
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const currentItems = filteredProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  // const products = data || []; // Ensure products is an array
+  // const filteredProducts = products
+  //   .filter((product) =>
+  //     product.name.toLowerCase().includes(searchInput.toLowerCase())
+  //   )
+  //   .filter((product) => (filter === 'All' ? true : product.team === filter));
+
+  // const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  // const currentItems = filteredProducts.slice(
+  //   (currentPage - 1) * itemsPerPage,
+  //   currentPage * itemsPerPage
+  // );
 
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber);
@@ -79,7 +58,6 @@ export default function DataProductList() {
         </TabList>
       </TabGroup>
       <div className="mt-4 flex items-center justify-between gap-4">
-        {' '}
         <input
           type="text"
           placeholder="Search"
@@ -101,21 +79,20 @@ export default function DataProductList() {
         </select>
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
-        {currentItems.map((product, index) => (
-          <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <Link href={'/data-products/1'}>
+        {/* {currentItems.map((product) => (
+          <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+            <Link href={`/data-products/${product.id}`}>
               <ProductCard
-                title={product.title}
-                country={product.country}
-                noConsumer={product.noConsumer}
-                update={product.update}
-                access={product.access}
-                badgeText={product.badgeText}
-                calloutTitle={product.title}
+                title={product.name}
+                country={product.metadata?.country || 'Unknown'}
+                noConsumer={product.consumers || '0'}
+                update={product.last_update || 'Unknown'}
+                team={product.team || 'Unknown'}
+                calloutTitle={product.name}
               />
             </Link>
           </li>
-        ))}
+        ))} */}
       </ul>
       <div className="flex justify-center items-center mt-4">
         <button
@@ -125,26 +102,25 @@ export default function DataProductList() {
         >
           Previous
         </button>
-        {[...Array(totalPages)].map((_, index) => (
+        {/* {[...Array(totalPages)].map((_, index) => (
           <button
             key={index}
             onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${
-              currentPage === index + 1
+            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
                 ? 'bg-blue-500 text-white rounded-md'
                 : 'text-blue-500'
-            }`}
+              }`}
           >
             {index + 1}
           </button>
-        ))}
-        <button
+        ))} */}
+        {/* <button
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
           className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
         >
           Next
-        </button>
+        </button> */}
       </div>
       <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
     </div>

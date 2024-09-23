@@ -22,11 +22,15 @@ mc alias set minio-remote $MINIO_MC_REMOTE_SERVER_URL $MINIO_ROOT_USER $MINIO_RO
 # create minio buckets 
 create_bucket "minio-remote" "pipelines"
 create_bucket "minio-remote" "parquets"
-create_bucket "minio-remote" "repan-bucket"
+create_bucket "minio-remote" "speedymesh"
 create_bucket "minio-remote" "avatars"
 
 # Create the "data-products" bucket and enable versioning
 create_bucket "minio-remote" "data-products"
 mc version enable "minio-remote/data-products"
+
+# Create the "data-contracts" bucket and enable versioning
+create_bucket "minio-remote" "data-contracts"
+mc version enable "minio-remote/data-contracts"
 
 mc mirror  /tmp/templates/ minio-remote/pipelines/templates

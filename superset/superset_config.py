@@ -91,7 +91,7 @@ AUTH_USER_REGISTRATION_ROLE = os.getenv('AUTH_USER_REGISTRATION_ROLE','Public')
 # authentication. Taken from env, where `SUPERSET_JWT_USER_MAPPING` is a semicolon(;) separated list
 # of colon (:) separated pairs of JWT `sub` or `preferred_username` values to superset usernames,
 # e.g.: `jwt_user:superset_user;foo:bar;another:user`
-REPAN_JWT_USER_MAPPING = dict(
+SPEEDYMESH_JWT_USER_MAPPING = dict(
     (jwt, ass) for jwt, ass in
         map(
             lambda pair: pair.split(':'),
@@ -203,9 +203,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                  client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET)
             # Decode token to get the roles
-                KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
+                #KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(resp['access_token'], key=KEYCLOAK_PUBLIC_KEY, options=options)
+                full_data = keycloak_openid.decode_token(resp['access_token'], True)
             #logger.debug("Full User info from Keycloak: %s", full_data)
 
                 return {
@@ -297,7 +297,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True,
                            "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(api_token, key=KEYCLOAK_PUBLIC_KEY, options=options)
+                full_data = keycloak_openid.decode_token(api_token,True)
 
                 user = sm.find_user(username=full_data['preferred_username'])
                 if not user:
@@ -339,9 +339,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                      client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
                                                      verify=False)
                     KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
-                    options = {"verify_signature": True,
-                               "verify_aud": False, "verify_exp": True}
-                    full_data = keycloak_openid.decode_token(access_token, key=KEYCLOAK_PUBLIC_KEY, options=options)
+                    # options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
+                    full_data = keycloak_openid.decode_token(access_token, True)
 
                     keycloak_admin = KeycloakAdmin(
                             server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL + "/auth",
@@ -373,8 +372,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             superset_user_name = None
             for claim in ["sub", "preferred_username"]:
                 remote = jwt_data[claim]
-                if remote in REPAN_JWT_USER_MAPPING:
-                    superset_user_name = REPAN_JWT_USER_MAPPING[remote]
+                if remote in SPEEDYMESH_JWT_USER_MAPPING:
+                    superset_user_name = SPEEDYMESH_JWT_USER_MAPPING[remote]
                     break
             if superset_user_name is None:
                 superset_user_name = jwt_data["preferred_username"]

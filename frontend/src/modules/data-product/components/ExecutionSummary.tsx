@@ -16,16 +16,17 @@ import {
   useGetProcessHistoryByIdQuery,
   useGetProcessHistoryTasksbyIdQuery,
   useToggleProcessStatusMutation,
+  useRunProcessByIdMutation,
 } from '@/modules/process/process';
 import { useState } from 'react';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
-  const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new1');
+  const { data: dagRunsData } = useGetProcessHistoryByIdQuery('new12');
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
   const { data: taskData } = useGetProcessHistoryTasksbyIdQuery({
-    dag_id: 'new1',
+    dag_id: 'new12',
     dag_run_id: latestDagRunId || '',
   });
 
@@ -36,12 +37,17 @@ export default function ExecutionSummary() {
   );
 
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
+  const [runProcessById] = useRunProcessByIdMutation();
   const [isProcessEnabled, setIsProcessEnabled] = useState(false);
 
   const handleToggleProcessStatus = () => {
-    toggleProcessStatus('new1').then(() => {
+    toggleProcessStatus('new12').then(() => {
       setIsProcessEnabled(!isProcessEnabled);
     });
+  };
+
+  const handleRunProcess = () => {
+    runProcessById('new12');
   };
 
   if (!latestDagRunId) {
@@ -147,10 +153,10 @@ export default function ExecutionSummary() {
               size="md"
               variant="primary"
               className="mb-2 w-full"
-              onClick={handleToggleProcessStatus}
+              onClick={handleRunProcess}
               disabled={isProcessEnabled}
             >
-              {t('dataProductExecution.enable')}
+              {t('dataProductExecution.run')}
             </Button>
             <Button
               size="md"
@@ -159,7 +165,9 @@ export default function ExecutionSummary() {
               onClick={handleToggleProcessStatus}
               disabled={!isProcessEnabled}
             >
-              {t('dataProductExecution.disable')}
+              {isProcessEnabled
+                ? t('dataProductExecution.disable')
+                : t('dataProductExecution.enable')}
             </Button>
           </Card>
         </div>

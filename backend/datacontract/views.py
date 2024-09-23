@@ -37,14 +37,27 @@ class findDataContractsFiltered(viewsets.ViewSet):
         res = self.queryset.filter(creation_date__range=(start_date, end_date))
         serializer = self.serializer(res, many=True)
         return Response(serializer.data)
+
+    # we need to define the version convention first...    
+    # @action(detail=False, methods=['get'])
+    # def filter_by_version(self, request):
+    #     """"""
+    #     pass
     
-    def filter_by_version(self, request):
-        """"""
-        pass
-        
+    @action(detail=False, methods=['get'])
     def filter_by_name(self, request):
-        """"""
-        pass
+        """
+            get data contracts ordered by name asc or desc
+        """
+        order = request.query_params.get('order', 'asc')
+        
+        if order.lower() == 'desc':
+            queryset = self.queryset.order_by('-name')
+        else:
+            queryset = self.queryset.order_by('name')
+        
+        serializer = self.serializer(queryset, many=True)
+        return Response(serializer.data)
     
         
         

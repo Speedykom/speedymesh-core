@@ -1,6 +1,10 @@
 import React, { useState, Fragment } from 'react';
 import { Card, Callout, Badge, Button } from '@tremor/react';
-import { UserGroupIcon, ShieldCheckIcon, TrashIcon } from '@heroicons/react/24/outline';
+import {
+  UserGroupIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { useDeleteDataContractMutation } from '../data-contract';
 
@@ -30,8 +34,8 @@ export default function ContractCard({
   };
 
   return (
-<Card className="w-96 h-80 p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
-<div className="flex justify-between items-center mb-4">
+    <Card className="w-96 h-80 p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
+      <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">{title}</h2>
         <TrashIcon
           className="h-6 w-6 text-red-500 cursor-pointer"
@@ -45,7 +49,7 @@ export default function ContractCard({
       </div>
 
       <div className="flex items-center text-gray-600 mb-4">
-      <Badge
+        <Badge
           color={status === 'Passed' ? 'green' : 'red'}
           {...(status === 'Passed' && { icon: ShieldCheckIcon })}
         >
@@ -60,10 +64,17 @@ export default function ContractCard({
         </span>
       </div>
 
-      <Callout title={description} className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded" />
+      <Callout
+        title={description}
+        className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded"
+      />
 
       <Transition show={showDeleteConfirmation} as={Fragment}>
-        <Dialog as="div" className="fixed inset-0 z-10 overflow-y-auto" onClose={setShowDeleteConfirmation}>
+        <Dialog
+          as="div"
+          className="fixed inset-0 z-10 overflow-y-auto"
+          onClose={setShowDeleteConfirmation}
+        >
           <div className="min-h-screen px-4 text-center">
             <Transition.Child
               as={Fragment}
@@ -78,7 +89,12 @@ export default function ContractCard({
             </Transition.Child>
 
             {/* This element is to trick the browser into centering the modal contents. */}
-            <span className="inline-block h-screen align-middle" aria-hidden="true">&#8203;</span>
+            <span
+              className="inline-block h-screen align-middle"
+              aria-hidden="true"
+            >
+              &#8203;
+            </span>
             <Transition.Child
               as={Fragment}
               enter="ease-out duration-300"
@@ -89,19 +105,29 @@ export default function ContractCard({
               leaveTo="opacity-0 scale-95"
             >
               <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
-                <Dialog.Title as="h3" className="text-lg font-medium leading-6 text-gray-900">
+                <Dialog.Title
+                  as="h3"
+                  className="text-lg font-medium leading-6 text-gray-900"
+                >
                   Confirm Deletion
                 </Dialog.Title>
                 <div className="mt-2">
                   <p className="text-sm text-gray-500">
-                    Are you sure you want to delete this contract? This action cannot be undone.
+                    Are you sure you want to delete this contract? This action
+                    cannot be undone.
                   </p>
                 </div>
                 <div className="mt-4">
-                  <Button className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500" onClick={handleDelete}>
+                  <Button
+                    className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
+                    onClick={handleDelete}
+                  >
                     Delete
                   </Button>
-                  <Button className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500" onClick={() => setShowDeleteConfirmation(false)}>
+                  <Button
+                    className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+                    onClick={() => setShowDeleteConfirmation(false)}
+                  >
                     Cancel
                   </Button>
                 </div>

@@ -3,7 +3,7 @@ import ContractCard from '../components/ContractCard';
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
-import { useGetAllDataContractsQuery } from '../data-contract'; 
+import { useGetAllDataContractsQuery } from '../data-contract';
 
 export default function DataContractsList() {
   const [searchInput, setSearchInput] = useState('');
@@ -11,21 +11,26 @@ export default function DataContractsList() {
   const { t } = useTranslation();
 
   // Fetch the contracts using the API hook
-  const { data: contractsData, error, isLoading } = useGetAllDataContractsQuery();
+  const {
+    data: contractsData,
+    error,
+    isLoading,
+  } = useGetAllDataContractsQuery();
 
   const closePanel = () => {
     setAddComponent(false);
   };
 
   // Use dummy status and fallback if contractsData is not fetched yet
-  const contracts = contractsData?.map((contract) => ({
-    id: contract.id, 
-    title: contract.name,
-    owner: contract.owner_name,
-    status: 'Passed', // Dummy status for now
-    noConsumer: contract.consumers.length,
-    description: contract.description,
-  })) || [];
+  const contracts =
+    contractsData?.map((contract) => ({
+      id: contract.id,
+      title: contract.name,
+      owner: contract.owner_name,
+      status: 'Passed', // Dummy status for now
+      noConsumer: contract.consumers.length,
+      description: contract.description,
+    })) || [];
 
   // Filter contracts based on the search input
   const filteredContracts = contracts.filter((contract) =>
@@ -45,7 +50,9 @@ export default function DataContractsList() {
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataContract.title')}</h2>
-          <p className="mt-2 text-gray-600">{t('dataContract.titleDescription')}</p>
+          <p className="mt-2 text-gray-600">
+            {t('dataContract.titleDescription')}
+          </p>
         </div>
         <div>
           <Button

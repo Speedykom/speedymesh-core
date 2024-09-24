@@ -25,12 +25,12 @@ export const dataContractApi = createApi({
       query: () => `/datacontract/`,
       providesTags: ['DataContracts'],
     }),
-    
+
     // Fetch a single data contract by ID
     getDataContract: builder.query<DataContract, string>({
       query: (id) => `/datacontract/${id}/`,
     }),
-    
+
     // Create a new data contract
     createDataContract: builder.mutation<DataContract, Partial<DataContract>>({
       query: (body) => ({
@@ -42,7 +42,10 @@ export const dataContractApi = createApi({
     }),
 
     // Update an existing data contract
-    updateDataContract: builder.mutation<DataContract, { id: string; body: Partial<DataContract> }>({
+    updateDataContract: builder.mutation<
+      DataContract,
+      { id: string; body: Partial<DataContract> }
+    >({
       query: ({ id, body }) => ({
         url: `/datacontract/${id}/`,
         method: 'PUT',
@@ -50,7 +53,7 @@ export const dataContractApi = createApi({
       }),
       invalidatesTags: ['DataContracts'],
     }),
-    
+
     // Delete a data contract by ID
     deleteDataContract: builder.mutation<{ status: string }, string>({
       query: (id) => ({

@@ -18,7 +18,7 @@ import {
   useToggleProcessStatusMutation,
   useRunProcessByIdMutation,
 } from '@/modules/process/process';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
@@ -41,6 +41,12 @@ export default function ExecutionSummary() {
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
   const [runProcessById] = useRunProcessByIdMutation();
   const [isProcessEnabled, setIsProcessEnabled] = useState(false);
+
+  useEffect(() => {
+    if (dagRunsData?.dag_runs?.[0]?.state !== undefined) {
+      setIsProcessEnabled(dagRunsData?.dag_runs?.[0]?.state === 'enabled');
+    }
+  }, [dagRunsData]);
 
   const handleToggleProcessStatus = async () => {
     const response = await toggleProcessStatus('new12');
@@ -157,6 +163,7 @@ export default function ExecutionSummary() {
               </h2>
             </div>
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
+
             {isProcessEnabled ? (
               <>
                 <Button

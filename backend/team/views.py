@@ -7,6 +7,10 @@ from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
+import smtplib
+from jinja2 import Template
+import os 
+from email.mime.text import MIMEText
 
 # Create your views here.
 class TeamsView(APIView):
@@ -149,6 +153,8 @@ class TeamMemberManagement(APIView):
             return JsonResponse({"message": "unauthorized"}, status=404)  
         team = current_user['team']
         
+        current_language = request.data.get("currentLanguage", None)
+
         generate_password = get_random_secret(10)
 
         form_data = {
@@ -179,6 +185,29 @@ class TeamMemberManagement(APIView):
             return JsonResponse({"message": "cannot create the user"}, status=400)
         user_id = keycloak_admin.get_user_id(form_data["username"])
         keycloak_admin.group_user_add(user_id, team)
+        # Send email to notify to the new created user
+        if current_language.upper() == 'EN':
+            subject = "Action Required - New account in Speedymesh"
+        elif current_language.upper() == 'FR':
+            subject = "Action requise - Nouveau compte dans Speedymesh"
+        template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
+        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
+        with open("email_templates/" + template_file_name) as f:
+            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["password"], frontend_url=frontend_url)
+        
+        sender = os.getenv("MAIL_USER")
+        recipients = [f"{form_data['email']}"]
+        password = os.getenv("MAIL_PASSWORD")
+
+        msg = MIMEText(body, 'html')
+        msg['Subject'] = subject
+        msg['From'] = sender
+        msg['To'] = ', '.join(recipients)
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+            smtp_server.login(sender, password)
+            smtp_server.sendmail(sender, recipients, msg.as_string()) 
+
+
         return JsonResponse({"message":"user added successfully"})
 
 

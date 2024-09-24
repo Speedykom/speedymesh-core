@@ -12,6 +12,9 @@ class findDataContractsFiltered(viewsets.ViewSet):
     """
         viewset for filtering data contracts by date interval, version & name ...
     """
+    keycloak_scopes = {
+        "GET": "data-contract:read"
+    }
     
     queryset = DataContract.objects.all()
     serializer = DataContractSerializer

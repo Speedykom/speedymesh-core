@@ -173,25 +173,6 @@ export default function ExecutionSummary() {
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
 
             {isProcessEnabled ? (
-              <>
-                <Button
-                  size="md"
-                  variant="primary"
-                  className="mb-2 w-full"
-                  onClick={handleRunProcess}
-                >
-                  {t('dataProductExecution.run')}
-                </Button>
-                <Button
-                  size="md"
-                  variant="secondary"
-                  className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
-                  onClick={handleToggleProcessStatus}
-                >
-                  {t('dataProductExecution.disable')}
-                </Button>
-              </>
-            ) : (
               <Button
                 size="md"
                 variant="secondary"
@@ -200,6 +181,25 @@ export default function ExecutionSummary() {
               >
                 {t('dataProductExecution.enable')}
               </Button>
+            ) : (
+              <>
+              <Button
+              size="md"
+              variant="primary"
+              className="mb-2 w-full"
+              onClick={handleRunProcess}
+            >
+              {t('dataProductExecution.run')}
+            </Button>
+            <Button
+              size="md"
+              variant="secondary"
+              className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+              onClick={handleToggleProcessStatus}
+            >
+              {t('dataProductExecution.disable')}
+            </Button>
+            </>
             )}
           </Card>
         </div>

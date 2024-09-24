@@ -30,7 +30,7 @@ class CurrentUserMiddleware:
                 if user_groups:
                     team = user_groups[0]["id"]
                 else:
-                    team = "No team assigned"  
+                    team = ""  
                 request.current_user = {
                     "id": current_user_id,
                     "roles": roles_names,

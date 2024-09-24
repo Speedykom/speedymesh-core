@@ -17,11 +17,18 @@ import {
   useGetProcessHistoryTasksbyIdQuery,
   useToggleProcessStatusMutation,
   useRunProcessByIdMutation,
+  useGetProcessQuery,
 } from '@/modules/process/process';
 import { useState, useEffect } from 'react';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
+
+  const { data: processData, refetch: refetchProcess } =
+    useGetProcessQuery('new12');
+
+  const processStatus = processData?.dags?.[0]?.status || false;
+
   const { data: dagRunsData, refetch: refetchDagRuns } =
     useGetProcessHistoryByIdQuery('new12');
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
@@ -40,13 +47,13 @@ export default function ExecutionSummary() {
 
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
   const [runProcessById] = useRunProcessByIdMutation();
-  const [isProcessEnabled, setIsProcessEnabled] = useState(false);
+  const [isProcessEnabled, setIsProcessEnabled] = useState(processStatus);
 
   useEffect(() => {
-    if (dagRunsData?.dag_runs?.[0]?.state !== undefined) {
-      setIsProcessEnabled(dagRunsData?.dag_runs?.[0]?.state === 'enabled');
+    if (processData?.dags?.[0]?.status !== undefined) {
+      setIsProcessEnabled(processData.dags[0].status);
     }
-  }, [dagRunsData]);
+  }, [processData]);
 
   const handleToggleProcessStatus = async () => {
     const response = await toggleProcessStatus('new12');
@@ -55,6 +62,7 @@ export default function ExecutionSummary() {
       setIsProcessEnabled(!isProcessEnabled);
       refetchTasks();
       refetchDagRuns();
+      refetchProcess();
     }
   };
 

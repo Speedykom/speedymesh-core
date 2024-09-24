@@ -21,16 +21,17 @@ export default function DataContractsList() {
     setAddComponent(false);
   };
 
-  // Use dummy status and fallback if contractsData is not fetched yet
-  const contracts =
-    contractsData?.map((contract) => ({
-      id: contract.id,
-      title: contract.name,
-      owner: contract.owner_name,
-      status: 'Passed', // Dummy status for now
-      noConsumer: contract.consumers.length,
-      description: contract.description,
-    })) || [];
+  // Ensure contractsData is an array before calling map
+  const contracts = Array.isArray(contractsData)
+    ? contractsData.map((contract) => ({
+        id: contract.id,
+        title: contract.name,
+        owner: contract.owner_name,
+        status: 'Passed', // Dummy status for now
+        noConsumer: contract.consumers.length,
+        description: contract.description,
+      }))
+    : [];
 
   // Filter contracts based on the search input
   const filteredContracts = contracts.filter((contract) =>

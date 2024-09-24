@@ -23,13 +23,14 @@ class CurrentUserMiddleware:
                 return
             else:
                 current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-                if len(current_user_roles) == 0:
-                    roles_names = []
-                else: 
-                    roles_names = [role["name"] for role in current_user_roles]
-                
-                team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
-                
+                roles_names = [role["name"] for role in current_user_roles] if current_user_roles else []
+
+                # Safety check to handle if user groups retrieval fails or returns empty
+                user_groups = keycloak_admin.get_user_groups(current_user_id)
+                if user_groups:
+                    team = user_groups[0]["id"]
+                else:
+                    team = "No team assigned"  
                 request.current_user = {
                     "id": current_user_id,
                     "roles": roles_names,

@@ -66,18 +66,13 @@ class TeamsView(APIView):
         '''
         ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS an organization admin to create a team
         keycloak_admin = get_keycloak_admin()
-        
-        current_user_id = retrieve_current_user_id(request)
-        if current_user_id is None:
-            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        is_organization_admin = False
-        for role in current_user_roles:
-            if role["name"] == "organization_admin" :
-                is_organization_admin = True
-                break
-        if not is_organization_admin:
-            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        is_org_admin = "organization_admin" in current_user["roles"]
+        if not is_org_admin:
+            return JsonResponse({"message": "unauthorized"}, status=404)  
+        team = current_user['team']
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")
         if name == None or admin_id == None:
@@ -146,21 +141,13 @@ class TeamMemberManagement(APIView):
         '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin
         keycloak_admin = get_keycloak_admin()
-
-        current_user_id = retrieve_current_user_id(request)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        if current_user_id is None:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
-        is_team_admin = False
-        for role in current_user_roles:
-            if role["name"] == "team_admin" :
-                is_team_admin = True
-                break
-        
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
-        
-        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
+            return JsonResponse({"message": "unauthorized"}, status=404)  
+        team = current_user['team']
         
         generate_password = get_random_secret(10)
 
@@ -193,5 +180,38 @@ class TeamMemberManagement(APIView):
         user_id = keycloak_admin.get_user_id(form_data["username"])
         keycloak_admin.group_user_add(user_id, team)
         return JsonResponse({"message":"user added successfully"})
+
+
+    def delete(self, request, id=None):
+
+        keycloak_admin = get_keycloak_admin()
+
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        if id is None:
+            return JsonResponse({"message": "Bad request"}, status=400)
+
+        ### VERIFY IF THE USER HAS ROLE _team_admin
+        is_team_admin = "team_admin" in current_user["roles"]
+
+        
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized"}, status=404)  
+        team = current_user['team']
+        # Check if the user that will be deleted is in the same team as the team_admin who made the request
+        try:
+            deleted_user_team = keycloak_admin.get_user_groups(id)[0]["id"]
+            deleted_user_in_same_team = (team == deleted_user_team)
+            if not deleted_user_in_same_team: 
+                return JsonResponse({"message": "unauthorized"}, status=404)
+            
+            keycloak_admin.delete_user(id)
+            return JsonResponse({"message": "User deleted"}, status=202)
+        except Exception as e :
+            if e.response_code == 404:
+                return JsonResponse({"message": "User not found"}, status=400)
+            else:
+                return JsonResponse({"message": "Bad request"}, status=400)
 
 

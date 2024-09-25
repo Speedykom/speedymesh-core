@@ -59,13 +59,13 @@ module.exports = {
           },
         },
         primary: {
-          DEFAULT: "#3B82F6",
+          DEFAULT: '#3B82F6',
         },
         secondary: {
           DEFAULT: '#047857',
         },
         accent: {
-          DEFAULT: "#1E1E1E",
+          DEFAULT: '#1E1E1E',
         },
       },
 

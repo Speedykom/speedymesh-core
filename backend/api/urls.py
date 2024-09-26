@@ -11,6 +11,7 @@ from roles import views as role_view
 from supersets import views as superset_view
 from organization import views as organizations_view
 from team import views as team_view
+from access_request import views as access_request_view
 
 urlpatterns = [
 
@@ -86,5 +87,7 @@ urlpatterns = [
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),
     path("teams/members", team_view.TeamMemberManagement.as_view()),
-    path("teams/<str:id>", team_view.TeamsView.as_view())
+    path("teams/<str:id>", team_view.TeamsView.as_view()),
+    # endpoint for access requests
+    path("access_requests/", access_request_view.AccessRequests.as_view())
 ]

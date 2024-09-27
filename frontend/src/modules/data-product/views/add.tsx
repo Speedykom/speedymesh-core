@@ -26,7 +26,8 @@ interface AddDataProductProps {
 const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
-  const [createDataProduct, { isLoading, isSuccess, isError, error }] = useCreateDataProductMutation();
+  const [createDataProduct, { isLoading, isSuccess, isError, error }] =
+    useCreateDataProductMutation();
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -35,10 +36,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     scheduleInterval: undefined as Date | undefined,
     accessRole: [] as string[],
     dataContract: {
-      schema: "schema_v1",
-      expected_format: "CSV",
-      ingestion_method: "file drop",
-      location: "/data/incoming/system_a/"
+      schema: 'schema_v1',
+      expected_format: 'CSV',
+      ingestion_method: 'file drop',
+      location: '/data/incoming/system_a/',
     },
     dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
@@ -51,7 +52,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     placeholderS3Path: '',
     placeholderS3URL: '',
     placeholderFormat: '',
-    placeholderDelim: ''
+    placeholderDelim: '',
   });
 
   const handleOutputPortFormDataChange = (updatedData: any) => {
@@ -301,10 +302,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
-        input_ports: [{
-          source: "Operational System A",
-          dataContract: formData.dataContract,
-        }],
+        input_ports: [
+          {
+            source: 'Operational System A',
+            dataContract: formData.dataContract,
+          },
+        ],
         scheduleDate: formData.scheduleDate,
         scheduleInterval: formData.scheduleInterval,
         data: formData.dataFields,
@@ -312,78 +315,80 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
         quality_metrics: {
           accuracy: 99.8,
           completeness: 98.5,
-          timeliness: 97.0
+          timeliness: 97.0,
         },
         metadata: formData.tags,
-        usage_guidelines: "Use for healthcare analytics and reporting.",
-        consumers: "healthcare_providers",
-        data_pipeline: "ETL_pipeline_1",
-        audit_trail: "https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json",
-        organization: "Tunisia",
-        team: "Ministers of Health",
-        domain: "Human Health",
+        usage_guidelines: 'Use for healthcare analytics and reporting.',
+        consumers: 'healthcare_providers',
+        data_pipeline: 'ETL_pipeline_1',
+        audit_trail:
+          'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
+        organization: 'Tunisia',
+        team: 'Ministers of Health',
+        domain: 'Human Health',
         discovery_port: {
           metadata: {
-            description: "Analytics data for the healthcare sector.",
-            tags: [
-              "healthcare",
-              "analytics",
-              "public health"
-            ],
+            description: 'Analytics data for the healthcare sector.',
+            tags: ['healthcare', 'analytics', 'public health'],
             schema: {
               fields: [
                 {
-                  name: "patient_id",
-                  type: "string"
+                  name: 'patient_id',
+                  type: 'string',
                 },
                 {
-                  name: "age",
-                  type: "integer"
+                  name: 'age',
+                  type: 'integer',
                 },
                 {
-                  name: "conditions",
-                  type: "array"
-                }
-              ]
-            }
+                  name: 'conditions',
+                  type: 'array',
+                },
+              ],
+            },
           },
-          documentation: "https://docs.example.com/healthcare_analytics",
-          accessibility: "Open to healthcare providers"
+          documentation: 'https://docs.example.com/healthcare_analytics',
+          accessibility: 'Open to healthcare providers',
         },
         output_ports: [outputPortFormData],
-      }
+      };
 
-      createDataProduct(newDataProduct).then((response) => {
-        if (response.data) {
-          toast.success('Data Product Created Successfully!', {
-            position: 'top-right',
-            autoClose: 5000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-            theme: 'light',
-          });
-          onClose();
-          dispatch(
-            dataProductApi.util.updateQueryData('listDataProducts', undefined, (draft) => {
-              draft.push(response);
-            })
-          );
-        } else {
-          toast.error(response.error.message, {
-            position: 'top-right',
-            autoClose: 5000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-            theme: 'light',
-          });
-        }
-      })
+      createDataProduct(newDataProduct)
+        .then((response) => {
+          if (response.data) {
+            toast.success('Data Product Created Successfully!', {
+              position: 'top-right',
+              autoClose: 5000,
+              hideProgressBar: false,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+              progress: undefined,
+              theme: 'light',
+            });
+            onClose();
+            dispatch(
+              dataProductApi.util.updateQueryData(
+                'listDataProducts',
+                undefined,
+                (draft) => {
+                  draft.push(response);
+                }
+              )
+            );
+          } else {
+            toast.error(response.error.message, {
+              position: 'top-right',
+              autoClose: 5000,
+              hideProgressBar: false,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+              progress: undefined,
+              theme: 'light',
+            });
+          }
+        })
         .catch((error) => {
           toast.error(error.message, {
             position: 'top-right',
@@ -397,7 +402,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
           });
         });
     } catch (err) {
-      toast.error("Error", {
+      toast.error('Error', {
         position: 'top-right',
         autoClose: 5000,
         hideProgressBar: false,
@@ -408,7 +413,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
         theme: 'light',
       });
     }
-  }
+  };
 
   return (
     <Drawer
@@ -521,7 +526,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     onValueChange={handleScheduleDateChange}
                   />
                   {errors.scheduleDate && (
-                    <p className="text-red-500 text-xs mt-1">{errors.scheduleDate}</p>
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.scheduleDate}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -533,7 +540,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     onValueChange={handleScheduleIntervalChange}
                   />
                   {errors.scheduleInterval && (
-                    <p className="text-red-500 text-xs mt-1">{errors.scheduleInterval}</p>
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.scheduleInterval}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -595,10 +604,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
             </>
           )}
-          {currentPage === 3 && <OutputPortForm
-            formData={outputPortFormData}
-            onFormDataChange={handleOutputPortFormDataChange}
-          />}
+          {currentPage === 3 && (
+            <OutputPortForm
+              formData={outputPortFormData}
+              onFormDataChange={handleOutputPortFormDataChange}
+            />
+          )}
           {currentPage === 4 && (
             <SelectDataContract
               selectedIndex={selectedIndex}

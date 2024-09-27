@@ -21,7 +21,7 @@ export const dataProductApi = createApi({
     }),
     createDataProduct: builder.mutation<void, DataProductCreateUpdateRequest>({
       query: (dataProduct) => ({
-        url: '/dataproduct/',
+        url: '/dataproduct',
         method: 'POST',
         body: dataProduct,
       }),

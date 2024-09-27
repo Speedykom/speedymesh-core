@@ -19,13 +19,19 @@ import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import { PipelineData } from '@/modules/pipeline/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  data: string[] | undefined;
 }
 
-const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
+const AddDataProduct: React.FC<AddDataProductProps> = ({
+  isOpen,
+  onClose,
+  data,
+}) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
@@ -75,6 +81,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
@@ -88,7 +95,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       [key]: value ? '' : prevErrors[key],
     }));
   };
-
+  useEffect(() => {
+    const handlepiplines = data ? setPipelines(data) : 'wait';
+  });
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,

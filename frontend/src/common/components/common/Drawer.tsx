@@ -10,6 +10,7 @@ interface props {
   placement?: string;
   width?: number;
   footer?: ReactNode;
+  createContractIndex?: number;
 }
 
 const Portal = ({ children }: Pick<props, 'children'>) => {
@@ -21,8 +22,8 @@ const Drawer = ({
   title,
   isOpen,
   onClose,
+  createContractIndex,
   placement = 'left',
-  width = 300,
   footer,
 }: props) => {
   const drawerRef = useRef<any>();
@@ -50,21 +51,13 @@ const Drawer = ({
   const drawerClasses = () => {
     switch (placement) {
       case 'right':
-        return `right-0 w-[${width}px] h-full ${
-          !isOpen ? ' translate-x-full' : ''
-        }`;
+        return `right-0  h-full ${!isOpen ? ' translate-x-full' : ''}`;
       case 'left':
-        return `left-0 w-[${width}px] h-full ${
-          !isOpen ? ' -translate-x-full' : ''
-        }`;
+        return `left-0  h-full ${!isOpen ? ' -translate-x-full' : ''}`;
       case 'top':
-        return `top-0 h-[${width}px] w-full ${
-          !isOpen ? ' -translate-y-full' : ''
-        }`;
+        return `top-0  ${!isOpen ? ' -translate-y-full' : ''}`;
       case 'bottom':
-        return `bottom-0 h-[${width}px] w-full ${
-          !isOpen ? ' translate-y-full' : ''
-        }`;
+        return `bottom-0  w-full ${!isOpen ? ' translate-y-full' : ''}`;
     }
   };
 
@@ -78,7 +71,9 @@ const Drawer = ({
           <div className="absolute w-full h-full bg-black bg-opacity-30" />
           <div
             ref={drawerRef}
-            className={`absolute flex flex-col bg-white transition duration-500 overflow-auto ${drawerClasses()}`}
+            className={`absolute flex ${
+              createContractIndex === 51 ? 'w-[620px]' : 'w-[420px]'
+            } flex-col bg-white transition duration-500 overflow-auto ${drawerClasses()}`}
           >
             <div className="flex justify-between items-center p-4">
               <div>{title}</div>

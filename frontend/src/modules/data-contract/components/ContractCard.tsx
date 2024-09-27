@@ -15,6 +15,7 @@ interface ContractCardProps {
   status: string;
   noConsumer: number;
   description: string;
+  validation: string;
 }
 
 export default function ContractCard({
@@ -24,6 +25,7 @@ export default function ContractCard({
   status,
   noConsumer,
   description,
+  validation,
 }: ContractCardProps) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleteDataContract] = useDeleteDataContractMutation();
@@ -52,6 +54,15 @@ export default function ContractCard({
         <Badge
           color={status === 'Passed' ? 'green' : 'red'}
           {...(status === 'Passed' && { icon: ShieldCheckIcon })}
+        >
+          {status}
+        </Badge>
+      </div>
+
+      <div className="flex items-center text-gray-600 mb-4">
+        <Badge
+          color={validation === 'Valid' ? 'green' : 'red'}
+          {...(status === 'Valid' && { icon: ShieldCheckIcon })}
         >
           {status}
         </Badge>

@@ -3,7 +3,37 @@ import ContractCard from '../components/ContractCard';
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
+<<<<<<< HEAD
 import { useGetAllDataContractsQuery } from '../data-contract';
+=======
+
+const contracts = [
+  {
+    title: 'Covid Data',
+    owner: 'MoH Sudan',
+    status: 'Passed',
+    noConsumer: 2,
+    description: 'All covid 19 data, updated every day',
+    validation: 'Valid',
+  },
+  {
+    title: 'Avian Influenza Data',
+    owner: 'South Africa',
+    status: 'Passed',
+    noConsumer: 2,
+    description: 'All influenza data, updated every week',
+    validation: 'Invalid',
+  },
+  {
+    title: 'Rainfall Data',
+    owner: 'Cameroon',
+    status: 'Passed',
+    noConsumer: 2,
+    description: 'All rainfall data, updated every week',
+    validation: 'Valid',
+  },
+];
+>>>>>>> 617db4fefbec5dd7ab115129fd672ada1ea68f4a
 
 export default function DataContractsList() {
   const [searchInput, setSearchInput] = useState('');
@@ -84,6 +114,7 @@ export default function DataContractsList() {
               status={contract.status} // Using the dummy status for now
               noConsumer={contract.noConsumer}
               description={contract.description}
+              validation={contract.validation}
             />
           </li>
         ))}

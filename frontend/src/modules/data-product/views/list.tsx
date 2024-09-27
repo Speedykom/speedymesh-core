@@ -12,9 +12,7 @@ export default function DataProductList() {
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const { data } = useGetAllPipelinesQuery(searchInput);
-  const listPIP = data?.data.map((pip) => pip.name);
-  const itemsPerPage = 6;
+  // const itemsPerPage = 6;
 
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;

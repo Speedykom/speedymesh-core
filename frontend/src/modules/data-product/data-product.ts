@@ -6,7 +6,7 @@ import {
   DataProductVersion,
 } from './interface';
 
-export const dataProductApi = createApi({
+export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
   tagTypes: ['DataProduct'],

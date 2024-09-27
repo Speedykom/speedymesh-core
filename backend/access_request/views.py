@@ -79,8 +79,8 @@ class AccessRequests(APIView):
         except Exception:
             return JsonResponse({"message":"Missing params"})
 
-        # if request_decision == None or request_id == None:
-        #     return JsonResponse({"missing params request_decision or request_id"})
+        if request_decision == None or request_id == None:
+            return JsonResponse({"missing params request_decision or request_id"})
         
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
@@ -105,16 +105,15 @@ class AccessRequests(APIView):
                 resource_status ="acceptée"
             elif request_decision.upper() == "DENIED":
                 resource_status ="refusée"
-
+        keyclaok_admin = get_keycloak_admin()
+        user = keyclaok_admin.get_user(request.requester)
+        requester_email, requester_name = user["email"], user["firstName"]
         template_file_name = f"access_request_status_{current_language.upper()}.jinja.html"    
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
-        # with open("email_templates/" + template_file_name) as f:
-        #     body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status)            
-        body = "bonjour"
+        with open("email_templates/" + template_file_name) as f:
+            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)            
         sender = os.getenv("MAIL_USER")
         # querie the user email from keycloak
-        keyclaok_admin = get_keycloak_admin()
-        requester_email = keyclaok_admin.get_user(request.requester)["email"]
         
         recipients = [f"{requester_email}"]
         password = os.getenv("MAIL_PASSWORD")

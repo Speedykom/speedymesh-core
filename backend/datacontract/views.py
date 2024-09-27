@@ -10,6 +10,11 @@ class DataContractCreationViewSet(viewsets.ViewSet):
     """
         A ModelViewSet used for only data contract creation
     """
+    
+    keycloak_scopes = {
+        "POST": "data-contract:add"
+    }
+    
     def create(self, request):
         """
            A method used to create a new data contract i postgres database and 

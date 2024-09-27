@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from .serializers import DataContractSerializer
 from utils.minio import client
 from minio.error import S3Error
+from minio.versioningconfig import VersioningConfig, ENABLED
 import io
 from utils.yaml_generator import DataContractYamlGenerator
 import os
@@ -32,20 +33,26 @@ class DataContractCreationViewSet(viewsets.ViewSet):
                     client.make_bucket(bucket_name)
             except S3Error as e:
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            client.set_bucket_versioning(bucket_name, VersioningConfig(ENABLED))
             new_data_contract = serializer.save()
             
             yaml_generator = DataContractYamlGenerator()
             yaml_string = yaml_generator.generateDataContractYaml(new_data_contract)
             yaml_file = io.BytesIO(io.StringIO(yaml_string).getvalue().encode('utf-8'))
-            object_name = f"0.0.1-{new_data_contract.name}.yaml"
+            object_name = f"{new_data_contract.name}.yaml"
             client.put_object(
               bucket_name,
               object_name,
               data=yaml_file,
               length=len(yaml_file.getvalue()),
+              metadata= {
+                # bucket versioning is enabled, and initial version is 0.0.1
+                # in any update we get old version from headers of this object and we set
+                # a new incremented version ...
+                "Custom-Version": "0.0.1"    
+              },
               content_type="application/x-yaml"
-            )
-            print(f"YAML file uploaded")            
+            )     
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -5,6 +5,7 @@ from utils.minio import client
 from minio.error import S3Error
 import io
 from utils.yaml_generator import DataContractYamlGenerator
+import os
 
 class DataContractCreationViewSet(viewsets.ViewSet):
     """
@@ -23,7 +24,7 @@ class DataContractCreationViewSet(viewsets.ViewSet):
            and when any updates occurs the version should increment by one 
            ex: 0.0.2 ...
         """
-        bucket_name = "version-list-data-contracts"
+        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         serializer = DataContractSerializer(data=request.data)
         if serializer.is_valid():
             try:
@@ -31,7 +32,6 @@ class DataContractCreationViewSet(viewsets.ViewSet):
                     client.make_bucket(bucket_name)
             except S3Error as e:
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
             new_data_contract = serializer.save()
             
             yaml_generator = DataContractYamlGenerator()

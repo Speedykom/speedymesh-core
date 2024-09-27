@@ -416,7 +416,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   )}
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
+                  <h3 className="font-medium text-sm text-accent">
                     Input Data (Pipelines)
                   </h3>
                   <MultiSelect

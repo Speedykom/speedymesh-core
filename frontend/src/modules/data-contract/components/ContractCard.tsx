@@ -1,4 +1,5 @@
 import React, { useState, Fragment } from 'react';
+import { useRouter } from 'next/router';
 import { Card, Callout, Badge, Button } from '@tremor/react';
 import {
   UserGroupIcon,
@@ -29,56 +30,74 @@ export default function ContractCard({
 }: ContractCardProps) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleteDataContract] = useDeleteDataContractMutation();
+  const router = useRouter();
+
+  const triggerDeleteConfirmation = (
+    e: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    e.stopPropagation(); // Prevent navigation when deleting
+    setShowDeleteConfirmation(true); // Only show the confirmation dialog
+  };
 
   const handleDelete = async () => {
     await deleteDataContract(id).unwrap();
-    setShowDeleteConfirmation(false);
+    setShowDeleteConfirmation(false); // Close the confirmation dialog
+    // Optionally, navigate away or refresh the list
+  };
+
+  const navigateToDetails = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation(); // Prevent higher-level elements from catching the event
+    router.push(`/data-contracts/${id}`);
   };
 
   return (
     <Card className="w-96 h-80 p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <TrashIcon
-          className="h-6 w-6 text-red-500 cursor-pointer"
-          onClick={() => setShowDeleteConfirmation(true)}
+      <div onClick={navigateToDetails} className="cursor-pointer">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold">{title}</h2>
+          <button
+            onClick={triggerDeleteConfirmation}
+            className="focus:outline-none"
+          >
+            <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+          </button>
+        </div>
+
+        <div className="flex items-center text-gray-600 mb-2">
+          <UserGroupIcon className="w-5 h-5 mr-2 text-gray-400" />
+          <span>{owner}</span>
+        </div>
+
+        <div className="flex items-center text-gray-600 mb-4">
+          <Badge
+            color={status === 'Passed' ? 'green' : 'red'}
+            {...(status === 'Passed' && { icon: ShieldCheckIcon })}
+          >
+            {status}
+          </Badge>
+        </div>
+
+        <div className="flex items-center text-gray-600 mb-4">
+          <Badge
+            color={validation === 'Valid' ? 'green' : 'red'}
+            {...(status === 'Valid' && { icon: ShieldCheckIcon })}
+          >
+            {status}
+          </Badge>
+        </div>
+
+        <div className="flex items-center text-gray-600 mb-4">
+          <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
+          <span className="font-medium text-blue-500">
+            {noConsumer} consumers
+          </span>
+        </div>
+
+        <Callout
+          title={description}
+          className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded"
         />
       </div>
-
-      <div className="flex items-center text-gray-600 mb-2">
-        <UserGroupIcon className="w-5 h-5 mr-2 text-gray-400" />
-        <span>{owner}</span>
-      </div>
-
-      <div className="flex items-center text-gray-600 mb-4">
-        <Badge
-          color={status === 'Passed' ? 'green' : 'red'}
-          {...(status === 'Passed' && { icon: ShieldCheckIcon })}
-        >
-          {status}
-        </Badge>
-      </div>
-
-      <div className="flex items-center text-gray-600 mb-4">
-        <Badge
-          color={validation === 'Valid' ? 'green' : 'red'}
-          {...(status === 'Valid' && { icon: ShieldCheckIcon })}
-        >
-          {status}
-        </Badge>
-      </div>
-
-      <div className="flex items-center text-gray-600 mb-4">
-        <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
-        <span className="font-medium text-blue-500">
-          {noConsumer} consumers
-        </span>
-      </div>
-
-      <Callout
-        title={description}
-        className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded"
-      />
 
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
@@ -99,7 +118,6 @@ export default function ContractCard({
               <Dialog.Overlay className="fixed inset-0 bg-black opacity-30" />
             </Transition.Child>
 
-            {/* This element is to trick the browser into centering the modal contents. */}
             <span
               className="inline-block h-screen align-middle"
               aria-hidden="true"

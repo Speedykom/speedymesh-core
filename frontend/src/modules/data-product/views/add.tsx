@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
+import { PipelineData } from '@/modules/pipeline/interface';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
@@ -23,9 +24,14 @@ import { useDispatch } from 'react-redux';
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  data: string[] | undefined;
 }
 
-const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
+const AddDataProduct: React.FC<AddDataProductProps> = ({
+  isOpen,
+  onClose,
+  data,
+}) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
@@ -75,6 +81,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
+
+  useEffect(() => {
+    const fetchPipelines = async () => {
+      try {
+        const response = await fetch('http://localhost:8000/api/pipelines/');
+        const data = await response.json();
+        setPipelines(data.pipelines); 
+      } catch (error) {
+        console.error('Error fetching pipelines:', error);
+      }
+    };
+
+    fetchPipelines();
+  }, []);
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
@@ -89,7 +110,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
-  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
+  const handleDateChange = (date: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
       scheduleDate,
@@ -543,6 +564,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                     </p>
                   )}
                 </div>
+                <div className="space-y-2">
+            <h3 className="font-medium text-sm text-gray-600">Input Data (Pipelines)</h3>
+            <MultiSelect
+              value={formData.inputData}
+              onValueChange={(values) => handleInputChange('inputData', values)}
+              placeholder="Select Pipelines"
+            >
+              {pipelines.map((pipeline, index) => (
+                <MultiSelectItem key={index} value={pipeline}>
+                  {pipeline}
+                </MultiSelectItem>
+              ))}
+            </MultiSelect>
+            {errors.inputData && (
+              <p className="text-red-500 text-xs mt-1">{errors.inputData}</p>
+            )}
+          </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.accessRole')}

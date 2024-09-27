@@ -18,10 +18,12 @@ export default function DataProductList() {
 
   const products = data || []; // Ensure products is an array
   const filteredProducts = products
-    .filter((product) =>
+    .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
     )
-    .filter((product) => (filter === 'All' ? true : product.team === filter));
+    .filter((product: any) =>
+      filter === 'All' ? true : product.team === filter
+    );
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(
@@ -79,7 +81,7 @@ export default function DataProductList() {
         </select>
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
-        {currentItems.map((product) => (
+        {currentItems.map((product: any) => (
           <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <Link href={`/data-products/${product.id}`}>
               <ProductCard

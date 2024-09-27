@@ -1,5 +1,4 @@
 import { TextInput } from '@tremor/react';
-import { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface OutputPortFormProps {

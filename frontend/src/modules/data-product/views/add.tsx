@@ -371,7 +371,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               dataProductApi.util.updateQueryData(
                 'listDataProducts',
                 undefined,
-                (draft) => {
+                (draft: any) => {
                   draft.push(response);
                 }
               )
@@ -389,7 +389,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
             });
           }
         })
-        .catch((error) => {
+        .catch((error: any) => {
           toast.error(error.message, {
             position: 'top-right',
             autoClose: 5000,

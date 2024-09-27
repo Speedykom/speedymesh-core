@@ -354,7 +354,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       };
 
       createDataProduct(newDataProduct)
-        .then((response) => {
+        .then((response: any) => {
           if (response.data) {
             toast.success('Data Product Created Successfully!', {
               position: 'top-right',

@@ -9,7 +9,12 @@ interface OutputPortFormProps {
     placeholderFormat: string;
     placeholderDelim: string;
   };
-  onFormDataChange: (updatedData: FormData) => void;
+  onFormDataChange: (updatedData: {
+    placeholderS3Path: string;
+    placeholderS3URL: string;
+    placeholderFormat: string;
+    placeholderDelim: string;
+  }) => void;
 }
 
 export default function OutputPortForm({
@@ -18,7 +23,7 @@ export default function OutputPortForm({
 }: OutputPortFormProps) {
   const { t } = useTranslation();
 
-  const handleChange = (e: ChangeEvent) => {
+  const handleChange = (e: any) => {
     const { name, value } = e.target;
     onFormDataChange({ ...formData, [name]: value });
   };

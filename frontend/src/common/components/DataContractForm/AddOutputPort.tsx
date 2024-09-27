@@ -2,7 +2,20 @@ import { TextInput } from '@tremor/react';
 import { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function OutputPortForm({ formData, onFormDataChange }) {
+interface OutputPortFormProps {
+  formData: {
+    placeholderS3Path: string;
+    placeholderS3URL: string;
+    placeholderFormat: string;
+    placeholderDelim: string;
+  };
+  onFormDataChange: (updatedData: FormData) => void;
+}
+
+export default function OutputPortForm({
+  formData,
+  onFormDataChange,
+}: OutputPortFormProps) {
   const { t } = useTranslation();
 
   const handleChange = (e: ChangeEvent) => {

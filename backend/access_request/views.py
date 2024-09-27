@@ -7,6 +7,7 @@ from uuid import UUID
 from django.core.serializers import serialize
 import json
 
+
 # Create your views here.
 class AccessRequests(APIView):
     def get(self, request):
@@ -52,11 +53,39 @@ class AccessRequests(APIView):
             requester=current_user["id"],
             resource=requested_resource_id,
             resource_team=resource_team,
-            type=resource_type,
+            resource_type=resource_type,
             status="Pending"
         )
         access_request.save()
         return JsonResponse({"message":"Access Request Created"}, status=201)
+
+    def patch(self, request):
+        '''endpoint for updating'''
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404) 
+        
+        is_team_admin = "team_admin" in current_user["roles"]
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized"}, status=404)
+        
+        team = current_user['team']
+        try:
+            request_decision = request.data["request_decision"]
+            request_id = request.data["request_id"]
+        except Exception:
+            return JsonResponse({"message":"Missing params"})
+
+        # if request_decision == None or request_id == None:
+        #     return JsonResponse({"missing params request_decision or request_id"})
+        
+        request = AccessRequest.objects.filter(id=request_id).first()
+        if request is None:
+            return JsonResponse({"message":"No request with this id"}, status=400)
+        request.status == request_decision
+        request.save()
+        return JsonResponse({"message": "request updated successfully"})
+        
 
 
 

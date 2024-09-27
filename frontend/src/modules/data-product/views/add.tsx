@@ -13,9 +13,10 @@ import { useTranslation } from 'react-i18next';
 import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { useCreateDataProductMutation } from '../data-product';
+import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
+import { useDispatch } from 'react-redux';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -85,7 +86,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
-  const handleDateChange = (scheduleDate: Date | undefined) => {
+  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
       scheduleDate,
@@ -93,6 +94,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     setErrors((prevErrors) => ({
       ...prevErrors,
       scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
+    }));
+  };
+
+  const handleScheduleIntervalChange = (scheduleInterval: Date | undefined) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      scheduleInterval,
+    }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      scheduleInterval: scheduleInterval ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -227,10 +239,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    if (formData.input_ports.length === 0) {
-      newErrors.input_ports = t('errors.inputDataRequired');
-      valid = false;
-    }
+    // if (formData.input_ports.length === 0) {
+    //   newErrors.input_ports = t('errors.inputDataRequired');
+    //   valid = false;
+    // }
     if (!formData.scheduleDate) {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
@@ -247,7 +259,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
     }
-    if (!formData.description) {
+    if (formData.description == '') {
       newErrors.description = t('errors.descriptionRequired');
       valid = false;
     }
@@ -261,7 +273,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handlePageChange = (pageNumber: number) => {
-    // if (pageNumber === 2 && !validatePage1()) return;
+    if (pageNumber === 3 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
 
@@ -282,6 +294,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     };
   }, []);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const dispatch = useDispatch();
 
   const handleSubmit = () => {
     try {
@@ -352,6 +365,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
             progress: undefined,
             theme: 'light',
           });
+          onClose();
+          dispatch(
+            dataProductApi.util.updateQueryData('listDataProducts', undefined, (draft) => {
+              draft.push(response);
+            })
+          );
         } else {
           toast.error(response.error.message, {
             position: 'top-right',
@@ -378,7 +397,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
           });
         });
     } catch (err) {
-      console.error('Failed to create data product', err);
+      toast.error("Error", {
+        position: 'top-right',
+        autoClose: 5000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'light',
+      });
     }
   }
 
@@ -490,7 +518,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   </h3>
                   <DatePicker
                     value={formData.scheduleDate}
-                    onValueChange={handleDateChange}
+                    onValueChange={handleScheduleDateChange}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">{errors.scheduleDate}</p>
@@ -502,7 +530,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   </h3>
                   <DatePicker
                     value={formData.scheduleInterval}
-                    onValueChange={handleDateChange}
+                    onValueChange={handleScheduleIntervalChange}
                   />
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">{errors.scheduleInterval}</p>

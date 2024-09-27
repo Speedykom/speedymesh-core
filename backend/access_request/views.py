@@ -6,7 +6,10 @@ from access_request.models import AccessRequest
 from uuid import UUID
 from django.core.serializers import serialize
 import json
-
+import os
+import smtplib
+from email.mime.text import MIMEText
+from jinja2 import Template
 
 # Create your views here.
 class AccessRequests(APIView):
@@ -84,6 +87,44 @@ class AccessRequests(APIView):
             return JsonResponse({"message":"No request with this id"}, status=400)
         request.status == request_decision
         request.save()
+
+        #
+        #   SEND EMAIL TO THE CONCERNED USER TO TELL IF THE REQUEST IS DENIED / ACCEPTED
+        #
+        # current_language = request.data["current_language"]
+        current_language = "EN"
+        # The resource name should be queried from that database
+        resource_name = "resource_name"
+        
+        if current_language.upper() == 'EN':
+            subject = "Access request status update"
+            resource_status = request_decision
+        elif current_language.upper() == 'FR':
+            subject = "Mise à jour du statut de la demande d'accès"
+            if request_decision.upper() == "APPROVED":
+                resource_status ="acceptée"
+            elif request_decision.upper() == "DENIED":
+                resource_status ="refusée"
+
+        template_file_name = f"access_request_status_{current_language.upper()}.jinja.html"    
+        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
+        with open("email_templates/" + template_file_name) as f:
+            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status)            
+        sender = os.getenv("MAIL_USER")
+        # querie the user email from keycloak
+        keyclaok_admin = get_keycloak_admin()
+        requester_email = keyclaok_admin.get_user(request.requester)["email"]
+        
+        recipients = [f"{requester_email}"]
+        password = os.getenv("MAIL_PASSWORD")
+
+        msg = MIMEText(body, 'html')
+        msg['Subject'] = subject
+        msg['From'] = sender
+        msg['To'] = ', '.join(recipients)
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+            smtp_server.login(sender, password)
+            smtp_server.sendmail(sender, recipients, msg.as_string())
         return JsonResponse({"message": "request updated successfully"})
         
 

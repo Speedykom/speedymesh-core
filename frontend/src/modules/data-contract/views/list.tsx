@@ -30,6 +30,7 @@ export default function DataContractsList() {
         status: 'Passed', // Dummy status for now
         noConsumer: contract.consumers.length,
         description: contract.description,
+        validation: contract.validation,
       }))
     : [];
 

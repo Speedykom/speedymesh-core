@@ -1,8 +1,15 @@
 import { TextInput } from '@tremor/react';
+import { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function OutputPortForm() {
+export default function OutputPortForm({ formData, onFormDataChange }) {
   const { t } = useTranslation();
+
+  const handleChange = (e: ChangeEvent) => {
+    const { name, value } = e.target;
+    onFormDataChange({ ...formData, [name]: value });
+  };
+
   return (
     <div>
       <div className="absolute top-6 space-y-2">
@@ -30,6 +37,8 @@ export default function OutputPortForm() {
           <TextInput
             className="max-w-xs"
             placeholder={t('createProduct.placeholderS3Path')}
+            name="placeholderS3Path"
+            onChange={handleChange}
             required
           />
         </div>
@@ -40,6 +49,8 @@ export default function OutputPortForm() {
           <TextInput
             className="max-w-xs"
             placeholder={t('createProduct.placeholderS3URL')}
+            name="placeholderS3URL"
+            onChange={handleChange}
             required
           />
         </div>
@@ -50,6 +61,8 @@ export default function OutputPortForm() {
           <TextInput
             className="max-w-xs"
             placeholder={t('createProduct.placeholderFormat')}
+            name="placeholderFormat"
+            onChange={handleChange}
           />
         </div>
         <div className="space-y-1">
@@ -59,6 +72,8 @@ export default function OutputPortForm() {
           <TextInput
             className="max-w-xs"
             placeholder={t('createProduct.placeholderDelim')}
+            name="placeholderDelim"
+            onChange={handleChange}
           />
         </div>
       </div>

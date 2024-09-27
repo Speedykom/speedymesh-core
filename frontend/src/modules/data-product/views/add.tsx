@@ -5,21 +5,17 @@ import {
   MultiSelect,
   MultiSelectItem,
   DatePicker,
-  Select,
-  SelectItem,
   Textarea,
-  Callout,
-  Card,
   Button,
 } from '@tremor/react';
-import { FaCheckCircle } from 'react-icons/fa';
-import { TiWarning } from 'react-icons/ti';
-import { GoX } from 'react-icons/go';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
 import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
+import { useCreateDataProductMutation } from '../data-product';
+import { DataProductCreateUpdateRequest } from '../interface';
+import { toast } from 'react-toastify';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -29,14 +25,20 @@ interface AddDataProductProps {
 const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
+  const [createDataProduct, { isLoading, isSuccess, isError, error }] = useCreateDataProductMutation();
   const [formData, setFormData] = useState({
     name: '',
-    inputData: [] as string[],
-    date: undefined as Date | undefined,
-    scheduleInterval: '',
-    accessRole: [] as string[],
-    dataContract: [] as string[],
     description: '',
+    input_ports: [] as string[],
+    scheduleDate: undefined as Date | undefined,
+    scheduleInterval: undefined as Date | undefined,
+    accessRole: [] as string[],
+    dataContract: {
+      schema: "schema_v1",
+      expected_format: "CSV",
+      ingestion_method: "file drop",
+      location: "/data/incoming/system_a/"
+    },
     dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
     newFieldName: '',
@@ -44,10 +46,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     tags: [] as string[],
   });
 
+  const [outputPortFormData, setOutputPortFormData] = useState({
+    placeholderS3Path: '',
+    placeholderS3URL: '',
+    placeholderFormat: '',
+    placeholderDelim: ''
+  });
+
+  const handleOutputPortFormDataChange = (updatedData: any) => {
+    setOutputPortFormData(updatedData);
+  };
+
   const [errors, setErrors] = useState({
     name: '',
-    inputData: '',
-    date: '',
+    input_ports: '',
+    scheduleDate: '',
     scheduleInterval: '',
     accessRole: '',
     dataContract: '',
@@ -72,14 +85,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
-  const handleDateChange = (date: Date | undefined) => {
+  const handleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
-      date,
+      scheduleDate,
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
-      date: date ? '' : t('errors.dateRequired'),
+      scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -197,8 +210,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     let valid = true;
     const newErrors: typeof errors = {
       name: '',
-      inputData: '',
-      date: '',
+      input_ports: '',
+      scheduleDate: '',
       scheduleInterval: '',
       accessRole: '',
       dataContract: '',
@@ -214,12 +227,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    if (formData.inputData.length === 0) {
-      newErrors.inputData = t('errors.inputDataRequired');
+    if (formData.input_ports.length === 0) {
+      newErrors.input_ports = t('errors.inputDataRequired');
       valid = false;
     }
-    if (!formData.date) {
-      newErrors.date = t('errors.dateRequired');
+    if (!formData.scheduleDate) {
+      newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
     }
     if (!formData.scheduleInterval) {
@@ -230,7 +243,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.accessRole = t('errors.accessRoleRequired');
       valid = false;
     }
-    if (formData.dataContract.length === 0) {
+    if (!formData.dataContract) {
       newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
     }
@@ -248,7 +261,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handlePageChange = (pageNumber: number) => {
-    // console.log(currentPage);
     // if (pageNumber === 2 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
@@ -270,6 +282,105 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     };
   }, []);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  const handleSubmit = () => {
+    try {
+      const newDataProduct: DataProductCreateUpdateRequest = {
+        name: formData.name,
+        description: formData.description,
+        input_ports: [{
+          source: "Operational System A",
+          dataContract: formData.dataContract,
+        }],
+        scheduleDate: formData.scheduleDate,
+        scheduleInterval: formData.scheduleInterval,
+        data: formData.dataFields,
+        owner_id: 'owner_id',
+        quality_metrics: {
+          accuracy: 99.8,
+          completeness: 98.5,
+          timeliness: 97.0
+        },
+        metadata: formData.tags,
+        usage_guidelines: "Use for healthcare analytics and reporting.",
+        consumers: "healthcare_providers",
+        data_pipeline: "ETL_pipeline_1",
+        audit_trail: "https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json",
+        organization: "Tunisia",
+        team: "Ministers of Health",
+        domain: "Human Health",
+        discovery_port: {
+          metadata: {
+            description: "Analytics data for the healthcare sector.",
+            tags: [
+              "healthcare",
+              "analytics",
+              "public health"
+            ],
+            schema: {
+              fields: [
+                {
+                  name: "patient_id",
+                  type: "string"
+                },
+                {
+                  name: "age",
+                  type: "integer"
+                },
+                {
+                  name: "conditions",
+                  type: "array"
+                }
+              ]
+            }
+          },
+          documentation: "https://docs.example.com/healthcare_analytics",
+          accessibility: "Open to healthcare providers"
+        },
+        output_ports: [outputPortFormData],
+      }
+
+      createDataProduct(newDataProduct).then((response) => {
+        if (response.data) {
+          toast.success('Data Product Created Successfully!', {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: 'light',
+          });
+        } else {
+          toast.error(response.error.message, {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: 'light',
+          });
+        }
+      })
+        .catch((error) => {
+          toast.error(error.message, {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: 'light',
+          });
+        });
+    } catch (err) {
+      console.error('Failed to create data product', err);
+    }
+  }
 
   return (
     <Drawer
@@ -323,7 +434,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 <Button
                   className="px-7 font-normal h-8"
                   disabled={selectedIndex == null ? true : false}
-                  onClick={onClose}
+                  onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
                 </Button>
@@ -339,7 +450,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 >
                   {t('createProduct.prev')}
                 </Button>
-                <Button className="px-7 font-normal h-8" onClick={onClose}>
+                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
                   {t('createProduct.fin')}
                 </Button>
               </div>
@@ -375,35 +486,26 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.date')}
+                    {t('addDataProduct.scheduleDate')}
                   </h3>
                   <DatePicker
-                    value={formData.date}
+                    value={formData.scheduleDate}
                     onValueChange={handleDateChange}
                   />
-                  {errors.date && (
-                    <p className="text-red-500 text-xs mt-1">{errors.date}</p>
+                  {errors.scheduleDate && (
+                    <p className="text-red-500 text-xs mt-1">{errors.scheduleDate}</p>
                   )}
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleInterval')}
                   </h3>
-                  <Select
-                    placeholder={t('createProduct.placeholderAddType')}
+                  <DatePicker
                     value={formData.scheduleInterval}
-                    onValueChange={(value) =>
-                      handleInputChange('scheduleInterval', value)
-                    }
-                  >
-                    <SelectItem value="1">Option One</SelectItem>
-                    <SelectItem value="2">Option Two</SelectItem>
-                    <SelectItem value="3">Option Three</SelectItem>
-                  </Select>
+                    onValueChange={handleDateChange}
+                  />
                   {errors.scheduleInterval && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.scheduleInterval}
-                    </p>
+                    <p className="text-red-500 text-xs mt-1">{errors.scheduleInterval}</p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -465,7 +567,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
             </>
           )}
-          {currentPage === 3 && <OutputPortForm />}
+          {currentPage === 3 && <OutputPortForm
+            formData={outputPortFormData}
+            onFormDataChange={handleOutputPortFormDataChange}
+          />}
           {currentPage === 4 && (
             <SelectDataContract
               selectedIndex={selectedIndex}

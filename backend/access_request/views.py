@@ -108,8 +108,9 @@ class AccessRequests(APIView):
 
         template_file_name = f"access_request_status_{current_language.upper()}.jinja.html"    
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
-        with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status)            
+        # with open("email_templates/" + template_file_name) as f:
+        #     body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status)            
+        body = "bonjour"
         sender = os.getenv("MAIL_USER")
         # querie the user email from keycloak
         keyclaok_admin = get_keycloak_admin()

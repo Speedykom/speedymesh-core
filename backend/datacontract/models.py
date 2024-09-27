@@ -1,17 +1,17 @@
+import uuid
 from django.db import models
-from django.db.models import JSONField
-from dataproduct.models import DataProduct  
+from dataproduct.models import DataProduct
 
 class DataContract(models.Model):
-    id = models.UUIDField(primary_key=True, editable=False)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
-    description = models.TextField()
-    owner_id = models.UUIDField()
-    data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE, null=True, blank=True)  # Allow null
-    terms_conditions = models.TextField()
-    creation_date = models.DateField()
-    last_update = models.DateField()
-    schema = models.JSONField()  
-    version = models.CharField(max_length=255)  
-    service_level_objectives = models.JSONField() 
-    quality_attributes = models.JSONField()
+    description = models.TextField(null=True, blank=True)
+    owner_id = models.UUIDField(null=True, blank=True)
+    data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE, null=True, blank=True)
+    terms_conditions = models.TextField(null=True, blank=True)
+    creation_date = models.DateField(null=True, blank=True)
+    last_update = models.DateField(null=True, blank=True)
+    schema = models.JSONField(null=True, blank=True)
+    version = models.CharField(max_length=255)
+    service_level_objectives = models.JSONField(null=True, blank=True)
+    quality_attributes = models.JSONField(null=True, blank=True)

@@ -3,6 +3,7 @@ from rest_framework.views import APIView
 from utils.keycloak_auth import get_keycloak_admin
 from django.http import JsonResponse
 from access_request.models import AccessRequest
+from dataproduct.models import DataProduct
 from uuid import UUID
 from django.core.serializers import serialize
 import json
@@ -48,8 +49,11 @@ class AccessRequests(APIView):
         requested_resource_id = request.POST.get("requested_resource_id", None)
         resource_team = request.POST.get("resource_team", None)
         resource_type = request.POST.get("resource_type", None)
+        resource_name = request.POST.get("resource_name", None)
 
-        if requested_resource_id is None:
+
+        cond = (requested_resource_id and resource_team and resource_type and resource_name) 
+        if cond is None:
             return JsonResponse({"message": "Bad Request"}, status=400)
 
         access_request = AccessRequest.objects.create(
@@ -57,7 +61,8 @@ class AccessRequests(APIView):
             resource=requested_resource_id,
             resource_team=resource_team,
             resource_type=resource_type,
-            status="Pending"
+            status="Pending",
+            resource_name=resource_name
         )
         access_request.save()
         return JsonResponse({"message":"Access Request Created"}, status=201)
@@ -94,7 +99,7 @@ class AccessRequests(APIView):
         # current_language = request.data["current_language"]
         current_language = "EN"
         # The resource name should be queried from that database
-        resource_name = "resource_name"
+        resource_name = request.resource_name
         
         if current_language.upper() == 'EN':
             subject = "Access request status update"

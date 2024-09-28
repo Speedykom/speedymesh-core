@@ -3,7 +3,14 @@ import { useRouter } from 'next/router';
 import { useGetDataContractQuery } from '../../modules/data-contract/data-contract';
 import { useGetDataProductQuery } from '../../modules/data-product/data-product';
 import Layout from '@/common/components/Dashboard/Layout';
-import { Tab, TabGroup, TabList, TabPanels, TabPanel } from '@tremor/react';
+import {
+  Tab,
+  TabGroup,
+  TabList,
+  TabPanels,
+  TabPanel,
+  Button,
+} from '@tremor/react';
 import {
   HiOutlineDocumentText,
   HiOutlineCog,
@@ -23,22 +30,21 @@ export default function ContractDetailsPage() {
     error,
     isLoading,
   } = useGetDataContractQuery(String(id));
-
   const dataProductId = contract?.data_product?.id;
 
   const {
     data: dataProduct,
     isLoading: isProductLoading,
     error: productError,
-  } = useGetDataProductQuery(dataProductId as string, {
-    skip: !dataProductId,
-  });
+  } = useGetDataProductQuery(dataProductId as string, { skip: !dataProductId });
 
   // Handle loading state
   if (isLoading || isProductLoading) {
     return (
       <Layout>
-        <div>{t('loading')}</div>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-gray-600">{t('loading')}</div>
+        </div>
       </Layout>
     );
   }
@@ -47,7 +53,11 @@ export default function ContractDetailsPage() {
   if (error || productError) {
     return (
       <Layout>
-        <div>{t('errorLoadingContractDetails')}</div>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-red-600">
+            {t('errorLoadingContractDetails')}
+          </div>
+        </div>
       </Layout>
     );
   }
@@ -56,180 +66,233 @@ export default function ContractDetailsPage() {
   if (!contract) {
     return (
       <Layout>
-        <div>{t('contractNotFound')}</div>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-gray-600">{t('contractNotFound')}</div>
+        </div>
       </Layout>
     );
   }
 
   return (
     <Layout>
-      <div className="mx-4">
-        <h1 className="text-2xl font-bold mb-4">{contract.name}</h1>
-        <div className="mb-6">
-          <p className="text-lg">
-            <strong>{t('owner')}:</strong> {contract.owner_name}
-          </p>
-          <p className="text-lg">
-            <strong>{t('description')}:</strong> {contract.description}
-          </p>
-
-          {/* Fetch and display the data product details */}
-          {dataProduct && (
-            <div>
-              <p className="text-lg">
-                <strong>{t('Data Product Name')}:</strong> {dataProduct.name}
-              </p>
-              <p className="text-lg">
-                <strong>{t('Data Product Description')}:</strong>{' '}
-                {dataProduct.description}
-              </p>
-            </div>
-          )}
+      <div className="container mx-auto px-4 py-6">
+        {/* Header Section */}
+        <div className="flex justify-between my-4">
+          <h1 className="text-3xl font-bold text-gray-800">{contract.name}</h1>
+          <div className="space-x-2">
+            <Button variant="secondary" size="md" className="text-blue-600">
+              {t('dataProductDetails.editButton')}
+            </Button>
+            <Button variant="secondary" size="md" className="text-red-600">
+              {t('dataProductDetails.deleteButton')}
+            </Button>
+          </div>
         </div>
 
-        {/* TabGroup with internal state management */}
-        <TabGroup index={selectedTab} onIndexChange={setSelectedTab}>
-          <TabList variant="line" className="mb-4">
-            <Tab className="flex items-center">
-              <HiOutlineDocumentText className="mr-2" />
-              {t('General Information')}
-            </Tab>
-            <Tab className="flex items-center">
-              <HiOutlineCog className="mr-2" />
-              {t('Terms & Conditions')}
-            </Tab>
-            <Tab className="flex items-center">
-              <HiOutlineCalendar className="mr-2" />
-              {t('Schema')}
-            </Tab>
-            <Tab className="flex items-center">
-              <HiOutlineUser className="mr-2" />
-              {t('Service Level Objectives')}
-            </Tab>
-            <Tab className="flex items-center">
-              <HiOutlineUser className="mr-2" />
-              {t('Quality Attributes')}
-            </Tab>
-            <Tab className="flex items-center">
-              <HiOutlineCalendar className="mr-2" />
-              {t('Dates')}
-            </Tab>
-          </TabList>
+        {/* Contract Info Section */}
+        <div className="bg-white p-6 rounded-lg shadow max-w-4xl mx-0">
+          <div className="mb-6 space-y-4">
+            {/* Name Section */}
+            <div>
+              <p className="text-lg font-bold text-gray-800">{t('Name')}</p>
+              <p className="text-gray-600">{contract.name}</p>
+            </div>
 
-          {/* TabPanels with specific content for each tab */}
-          <TabPanels>
-            {/* General Information Tab Panel */}
-            <TabPanel>
-              <div className="space-y-4">
-                <p>
-                  <strong>{t('Name')}:</strong> {contract.name}
-                </p>
-                <p>
-                  <strong>{t('Description')}:</strong> {contract.description}
-                </p>
-                <p>
-                  <strong>{t('Owner Name')}:</strong> {contract.owner_name}
-                </p>
-                {/* Render data product fields dynamically if present */}
-                {dataProduct && (
-                  <>
-                    <p>
-                      <strong>{t('Data Product Name')}:</strong>{' '}
-                      {dataProduct.name}
-                    </p>
-                    <p>
-                      <strong>{t('Data Product Description')}:</strong>{' '}
-                      {dataProduct.description}
-                    </p>
-                  </>
-                )}
-                <p>
-                  <strong>{t('Version')}:</strong> {contract.version}
-                </p>
-                <p>
-                  <strong>{t('Consumers')}:</strong>{' '}
-                  {contract.consumers.join(', ')}
-                </p>
-              </div>
-            </TabPanel>
+            {/* Description Section */}
+            <div>
+              <p className="text-lg font-bold text-gray-800">
+                {t('Description')}
+              </p>
+              <p className="text-gray-600">{contract.description}</p>
+            </div>
 
-            {/* Terms & Conditions Tab Panel */}
-            <TabPanel>
-              <div className="space-y-4">
-                <p>
-                  <strong>{t('Terms & Conditions')}:</strong>{' '}
-                  {contract.terms_conditions}
+            {/* Access Role Section */}
+            {dataProduct && (
+              <div>
+                <p className="text-lg font-bold text-gray-800">
+                  {t('Data Product Name')}
                 </p>
+                <p className="text-gray-600">{dataProduct.name}</p>
               </div>
-            </TabPanel>
+            )}
 
-            {/* Schema Tab Panel */}
-            <TabPanel>
-              <div className="space-y-4">
-                <p>
-                  <strong>{t('Schema Type')}:</strong> {contract.schema.type}
-                </p>
-                <pre className="bg-gray-100 p-4 rounded-lg">
-                  {contract.schema.specification}
-                </pre>
-              </div>
-            </TabPanel>
+            {/* Owner Section */}
+            <div>
+              <p className="text-lg font-bold text-gray-800">{t('Owner')}</p>
+              <p className="text-gray-600">{contract.owner_name}</p>
+            </div>
+          </div>
 
-            {/* Service Level Objectives (SLOs) Tab Panel */}
-            <TabPanel>
-              <div className="space-y-4">
-                <p>
-                  <strong>{t('Availability')}:</strong>{' '}
-                  {contract.service_level_objectives.availability}
-                </p>
-                <p>
-                  <strong>{t('Retention')}:</strong>{' '}
-                  {contract.service_level_objectives.retention}
-                </p>
-                <p>
-                  <strong>{t('Latency')}:</strong>{' '}
-                  {contract.service_level_objectives.latency}
-                </p>
-                <p>
-                  <strong>{t('Freshness')}:</strong>{' '}
-                  {contract.service_level_objectives.freshness}
-                </p>
-                <p>
-                  <strong>{t('Frequency')}:</strong>{' '}
-                  {contract.service_level_objectives.frequency}
-                </p>
-                <p>
-                  <strong>{t('Backup')}:</strong>{' '}
-                  {contract.service_level_objectives.backup}
-                </p>
-              </div>
-            </TabPanel>
+          {/* TabGroup Section */}
+          <TabGroup
+            index={selectedTab}
+            onIndexChange={setSelectedTab}
+            className="mt-4"
+          >
+            <TabList variant="line" className="mb-4">
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineDocumentText className="mr-2" />
+                {t('General Information')}
+              </Tab>
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineCog className="mr-2" />
+                {t('Terms & Conditions')}
+              </Tab>
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineCalendar className="mr-2" />
+                {t('Schema')}
+              </Tab>
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineUser className="mr-2" />
+                {t('Service Level Objectives')}
+              </Tab>
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineUser className="mr-2" />
+                {t('Quality Attributes')}
+              </Tab>
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineCalendar className="mr-2" />
+                {t('Dates')}
+              </Tab>
+            </TabList>
 
-            {/* Quality Attributes Tab Panel */}
-            <TabPanel>
-              <div className="space-y-4">
-                <p>
-                  <strong>{t('Accuracy')}:</strong>{' '}
-                  {contract.quality_attributes.accuracy}
-                </p>
-              </div>
-            </TabPanel>
+            <TabPanels>
+              {/* General Information Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">{t('Name')}</p>
+                  <p className="text-gray-600">{contract.name}</p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Description')}
+                  </p>
+                  <p className="text-gray-600">{contract.description}</p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Owner Name')}
+                  </p>
+                  <p className="text-gray-600">{contract.owner_name}</p>
 
-            {/* Dates Tab Panel */}
-            <TabPanel>
-              <div className="space-y-4">
-                <p>
-                  <strong>{t('Creation Date')}:</strong>{' '}
-                  {new Date(contract.creation_date).toLocaleDateString()}
-                </p>
-                <p>
-                  <strong>{t('Last Update')}:</strong>{' '}
-                  {new Date(contract.last_update).toLocaleDateString()}
-                </p>
-              </div>
-            </TabPanel>
-          </TabPanels>
-        </TabGroup>
+                  {dataProduct && (
+                    <>
+                      <p className="text-lg font-bold text-gray-800">
+                        {t('Data Product Name')}
+                      </p>
+                      <p className="text-gray-600">{dataProduct.name}</p>
+                      <p className="text-lg font-bold text-gray-800">
+                        {t('Data Product Description')}
+                      </p>
+                      <p className="text-gray-600">{dataProduct.description}</p>
+                    </>
+                  )}
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Version')}
+                  </p>
+                  <p className="text-gray-600">{contract.version}</p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Consumers')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.consumers.join(', ')}
+                  </p>
+                </div>
+              </TabPanel>
+
+              {/* Terms & Conditions Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Terms & Conditions')}
+                  </p>
+                  <p className="text-gray-600">{contract.terms_conditions}</p>
+                </div>
+              </TabPanel>
+
+              {/* Schema Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Schema Type')}
+                  </p>
+                  <p className="text-gray-600">{contract.schema.type}</p>
+                  <pre className="bg-gray-100 p-4 rounded-lg text-sm text-gray-700">
+                    {contract.schema.specification}
+                  </pre>
+                </div>
+              </TabPanel>
+
+              {/* Service Level Objectives Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Availability')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.service_level_objectives.availability}
+                  </p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Retention')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.service_level_objectives.retention}
+                  </p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Latency')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.service_level_objectives.latency}
+                  </p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Freshness')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.service_level_objectives.freshness}
+                  </p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Frequency')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.service_level_objectives.frequency}
+                  </p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Backup')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.service_level_objectives.backup}
+                  </p>
+                </div>
+              </TabPanel>
+
+              {/* Quality Attributes Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Accuracy')}
+                  </p>
+                  <p className="text-gray-600">
+                    {contract.quality_attributes.accuracy}
+                  </p>
+                </div>
+              </TabPanel>
+
+              {/* Dates Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Creation Date')}
+                  </p>
+                  <p className="text-gray-600">
+                    {new Date(contract.creation_date).toLocaleDateString()}
+                  </p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('Last Update')}
+                  </p>
+                  <p className="text-gray-600">
+                    {new Date(contract.last_update).toLocaleDateString()}
+                  </p>
+                </div>
+              </TabPanel>
+            </TabPanels>
+          </TabGroup>
+        </div>
       </div>
     </Layout>
   );

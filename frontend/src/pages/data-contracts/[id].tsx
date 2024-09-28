@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
-import { useGetDataContractQuery } from '../../modules/data-contract/data-contract';
+import {
+  useGetDataContractQuery,
+  useDeleteDataContractMutation,
+} from '../../modules/data-contract/data-contract';
 import { useGetDataProductQuery } from '../../modules/data-product/data-product';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
@@ -18,25 +21,47 @@ import {
   HiOutlineUser,
 } from 'react-icons/hi';
 import { useTranslation } from 'react-i18next';
+import { TrashIcon } from '@heroicons/react/24/outline';
+import { Dialog, Transition } from '@headlessui/react';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState(0);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+
+  // Only proceed if `id` is a string
+  const contractId = Array.isArray(id) ? id[0] : id;
 
   const {
     data: contract,
     error,
     isLoading,
-  } = useGetDataContractQuery(String(id));
-  const dataProductId = contract?.data_product?.id;
+  } = useGetDataContractQuery(contractId || '', {
+    skip: !contractId,
+  });
 
+  const dataProductId = contract?.data_product?.id;
   const {
     data: dataProduct,
     isLoading: isProductLoading,
     error: productError,
-  } = useGetDataProductQuery(dataProductId as string, { skip: !dataProductId });
+  } = useGetDataProductQuery(dataProductId || '', {
+    skip: !dataProductId, // Skip the query if dataProductId is undefined
+  });
+  const [deleteDataContract] = useDeleteDataContractMutation();
+
+  const handleDelete = async () => {
+    if (contractId) {
+      await deleteDataContract(contractId).unwrap();
+      setShowDeleteConfirmation(false);
+      router.push('/contracts'); // Navigate back to the contracts list
+    }
+  };
+
+  // Show confirmation modal
+  const triggerDeleteConfirmation = () => setShowDeleteConfirmation(true);
 
   // Handle loading state
   if (isLoading || isProductLoading) {
@@ -75,22 +100,25 @@ export default function ContractDetailsPage() {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 py-6">
+      <div className="ml-0 px-4 py-6">
         {/* Header Section */}
         <div className="flex justify-between my-4">
           <h1 className="text-3xl font-bold text-gray-800">{contract.name}</h1>
-          <div className="space-x-2">
+          <div className="space-x-2 flex items-center">
             <Button variant="secondary" size="md" className="text-blue-600">
               {t('dataProductDetails.editButton')}
             </Button>
-            <Button variant="secondary" size="md" className="text-red-600">
-              {t('dataProductDetails.deleteButton')}
-            </Button>
+            <button
+              onClick={triggerDeleteConfirmation}
+              className="focus:outline-none"
+            >
+              <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+            </button>
           </div>
         </div>
 
         {/* Contract Info Section */}
-        <div className="bg-white p-6 rounded-lg shadow max-w-4xl mx-0">
+        <div className="bg-white p-6 rounded-lg shadow max-w-4xl">
           <div className="mb-6 space-y-4">
             {/* Name Section */}
             <div>
@@ -293,6 +321,75 @@ export default function ContractDetailsPage() {
             </TabPanels>
           </TabGroup>
         </div>
+
+        {/* Delete Confirmation Modal */}
+        <Transition show={showDeleteConfirmation} as={Fragment}>
+          <Dialog
+            as="div"
+            className="fixed inset-0 z-10 overflow-y-auto"
+            onClose={setShowDeleteConfirmation}
+          >
+            <div className="min-h-screen px-4 text-center">
+              <Transition.Child
+                as={Fragment}
+                enter="ease-out duration-300"
+                enterFrom="opacity-0"
+                enterTo="opacity-100"
+                leave="ease-in duration-200"
+                leaveFrom="opacity-100"
+                leaveTo="opacity-0"
+              >
+                <Dialog.Overlay className="fixed inset-0 bg-black opacity-30" />
+              </Transition.Child>
+
+              <span
+                className="inline-block h-screen align-middle"
+                aria-hidden="true"
+              >
+                &#8203;
+              </span>
+              <Transition.Child
+                as={Fragment}
+                enter="ease-out duration-300"
+                enterFrom="opacity-0 scale-95"
+                enterTo="opacity-100 scale-100"
+                leave="ease-in duration-200"
+                leaveFrom="opacity-100 scale-100"
+                leaveTo="opacity-0 scale-95"
+              >
+                <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+                  <Dialog.Title
+                    as="h3"
+                    className="text-lg font-medium leading-6 text-gray-900"
+                  >
+                    {t('Confirm Deletion')}
+                  </Dialog.Title>
+                  <div className="mt-2">
+                    <p className="text-sm text-gray-500">
+                      {t(
+                        'Are you sure you want to delete this contract? This action cannot be undone.'
+                      )}
+                    </p>
+                  </div>
+                  <div className="mt-4">
+                    <Button
+                      className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
+                      onClick={handleDelete}
+                    >
+                      {t('Delete')}
+                    </Button>
+                    <Button
+                      className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+                      onClick={() => setShowDeleteConfirmation(false)}
+                    >
+                      {t('Cancel')}
+                    </Button>
+                  </div>
+                </div>
+              </Transition.Child>
+            </div>
+          </Dialog>
+        </Transition>
       </div>
     </Layout>
   );

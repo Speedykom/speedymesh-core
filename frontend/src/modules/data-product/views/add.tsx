@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState, useRef, useEffect } from 'react';
 import {
   TextInput,
@@ -9,12 +10,16 @@ import {
   Textarea,
   Callout,
   Card,
+  Button,
 } from '@tremor/react';
 import { FaCheckCircle } from 'react-icons/fa';
 import { TiWarning } from 'react-icons/ti';
 import { GoX } from 'react-icons/go';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
+import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
+import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
+import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -78,6 +83,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     }));
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAddNewInput = () => {
     if (!formData.newFieldName) {
       setErrors((prevErrors) => ({
@@ -242,7 +248,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handlePageChange = (pageNumber: number) => {
-    if (pageNumber === 2 && !validatePage1()) return;
+    // console.log(currentPage);
+    // if (pageNumber === 2 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
 
@@ -262,356 +269,211 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   return (
     <Drawer
+      createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={onClose}
       //className="relative z-10"
-      title={t('addDataProduct.title')}
-      width={400}
+      title=""
       placement="right"
       footer={
         <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
           {currentPage === 1 && (
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              className="bg-blue-500 text-white py-2 px-4 rounded-md"
-            >
-              {t('addDataProduct.nextButton')}
-            </button>
+            <div className="w-full flex">
+              <div className="ml-auto flex gap-2">
+                <Button
+                  className="px-7 font-normal h-8"
+                  onClick={() => handlePageChange(currentPage + 2)}
+                >
+                  {t('addDataProduct.nextButton')}
+                </Button>
+              </div>
+            </div>
           )}
-
-          {currentPage === 2 && (
-            <>
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                className="bg-gray-200 text-gray-600 py-2 px-4 rounded-md"
-              >
-                {t('addDataProduct.previousButton')}
-              </button>
-              <button
-                //onClick={handleAddDataProduct}
-                className="bg-blue-500 text-white py-2 px-4 rounded-md"
-              >
-                {t('addDataProduct.addButton')}
-              </button>
-            </>
+          {currentPage === 3 && (
+            <div className="w-full flex">
+              <div className="ml-auto flex gap-2">
+                <Button
+                  className="px-7 font-normal h-8"
+                  onClick={() => handlePageChange(currentPage - 2)}
+                >
+                  {t('createProduct.prev')}
+                </Button>
+                <Button
+                  className="px-7 font-normal h-8"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                >
+                  {t('createProduct.cont')}
+                </Button>
+              </div>
+            </div>
+          )}
+          {currentPage === 4 && (
+            <div className="w-full flex">
+              <div className="ml-auto flex gap-2">
+                <Button
+                  className="px-7 font-normal h-8"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                >
+                  {t('createProduct.prev')}
+                </Button>
+                <Button
+                  className="px-7 font-normal h-8"
+                  disabled={selectedIndex == null ? true : false}
+                  onClick={onClose}
+                >
+                  {t('createProduct.fin')}
+                </Button>
+              </div>
+            </div>
+          )}
+          {currentPage === 51 && (
+            <div className="w-full flex">
+              <div className="ml-auto flex gap-2">
+                <Button
+                  className="px-7 font-normal h-8"
+                  onClick={() => handlePageChange(4)}
+                >
+                  {t('createProduct.prev')}
+                </Button>
+                <Button className="px-7 font-normal h-8" onClick={onClose}>
+                  {t('createProduct.fin')}
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       }
     >
       <div className="w-96 px-3">
-        <p className="text-gray-600 mt-2">
-          Fill in the details to add a new data product.
-        </p>
-
-        {/* Page Content */}
         <div className="flex-grow">
           {currentPage === 1 && (
             <>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.name')}
-                </h3>
-                <TextInput
-                  value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  className="mt-2"
-                />
-                {errors.name && (
-                  <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                )}
+              <div className="absolute top-6 space-y-2">
+                <h1 className="font-semibold text-lg">
+                  {t('createProduct.addDataTitle')}
+                </h1>
+                <p className="text-gray-500">
+                  {t('createProduct.addDataDesc')}
+                </p>
               </div>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.inputData')}
-                </h3>
-                <MultiSelect
-                  value={formData.inputData}
-                  onValueChange={(values) =>
-                    handleInputChange('inputData', values)
-                  }
-                  className="mt-2"
-                >
-                  <MultiSelectItem value="1">Option 1</MultiSelectItem>
-                  <MultiSelectItem value="2">Option 2</MultiSelectItem>
-                  <MultiSelectItem value="3">Option 3</MultiSelectItem>
-                </MultiSelect>
-                {errors.inputData && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.inputData}
-                  </p>
-                )}
-              </div>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.date')}
-                </h3>
-                <DatePicker
-                  value={formData.date}
-                  onValueChange={handleDateChange}
-                  className="mt-2"
-                />
-                {errors.date && (
-                  <p className="text-red-500 text-xs mt-1">{errors.date}</p>
-                )}
-              </div>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.scheduleInterval')}
-                </h3>
-                <Select
-                  value={formData.scheduleInterval}
-                  onValueChange={(value) =>
-                    handleInputChange('scheduleInterval', value)
-                  }
-                  className="mt-2"
-                >
-                  <SelectItem value="1">Option One</SelectItem>
-                  <SelectItem value="2">Option Two</SelectItem>
-                  <SelectItem value="3">Option Three</SelectItem>
-                </Select>
-                {errors.scheduleInterval && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.scheduleInterval}
-                  </p>
-                )}
-              </div>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.accessRole')}
-                </h3>
-                <MultiSelect
-                  value={formData.accessRole}
-                  onValueChange={(values) =>
-                    handleInputChange('accessRole', values)
-                  }
-                  className="mt-2"
-                >
-                  <MultiSelectItem value="1">Role 1</MultiSelectItem>
-                  <MultiSelectItem value="2">Role 2</MultiSelectItem>
-                  <MultiSelectItem value="3">Role 3</MultiSelectItem>
-                </MultiSelect>
-                {errors.accessRole && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.accessRole}
-                  </p>
-                )}
-              </div>
-              <div className="mt-6">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.dataContract')}
-                </h3>
-                <MultiSelect
-                  value={formData.dataContract}
-                  onValueChange={(values) =>
-                    handleInputChange('dataContract', values)
-                  }
-                  className="mt-2"
-                >
-                  <MultiSelectItem value="1">Contract 1</MultiSelectItem>
-                  <MultiSelectItem value="2">Contract 2</MultiSelectItem>
-                  <MultiSelectItem value="3">Contract 3</MultiSelectItem>
-                </MultiSelect>
-                {errors.dataContract && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.dataContract}
-                  </p>
-                )}
-              </div>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.description')}
-                </h3>
-                <Textarea
-                  value={formData.description}
-                  onChange={(e) =>
-                    handleInputChange('description', e.target.value)
-                  }
-                  className="mt-2 resize-none"
-                  placeholder={t('addDataProduct.descriptionPlaceholder')}
-                />
-                {errors.description && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.description}
-                  </p>
-                )}
-              </div>
-              <div className="mt-4">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.tags')}
-                </h3>
-                <MultiSelect
-                  value={formData.tags}
-                  onValueChange={(values) => handleInputChange('tags', values)}
-                  className="mt-2"
-                >
-                  <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
-                  <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
-                  <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
-                </MultiSelect>
-                {errors.tags && (
-                  <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
-                )}
-              </div>
-            </>
-          )}
-          {currentPage === 2 && (
-            <>
-              <div className="mt-6 p-4 border border-gray-300 rounded-md shadow-md">
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('addDataProduct.dataFields')}
-                </h3>
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="text-xs">
-                      <th className="p-1 border-b text-center">
-                        {t('addDataProduct.fieldName')}
-                      </th>
-                      <th className="p-1 border-b text-center">
-                        {t('addDataProduct.type')}
-                      </th>
-                      <th className="p-1 border-b text-center">
-                        {t('addDataProduct.validityCheck')}
-                      </th>
-                      <th className="p-1 border-b text-center">
-                        {t('addDataProduct.actions')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {formData.dataFields.map((field, index) => (
-                      <tr key={index} className="text-sm">
-                        <td className="p-1 border-b text-center">
-                          {field.name}
-                        </td>
-                        <td className="p-1 border-b text-center">
-                          {field.type}
-                        </td>
-                        <td className="p-1 border-b text-center">
-                          <div className="flex items-center justify-center">
-                            {field.valid ? (
-                              <FaCheckCircle
-                                className="text-green-500 cursor-pointer"
-                                onClick={() => handleIconClick(index, true)}
-                              />
-                            ) : (
-                              <TiWarning
-                                className="text-red-500 cursor-pointer"
-                                onClick={() => handleIconClick(index, false)}
-                              />
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-1 border-b text-center space-x-2">
-                          <button
-                            onClick={() => handleEditField(index)}
-                            className="text-blue-500 hover:text-blue-700"
-                          >
-                            {t('addDataProduct.edit')}
-                          </button>
-                          <button
-                            onClick={() => handleDeleteField(index)}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            {t('addDataProduct.delete')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                {callout.index !== -1 && (
-                  <Card
-                    className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50"
-                    style={{ width: '300px', left: 'calc(50% + 75px)' }}
-                  >
-                    <GoX
-                      onClick={handleDismissCallout}
-                      className="absolute top-2 right-2 text-gray-600 cursor-pointer"
-                      size={15}
-                    />
-
-                    <Callout
-                      className="mt-4"
-                      title={callout.valid ? 'Valid' : 'Invalid'}
-                      color={callout.valid ? 'green' : 'red'}
-                    >
-                      {callout.valid
-                        ? 'This field is valid.'
-                        : 'This field is invalid.'}
-                    </Callout>
-                  </Card>
-                )}
-
-                <div className="mt-4">
-                  <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    {t('addDataProduct.newFieldName')}
+              <div className="space-y-2">
+                <div className="mt-14 space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.name')}
                   </h3>
                   <TextInput
-                    value={formData.newFieldName}
-                    onChange={(e) =>
-                      handleInputChange('newFieldName', e.target.value)
-                    }
-                    className="mt-2"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
                   />
-                  {errors.newFieldName && (
-                    <p className="text-red-500 text-sm">
-                      {errors.newFieldName}
-                    </p>
+                  {errors.name && (
+                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                   )}
                 </div>
-
-                <div className="mt-4">
-                  <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    {t('addDataProduct.newFieldType')}
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.date')}
+                  </h3>
+                  <DatePicker
+                    value={formData.date}
+                    onValueChange={handleDateChange}
+                  />
+                  {errors.date && (
+                    <p className="text-red-500 text-xs mt-1">{errors.date}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.scheduleInterval')}
                   </h3>
                   <Select
-                    value={formData.newFieldType}
+                    placeholder={t('createProduct.placeholderAddType')}
+                    value={formData.scheduleInterval}
                     onValueChange={(value) =>
-                      handleInputChange('newFieldType', value)
+                      handleInputChange('scheduleInterval', value)
                     }
-                    className="mt-2"
                   >
-                    <SelectItem value="String">String</SelectItem>
-                    <SelectItem value="Number">Number</SelectItem>
-                    <SelectItem value="Boolean">Boolean</SelectItem>
+                    <SelectItem value="1">Option One</SelectItem>
+                    <SelectItem value="2">Option Two</SelectItem>
+                    <SelectItem value="3">Option Three</SelectItem>
                   </Select>
-                  {errors.newFieldType && (
-                    <p className="text-red-500 text-sm">
-                      {errors.newFieldType}
+                  {errors.scheduleInterval && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.scheduleInterval}
                     </p>
                   )}
                 </div>
-
-                {formData.editingIndex !== -1 ? (
-                  <>
-                    <button
-                      onClick={handleSaveEdit}
-                      className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
-                    >
-                      {t('addDataProduct.saveEdit')}
-                    </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="bg-gray-500 text-white mt-4 px-4 py-2 ml-2 rounded-md"
-                    >
-                      {t('addDataProduct.cancelEdit')}
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={handleAddNewInput}
-                    className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.accessRole')}
+                  </h3>
+                  <MultiSelect
+                    value={formData.accessRole}
+                    onValueChange={(values) =>
+                      handleInputChange('accessRole', values)
+                    }
                   >
-                    {t('addDataProduct.addNewInput')}
-                  </button>
-                )}
+                    <MultiSelectItem value="1">Role 1</MultiSelectItem>
+                    <MultiSelectItem value="2">Role 2</MultiSelectItem>
+                    <MultiSelectItem value="3">Role 3</MultiSelectItem>
+                  </MultiSelect>
+                  {errors.accessRole && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.accessRole}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.description')}
+                  </h3>
+                  <Textarea
+                    value={formData.description}
+                    onChange={(e) =>
+                      handleInputChange('description', e.target.value)
+                    }
+                    className=" resize-none"
+                    placeholder={t('addDataProduct.descriptionPlaceholder')}
+                  />
+                  {errors.description && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.description}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.tags')}
+                  </h3>
+                  <MultiSelect
+                    value={formData.tags}
+                    onValueChange={(values) =>
+                      handleInputChange('tags', values)
+                    }
+                  >
+                    <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
+                    <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
+                    <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
+                  </MultiSelect>
+                  {errors.tags && (
+                    <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
+                  )}
+                </div>
               </div>
             </>
           )}
+          {currentPage === 3 && <OutputPortForm />}
+          {currentPage === 4 && (
+            <SelectDataContract
+              selectedIndex={selectedIndex}
+              setSelectedIndex={setSelectedIndex}
+              setCurrentPage={setCurrentPage}
+            />
+          )}
+          {currentPage === 51 && <CreateContractStep />}
         </div>
       </div>
     </Drawer>

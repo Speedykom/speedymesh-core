@@ -1,0 +1,40 @@
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from django.http import JsonResponse
+
+class CurrentUserMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # Process the request before view (intercept fields)
+        self.process_request(request)
+
+        # Get the response from the view
+        response = self.get_response(request)
+
+        return response
+
+    def process_request(self, request):
+        try:
+            keycloak_admin = get_keycloak_admin()
+            current_user_id = retrieve_current_user_id(request)
+            if current_user_id is None:
+                request.current_user = None
+                return
+            else:
+                current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+                roles_names = [role["name"] for role in current_user_roles] if current_user_roles else []
+
+                # Safety check to handle if user groups retrieval fails or returns empty
+                user_groups = keycloak_admin.get_user_groups(current_user_id)
+                if user_groups:
+                    team = user_groups[0]["id"]
+                else:
+                    team = ""  
+                request.current_user = {
+                    "id": current_user_id,
+                    "roles": roles_names,
+                    "team": team
+                }
+        except Exception:
+            request.current_user = None 

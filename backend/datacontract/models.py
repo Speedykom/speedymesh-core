@@ -5,6 +5,7 @@ from dataproduct.models import DataProduct
 class DataContract(models.Model):
     id = models.UUIDField(primary_key=True, editable=False)
     name = models.CharField(max_length=255)
+    team = models.CharField(max_length=255, null = True)
     description = models.TextField()
     owner_id = models.UUIDField()
     data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE, null=True, blank=True)  # Allow null

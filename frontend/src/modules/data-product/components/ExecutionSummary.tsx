@@ -12,51 +12,73 @@ import {
 import { GiAerialSignal } from 'react-icons/gi';
 import { LuArrowDownRight, LuArrowUp } from 'react-icons/lu';
 import { useTranslation } from 'react-i18next';
+import {
+  useGetProcessHistoryByIdQuery,
+  useGetProcessHistoryTasksbyIdQuery,
+  useToggleProcessStatusMutation,
+  useRunProcessByIdMutation,
+  useGetProcessQuery,
+} from '@/modules/process/process';
+import { useState, useEffect } from 'react';
 
 export default function ExecutionSummary() {
   const { t } = useTranslation();
 
-  const data: Array<{
-    id: number;
-    executionDate: string;
-    task: string;
-    taskOrder: string;
-    status: string;
-    log: string;
-  }> = [
-    {
-      id: 1,
-      executionDate: '2024-09-01',
-      task: 'Data Extraction',
-      taskOrder: '1 / 4',
-      status: 'ok',
-      log: 'View Log',
-    },
-    {
-      id: 2,
-      executionDate: '2024-09-02',
-      task: 'Data Transformation',
-      taskOrder: '2 / 4',
-      status: 'nok',
-      log: 'View Log',
-    },
-    {
-      id: 3,
-      executionDate: '2024-09-03',
-      task: 'Data Loading',
-      taskOrder: '3 / 4',
-      status: 'ok',
-      log: 'View Log',
-    },
-    {
-      id: 4,
-      executionDate: '2024-09-04',
-      task: 'Report Generation',
-      taskOrder: '4 / 4',
-      status: 'nok',
-      log: 'View Log',
-    },
-  ];
+  const { data: processData, refetch: refetchProcess } =
+    useGetProcessQuery('new12');
+
+  const processStatus = processData?.dags?.[0]?.status || false;
+
+  const { data: dagRunsData, refetch: refetchDagRuns } =
+    useGetProcessHistoryByIdQuery('new12');
+  const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
+
+  const { data: taskData, refetch: refetchTasks } =
+    useGetProcessHistoryTasksbyIdQuery({
+      dag_id: 'new12',
+      dag_run_id: latestDagRunId || '',
+    });
+
+  const allTasks = taskData?.tasks || [];
+  const sortedTasks = [...allTasks].sort(
+    (a, b) =>
+      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+  );
+
+  const [toggleProcessStatus] = useToggleProcessStatusMutation();
+  const [runProcessById] = useRunProcessByIdMutation();
+  const [isProcessEnabled, setIsProcessEnabled] = useState(processStatus);
+
+  useEffect(() => {
+    if (processData?.dags?.[0]?.status !== undefined) {
+      setIsProcessEnabled(processData.dags[0].status);
+    }
+  }, [processData]);
+
+  const handleToggleProcessStatus = async () => {
+    const response = await toggleProcessStatus('new12');
+
+    if ('data' in response) {
+      setIsProcessEnabled(!isProcessEnabled);
+      refetchTasks();
+      refetchDagRuns();
+      refetchProcess();
+    }
+  };
+
+  const handleRunProcess = async () => {
+    await runProcessById('new12');
+    refetchTasks();
+    refetchDagRuns();
+  };
+
+  if (!latestDagRunId) {
+    return (
+      <div>
+        <h1>{t('dataProductExecution.noExecutionData')}</h1>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col">
@@ -89,52 +111,52 @@ export default function ExecutionSummary() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {data.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="text-center py-2">
-                    {item.executionDate}
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    {item.task}
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
-                      <GiAerialSignal className="inline-block align-middle mr-2" />
-                      <span className="align-middle">{item.taskOrder}</span>
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    <Badge
-                      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${
-                        item.status === 'ok'
-                          ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
-                          : 'bg-red-50 text-red-900 ring-red-600/20'
-                      }`}
-                    >
-                      {item.status === 'ok' ? (
-                        <>
-                          <LuArrowUp className="inline-block align-middle" />
-                          <span className="ml-1 align-middle">
-                            {item.status.toUpperCase()}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <LuArrowDownRight className="inline-block align-middle" />
-                          <span className="ml-1 align-middle">
-                            {item.status.toUpperCase()}
-                          </span>
-                        </>
-                      )}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-center py-2">
-                    <Button size="xs" variant="primary">
-                      {item.log}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {sortedTasks.map((task, index) => {
+                const badgeColor =
+                  task.state === 'success'
+                    ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
+                    : 'bg-red-50 text-red-900 ring-red-600/20';
+                const icon =
+                  task.state === 'success' ? (
+                    <LuArrowUp className="inline-block align-middle" />
+                  ) : (
+                    <LuArrowDownRight className="inline-block align-middle" />
+                  );
+                const statusText = task.state === 'success' ? 'OK' : 'NOK';
+
+                return (
+                  <TableRow key={task.task_id}>
+                    <TableCell className="text-center py-2">
+                      {new Date(task.start_date).toLocaleDateString() || 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      {task.task_id || 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      <Badge className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset bg-blue-50 text-blue-900 ring-blue-500/30">
+                        <GiAerialSignal className="inline-block align-middle mr-2" />
+                        <span className="align-middle">
+                          {`${index + 1} /
+                        ${allTasks.length}`}
+                        </span>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      <Badge
+                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${badgeColor}`}
+                      >
+                        {icon}
+                        <span className="ml-1 align-middle">{statusText}</span>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      <Button size="xs" variant="primary">
+                        {t('dataProductExecution.log')}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
@@ -149,16 +171,36 @@ export default function ExecutionSummary() {
               </h2>
             </div>
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
-            <Button size="md" variant="primary" className="mb-2 w-full">
-              {t('dataProductExecution.enable')}
-            </Button>
-            <Button
-              size="md"
-              variant="secondary"
-              className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
-            >
-              {t('dataProductExecution.disable')}
-            </Button>
+
+            {isProcessEnabled ? (
+              <Button
+                size="md"
+                variant="secondary"
+                className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+                onClick={handleToggleProcessStatus}
+              >
+                {t('dataProductExecution.enable')}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  size="md"
+                  variant="primary"
+                  className="mb-2 w-full"
+                  onClick={handleRunProcess}
+                >
+                  {t('dataProductExecution.run')}
+                </Button>
+                <Button
+                  size="md"
+                  variant="secondary"
+                  className="w-full hover:bg-secondary-50 focus:outline-none focus:ring-0 active:bg-secondary-50"
+                  onClick={handleToggleProcessStatus}
+                >
+                  {t('dataProductExecution.disable')}
+                </Button>
+              </>
+            )}
           </Card>
         </div>
       </div>

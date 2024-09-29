@@ -23,6 +23,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
+import yaml from 'js-yaml';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -56,9 +57,12 @@ export default function ContractDetailsPage() {
     if (contractId) {
       await deleteDataContract(contractId).unwrap();
       setShowDeleteConfirmation(false);
-      router.push('/contracts'); // Navigate back to the contracts list
+      router.push('/data-contracts'); // Navigate back to the contracts list
     }
   };
+
+  // Convert contract data to YAML format
+  const yamlRepresentation = contract ? yaml.dump(contract) : '';
 
   // Show confirmation modal
   const triggerDeleteConfirmation = () => setShowDeleteConfirmation(true);
@@ -118,7 +122,7 @@ export default function ContractDetailsPage() {
         </div>
 
         {/* Contract Info Section */}
-        <div className="bg-white p-6 rounded-lg shadow max-w-4xl">
+        <div className="bg-white p-6 rounded-lg shadow max-w-6xl">
           <div className="mb-6 space-y-4">
             {/* Name Section */}
             <div>
@@ -181,6 +185,10 @@ export default function ContractDetailsPage() {
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineCalendar className="mr-2" />
                 {t('Dates')}
+              </Tab>
+              <Tab className="flex items-center text-gray-700">
+                <HiOutlineDocumentText className="mr-2" />
+                {t('YAML Representation')}{' '}
               </Tab>
             </TabList>
 
@@ -316,6 +324,17 @@ export default function ContractDetailsPage() {
                   <p className="text-gray-600">
                     {new Date(contract.last_update).toLocaleDateString()}
                   </p>
+                </div>
+              </TabPanel>
+              {/* YAML Representation Tab */}
+              <TabPanel>
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('YAML Representation')}
+                  </p>
+                  <pre className="bg-gray-100 p-4 rounded-lg text-sm text-gray-700 overflow-x-auto">
+                    {yamlRepresentation}
+                  </pre>
                 </div>
               </TabPanel>
             </TabPanels>

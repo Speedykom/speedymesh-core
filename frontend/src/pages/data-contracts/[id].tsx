@@ -56,7 +56,7 @@ export default function ContractDetailsPage() {
     if (contractId) {
       await deleteDataContract(contractId).unwrap();
       setShowDeleteConfirmation(false);
-      router.push('/contracts'); // Navigate back to the contracts list
+      router.push('/data-contracts'); // Navigate back to the contracts list
     }
   };
 

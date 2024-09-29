@@ -72,7 +72,9 @@ export default function ContractDetailsPage() {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">{t('loading')}</div>
+          <div className="text-xl text-gray-600">
+            {t('dataContract.loading')}
+          </div>
         </div>
       </Layout>
     );
@@ -84,7 +86,7 @@ export default function ContractDetailsPage() {
       <Layout>
         <div className="flex justify-center items-center h-full">
           <div className="text-xl text-red-600">
-            {t('errorLoadingContractDetails')}
+            {t('dataContract.errorLoadingContractDetails')}
           </div>
         </div>
       </Layout>
@@ -96,7 +98,9 @@ export default function ContractDetailsPage() {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
-          <div className="text-xl text-gray-600">{t('contractNotFound')}</div>
+          <div className="text-xl text-gray-600">
+            {t('dataContract.contractNotFound')}
+          </div>
         </div>
       </Layout>
     );
@@ -110,7 +114,7 @@ export default function ContractDetailsPage() {
           <h1 className="text-3xl font-bold text-gray-800">{contract.name}</h1>
           <div className="space-x-2 flex items-center">
             <Button variant="secondary" size="md" className="text-blue-600">
-              {t('dataProductDetails.editButton')}
+              {t('dataContract.dataProductDetails.editButton')}
             </Button>
             <button
               onClick={triggerDeleteConfirmation}
@@ -126,14 +130,18 @@ export default function ContractDetailsPage() {
           <div className="mb-6 space-y-4">
             {/* Name Section */}
             <div>
-              <p className="text-lg font-bold text-gray-800">{t('Name')}</p>
+              <p className="text-lg font-bold text-gray-800">
+                {t('dataContract.createDataContract.dataContractNameLabel')}
+              </p>
               <p className="text-gray-600">{contract.name}</p>
             </div>
 
             {/* Description Section */}
             <div>
               <p className="text-lg font-bold text-gray-800">
-                {t('Description')}
+                {t(
+                  'dataContract.createDataContract.dataContractDescriptionLabel'
+                )}
               </p>
               <p className="text-gray-600">{contract.description}</p>
             </div>
@@ -142,7 +150,7 @@ export default function ContractDetailsPage() {
             {dataProduct && (
               <div>
                 <p className="text-lg font-bold text-gray-800">
-                  {t('Data Product Name')}
+                  {t('dataContract.createDataContract.dataContractOwnerLabel')}
                 </p>
                 <p className="text-gray-600">{dataProduct.name}</p>
               </div>
@@ -150,7 +158,9 @@ export default function ContractDetailsPage() {
 
             {/* Owner Section */}
             <div>
-              <p className="text-lg font-bold text-gray-800">{t('Owner')}</p>
+              <p className="text-lg font-bold text-gray-800">
+                {t('dataContract.createDataContract.dataContractOwnerLabel')}
+              </p>
               <p className="text-gray-600">{contract.owner_name}</p>
             </div>
           </div>
@@ -164,31 +174,31 @@ export default function ContractDetailsPage() {
             <TabList variant="line" className="mb-4">
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineDocumentText className="mr-2" />
-                {t('General Information')}
+                {t('dataContract.GeneralInformation')}
               </Tab>
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineCog className="mr-2" />
-                {t('Terms & Conditions')}
+                {t('dataContract.TermsConditions')}
               </Tab>
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineCalendar className="mr-2" />
-                {t('Schema')}
+                {t('dataContract.Schema')}
               </Tab>
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineUser className="mr-2" />
-                {t('Service Level Objectives')}
+                {t('dataContract.ServiceLevelObjectives')}
               </Tab>
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineUser className="mr-2" />
-                {t('Quality Attributes')}
+                {t('dataContract.QualityAttributes')}
               </Tab>
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineCalendar className="mr-2" />
-                {t('Dates')}
+                {t('dataContract.Dates')}
               </Tab>
               <Tab className="flex items-center text-gray-700">
                 <HiOutlineDocumentText className="mr-2" />
-                {t('YAML Representation')}{' '}
+                {t('dataContract.YAMLRepresentation')}
               </Tab>
             </TabList>
 
@@ -196,35 +206,47 @@ export default function ContractDetailsPage() {
               {/* General Information Tab */}
               <TabPanel>
                 <div className="space-y-4">
-                  <p className="text-lg font-bold text-gray-800">{t('Name')}</p>
+                  <p className="text-lg font-bold text-gray-800">
+                    {t('dataContract.createDataContract.dataContractNameLabel')}
+                  </p>
                   <p className="text-gray-600">{contract.name}</p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Description')}
+                    {t(
+                      'dataContract.createDataContract.dataContractDescriptionLabel'
+                    )}
                   </p>
                   <p className="text-gray-600">{contract.description}</p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Owner Name')}
+                    {t(
+                      'dataContract.createDataContract.dataContractOwnerLabel'
+                    )}
                   </p>
                   <p className="text-gray-600">{contract.owner_name}</p>
 
                   {dataProduct && (
                     <>
                       <p className="text-lg font-bold text-gray-800">
-                        {t('Data Product Name')}
+                        {t(
+                          'dataContract.createDataContract.dataProductNameLabel'
+                        )}
                       </p>
                       <p className="text-gray-600">{dataProduct.name}</p>
                       <p className="text-lg font-bold text-gray-800">
-                        {t('Data Product Description')}
+                        {t(
+                          'dataContract.createDataContract.dataProductDescriptionLabel'
+                        )}
                       </p>
                       <p className="text-gray-600">{dataProduct.description}</p>
                     </>
                   )}
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Version')}
+                    {t(
+                      'dataContract.createDataContract.dataContractVersionLabel'
+                    )}
                   </p>
                   <p className="text-gray-600">{contract.version}</p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Consumers')}
+                    {t('dataContract.createDataContract.Consumers')}
                   </p>
                   <p className="text-gray-600">
                     {contract.consumers.join(', ')}
@@ -236,7 +258,9 @@ export default function ContractDetailsPage() {
               <TabPanel>
                 <div className="space-y-4">
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Terms & Conditions')}
+                    {t(
+                      'dataContract.createDataContract.dataContractTermsAndRulesLabel'
+                    )}
                   </p>
                   <p className="text-gray-600">{contract.terms_conditions}</p>
                 </div>
@@ -246,7 +270,7 @@ export default function ContractDetailsPage() {
               <TabPanel>
                 <div className="space-y-4">
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Schema Type')}
+                    {t('dataContract.SchemaType')}
                   </p>
                   <p className="text-gray-600">{contract.schema.type}</p>
                   <pre className="bg-gray-100 p-4 rounded-lg text-sm text-gray-700">
@@ -259,37 +283,37 @@ export default function ContractDetailsPage() {
               <TabPanel>
                 <div className="space-y-4">
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Availability')}
+                    {t('dataContract.serviceLevelObjectives.availability')}
                   </p>
                   <p className="text-gray-600">
                     {contract.service_level_objectives.availability}
                   </p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Retention')}
+                    {t('dataContract.serviceLevelObjectives.retention')}
                   </p>
                   <p className="text-gray-600">
                     {contract.service_level_objectives.retention}
                   </p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Latency')}
+                    {t('dataContract.serviceLevelObjectives.latency')}
                   </p>
                   <p className="text-gray-600">
                     {contract.service_level_objectives.latency}
                   </p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Freshness')}
+                    {t('dataContract.serviceLevelObjectives.freshness')}
                   </p>
                   <p className="text-gray-600">
                     {contract.service_level_objectives.freshness}
                   </p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Frequency')}
+                    {t('dataContract.serviceLevelObjectives.frequency')}
                   </p>
                   <p className="text-gray-600">
                     {contract.service_level_objectives.frequency}
                   </p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Backup')}
+                    {t('dataContract.serviceLevelObjectives.backup')}
                   </p>
                   <p className="text-gray-600">
                     {contract.service_level_objectives.backup}
@@ -301,7 +325,7 @@ export default function ContractDetailsPage() {
               <TabPanel>
                 <div className="space-y-4">
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Accuracy')}
+                    {t('dataContract.qualityAttributes.accuracy')}
                   </p>
                   <p className="text-gray-600">
                     {contract.quality_attributes.accuracy}
@@ -313,13 +337,13 @@ export default function ContractDetailsPage() {
               <TabPanel>
                 <div className="space-y-4">
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Creation Date')}
+                    {t('dataContract.creationDate')}
                   </p>
                   <p className="text-gray-600">
                     {new Date(contract.creation_date).toLocaleDateString()}
                   </p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('Last Update')}
+                    {t('dataContract.lastUpdate')}
                   </p>
                   <p className="text-gray-600">
                     {new Date(contract.last_update).toLocaleDateString()}
@@ -330,7 +354,7 @@ export default function ContractDetailsPage() {
               <TabPanel>
                 <div className="space-y-4">
                   <p className="text-lg font-bold text-gray-800">
-                    {t('YAML Representation')}
+                    {t('dataContract.YAMLRepresentation')}
                   </p>
                   <pre className="bg-gray-100 p-4 rounded-lg text-sm text-gray-700 overflow-x-auto">
                     {yamlRepresentation}
@@ -381,13 +405,11 @@ export default function ContractDetailsPage() {
                     as="h3"
                     className="text-lg font-medium leading-6 text-gray-900"
                   >
-                    {t('Confirm Deletion')}
+                    {t('dataContract.deleteConfirmation.title')}
                   </Dialog.Title>
                   <div className="mt-2">
                     <p className="text-sm text-gray-500">
-                      {t(
-                        'Are you sure you want to delete this contract? This action cannot be undone.'
-                      )}
+                      {t('dataContract.deleteConfirmation.message')}
                     </p>
                   </div>
                   <div className="mt-4">
@@ -395,13 +417,13 @@ export default function ContractDetailsPage() {
                       className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
                       onClick={handleDelete}
                     >
-                      {t('Delete')}
+                      {t('dataContract.deleteConfirmation.deleteButton')}
                     </Button>
                     <Button
                       className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
                       onClick={() => setShowDeleteConfirmation(false)}
                     >
-                      {t('Cancel')}
+                      {t('dataContract.deleteConfirmation.cancelButton')}
                     </Button>
                   </div>
                 </div>

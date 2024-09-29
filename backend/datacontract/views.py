@@ -19,6 +19,7 @@ class FindDataContractsFiltered(viewsets.ViewSet):
     def list(self, request):
         team = request.GET.get('team')
         dp = request.GET.get('dataproduct')
+        search_name = request.GET.get('search_name')
         
         # filter using only team name
         if team and dp == None:
@@ -33,6 +34,10 @@ class FindDataContractsFiltered(viewsets.ViewSet):
         else:
             queryset = DataContract.objects.all()
         
+        # if name of data contract is provided we search without
+        # any case sensitive after other filters ...
+        if search_name and search_name != '':
+            queryset = queryset.filter(name__contains=search_name)
         
         paginator = Paginator(queryset, 6)
         page = request.GET.get('page')

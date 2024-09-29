@@ -16,6 +16,7 @@ interface DataContract {
   quality_attributes: any; // JSON field
   consumers: any[]; // JSON field, assuming array of strings or object
   data_product?: {
+    id: string;
     name: string;
     description: string;
   }; // Optional related DataProduct details

@@ -7,6 +7,8 @@ import {
   DatePicker,
   Textarea,
   Button,
+  Select,
+  SelectItem,
 } from '@tremor/react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +35,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     description: '',
     input_ports: [] as string[],
     scheduleDate: undefined as Date | undefined,
-    scheduleInterval: undefined as Date | undefined,
+    scheduleInterval: '',
     accessRole: [] as string[],
     dataContract: {
       schema: 'schema_v1',
@@ -95,17 +97,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     setErrors((prevErrors) => ({
       ...prevErrors,
       scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
-    }));
-  };
-
-  const handleScheduleIntervalChange = (scheduleInterval: Date | undefined) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      scheduleInterval,
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      scheduleInterval: scheduleInterval ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -248,7 +239,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
     }
-    if (!formData.scheduleInterval) {
+    if (formData.scheduleInterval == '') {
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
@@ -535,10 +526,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleInterval')}
                   </h3>
-                  <DatePicker
+                  <Select
+                    placeholder={t('createProduct.placeholderAddType')}
                     value={formData.scheduleInterval}
-                    onValueChange={handleScheduleIntervalChange}
-                  />
+                    onValueChange={(value) =>
+                      handleInputChange('scheduleInterval', value)
+                    }
+                  >
+                    <SelectItem value="once">Once</SelectItem>
+                    <SelectItem value="hourly">Hourly</SelectItem>
+                    <SelectItem value="daily">Daily</SelectItem>
+                  </Select>
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.scheduleInterval}

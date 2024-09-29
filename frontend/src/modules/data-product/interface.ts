@@ -39,7 +39,7 @@ export interface DataProductCreateUpdateRequest {
   owner_id: string;
   data: any;
   scheduleDate: Date | undefined;
-  scheduleInterval: Date | undefined;
+  scheduleInterval: string;
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;

@@ -10,6 +10,7 @@ class AccessRequest(models.Model):
     resource_type = models.CharField(max_length=20) # DATA_PRODUCT or DASHBOARD 
     creation_date = models.DateField(auto_now_add=True)
     status = models.CharField(max_length=20) ## pending - approved - denied
+    access_type = models.CharField(max_length=20) ## readonly - editing
     resource_name = models.CharField(max_length=100)
     
 

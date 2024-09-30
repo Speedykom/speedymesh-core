@@ -3,33 +3,8 @@ import ContractCard from '../components/ContractCard';
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
-
-const contracts = [
-  {
-    title: 'Covid Data',
-    owner: 'MoH Sudan',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All covid 19 data, updated every day',
-    validation: 'Valid',
-  },
-  {
-    title: 'Avian Influenza Data',
-    owner: 'South Africa',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All influenza data, updated every week',
-    validation: 'Invalid',
-  },
-  {
-    title: 'Rainfall Data',
-    owner: 'Cameroon',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All rainfall data, updated every week',
-    validation: 'Valid',
-  },
-];
+import { DataContractQueries } from '@/lib/Queries';
+import { useQuery } from 'react-query';
 
 export default function DataContractsList() {
   const [searchInput, setSearchInput] = useState('');
@@ -39,9 +14,54 @@ export default function DataContractsList() {
     setAddComponent(false);
   };
 
-  const filteredContracts = contracts.filter((contract) =>
-    contract.title.toLowerCase().includes(searchInput.toLowerCase())
+  const { isLoading, data: filteredContracts } = useQuery({
+    queryKey: ['data-contracts'],
+    queryFn: DataContractQueries.fetchDataContracts,
+  });
+
+  const renderSkeletons = () => (
+    <>
+      {[...Array(3)].map((_, i) => (
+        <div
+          key={i}
+          role="status"
+          className="max-w-[600px] animate-pulse space-y-5 m-5 mt-7"
+        >
+          <div className="h-2.5 bg-gray-300 rounded-full w-[90px] mb-4"></div>
+          <div className="h-5 bg-gray-300 rounded-full w-[200px] mb-4"></div>
+          <div className="h-3 bg-gray-300 rounded-full w-[130px] mb-4"></div>
+          <div className="h-7 bg-gray-300 rounded-full w-[300px] mb-4"></div>
+          <div className="h-12 bg-gray-300 rounded-full w-[350px] mb-4"></div>
+        </div>
+      ))}
+    </>
   );
+
+  const renderContracts = () =>
+    filteredContracts &&
+    Array.isArray(filteredContracts.data) &&
+    filteredContracts.data.map(
+      (
+        contract: {
+          name: string;
+          team: string;
+          description: string;
+          version: string;
+          last_update: string;
+        },
+        index: React.Key | null | undefined
+      ) => (
+        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+          <ContractCard
+            title={contract.name}
+            owner={contract.team}
+            description={contract.description}
+            version={contract.version}
+            last_update={contract.last_update}
+          />
+        </li>
+      )
+    );
 
   return (
     <div>
@@ -72,18 +92,7 @@ export default function DataContractsList() {
         onChange={(e) => setSearchInput(e.target.value)}
       />
       <ul role="list" className="flex list-none flex-wrap -mx-2">
-        {filteredContracts.map((contract, index) => (
-          <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <ContractCard
-              title={contract.title}
-              owner={contract.owner}
-              status={contract.status}
-              noConsumer={contract.noConsumer}
-              description={contract.description}
-              validation={contract.validation}
-            />
-          </li>
-        ))}
+        {isLoading ? renderSkeletons() : renderContracts()}
       </ul>
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />

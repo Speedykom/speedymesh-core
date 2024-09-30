@@ -239,7 +239,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
     }
-    if (formData.scheduleInterval == '') {
+    if (!formData.scheduleInterval) {
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
@@ -251,7 +251,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
     }
-    if (formData.description == '') {
+    if (!formData.description) {
       newErrors.description = t('errors.descriptionRequired');
       valid = false;
     }

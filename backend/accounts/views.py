@@ -440,3 +440,18 @@ class UserAccessRequestsView(APIView):
         serialized_data = json.loads(serialized_data)
 
         return JsonResponse({"access_requests": serialized_data}, safe=False)
+
+    def delete(self, request, resource_id):
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+
+        access_request = AccessRequest.objects.filter(id=resource_id, requester=current_user['id']).first()
+        if access_request is None:
+            return JsonResponse({"message":"no resource for this user"}, status=404)
+        
+        access_request.status = "deleted"
+        access_request.save()
+        return JsonResponse({"message":"access requeste deleted"})
+
+

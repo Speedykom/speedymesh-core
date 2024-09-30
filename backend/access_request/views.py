@@ -90,7 +90,7 @@ class AccessRequests(APIView):
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
-        request.status == request_decision
+        request.status = request_decision
         request.save()
 
         #

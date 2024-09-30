@@ -1,23 +1,23 @@
 import React from 'react';
-import { Card, Callout, Badge } from '@tremor/react';
-import { UserGroupIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
+import { Card, Callout } from '@tremor/react';
+import { UserGroupIcon } from '@heroicons/react/24/outline';
+import { GoVersions } from 'react-icons/go';
+import { IoMdTime } from 'react-icons/io';
 
 interface ContractCardProps {
   title: string;
   owner: string;
-  status: string;
-  noConsumer: number;
   description: string;
-  validation: string;
+  version: string;
+  last_update: string;
 }
 
 export default function ContractCard({
   title,
   owner,
-  status,
-  noConsumer,
   description,
-  validation,
+  version,
+  last_update,
 }: ContractCardProps) {
   return (
     <Card className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white">
@@ -30,29 +30,14 @@ export default function ContractCard({
         <span>{owner}</span>
       </div>
 
-      <div className="flex items-center text-gray-600 mb-4">
-        <Badge
-          color={status === 'Passed' ? 'green' : 'red'}
-          {...(status === 'Passed' && { icon: ShieldCheckIcon })}
-        >
-          {status}
-        </Badge>
+      <div className="flex items-center text-gray-600 mb-2">
+        <GoVersions className="w-5 h-5 mr-2 text-gray-400" />
+        <span>{version}</span>
       </div>
 
-      <div className="flex items-center text-gray-600 mb-4">
-        <Badge
-          color={validation === 'Valid' ? 'green' : 'red'}
-          {...(status === 'Valid' && { icon: ShieldCheckIcon })}
-        >
-          {status}
-        </Badge>
-      </div>
-
-      <div className="flex items-center text-gray-600 mb-4">
-        <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
-        <span className="font-medium text-blue-500">
-          {noConsumer} consumers
-        </span>
+      <div className="flex items-center text-gray-600 mb-2">
+        <IoMdTime className="w-5 h-5 mr-2 text-gray-400" />
+        <span>{last_update}</span>
       </div>
 
       <Callout

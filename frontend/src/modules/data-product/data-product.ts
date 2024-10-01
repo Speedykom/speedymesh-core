@@ -48,7 +48,7 @@ export const dataProductApi: any = createApi({
     requestAccess: builder.mutation<void, string>({
       query: (id) => ({
         url: `/dataproduct/${id}/request-access/`,
-        method: 'POST',
+        method: 'PUT',
       }),
       invalidatesTags: ['DataProduct'],
     }),

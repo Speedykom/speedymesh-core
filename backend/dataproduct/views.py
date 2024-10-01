@@ -69,6 +69,11 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+        if str(current_user["id"]) != str(data_product.owner_id):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():

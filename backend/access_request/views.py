@@ -50,9 +50,10 @@ class AccessRequests(APIView):
         resource_team = request.POST.get("resource_team", None)
         resource_type = request.POST.get("resource_type", None)
         resource_name = request.POST.get("resource_name", None)
+        access_type = request.POST.get("access_type", None)
 
 
-        cond = (requested_resource_id and resource_team and resource_type and resource_name) 
+        cond = (requested_resource_id and resource_team and resource_type and resource_name and access_type) 
         if cond is None:
             return JsonResponse({"message": "Bad Request"}, status=400)
 
@@ -62,7 +63,8 @@ class AccessRequests(APIView):
             resource_team=resource_team,
             resource_type=resource_type,
             status="Pending",
-            resource_name=resource_name
+            resource_name=resource_name,
+            access_type=access_type
         )
         access_request.save()
         return JsonResponse({"message":"Access Request Created"}, status=201)

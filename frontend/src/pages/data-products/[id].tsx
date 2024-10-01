@@ -10,13 +10,19 @@ import GovernanceDataProductsTab from '@/common/components/DataProductsView/Gove
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
+import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
 }
 
-export default function DataProductDetailsPage() {
+interface DataProductDetailsPageProps {
+  id: string;
+}
+export default function DataProductDetailsPage({
+  id,
+}: DataProductDetailsPageProps) {
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -24,6 +30,7 @@ export default function DataProductDetailsPage() {
   const { t, i18n } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
+  const { data: dataProduct } = useGetDataProductQuery(id);
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -36,7 +43,7 @@ export default function DataProductDetailsPage() {
         <div className="flex justify-between my-1">
           <div className="flex space-x-1">
             <p className="text-xl text-[#374151] font-[400] m-1">
-              Covid-19 Deaths
+              {dataProduct.name}
             </p>
             <Button
               variant="light"

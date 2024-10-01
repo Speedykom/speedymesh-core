@@ -561,7 +561,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     onValueChange={(values) =>
                       handleInputChange('inputData', values)
                     }
-                    placeholder={t('Select Pipelines')}
+                    placeholder={t('addDataProduct.selectPiplines')}
                   >
                     {pipelines?.map((pipeline, index) => (
                       <MultiSelectItem key={index} value={pipeline}>

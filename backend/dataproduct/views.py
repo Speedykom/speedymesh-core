@@ -32,6 +32,14 @@ class DataProductViewSet(ViewSet):
         try:
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
+            current_user = request.current_user
+            if current_user is None:
+                return JsonResponse({"message": "Unauthorized"}, status=401)
+
+            if str(current_user["id"]) != str(data_product.owner_id):
+                if not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):
+                    return JsonResponse({"message": "Unauthorized"}, status=401)
+                
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -78,8 +86,9 @@ class DataProductViewSet(ViewSet):
             return JsonResponse({"message": "Unauthorized"}, status=401)
     
         if str(current_user["id"]) != str(data_product.owner_id):
-            if not ((current_user["team"] != str(data_product.team)) and ("team_admin" not in current_user["roles"])):
+            if  not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):
                 return JsonResponse({"message": "Unauthorized"}, status=401)
+             
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():

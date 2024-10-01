@@ -225,14 +225,14 @@ export default function AccessManagementDataProductDialog({
             <Button
               variant="primary"
               className="hover:bg-blue-600"
-              onClick={closeModalSuccess}
+              onClick={handleRequestAccess}
             >
               {t('accessManagement.applyButton')}
             </Button>
             <Button
               variant="secondary"
               className="hover:bg-gray-200"
-              onClick={handleRequestAccess}
+              onClick={closeModalSuccess}
             >
               {t('accessManagement.cancel')}
             </Button>

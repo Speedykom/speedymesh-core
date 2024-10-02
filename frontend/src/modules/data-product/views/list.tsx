@@ -3,15 +3,19 @@ import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
+import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
-import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 
 export default function DataProductList() {
+  // const { data, isLoading, isError } = useListDataProductsQuery();
+
+  const { data: pipelineList } = useGetAllPipelinesQuery('');
   const { data, isLoading, isError } = useListDataProductsQuery();
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  // const itemsPerPage = 6;
   const { data } = useGetAllPipelinesQuery(searchInput);
   const listPIP = data?.data.map((pip) => pip.name);
   const itemsPerPage = 6;
@@ -128,10 +132,11 @@ export default function DataProductList() {
           Next
         </button>
       </div>
+
       <AddDataProduct
-        data={listPIP}
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
+        pipelineList={pipelineList}
       />
     </div>
   );

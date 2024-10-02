@@ -11,9 +11,6 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import 'react-quill/dist/quill.snow.css';
 import '@xyflow/react/dist/style.css';
-import { QueryClient, QueryClientProvider } from 'react-query';
-
-const queryClient = new QueryClient();
 
 function CsrApp({ Component, pageProps }: AppProps) {
   return (
@@ -21,9 +18,7 @@ function CsrApp({ Component, pageProps }: AppProps) {
       <ModalProvider>
         <AuthProvider>
           <I18nextProvider i18n={i18n}>
-            <QueryClientProvider client={queryClient}>
-              <Component {...pageProps} />
-            </QueryClientProvider>
+            <Component {...pageProps} />
           </I18nextProvider>
           <ToastContainer />
         </AuthProvider>

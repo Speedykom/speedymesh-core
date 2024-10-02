@@ -35,6 +35,7 @@ class DataProductViewSet(ViewSet):
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
         try:
+            current_user = request.current_user
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
             

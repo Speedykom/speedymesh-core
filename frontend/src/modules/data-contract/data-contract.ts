@@ -14,7 +14,7 @@ export const dataContractApi = createApi({
   endpoints: (builder) => ({
     listDataContracts: builder.query<DataContracts[], ListDataContractsParams>({
       query: ({ searchName, team }) =>
-        `/datacontract/list?page=1&search_name=${searchName}&team=${team}`,
+        `/datacontract/?page=1&search_name=${searchName}&team=${team}`,
       providesTags: ['DataContract'],
     }),
   }),

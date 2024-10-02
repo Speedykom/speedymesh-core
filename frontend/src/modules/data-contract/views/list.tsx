@@ -1,23 +1,19 @@
 import React, { useState } from 'react';
 import ContractCard from '../components/ContractCard';
-import { Button } from '@tremor/react';
+import { Button, Select, SelectItem } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
-import { DataContractQueries } from '@/lib/Queries';
-import { useQuery } from 'react-query';
+import { useListDataContractsQuery } from '../data-contract';
 
 export default function DataContractsList() {
-  const [searchInput, setSearchInput] = useState('');
+  const [team, setTeam] = useState<string>('');
+  const [searchName, setSearchName] = useState('');
+
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
   const closePanel = () => {
     setAddComponent(false);
   };
-
-  const { isLoading, data: filteredContracts } = useQuery({
-    queryKey: ['data-contracts'],
-    queryFn: DataContractQueries.fetchDataContracts,
-  });
 
   const renderSkeletons = () => (
     <>
@@ -37,20 +33,23 @@ export default function DataContractsList() {
     </>
   );
 
-  const renderContracts = () =>
-    filteredContracts &&
-    Array.isArray(filteredContracts.data) &&
-    filteredContracts.data.map(
-      (
-        contract: {
-          name: string;
-          team: string;
-          description: string;
-          version: string;
-          last_update: string;
-        },
-        index: React.Key | null | undefined
-      ) => (
+  // @ts-ignore
+  const { data, isLoading } = useListDataContractsQuery({ searchName, team });
+
+  // @ts-ignore
+  const filteredContracts = data?.data;
+
+  const renderContracts = () => {
+    if (!filteredContracts || !Array.isArray(filteredContracts)) {
+      return <p>error</p>;
+    }
+
+    if (filteredContracts.length === 0) {
+      return <p>no contracts found...</p>;
+    }
+
+    return filteredContracts.map((contract, index) => {
+      return (
         <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
           <ContractCard
             title={contract.name}
@@ -60,8 +59,9 @@ export default function DataContractsList() {
             last_update={contract.last_update}
           />
         </li>
-      )
-    );
+      );
+    });
+  };
 
   return (
     <div>
@@ -84,15 +84,45 @@ export default function DataContractsList() {
           </Button>
         </div>
       </nav>
-      <input
-        type="text"
-        placeholder="Search"
-        className="w-full border border-gray-300 rounded-md p-2 mb-3"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <div className="flex flex-row gap-x-3 items-center my-2">
+        <input
+          type="text"
+          placeholder={t('dataContract.searchPlaceholderDC')}
+          className="w-60 border border-gray-300 rounded-md p-2 outline-none"
+          value={searchName}
+          onChange={(e) => setSearchName(e.target.value)}
+        />
+        <div>
+          <Select defaultValue="" placeholder={t('dataContract.team')}>
+            <SelectItem value="Health" onClick={() => setTeam('Health')}>
+              Health
+            </SelectItem>
+            <SelectItem value="Media" onClick={() => setTeam('Media')}>
+              Media
+            </SelectItem>
+          </Select>
+        </div>
+        <div>
+          <Select defaultValue="">
+            {/* I need to modify or add new method to get all data products in data product view (django part) */}
+            <SelectItem value="1">Option One</SelectItem>
+            <SelectItem value="2">Option Two</SelectItem>
+            <SelectItem value="3">Option Three</SelectItem>
+          </Select>
+        </div>
+      </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2">
-        {isLoading ? renderSkeletons() : renderContracts()}
+        {isLoading ? (
+          renderSkeletons()
+        ) : filteredContracts ? (
+          filteredContracts.length > 0 ? (
+            renderContracts()
+          ) : (
+            <p>No contracts found...</p>
+          )
+        ) : (
+          <p>No contracts data available.</p>
+        )}
       </ul>
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />

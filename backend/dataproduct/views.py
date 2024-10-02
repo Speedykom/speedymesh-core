@@ -49,6 +49,10 @@ class DataProductViewSet(ViewSet):
     def create(self, request):
         """Create a new DataProduct (or a new version if it exists)"""
         serializer = DataProductSerializer(data=request.data)
+        
+        if DataProduct.objects.filter(name=request.data.get('name')).exists():
+            return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
         if serializer.is_valid():
             
             current_user = request.current_user

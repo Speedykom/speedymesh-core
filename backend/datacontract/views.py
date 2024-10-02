@@ -3,7 +3,6 @@ from rest_framework.response import Response
 from .serializers import DataContractSerializer
 from utils.minio import client
 from minio.error import S3Error
-from minio.versioningconfig import VersioningConfig, ENABLED
 import io
 from utils.yaml_generator import DataContractYamlGenerator
 import os
@@ -20,10 +19,7 @@ class DataContractCreationViewSet(viewsets.ViewSet):
     def create(self, request):
         """
            A method used to create a new data contract i postgres database and 
-           store its equivalent YAML file in minio bucket as an object
-           with default versioning "0.0.1 + data contract name.yaml"
-           and when any updates occurs the version should increment by one 
-           ex: 0.0.2 ...
+           store its equivalent YAML file in minio bucket
         """
         bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         serializer = DataContractSerializer(data=request.data)
@@ -33,7 +29,6 @@ class DataContractCreationViewSet(viewsets.ViewSet):
                     client.make_bucket(bucket_name)
             except S3Error as e:
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            client.set_bucket_versioning(bucket_name, VersioningConfig(ENABLED))
             new_data_contract = serializer.save()
             
             yaml_generator = DataContractYamlGenerator()

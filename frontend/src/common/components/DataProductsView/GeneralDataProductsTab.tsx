@@ -69,7 +69,10 @@ export default function GeneralDataProducts({
             {t('dataProductDetails.secondCardTagsLabel')}
           </p>
           <div className="flex flex-wrap gap-x-1 my-1">
-            {dataProduct.tags.map((tag) => (
+            {(dataProduct.tags?.length
+              ? dataProduct.tags
+              : ['default-tag-1', 'default-tag-2']
+            ).map((tag) => (
               <Badge
                 key={tag}
                 className="bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8] border-[1px]"

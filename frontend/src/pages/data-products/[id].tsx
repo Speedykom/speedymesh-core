@@ -189,7 +189,9 @@ export default function DataProductDetailsPage() {
             </TabGroup>
           </div>
         </nav>
-        {selectedTabs.tabsListOne === 0 && <GeneralDataProducts dataProduct={dataProduct} />      }
+        {selectedTabs.tabsListOne === 0 && (
+          <GeneralDataProducts dataProduct={dataProduct} />
+        )}
         {selectedTabs.tabsListOne === 1 && <InputPorts />}
         {selectedTabs.tabsListOne === 3 && <AuditTrail />}
         {selectedTabs.tabsListOne === 4 && <GovernanceDataProductsTab />}

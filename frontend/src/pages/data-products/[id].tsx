@@ -13,7 +13,6 @@ import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 
-
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
@@ -36,39 +35,33 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
-    if (productLoading) {
-      return (
-        <Layout>
-          <div className="flex justify-center items-center h-full">
-            <div className="text-xl text-gray-600">
-              Loading...
-            </div>
-          </div>
-        </Layout>
-      );
-    }
-    if (productError) {
-      return (
-        <Layout>
-          <div className="flex justify-center items-center h-full">
-            <div className="text-xl text-red-600">
-              Error
-            </div>
-          </div>
-        </Layout>
-      );
-    }
-    if (!dataProduct) {
-      return (
-        <Layout>
-          <div className="flex justify-center items-center h-full">
-            <div className="text-xl text-gray-600">
-              Not Found
-            </div>
-          </div>
-        </Layout>
-      );
-    }
+  if (productLoading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-gray-600">Loading...</div>
+        </div>
+      </Layout>
+    );
+  }
+  if (productError) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-red-600">Error</div>
+        </div>
+      </Layout>
+    );
+  }
+  if (!dataProduct) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-gray-600">Not Found</div>
+        </div>
+      </Layout>
+    );
+  }
   return (
     <Layout>
       <div className="shadow-inner shadow-black">

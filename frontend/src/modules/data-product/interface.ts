@@ -18,6 +18,11 @@ export interface DataProduct {
   organization: string;
   team: string;
   domain: string;
+  scheduleDate: Date | undefined;
+  scheduleInterval: string;
+  nextExecution: Date;
+  accessRole: string;
+  tags: [];
 }
 
 export interface DataProductResponse {

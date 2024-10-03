@@ -193,7 +193,9 @@ export default function DataProductDetailsPage() {
           <GeneralDataProducts dataProduct={dataProduct} />
         )}
         {selectedTabs.tabsListOne === 1 && <InputPorts />}
-        {selectedTabs.tabsListOne === 3 && <AuditTrail />}
+        {selectedTabs.tabsListOne === 3 && (
+          <AuditTrail dataProduct={dataProduct} />
+        )}
         {selectedTabs.tabsListOne === 4 && <GovernanceDataProductsTab />}
         <section className="my-7">
           <div className="space-y-2">

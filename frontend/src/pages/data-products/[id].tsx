@@ -2,6 +2,7 @@ import { Tab, TabGroup, TabList, Button } from '@tremor/react';
 import { HiUser } from 'react-icons/hi';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useState } from 'react';
+import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -12,17 +13,14 @@ import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 
+
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
 }
-
-interface DataProductDetailsPageProps {
-  id: string;
-}
-export default function DataProductDetailsPage({
-  id,
-}: DataProductDetailsPageProps) {
+export default function DataProductDetailsPage() {
+  const router = useRouter();
+  const { id } = router.query;
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -30,7 +28,47 @@ export default function DataProductDetailsPage({
   const { t, i18n } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
-  const { data: dataProduct } = useGetDataProductQuery(id);
+  const productId = Array.isArray(id) ? id[0] : id;
+  const {
+    data: dataProduct,
+    error: productError,
+    isLoading: productLoading,
+  } = useGetDataProductQuery(productId || '', {
+    skip: !productId,
+  });
+    if (productLoading) {
+      return (
+        <Layout>
+          <div className="flex justify-center items-center h-full">
+            <div className="text-xl text-gray-600">
+              Loading...
+            </div>
+          </div>
+        </Layout>
+      );
+    }
+    if (productError) {
+      return (
+        <Layout>
+          <div className="flex justify-center items-center h-full">
+            <div className="text-xl text-red-600">
+              Error
+            </div>
+          </div>
+        </Layout>
+      );
+    }
+    if (!dataProduct) {
+      return (
+        <Layout>
+          <div className="flex justify-center items-center h-full">
+            <div className="text-xl text-gray-600">
+              Not Found
+            </div>
+          </div>
+        </Layout>
+      );
+    }
   return (
     <Layout>
       <div className="shadow-inner shadow-black">

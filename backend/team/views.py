@@ -7,6 +7,10 @@ from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
+import smtplib
+from jinja2 import Template
+import os 
+from email.mime.text import MIMEText
 
 # Create your views here.
 class TeamsView(APIView):
@@ -66,18 +70,13 @@ class TeamsView(APIView):
         '''
         ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS an organization admin to create a team
         keycloak_admin = get_keycloak_admin()
-        
-        current_user_id = retrieve_current_user_id(request)
-        if current_user_id is None:
-            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        is_organization_admin = False
-        for role in current_user_roles:
-            if role["name"] == "organization_admin" :
-                is_organization_admin = True
-                break
-        if not is_organization_admin:
-            return JsonResponse({"message": "Unauthorized to create a team"}, status=404)
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        is_org_admin = "organization_admin" in current_user["roles"]
+        if not is_org_admin:
+            return JsonResponse({"message": "unauthorized"}, status=404)  
+        team = current_user['team']
         name = request.POST.get("name")
         admin_id = request.POST.get("admin_id")
         if name == None or admin_id == None:
@@ -146,22 +145,16 @@ class TeamMemberManagement(APIView):
         '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin
         keycloak_admin = get_keycloak_admin()
-
-        current_user_id = retrieve_current_user_id(request)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        if current_user_id is None:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)
-        is_team_admin = False
-        for role in current_user_roles:
-            if role["name"] == "team_admin" :
-                is_team_admin = True
-                break
-        
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
+            return JsonResponse({"message": "unauthorized"}, status=404)  
+        team = current_user['team']
         
-        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
-        
+        current_language = request.data.get("currentLanguage", None)
+
         generate_password = get_random_secret(10)
 
         form_data = {
@@ -192,6 +185,62 @@ class TeamMemberManagement(APIView):
             return JsonResponse({"message": "cannot create the user"}, status=400)
         user_id = keycloak_admin.get_user_id(form_data["username"])
         keycloak_admin.group_user_add(user_id, team)
+        # Send email to notify to the new created user
+        if current_language.upper() == 'EN':
+            subject = "Action Required - New account in Speedymesh"
+        elif current_language.upper() == 'FR':
+            subject = "Action requise - Nouveau compte dans Speedymesh"
+        template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
+        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
+        with open("email_templates/" + template_file_name) as f:
+            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["password"], frontend_url=frontend_url)
+        
+        sender = os.getenv("MAIL_USER")
+        recipients = [f"{form_data['email']}"]
+        password = os.getenv("MAIL_PASSWORD")
+
+        msg = MIMEText(body, 'html')
+        msg['Subject'] = subject
+        msg['From'] = sender
+        msg['To'] = ', '.join(recipients)
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+            smtp_server.login(sender, password)
+            smtp_server.sendmail(sender, recipients, msg.as_string()) 
+
+
         return JsonResponse({"message":"user added successfully"})
+
+
+    def delete(self, request, id=None):
+
+        keycloak_admin = get_keycloak_admin()
+
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+        if id is None:
+            return JsonResponse({"message": "Bad request"}, status=400)
+
+        ### VERIFY IF THE USER HAS ROLE _team_admin
+        is_team_admin = "team_admin" in current_user["roles"]
+
+        
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized"}, status=404)  
+        team = current_user['team']
+        # Check if the user that will be deleted is in the same team as the team_admin who made the request
+        try:
+            deleted_user_team = keycloak_admin.get_user_groups(id)[0]["id"]
+            deleted_user_in_same_team = (team == deleted_user_team)
+            if not deleted_user_in_same_team: 
+                return JsonResponse({"message": "unauthorized"}, status=404)
+            
+            keycloak_admin.delete_user(id)
+            return JsonResponse({"message": "User deleted"}, status=202)
+        except Exception as e :
+            if e.response_code == 404:
+                return JsonResponse({"message": "User not found"}, status=400)
+            else:
+                return JsonResponse({"message": "Bad request"}, status=400)
 
 

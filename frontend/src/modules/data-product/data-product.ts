@@ -6,7 +6,7 @@ import {
   DataProductVersion,
 } from './interface';
 
-export const dataProductApi = createApi({
+export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
   tagTypes: ['DataProduct'],
@@ -21,7 +21,7 @@ export const dataProductApi = createApi({
     }),
     createDataProduct: builder.mutation<void, DataProductCreateUpdateRequest>({
       query: (dataProduct) => ({
-        url: '/dataproduct/',
+        url: '/dataproduct',
         method: 'POST',
         body: dataProduct,
       }),

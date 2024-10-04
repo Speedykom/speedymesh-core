@@ -4,7 +4,6 @@ import {
   useGetDataContractQuery,
   useDeleteDataContractMutation,
 } from '../../modules/data-contract/data-contract';
-import { useGetDataProductQuery } from '../../modules/data-product/data-product';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
   Tab,
@@ -43,14 +42,6 @@ export default function ContractDetailsPage() {
     skip: !contractId,
   });
 
-  const dataProductId = contract?.data_product?.id;
-  const {
-    data: dataProduct,
-    isLoading: isProductLoading,
-    error: productError,
-  } = useGetDataProductQuery(dataProductId || '', {
-    skip: !dataProductId, // Skip the query if dataProductId is undefined
-  });
   const [deleteDataContract] = useDeleteDataContractMutation();
 
   const handleDelete = async () => {
@@ -68,7 +59,7 @@ export default function ContractDetailsPage() {
   const triggerDeleteConfirmation = () => setShowDeleteConfirmation(true);
 
   // Handle loading state
-  if (isLoading || isProductLoading) {
+  if (isLoading) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
@@ -81,7 +72,7 @@ export default function ContractDetailsPage() {
   }
 
   // Handle error state
-  if (error || productError) {
+  if (error) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
@@ -147,12 +138,12 @@ export default function ContractDetailsPage() {
             </div>
 
             {/* Access Role Section */}
-            {dataProduct && (
+            {contract.data_product && (
               <div>
                 <p className="text-lg font-bold text-gray-800">
-                  {t('dataContract.createDataContract.dataContractOwnerLabel')}
+                  {t('dataContract.createDataContract.dataProductOwnerLabel')}
                 </p>
-                <p className="text-gray-600">{dataProduct.name}</p>
+                <p className="text-gray-600">{contract.data_product.name}</p>
               </div>
             )}
 
@@ -223,20 +214,24 @@ export default function ContractDetailsPage() {
                   </p>
                   <p className="text-gray-600">{contract.owner_name}</p>
 
-                  {dataProduct && (
+                  {contract.data_product && (
                     <>
                       <p className="text-lg font-bold text-gray-800">
                         {t(
                           'dataContract.createDataContract.dataProductNameLabel'
                         )}
                       </p>
-                      <p className="text-gray-600">{dataProduct.name}</p>
+                      <p className="text-gray-600">
+                        {contract.data_product.name}
+                      </p>
                       <p className="text-lg font-bold text-gray-800">
                         {t(
                           'dataContract.createDataContract.dataProductDescriptionLabel'
                         )}
                       </p>
-                      <p className="text-gray-600">{dataProduct.description}</p>
+                      <p className="text-gray-600">
+                        {contract.data_product.description}
+                      </p>
                     </>
                   )}
                   <p className="text-lg font-bold text-gray-800">
@@ -246,7 +241,7 @@ export default function ContractDetailsPage() {
                   </p>
                   <p className="text-gray-600">{contract.version}</p>
                   <p className="text-lg font-bold text-gray-800">
-                    {t('dataContract.createDataContract.Consumers')}
+                    {t('dataContract.consumers')}
                   </p>
                   <p className="text-gray-600">
                     {contract.consumers.join(', ')}

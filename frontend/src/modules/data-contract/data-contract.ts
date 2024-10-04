@@ -5,6 +5,7 @@ import { DataContracts } from './interface';
 interface ListDataContractsParams {
   searchName: string;
   team: string;
+  page: string;
 }
 
 export const dataContractApi = createApi({
@@ -13,8 +14,8 @@ export const dataContractApi = createApi({
   tagTypes: ['DataContract'],
   endpoints: (builder) => ({
     listDataContracts: builder.query<DataContracts[], ListDataContractsParams>({
-      query: ({ searchName, team }) =>
-        `/datacontract/?page=1&search_name=${searchName}&team=${team}`,
+      query: ({ searchName, page, team }) =>
+        `/datacontract/?page=${page}&search_name=${searchName}&team=${team}`,
       providesTags: ['DataContract'],
     }),
   }),

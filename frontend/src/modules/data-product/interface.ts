@@ -34,6 +34,7 @@ export interface DataProductVersion {
 }
 
 export interface DataProductCreateUpdateRequest {
+  id?: string;
   name: string;
   description: string;
   owner_id: string;

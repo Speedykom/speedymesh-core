@@ -36,12 +36,13 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [updateDataProduct, { isLoading, isSuccess, isError, error }] =
     useUpdateDataProductMutation();
   const [formData, setFormData] = useState({
-    name: formDataInput.name || '',
-    description: formDataInput.description || '',
-    input_ports: formDataInput.input_ports || [],
-    scheduleDate: formDataInput.scheduleDate || undefined,
-    scheduleInterval: formDataInput.scheduleInterval || '',
-    // accessRole: formDataInput.accessRole,
+    id: '',
+    name: '',
+    description: '',
+    input_ports: [] as string[],
+    scheduleDate: undefined as Date | undefined,
+    scheduleInterval: '',
+    // accessRole: [] as string[],
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -52,7 +53,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     editingIndex: -1,
     newFieldName: '',
     newFieldType: 'String',
-    tags: formDataInput.metadata,
+    tags: [] as string[],
   });
 
   const [outputPortFormData, setOutputPortFormData] = useState({
@@ -67,6 +68,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   };
 
   const [errors, setErrors] = useState({
+    id: '',
     name: '',
     input_ports: '',
     scheduleDate: '',
@@ -82,6 +84,20 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   });
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    setFormData({
+      ...formData,
+      id: formDataInput.id || '',
+      name: formDataInput.name || '',
+      description: formDataInput.description || '',
+      input_ports: formDataInput.input_ports || [],
+      scheduleDate: formDataInput.scheduleDate || undefined,
+      scheduleInterval: formDataInput.scheduleInterval || '',
+      dataFields: formDataInput.data || [{ name: 'Field 1', type: 'String', valid: false }],
+      tags: [formDataInput.metadata] || [],
+    });
+  }, [isOpen, formDataInput]);
+
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -218,6 +234,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const validatePage1 = () => {
     let valid = true;
     const newErrors: typeof errors = {
+      id: '',
       name: '',
       input_ports: '',
       scheduleDate: '',
@@ -349,7 +366,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         output_ports: [outputPortFormData],
       };
 
-      updateDataProduct(newDataProduct)
+      updateDataProduct({ id: formData.id, data: newDataProduct })
         .then((response: any) => {
           if (response.data) {
             toast.success('Data Product Created Successfully!', {

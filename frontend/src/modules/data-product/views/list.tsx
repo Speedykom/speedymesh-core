@@ -128,10 +128,11 @@ export default function DataProductList() {
           <button
             key={index}
             onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
-              ? 'bg-blue-500 text-white rounded-md'
-              : 'text-blue-500'
-              }`}
+            className={`px-3 py-1 mx-1 border ${
+              currentPage === index + 1
+                ? 'bg-blue-500 text-white rounded-md'
+                : 'text-blue-500'
+            }`}
           >
             {index + 1}
           </button>
@@ -145,7 +146,11 @@ export default function DataProductList() {
         </button>
       </div>
       <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
-      <EditDataProduct formDataInput={editFormData} isOpen={isEditSidebarOpen} onClose={closeEditSidebar} />
+      <EditDataProduct
+        formDataInput={editFormData}
+        isOpen={isEditSidebarOpen}
+        onClose={closeEditSidebar}
+      />
     </div>
   );
 }

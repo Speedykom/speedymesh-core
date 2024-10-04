@@ -93,11 +93,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       input_ports: formDataInput.input_ports || [],
       scheduleDate: formDataInput.scheduleDate || undefined,
       scheduleInterval: formDataInput.scheduleInterval || '',
-      dataFields: formDataInput.data || [{ name: 'Field 1', type: 'String', valid: false }],
+      dataFields: formDataInput.data || [
+        { name: 'Field 1', type: 'String', valid: false },
+      ],
       tags: [formDataInput.metadata] || [],
     });
   }, [isOpen, formDataInput]);
-
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({

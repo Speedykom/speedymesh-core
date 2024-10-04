@@ -19,6 +19,7 @@ class Command(BaseCommand):
             name="Healthcare Analytics Contract",
             description="Contract for accessing healthcare analytics data.",
             owner_id=uuid.uuid4(),
+            owner_name="HealthTech Solutions",  
             data_product=healthcare_analytics,
             terms_conditions="Use for healthcare analytics and reporting.",
             creation_date=date.today(),
@@ -46,7 +47,8 @@ class Command(BaseCommand):
                 "freshness": "1 day",
                 "frequency": "daily",
                 "backup": "daily"
-            }
+            },
+            consumers=["MoH", "MediHealth Solutions"] 
         )
 
         # Data Contract 2
@@ -55,6 +57,7 @@ class Command(BaseCommand):
             name="Animal Health Monitoring Contract",
             description="Contract for accessing animal health monitoring data.",
             owner_id=uuid.uuid4(),
+            owner_name="AnimalCare org",  
             data_product=animal_health_monitoring,
             terms_conditions="Use for monitoring animal health and vaccinations.",
             creation_date=date.today(),
@@ -81,7 +84,8 @@ class Command(BaseCommand):
                 "freshness": "12 hours",
                 "frequency": "twice daily",
                 "backup": "weekly"
-            }
+            },
+            consumers=["VetCare", "AgroHealth Partners"]  
         )
 
         # Data Contract 3
@@ -90,6 +94,7 @@ class Command(BaseCommand):
             name="Disease Outbreak Data Contract",
             description="Contract for accessing disease outbreak data.",
             owner_id=uuid.uuid4(),
+            owner_name="Global Disease Control",  
             data_product=disease_outbreak_data,
             terms_conditions="Use for tracking and managing disease outbreaks.",
             creation_date=date.today(),
@@ -117,7 +122,8 @@ class Command(BaseCommand):
                 "freshness": "24 hours",
                 "frequency": "daily",
                 "backup": "monthly"
-            }
+            },
+            consumers=["Global Health Organization", "Epidemiology Labs"]
         )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data contracts.'))

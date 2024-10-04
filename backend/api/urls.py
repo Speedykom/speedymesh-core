@@ -80,6 +80,10 @@ urlpatterns = [
     # ---------------------- Data Product Endpoints --------------------------
     path("dataproduct", include("dataproduct.urls")),
 
+
+    
+        # ---------------------- Data Contract Endpoints --------------------------
+    path("datacontract/", include("datacontract.urls")),
     # endpoint for Organization
     path("organizations/", organizations_view.OrganizationsView.as_view()),
     path("organizations/<str:id>", organizations_view.OrganizationsView.as_view()),

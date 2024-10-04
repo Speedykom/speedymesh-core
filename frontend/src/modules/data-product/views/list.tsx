@@ -4,13 +4,18 @@ import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import Link from 'next/link';
+import { usePermission } from '../../../common/hooks/use-permission';
+import EditDataProduct from './edit';
 
 export default function DataProductList() {
   const { data, isLoading, isError } = useListDataProductsQuery();
+  const { hasPermission } = usePermission();
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({});
   const itemsPerPage = 6;
 
   if (isLoading) return <p>Loading...</p>;
@@ -37,6 +42,14 @@ export default function DataProductList() {
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
+
+  function openEditSidebar(data: any) {
+    console.log(data);
+    setEditSidebarOpen(true);
+    setEditFormData(data);
+  }
+
+  const closeEditSidebar = () => setEditSidebarOpen(false);
 
   return (
     <div>
@@ -83,7 +96,10 @@ export default function DataProductList() {
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product: any) => (
           <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <Link href={`/data-products/${product.id}`}>
+            <Link
+              href={`/data-products/${product.id}`}
+              className="relative z-10"
+            >
               <ProductCard
                 title={product.name}
                 country={product.metadata?.country || 'Unknown'}
@@ -91,6 +107,11 @@ export default function DataProductList() {
                 update={product.last_update || 'Unknown'}
                 team={product.team || 'Unknown'}
                 calloutTitle={product.name}
+                edit={
+                  hasPermission('data-product:update')
+                    ? () => openEditSidebar(product)
+                    : undefined
+                }
               />
             </Link>
           </li>
@@ -108,11 +129,10 @@ export default function DataProductList() {
           <button
             key={index}
             onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${
-              currentPage === index + 1
-                ? 'bg-blue-500 text-white rounded-md'
-                : 'text-blue-500'
-            }`}
+            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
+              ? 'bg-blue-500 text-white rounded-md'
+              : 'text-blue-500'
+              }`}
           >
             {index + 1}
           </button>
@@ -126,6 +146,7 @@ export default function DataProductList() {
         </button>
       </div>
       <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
+      <EditDataProduct formDataInput={editFormData} isOpen={isEditSidebarOpen} onClose={closeEditSidebar} />
     </div>
   );
 }

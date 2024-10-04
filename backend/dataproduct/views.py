@@ -37,19 +37,24 @@ class DataProductViewSet(ViewSet):
     def create(self, request):
         """Create a new DataProduct (or a new version if it exists)"""
         serializer = DataProductSerializer(data=request.data)
+        
+        if DataProduct.objects.filter(name=request.data.get('name')).exists():
+            return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
         if serializer.is_valid():
             # Save DataProduct in DB
             data_product = serializer.save(creation_date=datetime.now(), last_update=datetime.now())
-
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            
             # Upload as new version in MinIO
-            try:
-                file = request.FILES['file']
-                bucket_name = 'data-products'
-                object_name = data_product.name
-                client.put_object(bucket_name, object_name, file, file.size)
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
-            except S3Error as e:
-                return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            # try:
+            #     file = request.FILES['file']
+            #     bucket_name = 'data-products'
+            #     object_name = data_product.name
+            #     client.put_object(bucket_name, object_name, file, file.size)
+            #     return Response(serializer.data, status=status.HTTP_201_CREATED)
+            # except S3Error as e:
+            #     return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

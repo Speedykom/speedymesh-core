@@ -4,10 +4,12 @@ import { Button, Select, SelectItem } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
+import PaginatedDataContracts from '../components/paginatedDC';
 
 export default function DataContractsList() {
   const [team, setTeam] = useState<string>('');
   const [searchName, setSearchName] = useState('');
+  const [currentPageIndex, setCurrentPageIndex] = useState(1);
 
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
@@ -34,18 +36,25 @@ export default function DataContractsList() {
   );
 
   // @ts-ignore
-  const { data, isLoading } = useListDataContractsQuery({ searchName, team });
+  const { data, isLoading } = useListDataContractsQuery({
+    searchName,
+    team,
+    page: currentPageIndex.toString(),
+  });
+
+  // @ts-ignore
+  const totalPages = data?.n;
 
   // @ts-ignore
   const filteredContracts = data?.data;
 
   const renderContracts = () => {
     if (!filteredContracts || !Array.isArray(filteredContracts)) {
-      return <p>error</p>;
+      return <p>{t('dataContract.noContractsAvailableMessage')}</p>;
     }
 
     if (filteredContracts.length === 0) {
-      return <p>no contracts found...</p>;
+      return <p>{t('dataContract.noContractsFoundMessage')}</p>;
     }
 
     return filteredContracts.map((contract, index) => {
@@ -62,7 +71,6 @@ export default function DataContractsList() {
       );
     });
   };
-
   return (
     <div>
       <nav className="mb-5 flex justify-between items-center">
@@ -124,6 +132,13 @@ export default function DataContractsList() {
           <p>{t('dataContract.noContractsAvailableMessage')}</p>
         )}
       </ul>
+      <div className="flex justify-center">
+        <PaginatedDataContracts
+          page={currentPageIndex}
+          totalPages={totalPages}
+          setCurrentPageIndex={setCurrentPageIndex}
+        />
+      </div>
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />
       )}

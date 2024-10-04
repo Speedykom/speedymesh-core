@@ -4,7 +4,7 @@ from .searializers import DataContractSerializer
 from rest_framework.response import Response
 from django.core.paginator import Paginator
 
-class FindDataContractsFiltered(viewsets.ViewSet):
+class DataContractViewSet(viewsets.ViewSet):
     """
     ModelViewSet for filtering data contracts by team or data product or both ...
     """

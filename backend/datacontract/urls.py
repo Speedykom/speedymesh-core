@@ -1,9 +1,9 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import FindDataContractsFiltered
+from .views import DataContractViewSet
 
 urlpatterns = [
-    path('', FindDataContractsFiltered.as_view({
+    path('', DataContractViewSet.as_view({
         'get': 'list'
     }))
 ]

@@ -2,7 +2,7 @@ from rest_framework import viewsets, status
 from .models import DataContract
 from .searializers import DataContractSerializer
 from rest_framework.response import Response
-from django.core.paginator import Paginator
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 class DataContractViewSet(viewsets.ViewSet):
     """
@@ -12,7 +12,6 @@ class DataContractViewSet(viewsets.ViewSet):
     keycloak_scopes = {
         "GET": "data-contract:read"
     }    
-
     serializer_class = DataContractSerializer
     
     def list(self, request):
@@ -35,29 +34,19 @@ class DataContractViewSet(viewsets.ViewSet):
             queryset = queryset.filter(name__icontains=search_name)
         
         paginator = Paginator(queryset, 6)  # page size of 6
-        page = request.GET.get('page')
-
-        if page is None:
-            page = 1
-        else:
-            page = int(page)
-
+        page_number = request.GET.get('page', 1)
+        
         try:
-            page_obj = paginator.get_page(page)
-        except Exception:
-            return Response({
-                "error": "Invalid page number"
-            }, status=status.HTTP_404_NOT_FOUND)
-
-        if page > paginator.num_pages:
-            return Response({
-                "error": "Page not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-
+            page_obj = paginator.page(page_number)
+        except PageNotAnInteger:
+            return Response({"error": "Invalid page number"}, status=status.HTTP_400_BAD_REQUEST)
+        except EmptyPage:
+            return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
+        
         serializer = self.serializer_class(page_obj.object_list, many=True)
         
         return Response({
-            'i': page,
+            'i': page_obj.number,
             'n': paginator.num_pages,
             'data': serializer.data
         })

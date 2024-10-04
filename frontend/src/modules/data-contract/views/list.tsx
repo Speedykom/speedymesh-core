@@ -118,10 +118,10 @@ export default function DataContractsList() {
           filteredContracts.length > 0 ? (
             renderContracts()
           ) : (
-            <p>No contracts found...</p>
+            <p>{t('dataContract.noContractsFoundMessage')}</p>
           )
         ) : (
-          <p>No contracts data available.</p>
+          <p>{t('dataContract.noContractsAvailableMessage')}</p>
         )}
       </ul>
       {addComponent && (

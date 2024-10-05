@@ -5,12 +5,14 @@ import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
+import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 
 export default function DataProductList() {
   // const { data, isLoading, isError } = useListDataProductsQuery();
 
   const { data: pipelineList } = useGetAllPipelinesQuery('');
-  const { data, isLoading, isError } = useListDataProductsQuery();
+  const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
+  const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -23,7 +25,7 @@ export default function DataProductList() {
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
-  const products = data || []; // Ensure products is an array
+  const products = DataProduct || []; // Ensure products is an array
   const filteredProducts = products
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
@@ -136,6 +138,7 @@ export default function DataProductList() {
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
+        pipelineList={pipelineList}
         pipelineList={pipelineList}
       />
     </div>

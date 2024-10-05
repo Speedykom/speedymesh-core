@@ -7,7 +7,6 @@ from utils.minio import client
 from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
-from django.http import JsonResponse
 
 
 class DataProductViewSet(ViewSet):
@@ -25,7 +24,7 @@ class DataProductViewSet(ViewSet):
         """List all DataProducts"""
         current_user = request.current_user
         if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=401)
+            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
         
         data_products = DataProduct.objects.filter(team=current_user["team"])
         
@@ -37,14 +36,14 @@ class DataProductViewSet(ViewSet):
         try:
             current_user = request.current_user
             if current_user is None:
-                return JsonResponse({"message": "Unauthorized"}, status=401)
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
             
             if str(current_user["id"]) != str(data_product.owner_id):
                 if not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):
-                    return JsonResponse({"message": "Unauthorized"}, status=401)
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
                 
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
@@ -61,7 +60,7 @@ class DataProductViewSet(ViewSet):
             
             current_user = request.current_user
             if current_user is None:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             # Save DataProduct in DB
             data_product = serializer.save(
                 creation_date=datetime.now(),
@@ -93,11 +92,11 @@ class DataProductViewSet(ViewSet):
 
         current_user = request.current_user
         if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=401)
+            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):
-                return JsonResponse({"message": "Unauthorized"}, status=401)
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
              
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)

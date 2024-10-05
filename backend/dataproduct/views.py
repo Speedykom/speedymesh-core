@@ -36,6 +36,9 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = request.current_user
+            if current_user is None:
+                return JsonResponse({"message": "Unauthorized"}, status=401)
+
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
             

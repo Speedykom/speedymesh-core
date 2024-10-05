@@ -7,7 +7,7 @@ from utils.minio import client
 from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
-
+from utils.keycloak_auth import get_current_user
 
 class DataProductViewSet(ViewSet):
     """
@@ -22,10 +22,7 @@ class DataProductViewSet(ViewSet):
 
     def list(self, request):
         """List all DataProducts"""
-        current_user = request.current_user
-        if current_user is None:
-            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-        
+        current_user = get_current_user(request)
         data_products = DataProduct.objects.filter(team=current_user["team"])
         
         serializer = DataProductSerializer(data_products, many=True)
@@ -34,9 +31,7 @@ class DataProductViewSet(ViewSet):
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
         try:
-            current_user = request.current_user
-            if current_user is None:
-                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            current_user = get_current_user(request)
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
@@ -58,9 +53,7 @@ class DataProductViewSet(ViewSet):
 
         if serializer.is_valid():
             
-            current_user = request.current_user
-            if current_user is None:
-                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            current_user = get_current_user(request)
             # Save DataProduct in DB
             data_product = serializer.save(
                 creation_date=datetime.now(),
@@ -90,9 +83,8 @@ class DataProductViewSet(ViewSet):
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        current_user = request.current_user
-        if current_user is None:
-            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        current_user = get_current_user(request)
+
     
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):

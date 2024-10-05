@@ -27,6 +27,7 @@ export const store = configureStore({
     [hopAuthApi.reducerPath]: hopAuthApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
     [roleApi.reducerPath]: roleApi.reducer,
+    [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dataProductApi.reducerPath]: dataProductApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
@@ -44,6 +45,7 @@ export const store = configureStore({
       .concat(pipelineApi.middleware)
       .concat(userApi.middleware)
       .concat(roleApi.middleware)
+      .concat(dataContractApi.middleware)
       .concat(dataProductApi.middleware),
 });
 

@@ -1,9 +1,16 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from django.urls import path
 from .views import DataContractViewSet
 
 urlpatterns = [
-    path('', DataContractViewSet.as_view({
+    # Retrieve, update, or delete a specific DataContract by its ID
+    path("<str:pk>/", DataContractViewSet.as_view({
+        'get': 'retrieve',
+        'put': 'update',
+        'delete': 'destroy'
+    }), name='data-contract-detail'),
+
+    # Retrieve all DataContracts
+    path("", DataContractViewSet.as_view({
         'get': 'list'
-    }))
+    }), name='data-contract-list'),
 ]

@@ -7,7 +7,8 @@ class DataContract(models.Model):
     name = models.CharField(max_length=255)
     team = models.CharField(max_length=255, null = True)
     description = models.TextField()
-    owner_id = models.UUIDField()
+    owner_id = models.UUIDField()  # This stores the Keycloak User ID (UUID from Keycloak)
+    owner_name = models.CharField(max_length=255, null=True, blank=True)  # Optional field to store owner's name (from Keycloak)
     data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE, null=True, blank=True)  # Allow null
     terms_conditions = models.TextField()
     creation_date = models.DateField()
@@ -16,3 +17,4 @@ class DataContract(models.Model):
     version = models.CharField(max_length=255)  
     service_level_objectives = models.JSONField() 
     quality_attributes = models.JSONField()
+    consumers = models.JSONField(null=True, blank=True, default=list)  # Supports NULL values

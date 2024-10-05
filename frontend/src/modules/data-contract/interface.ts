@@ -1,29 +1,22 @@
-interface DataContract {
+export interface DataContract {
   id: string;
   name: string;
-  team: string;
+  owner_name: string;
   description: string;
-  owner_id: string;
+  // status: string;
   terms_conditions: string;
   creation_date: string;
   last_update: string;
-  schema?: {
-    type?: string;
-    specification?: string;
-  };
+  schema: any;
   version: string;
-  service_level_objectives?: {
-    backup?: string;
-    latency?: string;
-    frequency?: string;
-    freshness?: string;
-    retention?: string;
-    availability?: string;
+  service_level_objectives: any;
+  quality_attributes: any;
+  // consumers: any[];
+  data_product?: {
+    id: string;
+    name: string;
+    description: string;
   };
-  quality_attributes?: {
-    accuracy?: string;
-  };
-  data_product: string;
 }
 
 export interface DataContracts {

@@ -1,18 +1,24 @@
-from rest_framework import viewsets, status
-from .models import DataContract
-from .searializers import DataContractSerializer
+from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from rest_framework import status
+from .models import DataContract
+from .serializers import DataContractSerializer
+from django.utils import timezone
 
-class DataContractViewSet(viewsets.ViewSet):
+
+class DataContractViewSet(ViewSet):
     """
-    ModelViewSet for filtering data contracts by team or data product or both ...
+    ViewSet for retrieving, updating, and deleting DataContract objects in the DB.
     """
     
-    keycloak_scopes = {
-        "GET": "data-contract:read"
-    }    
+    """keycloak_scopes = {
+        "GET": "data-contract:read",
+        "PUT": "data-contract:update",
+        "DELETE": "data-contract:delete",
+    }"""
+    
     serializer_class = DataContractSerializer
+    
     
     def list(self, request):
         team = request.GET.get('team')
@@ -50,3 +56,37 @@ class DataContractViewSet(viewsets.ViewSet):
             'n': paginator.num_pages,
             'data': serializer.data
         })
+
+    
+    def retrieve(self, request, pk=None):
+        """Retrieve a specific DataContract by ID"""
+        try:
+            data_contract = DataContract.objects.get(id=pk)
+            serializer = DataContractSerializer(data_contract)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except DataContract.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+        
+
+    def update(self, request, pk=None):
+        """Update an existing DataContract"""
+        try:
+            data_product = DataContract.objects.get(id=pk)
+        except DataContract.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = DataContractSerializer(data_product, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save(last_update=timezone.now().date())
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def destroy(self, request, pk=None):
+        """Delete a DataContract from the database"""
+        try:
+            data_contract = DataContract.objects.get(id=pk)
+            data_contract.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except DataContract.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)

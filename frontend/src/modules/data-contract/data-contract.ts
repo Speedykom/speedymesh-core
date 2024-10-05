@@ -1,6 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { DataContracts } from './interface';
+import { DataContracts, DataContract } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;
@@ -18,7 +18,50 @@ export const dataContractApi = createApi({
         `/datacontract/?page=${page}&search_name=${searchName}&team=${team}`,
       providesTags: ['DataContract'],
     }),
+
+    // Fetch a single data contract by ID
+    getDataContract: builder.query<DataContract, string>({
+      query: (id) => `/datacontract/${id}/`,
+    }),
+
+    // Create a new data contract
+    createDataContract: builder.mutation<DataContract, Partial<DataContract>>({
+      query: (body) => ({
+        url: '/datacontract/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['DataContract'],
+    }),
+
+    // Update an existing data contract
+    updateDataContract: builder.mutation<
+      DataContract,
+      { id: string; body: Partial<DataContract> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/datacontract/${id}/`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['DataContract'],
+    }),
+
+    // Delete a data contract by ID
+    deleteDataContract: builder.mutation<{ status: string }, string>({
+      query: (id) => ({
+        url: `/datacontract/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['DataContract'],
+    }),
   }),
 });
 
-export const { useListDataContractsQuery } = dataContractApi;
+export const {
+  useListDataContractsQuery,
+  useGetDataContractQuery,
+  useCreateDataContractMutation,
+  useUpdateDataContractMutation,
+  useDeleteDataContractMutation,
+} = dataContractApi;

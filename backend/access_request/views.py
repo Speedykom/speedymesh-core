@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin
+from utils.keycloak_auth import get_keycloak_admin, get_current_user
 from django.http import JsonResponse
 from access_request.models import AccessRequest
 from dataproduct.models import DataProduct
@@ -16,11 +16,8 @@ from jinja2 import Template
 class AccessRequests(APIView):
     def get(self, request):
         '''Endpoing for listing all the access requests'''
-        keycloak_admin = get_keycloak_admin()
 
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404)
+        current_user = get_current_user(request)
 
         ### VERIFY IF THE USER HAS ROLE _team_admin
         is_team_admin = "team_admin" in current_user["roles"]
@@ -40,9 +37,7 @@ class AccessRequests(APIView):
 
     def post(self, request):
         '''Endpoing for requesting access to a resource'''
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404) 
+        current_user = get_current_user(request) 
         team = current_user['team']
 
 
@@ -71,9 +66,7 @@ class AccessRequests(APIView):
 
     def patch(self, request):
         '''endpoint for updating'''
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404) 
+        current_user = get_current_user(request)
         
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:

@@ -7,7 +7,7 @@ from utils.minio import client
 from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
-from utils.keycloak_auth import get_current_user
+from utils.keycloak_auth import get_current_user, get_keycloak_admin
 
 class DataProductViewSet(ViewSet):
     """
@@ -23,7 +23,7 @@ class DataProductViewSet(ViewSet):
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
-        data_products = DataProduct.objects.filter(team=current_user["team"])
+        data_products = DataProduct.objects.filter(team_id=current_user["team"])
         
         serializer = DataProductSerializer(data_products, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -37,7 +37,7 @@ class DataProductViewSet(ViewSet):
             serializer = DataProductSerializer(data_product)
             
             if str(current_user["id"]) != str(data_product.owner_id):
-                if not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):
+                if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
                 
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -52,14 +52,17 @@ class DataProductViewSet(ViewSet):
             return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
 
         if serializer.is_valid():
-            
             current_user = get_current_user(request)
             # Save DataProduct in DB
+            keycloak_admin = get_keycloak_admin()
+            team_name = keycloak_admin.get_group(current_user["team"])["name"]
+            print(team_name)
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
                 owner_id = current_user["id"],
-                team=current_user["team"]
+                team=team_name,
+                team_id=current_user["team"]
                 )
   
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -87,7 +90,7 @@ class DataProductViewSet(ViewSet):
 
     
         if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((current_user["team"] == str(data_product.team)) and ("team_admin" in current_user["roles"])):
+            if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
              
 

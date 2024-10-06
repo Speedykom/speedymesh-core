@@ -132,42 +132,33 @@ class DataProductViewSet(ViewSet):
     def request_access(self, request, pk=None):
         """
         Handle access request for a DataProduct.
-        """
-        print(f"Requesting access to DataProduct with ID: {pk}")
-
-        
-        # Try to convert pk to UUID if possible
-        try:
-            pk = UUID(pk)
-        except ValueError:
-            # If not a valid UUID, check if it's a digit and convert to int
-            if pk.isdigit():
-                pk = int(pk)
-            
-        #data_product = DataProduct.objects.get(id=pk)
-        #owner_email = data_product.owner.email
-        username = get_current_user_name(request)
-        #subject = f"Access Request for {data_product.name}"
-        subject = f"Access Request for data product"
-        #message = f"User {username} has requested access to the data product {data_product.name}."
-        message = f"User {username} has requested access to the data product."
-        html_message = f"""
-        <html>
-            <body>
-                <p>User <strong>{username}</strong> has requested access to the data product <strong>Product</strong>.</p>
-                <p>Please review the request and take the necessary actions.</p>
-            </body>
-        </html>
-        """
-        try:
+        """      
+        try: 
+            data_product = DataProduct.objects.get(id=pk)
+            #owner_email = data_product.owner.email
+            print(f"Owner {data_product.owner_id}")
+            username = get_current_user_name(request)
+            subject = f"Access Request for {data_product.name}"
+            message = f"User {username} has requested access to the data product {data_product.name}."
+            html_message = f"""
+            <html>
+                <body>
+                    <p>Dear <strong>{username}</strong>,</p>
+                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product.name}</strong>.</p>
+                    <p>Please review the request and take the necessary actions.</p>
+                    <p>Kind regards,</p>
+                    <p>SpeedyMesh Team.</p>
+                </body>
+            </html>
+            """
             send_mail(subject, message, EMAIL_HOST_USER, EMAIL_HOST_USER, html_message=html_message)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
         except (ImproperlyConfigured, socket_error) as e:
+            # Log the error and return a success response            
             print(f"Failed to send email: {str(e)}")
-            # Log the error here if you have logging configured
-            return Response({"message": "Access request processed, but email notification failed"}, status=status.HTTP_200_OK)
-
+            return Response({"message": "Access request processed, but email notification failed"}, status=status.HTTP_200_OK)    
         return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
-
 
     @action(detail=True, methods=['get'], url_path='versions')
     def list_object_versions(self, request, pk=None):

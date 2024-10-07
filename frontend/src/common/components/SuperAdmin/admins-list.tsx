@@ -9,6 +9,7 @@ import {
   TableBody,
 } from '@tremor/react';
 import Image from 'next/image';
+import Link from 'next/link';
 import React from 'react';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
@@ -155,7 +156,7 @@ export default function AdminsList() {
                       Delete
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      View
+                      <Link href={'/admins/organizations/7'}>View</Link>
                     </button>
                   </TableCell>
                 </TableRow>

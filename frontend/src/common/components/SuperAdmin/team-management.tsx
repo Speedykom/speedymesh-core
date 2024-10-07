@@ -1,0 +1,174 @@
+import {
+  Badge,
+  Card,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@tremor/react';
+import Image from 'next/image';
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
+import { IoArrowDown } from 'react-icons/io5';
+import { TbPointFilled } from 'react-icons/tb';
+
+const data = [
+  {
+    team: 'Catalog',
+    status: 'active',
+  },
+  {
+    team: 'Sales',
+    status: 'inactive',
+  },
+  {
+    team: 'Marketing',
+    status: 'active',
+  },
+  {
+    team: 'Development',
+    status: 'inactive',
+  },
+  {
+    team: 'HR',
+    status: 'active',
+  },
+  {
+    team: 'Support',
+    status: 'inactive',
+  },
+  {
+    team: 'Finance',
+    status: 'active',
+  },
+];
+
+export default function TeamManagement() {
+  return (
+    <div>
+      <Card className="px-0 pb-6 pt-0">
+        <Table className="mt-0">
+          <TableHead className="">
+            <TableRow className="bg-gray-100 ">
+              <TableHeaderCell className="pr-60">
+                <div className="flex flex-row gap-x-2 items-center">
+                  <input className="h-4 w-4" type="checkbox" />
+                  <div className="text-accent flex items-center gap-x-1">
+                    Team <IoArrowDown size={17} />
+                  </div>
+                </div>
+              </TableHeaderCell>
+              <TableHeaderCell className="text-accent pr-44">
+                Status
+              </TableHeaderCell>
+              <TableHeaderCell className="text-accent pr-96">
+                Users
+              </TableHeaderCell>
+              <TableHeaderCell></TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody className="border-[1px]">
+            {data.map((item) => (
+              <>
+                <TableRow>
+                  <TableCell>
+                    <div className="flex items-center gap-x-2 font-semibold text-sm text-accent max-w-[200px]">
+                      <input className="h-4 w-4" type="checkbox" />
+                      {item.team}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-accent">
+                    {item.status === 'active' ? (
+                      <Badge className="bg-transparent border-accent border-[1px]">
+                        <div className="flex flex-row items-center gap-x-1">
+                          <TbPointFilled size={15} className="text-secondary" />
+                          <span className="font-normal text-accent">
+                            Active
+                          </span>
+                        </div>
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-transparent border-accent border-[1px]">
+                        <div className="flex flex-row items-center gap-x-1">
+                          <TbPointFilled size={15} className="text-red-500" />
+                          <span className="font-normal text-accent">
+                            Inactive
+                          </span>
+                        </div>
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="relative px-10 ">
+                    <div className="flex flex-row relative bottom-5 right-10">
+                      <Image
+                        src="/dummy-prp/p1.png"
+                        width="45"
+                        height="45"
+                        alt=""
+                        className="absolute"
+                      />
+                      <Image
+                        src="/dummy-prp/p2.png"
+                        width="45"
+                        height="45"
+                        alt=""
+                        className="absolute left-5"
+                      />
+                      <Image
+                        src="/dummy-prp/p1.png"
+                        width="45"
+                        height="45"
+                        alt=""
+                        className="absolute left-10"
+                      />
+                      <Image
+                        src="/dummy-prp/p2.png"
+                        width="45"
+                        height="45"
+                        alt=""
+                        className="absolute left-16"
+                      />
+                      <div className="p-5 rounded-full bg-gray-300 absolute left-20 top-1">
+                        <div className="absolute top-2 left-3 text-gray-400 font-medium">
+                          +5
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <button className="px-2 py-1 font-semibold text-accent">
+                      Delete
+                    </button>
+                    <button className="px-2 py-1 font-semibold text-primary">
+                      View
+                    </button>
+                  </TableCell>
+                </TableRow>
+              </>
+            ))}
+          </TableBody>
+        </Table>
+        <div className="min-w-5xl flex justify-between flex-row mt-2 px-4">
+          <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
+            <FaArrowLeft className="text-accent" />
+            <div className="font-medium text-accent">Previous</div>
+          </button>
+          <div className="flex flex-row gap-x-5">
+            <div className="cursor-pointer font-bold">1</div>
+            <div className="cursor-pointer">2</div>
+            <div className="cursor-pointer">3</div>
+            <div>...</div>
+            <div className="cursor-pointer">8</div>
+            <div className="cursor-pointer">9</div>
+            <div className="cursor-pointer">10</div>
+          </div>
+          <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
+            <div className="font-medium text-accent">Next</div>
+            <FaArrowRight className="text-accent" />
+          </button>
+        </div>
+      </Card>
+    </div>
+  );
+}

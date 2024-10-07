@@ -91,8 +91,8 @@ class AccessRequests(APIView):
         #
         #   SEND EMAIL TO THE CONCERNED USER TO TELL IF THE REQUEST IS DENIED / ACCEPTED
         #
-        # current_language = request.data["current_language"]
-        current_language = "EN"
+        current_language = request.data["current_language"]
+        
         # The resource name should be queried from that database
         resource_name = request.resource_name
         

@@ -17,6 +17,7 @@ import { dataProductApi } from '../../modules/data-product/data-product';
 export const store = configureStore({
   reducer: {
     [dashboardApi.reducerPath]: dashboardApi.reducer,
+    [dataProductApi.reducerPath]: dataProductApi.reducer,
     [thumbnailApi.reducerPath]: thumbnailApi.reducer,
     [chartApi.reducerPath]: chartApi.reducer,
     [processApi.reducerPath]: processApi.reducer,
@@ -35,6 +36,7 @@ export const store = configureStore({
     getDefaultMiddleware()
       .concat(dashboardApi.middleware)
       .concat(thumbnailApi.middleware)
+      .concat(dataProductApi.middleware)
       .concat(chartApi.middleware)
       .concat(processApi.middleware)
       .concat(dataApi.middleware)

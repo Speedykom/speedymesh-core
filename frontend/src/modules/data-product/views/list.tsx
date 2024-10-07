@@ -91,6 +91,7 @@ export default function DataProductList() {
                 update={product.last_update || 'Unknown'}
                 team={product.team || 'Unknown'}
                 calloutTitle={product.name}
+                productId={product.id}
               />
             </Link>
           </li>

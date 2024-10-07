@@ -119,6 +119,7 @@ export default function AdminsList() {
                     ) : (
                       <Badge className="bg-transparent border-accent border-[1px]">
                         <div className="flex flex-row items-center gap-x-1">
+                          <TbPointFilled size={15} className="text-red-500" />
                           <span className="font-normal text-accent">
                             Inactive
                           </span>

@@ -135,29 +135,34 @@ class DataProductViewSet(ViewSet):
         """      
         try: 
             data_product = DataProduct.objects.get(id=pk)
-            #owner_email = data_product.owner.email
-            print(f"Owner {data_product.owner_id}")
+            data_product_name = data_product.name
+
+            keycloak_admin = get_keycloak_admin()
+            data_product_owner = keycloak_admin.get_user(data_product.owner_id)
+
             username = get_current_user_name(request)
-            subject = f"Access Request for {data_product.name}"
-            message = f"User {username} has requested access to the data product {data_product.name}."
+
+            subject = f"Access Request for {data_product_name}"
+            message = f"User {username} has requested access to the data product {data_product_name}."
             html_message = f"""
             <html>
                 <body>
-                    <p>Dear <strong>{username}</strong>,</p>
-                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product.name}</strong>.</p>
+                    <p>Dear <strong>{data_product_owner['firstName']}</strong> <strong>{data_product_owner['lastName']}</strong>,</p>
+                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product_name}</strong>.</p>
                     <p>Please review the request and take the necessary actions.</p>
                     <p>Kind regards,</p>
                     <p>SpeedyMesh Team.</p>
                 </body>
             </html>
             """
-            send_mail(subject, message, EMAIL_HOST_USER, EMAIL_HOST_USER, html_message=html_message)
+            send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
         except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         except (ImproperlyConfigured, socket_error) as e:
-            # Log the error and return a success response            
-            print(f"Failed to send email: {str(e)}")
-            return Response({"message": "Access request processed, but email notification failed"}, status=status.HTTP_200_OK)    
+            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)    
         return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['get'], url_path='versions')

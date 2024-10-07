@@ -23,7 +23,7 @@ class AccessRequests(APIView):
         is_team_admin = "team_admin" in current_user["roles"]
 
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=404)  
+            return JsonResponse({"message": "unauthorized"}, status=401)  
         team = current_user['team']
 
         ## Lising all access requests where resource_team == the admin's team

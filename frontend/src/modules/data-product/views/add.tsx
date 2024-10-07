@@ -19,13 +19,19 @@ import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import { PipelineData } from '@/modules/pipeline/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  data: string[] | undefined;
 }
 
-const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
+const AddDataProduct: React.FC<AddDataProductProps> = ({
+  isOpen,
+  onClose,
+  data,
+}) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
@@ -49,7 +55,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldType: 'String',
     tags: [] as string[],
   });
-
+  const [pipelines, setPipelines] = useState<string[]>([]);
   const [outputPortFormData, setOutputPortFormData] = useState({
     placeholderS3Path: '',
     placeholderS3URL: '',
@@ -75,6 +81,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
@@ -88,6 +95,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       [key]: value ? '' : prevErrors[key],
     }));
   };
+  useEffect(() => {
+    const handlepiplines = data ? setPipelines(data) : 'wait';
+  });
+  const handleDateChange = (date: Date | undefined) => {
 
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
@@ -540,6 +551,29 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.scheduleInterval}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-accent">
+                    {t('InputData (Pipelines)')}
+                  </h3>
+                  <MultiSelect
+                    value={formData.inputData}
+                    onValueChange={(values) =>
+                      handleInputChange('inputData', values)
+                    }
+                    placeholder={t('Select Pipelines')}
+                  >
+                    {pipelines?.map((pipeline, index) => (
+                      <MultiSelectItem key={index} value={pipeline}>
+                        {pipeline}
+                      </MultiSelectItem>
+                    ))}
+                  </MultiSelect>
+                  {errors.inputData && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.inputData}
                     </p>
                   )}
                 </div>

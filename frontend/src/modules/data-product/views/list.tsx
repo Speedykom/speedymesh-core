@@ -4,6 +4,7 @@ import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import Link from 'next/link';
+import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 
 export default function DataProductList() {
   const { data, isLoading, isError } = useListDataProductsQuery();
@@ -11,6 +12,8 @@ export default function DataProductList() {
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const { data } = useGetAllPipelinesQuery(searchInput);
+  const listPIP = data?.data.map((pip) => pip.name);
   const itemsPerPage = 6;
 
   if (isLoading) return <p>Loading...</p>;
@@ -126,7 +129,11 @@ export default function DataProductList() {
           Next
         </button>
       </div>
-      <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
+      <AddDataProduct
+        data={listPIP}
+        isOpen={isSidebarOpen}
+        onClose={closeSidebar}
+      />
     </div>
   );
 }

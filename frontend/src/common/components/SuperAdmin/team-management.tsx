@@ -9,6 +9,7 @@ import {
   TableRow,
 } from '@tremor/react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
@@ -141,7 +142,7 @@ export default function TeamManagement() {
                       Delete
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      View
+                      <Link href={'/admins/organizations/team/7'}>View</Link>
                     </button>
                   </TableCell>
                 </TableRow>

@@ -1,5 +1,5 @@
 import Layout from '@/common/components/Dashboard/Layout';
-import RequestList from '@/common/components/Request/request-list';
+import RequestList from '@/common/components/SuperAdmin/request-list';
 
 export default function RequestsPage() {
   return (

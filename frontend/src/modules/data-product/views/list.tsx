@@ -7,7 +7,7 @@ import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 
 export default function DataProductList() {
-  const { data, isLoading, isError } = useListDataProductsQuery();
+  const { data: dataproduct, isLoading, isError } = useListDataProductsQuery();
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -17,7 +17,7 @@ export default function DataProductList() {
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
-  const products = data || []; // Ensure products is an array
+  const products = dataproduct || []; // Ensure products is an array
   const filteredProducts = products
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())

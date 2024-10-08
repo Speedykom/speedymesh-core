@@ -108,7 +108,9 @@ class DataProductViewSet(ViewSet):
     
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+                if not has_editor_role:
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
              
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)

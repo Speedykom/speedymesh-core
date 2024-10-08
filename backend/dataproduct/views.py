@@ -64,7 +64,19 @@ class DataProductViewSet(ViewSet):
                 team=team_name,
                 team_id=current_user["team"]
                 )
-  
+             # Create the data product roles in keycloak
+            dp_viewer_role = {
+                "name": f"{data_product.id}_viewer",
+                "description": f"With this role, the user can view the data product: {data_product.name}"
+            }
+            dp_editor_role = {
+                "name": f"{data_product.id}_editor",
+                "description": f"With this role, the user can edit the data product: {data_product.name}"
+            }
+
+            keycloak_admin.create_realm_role(dp_viewer_role)
+            keycloak_admin.create_realm_role(dp_editor_role)
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
             # Upload as new version in MinIO
@@ -103,16 +115,24 @@ class DataProductViewSet(ViewSet):
 
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO"""
+        current_user = get_current_user(request)
+
         try:
             data_product = DataProduct.objects.get(id=pk)
             bucket_name = 'data-products'
             object_name = data_product.name
-
+            
+            if str(current_user["id"]) != str(data_product.owner_id):
+                if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             # Delete all versions from MinIO
             try:
                 versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
                 for version in versions:
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
+                keycloak_admin = get_keycloak_admin()
+                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_editor")   
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

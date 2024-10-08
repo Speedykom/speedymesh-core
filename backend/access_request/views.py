@@ -39,14 +39,14 @@ class AccessRequests(APIView):
         '''Endpoing for requesting access to a resource'''
         current_user = get_current_user(request) 
         team = current_user['team']
-
+    
 
         requested_resource_id = request.POST.get("requested_resource_id", None)
         resource_team = request.POST.get("resource_team", None)
         resource_type = request.POST.get("resource_type", None)
         resource_name = request.POST.get("resource_name", None)
         access_type = request.POST.get("access_type", None)
-
+        user_language = request.POST.get("user_language", None)
 
         cond = (requested_resource_id and resource_team and resource_type and resource_name and access_type) 
         if cond is None:
@@ -54,12 +54,14 @@ class AccessRequests(APIView):
 
         access_request = AccessRequest.objects.create(
             requester=current_user["id"],
+            requester_team = team,
             resource=requested_resource_id,
             resource_team=resource_team,
             resource_type=resource_type,
             status="Pending",
+            access_type=access_type,
             resource_name=resource_name,
-            access_type=access_type
+            user_language=user_language
         )
         access_request.save()
         return JsonResponse({"message":"Access Request Created"}, status=201)

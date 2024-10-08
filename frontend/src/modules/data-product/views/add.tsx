@@ -5,18 +5,14 @@ import {
   MultiSelect,
   MultiSelectItem,
   DatePicker,
-  Textarea,
-  Button,
   Select,
   SelectItem,
   Textarea,
   Callout,
   Card,
   Button,
-  SearchSelect,
   SearchSelectItem,
   SearchSelect,
-  SearchSelectItem,
 } from '@tremor/react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
@@ -27,8 +23,6 @@ import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
-import { PipelineData, PipelineList } from '@/modules/pipeline/interface';
-import { useForm, Controller } from 'react-hook-form';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
@@ -37,7 +31,6 @@ interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
   pipelineList: PipelineList | undefined;
-  pipelineList: PipelineList | undefined;
 }
 // console.log('data', pipelineList);
 
@@ -45,14 +38,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
   onClose,
   pipelineList,
-  pipelineList,
 }) => {
-  const { register, handleSubmit, control, setValue } = useForm({
-    mode: 'onChange',
-  });
   const { register, control, setValue } = useForm({
     mode: 'onChange',
   });
+
   // console.log('pip', pipelineList);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -88,7 +78,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const handleOutputPortFormDataChange = (updatedData: any) => {
     setOutputPortFormData(updatedData);
   };
-
 
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
@@ -581,35 +570,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.inputData')} (Pipelines)
                   </h3>
                   <Controller
-                  <Controller
                     name="inputData"
                     control={control}
                     defaultValue={''}
-                    render={({ field }) => {
-                      return (
-                        <SearchSelect
-                          {...field}
-                          placeholder={t('addProcess.pipelineTemplateLabel')}
-                        >
-                          {pipelineList?.data
-                            .filter(
-                              (pipeline) => pipeline.check_status === 'success'
-                            )
-                            .map((pipeline) => {
-                              return (
-                                <SearchSelectItem
-                                  key={pipeline.name}
-                                  value={pipeline.name}
-                                >
-                                  {pipeline.name}
-                                </SearchSelectItem>
-                              );
-                            })}
-                        </SearchSelect>
-                      );
-                    }}
-                  />
-                  {errors.inputData && (
                     render={({ field }) => {
                       return (
                         <SearchSelect

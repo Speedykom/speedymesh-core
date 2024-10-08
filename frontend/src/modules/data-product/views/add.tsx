@@ -16,10 +16,8 @@ import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { PipelineData } from '@/modules/pipeline/interface';
-import { dataProductApi, useCreateDataProductMutation } from '../data-product';
-import { DataProductCreateUpdateRequest } from '../interface';
-import { toast } from 'react-toastify';
-import { useDispatch } from 'react-redux';
+import { PipelineData } from '@/modules/pipeline/interface';
+import { PipelineData } from '@/modules/pipeline/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -55,7 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldType: 'String',
     tags: [] as string[],
   });
-
+  const [pipelines, setPipelines] = useState<string[]>([]);
   const [outputPortFormData, setOutputPortFormData] = useState({
     placeholderS3Path: '',
     placeholderS3URL: '',
@@ -96,6 +94,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     fetchPipelines();
   }, []);
 
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
@@ -109,7 +108,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       [key]: value ? '' : prevErrors[key],
     }));
   };
-
+  // useEffect(() => {
+  //   const handlepiplines = data ? setPipelines(data) : 'wait';
+  // });
+  const handleDateChange = (date: Date | undefined) => {
   const handleDateChange = (date: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -124,16 +126,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
   const handleDateChange = (date: Date | undefined) => {
-    const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
-      setFormData((prevData) => ({
-        ...prevData,
-        scheduleDate,
-      }));
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
-      }));
-    };
+      const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
+        setFormData((prevData) => ({
+          ...prevData,
+          scheduleDate,
+        }));
+        setErrors((prevErrors) => ({
+          ...prevErrors,
+          scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
+        }));
+      };
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const handleAddNewInput = () => {
@@ -443,6 +445,244 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       }
     };
 
+    return (
+      <Drawer
+        createContractIndex={currentPage}
+        isOpen={isOpen}
+        onClose={onClose}
+        //className="relative z-10"
+        title=""
+        placement="right"
+        footer={
+          <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
+            {currentPage === 1 && (
+              <div className="w-full flex">
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    className="px-7 font-normal h-8"
+                    onClick={() => handlePageChange(currentPage + 2)}
+                  >
+                    {t('addDataProduct.nextButton')}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {currentPage === 3 && (
+              <div className="w-full flex">
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    className="px-7 font-normal h-8"
+                    onClick={() => handlePageChange(currentPage - 2)}
+                  >
+                    {t('createProduct.prev')}
+                  </Button>
+                  <Button
+                    className="px-7 font-normal h-8"
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                  >
+                    {t('createProduct.cont')}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {currentPage === 4 && (
+              <div className="w-full flex">
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    className="px-7 font-normal h-8"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                  >
+                    {t('createProduct.prev')}
+                  </Button>
+                  <Button
+                    className="px-7 font-normal h-8"
+                    disabled={selectedIndex == null ? true : false}
+                    onClick={handleSubmit}
+                  >
+                    {t('createProduct.fin')}
+                  </Button>
+                </div>
+              </div>
+            )}
+            {currentPage === 51 && (
+              <div className="w-full flex">
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    className="px-7 font-normal h-8"
+                    onClick={() => handlePageChange(4)}
+                  >
+                    {t('createProduct.prev')}
+                  </Button>
+                  <Button
+                    className="px-7 font-normal h-8"
+                    onClick={handleSubmit}
+                  >
+                    {t('createProduct.fin')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        }
+      >
+        <div className="w-96 px-3">
+          <div className="flex-grow">
+            {currentPage === 1 && (
+              <>
+                <div className="absolute top-6 space-y-2">
+                  <h1 className="font-semibold text-lg">
+                    {t('createProduct.addDataTitle')}
+                  </h1>
+                  <p className="text-gray-500">
+                    {t('createProduct.addDataDesc')}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <div className="mt-14 space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.name')}
+                    </h3>
+                    <TextInput
+                      value={formData.name}
+                      onChange={(e) =>
+                        handleInputChange('name', e.target.value)
+                      }
+                    />
+                    {errors.name && (
+                      <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.scheduleDate')}
+                    </h3>
+                    <DatePicker
+                      value={formData.scheduleDate}
+                      onValueChange={handleScheduleDateChange}
+                    />
+                    {errors.scheduleDate && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.scheduleDate}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.scheduleInterval')}
+                    </h3>
+                    <Select
+                      placeholder={t('createProduct.placeholderAddType')}
+                      value={formData.scheduleInterval}
+                      onValueChange={(value) =>
+                        handleInputChange('scheduleInterval', value)
+                      }
+                    >
+                      <SelectItem value="once">Once</SelectItem>
+                      <SelectItem value="hourly">Hourly</SelectItem>
+                      <SelectItem value="daily">Daily</SelectItem>
+                    </Select>
+                    {errors.scheduleInterval && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.scheduleInterval}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-accent">
+                      {t('InputData (Pipelines)')}
+                    </h3>
+                    <MultiSelect
+                      value={formData.input_ports}
+                      onValueChange={(values) =>
+                        handleInputChange('input_ports', values)
+                      }
+                      placeholder={t('Select Pipelines')}
+                    >
+                      {pipelines?.map((pipeline, index) => (
+                        <MultiSelectItem key={index} value={pipeline}>
+                          {pipeline}
+                        </MultiSelectItem>
+                      ))}
+                    </MultiSelect>
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.accessRole')}
+                    </h3>
+                    <MultiSelect
+                      value={formData.accessRole}
+                      onValueChange={(values) =>
+                        handleInputChange('accessRole', values)
+                      }
+                    >
+                      <MultiSelectItem value="1">Role 1</MultiSelectItem>
+                      <MultiSelectItem value="2">Role 2</MultiSelectItem>
+                      <MultiSelectItem value="3">Role 3</MultiSelectItem>
+                    </MultiSelect>
+                    {errors.accessRole && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.accessRole}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.description')}
+                    </h3>
+                    <Textarea
+                      value={formData.description}
+                      onChange={(e) =>
+                        handleInputChange('description', e.target.value)
+                      }
+                      className=" resize-none"
+                      placeholder={t('addDataProduct.descriptionPlaceholder')}
+                    />
+                    {errors.description && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.tags')}
+                    </h3>
+                    <MultiSelect
+                      value={formData.tags}
+                      onValueChange={(values) =>
+                        handleInputChange('tags', values)
+                      }
+                    >
+                      <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
+                      <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
+                      <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
+                    </MultiSelect>
+                    {errors.tags && (
+                      <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+            {currentPage === 3 && (
+              <OutputPortForm
+                formData={outputPortFormData}
+                onFormDataChange={handleOutputPortFormDataChange}
+              />
+            )}
+            {currentPage === 4 && (
+              <SelectDataContract
+                selectedIndex={selectedIndex}
+                setSelectedIndex={setSelectedIndex}
+                setCurrentPage={setCurrentPage}
+              />
+            )}
+            {currentPage === 51 && <CreateContractStep />}
+          </div>
+        </div>
+      </Drawer>
+    );
+  };
     return (
       <Drawer
         createContractIndex={currentPage}

@@ -5,14 +5,15 @@ import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 // import Link from 'next/link';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
+import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 
 export default function DataProductList() {
-  const { data: dataproduct, isLoading, isError } = useListDataProductsQuery();
+  const { data: dataproduct: dataproduct, isLoading, isError } = useListDataProductsQuery();
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const itemsPerPage = 6;
+  // const itemsPerPage = 6;
 
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;

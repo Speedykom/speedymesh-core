@@ -512,6 +512,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   <DatePicker
                     value={formData.scheduleDate}
                     onValueChange={handleScheduleDateChange}
+                    minDate={new Date()}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">

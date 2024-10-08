@@ -3,7 +3,9 @@ import { useRouter } from 'next/router';
 import {
   useGetDataContractQuery,
   useDeleteDataContractMutation,
+  useUpdateDataContractMutation,
 } from '../../modules/data-contract/data-contract';
+import { DataContract } from '../../modules/data-contract/data-contract';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
   Tab,
@@ -23,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
-import { EditDataContract } from '../../modules/data-contract/views/edit'; // Import the Edit component
+import { EditDataContract } from '../../modules/data-contract/views/edit';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -31,7 +33,9 @@ export default function ContractDetailsPage() {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState(0);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-  const [showEditForm, setShowEditForm] = useState(false); // Manage the edit form visibility
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [showYamlEditor, setShowYamlEditor] = useState(false);
+  const [yamlContent, setYamlContent] = useState(''); // YAML content state for editing
 
   // Only proceed if `id` is a string
   const contractId = Array.isArray(id) ? id[0] : id;
@@ -40,11 +44,13 @@ export default function ContractDetailsPage() {
     data: contract,
     error,
     isLoading,
+    refetch,
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
 
   const [deleteDataContract] = useDeleteDataContractMutation();
+  const [updateDataContract] = useUpdateDataContractMutation(); // Hook to update contract
 
   const handleDelete = async () => {
     if (contractId) {
@@ -60,6 +66,58 @@ export default function ContractDetailsPage() {
   // Show confirmation modal
   const triggerDeleteConfirmation = () => setShowDeleteConfirmation(true);
 
+  // Toggle the edit form
+  const handleEditClick = () => {
+    setShowEditForm(true);
+  };
+
+  const closeEditForm = () => {
+    setShowEditForm(false);
+  };
+
+  // Toggle the YAML editor and set the initial YAML content
+  const handleYamlEditClick = () => {
+    if (!yamlContent) {
+      // Load only if yamlContent is empty
+      setYamlContent(yaml.dump(contract)); // Load current contract data into the YAML editor
+    }
+    setShowYamlEditor(true);
+  };
+
+  // Handle YAML change
+  const handleYamlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setYamlContent(e.target.value);
+  };
+
+  const handleYamlSave = async () => {
+    try {
+      const updatedDataFromYaml = yaml.load(
+        yamlContent
+      ) as Partial<DataContract>;
+
+      if (!contractId) {
+        throw new Error('Contract ID is missing');
+      }
+
+      const updatedContract = {
+        ...contract, // Existing contract data
+        ...updatedDataFromYaml, // Overwrite with data from YAML editor
+      };
+
+      await updateDataContract({
+        id: contractId,
+        body: updatedContract,
+      }).unwrap();
+
+      // Refetch the data after saving to ensure we get the latest contract details
+      await refetch();
+
+      setShowYamlEditor(false);
+      alert('Contract updated successfully!');
+    } catch (e) {
+      alert('Error updating contract: Invalid YAML format or server error.');
+    }
+  };
   // Handle loading state
   if (isLoading) {
     return (
@@ -99,15 +157,6 @@ export default function ContractDetailsPage() {
     );
   }
 
-  // Toggle the edit form
-  const handleEditClick = () => {
-    setShowEditForm(true);
-  };
-
-  const closeEditForm = () => {
-    setShowEditForm(false);
-  };
-
   return (
     <Layout>
       {showEditForm ? (
@@ -116,8 +165,19 @@ export default function ContractDetailsPage() {
           panelState={showEditForm}
           closePanel={closeEditForm}
         />
+      ) : showYamlEditor ? (
+        <div className="yaml-editor">
+          <textarea
+            className="w-full h-96 bg-gray-100 p-4 rounded-lg text-sm text-gray-700 overflow-x-auto"
+            value={yamlContent}
+            onChange={handleYamlChange}
+          />
+          <div className="mt-4 space-x-2">
+            <Button onClick={handleYamlSave}>Save YAML</Button>
+            <Button onClick={() => setShowYamlEditor(false)}>Cancel</Button>
+          </div>
+        </div>
       ) : (
-        // Otherwise, show the contract details
         <div className="ml-0 px-4 py-6">
           {/* Header Section */}
           <div className="flex justify-between my-4">
@@ -129,9 +189,17 @@ export default function ContractDetailsPage() {
                 variant="secondary"
                 size="md"
                 className="text-blue-600"
-                onClick={handleEditClick} // On click, show the edit form
+                onClick={handleEditClick}
               >
                 {t('dataContract.dataProductDetails.editButton')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                className="text-blue-600"
+                onClick={handleYamlEditClick}
+              >
+                Edit YAML
               </Button>
               <button
                 onClick={triggerDeleteConfirmation}

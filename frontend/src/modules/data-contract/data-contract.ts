@@ -1,7 +1,7 @@
 import { baseQuery } from '@/common/redux/api';
 import { createApi } from '@reduxjs/toolkit/query/react';
 
-interface DataContract {
+export interface DataContract {
   id: string;
   name: string;
   owner_name: string;

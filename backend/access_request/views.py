@@ -95,8 +95,16 @@ class AccessRequests(APIView):
         #
             
         # The resource name should be queried from that database
+        keyclaok_admin = get_keycloak_admin()
+
         resource_name = request.resource_name
         language = request.user_language
+        if request_decision.upper() == "APPROVED":
+            if request.access_type.upper() == "VIEW":
+                role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_viewer")                
+            else:
+                role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_editor")                
+            keyclaok_admin.assign_realm_roles(request.requester, role)
         if language.upper() == 'EN':
             subject = "Access request status update"
             resource_status = request_decision
@@ -106,7 +114,6 @@ class AccessRequests(APIView):
                 resource_status ="acceptée"
             elif request_decision.upper() == "DENIED":
                 resource_status ="refusée"
-        keyclaok_admin = get_keycloak_admin()
         user = keyclaok_admin.get_user(request.requester)
         requester_email, requester_name = user["email"], user["firstName"]
         template_file_name = f"access_request_status_{language.upper()}.jinja.html"    

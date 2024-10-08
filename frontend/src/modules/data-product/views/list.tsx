@@ -48,7 +48,10 @@ export default function DataProductList() {
     setEditFormData(data);
   }
 
-  const closeEditSidebar = () => setEditSidebarOpen(false);
+  const closeEditSidebar = () => {
+    setEditSidebarOpen(false);
+    setEditFormData({});
+  };
 
   return (
     <div>

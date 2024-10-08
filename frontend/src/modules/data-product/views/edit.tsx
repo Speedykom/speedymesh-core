@@ -56,6 +56,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     tags: [] as string[],
   });
 
+  const handleOnClose = () => {
+    setCurrentPage(1);
+    onClose();
+  };
+
   const [outputPortFormData, setOutputPortFormData] = useState({
     placeholderS3Path: '',
     placeholderS3URL: '',
@@ -433,7 +438,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     <Drawer
       createContractIndex={currentPage}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleOnClose}
       // className="relative z-10"
       title={t('createProduct.editDataTitle')}
       placement="right"

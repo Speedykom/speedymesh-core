@@ -39,7 +39,7 @@ class AccessRequests(APIView):
         '''Endpoing for requesting access to a resource'''
         current_user = get_current_user(request) 
         team = current_user['team']
-    
+
 
         requested_resource_id = request.POST.get("requested_resource_id", None)
         resource_team = request.POST.get("resource_team", None)
@@ -93,15 +93,14 @@ class AccessRequests(APIView):
         #
         #   SEND EMAIL TO THE CONCERNED USER TO TELL IF THE REQUEST IS DENIED / ACCEPTED
         #
-        current_language = request.data["current_language"]
-        
+            
         # The resource name should be queried from that database
         resource_name = request.resource_name
-        
-        if current_language.upper() == 'EN':
+        language = request.user_language
+        if language.upper() == 'EN':
             subject = "Access request status update"
             resource_status = request_decision
-        elif current_language.upper() == 'FR':
+        elif language.upper() == 'FR':
             subject = "Mise à jour du statut de la demande d'accès"
             if request_decision.upper() == "APPROVED":
                 resource_status ="acceptée"
@@ -110,7 +109,7 @@ class AccessRequests(APIView):
         keyclaok_admin = get_keycloak_admin()
         user = keyclaok_admin.get_user(request.requester)
         requester_email, requester_name = user["email"], user["firstName"]
-        template_file_name = f"access_request_status_{current_language.upper()}.jinja.html"    
+        template_file_name = f"access_request_status_{language.upper()}.jinja.html"    
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
         with open("email_templates/" + template_file_name) as f:
             body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)            

@@ -412,7 +412,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={onClose}
       //className="relative z-10"
-      title=""
+      title={t('createProduct.addDataTitle')}
       placement="right"
       footer={
         <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
@@ -487,10 +487,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
         <div className="flex-grow">
           {currentPage === 1 && (
             <>
-              <div className="absolute top-6 space-y-2">
-                <h1 className="font-semibold text-lg">
-                  {t('createProduct.addDataTitle')}
-                </h1>
+              <div className="top-6 space-y-2">
                 <p className="text-gray-500">
                   {t('createProduct.addDataDesc')}
                 </p>

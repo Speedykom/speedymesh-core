@@ -20,6 +20,7 @@ import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
+import { useCreateProcessMutation } from '@modules/process/process';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
@@ -32,7 +33,6 @@ interface AddDataProductProps {
   onClose: () => void;
   pipelineList: PipelineList | undefined;
 }
-// console.log('data', pipelineList);
 
 const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
@@ -43,15 +43,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     mode: 'onChange',
   });
 
-  // console.log('pip', pipelineList);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
+  const [createProcess] = useCreateProcessMutation();
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     input_ports: [] as string[],
+    data_pipeline: '',
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     accessRole: [] as string[],
@@ -79,10 +80,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setOutputPortFormData(updatedData);
   };
 
-  const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
+    data_pipeline: '',
     scheduleDate: '',
     scheduleInterval: '',
     accessRole: '',
@@ -237,6 +238,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     const newErrors: typeof errors = {
       name: '',
       input_ports: '',
+      data_pipeline: '',
       scheduleDate: '',
       scheduleInterval: '',
       accessRole: '',
@@ -253,10 +255,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    // if (formData.input_ports.length === 0) {
-    //   newErrors.input_ports = t('errors.inputDataRequired');
-    //   valid = false;
-    // }
+    if (formData.data_pipeline) {
+      newErrors.data_pipeline = t('errors.inputDataRequired');
+      valid = false;
+    }
     if (!formData.scheduleDate) {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
@@ -333,7 +335,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-        data_pipeline: 'ETL_pipeline_1',
+        data_pipeline: formData.data_pipeline,
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
@@ -366,31 +368,45 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         output_ports: [outputPortFormData],
       };
 
-      createDataProduct(newDataProduct)
-        .then((response: any) => {
-          if (response.data) {
-            toast.success('Data Product Created Successfully!', {
-              position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: 'light',
-            });
+      const newProcess = {
+        name: formData.name,
+        id: formData.name,
+        pipeline: formData.data_pipeline,
+        scheduleDate: formData.scheduleDate,
+        schedule_interval: formData.scheduleInterval,
+        description: formData.description,
+      };
+      Promise.all([
+        createDataProduct(newDataProduct),
+        createProcess(newProcess),
+      ])
+        .then(([dataProductResponse, processResponse]) => {
+          if (dataProductResponse.data && processResponse) {
+            toast.success(
+              'Data Product and Process Chain Created Successfully!',
+              {
+                position: 'top-right',
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: 'light',
+              }
+            );
             onClose();
             dispatch(
               dataProductApi.util.updateQueryData(
                 'listDataProducts',
                 undefined,
                 (draft: any) => {
-                  draft.push(response);
+                  draft.push(dataProductResponse);
                 }
               )
             );
           } else {
-            toast.error(response.error.message, {
+            toast.error(dataProductResponse.error.message, {
               position: 'top-right',
               autoClose: 5000,
               hideProgressBar: false,
@@ -570,36 +586,39 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.inputData')} (Pipelines)
                   </h3>
                   <Controller
-                    name="inputData"
+                    name="data_pipeline"
                     control={control}
                     defaultValue={''}
-                    render={({ field }) => {
-                      return (
-                        <SearchSelect
-                          {...field}
-                          placeholder={t('addProcess.pipelineTemplateLabel')}
-                        >
-                          {pipelineList?.data
-                            .filter(
-                              (pipeline) => pipeline.check_status === 'success'
-                            )
-                            .map((pipeline) => {
-                              return (
-                                <SearchSelectItem
-                                  key={pipeline.name}
-                                  value={pipeline.name}
-                                >
-                                  {pipeline.name}
-                                </SearchSelectItem>
-                              );
-                            })}
-                        </SearchSelect>
-                      );
-                    }}
+                    render={({ field: { onChange, value, ...field } }) => (
+                      <SearchSelect
+                        {...field}
+                        value={formData.data_pipeline || ''}
+                        onChange={(selectedPipeline) => {
+                          const pipelineName =
+                            selectedPipeline as unknown as string;
+                          onChange(pipelineName);
+                          handleInputChange('data_pipeline', pipelineName);
+                        }}
+                        placeholder={t('addProcess.pipelineTemplateLabel')}
+                      >
+                        {pipelineList?.data
+                          .filter(
+                            (pipeline) => pipeline.check_status === 'success'
+                          )
+                          .map((pipeline) => (
+                            <SearchSelectItem
+                              key={pipeline.name}
+                              value={pipeline.name}
+                            >
+                              {pipeline.name}
+                            </SearchSelectItem>
+                          ))}
+                      </SearchSelect>
+                    )}
                   />
-                  {errors.input_ports && (
+                  {errors.data_pipeline && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.input_ports}
+                      {errors.data_pipeline}
                     </p>
                   )}
                 </div>

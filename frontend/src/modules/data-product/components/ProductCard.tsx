@@ -14,6 +14,7 @@ interface ProductCardProps {
   team: string;
   calloutTitle: string;
   edit?: () => void;
+  productId: string;
 }
 
 export default function ProductCard({

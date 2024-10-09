@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { CiEdit } from 'react-icons/ci';
+import { DataProduct } from '@/modules/data-product/interface';
 
 function Line() {
   return (
@@ -10,7 +11,11 @@ function Line() {
   );
 }
 
-export default function AuditTrail() {
+interface AuditTrailProps {
+  dataProduct: DataProduct;
+}
+
+export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   const { t } = useTranslation();
   return (
     <div className="bg-gray-100 border-[.5px] p-2 rounded-md">
@@ -35,7 +40,7 @@ export default function AuditTrail() {
           <div className="basis-11/12">
             <p className="font-semibold text-gray-600">
               <span className="cursor-pointer font-semibold text-blue-500">
-                COVID-19 Deaths{' '}
+                {dataProduct.name}{' '}
               </span>
               {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
@@ -61,7 +66,7 @@ export default function AuditTrail() {
           <div className="basis-11/12">
             <p className="font-semibold text-gray-600">
               <span className="cursor-pointer font-semibold text-blue-500">
-                COVID-19 Deaths{' '}
+                {dataProduct.name}{' '}
               </span>
               {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
@@ -87,7 +92,7 @@ export default function AuditTrail() {
           <div className="basis-11/12">
             <p className="font-semibold text-gray-600">
               <span className="cursor-pointer font-semibold text-blue-500">
-                COVID-19 Deaths{' '}
+                {dataProduct.name}{' '}
               </span>
               {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
@@ -110,7 +115,7 @@ export default function AuditTrail() {
           <div className="basis-11/12">
             <p className="font-semibold text-gray-600">
               <span className="cursor-pointer font-semibold text-blue-500">
-                COVID-19 Deaths{' '}
+                {dataProduct.name}{' '}
               </span>
               {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">

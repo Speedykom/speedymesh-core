@@ -3,6 +3,7 @@ import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
+import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
@@ -10,18 +11,23 @@ import EditDataProduct from './edit';
 export default function DataProductList() {
   const { data, isLoading, isError } = useListDataProductsQuery();
   const { hasPermission } = usePermission();
+  const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
+  const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
+  // const itemsPerPage = 6;
+  // const { data } = useGetAllPipelinesQuery(searchInput);
+  // const listPIP = data?.data.map((pip) => pip.name);
   const itemsPerPage = 6;
 
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
-  const products = data || []; // Ensure products is an array
+  const products = DataProduct || []; // Ensure products is an array
   const filteredProducts = products
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
@@ -114,6 +120,7 @@ export default function DataProductList() {
                     ? () => openEditSidebar(product)
                     : undefined
                 }
+                productId={product.id}
               />
             </Link>
           </li>
@@ -148,8 +155,12 @@ export default function DataProductList() {
           Next
         </button>
       </div>
-      <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
-      <EditDataProduct
+      <AddDataProduct
+        isOpen={isSidebarOpen}
+        onClose={closeSidebar}
+        pipelineList={pipelineList}
+      />
+       <EditDataProduct
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}

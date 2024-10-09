@@ -5,10 +5,14 @@ import {
   MultiSelect,
   MultiSelectItem,
   DatePicker,
-  Textarea,
-  Button,
   Select,
   SelectItem,
+  Textarea,
+  Callout,
+  Card,
+  Button,
+  SearchSelectItem,
+  SearchSelect,
 } from '@tremor/react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
@@ -19,13 +23,27 @@ import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
+import { Controller, useForm } from 'react-hook-form';
+import { PipelineList } from '@/modules/pipeline/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  pipelineList: PipelineList | undefined;
 }
+// console.log('data', pipelineList);
 
-const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
+const AddDataProduct: React.FC<AddDataProductProps> = ({
+  isOpen,
+  onClose,
+  pipelineList,
+}) => {
+  const { register, control, setValue } = useForm({
+    mode: 'onChange',
+  });
+
+  // console.log('pip', pipelineList);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
@@ -61,6 +79,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     setOutputPortFormData(updatedData);
   };
 
+  const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
@@ -75,6 +94,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
@@ -88,7 +108,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       [key]: value ? '' : prevErrors[key],
     }));
   };
-
+  // useEffect(() => {
+  //   const handlepiplines = data ? setPipelines(data) : 'wait';
+  // });
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -538,6 +560,44 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.scheduleInterval}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-accent">
+                    {t('addDataProduct.inputData')} (Pipelines)
+                  </h3>
+                  <Controller
+                    name="inputData"
+                    control={control}
+                    defaultValue={''}
+                    render={({ field }) => {
+                      return (
+                        <SearchSelect
+                          {...field}
+                          placeholder={t('addProcess.pipelineTemplateLabel')}
+                        >
+                          {pipelineList?.data
+                            .filter(
+                              (pipeline) => pipeline.check_status === 'success'
+                            )
+                            .map((pipeline) => {
+                              return (
+                                <SearchSelectItem
+                                  key={pipeline.name}
+                                  value={pipeline.name}
+                                >
+                                  {pipeline.name}
+                                </SearchSelectItem>
+                              );
+                            })}
+                        </SearchSelect>
+                      );
+                    }}
+                  />
+                  {errors.input_ports && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.input_ports}
                     </p>
                   )}
                 </div>

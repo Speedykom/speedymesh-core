@@ -3,6 +3,8 @@ from django.conf import settings
 from typing import Union
 from core.user_id import get_current_user_id, get_current_user_name
 import jwt 
+from rest_framework.response import Response
+from rest_framework import status
 
 def get_current_user_id(request=None) -> Union[str, None]:
     """Retrieves the ID (username) of the user who made the request
@@ -37,6 +39,11 @@ def get_keycloak_admin():
         user_realm_name="master",
         verify=False)
 
+def get_current_user(request):
+    current_user = request.current_user 
+    if current_user is None:
+        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+    return current_user
 
 def get_client_id():
     config = settings.KEYCLOAK_CONFIG

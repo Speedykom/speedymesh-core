@@ -70,23 +70,17 @@ class AccessRequests(APIView):
         '''endpoint for updating'''
         current_user = get_current_user(request)
         
-        is_team_admin = TEADM_ADMIN_ROLE in current_user["roles"]
-        if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=404)
-        
-        team = current_user['team']
         try:
             request_decision = request.data["request_decision"]
             request_id = request.data["request_id"]
         except Exception:
-            return JsonResponse({"message":"Missing params"})
-
-        if request_decision == None or request_id == None:
-            return JsonResponse({"message":"missing params request_decision or request_id"}, status=400)
-        
+            return JsonResponse({"message":"Missing params"}, status=400)
+       
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
+        if not ((current_user["team"] == str(AccessRequest.resource_team)) and ("team_admin" in current_user["roles"])):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
         request.status = request_decision
         request.save()
 

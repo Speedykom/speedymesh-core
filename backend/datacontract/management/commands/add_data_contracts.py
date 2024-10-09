@@ -8,6 +8,11 @@ class Command(BaseCommand):
     help = 'Add dummy data to the DataContract model'
 
     def handle(self, *args, **kwargs):
+        # Check if there is already data in the DataContract table
+        if DataContract.objects.exists():
+            self.stdout.write(self.style.WARNING('DataContract table already has data. Skipping dummy data creation.'))
+            return  # Exit early if data exists
+
         # Fetch DataProduct instances to associate with DataContract instances
         healthcare_analytics = DataProduct.objects.get(name="Healthcare Analytics")
         animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")

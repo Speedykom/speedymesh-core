@@ -7,6 +7,10 @@ class Command(BaseCommand):
     help = 'Add dummy data to the DataProduct model'
 
     def handle(self, *args, **kwargs):
+        # Check if there is already data in the DataProduct table
+        if DataProduct.objects.exists():
+            self.stdout.write(self.style.WARNING('DataProduct table already has data. Skipping dummy data creation.'))
+            return  # Exit early if data exists
         # Base MinIO URL
         minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
 

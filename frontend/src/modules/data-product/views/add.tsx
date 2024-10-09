@@ -32,8 +32,6 @@ interface AddDataProductProps {
   onClose: () => void;
   pipelineList: PipelineList | undefined;
 }
-// console.log('data', pipelineList);
-
 const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
   onClose,
@@ -43,7 +41,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     mode: 'onChange',
   });
 
-  // console.log('pip', pipelineList);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
@@ -333,7 +330,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-        data_pipeline: 'ETL_pipeline_1',
+        data_pipeline: outputPortFormData.placeholderS3Path,
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',

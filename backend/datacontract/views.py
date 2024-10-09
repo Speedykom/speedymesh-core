@@ -6,15 +6,17 @@ from minio.error import S3Error
 import io
 from utils.yaml_generator import DataContractYamlGenerator
 import os
+import json
+import yaml
 
-class DataContractCreationViewSet(viewsets.ViewSet):
+class DataContractViewSet(viewsets.ViewSet):
     """
         A ModelViewSet used for only data contract creation
     """
     
-    keycloak_scopes = {
-        "POST": "data-contract:add"
-    }
+    # keycloak_scopes = {
+    #     "POST": "data-contract:add"
+    # }
     
     def create(self, request):
         """
@@ -29,10 +31,12 @@ class DataContractCreationViewSet(viewsets.ViewSet):
                     client.make_bucket(bucket_name)
             except S3Error as e:
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            
+            json_data = json.dumps(serializer.validated_data)
             new_data_contract = serializer.save()
             
             yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml_generator.generateDataContractYaml(new_data_contract)
+            yaml_string = yaml.dump(json.loads(json_data), default_flow_style=False)
             yaml_file = io.BytesIO(io.StringIO(yaml_string).getvalue().encode('utf-8'))
             object_name = f"{new_data_contract.name}.yaml"
             client.put_object(
@@ -41,9 +45,6 @@ class DataContractCreationViewSet(viewsets.ViewSet):
               data=yaml_file,
               length=len(yaml_file.getvalue()),
               metadata= {
-                # bucket versioning is enabled, and initial version is 0.0.1
-                # in any update we get old version from headers of this object and we set
-                # a new incremented version ...
                 "Custom-Version": "0.0.1"    
               },
               content_type="application/x-yaml"
@@ -51,10 +52,3 @@ class DataContractCreationViewSet(viewsets.ViewSet):
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    # this method used for testing, since another member is workig on it 
-    # we delete this comments in conflict merging
-    # def list(self, request):
-    #     data_contracts = DataContract.objects.all()
-    #     serializer = DataContractSerializer(data_contracts, many=True)
-    #     return Response(serializer.data)

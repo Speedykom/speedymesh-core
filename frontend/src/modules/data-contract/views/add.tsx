@@ -10,8 +10,9 @@ import {
   TextInput,
 } from '@tremor/react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-toastify';
+import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
+import { useCreateDataContractMutation } from '../data-contract';
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -24,6 +25,7 @@ export const AddDataContract = ({
 }: AddDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
+  const [createDataContract] = useCreateDataContractMutation();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -421,14 +423,28 @@ export const AddDataContract = ({
               <Button
                 className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
                 disabled={!!errors.dataContractName}
-                onClick={handleSubmit((values) => {
+                onClick={handleSubmit(async (values) => {
                   if (!permittedCharactersRegex.test(values.dataContractName)) {
                     toast.error(
                       t('dataContract.createDataContract.invalidContractName')
                     );
                     return;
                   }
-                  // TODO: Add API call to create data contract
+                  await createDataContract(formData).unwrap();
+                  toast.info(t('Data Contract Successfuly created'), {
+                    position: 'bottom-left',
+                    autoClose: 3500,
+                    hideProgressBar: true,
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    draggable: false,
+                    progress: undefined,
+                    theme: 'colored',
+                    transition: Slide,
+                  });
+                  setTimeout(() => {
+                    window.location.reload();
+                  }, 4000);
                 })}
               >
                 {t('dataContract.createDataContract.submitButton')}{' '}

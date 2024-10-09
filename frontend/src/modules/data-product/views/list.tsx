@@ -160,7 +160,7 @@ export default function DataProductList() {
         onClose={closeSidebar}
         pipelineList={pipelineList}
       />
-       <EditDataProduct
+      <EditDataProduct
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}

@@ -11,7 +11,7 @@ import os
 import smtplib
 from email.mime.text import MIMEText
 from jinja2 import Template
-
+from .constants import *
 # Create your views here.
 class AccessRequests(APIView):
     def get(self, request):
@@ -20,7 +20,7 @@ class AccessRequests(APIView):
         current_user = get_current_user(request)
 
         ### VERIFY IF THE USER HAS ROLE _team_admin
-        is_team_admin = "team_admin" in current_user["roles"]
+        is_team_admin = TEADM_ADMIN_ROLE in current_user["roles"]
 
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=401)  
@@ -58,7 +58,7 @@ class AccessRequests(APIView):
             resource=requested_resource_id,
             resource_team=resource_team,
             resource_type=resource_type,
-            status="Pending",
+            status=STATUS_PENDING,
             access_type=access_type,
             resource_name=resource_name,
             user_language=user_language
@@ -70,7 +70,7 @@ class AccessRequests(APIView):
         '''endpoint for updating'''
         current_user = get_current_user(request)
         
-        is_team_admin = "team_admin" in current_user["roles"]
+        is_team_admin = TEADM_ADMIN_ROLE in current_user["roles"]
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=404)
         
@@ -82,7 +82,7 @@ class AccessRequests(APIView):
             return JsonResponse({"message":"Missing params"})
 
         if request_decision == None or request_id == None:
-            return JsonResponse({"missing params request_decision or request_id"})
+            return JsonResponse({"message":"missing params request_decision or request_id"}, status=400)
         
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
@@ -99,20 +99,22 @@ class AccessRequests(APIView):
 
         resource_name = request.resource_name
         language = request.user_language
-        if request_decision.upper() == "APPROVED":
-            if request.access_type.upper() == "VIEW":
+        if request_decision.upper() == STATUS_APPROVED:
+            if request.access_type.upper() == VIEW_REQUEST:
                 role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_viewer")                
+            elif request.access_type.upper() == EDIT_REQUEST: 
+                role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_editor")
             else:
-                role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_editor")                
+                return JsonResponse({"message": "Bad request"}, status=400)                
             keyclaok_admin.assign_realm_roles(request.requester, role)
-        if language.upper() == 'EN':
+        if language.upper() == ENGLISH:
             subject = "Access request status update"
             resource_status = request_decision
-        elif language.upper() == 'FR':
+        elif language.upper() == FRENCH:
             subject = "Mise à jour du statut de la demande d'accès"
-            if request_decision.upper() == "APPROVED":
+            if request_decision.upper() == STATUS_APPROVED:
                 resource_status ="acceptée"
-            elif request_decision.upper() == "DENIED":
+            elif request_decision.upper() == STATUS_PENDING:
                 resource_status ="refusée"
         user = keyclaok_admin.get_user(request.requester)
         requester_email, requester_name = user["email"], user["firstName"]

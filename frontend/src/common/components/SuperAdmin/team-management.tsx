@@ -10,6 +10,7 @@ import {
 } from '@tremor/react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
@@ -46,6 +47,7 @@ const data = [
 ];
 
 export default function TeamManagement() {
+  const { t } = useTranslation();
   return (
     <div>
       <Card className="px-0 pb-6 pt-0">
@@ -56,15 +58,16 @@ export default function TeamManagement() {
                 <div className="flex flex-row gap-x-2 items-center">
                   <input className="h-4 w-4" type="checkbox" />
                   <div className="text-accent flex items-center gap-x-1">
-                    Team <IoArrowDown size={17} />
+                    {t('organizationDetails.teamHeader')}{' '}
+                    <IoArrowDown size={17} />
                   </div>
                 </div>
               </TableHeaderCell>
               <TableHeaderCell className="text-accent pr-44">
-                Status
+                {t('organizationDetails.teamHeader')}
               </TableHeaderCell>
               <TableHeaderCell className="text-accent pr-96">
-                Users
+                {t('organizationDetails.usersHeader')}
               </TableHeaderCell>
               <TableHeaderCell></TableHeaderCell>
             </TableRow>
@@ -85,7 +88,7 @@ export default function TeamManagement() {
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />
                           <span className="font-normal text-accent">
-                            Active
+                            {t('organizationDetails.activeStatus')}
                           </span>
                         </div>
                       </Badge>
@@ -94,7 +97,7 @@ export default function TeamManagement() {
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-red-500" />
                           <span className="font-normal text-accent">
-                            Inactive
+                            {t('organizationDetails.inactiveStatus')}
                           </span>
                         </div>
                       </Badge>
@@ -139,10 +142,12 @@ export default function TeamManagement() {
                   </TableCell>
                   <TableCell>
                     <button className="px-2 py-1 font-semibold text-accent">
-                      Delete
+                      {t('organizationDetails.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      <Link href={'/admins/organizations/team/7'}>View</Link>
+                      <Link href={'/admins/organizations/team/7'}>
+                        {t('organizationDetails.viewBtn')}
+                      </Link>
                     </button>
                   </TableCell>
                 </TableRow>
@@ -153,7 +158,9 @@ export default function TeamManagement() {
         <div className="min-w-5xl flex justify-between flex-row mt-2 px-4">
           <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
             <FaArrowLeft className="text-accent" />
-            <div className="font-medium text-accent">Previous</div>
+            <div className="font-medium text-accent">
+              {t('paginationNextBtn')}
+            </div>
           </button>
           <div className="flex flex-row gap-x-5">
             <div className="cursor-pointer font-bold">1</div>
@@ -165,7 +172,9 @@ export default function TeamManagement() {
             <div className="cursor-pointer">10</div>
           </div>
           <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
-            <div className="font-medium text-accent">Next</div>
+            <div className="font-medium text-accent">
+              {t('paginationPrevBtn')}
+            </div>
             <FaArrowRight className="text-accent" />
           </button>
         </div>

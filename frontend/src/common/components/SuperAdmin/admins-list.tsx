@@ -11,6 +11,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
@@ -63,14 +64,15 @@ const data = [
 ];
 
 export default function AdminsList() {
+  const { t } = useTranslation();
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end py-3">
         <button className="text-primary font-medium underline text-sm">
-          Create Organization
+          {t('adminsManagement.createOrgBtn')}
         </button>
         <button className="text-primary font-medium underline text-sm">
-          Export to CSV
+          {t('adminsManagement.exportCsvBtn')}
         </button>
       </div>
       <Card className="px-0 pb-6 pt-0">
@@ -86,12 +88,16 @@ export default function AdminsList() {
                 </div>
               </TableHeaderCell>
               <TableHeaderCell className="text-accent">
-                Organization
+                {t('adminsManagement.organizationHeader')}
               </TableHeaderCell>
-              <TableHeaderCell className="text-accent">Status</TableHeaderCell>
-              <TableHeaderCell className="text-accent">Admin</TableHeaderCell>
               <TableHeaderCell className="text-accent">
-                Number of teams
+                {t('adminsManagement.statusHeader')}
+              </TableHeaderCell>
+              <TableHeaderCell className="text-accent">
+                {t('adminsManagement.adminHeader')}
+              </TableHeaderCell>
+              <TableHeaderCell className="text-accent">
+                {t('adminsManagement.numberOfTeamsHeader')}
               </TableHeaderCell>
               <TableHeaderCell></TableHeaderCell>
             </TableRow>
@@ -113,7 +119,7 @@ export default function AdminsList() {
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />
                           <span className="font-normal text-accent">
-                            Active
+                            {t('adminsManagement.activeLabel')}
                           </span>
                         </div>
                       </Badge>
@@ -122,7 +128,7 @@ export default function AdminsList() {
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-red-500" />
                           <span className="font-normal text-accent">
-                            Inactive
+                            {t('adminsManagement.inactiveLabel')}
                           </span>
                         </div>
                       </Badge>
@@ -153,10 +159,12 @@ export default function AdminsList() {
                   </TableCell>
                   <TableCell>
                     <button className="px-2 py-1 font-semibold text-accent">
-                      Delete
+                      {t('adminsManagement.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      <Link href={'/admins/organizations/7'}>View</Link>
+                      <Link href={'/admins/organizations/7'}>
+                        {t('adminsManagement.viewBtn')}
+                      </Link>
                     </button>
                   </TableCell>
                 </TableRow>
@@ -167,7 +175,9 @@ export default function AdminsList() {
         <div className="min-w-5xl flex justify-between flex-row mt-2 px-4">
           <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
             <FaArrowLeft className="text-accent" />
-            <div className="font-medium text-accent">Previous</div>
+            <div className="font-medium text-accent">
+              {t('paginationPrevBtn')}
+            </div>
           </button>
           <div className="flex flex-row gap-x-5">
             <div className="cursor-pointer font-bold">1</div>
@@ -179,7 +189,9 @@ export default function AdminsList() {
             <div className="cursor-pointer">10</div>
           </div>
           <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
-            <div className="font-medium text-accent">Next</div>
+            <div className="font-medium text-accent">
+              {t('paginationNextBtn')}
+            </div>
             <FaArrowRight className="text-accent" />
           </button>
         </div>

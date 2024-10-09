@@ -255,7 +255,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    if (formData.data_pipeline) {
+    if (!formData.data_pipeline) {
       newErrors.data_pipeline = t('errors.inputDataRequired');
       valid = false;
     }
@@ -589,32 +589,38 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     name="data_pipeline"
                     control={control}
                     defaultValue={''}
-                    render={({ field: { onChange, value, ...field } }) => (
-                      <SearchSelect
-                        {...field}
-                        value={formData.data_pipeline || ''}
-                        onChange={(selectedPipeline) => {
-                          const pipelineName =
-                            selectedPipeline as unknown as string;
-                          onChange(pipelineName);
-                          handleInputChange('data_pipeline', pipelineName);
-                        }}
-                        placeholder={t('addProcess.pipelineTemplateLabel')}
-                      >
-                        {pipelineList?.data
-                          .filter(
-                            (pipeline) => pipeline.check_status === 'success'
-                          )
-                          .map((pipeline) => (
-                            <SearchSelectItem
-                              key={pipeline.name}
-                              value={pipeline.name}
-                            >
-                              {pipeline.name}
-                            </SearchSelectItem>
-                          ))}
-                      </SearchSelect>
-                    )}
+                    render={({ field: { onChange, value, ...field } }) => {
+                      return (
+                        <SearchSelect
+                          {...field}
+                          value={value}
+                          onChange={(selectedPipeline) => {
+                            const pipelineName =
+                              selectedPipeline as unknown as string;
+                            onChange(pipelineName);
+                            handleInputChange(
+                              'data_pipeline',
+                              selectedPipeline
+                            );
+                            formData.data_pipeline = pipelineName;
+                          }}
+                          placeholder={t('addProcess.pipelineTemplateLabel')}
+                        >
+                          {pipelineList?.data
+                            .filter(
+                              (pipeline) => pipeline.check_status === 'success'
+                            )
+                            .map((pipeline) => (
+                              <SearchSelectItem
+                                key={pipeline.name}
+                                value={pipeline.name}
+                              >
+                                {pipeline.name}{' '}
+                              </SearchSelectItem>
+                            ))}
+                        </SearchSelect>
+                      );
+                    }}
                   />
                   {errors.data_pipeline && (
                     <p className="text-red-500 text-xs mt-1">

@@ -11,9 +11,11 @@ import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
 import { dataApi } from '@/modules/data/data';
 import sidebarSlice from '../components/Dashboard/SidebarSlice';
+import { dataContractApi } from '@/modules/data-contract/data-contract';
 
 export const store = configureStore({
   reducer: {
+    [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dashboardApi.reducerPath]: dashboardApi.reducer,
     [thumbnailApi.reducerPath]: thumbnailApi.reducer,
     [chartApi.reducerPath]: chartApi.reducer,
@@ -29,6 +31,7 @@ export const store = configureStore({
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
+      .concat(dataContractApi.middleware)
       .concat(dashboardApi.middleware)
       .concat(thumbnailApi.middleware)
       .concat(chartApi.middleware)

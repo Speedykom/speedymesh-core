@@ -1,9 +1,14 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { GoVersions } from 'react-icons/go';
 import { IoMdTime } from 'react-icons/io';
 import React, { useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
-import { Card, Callout, Button } from '@tremor/react';
-import { UserGroupIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { Card, Callout, Button, Badge } from '@tremor/react';
+import {
+  UserGroupIcon,
+  TrashIcon,
+  ShieldCheckIcon,
+} from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { useDeleteDataContractMutation } from '../data-contract';
 
@@ -14,6 +19,9 @@ interface ContractCardProps {
   description: string;
   version: string;
   last_update: string;
+  status: string;
+  noConsumer: any;
+  validation: string;
 }
 
 export default function ContractCard({
@@ -23,6 +31,9 @@ export default function ContractCard({
   description,
   version,
   last_update,
+  status,
+  noConsumer,
+  validation,
 }: ContractCardProps) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleteDataContract] = useDeleteDataContractMutation();
@@ -64,30 +75,30 @@ export default function ContractCard({
           <span>{owner}</span>
         </div>
 
-        {/* <div className="flex items-center text-gray-600 mb-4">
+        <div className="flex items-center text-gray-600 mb-4">
           <Badge
             color={status === 'Passed' ? 'green' : 'red'}
             {...(status === 'Passed' && { icon: ShieldCheckIcon })}
           >
             {status}
           </Badge>
-        </div> */}
+        </div>
 
-        {/* <div className="flex items-center text-gray-600 mb-4">
+        <div className="flex items-center text-gray-600 mb-4">
           <Badge
             color={validation === 'Valid' ? 'green' : 'red'}
             {...(status === 'Valid' && { icon: ShieldCheckIcon })}
           >
             {status}
           </Badge>
-        </div> */}
+        </div>
 
-        {/* <div className="flex items-center text-gray-600 mb-4">
+        <div className="flex items-center text-gray-600 mb-4">
           <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
           <span className="font-medium text-blue-500">
             {noConsumer} consumers
           </span>
-        </div> */}
+        </div>
 
         <Callout
           title={description}

@@ -67,6 +67,9 @@ export default function DataContractsList() {
             description={contract.description}
             version={contract.version}
             last_update={contract.last_update}
+            noConsumer={contract.noConsumer}
+            status={contract.status}
+            validation={contract.validation}
           />
         </li>
       );

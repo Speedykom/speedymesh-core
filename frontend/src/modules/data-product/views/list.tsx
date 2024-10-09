@@ -9,7 +9,6 @@ import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
 
 export default function DataProductList() {
-  const { data, isLoading, isError } = useListDataProductsQuery();
   const { hasPermission } = usePermission();
   const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
   const { data: pipelineList } = useGetAllPipelinesQuery('');

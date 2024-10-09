@@ -49,8 +49,8 @@ INSTALLED_APPS = [
     "storages",
     "rest_framework_swagger",
     "dataproduct",
-    "datacontract"
-
+    "datacontract",
+    "access_request"
 ]
 
 MIDDLEWARE = [

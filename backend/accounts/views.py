@@ -22,7 +22,10 @@ import pyclamd
 import smtplib
 from email.mime.text import MIMEText
 from jinja2 import Template
-
+from django.core.serializers import serialize
+import json
+from access_request.models import AccessRequest
+from uuid import UUID
 
 from django.utils.datastructures import MultiValueDictKeyError
 
@@ -420,3 +423,35 @@ class UserAvatarView(APIView):
         except Exception as err:
             logging.error(f"Unable to update the user avatar: {str(err)}")
             return Response({'errorMessage': f'Unable to update the user avatar: {str(err)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class UserAccessRequestsView(APIView):
+    def get(self, request):
+        '''Endpoing for listing all the access requests'''
+    
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=404)
+
+        team = current_user['team']
+
+
+        access_requests = AccessRequest.objects.filter(requester=UUID(current_user["id"])).all()
+        serialized_data = serialize("json", access_requests)
+        serialized_data = json.loads(serialized_data)
+
+        return JsonResponse({"access_requests": serialized_data}, safe=False)
+
+    def delete(self, request, resource_id):
+        current_user = request.current_user
+        if current_user is None:
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+
+        access_request = AccessRequest.objects.filter(id=resource_id, requester=current_user['id']).first()
+        if access_request is None:
+            return JsonResponse({"message":"no resource for this user"}, status=404)
+        
+        access_request.status = "deleted"
+        access_request.save()
+        return JsonResponse({"message":"access requeste deleted"})
+
+

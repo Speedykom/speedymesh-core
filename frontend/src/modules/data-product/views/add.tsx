@@ -112,7 +112,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // useEffect(() => {
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
-  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
+  /*const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     const formattedDate = scheduleDate
       ? new Date(scheduleDate).toISOString().split('T')[0]
       : '';
@@ -124,7 +124,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       ...prevErrors,
       scheduleDate: formattedDate ? '' : t('errors.dateRequired'),
     }));
-  };
+  };*/
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAddNewInput = () => {
@@ -553,9 +553,39 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleDate')}
                   </h3>
-                  <DatePicker
-                    value={formData.scheduleDate}
-                    onValueChange={handleScheduleDateChange}
+                  <Controller
+                    name="scheduleDate"
+                    control={control}
+                    render={({ field }) => {
+                      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                      const { ...rest } = field;
+                      return (
+                        <DatePicker
+                          {...rest}
+                          minDate={new Date()}
+                          onValueChange={(v) => {
+                            if (v) {
+                              // Convert date to ISO string without milliseconds
+                              const formattedDate = new Date(v)
+                                .toISOString()
+                                .split('T')[0];
+                              // Update formData with the formatted date string
+                              setValue('scheduleDate', formattedDate);
+                              setFormData((prevData) => ({
+                                ...prevData,
+                                scheduleDate: formattedDate, // Set the formatted string in formData
+                              }));
+                            } else {
+                              setFormData((prevData) => ({
+                                ...prevData,
+                                scheduleDate: '', // Clear the scheduleDate if no value is selected
+                              }));
+                            }
+                          }}
+                          placeholder={t('addProcess.selectDate')}
+                        />
+                      );
+                    }}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">

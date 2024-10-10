@@ -53,7 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     description: '',
     input_ports: [] as string[],
     data_pipeline: '',
-    scheduleDate: undefined as Date | undefined,
+    scheduleDate: '',
     scheduleInterval: '',
     accessRole: [] as string[],
     dataContract: {
@@ -118,11 +118,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       : '';
     setFormData((prevData) => ({
       ...prevData,
-      formattedDate,
+      scheduleDate: formattedDate,
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
-      formattedDate: formattedDate ? '' : t('errors.dateRequired'),
+      scheduleDate: formattedDate ? '' : t('errors.dateRequired'),
     }));
   };
 

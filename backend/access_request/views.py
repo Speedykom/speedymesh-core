@@ -47,8 +47,8 @@ class AccessRequests(APIView):
         resource_name = request.POST.get("resource_name", None)
         access_type = request.POST.get("access_type", None)
         user_language = request.POST.get("user_language", None)
-
-        cond = (requested_resource_id and resource_team and resource_type and resource_name and access_type) 
+        access_scope = request.POST.get("access_scope", None)
+        cond = (requested_resource_id and resource_team and resource_type and resource_name and access_type and access_scope) 
         if cond is None:
             return JsonResponse({"message": "Bad Request"}, status=400)
 
@@ -61,7 +61,8 @@ class AccessRequests(APIView):
             status=STATUS_PENDING,
             access_type=access_type,
             resource_name=resource_name,
-            user_language=user_language
+            user_language=user_language,
+            access_scope=access_scope
         )
         access_request.save()
         return JsonResponse({"message":"Access Request Created"}, status=201)
@@ -99,8 +100,13 @@ class AccessRequests(APIView):
             elif request.access_type.upper() == EDIT_REQUEST: 
                 role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_editor")
             else:
-                return JsonResponse({"message": "Bad request"}, status=400)                
-            keyclaok_admin.assign_realm_roles(request.requester, role)
+                return JsonResponse({"message": "Bad request"}, status=400)
+            if request.access_scope == SINGLE_USER_SCOPE:               
+                keyclaok_admin.assign_realm_roles(request.requester, role)
+            elif request.access_scope == TEAM_SCOPE:
+                keyclaok_admin.assign_group_realm_roles(request.requester_team, role)
+            else:
+                return JsonResponse({"message": "Bad request"}, status=400)
         if language.upper() == ENGLISH:
             subject = "Access request status update"
             resource_status = request_decision

@@ -113,13 +113,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
+    const formattedDate = scheduleDate
+      ? new Date(scheduleDate).toISOString().split('T')[0]
+      : '';
     setFormData((prevData) => ({
       ...prevData,
-      scheduleDate,
+      formattedDate,
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
-      scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
+      formattedDate: formattedDate ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -571,9 +574,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       handleInputChange('scheduleInterval', value)
                     }
                   >
-                    <SelectItem value="once">Once</SelectItem>
-                    <SelectItem value="hourly">Hourly</SelectItem>
-                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="@once">Once</SelectItem>
+                    <SelectItem value="@hourly">Hourly</SelectItem>
+                    <SelectItem value="@daily">Daily</SelectItem>
                   </Select>
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">

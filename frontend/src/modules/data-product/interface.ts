@@ -18,9 +18,9 @@ export interface DataProduct {
   organization: string;
   team: string;
   domain: string;
-  scheduleDate: Date | undefined;
+  scheduleDate: string;
   scheduleInterval: string;
-  nextExecution: Date;
+  nextExecution: string;
   accessRole: string;
   tags: [];
 }
@@ -43,7 +43,7 @@ export interface DataProductCreateUpdateRequest {
   description: string;
   owner_id: string;
   data: any;
-  scheduleDate: Date | undefined;
+  scheduleDate: string;
   scheduleInterval: string;
   quality_metrics: any;
   metadata: any;

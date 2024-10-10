@@ -566,19 +566,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           onValueChange={(v) => {
                             if (v) {
                               // Convert date to ISO string without milliseconds
+                              v.setHours(12, 0, 0);
                               const formattedDate = new Date(v)
                                 .toISOString()
                                 .split('T')[0];
-                              // Update formData with the formatted date string
                               setValue('scheduleDate', formattedDate);
                               setFormData((prevData) => ({
                                 ...prevData,
-                                scheduleDate: formattedDate, // Set the formatted string in formData
+                                scheduleDate: formattedDate,
                               }));
                             } else {
                               setFormData((prevData) => ({
                                 ...prevData,
-                                scheduleDate: '', // Clear the scheduleDate if no value is selected
+                                scheduleDate: '',
                               }));
                             }
                           }}

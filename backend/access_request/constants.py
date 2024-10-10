@@ -6,4 +6,6 @@ FRENCH = "FR"
 ENGLISH = "EN"
 VIEW_REQUEST = "view"
 EDIT_REQUEST = "edit"
+TEAM_SCOPE = "team"
+SINGLE_USER_SCOPE = "single_user"
 

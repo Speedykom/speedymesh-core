@@ -1,13 +1,8 @@
-import { useTranslation } from 'react-i18next';
-import { Card, Callout, Button } from '@tremor/react';
+import { Card, Callout } from '@tremor/react';
 import {
   UserGroupIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import { RiDeleteBin6Line } from 'react-icons/ri';
-import { useModal } from '@/common/hooks/use-modal';
-import { Delete } from '../views/delete';
-// import { Link } from 'react-router-dom';
 
 interface ProductCardProps {
   title: string;
@@ -26,30 +21,7 @@ export default function ProductCard({
   update,
   team,
   calloutTitle,
-  productId,
 }: ProductCardProps) {
-  const { t } = useTranslation();
-
-  const { showModal, hideModal } = useModal();
-
-  const handleCancel = () => {
-    hideModal();
-  };
-  const showDataProductDeleteConfirmModal = (name: string) => {
-    showModal({
-      title: `${t('deleteDataProduct.title')} ${name}`,
-      Component: () => (
-        <div>
-          <Delete
-            hideModal={hideModal}
-            handleCancel={handleCancel}
-            productId={productId}
-          />
-        </div>
-      ),
-    });
-  };
-
   return (
     <Card className="p-4 border border-gray-300 rounded shadow-md bg-white">
       <div className="flex items-center justify-between mb-2">
@@ -69,15 +41,7 @@ export default function ProductCard({
           color="red"
           className="w-full"
         />
-        <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
-          <Button
-            variant="light"
-            className="basis-2/12 border rounded-md"
-            onClick={() => showDataProductDeleteConfirmModal(title)}
-          >
-            <RiDeleteBin6Line className="text-2xl text-green-600" />
-          </Button>
-        </div>
+        <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>
       </div>
     </Card>
   );

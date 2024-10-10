@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-// import { useTranslation } from 'react-i18next';
-// import { Button, TextInput } from '@tremor/react';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
-// import Link from 'next/link';
+import Link from 'next/link';
 
 export default function DataProductList() {
   // const { data, isLoading, isError } = useListDataProductsQuery();
@@ -92,16 +90,17 @@ export default function DataProductList() {
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product: any) => (
           <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <ProductCard
-              title={product.name}
-              country={product.metadata?.country || 'Unknown'}
-              noConsumer={product.consumers || '0'}
-              update={product.last_update || 'Unknown'}
-              team={product.team || 'Unknown'}
-              calloutTitle={product.name}
-              productId={product.id}
-            />
-            {/* </Link> */}
+            <Link href={`/data-products/${product.id}`}>
+              <ProductCard
+                title={product.name}
+                country={product.metadata?.country || 'Unknown'}
+                noConsumer={product.consumers || '0'}
+                update={product.last_update || 'Unknown'}
+                team={product.team || 'Unknown'}
+                calloutTitle={product.name}
+                productId={product.id}
+              />
+            </Link>
           </li>
         ))}
       </ul>

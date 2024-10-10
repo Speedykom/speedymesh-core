@@ -1,19 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { Button, TextInput } from '@tremor/react';
 import { useState } from 'react';
-import { useDeleteDataProductMutation } from './../data-product';
+import { useDeleteDataProductMutation } from '../data-product';
 import { toast } from 'react-toastify';
+import router from 'next/router';
 
 interface ModalProps {
   handleCancel: () => void;
-  productId: string;
   hideModal: () => void;
+  productId: string;
 }
-export const Delete = ({ handleCancel, productId, hideModal }: ModalProps) => {
+export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
+  const { t } = useTranslation();
   const [confirmationText, setConfirmationText] = useState('');
   const [deleteDataProduct] = useDeleteDataProductMutation();
-
-  const { t } = useTranslation();
   const handleOk = (productId: string) => {
     deleteDataProduct(productId).then((res: any) => {
       if (res.error) {
@@ -24,6 +24,7 @@ export const Delete = ({ handleCancel, productId, hideModal }: ModalProps) => {
         toast.success(`${t('deleteDataProduct.successMessage')}`, {
           position: 'top-right',
         });
+        router.push('/data-products');
       }
     });
     hideModal();

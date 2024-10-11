@@ -372,7 +372,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         name: formData.name,
         id: formData.name,
         pipeline: formData.data_pipeline,
-        scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],
+        date: formData.scheduleDate?.toISOString().split('T')[0],
         schedule_interval: formData.scheduleInterval,
         description: formData.description,
       };

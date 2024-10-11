@@ -105,6 +105,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       [key]: value ? '' : prevErrors[key],
     }));
   };
+
+  // useEffect(() => {
+  //   const handlepiplines = data ? setPipelines(data) : 'wait';
+  // });
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -247,10 +251,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    // if (formData.input_ports.length === 0) {
-    //   newErrors.input_ports = t('errors.inputDataRequired');
-    //   valid = false;
-    // }
+//     if (formData.input_ports.length === 0) {
+//       newErrors.input_ports = t('errors.inputDataRequired');
+//       valid = false;
+//     }
     if (!formData.scheduleDate) {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;

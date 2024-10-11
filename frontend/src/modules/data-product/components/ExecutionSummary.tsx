@@ -23,24 +23,24 @@ import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
 
 interface ExecutionSummaryProps {
-  process: DagDetails;
+  processId: DagDetails['dag_id'];
 }
-export default function ExecutionSummary({ process }: ExecutionSummaryProps) {
+export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   const { t } = useTranslation();
 
   const { data: processData, refetch: refetchProcess } = useGetProcessQuery(
-    process.dag_id
+    processId || ''
   );
 
   const processStatus = processData?.dags?.[0]?.status || false;
 
   const { data: dagRunsData, refetch: refetchDagRuns } =
-    useGetProcessHistoryByIdQuery(process.dag_id);
+    useGetProcessHistoryByIdQuery(processId);
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
   const { data: taskData, refetch: refetchTasks } =
     useGetProcessHistoryTasksbyIdQuery({
-      dag_id: process.dag_id || '',
+      dag_id: processId || '',
       dag_run_id: latestDagRunId || '',
     });
 
@@ -61,7 +61,7 @@ export default function ExecutionSummary({ process }: ExecutionSummaryProps) {
   }, [processData]);
 
   const handleToggleProcessStatus = async () => {
-    const response = await toggleProcessStatus(process.dag_id);
+    const response = await toggleProcessStatus(processId);
 
     if ('data' in response) {
       setIsProcessEnabled(!isProcessEnabled);
@@ -72,7 +72,7 @@ export default function ExecutionSummary({ process }: ExecutionSummaryProps) {
   };
 
   const handleRunProcess = async () => {
-    await runProcessById(process.dag_id);
+    await runProcessById(processId);
     refetchTasks();
     refetchDagRuns();
   };

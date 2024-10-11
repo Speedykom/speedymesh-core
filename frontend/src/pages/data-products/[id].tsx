@@ -250,7 +250,7 @@ export default function DataProductDetailsPage() {
           <MapDataProductsTab setSelectedTabs={setSelectedTabs} />
         )}
         {selectedTabs.tabsListTwo === 1 && (
-          <ExecutionSummary process={dataProduct.name} />
+          <ExecutionSummary processId={dataProduct.name} />
         )}
       </div>
     </Layout>

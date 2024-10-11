@@ -53,7 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     description: '',
     input_ports: [] as string[],
     data_pipeline: '',
-    scheduleDate: '',
+    scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     accessRole: [] as string[],
     dataContract: {
@@ -112,20 +112,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // useEffect(() => {
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
-  /*const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
-    const formattedDate = scheduleDate
-      ? new Date(scheduleDate).toISOString().split('T')[0]
-      : '';
+  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
-      scheduleDate: formattedDate,
+      scheduleDate,
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
-      scheduleDate: formattedDate ? '' : t('errors.dateRequired'),
+      scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
     }));
-  };*/
-
+  };
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAddNewInput = () => {
     if (!formData.newFieldName) {
@@ -316,6 +312,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
+    formData.scheduleDate?.setHours(12, 0, 0);
     try {
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
@@ -326,7 +323,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             dataContract: formData.dataContract,
           },
         ],
-        scheduleDate: formData.scheduleDate,
+        scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],
         scheduleInterval: formData.scheduleInterval,
         data: formData.dataFields,
         owner_id: 'owner_id',
@@ -553,39 +550,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleDate')}
                   </h3>
-                  <Controller
-                    name="scheduleDate"
-                    control={control}
-                    render={({ field }) => {
-                      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                      const { ...rest } = field;
-                      return (
-                        <DatePicker
-                          {...rest}
-                          minDate={new Date()}
-                          onValueChange={(v) => {
-                            if (v) {
-                              // Convert date to ISO string without milliseconds
-                              v.setHours(12, 0, 0);
-                              const formattedDate = new Date(v)
-                                .toISOString()
-                                .split('T')[0];
-                              setValue('scheduleDate', formattedDate);
-                              setFormData((prevData) => ({
-                                ...prevData,
-                                scheduleDate: formattedDate,
-                              }));
-                            } else {
-                              setFormData((prevData) => ({
-                                ...prevData,
-                                scheduleDate: '',
-                              }));
-                            }
-                          }}
-                          placeholder={t('addProcess.selectDate')}
-                        />
-                      );
-                    }}
+                  <DatePicker
+                    value={formData.scheduleDate}
+                    onValueChange={handleScheduleDateChange}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">

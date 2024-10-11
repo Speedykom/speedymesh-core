@@ -551,6 +551,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.scheduleDate')}
                   </h3>
                   <DatePicker
+                    minDate={new Date()}
                     value={formData.scheduleDate}
                     onValueChange={handleScheduleDateChange}
                   />

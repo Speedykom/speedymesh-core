@@ -8,7 +8,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@tremor/react';
-import Image from 'next/image';
+// import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
@@ -103,7 +103,7 @@ export default function TeamManagement() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="relative px-10 ">
+                  {/* <TableCell className="relative px-10 ">
                     <div className="flex flex-row relative bottom-5 right-10">
                       <Image
                         src="/dummy-prp/p1.png"
@@ -139,7 +139,8 @@ export default function TeamManagement() {
                         </div>
                       </div>
                     </div>
-                  </TableCell>
+                  </TableCell> */}
+                  <TableCell>5+</TableCell>
                   <TableCell>
                     <button className="px-2 py-1 font-semibold text-accent">
                       {t('organizationDetails.deleteBtn')}

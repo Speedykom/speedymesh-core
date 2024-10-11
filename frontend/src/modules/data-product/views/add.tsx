@@ -382,19 +382,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       ])
         .then(([dataProductResponse, processResponse]) => {
           if (dataProductResponse.data && processResponse) {
-            toast.success(
-              'Data Product and Process Chain Created Successfully!',
-              {
-                position: 'top-right',
-                autoClose: 5000,
-                hideProgressBar: false,
-                closeOnClick: true,
-                pauseOnHover: true,
-                draggable: true,
-                progress: undefined,
-                theme: 'light',
-              }
-            );
+            toast.success(t('addDataProduct.success'), {
+              position: 'top-right',
+              autoClose: 5000,
+              hideProgressBar: false,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+              progress: undefined,
+              theme: 'light',
+            });
             onClose();
             dispatch(
               dataProductApi.util.updateQueryData(

@@ -105,9 +105,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       [key]: value ? '' : prevErrors[key],
     }));
   };
-  // useEffect(() => {
-  //   const handlepiplines = data ? setPipelines(data) : 'wait';
-  // });
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,

@@ -271,6 +271,24 @@ export const EditDataContract = ({
             )}
           </div>
 
+          {/* Description */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.editDataContract.dataContractDescriptionLabel')}
+            </label>
+            <Textarea
+              value={formData.description}
+              onChange={(e) => handleInputChange('description', e.target.value)}
+              maxLength={300}
+              className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''}`}
+              placeholder={t(
+                'dataContract.editDataContract.dataContractDescriptionLabel'
+              )}
+            />
+            {errors.description && (
+              <span className="text-red-500 text-sm">{errors.description}</span>
+            )}
+          </div>
           {/* Terms & Conditions */}
           <div className="flex flex-col space-y-1">
             <label>

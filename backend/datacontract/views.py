@@ -4,7 +4,7 @@ from rest_framework import status
 from .models import DataContract
 from .serializers import DataContractSerializer
 from django.utils import timezone
-from django.core.paginator import Paginator
+from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 
 
 

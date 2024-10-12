@@ -23,8 +23,10 @@ export interface DataContract {
   }; // Optional related DataProduct details
 }
 
-interface DataContractList {
-  contracts: DataContract[];
+interface ListDataContractsParams {
+  searchName: string;
+  team: string;
+  page: string;
 }
 
 // Create the API slice for DataContract

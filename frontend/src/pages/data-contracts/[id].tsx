@@ -26,6 +26,7 @@ import { TrashIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
+import { toast } from 'react-toastify';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -128,9 +129,9 @@ export default function ContractDetailsPage() {
       await refetch();
 
       setShowYamlEditor(false);
-      alert('Contract updated successfully!');
+      toast.success(t('dataContract.yamlSaveSuccess'));
     } catch (e) {
-      alert('Error updating contract: Invalid YAML format or server error.');
+      toast.error(t('dataContract.yamlInvalidError'));
     }
   };
 

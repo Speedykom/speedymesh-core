@@ -531,16 +531,46 @@ export const EditDataContract = ({
                 'dataContract.editDataContract.dataContractQualityAttributesLabel'
               )}
             </label>
-            <TextInput
-              value={formData.quality_attributes.accuracy}
-              onChange={(e) =>
-                handleInputChange('quality_attributes', {
-                  ...formData.quality_attributes,
-                  accuracy: e.target.value,
-                })
+
+            {/* Render each quality attribute dynamically */}
+            {Object.entries(formData.quality_attributes).map(
+              ([key, value], index) => (
+                <div key={index} className="flex flex-col space-y-1">
+                  <label>
+                    {t(`dataContract.editDataContract.${key}Label`, key)}
+                  </label>
+                  <TextInput
+                    value={value}
+                    onChange={(e) =>
+                      handleInputChange('quality_attributes', {
+                        ...formData.quality_attributes,
+                        [key]: e.target.value,
+                      })
+                    }
+                    placeholder={t(
+                      `dataContract.editDataContract.${key}Label`,
+                      key
+                    )}
+                  />
+                </div>
+              )
+            )}
+
+            {/* Button to add a new quality attribute dynamically */}
+            <Button
+              className="bg-blue-500 text-white mt-4"
+              onClick={() =>
+                setFormData((prevData) => ({
+                  ...prevData,
+                  quality_attributes: {
+                    ...prevData.quality_attributes,
+                    newAttribute: '', // Add a new attribute key
+                  },
+                }))
               }
-              placeholder={t('dataContract.editDataContract.accuracyLabel')}
-            />
+            >
+              {t('dataContract.editDataContract.addNewAttributeButton')}
+            </Button>
           </div>
 
           {/* Consumers */}

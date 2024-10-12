@@ -47,13 +47,18 @@ export const EditDataContract = ({
     terms_conditions: '',
     schema: contractData?.schema || [],
     version: '',
-    service_level_objectives: { availability: '', retention: '', latency: '' },
+    service_level_objectives: {
+      availability: '',
+      retention: '',
+      latency: '',
+      freshness: '',
+      frequency: '',
+      backup: '',
+    },
     quality_attributes: { accuracy: '' },
     consumers: [] as string[],
     data_product: { id: '', name: '', description: '' },
   });
-
-  // Here we declare both errors and setErrors
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [newColumn, setNewColumn] = useState({
     columnName: '',
@@ -80,6 +85,9 @@ export const EditDataContract = ({
           availability: '',
           retention: '',
           latency: '',
+          freshness: '',
+          frequency: '',
+          backup: '',
         },
         quality_attributes: contractData.quality_attributes || { accuracy: '' },
         consumers: contractData.consumers || [],
@@ -436,36 +444,78 @@ export const EditDataContract = ({
                 'dataContract.editDataContract.dataContractServiceLevelObjectivesLabel'
               )}
             </label>
-            <TextInput
-              value={formData.service_level_objectives.availability}
-              onChange={(e) =>
-                handleInputChange('service_level_objectives', {
-                  ...formData.service_level_objectives,
-                  availability: e.target.value,
-                })
-              }
-              placeholder={t('dataContract.editDataContract.availabilityLabel')}
-            />
-            <TextInput
-              value={formData.service_level_objectives.retention}
-              onChange={(e) =>
-                handleInputChange('service_level_objectives', {
-                  ...formData.service_level_objectives,
-                  retention: e.target.value,
-                })
-              }
-              placeholder={t('dataContract.editDataContract.retentionLabel')}
-            />
-            <TextInput
-              value={formData.service_level_objectives.latency}
-              onChange={(e) =>
-                handleInputChange('service_level_objectives', {
-                  ...formData.service_level_objectives,
-                  latency: e.target.value,
-                })
-              }
-              placeholder={t('dataContract.editDataContract.latencyLabel')}
-            />
+            <div className="flex flex-col space-y-1">
+              <label>
+                {t('dataContract.editDataContract.availabilityLabel')}
+              </label>
+              <TextInput
+                value={formData.service_level_objectives.availability}
+                onChange={(e) =>
+                  handleInputChange('service_level_objectives', {
+                    ...formData.service_level_objectives,
+                    availability: e.target.value,
+                  })
+                }
+                placeholder={t(
+                  'dataContract.editDataContract.availabilityLabel'
+                )}
+              />
+              <label>{t('dataContract.editDataContract.retentionLabel')}</label>
+              <TextInput
+                value={formData.service_level_objectives.retention}
+                onChange={(e) =>
+                  handleInputChange('service_level_objectives', {
+                    ...formData.service_level_objectives,
+                    retention: e.target.value,
+                  })
+                }
+                placeholder={t('dataContract.editDataContract.retentionLabel')}
+              />
+              <label>{t('dataContract.editDataContract.latencyLabel')}</label>
+              <TextInput
+                value={formData.service_level_objectives.latency}
+                onChange={(e) =>
+                  handleInputChange('service_level_objectives', {
+                    ...formData.service_level_objectives,
+                    latency: e.target.value,
+                  })
+                }
+                placeholder={t('dataContract.editDataContract.latencyLabel')}
+              />
+              <label>{t('dataContract.editDataContract.freshnessLabel')}</label>
+              <TextInput
+                value={formData.service_level_objectives.freshness}
+                onChange={(e) =>
+                  handleInputChange('service_level_objectives', {
+                    ...formData.service_level_objectives,
+                    freshness: e.target.value,
+                  })
+                }
+                placeholder={t('dataContract.editDataContract.freshnessLabel')}
+              />
+              <label>{t('dataContract.editDataContract.frequencyLabel')}</label>
+              <TextInput
+                value={formData.service_level_objectives.frequency}
+                onChange={(e) =>
+                  handleInputChange('service_level_objectives', {
+                    ...formData.service_level_objectives,
+                    frequency: e.target.value,
+                  })
+                }
+                placeholder={t('dataContract.editDataContract.frequencyLabel')}
+              />
+              <label>{t('dataContract.editDataContract.backupLabel')}</label>
+              <TextInput
+                value={formData.service_level_objectives.backup}
+                onChange={(e) =>
+                  handleInputChange('service_level_objectives', {
+                    ...formData.service_level_objectives,
+                    backup: e.target.value,
+                  })
+                }
+                placeholder={t('dataContract.editDataContract.backupLabel')}
+              />
+            </div>
           </div>
 
           {/* Quality Attributes */}

@@ -79,7 +79,8 @@ class Command(BaseCommand):
             audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",  
             organization="Tunisia",
             team="Ministers of Health",
-            domain="Human Health"
+            domain="Human Health",
+            team=uuid.uuid4()
         )
 
         # Data Product 2
@@ -152,7 +153,8 @@ class Command(BaseCommand):
             audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",  
             organization="African Union",
             team="Veterinary Institutes",
-            domain="Animal Health"
+            domain="Animal Health",
+            team=uuid.uuid4()
         )
 
         # Data Product 3
@@ -223,7 +225,8 @@ class Command(BaseCommand):
             audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",  
             organization="World Health Organization",
             team="Global Health Security Team",
-            domain="Human Health"
+            domain="Human Health",
+            team=uuid.uuid4()
         )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data products.'))

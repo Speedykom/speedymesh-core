@@ -344,7 +344,6 @@ export default function ContractDetailsPage() {
                     </p>
                   </div>
                 </TabPanel>
-
                 {/* Terms & Conditions Tab */}
                 <TabPanel>
                   <div className="space-y-4">
@@ -356,20 +355,54 @@ export default function ContractDetailsPage() {
                     <p className="text-gray-600">{contract.terms_conditions}</p>
                   </div>
                 </TabPanel>
-
                 {/* Schema Tab */}
                 <TabPanel>
                   <div className="space-y-4">
                     <p className="text-lg font-bold text-gray-800">
                       {t('dataContract.SchemaType')}
                     </p>
-                    <p className="text-gray-600">{contract.schema.type}</p>
-                    <pre className="bg-gray-100 p-4 rounded-lg text-sm text-gray-700">
-                      {contract.schema.specification}
-                    </pre>
+                    <p className="text-gray-600">{contract.schema?.type}</p>
+
+                    {/* Loop through the schema list and display the columns */}
+                    {Array.isArray(contract.schema) &&
+                    contract.schema.length > 0 ? (
+                      <table className="table-auto w-full text-left">
+                        <thead>
+                          <tr className="border-b-2">
+                            <th className="p-2 text-gray-800">
+                              {t('dataContract.schemaColumnNameLabel')}
+                            </th>
+                            <th className="p-2 text-gray-800">
+                              {t('dataContract.schemaDataTypeLabel')}
+                            </th>
+                            <th className="p-2 text-gray-800">
+                              {t('dataContract.schemaConstraintsLabel')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {contract.schema.map((field, index) => (
+                            <tr key={index} className="border-b">
+                              <td className="p-2 text-gray-600">
+                                {field.columnName}
+                              </td>
+                              <td className="p-2 text-gray-600">
+                                {field.dataType}
+                              </td>
+                              <td className="p-2 text-gray-600">
+                                {field.constraints || '-'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <p className="text-gray-600">
+                        {t('dataContract.noSchemaFields')}
+                      </p>
+                    )}
                   </div>
                 </TabPanel>
-
                 {/* Service Level Objectives Tab */}
                 <TabPanel>
                   <div className="space-y-4">
@@ -411,16 +444,30 @@ export default function ContractDetailsPage() {
                     </p>
                   </div>
                 </TabPanel>
-
                 {/* Quality Attributes Tab */}
                 <TabPanel>
                   <div className="space-y-4">
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.qualityAttributes.accuracy')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.quality_attributes.accuracy}
-                    </p>
+                    {contract.quality_attributes &&
+                    Object.keys(contract.quality_attributes).length > 0 ? (
+                      Object.entries(contract.quality_attributes).map(
+                        ([key, value], index) => (
+                          <div key={index}>
+                            <p className="text-lg font-bold text-gray-800">
+                              {/* Display the translated key */}
+                              {t(`dataContract.qualityAttributes.${key}`, key)}
+                            </p>
+                            <p className="text-gray-600">
+                              {/* Display the actual value */}
+                              {value as string}
+                            </p>
+                          </div>
+                        )
+                      )
+                    ) : (
+                      <p className="text-gray-600">
+                        {t('dataContract.noQualityAttributes')}
+                      </p>
+                    )}
                   </div>
                 </TabPanel>
 

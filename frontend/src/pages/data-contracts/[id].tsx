@@ -60,6 +60,18 @@ export default function ContractDetailsPage() {
     }
   };
 
+  // Helper function to preserve protected fields
+  const preserveRestrictedFields = (
+    originalContract: DataContract, // Explicitly type the original contract
+    updatedContract: Partial<DataContract> // Explicitly type the updated contract (using Partial for flexibility)
+  ): Partial<DataContract> => {
+    return {
+      ...updatedContract,
+      id: originalContract.id, // Preserve ID
+      creation_date: originalContract.creation_date, // Preserve creation date
+    };
+  };
+
   // Convert contract data to YAML format
   const yamlRepresentation = contract ? yaml.dump(contract) : '';
 
@@ -78,7 +90,6 @@ export default function ContractDetailsPage() {
   // Toggle the YAML editor and set the initial YAML content
   const handleYamlEditClick = () => {
     if (!yamlContent) {
-      // Load only if yamlContent is empty
       setYamlContent(yaml.dump(contract)); // Load current contract data into the YAML editor
     }
     setShowYamlEditor(true);
@@ -89,6 +100,7 @@ export default function ContractDetailsPage() {
     setYamlContent(e.target.value);
   };
 
+  // Save YAML with validation and field preservation
   const handleYamlSave = async () => {
     try {
       const updatedDataFromYaml = yaml.load(
@@ -99,15 +111,18 @@ export default function ContractDetailsPage() {
         throw new Error('Contract ID is missing');
       }
 
-      const updatedContract = {
-        ...contract, // Existing contract data
-        ...updatedDataFromYaml, // Overwrite with data from YAML editor
-      };
-
-      await updateDataContract({
-        id: contractId,
-        body: updatedContract,
-      }).unwrap();
+      // Ensure that restricted fields are preserved
+      if (contract) {
+        const updatedContract = preserveRestrictedFields(
+          contract,
+          updatedDataFromYaml
+        );
+        await updateDataContract({
+          id: contractId,
+          body: updatedContract,
+        }).unwrap();
+      } else {
+      }
 
       // Refetch the data after saving to ensure we get the latest contract details
       await refetch();
@@ -118,6 +133,7 @@ export default function ContractDetailsPage() {
       alert('Error updating contract: Invalid YAML format or server error.');
     }
   };
+
   // Handle loading state
   if (isLoading) {
     return (

@@ -181,7 +181,7 @@ export const EditDataContract = ({
       isOpen={panelState}
       onClose={closePanel}
       placement="right"
-      width={350}
+      width={450}
       footer={
         <div className="space-x-2 p-2">
           <Button
@@ -386,6 +386,9 @@ export const EditDataContract = ({
                     setNewColumn({ ...newColumn, columnName: e.target.value })
                   }
                   className="mt-2"
+                  placeholder={t(
+                    'dataContract.editDataContract.schemaColumnNameLabel'
+                  )}
                 />
                 {errors.columnName && (
                   <p className="text-red-500 text-sm">{errors.columnName}</p>
@@ -415,6 +418,9 @@ export const EditDataContract = ({
                     setNewColumn({ ...newColumn, constraints: e.target.value })
                   }
                   className="mt-2"
+                  placeholder={t(
+                    'dataContract.editDataContract.schemaConstraintsLabel'
+                  )}
                 />
               </div>
               <div className="mt-4">

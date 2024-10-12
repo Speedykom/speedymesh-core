@@ -13,10 +13,15 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING('DataContract table already has data. Skipping dummy data creation.'))
             return  # Exit early if data exists
 
-        # Fetch DataProduct instances to associate with DataContract instances
-        healthcare_analytics = DataProduct.objects.get(name="Healthcare Analytics")
-        animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")
-        disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
+        # If no data is present, continue with creating the dummy data
+        try:
+            # Fetch DataProduct instances to associate with DataContract instances
+            healthcare_analytics = DataProduct.objects.get(name="Healthcare Analytics")
+            animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")
+            disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
+        except DataProduct.DoesNotExist:
+            self.stdout.write(self.style.ERROR('One or more DataProduct instances not found. Make sure the required data products exist.'))
+            return
 
         # Data Contract 1
         data_contract_1 = DataContract.objects.create(

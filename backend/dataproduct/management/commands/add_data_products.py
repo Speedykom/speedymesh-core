@@ -8,9 +8,15 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         # Check if there is already data in the DataProduct table
-        if DataProduct.objects.exists():
-            self.stdout.write(self.style.WARNING('DataProduct table already has data. Skipping dummy data creation.'))
+        existing_products = DataProduct.objects.all()
+        
+        if existing_products.exists():
+            self.stdout.write(self.style.WARNING(f'DataProduct table already has data ({existing_products.count()} records). Skipping dummy data creation.'))
             return  # Exit early if data exists
+
+        # If no data exists, proceed with creating the dummy data
+        self.stdout.write(self.style.NOTICE('No data found in DataProduct table. Proceeding with dummy data creation.'))
+        
         # Base MinIO URL
         minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
 
@@ -230,4 +236,4 @@ class Command(BaseCommand):
             domain="Human Health"
         )
 
-        self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data products.'))
+        self.stdout.write(self.style.SUCCESS('Successfully added dummy health-related data products.'))

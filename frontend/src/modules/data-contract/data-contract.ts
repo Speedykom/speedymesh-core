@@ -1,5 +1,6 @@
-import { baseQuery } from '@/common/redux/api';
 import { createApi } from '@reduxjs/toolkit/query/react';
+import { baseQuery } from '@/common/redux/api';
+import { DataContracts } from './interface';
 
 export interface DataContract {
   id: string;
@@ -30,12 +31,12 @@ interface DataContractList {
 export const dataContractApi = createApi({
   reducerPath: 'dataContractApi',
   baseQuery,
-  tagTypes: ['DataContracts'],
+  tagTypes: ['DataContract'],
   endpoints: (builder) => ({
-    // Fetch all data contracts
-    getAllDataContracts: builder.query<DataContractList, void>({
-      query: () => `/datacontract/`,
-      providesTags: ['DataContracts'],
+    listDataContracts: builder.query<DataContracts[], ListDataContractsParams>({
+      query: ({ searchName, page, team }) =>
+        `/datacontract/?page=${page}&search_name=${searchName}&team=${team}`,
+      providesTags: ['DataContract'],
     }),
 
     // Fetch a single data contract by ID
@@ -50,7 +51,7 @@ export const dataContractApi = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['DataContracts'],
+      invalidatesTags: ['DataContract'],
     }),
 
     // Update an existing data contract
@@ -63,7 +64,7 @@ export const dataContractApi = createApi({
         method: 'PUT',
         body,
       }),
-      invalidatesTags: ['DataContracts'],
+      invalidatesTags: ['DataContract'],
     }),
 
     // Delete a data contract by ID
@@ -72,13 +73,13 @@ export const dataContractApi = createApi({
         url: `/datacontract/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['DataContracts'],
+      invalidatesTags: ['DataContract'],
     }),
   }),
 });
 
 export const {
-  useGetAllDataContractsQuery,
+  useListDataContractsQuery,
   useGetDataContractQuery,
   useCreateDataContractMutation,
   useUpdateDataContractMutation,

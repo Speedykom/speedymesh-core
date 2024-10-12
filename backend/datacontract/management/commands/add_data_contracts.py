@@ -27,6 +27,7 @@ class Command(BaseCommand):
         data_contract_1 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Healthcare Analytics Contract",
+            team="Health",
             description="Contract for accessing healthcare analytics data.",
             owner_id=uuid.uuid4(),
             owner_name="HealthTech Solutions",  
@@ -60,6 +61,7 @@ class Command(BaseCommand):
         data_contract_2 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Animal Health Monitoring Contract",
+            team="Media",
             description="Contract for accessing animal health monitoring data.",
             owner_id=uuid.uuid4(),
             owner_name="AnimalCare org",  
@@ -92,6 +94,7 @@ class Command(BaseCommand):
         data_contract_3 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Disease Outbreak Data Contract",
+            team="Health",
             description="Contract for accessing disease outbreak data.",
             owner_id=uuid.uuid4(),
             owner_name="Global Disease Control",  

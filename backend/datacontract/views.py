@@ -4,22 +4,61 @@ from rest_framework import status
 from .models import DataContract
 from .serializers import DataContractSerializer
 from django.utils import timezone
+from django.core.paginator import Paginator
+
 
 
 class DataContractViewSet(ViewSet):
     """
     ViewSet for retrieving, updating, and deleting DataContract objects in the DB.
     """
+    
     """keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
         "DELETE": "data-contract:delete",
     }"""
+    
+    serializer_class = DataContractSerializer
+    
+    
     def list(self, request):
-        """Retrieve all DataContracts"""
-        data_contracts = DataContract.objects.all()
-        serializer = DataContractSerializer(data_contracts, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        team = request.GET.get('team')
+        dp = request.GET.get('dataproduct')
+        search_name = request.GET.get('search_name')
+        
+        # filter queryset based on parameters
+        if team and dp is None:
+            queryset = DataContract.objects.filter(team=team)
+        elif team is None and dp:
+            queryset = DataContract.objects.filter(data_product=dp)
+        elif team and dp:
+            queryset = DataContract.objects.filter(team=team, data_product=dp)
+        else:
+            queryset = DataContract.objects.all()
+        
+        # case insensitive search by name
+        if search_name:
+            queryset = queryset.filter(name__icontains=search_name)
+        
+        paginator = Paginator(queryset, 6)  # page size of 6
+        page_number = request.GET.get('page', 1)
+        
+        try:
+            page_obj = paginator.page(page_number)
+        except PageNotAnInteger:
+            return Response({"error": "Invalid page number"}, status=status.HTTP_400_BAD_REQUEST)
+        except EmptyPage:
+            return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = self.serializer_class(page_obj.object_list, many=True)
+        
+        return Response({
+            'i': page_obj.number,
+            'n': paginator.num_pages,
+            'data': serializer.data
+        })
+
     
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID"""

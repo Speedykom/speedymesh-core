@@ -45,7 +45,7 @@ export const EditDataContract = ({
     description: '',
     status: '',
     terms_conditions: '',
-    schema: { type: '', specification: '' },
+    schema: contractData?.schema || [],
     version: '',
     service_level_objectives: { availability: '', retention: '', latency: '' },
     quality_attributes: { accuracy: '' },
@@ -53,7 +53,14 @@ export const EditDataContract = ({
     data_product: { id: '', name: '', description: '' },
   });
 
-  const [errors] = useState<{ [key: string]: string }>({});
+  // Here we declare both errors and setErrors
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [newColumn, setNewColumn] = useState({
+    columnName: '',
+    dataType: 'STRING',
+    constraints: '',
+  });
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const statuses: string[] = ['Active', 'Inactive', 'Pending'];
   const consumersList: string[] = ['Consumer1', 'Consumer2', 'Consumer3'];
@@ -67,7 +74,7 @@ export const EditDataContract = ({
         description: contractData.description,
         status: contractData.status,
         terms_conditions: contractData.terms_conditions,
-        schema: contractData.schema || { type: '', specification: '' },
+        schema: contractData.schema ? contractData.schema : [],
         version: contractData.version,
         service_level_objectives: contractData.service_level_objectives || {
           availability: '',
@@ -110,6 +117,48 @@ export const EditDataContract = ({
     }
   };
 
+  const handleAddSchemaField = () => {
+    if (!newColumn.columnName) {
+      setErrors((prevErrors: { [key: string]: string }) => ({
+        ...prevErrors,
+        columnName: `${t('dataContract.editDataContract.schemaColumnNameLabel')} ${t('dataContract.editDataContract.isRequired')}`,
+      }));
+      return;
+    }
+
+    if (editingIndex !== null) {
+      // Update existing schema field
+      const updatedSchema = [...formData.schema];
+      updatedSchema[editingIndex] = { ...newColumn };
+      setFormData((prevData) => ({
+        ...prevData,
+        schema: updatedSchema,
+      }));
+      setEditingIndex(null);
+    } else {
+      // Add new schema field
+      setFormData((prevData) => ({
+        ...prevData,
+        schema: [...prevData.schema, { ...newColumn }],
+      }));
+    }
+
+    setNewColumn({ columnName: '', dataType: 'STRING', constraints: '' });
+    setErrors({});
+  };
+
+  const handleEditSchemaField = (index: number) => {
+    setEditingIndex(index);
+    setNewColumn(formData.schema[index]);
+  };
+
+  const handleDeleteSchemaField = (index: number) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      schema: prevData.schema.filter((_: any, i: number) => i !== index),
+    }));
+  };
+
   if (isLoading) {
     return <p>{t('dataContract.loading')}</p>;
   }
@@ -147,7 +196,7 @@ export const EditDataContract = ({
           {/* Name */}
           <div className="flex flex-col space-y-1">
             <label>
-              {t('dataContract.createDataContract.dataContractNameLabel')}
+              {t('dataContract.editDataContract.dataContractNameLabel')}
             </label>
             <TextInput
               value={formData.name}
@@ -155,7 +204,7 @@ export const EditDataContract = ({
               type="text"
               className={`w-full h-12 ${errors.name ? 'border border-red-600' : ''}`}
               placeholder={t(
-                'dataContract.createDataContract.dataContractNameLabel'
+                'dataContract.editDataContract.dataContractNameLabel'
               )}
             />
             {errors.name && (
@@ -166,7 +215,7 @@ export const EditDataContract = ({
           {/* Owner Name */}
           <div className="flex flex-col space-y-1">
             <label>
-              {t('dataContract.createDataContract.dataContractOwnerLabel')}
+              {t('dataContract.editDataContract.dataContractOwnerLabel')}
             </label>
             <TextInput
               value={formData.owner_name}
@@ -174,7 +223,7 @@ export const EditDataContract = ({
               type="text"
               className={`w-full h-12 ${errors.owner_name ? 'border border-red-600' : ''}`}
               placeholder={t(
-                'dataContract.createDataContract.dataContractOwnerLabel'
+                'dataContract.editDataContract.dataContractOwnerLabel'
               )}
             />
             {errors.owner_name && (
@@ -185,7 +234,7 @@ export const EditDataContract = ({
           {/* Status */}
           <div className="flex flex-col space-y-1">
             <label>
-              {t('dataContract.createDataContract.dataContractStatusLabel')}
+              {t('dataContract.editDataContract.dataContractStatusLabel')}
             </label>
             <Select
               value={formData.status}
@@ -206,7 +255,7 @@ export const EditDataContract = ({
           {/* Version */}
           <div className="flex flex-col space-y-1">
             <label>
-              {t('dataContract.createDataContract.dataContractVersionLabel')}
+              {t('dataContract.editDataContract.dataContractVersionLabel')}
             </label>
             <TextInput
               value={formData.version}
@@ -214,7 +263,7 @@ export const EditDataContract = ({
               type="text"
               className={`w-full h-12 ${errors.version ? 'border border-red-600' : ''}`}
               placeholder={t(
-                'dataContract.createDataContract.dataContractVersionLabel'
+                'dataContract.editDataContract.dataContractVersionLabel'
               )}
             />
             {errors.version && (
@@ -225,7 +274,7 @@ export const EditDataContract = ({
           {/* Terms & Conditions */}
           <div className="flex flex-col space-y-1">
             <label>
-              {t('dataContract.createDataContract.dataContractTermsLabel')}
+              {t('dataContract.editDataContract.dataContractTermsLabel')}
             </label>
             <Textarea
               value={formData.terms_conditions}
@@ -235,7 +284,7 @@ export const EditDataContract = ({
               maxLength={300}
               className={`w-full h-12 resize-none ${errors.terms_conditions ? 'border border-red-600' : ''}`}
               placeholder={t(
-                'dataContract.createDataContract.dataContractTermsLabel'
+                'dataContract.editDataContract.dataContractTermsLabel'
               )}
             />
             {errors.terms_conditions && (
@@ -247,30 +296,126 @@ export const EditDataContract = ({
 
           {/* Schema */}
           <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.createDataContract.dataContractSchemaLabel')}
-            </label>
-            <Textarea
-              value={formData.schema.specification}
-              onChange={(e) =>
-                handleInputChange('schema', {
-                  ...formData.schema,
-                  specification: e.target.value,
-                })
-              }
-              maxLength={300}
-              className="w-full h-12 resize-none"
-              placeholder={t(
-                'dataContract.createDataContract.dataContractSchemaLabel'
-              )}
-            />
+            <label>{t('dataContract.editDataContract.schemaLabel')}</label>
+            {/* Schema Fields */}
+            <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="text-xs">
+                    <th className="p-1 border-b text-center">
+                      {t('dataContract.editDataContract.schemaColumnNameLabel')}
+                    </th>
+                    <th className="p-1 border-b text-center">
+                      {t('dataContract.editDataContract.schemaDataTypeLabel')}
+                    </th>
+                    <th className="p-1 border-b text-center">
+                      {t(
+                        'dataContract.editDataContract.schemaConstraintsLabel'
+                      )}
+                    </th>
+                    <th className="p-1 border-b text-center">
+                      {t('dataContract.editDataContract.actionsLabel')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.isArray(formData.schema) &&
+                    formData.schema.map((field, index) => (
+                      <tr key={index} className="text-sm">
+                        <td className="p-1 border-b text-center">
+                          {field.columnName}
+                        </td>
+                        <td className="p-1 border-b text-center">
+                          {field.dataType}
+                        </td>
+                        <td className="p-1 border-b text-center">
+                          {field.constraints}
+                        </td>
+                        <td className="p-1 border-b text-center space-x-2">
+                          <button
+                            onClick={() => handleEditSchemaField(index)}
+                            className="text-blue-500 hover:text-blue-700"
+                          >
+                            {t('dataContract.editDataContract.editButton')}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteSchemaField(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            {t('dataContract.editDataContract.deleteButton')}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              <div className="mt-4">
+                {/* New Column Name */}
+                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
+                  {t('dataContract.editDataContract.schemaColumnNameLabel')}
+                </h3>
+                <TextInput
+                  value={newColumn.columnName}
+                  onChange={(e) =>
+                    setNewColumn({ ...newColumn, columnName: e.target.value })
+                  }
+                  className="mt-2"
+                />
+                {errors.columnName && (
+                  <p className="text-red-500 text-sm">{errors.columnName}</p>
+                )}
+                {/* New Data Type */}
+                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
+                  {t('dataContract.editDataContract.schemaDataTypeLabel')}
+                </h3>
+                <Select
+                  value={newColumn.dataType}
+                  onValueChange={(value) =>
+                    setNewColumn({ ...newColumn, dataType: value })
+                  }
+                  className="mt-2"
+                >
+                  <SelectItem value="STRING">{t('STRING')}</SelectItem>
+                  <SelectItem value="INTEGER">{t('INTEGER')}</SelectItem>
+                  <SelectItem value="TIMESTAMP">{t('TIMESTAMP')}</SelectItem>
+                </Select>
+                {/* New Constraints */}
+                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
+                  {t('dataContract.editDataContract.schemaConstraintsLabel')}
+                </h3>
+                <TextInput
+                  value={newColumn.constraints}
+                  onChange={(e) =>
+                    setNewColumn({ ...newColumn, constraints: e.target.value })
+                  }
+                  className="mt-2"
+                />
+              </div>
+              <div className="mt-4">
+                {editingIndex !== null ? (
+                  <Button
+                    onClick={handleAddSchemaField}
+                    className="bg-blue-500 text-white"
+                  >
+                    {t('dataContract.editDataContract.editButton')}
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleAddSchemaField}
+                    className="bg-green-500 text-white"
+                  >
+                    {t('dataContract.editDataContract.addNewFieldButton')}
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Service Level Objectives */}
           <div className="flex flex-col space-y-1">
             <label>
               {t(
-                'dataContract.createDataContract.dataContractServiceLevelObjectivesLabel'
+                'dataContract.editDataContract.dataContractServiceLevelObjectivesLabel'
               )}
             </label>
             <TextInput
@@ -281,9 +426,27 @@ export const EditDataContract = ({
                   availability: e.target.value,
                 })
               }
-              placeholder={t(
-                'dataContract.createDataContract.availabilityLabel'
-              )}
+              placeholder={t('dataContract.editDataContract.availabilityLabel')}
+            />
+            <TextInput
+              value={formData.service_level_objectives.retention}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  retention: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.editDataContract.retentionLabel')}
+            />
+            <TextInput
+              value={formData.service_level_objectives.latency}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  latency: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.editDataContract.latencyLabel')}
             />
           </div>
 
@@ -291,7 +454,7 @@ export const EditDataContract = ({
           <div className="flex flex-col space-y-1">
             <label>
               {t(
-                'dataContract.createDataContract.dataContractQualityAttributesLabel'
+                'dataContract.editDataContract.dataContractQualityAttributesLabel'
               )}
             </label>
             <TextInput
@@ -302,21 +465,21 @@ export const EditDataContract = ({
                   accuracy: e.target.value,
                 })
               }
-              placeholder={t('dataContract.createDataContract.accuracyLabel')}
+              placeholder={t('dataContract.editDataContract.accuracyLabel')}
             />
           </div>
 
           {/* Consumers */}
           <div className="flex flex-col space-y-1">
             <label>
-              {t('dataContract.createDataContract.dataContractConsumersLabel')}
+              {t('dataContract.editDataContract.dataContractConsumersLabel')}
             </label>
             <MultiSelect
               value={formData.consumers}
               onValueChange={(values) => handleInputChange('consumers', values)}
               className={`mt-2 ${errors.consumers ? 'border border-red-600' : ''}`}
               placeholder={t(
-                'dataContract.createDataContract.dataContractConsumersLabel'
+                'dataContract.editDataContract.dataContractConsumersLabel'
               )}
             >
               {consumersList.map((consumer) => (

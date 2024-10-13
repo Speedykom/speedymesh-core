@@ -1,48 +1,80 @@
 import React, { useState } from 'react';
 import ContractCard from '../components/ContractCard';
-import { Button } from '@tremor/react';
+import { Button, Select, SelectItem } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
-
-const contracts = [
-  {
-    title: 'Covid Data',
-    owner: 'MoH Sudan',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All covid 19 data, updated every day',
-    validation: 'Valid',
-  },
-  {
-    title: 'Avian Influenza Data',
-    owner: 'South Africa',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All influenza data, updated every week',
-    validation: 'Invalid',
-  },
-  {
-    title: 'Rainfall Data',
-    owner: 'Cameroon',
-    status: 'Passed',
-    noConsumer: 2,
-    description: 'All rainfall data, updated every week',
-    validation: 'Valid',
-  },
-];
+import { useListDataContractsQuery } from '../data-contract';
+import PaginatedDataContracts from '../components/paginatedDC';
 
 export default function DataContractsList() {
-  const [searchInput, setSearchInput] = useState('');
+  const [team, setTeam] = useState<string>('');
+  const [searchName, setSearchName] = useState('');
+  const [currentPageIndex, setCurrentPageIndex] = useState(1);
+
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
   const closePanel = () => {
     setAddComponent(false);
   };
 
-  const filteredContracts = contracts.filter((contract) =>
-    contract.title.toLowerCase().includes(searchInput.toLowerCase())
+  const renderSkeletons = () => (
+    <>
+      {[...Array(3)].map((_, i) => (
+        <div
+          key={i}
+          role="status"
+          className="max-w-[600px] animate-pulse space-y-5 m-5 mt-7"
+        >
+          <div className="h-2.5 bg-gray-300 rounded-full w-[90px] mb-4"></div>
+          <div className="h-5 bg-gray-300 rounded-full w-[200px] mb-4"></div>
+          <div className="h-3 bg-gray-300 rounded-full w-[130px] mb-4"></div>
+          <div className="h-7 bg-gray-300 rounded-full w-[300px] mb-4"></div>
+          <div className="h-12 bg-gray-300 rounded-full w-[350px] mb-4"></div>
+        </div>
+      ))}
+    </>
   );
 
+  // @ts-ignore
+  const { data, isLoading } = useListDataContractsQuery({
+    searchName,
+    team,
+    page: currentPageIndex.toString(),
+  });
+
+  // @ts-ignore
+  const totalPages = data?.n;
+
+  // @ts-ignore
+  const filteredContracts = data?.data;
+
+  const renderContracts = () => {
+    if (!filteredContracts || !Array.isArray(filteredContracts)) {
+      return <p>{t('dataContract.noContractsAvailableMessage')}</p>;
+    }
+
+    if (filteredContracts.length === 0) {
+      return <p>{t('dataContract.noContractsFoundMessage')}</p>;
+    }
+
+    return filteredContracts.map((contract, index) => {
+      return (
+        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+          <ContractCard
+            id={contract.id}
+            title={contract.name}
+            owner={contract.team}
+            description={contract.description}
+            version={contract.version}
+            last_update={contract.last_update}
+            noConsumer={contract.noConsumer}
+            status={contract.status}
+            validation={contract.validation}
+          />
+        </li>
+      );
+    });
+  };
   return (
     <div>
       <nav className="mb-5 flex justify-between items-center">
@@ -64,27 +96,53 @@ export default function DataContractsList() {
           </Button>
         </div>
       </nav>
-      <input
-        type="text"
-        placeholder="Search"
-        className="w-full border border-gray-300 rounded-md p-2 mb-3"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <div className="flex flex-row gap-x-3 items-center my-2">
+        <input
+          type="text"
+          placeholder={t('dataContract.searchPlaceholderDC')}
+          className="w-60 border border-gray-300 rounded-md p-2 outline-none"
+          value={searchName}
+          onChange={(e) => setSearchName(e.target.value)}
+        />
+        <div>
+          <Select defaultValue="" placeholder={t('dataContract.team')}>
+            <SelectItem value="Health" onClick={() => setTeam('Health')}>
+              Health
+            </SelectItem>
+            <SelectItem value="Media" onClick={() => setTeam('Media')}>
+              Media
+            </SelectItem>
+          </Select>
+        </div>
+        <div>
+          <Select defaultValue="">
+            {/* I need to modify or add new method to get all data products in data product view (django part) */}
+            <SelectItem value="1">Option One</SelectItem>
+            <SelectItem value="2">Option Two</SelectItem>
+            <SelectItem value="3">Option Three</SelectItem>
+          </Select>
+        </div>
+      </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2">
-        {filteredContracts.map((contract, index) => (
-          <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <ContractCard
-              title={contract.title}
-              owner={contract.owner}
-              status={contract.status}
-              noConsumer={contract.noConsumer}
-              description={contract.description}
-              validation={contract.validation}
-            />
-          </li>
-        ))}
+        {isLoading ? (
+          renderSkeletons()
+        ) : filteredContracts ? (
+          filteredContracts.length > 0 ? (
+            renderContracts()
+          ) : (
+            <p>{t('dataContract.noContractsFoundMessage')}</p>
+          )
+        ) : (
+          <p>{t('dataContract.noContractsAvailableMessage')}</p>
+        )}
       </ul>
+      <div className="flex justify-center">
+        <PaginatedDataContracts
+          page={currentPageIndex}
+          totalPages={totalPages}
+          setCurrentPageIndex={setCurrentPageIndex}
+        />
+      </div>
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />
       )}

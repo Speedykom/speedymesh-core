@@ -11,32 +11,56 @@ import {
   Callout,
   Card,
   Button,
+  SearchSelectItem,
+  SearchSelect,
 } from '@tremor/react';
-import { FaCheckCircle } from 'react-icons/fa';
-import { TiWarning } from 'react-icons/ti';
-import { GoX } from 'react-icons/go';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
 import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
+import { dataProductApi, useCreateDataProductMutation } from '../data-product';
+import { DataProductCreateUpdateRequest } from '../interface';
+import { toast } from 'react-toastify';
+import { useDispatch } from 'react-redux';
+import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
+import { Controller, useForm } from 'react-hook-form';
+import { PipelineList } from '@/modules/pipeline/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  pipelineList: PipelineList | undefined;
 }
+// console.log('data', pipelineList);
 
-const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
+const AddDataProduct: React.FC<AddDataProductProps> = ({
+  isOpen,
+  onClose,
+  pipelineList,
+}) => {
+  const { register, control, setValue } = useForm({
+    mode: 'onChange',
+  });
+
+  // console.log('pip', pipelineList);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
+  const [createDataProduct, { isLoading, isSuccess, isError, error }] =
+    useCreateDataProductMutation();
   const [formData, setFormData] = useState({
     name: '',
-    inputData: [] as string[],
-    date: undefined as Date | undefined,
+    description: '',
+    input_ports: [] as string[],
+    scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     accessRole: [] as string[],
-    dataContract: [] as string[],
-    description: '',
+    dataContract: {
+      schema: 'schema_v1',
+      expected_format: 'CSV',
+      ingestion_method: 'file drop',
+      location: '/data/incoming/system_a/',
+    },
     dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
     newFieldName: '',
@@ -44,10 +68,22 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     tags: [] as string[],
   });
 
+  const [outputPortFormData, setOutputPortFormData] = useState({
+    placeholderS3Path: '',
+    placeholderS3URL: '',
+    placeholderFormat: '',
+    placeholderDelim: '',
+  });
+
+  const handleOutputPortFormDataChange = (updatedData: any) => {
+    setOutputPortFormData(updatedData);
+  };
+
+  const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
-    inputData: '',
-    date: '',
+    input_ports: '',
+    scheduleDate: '',
     scheduleInterval: '',
     accessRole: '',
     dataContract: '',
@@ -58,6 +94,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     newFieldName: '',
     newFieldType: '',
   });
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
@@ -71,15 +108,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       [key]: value ? '' : prevErrors[key],
     }));
   };
-
-  const handleDateChange = (date: Date | undefined) => {
+  // useEffect(() => {
+  //   const handlepiplines = data ? setPipelines(data) : 'wait';
+  // });
+  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
-      date,
+      scheduleDate,
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
-      date: date ? '' : t('errors.dateRequired'),
+      scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -197,8 +236,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     let valid = true;
     const newErrors: typeof errors = {
       name: '',
-      inputData: '',
-      date: '',
+      input_ports: '',
+      scheduleDate: '',
       scheduleInterval: '',
       accessRole: '',
       dataContract: '',
@@ -214,12 +253,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    if (formData.inputData.length === 0) {
-      newErrors.inputData = t('errors.inputDataRequired');
-      valid = false;
-    }
-    if (!formData.date) {
-      newErrors.date = t('errors.dateRequired');
+    // if (formData.input_ports.length === 0) {
+    //   newErrors.input_ports = t('errors.inputDataRequired');
+    //   valid = false;
+    // }
+    if (!formData.scheduleDate) {
+      newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
     }
     if (!formData.scheduleInterval) {
@@ -230,7 +269,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
       newErrors.accessRole = t('errors.accessRoleRequired');
       valid = false;
     }
-    if (formData.dataContract.length === 0) {
+    if (!formData.dataContract) {
       newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
     }
@@ -248,8 +287,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
   };
 
   const handlePageChange = (pageNumber: number) => {
-    // console.log(currentPage);
-    // if (pageNumber === 2 && !validatePage1()) return;
+    if (pageNumber === 3 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
 
@@ -270,6 +308,125 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
     };
   }, []);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const dispatch = useDispatch();
+
+  const handleSubmit = () => {
+    try {
+      const newDataProduct: DataProductCreateUpdateRequest = {
+        name: formData.name,
+        description: formData.description,
+        input_ports: [
+          {
+            source: 'Operational System A',
+            dataContract: formData.dataContract,
+          },
+        ],
+        scheduleDate: formData.scheduleDate,
+        scheduleInterval: formData.scheduleInterval,
+        data: formData.dataFields,
+        owner_id: 'owner_id',
+        quality_metrics: {
+          accuracy: 99.8,
+          completeness: 98.5,
+          timeliness: 97.0,
+        },
+        metadata: formData.tags,
+        usage_guidelines: 'Use for healthcare analytics and reporting.',
+        consumers: 'healthcare_providers',
+        data_pipeline: 'ETL_pipeline_1',
+        audit_trail:
+          'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
+        organization: 'Tunisia',
+        team: 'Ministers of Health',
+        domain: 'Human Health',
+        discovery_port: {
+          metadata: {
+            description: 'Analytics data for the healthcare sector.',
+            tags: ['healthcare', 'analytics', 'public health'],
+            schema: {
+              fields: [
+                {
+                  name: 'patient_id',
+                  type: 'string',
+                },
+                {
+                  name: 'age',
+                  type: 'integer',
+                },
+                {
+                  name: 'conditions',
+                  type: 'array',
+                },
+              ],
+            },
+          },
+          documentation: 'https://docs.example.com/healthcare_analytics',
+          accessibility: 'Open to healthcare providers',
+        },
+        output_ports: [outputPortFormData],
+      };
+
+      createDataProduct(newDataProduct)
+        .then((response: any) => {
+          if (response.data) {
+            toast.success('Data Product Created Successfully!', {
+              position: 'top-right',
+              autoClose: 5000,
+              hideProgressBar: false,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+              progress: undefined,
+              theme: 'light',
+            });
+            onClose();
+            dispatch(
+              dataProductApi.util.updateQueryData(
+                'listDataProducts',
+                undefined,
+                (draft: any) => {
+                  draft.push(response);
+                }
+              )
+            );
+          } else {
+            toast.error(response.error.message, {
+              position: 'top-right',
+              autoClose: 5000,
+              hideProgressBar: false,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+              progress: undefined,
+              theme: 'light',
+            });
+          }
+        })
+        .catch((error: any) => {
+          toast.error(error.message, {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: 'light',
+          });
+        });
+    } catch (err) {
+      toast.error('Error', {
+        position: 'top-right',
+        autoClose: 5000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        progress: undefined,
+        theme: 'light',
+      });
+    }
+  };
 
   return (
     <Drawer
@@ -323,7 +480,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 <Button
                   className="px-7 font-normal h-8"
                   disabled={selectedIndex == null ? true : false}
-                  onClick={onClose}
+                  onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
                 </Button>
@@ -339,7 +496,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 >
                   {t('createProduct.prev')}
                 </Button>
-                <Button className="px-7 font-normal h-8" onClick={onClose}>
+                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
                   {t('createProduct.fin')}
                 </Button>
               </div>
@@ -375,14 +532,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.date')}
+                    {t('addDataProduct.scheduleDate')}
                   </h3>
                   <DatePicker
-                    value={formData.date}
-                    onValueChange={handleDateChange}
+                    value={formData.scheduleDate}
+                    onValueChange={handleScheduleDateChange}
                   />
-                  {errors.date && (
-                    <p className="text-red-500 text-xs mt-1">{errors.date}</p>
+                  {errors.scheduleDate && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.scheduleDate}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -396,13 +555,51 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
                       handleInputChange('scheduleInterval', value)
                     }
                   >
-                    <SelectItem value="1">Option One</SelectItem>
-                    <SelectItem value="2">Option Two</SelectItem>
-                    <SelectItem value="3">Option Three</SelectItem>
+                    <SelectItem value="once">Once</SelectItem>
+                    <SelectItem value="hourly">Hourly</SelectItem>
+                    <SelectItem value="daily">Daily</SelectItem>
                   </Select>
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.scheduleInterval}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-accent">
+                    {t('addDataProduct.inputData')} (Pipelines)
+                  </h3>
+                  <Controller
+                    name="inputData"
+                    control={control}
+                    defaultValue={''}
+                    render={({ field }) => {
+                      return (
+                        <SearchSelect
+                          {...field}
+                          placeholder={t('addProcess.pipelineTemplateLabel')}
+                        >
+                          {pipelineList?.data
+                            .filter(
+                              (pipeline) => pipeline.check_status === 'success'
+                            )
+                            .map((pipeline) => {
+                              return (
+                                <SearchSelectItem
+                                  key={pipeline.name}
+                                  value={pipeline.name}
+                                >
+                                  {pipeline.name}
+                                </SearchSelectItem>
+                              );
+                            })}
+                        </SearchSelect>
+                      );
+                    }}
+                  />
+                  {errors.input_ports && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.input_ports}
                     </p>
                   )}
                 </div>
@@ -465,7 +662,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({ isOpen, onClose }) => {
               </div>
             </>
           )}
-          {currentPage === 3 && <OutputPortForm />}
+          {currentPage === 3 && (
+            <OutputPortForm
+              formData={outputPortFormData}
+              onFormDataChange={handleOutputPortFormDataChange}
+            />
+          )}
           {currentPage === 4 && (
             <SelectDataContract
               selectedIndex={selectedIndex}

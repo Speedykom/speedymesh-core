@@ -1867,7 +1867,7 @@
             "logic": "POSITIVE",
             "decisionStrategy": "UNANIMOUS",
             "config": {
-              "scopes": "[\"data-contract:read\"]",
+              "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
               "applyPolicies": "[\"user_policy\",\"admin-policy\"]"
             }
           }
@@ -1984,6 +1984,24 @@
             "name": "data-contract:read",
             "iconUri": "",
             "displayName": "data-contract:read"
+          },
+          {
+            "id": "58df9365-0774-49b2-a6ce-e40b6c2891ab",
+            "name": "data-contract:add",
+            "iconUri": "",
+            "displayName": "data-contract:add"
+          },
+          {
+            "id": "a84168b1-7968-4bc3-8259-83d24cec3f14",
+            "name": "data-contract:delete",
+            "iconUri": "",
+            "displayName": "data-contract:delete"
+          },
+          {
+            "id": "5a215b37-98cf-406b-9f87-2dca80ecbdf4",
+            "name": "data-contract:update",
+            "iconUri": "",
+            "displayName": "data-contract:update"
           },
           {
             "id": "90831bf5-4fda-407b-8384-2553562b85f7",

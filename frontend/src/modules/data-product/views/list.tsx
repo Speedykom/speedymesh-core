@@ -1,33 +1,42 @@
 import React, { useState } from 'react';
-// import { useListDataProductsQuery } from '../data-product';
-// import ProductCard from '../components/ProductCard';
+import { useListDataProductsQuery } from '../data-product';
+import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
-// import Link from 'next/link';
+import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
+import Link from 'next/link';
 
 export default function DataProductList() {
   // const { data, isLoading, isError } = useListDataProductsQuery();
+
+  const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
+  const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   // const itemsPerPage = 6;
+  // const { data } = useGetAllPipelinesQuery(searchInput);
+  // const listPIP = data?.data.map((pip) => pip.name);
+  const itemsPerPage = 6;
 
-  // if (isLoading) return <p>Loading...</p>;
-  // if (isError) return <p>Error loading data.</p>;
+  if (isLoading) return <p>Loading...</p>;
+  if (isError) return <p>Error loading data.</p>;
 
-  // const products = data || []; // Ensure products is an array
-  // const filteredProducts = products
-  //   .filter((product) =>
-  //     product.name.toLowerCase().includes(searchInput.toLowerCase())
-  //   )
-  //   .filter((product) => (filter === 'All' ? true : product.team === filter));
+  const products = DataProduct || []; // Ensure products is an array
+  const filteredProducts = products
+    .filter((product: any) =>
+      product.name.toLowerCase().includes(searchInput.toLowerCase())
+    )
+    .filter((product: any) =>
+      filter === 'All' ? true : product.team === filter
+    );
 
-  // const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  // const currentItems = filteredProducts.slice(
-  //   (currentPage - 1) * itemsPerPage,
-  //   currentPage * itemsPerPage
-  // );
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const currentItems = filteredProducts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber);
@@ -79,7 +88,7 @@ export default function DataProductList() {
         </select>
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
-        {/* {currentItems.map((product) => (
+        {currentItems.map((product: any) => (
           <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <Link href={`/data-products/${product.id}`}>
               <ProductCard
@@ -89,10 +98,11 @@ export default function DataProductList() {
                 update={product.last_update || 'Unknown'}
                 team={product.team || 'Unknown'}
                 calloutTitle={product.name}
+                productId={product.id}
               />
             </Link>
           </li>
-        ))} */}
+        ))}
       </ul>
       <div className="flex justify-center items-center mt-4">
         <button
@@ -102,27 +112,33 @@ export default function DataProductList() {
         >
           Previous
         </button>
-        {/* {[...Array(totalPages)].map((_, index) => (
+        {[...Array(totalPages)].map((_, index) => (
           <button
             key={index}
             onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
+            className={`px-3 py-1 mx-1 border ${
+              currentPage === index + 1
                 ? 'bg-blue-500 text-white rounded-md'
                 : 'text-blue-500'
-              }`}
+            }`}
           >
             {index + 1}
           </button>
-        ))} */}
-        {/* <button
+        ))}
+        <button
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
           className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
         >
           Next
-        </button> */}
+        </button>
       </div>
-      <AddDataProduct isOpen={isSidebarOpen} onClose={closeSidebar} />
+
+      <AddDataProduct
+        isOpen={isSidebarOpen}
+        onClose={closeSidebar}
+        pipelineList={pipelineList}
+      />
     </div>
   );
 }

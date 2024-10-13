@@ -1,18 +1,8 @@
-from rest_framework import serializers
-from .models import DataContract
+from dataproduct.models import DataProduct
+from dataproduct.serializers import DataProductSerializer
 
 class DataContractSerializer(serializers.ModelSerializer):
+    data_product = DataProductSerializer(read_only=True)
     class Meta:
         model = DataContract
         fields = '__all__'
-        extra_kwargs = {
-            'description': {'required': False},
-            'owner_id': {'required': False},
-            'data_product': {'required': False},
-            'terms_conditions': {'required': False},
-            'creation_date': {'required': False},
-            'last_update': {'required': False},
-            'schema': {'required': False},
-            'service_level_objectives': {'required': False},
-            'quality_attributes': {'required': False},
-        }

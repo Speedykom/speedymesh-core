@@ -11,6 +11,7 @@ from roles import views as role_view
 from supersets import views as superset_view
 from organization import views as organizations_view
 from team import views as team_view
+from access_request import views as access_request_view
 
 urlpatterns = [
 
@@ -30,11 +31,15 @@ urlpatterns = [
     # ---------------------- User Management Endpoints --------------------------
     path("account/user", views.UserListView.as_view()),  # Create User
     path("account/users", views.UserListView.as_view()),  # get users
+    path("account/user/access_requests/", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view 
+    path("account/user/access_requests/<str:resource_id>", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view 
+
     path("account/user/<str:id>/", views.UserDetailView.as_view()),  # get user
     path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # delete user
     path("account/user/<str:id>/update", views.UserDetailView.as_view()),  # update user
     path("account/user/<str:id>/roles", views.UserRolesView.as_view()),  # assign user
     path("account/user/<str:id>/avatar", views.UserAvatarView.as_view()),  # get or update avatar
+    ## delete my access request: User access request view 
     # ---------------------- API Role Endpoints --------------------------
     path("role/", role_view.RoleApiView.as_view()),  # create role
     path("role/<str:name>/update", role_view.RoleApiView.as_view()),  # get role
@@ -79,14 +84,23 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints --------------------------
     path("dataproduct", include("dataproduct.urls")),
+    
+    # ---------------------- Data Contract Endpoints --------------------------
+    path("datacontract/", include("datacontract.urls")),
 
+
+    
+        # ---------------------- Data Contract Endpoints --------------------------
+    path("datacontract/", include("datacontract.urls")),
     # endpoint for Organization
     path("organizations/", organizations_view.OrganizationsView.as_view()),
     path("organizations/<str:id>", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),
+    path("teams/members/<str:id>", team_view.TeamMemberManagement.as_view()),
     path("teams/members", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:id>", team_view.TeamsView.as_view()),
-    
     path("datacontract/", include("datacontract.urls"))
+    # endpoint for access requests
+    path("access_requests/", access_request_view.AccessRequests.as_view()),
 ]

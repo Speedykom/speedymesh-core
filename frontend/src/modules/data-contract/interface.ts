@@ -18,3 +18,14 @@ export interface DataContract {
     description: string;
   };
 }
+
+export interface DataContracts {
+  last_update: string;
+  version: string;
+  description: string;
+  team: string;
+  name: string;
+  i: number;
+  n: number;
+  data: DataContract[];
+}

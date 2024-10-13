@@ -27,7 +27,6 @@ export const store = configureStore({
     [hopAuthApi.reducerPath]: hopAuthApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
     [roleApi.reducerPath]: roleApi.reducer,
-    [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dataProductApi.reducerPath]: dataProductApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,

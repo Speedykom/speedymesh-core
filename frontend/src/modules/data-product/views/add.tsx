@@ -568,9 +568,24 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       handleInputChange('scheduleInterval', value)
                     }
                   >
-                    <SelectItem value="@once">Once</SelectItem>
-                    <SelectItem value="@hourly">Hourly</SelectItem>
-                    <SelectItem value="@daily">Daily</SelectItem>
+                    <SelectItem value="@once">
+                      {t('schedule_intervals.once')}
+                    </SelectItem>
+                    <SelectItem value="@hourly">
+                      {t('schedule_intervals.hourly')}
+                    </SelectItem>
+                    <SelectItem value="@daily">
+                      {t('schedule_intervals.daily')}
+                    </SelectItem>
+                    <SelectItem value="@weekly">
+                      {t('schedule_intervals.weekly')}
+                    </SelectItem>
+                    <SelectItem value="@monthly">
+                      {t('schedule_intervals.monthly')}
+                    </SelectItem>
+                    <SelectItem value="@yearly">
+                      {t('schedule_intervals.yearly')}
+                    </SelectItem>
                   </Select>
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">

@@ -24,7 +24,6 @@ class DataProductViewSet(ViewSet):
         """List all DataProducts"""
         current_user = get_current_user(request)
         data_products = DataProduct.objects.filter(team_id=current_user["team"])
-        
         serializer = DataProductSerializer(data_products, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -35,11 +34,11 @@ class DataProductViewSet(ViewSet):
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
-            
+
             if str(current_user["id"]) != str(data_product.owner_id):
                 if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-                
+
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -47,7 +46,7 @@ class DataProductViewSet(ViewSet):
     def create(self, request):
         """Create a new DataProduct (or a new version if it exists)"""
         serializer = DataProductSerializer(data=request.data)
-        
+
         if DataProduct.objects.filter(name=request.data.get('name')).exists():
             return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -56,15 +55,24 @@ class DataProductViewSet(ViewSet):
             # Save DataProduct in DB
             keycloak_admin = get_keycloak_admin()
             team_name = keycloak_admin.get_group(current_user["team"])["name"]
+            user_groups = keycloak_admin.get_user_groups(current_user["id"])
+            organization_group = None
+            for group in user_groups:
+                if group['parentGroup'] == "/":
+                    organization_group = group['name']
+                    break
+            if not organization_group:
+                return Response({"error": "Organization not found for current user."}, status=status.HTTP_400_BAD_REQUEST)
             print(team_name)
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
                 owner_id = current_user["id"],
                 team=team_name,
-                team_id=current_user["team"]
+                team_id=current_user["team"],
+                organization=organization_group,
                 )
-  
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
             # Upload as new version in MinIO
@@ -88,11 +96,11 @@ class DataProductViewSet(ViewSet):
 
         current_user = get_current_user(request)
 
-    
+
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-             
+
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():

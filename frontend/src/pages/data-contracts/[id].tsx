@@ -153,6 +153,12 @@ export default function ContractDetailsPage() {
                 {t('dataContract.createDataContract.dataContractOwnerLabel')}
               </p>
               <p className="text-gray-600">{contract.owner_name}</p>
+              {contract.owner_email && (
+                <p className="text-gray-600">
+                  <strong>{t('dataContract.ownerEmail')}:</strong>{' '}
+                  {contract.owner_email}
+                </p>
+              )}
             </div>
           </div>
 

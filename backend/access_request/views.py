@@ -20,7 +20,7 @@ class AccessRequests(APIView):
         current_user = get_current_user(request)
 
         ### VERIFY IF THE USER HAS ROLE _team_admin
-        is_team_admin = TEADM_ADMIN_ROLE in current_user["roles"]
+        is_team_admin = TEAM_ADMIN_ROLE in current_user["roles"]
 
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=401)  
@@ -80,7 +80,7 @@ class AccessRequests(APIView):
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
-        if not ((current_user["team"] == str(AccessRequest.resource_team)) and ("team_admin" in current_user["roles"])):
+        if not ((current_user["team"] == str(request.resource_team)) and ("team_admin" in current_user["roles"])):
             return JsonResponse({"message": "Unauthorized"}, status=401)
         request.status = request_decision
         request.save()
@@ -101,9 +101,9 @@ class AccessRequests(APIView):
                 role = keyclaok_admin.get_realm_role(f"{str(request.resource)}_editor")
             else:
                 return JsonResponse({"message": "Bad request"}, status=400)
-            if request.access_scope == SINGLE_USER_SCOPE:               
+            if request.access_scope.upper() == SINGLE_USER_SCOPE:               
                 keyclaok_admin.assign_realm_roles(request.requester, role)
-            elif request.access_scope == TEAM_SCOPE:
+            elif request.access_scope.upper() == TEAM_SCOPE:
                 keyclaok_admin.assign_group_realm_roles(request.requester_team, role)
             else:
                 return JsonResponse({"message": "Bad request"}, status=400)

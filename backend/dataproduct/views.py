@@ -56,13 +56,16 @@ class DataProductViewSet(ViewSet):
             keycloak_admin = get_keycloak_admin()
             team_name = keycloak_admin.get_group(current_user["team"])["name"]
             user_groups = keycloak_admin.get_user_groups(current_user["id"])
-            organization_group = None
+            if not user_groups:
+                data = {"organizations": []}
+                print(data)
+            organization = None
             for group in user_groups:
-                if group['parentGroup'] == "/":
-                    organization_group = group['name']
+                if 'parentGroup' not in group:  # This is the root group, i.e., the organization
+                    organization = group
                     break
-            if not organization_group:
-                return Response({"error": "Organization not found for current user."}, status=status.HTTP_400_BAD_REQUEST)
+            if organization is None:
+                return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
             print(team_name)
             data_product = serializer.save(
                 creation_date=datetime.now(),
@@ -70,7 +73,7 @@ class DataProductViewSet(ViewSet):
                 owner_id = current_user["id"],
                 team=team_name,
                 team_id=current_user["team"],
-                organization=organization_group,
+                organization=organization,
                 )
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)

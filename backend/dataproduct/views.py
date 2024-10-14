@@ -57,12 +57,11 @@ class DataProductViewSet(ViewSet):
             team_name = keycloak_admin.get_group(current_user["team"])["name"]
             user_groups = keycloak_admin.get_user_groups(current_user["id"])
             if not user_groups:
-                data = {"organizations": []}
-                print(data)
+                return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
             organization = None
             for group in user_groups:
-                if 'parentGroup' not in group:  # This is the root group, i.e., the organization
-                    organization = group
+                if 'parentGroup' not in group or group['parentGroup'] == "/":  # This is the root group, i.e., the organization
+                    organization = group['path'].split("/")[1]
                     break
             if organization is None:
                 return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)

@@ -4,7 +4,7 @@ export interface DataContract {
   owner_name: string;
   owner_email: string;
   description: string;
-  // status: string;
+  status: string;
   terms_conditions: string;
   creation_date: string;
   last_update: string;
@@ -12,7 +12,7 @@ export interface DataContract {
   version: string;
   service_level_objectives: any;
   quality_attributes: any;
-  // consumers: any[];
+  consumers: any[];
   data_product?: {
     id: string;
     name: string;

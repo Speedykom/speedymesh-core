@@ -1,27 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { DataContracts } from './interface';
-
-export interface DataContract {
-  id: string;
-  name: string;
-  owner_name: string;
-  description: string;
-  status: string;
-  terms_conditions: string;
-  creation_date: string;
-  last_update: string;
-  schema: any; // JSON field
-  version: string;
-  service_level_objectives: any; // JSON field
-  quality_attributes: any; // JSON field
-  consumers: any[]; // JSON field, assuming array of strings or object
-  data_product?: {
-    id: string;
-    name: string;
-    description: string;
-  }; // Optional related DataProduct details
-}
+import { DataContracts, DataContract } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;

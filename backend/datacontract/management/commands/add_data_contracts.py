@@ -3,6 +3,9 @@ from datacontract.models import DataContract
 from dataproduct.models import DataProduct
 import uuid
 from datetime import date
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
     help = 'Add dummy data to the DataContract model'
@@ -10,7 +13,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         # Check if there is already data in the DataContract table
         if DataContract.objects.exists():
-            self.stdout.write(self.style.WARNING('DataContract table already has data. Skipping dummy data creation.'))
+            logger.warning('DataContract table already has data. Skipping dummy data creation.')
             return  # Exit early if data exists
 
         # If no data is present, continue with creating the dummy data
@@ -20,7 +23,7 @@ class Command(BaseCommand):
             animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")
             disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
         except DataProduct.DoesNotExist:
-            self.stdout.write(self.style.ERROR('One or more DataProduct instances not found. Make sure the required data products exist.'))
+            logger.error('One or more DataProduct instances not found. Make sure the required data products exist.')
             return
 
         # Data Contract 1
@@ -124,4 +127,5 @@ class Command(BaseCommand):
             consumers=["Global Health Organization", "Epidemiology Labs"]
         )
 
-        self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data contracts.'))
+        # Log success message
+        logger.info('Successfully added dummy health-related data contracts.')

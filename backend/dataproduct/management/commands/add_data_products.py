@@ -2,6 +2,9 @@ from django.core.management.base import BaseCommand
 from dataproduct.models import DataProduct
 import uuid
 from datetime import date
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
     help = 'Add dummy data to the DataProduct model'
@@ -11,11 +14,11 @@ class Command(BaseCommand):
         existing_products = DataProduct.objects.all()
         
         if existing_products.exists():
-            self.stdout.write(self.style.WARNING(f'DataProduct table already has data ({existing_products.count()} records). Skipping dummy data creation.'))
+            logger.warning(f'DataProduct table already has data ({existing_products.count()} records). Skipping dummy data creation.')
             return  # Exit early if data exists
 
         # If no data exists, proceed with creating the dummy data
-        self.stdout.write(self.style.NOTICE('No data found in DataProduct table. Proceeding with dummy data creation.'))
+        logger.info('No data found in DataProduct table. Proceeding with dummy data creation.')
         
         # Base MinIO URL
         minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
@@ -239,4 +242,5 @@ class Command(BaseCommand):
             team_id=uuid.uuid4()
         )
 
-        self.stdout.write(self.style.SUCCESS('Successfully added dummy health-related data products.'))
+        # Log success message
+        logger.info('Successfully added dummy health-related data products.')

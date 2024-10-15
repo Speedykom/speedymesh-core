@@ -29,7 +29,7 @@ class Command(BaseCommand):
             name="Healthcare Analytics Contract",
             team="Health",
             description="Contract for accessing healthcare analytics data.",
-            owner_id=uuid.uuid4(),
+            owner_id="bba1d05d-6fde-408c-ae25-1b865d801047",
             owner_name="HealthTech Solutions",  
             data_product=healthcare_analytics,
             terms_conditions="Use for healthcare analytics and reporting.",

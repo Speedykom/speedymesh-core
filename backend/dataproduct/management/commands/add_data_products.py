@@ -90,7 +90,7 @@ class Command(BaseCommand):
             organization="Tunisia",
             team="Ministers of Health",
             domain="Human Health",
-            team=uuid.uuid4()
+            team_id=uuid.uuid4()
         )
 
         # Data Product 2
@@ -164,7 +164,7 @@ class Command(BaseCommand):
             organization="African Union",
             team="Veterinary Institutes",
             domain="Animal Health",
-            team=uuid.uuid4()
+            team_id=uuid.uuid4()
         )
 
         # Data Product 3
@@ -236,7 +236,7 @@ class Command(BaseCommand):
             organization="World Health Organization",
             team="Global Health Security Team",
             domain="Human Health",
-            team=uuid.uuid4()
+            team_id=uuid.uuid4()
         )
 
         self.stdout.write(self.style.SUCCESS('Successfully added dummy health-related data products.'))

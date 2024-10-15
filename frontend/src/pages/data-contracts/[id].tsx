@@ -238,6 +238,23 @@ export default function ContractDetailsPage() {
                 <p className="text-gray-600">{contract.name}</p>
               </div>
 
+            )}
+
+            {/* Owner Section */}
+            <div>
+              <p className="text-lg font-bold text-gray-800">
+                {t('dataContract.createDataContract.dataContractOwnerLabel')}
+              </p>
+              <p className="text-gray-600">{contract.owner_name}</p>
+              {contract.owner_email && (
+                <p className="text-gray-600">
+                  <strong>{t('dataContract.ownerEmail')}:</strong>{' '}
+                  {contract.owner_email}
+                </p>
+              )}
+            </div>
+          </div>
+
               {/* Description Section */}
               <div>
                 <p className="text-lg font-bold text-gray-800">

@@ -69,6 +69,8 @@ export const EditDataContract = ({
 
   const statuses: string[] = ['Active', 'Inactive', 'Pending'];
   const consumersList: string[] = ['Consumer1', 'Consumer2', 'Consumer3'];
+  const [newQualityAttributeKey, setNewQualityAttributeKey] = useState('');
+  const [newQualityAttributeValue, setNewQualityAttributeValue] = useState('');
 
   // Load existing contract data
   useEffect(() => {
@@ -556,18 +558,63 @@ export const EditDataContract = ({
               )
             )}
 
-            {/* Button to add a new quality attribute dynamically */}
+            {/* New Attribute Inputs */}
+            <div className="flex flex-col space-y-1 mt-4">
+              {/* New Quality Attribute Key */}
+              <label>
+                {t('dataContract.editDataContract.newAttributeKeyLabel')}
+              </label>
+              <TextInput
+                value={newQualityAttributeKey}
+                onChange={(e) => setNewQualityAttributeKey(e.target.value)}
+                placeholder={t(
+                  'dataContract.editDataContract.newAttributeKeyLabel'
+                )}
+              />
+
+              {/* New Quality Attribute Value */}
+              <label>
+                {t('dataContract.editDataContract.newAttributeValueLabel')}
+              </label>
+              <TextInput
+                value={newQualityAttributeValue}
+                onChange={(e) => setNewQualityAttributeValue(e.target.value)}
+                placeholder={t(
+                  'dataContract.editDataContract.newAttributeValueLabel'
+                )}
+              />
+            </div>
+
+            {/* Button to Add New Quality Attribute */}
             <Button
               className="bg-blue-500 text-white mt-4"
-              onClick={() =>
+              onClick={() => {
+                // Prevent adding an empty key or duplicate key
+                if (
+                  newQualityAttributeKey.trim() === '' ||
+                  formData.quality_attributes.hasOwnProperty(
+                    newQualityAttributeKey
+                  )
+                ) {
+                  toast.error(
+                    t('dataContract.editDataContract.attributeError')
+                  );
+                  return;
+                }
+
+                // Add the new attribute to formData
                 setFormData((prevData) => ({
                   ...prevData,
                   quality_attributes: {
                     ...prevData.quality_attributes,
-                    newAttribute: '', // Add a new attribute key
+                    [newQualityAttributeKey]: newQualityAttributeValue,
                   },
-                }))
-              }
+                }));
+
+                // Clear inputs after adding the new attribute
+                setNewQualityAttributeKey('');
+                setNewQualityAttributeValue('');
+              }}
             >
               {t('dataContract.editDataContract.addNewAttributeButton')}
             </Button>

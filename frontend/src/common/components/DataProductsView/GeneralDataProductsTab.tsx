@@ -32,9 +32,9 @@ export default function GeneralDataProducts({
         </div>
         <div>
           <p className="text-lg">
-            {t('dataProductDetails.firstCardAccessRoleLabel')}
+            {t('dataProductDetails.firstCardAccessTypeLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">{dataProduct.accessRole}</p>
+          <p className="text-[#6B7280] text-sm">{dataProduct.accessType}</p>
         </div>
         <div>
           <p className="text-lg">

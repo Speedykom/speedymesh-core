@@ -51,14 +51,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "SQL view",
-                    "access_method": "API endpoint",
-                    "format": "JSON",
-                    "location": "https://api.example.com/v1/healthcare/analytics"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Analytics data for the healthcare sector.",
@@ -126,14 +126,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "Stream",
-                    "access_method": "Kafka topic",
-                    "format": "Parquet",
-                    "location": "kafka://broker1:9092/topic_animal_health"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Health monitoring data for animals.",
@@ -198,14 +198,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "SQL view",
-                    "access_method": "API endpoint",
-                    "format": "JSON",
-                    "location": "https://api.example.com/v1/disease/outbreaks"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Data on disease outbreaks.",

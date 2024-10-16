@@ -1,41 +1,22 @@
-import { baseQuery } from '@/common/redux/api';
 import { createApi } from '@reduxjs/toolkit/query/react';
+import { baseQuery } from '@/common/redux/api';
+import { DataContracts, DataContract } from './interface';
 
-interface DataContract {
-  id: string;
-  name: string;
-  owner_name: string;
-  description: string;
-  status: string;
-  terms_conditions: string;
-  creation_date: string;
-  last_update: string;
-  schema: any; // JSON field
-  version: string;
-  service_level_objectives: any; // JSON field
-  quality_attributes: any; // JSON field
-  consumers: any[]; // JSON field, assuming array of strings or object
-  data_product?: {
-    id: string;
-    name: string;
-    description: string;
-  }; // Optional related DataProduct details
+interface ListDataContractsParams {
+  searchName: string;
+  team: string;
+  page: string;
 }
 
-interface DataContractList {
-  contracts: DataContract[];
-}
-
-// Create the API slice for DataContract
 export const dataContractApi = createApi({
   reducerPath: 'dataContractApi',
   baseQuery,
-  tagTypes: ['DataContracts'],
+  tagTypes: ['DataContract'],
   endpoints: (builder) => ({
-    // Fetch all data contracts
-    getAllDataContracts: builder.query<DataContractList, void>({
-      query: () => `/datacontract/`,
-      providesTags: ['DataContracts'],
+    listDataContracts: builder.query<DataContracts[], ListDataContractsParams>({
+      query: ({ searchName, page, team }) =>
+        `/datacontract/?page=${page}&search_name=${searchName}&team=${team}`,
+      providesTags: ['DataContract'],
     }),
 
     // Fetch a single data contract by ID
@@ -50,7 +31,7 @@ export const dataContractApi = createApi({
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['DataContracts'],
+      invalidatesTags: ['DataContract'],
     }),
 
     // Update an existing data contract
@@ -63,7 +44,7 @@ export const dataContractApi = createApi({
         method: 'PUT',
         body,
       }),
-      invalidatesTags: ['DataContracts'],
+      invalidatesTags: ['DataContract'],
     }),
 
     // Delete a data contract by ID
@@ -72,13 +53,13 @@ export const dataContractApi = createApi({
         url: `/datacontract/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['DataContracts'],
+      invalidatesTags: ['DataContract'],
     }),
   }),
 });
 
 export const {
-  useGetAllDataContractsQuery,
+  useListDataContractsQuery,
   useGetDataContractQuery,
   useCreateDataContractMutation,
   useUpdateDataContractMutation,

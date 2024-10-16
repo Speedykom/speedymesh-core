@@ -53,7 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     input_ports: [] as string[],
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    accessRole: [] as string[],
+    accessType: [] as string[],
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -72,7 +72,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     input_ports: '',
     scheduleDate: '',
     scheduleInterval: '',
-    accessRole: '',
+    accessType: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -226,7 +226,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       input_ports: '',
       scheduleDate: '',
       scheduleInterval: '',
-      accessRole: '',
+      accessType: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -252,8 +252,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
-    if (formData.accessRole.length === 0) {
-      newErrors.accessRole = t('errors.accessRoleRequired');
+    if (formData.accessType.length === 0) {
+      newErrors.accessType = t('errors.accessTypeRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -591,21 +591,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.accessRole')}
+                    {t('addDataProduct.accessType')}
                   </h3>
                   <MultiSelect
-                    value={formData.accessRole}
+                    value={formData.accessType}
                     onValueChange={(values) =>
-                      handleInputChange('accessRole', values)
+                      handleInputChange('accessType', values)
                     }
                   >
-                    <MultiSelectItem value="1">Role 1</MultiSelectItem>
-                    <MultiSelectItem value="2">Role 2</MultiSelectItem>
-                    <MultiSelectItem value="3">Role 3</MultiSelectItem>
+                    <MultiSelectItem value="1">{t('accessType.public')}</MultiSelectItem>
+                    <MultiSelectItem value="2">{t('accessType.private')}</MultiSelectItem>
                   </MultiSelect>
-                  {errors.accessRole && (
+                  {errors.accessType && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.accessRole}
+                      {errors.accessType}
                     </p>
                   )}
                 </div>

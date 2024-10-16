@@ -229,7 +229,7 @@ class Command(BaseCommand):
             team="Global Health Security Team",
             domain="Human Health",
             team_id=uuid.uuid4(),
-            access_type = "public",
+            access_type = "private",
         )
 
         self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data products.'))

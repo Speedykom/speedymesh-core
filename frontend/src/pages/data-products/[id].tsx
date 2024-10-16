@@ -62,6 +62,7 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+  const isPrivate = dataProduct.accessType === 'private';
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -76,31 +77,35 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            <Button
-              variant="light"
-              size="xs"
-              onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-            >
-              {t('accessManagement.requrestAccessBtn')}
-            </Button>
+            {isPrivate && (
+              <Button
+                variant="light"
+                size="xs"
+                onClick={() => setIsAccessManagementDialogOpen(true)}
+                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+              >
+                {t('accessManagement.requestAccessBtn')}
+              </Button>
+            )}
           </div>
-          <div className="mr-2 space-x-1">
-            <Button
-              variant="secondary"
-              className="hover:bg-transparent text-[#3B82F6]"
-              size="md"
-            >
-              {t('dataProductDetails.editButton')}
-            </Button>
-            <Button
-              variant="secondary"
-              className="hover:bg-transparent text-[#3B82F6]"
-              size="md"
-            >
-              {t('dataProductDetails.deleteButton')}
-            </Button>
-          </div>
+          {!isPrivate && (
+            <div className="mr-2 space-x-1">
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                size="md"
+              >
+                {t('dataProductDetails.editButton')}
+              </Button>
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                size="md"
+              >
+                {t('dataProductDetails.deleteButton')}
+              </Button>
+            </div>
+          )}
         </div>
         <nav>
           <div className="mx-auto space-y-12">
@@ -140,51 +145,72 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                <Tab value="general" className="flex flex-col items-center">
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
-                  <p className="inline-block">
-                    {t('dataProductDetails.firstTabOutputPorts')}
-                  </p>
-                </Tab>
-                <Tab
-                  value="general"
-                  onClick={() =>
-                    setSelectedTabs((prevState) => ({
-                      ...prevState,
-                      tabsListOne: 3,
-                    }))
-                  }
-                  className="flex flex-col items-center"
-                >
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
-                  <p className="inline-block">
-                    {t('dataProductDetails.firstTabAuditTrail')}
-                  </p>
-                </Tab>
-                <Tab
-                  value="general"
-                  className="flex flex-col items-center cursor-pointer"
-                  onClick={() =>
-                    setSelectedTabs((prevState) => ({
-                      ...prevState,
-                      tabsListOne: 4,
-                    }))
-                  }
-                >
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
-                  <p className="inline-block">
-                    {t('dataProductDetails.firstTabGovernance')}
-                  </p>
-                </Tab>
+                {!isPrivate ? (
+                  <>
+                    <Tab
+                      value="general"
+                      className="flex flex-col items-center"
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
+                      }
+                    >
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabInputPorts')}
+                      </p>
+                    </Tab>
+                    <Tab value="general" className="flex flex-col items-center">
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabOutputPorts')}
+                      </p>
+                    </Tab>
+                    <Tab
+                      value="general"
+                      onClick={() =>
+                        setSelectedTabs((prevState) => ({
+                          ...prevState,
+                          tabsListOne: 3,
+                        }))
+                      }
+                      className="flex flex-col items-center"
+                    >
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabAuditTrail')}
+                      </p>
+                    </Tab>
+                    <Tab
+                      value="general"
+                      className="flex flex-col items-center cursor-pointer"
+                      onClick={() =>
+                        setSelectedTabs((prevState) => ({
+                          ...prevState,
+                          tabsListOne: 4,
+                        }))
+                      }
+                    >
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabGovernance')}
+                      </p>
+                    </Tab>
+                  </>
+                ) : (
+                  <></>
+                )}
               </TabList>
             </TabGroup>
           </div>
@@ -215,33 +241,39 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                <Tab
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 1 }))
-                  }
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="2"
-                >
-                  {t('dataProductDetails.secondTabExecution')}
-                </Tab>
-                <Tab
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="3"
-                >
-                  {t('dataProductDetails.secondTabLogs')}
-                </Tab>
-                <Tab
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="3"
-                >
-                  {t('dataProductDetails.secondTabChart')}
-                </Tab>
-                <Tab
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="3"
-                >
-                  {t('dataProductDetails.secondTabHistory')}
-                </Tab>
+                {!isPrivate ? (
+                  <>
+                    <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 1 }))
+                      }
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="2"
+                    >
+                      {t('dataProductDetails.secondTabExecution')}
+                    </Tab>
+                    <Tab
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="3"
+                    >
+                      {t('dataProductDetails.secondTabLogs')}
+                    </Tab>
+                    <Tab
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="3"
+                    >
+                      {t('dataProductDetails.secondTabChart')}
+                    </Tab>
+                    <Tab
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="3"
+                    >
+                      {t('dataProductDetails.secondTabHistory')}
+                    </Tab>
+                  </>
+                ) : (
+                  <></>
+                )}
               </TabList>
             </TabGroup>
           </div>

@@ -599,10 +599,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       handleInputChange('accessType', values)
                     }
                   >
-                    <MultiSelectItem value="1">
+                    <MultiSelectItem value="public">
                       {t('accessType.public')}
                     </MultiSelectItem>
-                    <MultiSelectItem value="2">
+                    <MultiSelectItem value="private">
                       {t('accessType.private')}
                     </MultiSelectItem>
                   </MultiSelect>

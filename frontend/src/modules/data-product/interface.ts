@@ -21,7 +21,7 @@ export interface DataProduct {
   scheduleDate: Date | undefined;
   scheduleInterval: string;
   nextExecution: Date;
-  accessRole: string;
+  accessType: string;
   tags: [];
 }
 

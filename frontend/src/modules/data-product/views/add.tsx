@@ -53,7 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     input_ports: [] as string[],
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    accessType: '',
+    access_type: '',
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -72,7 +72,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     input_ports: '',
     scheduleDate: '',
     scheduleInterval: '',
-    accessType: '',
+    access_type: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -226,7 +226,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       input_ports: '',
       scheduleDate: '',
       scheduleInterval: '',
-      accessType: '',
+      access_type: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -252,8 +252,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
-    if (formData.accessType.length === 0) {
-      newErrors.accessType = t('errors.accessTypeRequired');
+    if (formData.access_type.length === 0) {
+      newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -326,7 +326,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         organization: 'Tunisia',
         team: 'Ministers of Health',
         domain: 'Human Health',
-        accessType: formData.accessType,
+        access_type: formData.access_type,
         discovery_port: {
           metadata: {
             description: 'Analytics data for the healthcare sector.',
@@ -592,12 +592,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.accessType')}
+                    {t('addDataProduct.access_type')}
                   </h3>
                   <Select
-                    value={formData.accessType}
+                    value={formData.access_type}
                     onValueChange={(values) =>
-                      handleInputChange('accessType', values)
+                      handleInputChange('access_type', values)
                     }
                   >
                     <SelectItem value="public">
@@ -607,9 +607,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       {t('accessType.private')}
                     </SelectItem>
                   </Select>
-                  {errors.accessType && (
+                  {errors.access_type && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.accessType}
+                      {errors.access_type}
                     </p>
                   )}
                 </div>

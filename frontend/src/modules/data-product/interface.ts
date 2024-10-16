@@ -21,7 +21,7 @@ export interface DataProduct {
   scheduleDate: Date | undefined;
   scheduleInterval: string;
   nextExecution: Date;
-  accessType: string;
+  access_type: string;
   tags: [];
 }
 
@@ -57,5 +57,5 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: string;
   domain: string;
-  accessType: string;
+  access_type: string;
 }

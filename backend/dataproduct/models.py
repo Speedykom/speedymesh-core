@@ -22,4 +22,5 @@ class DataProduct(models.Model):
     organization = models.TextField()
     team = models.TextField()
     domain = models.TextField()
-    team_id = models.TextField() 
+    team_id = models.TextField()
+    access_type = models.TextField()

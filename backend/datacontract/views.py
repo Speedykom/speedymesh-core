@@ -1,19 +1,20 @@
-from rest_framework import viewsets, status
+from rest_framework import status
 from rest_framework.response import Response
 from .serializers import DataContractSerializer
 from utils.minio import client
 from minio.error import S3Error
-import io
 from utils.yaml_generator import DataContractYamlGenerator
-import os
-import json
-import yaml
 from rest_framework.viewsets import ViewSet
 from .models import DataContract
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
+from utils.keycloak_auth import get_keycloak_admin
+import os
+import json
+import yaml
+import io
 
-class DataContractViewSet(viewsets.ViewSet):
+class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
@@ -67,14 +68,36 @@ class DataContractViewSet(viewsets.ViewSet):
 
     
     def retrieve(self, request, pk=None):
-        """Retrieve a specific DataContract by ID"""
+        """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""
         try:
+            # Fetch the DataContract object from the database
             data_contract = DataContract.objects.get(id=pk)
+            
+            keycloak_admin = get_keycloak_admin()
+            
+            # Fetch user information from Keycloak using the owner_id from the DataContract
+            owner_id = data_contract.owner_id
+            owner_email = None  # Default to None if user not found
+
+            try:
+                # Attempt to get user info from Keycloak
+                owner_info = keycloak_admin.get_user(owner_id)
+                owner_email = owner_info.get('email', None)  # Handle if email is not present
+            except Exception:
+                # If Keycloak lookup fails, we just return None for the email
+                owner_email = None
+            
+            # Serialize the DataContract
             serializer = DataContractSerializer(data_contract)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            data = serializer.data
+            
+            # Add the owner's email to the response
+            data['owner_email'] = owner_email
+            
+            return Response(data, status=status.HTTP_200_OK)
+        
         except DataContract.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
-        
 
     def update(self, request, pk=None):
         """Update an existing DataContract"""

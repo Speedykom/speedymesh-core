@@ -658,7 +658,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 4 && <CreateContractStep />}
+          {currentPage === 41 && <CreateContractStep />}
         </div>
       </div>
     </Drawer>

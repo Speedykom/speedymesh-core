@@ -84,7 +84,7 @@ export default function SelectDataContract({
         </p>
         <div
           className="text-base text-blue-600 font-medium underline cursor-pointer"
-          onClick={() => setCurrentPage(51)}
+          onClick={() => setCurrentPage(41)}
         >
           {t('createProduct.searchRedirBtn')}
         </div>

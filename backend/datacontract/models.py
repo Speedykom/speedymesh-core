@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from dataproduct.models import DataProduct
+from django.db.models import JSONField
 
 class DataContract(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

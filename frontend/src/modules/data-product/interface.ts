@@ -9,7 +9,7 @@ export interface DataProduct {
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
-  output_ports: any;
+  //output_ports: any;
   input_ports: any;
   discovery_port: any;
   consumers: string;
@@ -48,7 +48,7 @@ export interface DataProductCreateUpdateRequest {
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
-  output_ports: any;
+  //output_ports: any;
   input_ports: any;
   discovery_port: any;
   consumers: string;

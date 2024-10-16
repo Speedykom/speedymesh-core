@@ -53,7 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     input_ports: [] as string[],
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    accessType: [] as string[],
+    accessType: '',
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -326,6 +326,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         organization: 'Tunisia',
         team: 'Ministers of Health',
         domain: 'Human Health',
+        accessType: formData.accessType,
         discovery_port: {
           metadata: {
             description: 'Analytics data for the healthcare sector.',

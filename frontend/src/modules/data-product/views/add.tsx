@@ -594,19 +594,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.accessType')}
                   </h3>
-                  <MultiSelect
+                  <Select
                     value={formData.accessType}
                     onValueChange={(values) =>
                       handleInputChange('accessType', values)
                     }
                   >
-                    <MultiSelectItem value="public">
+                    <SelectItem value="public">
                       {t('accessType.public')}
-                    </MultiSelectItem>
-                    <MultiSelectItem value="private">
+                    </SelectItem>
+                    <SelectItem value="private">
                       {t('accessType.private')}
-                    </MultiSelectItem>
-                  </MultiSelect>
+                    </SelectItem>
+                  </Select>
                   {errors.accessType && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.accessType}

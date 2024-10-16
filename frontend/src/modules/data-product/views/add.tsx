@@ -430,32 +430,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               <div className="ml-auto flex gap-2">
                 <Button
                   className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage + 2)}
+                  onClick={() => handlePageChange(currentPage + 1)}
                 >
                   {t('addDataProduct.nextButton')}
                 </Button>
               </div>
             </div>
           )}
-          {currentPage === 3 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage - 2)}
-                >
-                  {t('createProduct.prev')}
-                </Button>
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => setCurrentPage(currentPage + 1)}
-                >
-                  {t('createProduct.cont')}
-                </Button>
-              </div>
-            </div>
-          )}
-          {currentPage === 4 && (
+          {currentPage === 2 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
@@ -474,12 +456,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               </div>
             </div>
           )}
-          {currentPage === 51 && (
+          {currentPage === 31 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
                   className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(4)}
+                  onClick={() => handlePageChange(2)}
                 >
                   {t('createProduct.prev')}
                 </Button>
@@ -652,14 +634,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               </div>
             </>
           )}
-          {currentPage === 3 && (
+          {currentPage === 2 && (
             <SelectDataContract
               selectedIndex={selectedIndex}
               setSelectedIndex={setSelectedIndex}
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 41 && <CreateContractStep />}
+          {currentPage === 31 && <CreateContractStep />}
         </div>
       </div>
     </Drawer>

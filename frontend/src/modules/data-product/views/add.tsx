@@ -16,7 +16,6 @@ import {
 } from '@tremor/react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
-import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
@@ -67,18 +66,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldType: 'String',
     tags: [] as string[],
   });
-
-  const [outputPortFormData, setOutputPortFormData] = useState({
-    placeholderS3Path: '',
-    placeholderS3URL: '',
-    placeholderFormat: '',
-    placeholderDelim: '',
-  });
-
-  const handleOutputPortFormDataChange = (updatedData: any) => {
-    setOutputPortFormData(updatedData);
-  };
-
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
@@ -363,7 +350,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
-        output_ports: [outputPortFormData],
       };
 
       createDataProduct(newDataProduct)
@@ -663,19 +649,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </>
           )}
           {currentPage === 3 && (
-            <OutputPortForm
-              formData={outputPortFormData}
-              onFormDataChange={handleOutputPortFormDataChange}
-            />
-          )}
-          {currentPage === 4 && (
             <SelectDataContract
               selectedIndex={selectedIndex}
               setSelectedIndex={setSelectedIndex}
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 51 && <CreateContractStep />}
+          {currentPage === 4 && <CreateContractStep />}
         </div>
       </div>
     </Drawer>

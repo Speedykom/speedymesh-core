@@ -50,7 +50,7 @@ export default function DataProductDetailsPage() {
     setEditSidebarOpen(false);
     setEditFormData({});
   };
-  
+
   if (productLoading) {
     return (
       <Layout>
@@ -92,17 +92,17 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-              <Button
-                variant="light"
-                size="xs"
-                onClick={() => setIsAccessManagementDialogOpen(true)}
-                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-              >
-                {t('accessManagement.requrestAccessBtn')}
-              </Button>
+            <Button
+              variant="light"
+              size="xs"
+              onClick={() => setIsAccessManagementDialogOpen(true)}
+              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+            >
+              {t('accessManagement.requrestAccessBtn')}
+            </Button>
           </div>
           <div className="mr-2 space-x-1">
-            { hasPermission('data-product:update') ?
+            {hasPermission('data-product:update') ? (
               <Button
                 variant="secondary"
                 className="hover:bg-transparent text-[#3B82F6]"
@@ -110,8 +110,10 @@ export default function DataProductDetailsPage() {
                 size="md"
               >
                 {t('dataProductDetails.editButton')}
-              </Button> : <></>
-            }
+              </Button>
+            ) : (
+              <></>
+            )}
             <Button
               variant="secondary"
               className="hover:bg-transparent text-[#3B82F6]"

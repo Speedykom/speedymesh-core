@@ -62,7 +62,7 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
-  const isPrivate = dataProduct.accessType === 'private';
+  const isPrivate = dataProduct.access_type === 'private';
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -77,6 +77,7 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
+            <p className="text-xl text-[#374151] font-[400] m-1">{isPrivate}</p>
             {isPrivate && (
               <Button
                 variant="light"
@@ -147,21 +148,6 @@ export default function DataProductDetailsPage() {
                 </Tab>
                 {!isPrivate ? (
                   <>
-                    <Tab
-                      value="general"
-                      className="flex flex-col items-center"
-                      onClick={() =>
-                        setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
-                      }
-                    >
-                      <HiUser
-                        size={17}
-                        className="inline-block relative bottom-[0.1rem] mr-2"
-                      />
-                      <p className="inline-block">
-                        {t('dataProductDetails.firstTabInputPorts')}
-                      </p>
-                    </Tab>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
                         size={17}

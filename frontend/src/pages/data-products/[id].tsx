@@ -12,6 +12,8 @@ import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
+import { usePermission } from '../../common/hooks/use-permission';
+import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -20,6 +22,7 @@ export interface ISelectedTabs {
 export default function DataProductDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
+  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -35,6 +38,19 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
+  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({});
+
+  function openEditSidebar() {
+    setEditSidebarOpen(true);
+    setEditFormData(dataProduct);
+  }
+
+  const closeEditSidebar = () => {
+    setEditSidebarOpen(false);
+    setEditFormData({});
+  };
+  
   if (productLoading) {
     return (
       <Layout>
@@ -76,23 +92,26 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            <Button
-              variant="light"
-              size="xs"
-              onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-            >
-              {t('accessManagement.requrestAccessBtn')}
-            </Button>
+              <Button
+                variant="light"
+                size="xs"
+                onClick={() => setIsAccessManagementDialogOpen(true)}
+                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+              >
+                {t('accessManagement.requrestAccessBtn')}
+              </Button>
           </div>
           <div className="mr-2 space-x-1">
-            <Button
-              variant="secondary"
-              className="hover:bg-transparent text-[#3B82F6]"
-              size="md"
-            >
-              {t('dataProductDetails.editButton')}
-            </Button>
+            { hasPermission('data-product:update') ?
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                onClick={() => openEditSidebar()}
+                size="md"
+              >
+                {t('dataProductDetails.editButton')}
+              </Button> : <></>
+            }
             <Button
               variant="secondary"
               className="hover:bg-transparent text-[#3B82F6]"
@@ -251,6 +270,11 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListTwo === 1 && <ExecutionSummary />}
       </div>
+      <EditDataProduct
+        formDataInput={editFormData}
+        isOpen={isEditSidebarOpen}
+        onClose={closeEditSidebar}
+      />
     </Layout>
   );
 }

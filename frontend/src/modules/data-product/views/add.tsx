@@ -333,11 +333,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-        data_pipeline: 'ETL_pipeline_1',
+        data_pipeline: 'ETL_pipeline_1', // This needs to be changed to the pipeline selected by the user
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
-        team: 'Ministers of Health',
+        team: 'Ministers of Health', // We shouldn't send this next time, since it is automatically added in the backend
         domain: 'Human Health',
         discovery_port: {
           metadata: {

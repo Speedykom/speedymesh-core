@@ -101,7 +101,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       dataFields: formDataInput.data || [
         { name: 'Field 1', type: 'String', valid: false },
       ],
-      tags: [formDataInput.metadata] || [],
+      tags: formDataInput.metadata || [],
     });
   }, [isOpen, formDataInput]);
 
@@ -375,7 +375,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       updateDataProduct({ id: formData.id, data: newDataProduct })
         .then((response: any) => {
           if (response.data) {
-            toast.success('Data Product Created Successfully!', {
+            toast.success('Data Product modified!', {
               position: 'top-right',
               autoClose: 5000,
               hideProgressBar: false,
@@ -385,7 +385,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               progress: undefined,
               theme: 'light',
             });
-            onClose();
+            handleOnClose();
             dispatch(
               dataProductApi.util.updateQueryData(
                 'listDataProducts',
@@ -521,12 +521,13 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </p>
               </div>
               <div className="space-y-2">
-                <div className="mt-14 space-y-2">
+                <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
                   </h3>
                   <TextInput
                     value={formData.name}
+                    placeholder={t('addDataProduct.name')}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (

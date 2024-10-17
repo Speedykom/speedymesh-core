@@ -515,12 +515,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </p>
               </div>
               <div className="space-y-2">
-                <div className="mt-14 space-y-2">
+                <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
                   </h3>
                   <TextInput
                     value={formData.name}
+                    placeholder={t('addDataProduct.name')}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (

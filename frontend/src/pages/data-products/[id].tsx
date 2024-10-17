@@ -95,7 +95,7 @@ export default function DataProductDetailsPage() {
             )}
           </div>
           {/* Show Edit and Delete Buttons only if the current user is the owner */}
-          {!isOwner && (
+          {isOwner && (
             <div className="mr-2 space-x-1">
               <Button
                 variant="secondary"

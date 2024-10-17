@@ -574,7 +574,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.access_type')}
+                    {t('addDataProduct.accessType')}
                   </h3>
                   <Select
                     value={formData.access_type}

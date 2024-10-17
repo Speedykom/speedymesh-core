@@ -3,6 +3,7 @@ import { HiUser } from 'react-icons/hi';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useState } from 'react';
 import { useRouter } from 'next/router';
+import { useSelector } from 'react-redux';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
+import { selectCurrentUser } from '@/modules/auth/auth';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -24,6 +26,7 @@ export default function DataProductDetailsPage() {
     tabsListOne: 0,
     tabsListTwo: 0,
   });
+  const currentUser = useSelector(selectCurrentUser);
   const { t, i18n } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
@@ -63,6 +66,8 @@ export default function DataProductDetailsPage() {
     );
   }
   const isPrivate = dataProduct.access_type === 'private';
+  const myId = currentUser?.id || '';
+  const isOwner = myId === dataProduct?.owner_id;
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -78,7 +83,7 @@ export default function DataProductDetailsPage() {
               {dataProduct.name}
             </p>
             <p className="text-xl text-[#374151] font-[400] m-1">{isPrivate}</p>
-            {isPrivate && (
+            {isPrivate && !isOwner && (
               <Button
                 variant="light"
                 size="xs"
@@ -89,7 +94,8 @@ export default function DataProductDetailsPage() {
               </Button>
             )}
           </div>
-          {!isPrivate && (
+          {/* Show Edit and Delete Buttons only if the current user is the owner */}
+          {!isOwner && (
             <div className="mr-2 space-x-1">
               <Button
                 variant="secondary"
@@ -146,7 +152,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {!isPrivate ? (
+                {isOwner || !isPrivate ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -227,7 +233,7 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                {!isPrivate ? (
+                {isOwner || !isPrivate ? (
                   <>
                     <Tab
                       onClick={() =>

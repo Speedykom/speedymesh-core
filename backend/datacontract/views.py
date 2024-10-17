@@ -4,9 +4,9 @@ from rest_framework import status
 from .models import DataContract
 from .serializers import DataContractSerializer
 from django.utils import timezone
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.core.paginator import Paginator
 from utils.keycloak_auth import get_keycloak_admin
-
 
 class DataContractViewSet(ViewSet):
     """

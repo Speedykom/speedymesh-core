@@ -87,8 +87,9 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
         current_user = get_current_user(request)
+        keycloak_admin = get_keycloak_admin()
+        team_name = keycloak_admin.get_group(current_user["team"])["name"]
 
-    
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
@@ -96,7 +97,13 @@ class DataProductViewSet(ViewSet):
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save(last_update=datetime.now())
+            serializer.save(
+                creation_date=datetime.now(),
+                last_update=datetime.now(),
+                owner_id = current_user["id"],
+                team=team_name,
+                team_id=current_user["team"]
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

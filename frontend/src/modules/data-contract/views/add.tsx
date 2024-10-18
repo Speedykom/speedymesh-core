@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import Drawer from '@/common/components/common/Drawer';
-import { Button, Select, SelectItem, Textarea, TextInput } from '@tremor/react';
+import { Button, Textarea, TextInput, Select, SelectItem } from '@tremor/react';
 import { useForm } from 'react-hook-form';
-import { Slide, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { useCreateDataContractMutation } from '../data-contract';
+import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -17,752 +17,462 @@ export const AddDataContract = ({
 }: AddDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
+
   const [createDataContract] = useCreateDataContractMutation();
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
-  const [editingRuleIndex, setEditingRuleIndex] = useState(-1);
+  // Hardcoded list of data products
+  const dataProducts = [
+    {
+      id: '1',
+      name: 'Disease Outbreak Data',
+      description: 'Data about global disease outbreaks',
+    },
+    {
+      id: '2',
+      name: 'Weather Forecast Data',
+      description: 'Detailed weather forecast data',
+    },
+    {
+      id: '3',
+      name: 'Financial Market Data',
+      description: 'Data on financial markets',
+    },
+  ];
+
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    dataFields: [] as { name: string; type: string; mandatory: boolean }[],
-    ruleTitle: '',
-    ruleDescription: '',
-    rules: [] as { title: string; description: string }[],
-    editingIndex: -1,
-    newFieldName: '',
-    newFieldType: 'String',
+    status: '',
+    terms_conditions: '',
+    schema: [] as {
+      columnName: string;
+      dataType: string;
+      constraints: string;
+    }[],
+    version: '',
+    service_level_objectives: {
+      availability: '',
+      retention: '',
+      latency: '',
+      freshness: '',
+      frequency: '',
+      backup: '',
+    },
+    quality_attributes: {
+      accuracy: '',
+      timeliness: '',
+      completeness: '',
+      consistency: '',
+      validity: '',
+    },
+    data_product: { id: '', name: '', description: '' },
   });
 
-  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [newColumn, setNewColumn] = useState({
+    columnName: '',
+    dataType: 'STRING',
+    constraints: '',
+  });
 
-  const handleInputChange = (
-    key: keyof typeof formData,
-    value: any,
-    fieldLabel?: string
-  ) => {
+  const statuses: string[] = ['Active', 'Inactive', 'Pending'];
+
+  const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
       ...prevData,
       [key]: value,
     }));
+  };
 
-    if (!fieldLabel) {
-      fieldLabel = key;
+  const handleSave = async () => {
+    if (!formData.name || !formData.version) {
+      toast.error(t('dataContract.addDataContract.validationError'));
+      return;
     }
 
-    // If value is type of string and empty, set error
-    if (typeof value == typeof '' && value.trim() === '') {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
-          'dataContract.createDataContract.isRequired'
-        )}`,
-      }));
-    } else if (typeof value == typeof [] && value.length === 0) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
-          'dataContract.createDataContract.isRequired'
-        )}`,
-      }));
-    } else {
-      setErrors((prevErrors) => {
-        delete prevErrors[key];
-        return { ...prevErrors };
-      });
+    try {
+      await createDataContract(formData).unwrap();
+      toast.success(t('dataContract.addDataContract.successMessage'));
+      closePanel();
+    } catch (err) {
+      toast.error(t('dataContract.addDataContract.errorMessage'));
     }
   };
 
-  const handleAddNewInput = () => {
-    if (!formData.newFieldName) {
-      setErrors((prevErrors) => ({
+  const handleAddSchemaField = () => {
+    if (!newColumn.columnName) {
+      setErrors((prevErrors: { [key: string]: string }) => ({
         ...prevErrors,
-        newFieldName: `${t(
-          'dataContract.createDataContract.dataFields.name'
-        )} ${t('dataContract.createDataContract.isRequired')}`,
+        columnName: `${t('dataContract.addDataContract.schemaColumnNameLabel')} ${t('dataContract.addDataContract.isRequired')}`,
       }));
       return;
     }
-    if (!formData.newFieldType) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        type: `${t('dataContract.createDataContract.dataFields.name')} ${t(
-          'dataContract.createDataContract.isRequired'
-        )}`,
-      }));
-      return;
-    }
+
     setFormData((prevData) => ({
       ...prevData,
-      dataFields: [
-        ...prevData.dataFields,
-        {
-          name: prevData.newFieldName,
-          type: prevData.newFieldType,
-          mandatory: false,
-        },
-      ],
-      newFieldName: '',
-      newFieldType: 'String',
+      schema: [...prevData.schema, { ...newColumn }],
     }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      newFieldName: '',
-      type: '',
-    }));
-  };
 
-  const handleEditField = (index: number) => {
-    const field = formData.dataFields[index];
-    setFormData((prevData) => ({
-      ...prevData,
-      editingIndex: index,
-      newFieldName: field.name,
-      newFieldType: field.type,
-    }));
-  };
-
-  const handleSaveEdit = () => {
-    if (!formData.newFieldName) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldName: `${t(
-          'dataContract.createDataContract.dataFields.name'
-        )} ${t('dataContract.createDataContract.isRequired')}`,
-      }));
-      return;
-    }
-    if (!formData.newFieldType) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldType: `${t(
-          'dataContract.createDataContract.dataFields.type'
-        )} ${t('dataContract.createDataContract.isRequired')}`,
-      }));
-      return;
-    }
-    setFormData((prevData) => {
-      const updatedFields = [...prevData.dataFields];
-      updatedFields[prevData.editingIndex] = {
-        name: prevData.newFieldName,
-        type: prevData.newFieldType,
-        mandatory: updatedFields[prevData.editingIndex].mandatory,
-      };
-      return {
-        ...prevData,
-        dataFields: updatedFields,
-        editingIndex: -1,
-        newFieldName: '',
-        newFieldType: 'String',
-      };
-    });
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      newFieldName: '',
-      newFieldType: '',
-    }));
-  };
-
-  const handleDeleteField = (index: number) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      dataFields: prevData.dataFields.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleCancelEdit = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      editingIndex: -1,
-      newFieldName: '',
-      newFieldType: 'String',
-    }));
-  };
-
-  const handleAddRule = () => {
-    if (!formData.ruleTitle) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleTitle: `${t('dataContract.createDataContract.rules.ruleTitle')} ${t(
-          'dataContract.createDataContract.isRequired'
-        )}`,
-      }));
-      if (!formData.ruleDescription) {
-        setErrors((prevErrors) => ({
-          ...prevErrors,
-          ruleDescription: `${t(
-            'dataContract.createDataContract.rules.ruleDescription'
-          )} ${t('dataContract.createDataContract.isRequired')}`,
-        }));
-      }
-      return;
-    }
-    if (!formData.ruleDescription) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleDescription: `${t(
-          'dataContract.createDataContract.rules.ruleDescription'
-        )} ${t('dataContract.createDataContract.isRequired')}`,
-      }));
-      return;
-    }
-    setFormData((prevData) => ({
-      ...prevData,
-      rules: [
-        ...prevData.rules,
-        { title: prevData.ruleTitle, description: prevData.ruleDescription },
-      ],
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-  };
-
-  const handleEditRule = (index: number) => {
-    const rule = formData.rules[index];
-    setFormData((prevData) => ({
-      ...prevData,
-      ruleTitle: rule.title,
-      ruleDescription: rule.description,
-    }));
-    setEditingRuleIndex(index);
-  };
-
-  const handleSaveEditRule = () => {
-    if (!formData.ruleTitle) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleTitle: `${t('dataContract.createDataContract.rules.ruleTitle')} ${t(
-          'dataContract.createDataContract.isRequired'
-        )}`,
-      }));
-      return;
-    }
-    if (!formData.ruleDescription) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        ruleDescription: `${t(
-          'dataContract.createDataContract.rules.ruleDescription'
-        )} ${t('dataContract.createDataContract.isRequired')}`,
-      }));
-      return;
-    }
-    setFormData((prevData) => {
-      const updatedRules = [...prevData.rules];
-      updatedRules[editingRuleIndex] = {
-        title: prevData.ruleTitle,
-        description: prevData.ruleDescription,
-      };
-      return {
-        ...prevData,
-        rules: updatedRules,
-        ruleTitle: '',
-        ruleDescription: '',
-      };
-    });
-    setEditingRuleIndex(-1);
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-  };
-
-  const handleDeleteRule = (index: number) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      rules: prevData.rules.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleCancelEditRule = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      ruleTitle: '',
-      ruleDescription: '',
-    }));
-    setEditingRuleIndex(-1);
-  };
-
-  const validatePage1 = () => {
-    let valid = true;
-
-    // For each formData element of page 1 run the handleInputChange() function
-    const firstPageFormDatas = {
-      name: 'dataContractNameLabel',
-      description: 'dataContractDescriptionLabel',
-    };
-    Object.entries(firstPageFormDatas).forEach(([key, fieldLabel]) => {
-      const value: any = formData[key as keyof typeof formData];
-      // Handle emails
-      if (key == 'email') {
-        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (emailPattern.test(value)) {
-          setErrors((prevErrors) => {
-            // Remove this key from the errors
-            delete prevErrors[key];
-            return { ...prevErrors };
-          });
-        } else {
-          setErrors((prevErrors) => ({
-            ...prevErrors,
-            [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
-              'dataContract.createDataContract.isRequired'
-            )}`,
-          }));
-        }
-      }
-
-      // If value is type of string and empty, set error
-      if (typeof value == typeof '' && value.trim() === '') {
-        setErrors((prevErrors) => ({
-          ...prevErrors,
-          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
-            'dataContract.createDataContract.isRequired'
-          )}`,
-        }));
-        valid = false;
-      } else if (typeof value == typeof [] && value.length === 0) {
-        setErrors((prevErrors) => ({
-          ...prevErrors,
-          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
-            'dataContract.createDataContract.isRequired'
-          )}`,
-        }));
-        valid = false;
-      } else {
-        setErrors((prevErrors) => {
-          delete prevErrors[key];
-          return { ...prevErrors };
-        });
-      }
-    });
-
-    return valid;
-  };
-
-  const handlePageChange = (pageNumber: number) => {
-    if (pageNumber === 2 && !validatePage1()) return;
-    setCurrentPage(pageNumber);
+    setNewColumn({ columnName: '', dataType: 'STRING', constraints: '' });
+    setErrors({});
   };
 
   return (
     <Drawer
-      title={t('dataContract.createDataContract.drawerTitle')}
+      title={t('dataContract.addDataContract.drawerTitle')}
       isOpen={panelState}
       onClose={closePanel}
       placement="right"
-      width={350}
+      width={450}
       footer={
         <div className="space-x-2 p-2">
-          {currentPage === 1 && (
-            <div className="flex justify-between px-4 py-2 bg-white">
-              <Button
-                className="bg-slate-400 hover:bg-slate-600 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
-                onClick={closePanel}
-              >
-                {t('dataContract.createDataContract.cancelButton')}
-              </Button>
-              <Button
-                className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
-                onClick={() => handlePageChange(currentPage + 1)}
-              >
-                {t('dataContract.createDataContract.nextButton')}
-              </Button>
-            </div>
-          )}
-          {currentPage === 2 && (
-            <div className="flex justify-between px-4 py-2 bg-white">
-              <Button
-                className="bg-slate-400 hover:bg-slate-600 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
-                onClick={() => handlePageChange(currentPage - 1)}
-              >
-                {t('dataContract.createDataContract.previousButton')}
-              </Button>
-              <Button
-                className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
-                disabled={!!errors.dataContractName}
-                onClick={handleSubmit(async (values) => {
-                  if (!permittedCharactersRegex.test(values.dataContractName)) {
-                    toast.error(
-                      t('dataContract.createDataContract.invalidContractName')
-                    );
-                    return;
-                  }
-                  await createDataContract(formData).unwrap();
-                  toast.info(t('Data Contract Successfully created'), {
-                    position: 'bottom-left',
-                    autoClose: 3500,
-                    hideProgressBar: true,
-                    closeOnClick: true,
-                    pauseOnHover: true,
-                    draggable: false,
-                    progress: undefined,
-                    theme: 'colored',
-                    transition: Slide,
-                  });
-                  setTimeout(() => {
-                    window.location.reload();
-                  }, 4000);
-                })}
-              >
-                {t('dataContract.createDataContract.submitButton')}{' '}
-              </Button>
-            </div>
-          )}
+          <Button
+            className="bg-slate-400 hover:bg-slate-600 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            onClick={closePanel}
+          >
+            {t('dataContract.addDataContract.cancelButton')}
+          </Button>
+          <Button
+            className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            onClick={handleSubmit(handleSave)}
+          >
+            {t('dataContract.addDataContract.saveButton')}
+          </Button>
         </div>
       }
     >
       <div className="w-96 px-3">
         <div className="flex flex-col space-y-5">
-          {currentPage === 1 && (
-            <>
-              {/* Name */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t('dataContract.createDataContract.dataContractNameLabel')}
-                </label>
+          {/* Name */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.addDataContract.dataContractNameLabel')}
+            </label>
+            <TextInput
+              value={formData.name}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+              type="text"
+              className={`w-full h-12 ${errors.name ? 'border border-red-600' : ''}`}
+              placeholder={t(
+                'dataContract.addDataContract.dataContractNameLabel'
+              )}
+            />
+            {errors.name && (
+              <span className="text-red-500 text-sm">{errors.name}</span>
+            )}
+          </div>
+
+          {/* Description */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.addDataContract.dataContractDescriptionLabel')}
+            </label>
+            <Textarea
+              value={formData.description}
+              onChange={(e) => handleInputChange('description', e.target.value)}
+              maxLength={300}
+              className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''}`}
+              placeholder={t(
+                'dataContract.addDataContract.dataContractDescriptionLabel'
+              )}
+            />
+            {errors.description && (
+              <span className="text-red-500 text-sm">{errors.description}</span>
+            )}
+          </div>
+
+          {/* Data Product (Dropdown) */}
+          <div className="flex flex-col space-y-1">
+            <label>{t('dataContract.addDataContract.dataProductLabel')}</label>
+            <Select
+              value={formData.data_product.id}
+              onValueChange={(value) => {
+                const selectedProduct = dataProducts.find(
+                  (p) => p.id === value
+                );
+                if (selectedProduct) {
+                  handleInputChange('data_product', selectedProduct);
+                }
+              }}
+              className="w-full"
+            >
+              {dataProducts.map((product) => (
+                <SelectItem key={product.id} value={product.id}>
+                  {product.name}
+                </SelectItem>
+              ))}
+            </Select>
+            {errors.data_product && (
+              <span className="text-red-500 text-sm">
+                {errors.data_product}
+              </span>
+            )}
+          </div>
+
+          {/* Status */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.addDataContract.dataContractStatusLabel')}
+            </label>
+            <Select
+              value={formData.status}
+              onValueChange={(value) => handleInputChange('status', value)}
+              className={`w-full ${errors.status ? 'border border-red-600' : ''}`}
+            >
+              {statuses.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {status}
+                </SelectItem>
+              ))}
+            </Select>
+            {errors.status && (
+              <span className="text-red-500 text-sm">{errors.status}</span>
+            )}
+          </div>
+
+          {/* Schema */}
+          <div className="flex flex-col space-y-1">
+            <label>{t('dataContract.addDataContract.schemaLabel')}</label>
+            <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="text-xs">
+                    <th className="p-1 border-b text-center">
+                      {t('dataContract.addDataContract.schemaColumnNameLabel')}
+                    </th>
+                    <th className="p-1 border-b text-center">
+                      {t('dataContract.addDataContract.schemaDataTypeLabel')}
+                    </th>
+                    <th className="p-1 border-b text-center">
+                      {t('dataContract.addDataContract.schemaConstraintsLabel')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {formData.schema.map((field, index) => (
+                    <tr key={index} className="text-sm">
+                      <td className="p-1 border-b text-center">
+                        {field.columnName}
+                      </td>
+                      <td className="p-1 border-b text-center">
+                        {field.dataType}
+                      </td>
+                      <td className="p-1 border-b text-center">
+                        {field.constraints}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="mt-4">
                 <TextInput
-                  value={formData.name}
+                  value={newColumn.columnName}
                   onChange={(e) =>
-                    handleInputChange(
-                      'name',
-                      e.target.value,
-                      'dataContractNameLabel'
-                    )
+                    setNewColumn({ ...newColumn, columnName: e.target.value })
                   }
-                  type="text"
-                  className={`w-full h-12 ${
-                    errors.name ? 'border border-red-600' : ''
-                  }`}
+                  className="mt-2"
                   placeholder={t(
-                    'dataContract.createDataContract.dataContractNameLabel'
+                    'dataContract.addDataContract.schemaColumnNameLabel'
                   )}
                 />
-                {errors.name && (
-                  <span className="text-red-500 text-sm">{errors.name}</span>
-                )}
-              </div>
-
-              {/* Description */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t(
-                    'dataContract.createDataContract.dataContractDescriptionLabel'
-                  )}
-                </label>
-                <Textarea
-                  value={formData.description}
-                  onChange={(e) =>
-                    handleInputChange(
-                      'description',
-                      e.target.value,
-                      'dataContractDescriptionLabel'
-                    )
+                <Select
+                  value={newColumn.dataType}
+                  onValueChange={(value) =>
+                    setNewColumn({ ...newColumn, dataType: value })
                   }
-                  maxLength={100}
-                  className={`w-full h-12 resize-none ${
-                    errors.description ? 'border border-red-600' : ''
-                  }`}
+                  className="mt-2"
+                >
+                  <SelectItem value="STRING">{t('STRING')}</SelectItem>
+                  <SelectItem value="INTEGER">{t('INTEGER')}</SelectItem>
+                  <SelectItem value="TIMESTAMP">{t('TIMESTAMP')}</SelectItem>
+                </Select>
+                <TextInput
+                  value={newColumn.constraints}
+                  onChange={(e) =>
+                    setNewColumn({ ...newColumn, constraints: e.target.value })
+                  }
+                  className="mt-2"
                   placeholder={t(
-                    'dataContract.createDataContract.dataContractDescriptionLabel'
+                    'dataContract.addDataContract.schemaConstraintsLabel'
                   )}
                 />
-                {errors.description && (
-                  <span className="text-red-500 text-sm">
-                    {errors.description}
-                  </span>
-                )}
               </div>
-            </>
-          )}
+              <Button
+                onClick={handleAddSchemaField}
+                className="bg-green-500 text-white mt-4"
+              >
+                {t('dataContract.addDataContract.addNewFieldButton')}
+              </Button>
+            </div>
+          </div>
 
-          {currentPage === 2 && (
-            <>
-              {/* Data Fields */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t(
-                    'dataContract.createDataContract.dataContractDataFieldsLabel'
-                  )}
-                </label>
-                <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
-                  <table className="w-full border-collapse">
-                    <thead>
-                      <tr className="text-xs">
-                        <th className="p-1 border-b text-center">
-                          {t('dataContract.createDataContract.dataFields.name')}
-                        </th>
-                        <th className="p-1 border-b text-center">
-                          {t('dataContract.createDataContract.dataFields.type')}
-                        </th>
-                        <th className="p-1 border-b text-center">
-                          {t(
-                            'dataContract.createDataContract.dataFields.mandatory'
-                          )}
-                        </th>
-                        <th className="p-1 border-b text-center">
-                          {t(
-                            'dataContract.createDataContract.dataFields.actions'
-                          )}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {formData.dataFields.map((field, index) => (
-                        <tr key={index} className="text-sm">
-                          <td className="p-1 border-b text-center">
-                            {field.name}
-                          </td>
-                          <td className="p-1 border-b text-center">
-                            {field.type}
-                          </td>
-                          <td className="p-1 border-b text-center">
-                            <input
-                              type="checkbox"
-                              checked={field.mandatory}
-                              onChange={(e) => {
-                                const updatedFields = [...formData.dataFields];
-                                updatedFields[index].mandatory =
-                                  e.target.checked;
-                                setFormData((prevData) => ({
-                                  ...prevData,
-                                  dataFields: updatedFields,
-                                }));
-                              }}
-                            />
-                          </td>
-                          <td className="p-1 border-b text-center space-x-2">
-                            <button
-                              onClick={() => handleEditField(index)}
-                              className="text-blue-500 hover:text-blue-700"
-                            >
-                              {t(
-                                'dataContract.createDataContract.rules.editRuleButton'
-                              )}
-                            </button>
-                            <button
-                              onClick={() => handleDeleteField(index)}
-                              className="text-red-500 hover:text-red-700"
-                            >
-                              {t(
-                                'dataContract.createDataContract.rules.deleteRuleButton'
-                              )}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <div className="mt-4">
-                    <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                      {t(
-                        'dataContract.createDataContract.dataFields.newFieldName'
-                      )}
-                    </h3>
-                    <TextInput
-                      value={formData.newFieldName}
-                      onChange={(e) =>
-                        handleInputChange(
-                          'newFieldName',
-                          e.target.value,
-                          'dataFields.newFieldName'
-                        )
-                      }
-                      className="mt-2"
-                    />
-                    {errors.newFieldName && (
-                      <p className="text-red-500 text-sm">
-                        {errors.newFieldName}
-                      </p>
-                    )}
-                  </div>
-                  <div className="mt-4">
-                    <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                      {t(
-                        'dataContract.createDataContract.dataFields.newFieldType'
-                      )}
-                    </h3>
-                    <Select
-                      value={formData.newFieldType}
-                      onValueChange={(value) =>
-                        handleInputChange(
-                          'newFieldType',
-                          value,
-                          'dataFields.newFieldType'
-                        )
-                      }
-                      className="mt-2"
-                    >
-                      <SelectItem value="String">
-                        {t('dataContract.createDataContract.dataFields.String')}
-                      </SelectItem>
-                      <SelectItem value="Number">
-                        {t('dataContract.createDataContract.dataFields.Number')}
-                      </SelectItem>
-                      <SelectItem value="Boolean">
-                        {t(
-                          'dataContract.createDataContract.dataFields.Boolean'
-                        )}
-                      </SelectItem>
-                    </Select>
-                    {errors.newFieldType && (
-                      <p className="text-red-500 text-sm">
-                        {errors.newFieldType}
-                      </p>
-                    )}
-                  </div>
-                  {formData.editingIndex !== -1 ? (
-                    <>
-                      <button
-                        onClick={handleSaveEdit}
-                        className="bg-blue-500 text-white mt-4 px-4 py-2 rounded-md"
-                      >
-                        {t(
-                          'dataContract.createDataContract.rules.editRuleButton'
-                        )}
-                      </button>
-                      <button
-                        onClick={handleCancelEdit}
-                        className="bg-gray-500 text-white mt-4 px-4 py-2 ml-2 rounded-md"
-                      >
-                        {t(
-                          'dataContract.createDataContract.rules.cancelRuleButton'
-                        )}
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={handleAddNewInput}
-                      className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50 mt-4"
-                    >
-                      {t(
-                        'dataContract.createDataContract.dataFields.addNewInput'
-                      )}
-                    </button>
-                  )}
-                </div>
-              </div>
+          {/* Terms & Conditions */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.addDataContract.dataContractTermsLabel')}
+            </label>
+            <Textarea
+              value={formData.terms_conditions}
+              onChange={(e) =>
+                handleInputChange('terms_conditions', e.target.value)
+              }
+              maxLength={300}
+              className={`w-full h-12 resize-none ${errors.terms_conditions ? 'border border-red-600' : ''}`}
+              placeholder={t(
+                'dataContract.addDataContract.dataContractTermsLabel'
+              )}
+            />
+            {errors.terms_conditions && (
+              <span className="text-red-500 text-sm">
+                {errors.terms_conditions}
+              </span>
+            )}
+          </div>
 
-              {/* Rules Section */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t(
-                    'dataContract.createDataContract.dataContractTermsAndRulesLabel'
-                  )}
-                </label>
-                <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
-                  {formData.rules.length > 0 && (
-                    <div className="mb-4">
-                      <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                        {t('dataContract.createDataContract.rules.addedRules')}
-                      </h3>
-                      <ul className="list-disc pl-5 space-y-2 break-words">
-                        {formData.rules.map((rule, index) => (
-                          <li key={index}>
-                            <strong>{rule.title}</strong>: {rule.description}
-                            <div className="mt-2 space-x-2">
-                              {editingRuleIndex === index ? (
-                                <>
-                                  <button
-                                    onClick={handleSaveEditRule}
-                                    className="text-blue-500 hover:text-blue-700"
-                                  >
-                                    {t(
-                                      'dataContract.createDataContract.rules.saveRuleButton'
-                                    )}
-                                  </button>
-                                  <button
-                                    onClick={handleCancelEditRule}
-                                    className="text-gray-500 hover:text-gray-700"
-                                  >
-                                    {t(
-                                      'dataContract.createDataContract.rules.cancelRuleButton'
-                                    )}
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  <button
-                                    onClick={() => handleEditRule(index)}
-                                    className="text-blue-500 hover:text-blue-700"
-                                  >
-                                    {t(
-                                      'dataContract.createDataContract.rules.editRuleButton'
-                                    )}
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteRule(index)}
-                                    className="text-red-500 hover:text-red-700"
-                                  >
-                                    {t(
-                                      'dataContract.createDataContract.rules.deleteRuleButton'
-                                    )}
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                    {t('dataContract.createDataContract.rules.ruleTitle')}
-                  </h3>
-                  <TextInput
-                    value={formData.ruleTitle}
-                    onChange={(e) =>
-                      handleInputChange(
-                        'ruleTitle',
-                        e.target.value,
-                        'rules.ruleTitle'
-                      )
-                    }
-                    className="mt-1"
-                  />
-                  {errors.ruleTitle && (
-                    <p className="text-red-500 text-sm">{errors.ruleTitle}</p>
-                  )}
+          {/* Service Level Objectives */}
+          <div className="flex flex-col space-y-1">
+            <label>{t('dataContract.addDataContract.sloLabel')}</label>
 
-                  <h4 className="block text-blueGray-600 text-xs font-bold mt-4 mb-1">
-                    {t('dataContract.createDataContract.rules.ruleDescription')}
-                  </h4>
-                  <Textarea
-                    value={formData.ruleDescription}
-                    onChange={(e) =>
-                      handleInputChange(
-                        'ruleDescription',
-                        e.target.value,
-                        'rules.ruleDescription'
-                      )
-                    }
-                    maxLength={100}
-                    className="mt-1 h-12 resize-none"
-                    placeholder={t(
-                      'dataContract.createDataContract.rules.ruleDescriptionPlaceholder'
-                    )}
-                  />
-                  {errors.ruleDescription && (
-                    <p className="text-red-500 text-sm">
-                      {errors.ruleDescription}
-                    </p>
-                  )}
+            <label>{t('dataContract.addDataContract.availabilityLabel')}</label>
+            <TextInput
+              value={formData.service_level_objectives.availability}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  availability: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.availabilityLabel')}
+            />
 
-                  <button
-                    onClick={handleAddRule}
-                    className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50 mt-4"
-                  >
-                    {t('dataContract.createDataContract.rules.addRuleButton')}
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
+            <label>{t('dataContract.addDataContract.retentionLabel')}</label>
+            <TextInput
+              value={formData.service_level_objectives.retention}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  retention: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.retentionLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.latencyLabel')}</label>
+            <TextInput
+              value={formData.service_level_objectives.latency}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  latency: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.latencyLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.freshnessLabel')}</label>
+            <TextInput
+              value={formData.service_level_objectives.freshness}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  freshness: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.freshnessLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.frequencyLabel')}</label>
+            <TextInput
+              value={formData.service_level_objectives.frequency}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  frequency: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.frequencyLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.backupLabel')}</label>
+            <TextInput
+              value={formData.service_level_objectives.backup}
+              onChange={(e) =>
+                handleInputChange('service_level_objectives', {
+                  ...formData.service_level_objectives,
+                  backup: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.backupLabel')}
+            />
+          </div>
+
+          {/* Quality Attributes */}
+          <div className="flex flex-col space-y-1">
+            <label>
+              {t('dataContract.addDataContract.qualityAttributesLabel')}
+            </label>
+
+            <label>{t('dataContract.addDataContract.accuracyLabel')}</label>
+            <TextInput
+              value={formData.quality_attributes.accuracy}
+              onChange={(e) =>
+                handleInputChange('quality_attributes', {
+                  ...formData.quality_attributes,
+                  accuracy: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.accuracyLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.timelinessLabel')}</label>
+            <TextInput
+              value={formData.quality_attributes.timeliness}
+              onChange={(e) =>
+                handleInputChange('quality_attributes', {
+                  ...formData.quality_attributes,
+                  timeliness: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.timelinessLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.completenessLabel')}</label>
+            <TextInput
+              value={formData.quality_attributes.completeness}
+              onChange={(e) =>
+                handleInputChange('quality_attributes', {
+                  ...formData.quality_attributes,
+                  completeness: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.completenessLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.consistencyLabel')}</label>
+            <TextInput
+              value={formData.quality_attributes.consistency}
+              onChange={(e) =>
+                handleInputChange('quality_attributes', {
+                  ...formData.quality_attributes,
+                  consistency: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.consistencyLabel')}
+            />
+
+            <label>{t('dataContract.addDataContract.validityLabel')}</label>
+            <TextInput
+              value={formData.quality_attributes.validity}
+              onChange={(e) =>
+                handleInputChange('quality_attributes', {
+                  ...formData.quality_attributes,
+                  validity: e.target.value,
+                })
+              }
+              placeholder={t('dataContract.addDataContract.validityLabel')}
+            />
+          </div>
         </div>
       </div>
     </Drawer>

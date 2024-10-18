@@ -7,8 +7,6 @@ from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
 
-
-
 class DataContractViewSet(ViewSet):
     """
     ViewSet for retrieving, updating, and deleting DataContract objects in the DB.

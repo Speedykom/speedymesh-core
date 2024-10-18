@@ -10,12 +10,11 @@ import {
 } from '@tremor/react';
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
-import DeleteTeamModal from './delete-team';
 
 const data = [
   {
@@ -66,10 +65,8 @@ const data = [
 
 export default function AdminsList() {
   const { t } = useTranslation();
-  let [isOpen, setIsOpen] = useState(false);
   return (
     <div>
-      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} />
       <div className="flex flex-row gap-x-2 justify-end py-3">
         <button className="text-primary font-medium underline text-sm">
           {t('adminsManagement.createOrgBtn')}
@@ -161,10 +158,7 @@ export default function AdminsList() {
                     {item.numberOfTeams}
                   </TableCell>
                   <TableCell>
-                    <button
-                      onClick={() => setIsOpen(true)}
-                      className="px-2 py-1 font-semibold text-accent"
-                    >
+                    <button className="px-2 py-1 font-semibold text-accent">
                       {t('adminsManagement.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">

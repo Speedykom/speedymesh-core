@@ -24,6 +24,9 @@ export interface DataProduct {
   accessRole: string;
   tags: [];
 }
+export interface Tag {
+  name: string;
+}
 
 export interface DataProductResponse {
   data_products: DataProduct[];

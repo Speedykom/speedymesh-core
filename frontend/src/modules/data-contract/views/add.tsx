@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
 import Drawer from '@/common/components/common/Drawer';
-import {
-  Button,
-  MultiSelect,
-  MultiSelectItem,
-  Select,
-  SelectItem,
-  Textarea,
-  TextInput,
-} from '@tremor/react';
+import { Button, Select, SelectItem, Textarea, TextInput } from '@tremor/react';
 import { useForm } from 'react-hook-form';
 import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -32,10 +24,7 @@ export const AddDataContract = ({
   const [editingRuleIndex, setEditingRuleIndex] = useState(-1);
   const [formData, setFormData] = useState({
     name: '',
-    version: '',
-    owners: [] as string[],
     description: '',
-    email: '',
     dataFields: [] as { name: string; type: string; mandatory: boolean }[],
     ruleTitle: '',
     ruleDescription: '',
@@ -46,8 +35,6 @@ export const AddDataContract = ({
   });
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
-
-  const owners: string[] = ['User1', 'User2', 'User3'];
 
   const handleInputChange = (
     key: keyof typeof formData,
@@ -61,25 +48,6 @@ export const AddDataContract = ({
 
     if (!fieldLabel) {
       fieldLabel = key;
-    }
-
-    // Handle emails
-    if (key == 'email') {
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (emailPattern.test(value)) {
-        setErrors((prevErrors) => {
-          // Remove this key from the errors
-          delete prevErrors[key];
-          return { ...prevErrors };
-        });
-      } else {
-        setErrors((prevErrors) => ({
-          ...prevErrors,
-          [key]: `${t('dataContract.createDataContract.' + fieldLabel)} ${t(
-            'dataContract.createDataContract.isRequired'
-          )}`,
-        }));
-      }
     }
 
     // If value is type of string and empty, set error
@@ -99,7 +67,6 @@ export const AddDataContract = ({
       }));
     } else {
       setErrors((prevErrors) => {
-        // Remove this key from the errors
         delete prevErrors[key];
         return { ...prevErrors };
       });
@@ -327,10 +294,7 @@ export const AddDataContract = ({
     // For each formData element of page 1 run the handleInputChange() function
     const firstPageFormDatas = {
       name: 'dataContractNameLabel',
-      version: 'dataContractVersionLabel',
-      owners: 'dataContractOwnerLabel',
       description: 'dataContractDescriptionLabel',
-      email: 'dataContractEmailLabel',
     };
     Object.entries(firstPageFormDatas).forEach(([key, fieldLabel]) => {
       const value: any = formData[key as keyof typeof formData];
@@ -372,7 +336,6 @@ export const AddDataContract = ({
         valid = false;
       } else {
         setErrors((prevErrors) => {
-          // Remove this key from the errors
           delete prevErrors[key];
           return { ...prevErrors };
         });
@@ -431,7 +394,7 @@ export const AddDataContract = ({
                     return;
                   }
                   await createDataContract(formData).unwrap();
-                  toast.info(t('Data Contract Successfuly created'), {
+                  toast.info(t('Data Contract Successfully created'), {
                     position: 'bottom-left',
                     autoClose: 3500,
                     hideProgressBar: true,
@@ -485,35 +448,6 @@ export const AddDataContract = ({
                 )}
               </div>
 
-              {/* Version */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t(
-                    'dataContract.createDataContract.dataContractVersionLabel'
-                  )}
-                </label>
-                <TextInput
-                  value={formData.version}
-                  onChange={(e) =>
-                    handleInputChange(
-                      'version',
-                      e.target.value,
-                      'dataContractVersionLabel'
-                    )
-                  }
-                  type="text"
-                  className={`w-full h-12 ${
-                    errors.version ? 'border border-red-600' : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.createDataContract.dataContractVersionLabel'
-                  )}
-                />
-                {errors.version && (
-                  <span className="text-red-500 text-sm">{errors.version}</span>
-                )}
-              </div>
-
               {/* Description */}
               <div className="flex flex-col space-y-1">
                 <label>
@@ -542,65 +476,6 @@ export const AddDataContract = ({
                   <span className="text-red-500 text-sm">
                     {errors.description}
                   </span>
-                )}
-              </div>
-
-              {/* Select Owners options */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t('dataContract.createDataContract.dataContractOwnerLabel')}
-                </label>
-                <MultiSelect
-                  value={formData.owners}
-                  onValueChange={(values) =>
-                    handleInputChange(
-                      'owners',
-                      values,
-                      'dataContractOwnerLabel'
-                    )
-                  }
-                  className={`mt-2 ${
-                    errors.owners ? 'border border-red-600' : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.createDataContract.dataContractOwnerLabel'
-                  )}
-                >
-                  {owners.map((owner) => (
-                    <MultiSelectItem key={owner} value={owner}>
-                      {owner}
-                    </MultiSelectItem>
-                  ))}
-                </MultiSelect>
-                {errors.owners && (
-                  <span className="text-red-500 text-sm">{errors.owners}</span>
-                )}
-              </div>
-
-              {/* Email */}
-              <div className="flex flex-col space-y-1">
-                <label>
-                  {t('dataContract.createDataContract.dataContractEmailLabel')}
-                </label>
-                <TextInput
-                  value={formData.email}
-                  onChange={(e) =>
-                    handleInputChange(
-                      'email',
-                      e.target.value,
-                      'dataContractEmailLabel'
-                    )
-                  }
-                  type="text"
-                  className={`w-full h-12 ${
-                    errors.email ? 'border border-red-600' : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.createDataContract.dataContractEmailLabel'
-                  )}
-                />
-                {errors.email && (
-                  <span className="text-red-500 text-sm">{errors.email}</span>
                 )}
               </div>
             </>

@@ -8,6 +8,7 @@ interface ListDataContractsParams {
   page: string;
 }
 
+// Create the API slice for DataContract
 export const dataContractApi = createApi({
   reducerPath: 'dataContractApi',
   baseQuery,

@@ -71,7 +71,6 @@ class DataProductViewSet(ViewSet):
                     break
             if organization is None:
                 return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
-            print(team_name)
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
@@ -148,8 +147,8 @@ class DataProductViewSet(ViewSet):
     def request_access(self, request, pk=None):
         """
         Handle access request for a DataProduct.
-        """      
-        try: 
+        """
+        try:
             data_product = DataProduct.objects.get(id=pk)
             data_product_name = data_product.name
 
@@ -178,14 +177,14 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
         except (ImproperlyConfigured, socket_error) as e:
-            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)    
+            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['get'], url_path='versions')
     def list_object_versions(self, request, pk=None):
         """
         List all versions of a specific object in the MinIO bucket.
-        """ 
+        """
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:

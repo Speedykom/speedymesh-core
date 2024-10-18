@@ -4,12 +4,13 @@ import {
   DataProduct,
   DataProductCreateUpdateRequest,
   DataProductVersion,
+  Tag,
 } from './interface';
 
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct'],
+  tagTypes: ['DataProduct', 'Tag'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<DataProduct[], void>({
       query: () => '/dataproduct',
@@ -52,6 +53,10 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
+    getTags: builder.query<Tag[], void>({
+      query: () => '/tags/',
+      providesTags: ['Tag'],
+    }),
   }),
 });
 
@@ -62,4 +67,5 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useListObjectVersionsQuery,
+  useGetTagsQuery,
 } = dataProductApi;

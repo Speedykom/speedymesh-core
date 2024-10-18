@@ -12,7 +12,8 @@ import { FaUserCircle } from 'react-icons/fa';
 import { HiUserGroup } from 'react-icons/hi';
 import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-
+import { useRequestAccessMutation } from '@/modules/data-product/data-product';
+import { useRouter } from 'next/router';
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
@@ -40,6 +41,39 @@ export default function AccessManagementDataProductDialog({
       });
     }, 1200);
   }
+  const [requestAccess] = useRequestAccessMutation();
+  const router = useRouter();
+  const { id } = router.query;
+
+  const handleRequestAccess = async () => {
+    try {
+      await requestAccess(id as string).unwrap();
+      toast.info(t('accessManagement.successNotif'), {
+        position: 'bottom-right',
+        autoClose: 2000,
+        hideProgressBar: true,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: false,
+        progress: undefined,
+        theme: 'colored',
+        transition: Slide,
+      });
+      setIsAccessManagementDialogOpen(false);
+    } catch (error) {
+      toast.error('Failed to request access', {
+        position: 'bottom-right',
+        autoClose: 2000,
+        hideProgressBar: true,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: false,
+        progress: undefined,
+        theme: 'colored',
+        transition: Slide,
+      });
+    }
+  };
 
   function closeModal() {
     setIsAccessManagementDialogOpen(false);
@@ -191,14 +225,14 @@ export default function AccessManagementDataProductDialog({
             <Button
               variant="primary"
               className="hover:bg-blue-600"
-              onClick={closeModalSuccess}
+              onClick={handleRequestAccess}
             >
               {t('accessManagement.applyButton')}
             </Button>
             <Button
               variant="secondary"
               className="hover:bg-gray-200"
-              onClick={closeModal}
+              onClick={closeModalSuccess}
             >
               {t('accessManagement.cancel')}
             </Button>

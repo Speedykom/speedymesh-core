@@ -2,11 +2,24 @@ from django.core.management.base import BaseCommand
 from dataproduct.models import DataProduct
 import uuid
 from datetime import date
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
     help = 'Add dummy data to the DataProduct model'
 
     def handle(self, *args, **kwargs):
+        # Check if there is already data in the DataProduct table
+        existing_products = DataProduct.objects.all()
+        
+        if existing_products.exists():
+            logger.warning(f'DataProduct table already has data ({existing_products.count()} records). Skipping dummy data creation.')
+            return  # Exit early if data exists
+
+        # If no data exists, proceed with creating the dummy data
+        logger.info('No data found in DataProduct table. Proceeding with dummy data creation.')
+        
         # Base MinIO URL
         minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
 
@@ -79,7 +92,8 @@ class Command(BaseCommand):
             audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",  
             organization="Tunisia",
             team="Ministers of Health",
-            domain="Human Health"
+            domain="Human Health",
+            team_id=uuid.uuid4()
         )
 
         # Data Product 2
@@ -152,7 +166,8 @@ class Command(BaseCommand):
             audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",  
             organization="African Union",
             team="Veterinary Institutes",
-            domain="Animal Health"
+            domain="Animal Health",
+            team_id=uuid.uuid4()
         )
 
         # Data Product 3
@@ -223,7 +238,9 @@ class Command(BaseCommand):
             audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",  
             organization="World Health Organization",
             team="Global Health Security Team",
-            domain="Human Health"
+            domain="Human Health",
+            team_id=uuid.uuid4()
         )
 
-        self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data products.'))
+        # Log success message
+        logger.info('Successfully added dummy health-related data products.')

@@ -128,31 +128,67 @@ class DataContractViewSet(ViewSet):
            store its equivalent YAML file in minio bucket
         """
         bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
-        serializer = DataContractSerializer(data=request.data)
+        keycloak_admin = get_keycloak_admin()
+
+        owner_id = retrieve_current_user_id(request)
+        
+        if owner_id is None:
+            return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        owner_email = None
+        team = None
+        try:
+            owner_info = keycloak_admin.get_user(owner_id)
+            owner_email = owner_info.get('email', None)
+            if not owner_email:
+                return Response({"error": "Owner email not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
+
+            groups = keycloak_admin.get_user_groups(owner_id)
+            if groups:
+                team = groups[0]['name']
+            else:
+                return Response({"error": "User does not belong to any group (team)"}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        data = request.data.copy()
+        data['owner_id'] = owner_id
+        data['owner_email'] = owner_email
+        data['team'] = team
+        data['version'] = '1.0.0'
+
+        serializer = DataContractSerializer(data=data)
+        
         if serializer.is_valid():
             try:
                 if not client.bucket_exists(bucket_name):
                     client.make_bucket(bucket_name)
             except S3Error as e:
-                return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
-            json_data = json.dumps(serializer.validated_data)
             new_data_contract = serializer.save()
-            
+
             yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml.dump(json.loads(json_data), default_flow_style=False)
-            yaml_file = io.BytesIO(io.StringIO(yaml_string).getvalue().encode('utf-8'))
+            yaml_string = yaml_generator.generateDataContractYaml(new_data_contract, owner_email=owner_email)
+            
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            
             object_name = f"{new_data_contract.name}.yaml"
-            client.put_object(
-              bucket_name,
-              object_name,
-              data=yaml_file,
-              length=len(yaml_file.getvalue()),
-              metadata= {
-                "Custom-Version": "0.0.1"    
-              },
-              content_type="application/x-yaml"
-            )     
+            
+            try:
+                client.put_object(
+                    bucket_name,
+                    object_name,
+                    data=yaml_file,
+                    length=length,
+                    metadata={"Custom-Version": "1.0.0"},
+                    content_type="application/x-yaml"
+                )
+            except S3Error as e:
+                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

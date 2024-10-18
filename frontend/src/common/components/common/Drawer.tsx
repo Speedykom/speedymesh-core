@@ -75,9 +75,9 @@ const Drawer = ({
               createContractIndex === 51 ? 'w-[620px]' : 'w-[420px]'
             } flex-col bg-white transition duration-500 overflow-auto ${drawerClasses()}`}
           >
-            <div className="flex justify-between items-center p-4">
-              <div>{title}</div>
-              <button className="w-8 h-8" onClick={onClose}>
+            <div className="flex justify-between items-center p-6">
+              <div className="font-semibold text-lg">{title}</div>
+              <button onClick={onClose}>
                 <FiX />
               </button>
             </div>

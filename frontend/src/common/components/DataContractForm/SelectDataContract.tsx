@@ -32,7 +32,7 @@ export default function SelectDataContract({
   const { t } = useTranslation();
   return (
     <div>
-      <div className="absolute top-6 space-y-2">
+      <div className="top-6 space-y-2">
         <h1 className="font-semibold text-base">
           {t('createProduct.searchTitle')}
         </h1>

@@ -133,7 +133,7 @@ class DataContractViewSet(ViewSet):
         keycloak_admin = get_keycloak_admin()
 
         owner_id = retrieve_current_user_id(request)
-        
+
         if owner_id is None:
             return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -149,7 +149,7 @@ class DataContractViewSet(ViewSet):
             if groups:
                 team = groups[0]['name']
             else:
-                team = None  
+                team = None
 
         except Exception as e:
             return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -159,7 +159,6 @@ class DataContractViewSet(ViewSet):
         data['owner_email'] = owner_email
         data['team'] = team
         data['version'] = '1.0.0'
-        # Set creation_date and last_update to the current timestamp
         current_date = timezone.now().date()  
         data['creation_date'] = current_date
         data['last_update'] = current_date
@@ -171,23 +170,25 @@ class DataContractViewSet(ViewSet):
                     client.make_bucket(bucket_name)
             except S3Error as e:
                 return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
+
             new_data_contract = serializer.save()
 
             yaml_generator = DataContractYamlGenerator()
             yaml_string = yaml_generator.generateDataContractYaml(new_data_contract, owner_email=owner_email)
+
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            object_name = f"{new_data_contract.name}.yaml"
+            object_name = f"data_contracts/{new_data_contract.name}/{new_data_contract.name}.yaml"
+            yaml_file.seek(0)
             try:
                 client.put_object(
-                    bucket_name,
-                    object_name,
+                    bucket_name=bucket_name,
+                    object_name=object_name,
                     data=yaml_file,
                     length=length,
-                    metadata={"Custom-Version": "1.0.0"},
-                    content_type="application/x-yaml"
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"}
                 )
             except S3Error as e:
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

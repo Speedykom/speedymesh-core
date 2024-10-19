@@ -9,6 +9,9 @@ from .models import DataContract
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
+from core.user_id import retrieve_current_user_id
+
+
 import os
 import json
 import yaml
@@ -170,13 +173,10 @@ class DataContractViewSet(ViewSet):
 
             yaml_generator = DataContractYamlGenerator()
             yaml_string = yaml_generator.generateDataContractYaml(new_data_contract, owner_email=owner_email)
-            
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            
             object_name = f"{new_data_contract.name}.yaml"
-            
             try:
                 client.put_object(
                     bucket_name,
@@ -190,5 +190,4 @@ class DataContractViewSet(ViewSet):
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
-        
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -49,7 +49,6 @@ export const AddDataContract = ({
       dataType: string;
       constraints: string;
     }[],
-    version: '',
     service_level_objectives: {
       availability: '',
       retention: '',
@@ -85,7 +84,7 @@ export const AddDataContract = ({
   };
 
   const handleSave = async () => {
-    if (!formData.name || !formData.version) {
+    if (!formData.name) {
       toast.error(t('dataContract.addDataContract.validationError'));
       return;
     }

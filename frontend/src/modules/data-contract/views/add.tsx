@@ -5,6 +5,8 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
+import { useListDataProductsQuery } from '@modules/data-product/data-product';
+import { DataProduct } from '@modules/data-product/interface';
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -20,24 +22,7 @@ export const AddDataContract = ({
 
   const [createDataContract] = useCreateDataContractMutation();
 
-  // Hardcoded list of data products
-  const dataProducts = [
-    {
-      id: '1',
-      name: 'Disease Outbreak Data',
-      description: 'Data about global disease outbreaks',
-    },
-    {
-      id: '2',
-      name: 'Weather Forecast Data',
-      description: 'Detailed weather forecast data',
-    },
-    {
-      id: '3',
-      name: 'Financial Market Data',
-      description: 'Data on financial markets',
-    },
-  ];
+  const { data: dataProducts, isLoading, isError } = useListDataProductsQuery();
 
   const [formData, setFormData] = useState({
     name: '',
@@ -186,8 +171,8 @@ export const AddDataContract = ({
             <Select
               value={formData.data_product.id}
               onValueChange={(value) => {
-                const selectedProduct = dataProducts.find(
-                  (p) => p.id === value
+                const selectedProduct = dataProducts?.find(
+                  (p: DataProduct) => p.id === value
                 );
                 if (selectedProduct) {
                   handleInputChange('data_product', selectedProduct);
@@ -195,17 +180,22 @@ export const AddDataContract = ({
               }}
               className="w-full"
             >
-              {dataProducts.map((product) => (
-                <SelectItem key={product.id} value={product.id}>
-                  {product.name}
+              {isLoading ? (
+                <SelectItem value="loading">Loading...</SelectItem>
+              ) : isError ? (
+                <SelectItem value="error">
+                  Error fetching data products
                 </SelectItem>
-              ))}
+              ) : dataProducts?.length > 0 ? (
+                dataProducts.map((product: DataProduct) => (
+                  <SelectItem key={product.id} value={product.id}>
+                    {product.name}
+                  </SelectItem>
+                ))
+              ) : (
+                <SelectItem value="no-data">No data products found</SelectItem>
+              )}
             </Select>
-            {errors.data_product && (
-              <span className="text-red-500 text-sm">
-                {errors.data_product}
-              </span>
-            )}
           </div>
 
           {/* Status */}

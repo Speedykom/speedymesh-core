@@ -9,8 +9,7 @@ from .models import DataContract
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
-from core.user_id import retrieve_current_user_id
-
+from utils.keycloak_auth import retrieve_current_user_id
 
 import os
 import json
@@ -150,7 +149,8 @@ class DataContractViewSet(ViewSet):
             if groups:
                 team = groups[0]['name']
             else:
-                return Response({"error": "User does not belong to any group (team)"}, status=status.HTTP_400_BAD_REQUEST)
+                team = None  
+
         except Exception as e:
             return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -159,7 +159,10 @@ class DataContractViewSet(ViewSet):
         data['owner_email'] = owner_email
         data['team'] = team
         data['version'] = '1.0.0'
-
+        # Set creation_date and last_update to the current timestamp
+        current_date = timezone.now().date()  
+        data['creation_date'] = current_date
+        data['last_update'] = current_date
         serializer = DataContractSerializer(data=data)
         
         if serializer.is_valid():

@@ -138,19 +138,18 @@ class DataContractViewSet(ViewSet):
         """
         bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         keycloak_admin = get_keycloak_admin()
-
         owner_id = retrieve_current_user_id(request)
 
         if owner_id is None:
             return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
 
-        owner_email = None
+        owner_name = None
         team = None
         try:
             owner_info = keycloak_admin.get_user(owner_id)
-            owner_email = owner_info.get('email', None)
-            if not owner_email:
-                return Response({"error": "Owner email not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
+            owner_name = owner_info.get('username', None)
+            if not owner_name:
+                return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
 
             groups = keycloak_admin.get_user_groups(owner_id)
             if groups:
@@ -163,7 +162,7 @@ class DataContractViewSet(ViewSet):
 
         data = request.data.copy()
         data['owner_id'] = owner_id
-        data['owner_email'] = owner_email
+        data['owner_name'] = owner_name
         data['team'] = team
         data['version'] = '1.0.0'
         current_date = timezone.now().date()
@@ -179,9 +178,8 @@ class DataContractViewSet(ViewSet):
                 return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             new_data_contract = serializer.save()
-
             yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml_generator.generateDataContractYaml(new_data_contract, owner_email=owner_email)
+            yaml_string = yaml_generator.generateDataContractYaml(new_data_contract, owner_name=owner_name)
 
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)

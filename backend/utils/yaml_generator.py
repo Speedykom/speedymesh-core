@@ -1,14 +1,14 @@
 import yaml
 
 class DataContractYamlGenerator:
-    def generateDataContractYaml(self, data_contract, owner_email=None):
+    def generateDataContractYaml(self, data_contract, owner_name=None):
         terms_conditions = data_contract.terms_conditions.replace('\n', '\n  ')  # Indent multiline text
 
         return f"""id: {data_contract.id}
 name: {data_contract.name}
 description: {data_contract.description}
 owner_id: {data_contract.owner_id}
-owner_email: {owner_email if owner_email else 'null'}
+owner_name: {owner_name if owner_name else 'null'}
 data_product: {data_contract.data_product.name if data_contract.data_product else 'null'}
 terms_conditions: |
   {terms_conditions}

@@ -129,8 +129,7 @@ class DataContractViewSet(ViewSet):
            A method used to create a new data contract i postgres database and 
            store its equivalent YAML file in minio bucket
         """
-        #bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
-        bucket_name="data-contracts"
+        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         keycloak_admin = get_keycloak_admin()
 
         owner_id = retrieve_current_user_id(request)

@@ -3,15 +3,28 @@ from datacontract.models import DataContract
 from dataproduct.models import DataProduct
 import uuid
 from datetime import date
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
     help = 'Add dummy data to the DataContract model'
 
     def handle(self, *args, **kwargs):
-        # Fetch DataProduct instances to associate with DataContract instances
-        healthcare_analytics = DataProduct.objects.get(name="Healthcare Analytics")
-        animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")
-        disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
+        # Check if there is already data in the DataContract table
+        if DataContract.objects.exists():
+            logger.warning('DataContract table already has data. Skipping dummy data creation.')
+            return  # Exit early if data exists
+
+        # If no data is present, continue with creating the dummy data
+        try:
+            # Fetch DataProduct instances to associate with DataContract instances
+            healthcare_analytics = DataProduct.objects.get(name="Healthcare Analytics")
+            animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")
+            disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
+        except DataProduct.DoesNotExist:
+            logger.error('One or more DataProduct instances not found. Make sure the required data products exist.')
+            return
 
         # Data Contract 1
         data_contract_1 = DataContract.objects.create(
@@ -28,18 +41,13 @@ class Command(BaseCommand):
             quality_attributes={
                 "accuracy": ">= 99.8"
             },
-            schema={
-                "type": "sql-ddl",
-                "specification": """
-                    CREATE TABLE healthcare_data (
-                        patient_id STRING PRIMARY KEY,
-                        treatment_code INTEGER,
-                        diagnosis_code INTEGER,
-                        billing_code INTEGER,
-                        date_of_service TIMESTAMP
-                    );
-                """
-            },
+            schema=[
+                {"columnName": "patient_id", "dataType": "STRING", "constraints": "PRIMARY KEY"},
+                {"columnName": "treatment_code", "dataType": "INTEGER", "constraints": ""},
+                {"columnName": "diagnosis_code", "dataType": "INTEGER", "constraints": ""},
+                {"columnName": "billing_code", "dataType": "INTEGER", "constraints": ""},
+                {"columnName": "date_of_service", "dataType": "TIMESTAMP", "constraints": ""}
+            ],
             version="1.0.0",
             service_level_objectives={
                 "availability": "99.9%",
@@ -49,7 +57,7 @@ class Command(BaseCommand):
                 "frequency": "daily",
                 "backup": "daily"
             },
-            consumers=["MoH", "MediHealth Solutions"] 
+            consumers=["MoH", "MediHealth Solutions"]
         )
 
         # Data Contract 2
@@ -67,17 +75,12 @@ class Command(BaseCommand):
             quality_attributes={
                 "completeness": ">= 97.5"
             },
-            schema={
-                "type": "sql-ddl",
-                "specification": """
-                    CREATE TABLE animal_health_data (
-                        animal_id STRING PRIMARY KEY,
-                        health_status STRING,
-                        last_checkup_date TIMESTAMP,
-                        vaccination_records STRING
-                    );
-                """
-            },
+            schema=[
+                {"columnName": "animal_id", "dataType": "STRING", "constraints": "PRIMARY KEY"},
+                {"columnName": "health_status", "dataType": "STRING", "constraints": ""},
+                {"columnName": "last_checkup_date", "dataType": "TIMESTAMP", "constraints": ""},
+                {"columnName": "vaccination_records", "dataType": "STRING", "constraints": ""}
+            ],
             version="1.0.0",
             service_level_objectives={
                 "availability": "99.7%",
@@ -87,7 +90,7 @@ class Command(BaseCommand):
                 "frequency": "twice daily",
                 "backup": "weekly"
             },
-            consumers=["VetCare", "AgroHealth Partners"]  
+            consumers=["VetCare", "AgroHealth Partners"]
         )
 
         # Data Contract 3
@@ -105,18 +108,13 @@ class Command(BaseCommand):
             quality_attributes={
                 "timeliness": ">= 95.0"
             },
-            schema={
-                "type": "sql-ddl",
-                "specification": """
-                    CREATE TABLE outbreak_data (
-                        outbreak_id STRING PRIMARY KEY,
-                        disease_name STRING,
-                        reported_cases INTEGER,
-                        location STRING,
-                        report_date TIMESTAMP
-                    );
-                """
-            },
+            schema=[
+                {"columnName": "outbreak_id", "dataType": "STRING", "constraints": "PRIMARY KEY"},
+                {"columnName": "disease_name", "dataType": "STRING", "constraints": ""},
+                {"columnName": "reported_cases", "dataType": "INTEGER", "constraints": ""},
+                {"columnName": "location", "dataType": "STRING", "constraints": ""},
+                {"columnName": "report_date", "dataType": "TIMESTAMP", "constraints": ""}
+            ],
             version="1.0.0",
             service_level_objectives={
                 "availability": "99.5%",
@@ -129,4 +127,5 @@ class Command(BaseCommand):
             consumers=["Global Health Organization", "Epidemiology Labs"]
         )
 
-        self.stdout.write(self.style.SUCCESS(f'Successfully added dummy health-related data contracts.'))
+        # Log success message
+        logger.info('Successfully added dummy health-related data contracts.')

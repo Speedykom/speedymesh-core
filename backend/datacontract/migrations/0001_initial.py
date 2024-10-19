@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
                 ('terms_conditions', models.TextField()),
                 ('creation_date', models.DateField()),
                 ('last_update', models.DateField()),
-                ('schema', models.JSONField()),
+                ('schema', models.JSONField(default=list)),
                 ('version', models.CharField(max_length=255)),
                 ('service_level_objectives', models.JSONField()),
                 ('quality_attributes', models.JSONField()),

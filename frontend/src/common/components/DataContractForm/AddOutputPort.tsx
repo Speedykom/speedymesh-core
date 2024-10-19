@@ -29,7 +29,7 @@ export default function OutputPortForm({
 
   return (
     <div>
-      <div className="absolute top-6 space-y-2">
+      <div className="top-6 space-y-2">
         <h1 className="font-semibold text-lg">
           {t('createProduct.outputTitle')}
         </h1>

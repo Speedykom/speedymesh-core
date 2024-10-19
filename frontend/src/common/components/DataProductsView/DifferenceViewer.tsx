@@ -125,7 +125,7 @@ export default function DifferenceViewer() {
     renderDiff('', oldYaml, 'old-yaml-container', 'old file');
     renderDiff('', newYaml, 'new-yaml-container', 'new file');
     renderDiff(oldYaml, newYaml, 'diff-container', 'Latest Changes', true);
-  }, []);
+  }, [newYaml, oldYaml]);
 
   return (
     <div className="container mx-auto p-4">

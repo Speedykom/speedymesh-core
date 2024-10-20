@@ -320,11 +320,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-        data_pipeline: 'ETL_pipeline_1',
+        data_pipeline: 'ETL_pipeline_1', // This needs to be changed to the pipeline selected by the user
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
-        team: 'Ministers of Health',
+        team: 'Ministers of Health', // We shouldn't send this next time, since it is automatically added in the backend
         domain: 'Human Health',
         access_type: formData.access_type,
         discovery_port: {
@@ -421,7 +421,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       //className="relative z-10"
-      title=""
+      title={t('createProduct.addDataTitle')}
       placement="right"
       footer={
         <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
@@ -478,21 +478,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         <div className="flex-grow">
           {currentPage === 1 && (
             <>
-              <div className="absolute top-6 space-y-2">
-                <h1 className="font-semibold text-lg">
-                  {t('createProduct.addDataTitle')}
-                </h1>
+              <div className="top-6 space-y-2">
                 <p className="text-gray-500">
                   {t('createProduct.addDataDesc')}
                 </p>
               </div>
               <div className="space-y-2">
-                <div className="mt-14 space-y-2">
+                <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
                   </h3>
                   <TextInput
                     value={formData.name}
+                    placeholder={t('addDataProduct.name')}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (
@@ -506,6 +504,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <DatePicker
                     value={formData.scheduleDate}
                     onValueChange={handleScheduleDateChange}
+                    minDate={new Date()}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">

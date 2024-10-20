@@ -14,6 +14,8 @@ import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { selectCurrentUser } from '@/modules/auth/auth';
+import { usePermission } from '../../common/hooks/use-permission';
+import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -22,6 +24,7 @@ export interface ISelectedTabs {
 export default function DataProductDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
+  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -38,6 +41,19 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
+  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({});
+
+  function openEditSidebar() {
+    setEditSidebarOpen(true);
+    setEditFormData(dataProduct);
+  }
+
+  const closeEditSidebar = () => {
+    setEditSidebarOpen(false);
+    setEditFormData({});
+  };
+
   if (productLoading) {
     return (
       <Layout>
@@ -93,6 +109,14 @@ export default function DataProductDetailsPage() {
                 {t('accessManagement.requestAccessBtn')}
               </Button>
             )}
+            <Button
+              variant="light"
+              size="xs"
+              onClick={() => setIsAccessManagementDialogOpen(true)}
+              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+            >
+              {t('accessManagement.requrestAccessBtn')}
+            </Button>
           </div>
           {/* Show Edit and Delete Buttons only if the current user is the owner */}
           {isOwner && (
@@ -275,6 +299,11 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListTwo === 1 && <ExecutionSummary />}
       </div>
+      <EditDataProduct
+        formDataInput={editFormData}
+        isOpen={isEditSidebarOpen}
+        onClose={closeEditSidebar}
+      />
     </Layout>
   );
 }

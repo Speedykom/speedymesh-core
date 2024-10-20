@@ -4,9 +4,8 @@ from rest_framework import status
 from .models import DataContract
 from .serializers import DataContractSerializer
 from django.utils import timezone
-from django.core.paginator import Paginator
+from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
-
 
 class DataContractViewSet(ViewSet):
     """
@@ -95,13 +94,20 @@ class DataContractViewSet(ViewSet):
     def update(self, request, pk=None):
         """Update an existing DataContract"""
         try:
-            data_product = DataContract.objects.get(id=pk)
+            data_contract = DataContract.objects.get(id=pk)
         except DataContract.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        serializer = DataContractSerializer(data_product, data=request.data, partial=True)
+        # Partially update the fields from the request data
+        serializer = DataContractSerializer(data_contract, data=request.data, partial=True)
+
         if serializer.is_valid():
-            serializer.save(last_update=timezone.now().date())
+            # Update the 'last_update' field
+            data_contract.last_update = timezone.now().date()
+
+            # Save the rest of the changes via the serializer
+            serializer.save()
+
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

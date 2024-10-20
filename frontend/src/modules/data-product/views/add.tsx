@@ -548,7 +548,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     minDate={new Date()}
                     value={formData.scheduleDate}
                     onValueChange={handleScheduleDateChange}
-                    minDate={new Date()}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">

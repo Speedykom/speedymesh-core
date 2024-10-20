@@ -9,16 +9,7 @@ class TagViewSet(viewsets.ViewSet):
     ViewSet for managing Tag objects.
     """
 
-    TAGS_LIST = [
-        'bug',
-        'documentation',
-        'duplicate',
-        'enhancement',
-        'feature',
-        'good first issue',
-        'help wanted',
-        'invalid'
-    ]
+    TAGS_LIST = ['healthcare', 'analytics', 'public health']
 
     @action(detail=False, methods=['get'], url_path='tags')
     def list_tags(self, request):

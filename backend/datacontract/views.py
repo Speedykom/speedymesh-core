@@ -184,7 +184,7 @@ class DataContractViewSet(ViewSet):
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            object_name = f"data_contracts/{new_data_contract.name}/{new_data_contract.name}.yaml"
+            object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
             yaml_file.seek(0)
 
             try:

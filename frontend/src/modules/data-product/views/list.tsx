@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useGetTagsQuery, useListDataProductsQuery } from '../data-product';
+import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
@@ -8,7 +8,6 @@ import Link from 'next/link';
 
 export default function DataProductList() {
   // const { data, isLoading, isError } = useListDataProductsQuery();
-  //const { data: tags } = useGetTagsQuery(); added RTLK hook fortags
   const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');

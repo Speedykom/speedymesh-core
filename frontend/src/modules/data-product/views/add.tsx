@@ -26,6 +26,7 @@ import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
+import { useGetTagsQuery } from '../data-product';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -48,6 +49,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
+  const { data: tags } = useGetTagsQuery();
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -648,7 +650,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <MultiSelect
                     value={formData.tags}
                     onValueChange={(values) =>
-                      handleInputChange('tags', values)
+                      handleInputChange('tags', formData.tags)
                     }
                   >
                     <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>

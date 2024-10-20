@@ -1,3 +1,4 @@
+import { useListOrganizationsQuery } from '@/modules/admin/admin';
 import {
   Table,
   Badge,
@@ -16,7 +17,7 @@ import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
 
-const data = [
+const dumpData = [
   {
     invoice: '#3066',
     profile: {
@@ -65,6 +66,8 @@ const data = [
 
 export default function AdminsList() {
   const { t } = useTranslation();
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data } = useListOrganizationsQuery();
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end py-3">
@@ -103,7 +106,7 @@ export default function AdminsList() {
             </TableRow>
           </TableHead>
           <TableBody className="border-[1px]">
-            {data.map((item) => (
+            {dumpData.map((item) => (
               <>
                 <TableRow>
                   <TableCell>

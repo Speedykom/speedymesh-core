@@ -1,3 +1,4 @@
+import { useListRequestsQuery } from '@/modules/admin/admin';
 import {
   Table,
   Badge,
@@ -59,6 +60,8 @@ const data = [
 
 export default function RequestList() {
   const { t } = useTranslation();
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data: testData } = useListRequestsQuery();
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end my-3">

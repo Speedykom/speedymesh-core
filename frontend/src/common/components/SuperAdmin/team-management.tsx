@@ -1,3 +1,4 @@
+import { useListOrganizationQuery } from '@/modules/admin/admin';
 import {
   Badge,
   Card,
@@ -10,6 +11,7 @@ import {
 } from '@tremor/react';
 // import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
@@ -48,6 +50,10 @@ const data = [
 
 export default function TeamManagement() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const id = router.query.id as string;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data: testData } = useListOrganizationQuery(id);
   return (
     <div>
       <Card className="px-0 pb-6 pt-0">

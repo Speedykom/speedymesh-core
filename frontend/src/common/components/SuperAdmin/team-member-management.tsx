@@ -1,3 +1,4 @@
+import { useListTeamQuery } from '@/modules/admin/admin';
 import {
   Table,
   Badge,
@@ -9,6 +10,7 @@ import {
   TableBody,
 } from '@tremor/react';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
@@ -67,6 +69,10 @@ const data = [
 
 export default function TeamMemberManagement() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const id = router.query.id as string;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data: testData } = useListTeamQuery(id);
   return (
     <div>
       <Card className="px-0 py-6">

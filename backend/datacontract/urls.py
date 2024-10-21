@@ -1,3 +1,4 @@
+
 from django.urls import path
 from .views import DataContractViewSet
 
@@ -11,6 +12,7 @@ urlpatterns = [
 
     # Retrieve all DataContracts
     path("", DataContractViewSet.as_view({
-        'get': 'list'
+        'get': 'list',
+        'post': 'create'
     }), name='data-contract-list'),
 ]

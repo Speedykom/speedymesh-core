@@ -47,7 +47,7 @@ export default function SelectDataContract({
       <div className="space-y-5 mt-20">
         <TextInput
           icon={RiSearchLine}
-          placeholder="Search for a data contract ..."
+          placeholder={t('createProduct.searchTitle')}
         />
         <Card className="w-full space-y-2">
           <h1 className="text-lg font-semibold">

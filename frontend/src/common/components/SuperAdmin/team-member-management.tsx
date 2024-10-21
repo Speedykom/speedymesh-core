@@ -69,7 +69,7 @@ export default function TeamMemberManagement() {
           </TableHead>
           <TableBody>
             {/* @ts-ignore */}
-            {testData.members.map((item) => (
+            {testData?.members.map((item) => (
               <>
                 <TableRow>
                   <TableCell>

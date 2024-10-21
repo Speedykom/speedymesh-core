@@ -1,4 +1,4 @@
-import { useListTeamQuery } from '@/modules/admin/admin';
+import { useListMembersQuery } from '@/modules/admin/admin';
 import {
   Table,
   Badge,
@@ -20,59 +20,13 @@ import { IoArrowDown } from 'react-icons/io5';
 import { RiDeleteBin6Line } from 'react-icons/ri';
 import { TbPointFilled } from 'react-icons/tb';
 
-const data = [
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Liam Johnson',
-      username: '@liam',
-    },
-    status: 'active',
-    email: 'hello@speedykom.de',
-    role: 'Member',
-    timestamp: '07-16-2020 14:22:18',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p2.png',
-      name: 'Emma Brown',
-      username: '@emma',
-    },
-    status: 'Inactive',
-    email: 'hello@speedykom.de',
-    role: 'Team Admin',
-    timestamp: '07-17-2020 11:45:35',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Noah Davis',
-      username: '@noah',
-    },
-    status: 'inactive',
-    email: 'hello@speedykom.de',
-    role: 'Member',
-    timestamp: '07-18-2020 09:10:23',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Sophia Wilson',
-      username: '@sophia',
-    },
-    status: 'active',
-    email: 'hello@speedykom.de',
-    role: 'Team Admin',
-    timestamp: '07-19-2020 16:37:42',
-  },
-];
-
 export default function TeamMemberManagement() {
   const { t } = useTranslation();
   const router = useRouter();
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const id = router.query.id as string;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { data: testData } = useListTeamQuery(id);
+  const { data: testData } = useListMembersQuery();
   return (
     <div>
       <Card className="px-0 py-6">
@@ -114,7 +68,8 @@ export default function TeamMemberManagement() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.map((item) => (
+            {/* @ts-ignore */}
+            {testData.members.map((item) => (
               <>
                 <TableRow>
                   <TableCell>
@@ -122,24 +77,22 @@ export default function TeamMemberManagement() {
                       <input className="h-4 w-4" type="checkbox" />
                       <div className="flex flex-row gap-x-2 items-center">
                         <Image
-                          src={item.profile.image}
-                          alt="avatart"
+                          src={'/dummy-prp/p1.png'}
+                          alt="avatar"
                           width={45}
                           height={45}
                         />
                         <div>
                           <div className="text-accent font-medium">
-                            {item.profile.name}
+                            {item.username}
                           </div>
-                          <div className="text-gray-500">
-                            {item.profile.username}
-                          </div>
+                          <div className="text-gray-500">@{item.username}</div>
                         </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-accent">
-                    {item.status === 'active' ? (
+                    {item.enabled === true ? (
                       <Badge className="bg-transparent border-accent border-[1px]">
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />
@@ -159,10 +112,20 @@ export default function TeamMemberManagement() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-accent">{item.role}</TableCell>
+                  <TableCell className="text-accent">Member</TableCell>
                   <TableCell className="text-accent">{item.email}</TableCell>
                   <TableCell className="text-accent">
-                    {item.timestamp}
+                    {new Date(item?.createdTimestamp)
+                      .toLocaleString('en-US', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false,
+                      })
+                      .replace(',', '')}
                   </TableCell>
                   <TableCell className="space-x-1 flex flex-row">
                     <RiDeleteBin6Line

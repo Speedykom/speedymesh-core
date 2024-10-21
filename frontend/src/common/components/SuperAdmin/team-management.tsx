@@ -9,44 +9,12 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@tremor/react';
-// import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
-
-const data = [
-  {
-    team: 'Catalog',
-    status: 'active',
-  },
-  {
-    team: 'Sales',
-    status: 'inactive',
-  },
-  {
-    team: 'Marketing',
-    status: 'active',
-  },
-  {
-    team: 'Development',
-    status: 'inactive',
-  },
-  {
-    team: 'HR',
-    status: 'active',
-  },
-  {
-    team: 'Support',
-    status: 'inactive',
-  },
-  {
-    team: 'Finance',
-    status: 'active',
-  },
-];
 
 export default function TeamManagement() {
   const { t } = useTranslation();
@@ -79,17 +47,18 @@ export default function TeamManagement() {
             </TableRow>
           </TableHead>
           <TableBody className="border-[1px]">
-            {data.map((item) => (
+            {/* @ts-ignore */}
+            {testData?.organization?.subGroups.map((item) => (
               <>
                 <TableRow>
                   <TableCell>
                     <div className="flex items-center gap-x-2 font-semibold text-sm text-accent max-w-[200px]">
                       <input className="h-4 w-4" type="checkbox" />
-                      {item.team}
+                      {item.name}
                     </div>
                   </TableCell>
                   <TableCell className="text-accent">
-                    {item.status === 'active' ? (
+                    {item.access.manage === true ? (
                       <Badge className="bg-transparent border-accent border-[1px]">
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />

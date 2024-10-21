@@ -1,11 +1,16 @@
 import Layout from '@/common/components/Dashboard/Layout';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
+import { useListOrganizationQuery } from '@/modules/admin/admin';
 import { Card } from '@tremor/react';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 
 export default function OrganizationsIndexPage() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const id = router.query.id as string;
+  const { data: testData } = useListOrganizationQuery(id);
   return (
     <Layout>
       <div className="flex flex-row gap-x-2 justify-between py-3">
@@ -33,21 +38,26 @@ export default function OrganizationsIndexPage() {
             {t('organizationDetails.orgNameLabel')}
           </div>
           <div className="font-bold text-2xl text-accent text-center">
-            Tunisia
+            {/* @ts-ignore */}
+            {testData?.organization?.name}
           </div>
         </Card>
         <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
           <div className="text-gray-500 font-light text-center text-lg">
             {t('organizationDetails.activeTeamsLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">200</div>
+          <div className="font-bold text-2xl text-accent text-center">
+            {/* @ts-ignore */}
+            {testData?.organization?.subGroupCount}
+          </div>
         </Card>
         <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
           <div className="text-gray-500 font-light text-center text-lg">
             {t('organizationDetails.teamMembersLabel')}
           </div>
           <div className="font-bold text-2xl text-accent text-center">
-            1.000
+            {/* @ts-ignore */}
+            {testData?.organization?.subGroups[0]?.subGroupCount}
           </div>
         </Card>
       </div>

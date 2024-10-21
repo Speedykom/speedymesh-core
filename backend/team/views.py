@@ -128,14 +128,14 @@ class TeamMemberManagement(APIView):
         current_user_id = retrieve_current_user_id(request)
         current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
         if current_user_id is None:
-            return JsonResponse({"message": "unauthorized"}, status=404)
+            return JsonResponse({"message": "unauthorized"}, status=403)
         is_team_admin = False
         for role in current_user_roles:
             if role["name"] == "team_admin" :
                 is_team_admin = True
                 break
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
+            return JsonResponse({"message": "unauthorized to create a team"}, status=403)  
         team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
 
         members = keycloak_admin.get_group_members(team)
@@ -147,10 +147,10 @@ class TeamMemberManagement(APIView):
         keycloak_admin = get_keycloak_admin()
         current_user = request.current_user
         if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404)
+            return JsonResponse({"message": "Unauthorized"}, status=403)
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=404)  
+            return JsonResponse({"message": "unauthorized"}, status=403)  
         team = current_user['team']
         
         current_language = request.data.get("currentLanguage", None)

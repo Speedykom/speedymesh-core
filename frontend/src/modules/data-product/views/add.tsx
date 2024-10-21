@@ -650,7 +650,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <MultiSelect
                     value={formData.tags}
                     onValueChange={(values) =>
-                      handleInputChange('tags', formData.tags)
+                      handleInputChange('tags', values)
                     }
                   >
                     <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>

@@ -16,6 +16,7 @@ import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
 import DeleteTeamModal from './delete-team';
+import AddAdminSidebar from './add-admin';
 
 const data = [
   {
@@ -66,11 +67,27 @@ const data = [
 
 export default function AdminsList() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [sidebar, setSidebar] = useState<boolean>(false);
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end py-3">
-        <button className="text-primary font-medium underline text-sm">
+        <div
+          className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
+        >
+          <AddAdminSidebar />
+        </div>
+
+        {sidebar && (
+          <div
+            onClick={() => setSidebar(false)}
+            className="fixed inset-0 bg-black bg-opacity-30 z-30"
+          ></div>
+        )}
+        <button
+          onClick={() => setSidebar(true)}
+          className="text-primary font-medium underline text-sm"
+        >
           {t('adminsManagement.createOrgBtn')}
         </button>
         <button className="text-primary font-medium underline text-sm">

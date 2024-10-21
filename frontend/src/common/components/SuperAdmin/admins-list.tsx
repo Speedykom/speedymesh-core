@@ -16,7 +16,7 @@ import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
 import DeleteTeamModal from './delete-team';
-import AddAdminSidebar from './add-admin';
+import AddAdminSidebar from './sidebars/add-admin';
 
 const data = [
   {

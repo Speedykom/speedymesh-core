@@ -312,6 +312,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
+    formData.scheduleDate?.setHours(12, 0, 0);
     try {
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,

@@ -70,12 +70,13 @@ class DataProductViewSet(ViewSet):
                 team_id=current_user["team"]
                 )
              # Create the data product roles in keycloak
+            dp_name_no_space = data_product.name.replace(" ", "-")
             dp_viewer_role = {
-                "name": f"{data_product.id}_viewer",
+                "name": f"{dp_name_no_space}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"
             }
             dp_editor_role = {
-                "name": f"{data_product.id}_editor",
+                "name": f"{dp_name_no_space}_editor",
                 "description": f"With this role, the user can edit the data product: {data_product.name}"
             }
 

@@ -1,6 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { DataContracts, DataContract } from './interface';
+import { DataContract } from './interface';
+import { DataContracts } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;

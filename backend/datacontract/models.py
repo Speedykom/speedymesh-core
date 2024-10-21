@@ -1,9 +1,10 @@
+import uuid
 from django.db import models
+from dataproduct.models import DataProduct
 from django.db.models import JSONField
-from dataproduct.models import DataProduct  
 
 class DataContract(models.Model):
-    id = models.UUIDField(primary_key=True, editable=False)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
     team = models.CharField(max_length=255, null = True)
     description = models.TextField()

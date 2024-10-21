@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import { Tab, TabGroup, TabList } from '@tremor/react';
@@ -22,6 +23,7 @@ export default function DataProductList() {
   // const { data } = useGetAllPipelinesQuery(searchInput);
   // const listPIP = data?.data.map((pip) => pip.name);
   const itemsPerPage = 6;
+  const { t } = useTranslation();
 
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
@@ -62,21 +64,21 @@ export default function DataProductList() {
     <div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">Data Products</h2>
-          <p className="mt-2 text-gray-600">data products</p>
+          <h2 className="text-3xl">{t('menu.dataProducts')}</h2>
+          <p className="mt-2 text-gray-600">{t('menu.dataProducts')}</p>
         </div>
         <button
           className="bg-blue-500 text-white px-4 py-2 rounded-md"
           onClick={openSidebar}
         >
-          Add Data Product
+          {t('addDataProduct.title')}
         </button>
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
-          <Tab value="1">All</Tab>
-          <Tab value="2">Created by Me</Tab>
-          <Tab value="3">Created by Team</Tab>
+          <Tab value="1">{t('menu.All')}</Tab>
+          <Tab value="2">{t('menu.CreatedByMe')}</Tab>
+          <Tab value="3">{t('menu.CreatedByTeam')}</Tab>
         </TabList>
       </TabGroup>
       <div className="mt-4 flex items-center justify-between gap-4">
@@ -94,10 +96,10 @@ export default function DataProductList() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         >
-          <option value="All">All</option>
-          <option value="Public">Public</option>
-          <option value="Restricted">Restricted</option>
-          <option value="Private">Private</option>
+          <option value="All">{t('menu.All')}</option>
+          <option value="Public">{t('menu.Public')}</option>
+          <option value="Restricted">{t('menu.Restricted')}</option>
+          <option value="Private">{t('menu.Private')}</option>
         </select>
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
@@ -131,7 +133,7 @@ export default function DataProductList() {
           disabled={currentPage === 1}
           className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
         >
-          Previous
+          {t('addDataProduct.previousButton')}
         </button>
         {[...Array(totalPages)].map((_, index) => (
           <button
@@ -151,7 +153,7 @@ export default function DataProductList() {
           disabled={currentPage === totalPages}
           className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
         >
-          Next
+          {t('addDataProduct.nextButton')}
         </button>
       </div>
       <AddDataProduct

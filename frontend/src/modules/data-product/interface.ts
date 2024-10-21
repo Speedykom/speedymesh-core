@@ -27,6 +27,9 @@ export interface DataProduct {
 export interface Tag {
   name: string;
 }
+export interface TagCreateRequest {
+  name: string;
+}
 
 export interface DataProductResponse {
   data_products: DataProduct[];

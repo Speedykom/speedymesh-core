@@ -37,7 +37,7 @@ export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
 
           <div>
             <p className="mt-12 text-gray-500">
-              {t('deletePipeline.confirmationMessage')}
+              {t('deleteDataProduct.confirmationMessage')}
             </p>
             <TextInput
               placeholder={t('deleteDataProduct.confirmationPlaceholder')}

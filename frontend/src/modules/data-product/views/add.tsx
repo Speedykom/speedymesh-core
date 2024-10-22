@@ -34,7 +34,6 @@ interface AddDataProductProps {
   pipelineList: PipelineList | undefined;
 }
 
-
 const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
   onClose,

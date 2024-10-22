@@ -26,6 +26,8 @@ class OrganizationsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             groups = keycloak_admin.get_groups()
+            for group in groups:
+                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -43,6 +45,7 @@ class OrganizationsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             group = keycloak_admin.get_group(id)
+            group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
             data = {"organization": group}
             return Response(data)
 

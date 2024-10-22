@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FiBarChart2,
   FiDatabase,
@@ -7,9 +7,12 @@ import {
   FiUsers,
 } from 'react-icons/fi';
 import { BiHome, BiTable, BiGitPullRequest } from 'react-icons/bi';
+import { MdOutlineAdminPanelSettings } from 'react-icons/md';
 import { motion, AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
+import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
+import Link from 'next/link';
 
 interface MenuProps {
   controlstextopacity?: AnimationControls;
@@ -81,6 +84,7 @@ export const MenuData = [
 export const SideNavLinks = (prop: MenuProps) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
+  const [subMenu, setSubMenu] = useState<boolean>(false);
 
   return (
     <>
@@ -106,6 +110,56 @@ export const SideNavLinks = (prop: MenuProps) => {
             ))}
         </div>
       ))}
+      <div className="relative bottom-5">
+        <a
+          className={`text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300`}
+          style={{ transition: 'color 0.3s' }}
+          onClick={() => setSubMenu(!subMenu)}
+        >
+          <MdOutlineAdminPanelSettings className="text-lg" />
+          <motion.p
+            animate={prop.controlstext}
+            className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
+          >
+            {prop.isOpen ? 'Management' : ''}
+          </motion.p>
+          {prop.isOpen ? (
+            !subMenu ? (
+              <IoIosArrowDown className={`mx-2`} />
+            ) : (
+              <>
+                <IoIosArrowUp className={`mx-2`} />
+              </>
+            )
+          ) : (
+            <></>
+          )}
+        </a>
+        {prop.isOpen && subMenu && (
+          <div className="ok pl-12 mt-[3.5px] space-y-2 flex flex-col text-sm">
+            <Link
+              className="text-gray-500 hover:text-blue-500 cursor-pointer"
+              href="/organizations"
+            >
+              Organizations
+            </Link>
+            <Link
+              // please leave it like that we will change it after the next PR
+              href={''}
+              className="text-gray-500 hover:text-blue-500 cursor-pointer"
+            >
+              Teams
+            </Link>
+            <Link
+              // please leave it like that we will change it after the next PR
+              href={''}
+              className="text-gray-500 hover:text-blue-500 cursor-pointer"
+            >
+              Users
+            </Link>
+          </div>
+        )}
+      </div>
     </>
   );
 };

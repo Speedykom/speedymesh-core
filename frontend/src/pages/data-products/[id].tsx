@@ -14,7 +14,6 @@ import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { selectCurrentUser } from '@/modules/auth/auth';
-import { usePermission } from '../../common/hooks/use-permission';
 import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
@@ -24,7 +23,6 @@ export interface ISelectedTabs {
 export default function DataProductDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
-  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -43,11 +41,6 @@ export default function DataProductDetailsPage() {
   });
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
-
-  function openEditSidebar() {
-    setEditSidebarOpen(true);
-    setEditFormData(dataProduct);
-  }
 
   const closeEditSidebar = () => {
     setEditSidebarOpen(false);

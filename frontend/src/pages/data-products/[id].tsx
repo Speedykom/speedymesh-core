@@ -290,7 +290,9 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListTwo === 0 && (
           <MapDataProductsTab setSelectedTabs={setSelectedTabs} />
         )}
-        {selectedTabs.tabsListTwo === 1 && <ExecutionSummary />}
+        {selectedTabs.tabsListTwo === 1 && (
+          <ExecutionSummary processId={dataProduct.name} />
+        )}
       </div>
       <EditDataProduct
         formDataInput={editFormData}

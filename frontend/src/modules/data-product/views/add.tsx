@@ -109,6 +109,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       [key]: value ? '' : prevErrors[key],
     }));
   };
+
   // useEffect(() => {
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
@@ -254,6 +255,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
+    //     if (formData.input_ports.length === 0) {
+    //       newErrors.input_ports = t('errors.inputDataRequired');
+    //       valid = false;
+    //     }
     if (!formData.data_pipeline) {
       newErrors.data_pipeline = t('errors.inputDataRequired');
       valid = false;
@@ -335,7 +340,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
+
         data_pipeline: formData.data_pipeline,
+
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',

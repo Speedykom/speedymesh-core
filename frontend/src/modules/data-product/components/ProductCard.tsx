@@ -1,4 +1,3 @@
-import React from 'react';
 import { Card, Callout } from '@tremor/react';
 import {
   UserGroupIcon,
@@ -64,7 +63,8 @@ export default function ProductCard({
           title={calloutTitle}
           color="red"
           className="w-full"
-        ></Callout>
+        />
+        <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>
       </div>
     </Card>
   );

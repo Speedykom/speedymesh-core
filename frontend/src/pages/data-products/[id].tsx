@@ -15,6 +15,9 @@ import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 
+import { usePermission } from '../../common/hooks/use-permission';
+import EditDataProduct from '../../modules/data-product/views/edit';
+
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
@@ -25,6 +28,7 @@ export default function DataProductDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
 
+  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -54,6 +58,19 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
+  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({});
+
+  function openEditSidebar() {
+    setEditSidebarOpen(true);
+    setEditFormData(dataProduct);
+  }
+
+  const closeEditSidebar = () => {
+    setEditSidebarOpen(false);
+    setEditFormData({});
+  };
+
   if (productLoading) {
     return (
       <Layout>
@@ -109,13 +126,18 @@ export default function DataProductDetailsPage() {
             </Button>
           </div>
           <div className="mr-2 space-x-1">
-            <Button
-              variant="secondary"
-              className="hover:bg-transparent text-[#3B82F6]"
-              size="md"
-            >
-              {t('dataProductDetails.editButton')}
-            </Button>
+            {hasPermission('data-product:update') ? (
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                onClick={() => openEditSidebar()}
+                size="md"
+              >
+                {t('dataProductDetails.editButton')}
+              </Button>
+            ) : (
+              <></>
+            )}
             <Button
               variant="secondary"
               className="hover:bg-transparent text-[#3B82F6]"
@@ -275,8 +297,15 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListTwo === 0 && (
           <MapDataProductsTab setSelectedTabs={setSelectedTabs} />
         )}
-        {selectedTabs.tabsListTwo === 1 && <ExecutionSummary />}
+        {selectedTabs.tabsListTwo === 1 && (
+          <ExecutionSummary processId={dataProduct.name} />
+        )}
       </div>
+      <EditDataProduct
+        formDataInput={editFormData}
+        isOpen={isEditSidebarOpen}
+        onClose={closeEditSidebar}
+      />
     </Layout>
   );
 }

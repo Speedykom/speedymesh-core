@@ -20,6 +20,7 @@ import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
+import { useCreateProcessMutation } from '@modules/process/process';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
@@ -32,6 +33,8 @@ interface AddDataProductProps {
   onClose: () => void;
   pipelineList: PipelineList | undefined;
 }
+
+
 const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
   onClose,
@@ -45,10 +48,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
+  const [createProcess] = useCreateProcessMutation();
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     input_ports: [] as string[],
+    data_pipeline: '',
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     accessRole: [] as string[],
@@ -76,10 +81,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setOutputPortFormData(updatedData);
   };
 
-  const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
+    data_pipeline: '',
     scheduleDate: '',
     scheduleInterval: '',
     accessRole: '',
@@ -119,7 +124,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
     }));
   };
-
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAddNewInput = () => {
     if (!formData.newFieldName) {
@@ -235,6 +239,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     const newErrors: typeof errors = {
       name: '',
       input_ports: '',
+      data_pipeline: '',
       scheduleDate: '',
       scheduleInterval: '',
       accessRole: '',
@@ -255,6 +260,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     //       newErrors.input_ports = t('errors.inputDataRequired');
     //       valid = false;
     //     }
+    if (!formData.data_pipeline) {
+      newErrors.data_pipeline = t('errors.inputDataRequired');
+      valid = false;
+    }
     if (!formData.scheduleDate) {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
@@ -309,6 +318,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
+    formData.scheduleDate?.setHours(12, 0, 0);
     try {
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
@@ -319,7 +329,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             dataContract: formData.dataContract,
           },
         ],
-        scheduleDate: formData.scheduleDate,
+        scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],
         scheduleInterval: formData.scheduleInterval,
         data: formData.dataFields,
         owner_id: 'owner_id',
@@ -331,11 +341,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-        data_pipeline: outputPortFormData.placeholderS3Path,
+
+        data_pipeline: formData.data_pipeline,
+
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
-        team: 'Ministers of Health',
+        team: 'Ministers of Health', // We shouldn't send this next time, since it is automatically added in the backend
         domain: 'Human Health',
         discovery_port: {
           metadata: {
@@ -364,10 +376,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         output_ports: [outputPortFormData],
       };
 
-      createDataProduct(newDataProduct)
-        .then((response: any) => {
-          if (response.data) {
-            toast.success('Data Product Created Successfully!', {
+      const newProcess = {
+        name: formData.name,
+        id: formData.name,
+        pipeline: formData.data_pipeline,
+        date: formData.scheduleDate?.toISOString().split('T')[0],
+        schedule_interval: formData.scheduleInterval,
+        description: formData.description,
+      };
+      Promise.all([
+        createDataProduct(newDataProduct),
+        createProcess(newProcess),
+      ])
+        .then(([dataProductResponse, processResponse]) => {
+          if (dataProductResponse.data && processResponse) {
+            toast.success(t('addDataProduct.success'), {
               position: 'top-right',
               autoClose: 5000,
               hideProgressBar: false,
@@ -383,12 +406,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 'listDataProducts',
                 undefined,
                 (draft: any) => {
-                  draft.push(response);
+                  draft.push(dataProductResponse);
                 }
               )
             );
           } else {
-            toast.error(response.error.message, {
+            toast.error(dataProductResponse.error.message, {
               position: 'top-right',
               autoClose: 5000,
               hideProgressBar: false,
@@ -432,7 +455,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       //className="relative z-10"
-      title=""
+      title={t('createProduct.addDataTitle')}
       placement="right"
       footer={
         <div className="mt-4 flex justify-between px-4 py-2 bg-white border-t border-gray-200">
@@ -507,21 +530,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         <div className="flex-grow">
           {currentPage === 1 && (
             <>
-              <div className="absolute top-6 space-y-2">
-                <h1 className="font-semibold text-lg">
-                  {t('createProduct.addDataTitle')}
-                </h1>
+              <div className="top-6 space-y-2">
                 <p className="text-gray-500">
                   {t('createProduct.addDataDesc')}
                 </p>
               </div>
               <div className="space-y-2">
-                <div className="mt-14 space-y-2">
+                <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
                   </h3>
                   <TextInput
                     value={formData.name}
+                    placeholder={t('addDataProduct.name')}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (
@@ -533,6 +554,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.scheduleDate')}
                   </h3>
                   <DatePicker
+                    minDate={new Date()}
                     value={formData.scheduleDate}
                     onValueChange={handleScheduleDateChange}
                   />
@@ -553,9 +575,24 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       handleInputChange('scheduleInterval', value)
                     }
                   >
-                    <SelectItem value="once">Once</SelectItem>
-                    <SelectItem value="hourly">Hourly</SelectItem>
-                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="@once">
+                      {t('schedule_intervals.once')}
+                    </SelectItem>
+                    <SelectItem value="@hourly">
+                      {t('schedule_intervals.hourly')}
+                    </SelectItem>
+                    <SelectItem value="@daily">
+                      {t('schedule_intervals.daily')}
+                    </SelectItem>
+                    <SelectItem value="@weekly">
+                      {t('schedule_intervals.weekly')}
+                    </SelectItem>
+                    <SelectItem value="@monthly">
+                      {t('schedule_intervals.monthly')}
+                    </SelectItem>
+                    <SelectItem value="@yearly">
+                      {t('schedule_intervals.yearly')}
+                    </SelectItem>
                   </Select>
                   {errors.scheduleInterval && (
                     <p className="text-red-500 text-xs mt-1">
@@ -568,36 +605,45 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.inputData')} (Pipelines)
                   </h3>
                   <Controller
-                    name="inputData"
+                    name="data_pipeline"
                     control={control}
                     defaultValue={''}
-                    render={({ field }) => {
+                    render={({ field: { onChange, value, ...field } }) => {
                       return (
                         <SearchSelect
                           {...field}
+                          value={value}
+                          onChange={(selectedPipeline) => {
+                            const pipelineName =
+                              selectedPipeline as unknown as string;
+                            onChange(pipelineName);
+                            handleInputChange(
+                              'data_pipeline',
+                              selectedPipeline
+                            );
+                            formData.data_pipeline = pipelineName;
+                          }}
                           placeholder={t('addProcess.pipelineTemplateLabel')}
                         >
                           {pipelineList?.data
                             .filter(
                               (pipeline) => pipeline.check_status === 'success'
                             )
-                            .map((pipeline) => {
-                              return (
-                                <SearchSelectItem
-                                  key={pipeline.name}
-                                  value={pipeline.name}
-                                >
-                                  {pipeline.name}
-                                </SearchSelectItem>
-                              );
-                            })}
+                            .map((pipeline) => (
+                              <SearchSelectItem
+                                key={pipeline.name}
+                                value={pipeline.name}
+                              >
+                                {pipeline.name}{' '}
+                              </SearchSelectItem>
+                            ))}
                         </SearchSelect>
                       );
                     }}
                   />
-                  {errors.input_ports && (
+                  {errors.data_pipeline && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.input_ports}
+                      {errors.data_pipeline}
                     </p>
                   )}
                 </div>

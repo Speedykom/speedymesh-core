@@ -33,6 +33,7 @@ class Migration(migrations.Migration):
                 ('organization', models.TextField()),
                 ('team', models.TextField()),
                 ('domain', models.TextField()),
+                ('team_id', models.TextField()),
             ],
         ),
     ]

@@ -14,6 +14,10 @@ import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { selectCurrentUser } from '@/modules/auth/auth';
+import { useModal } from '@/common/hooks/use-modal';
+import { Delete } from '@/modules/data-product/views/delete';
+
+import { usePermission } from '../../common/hooks/use-permission';
 import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
@@ -21,8 +25,11 @@ export interface ISelectedTabs {
   tabsListTwo: number;
 }
 export default function DataProductDetailsPage() {
+  const { showModal, hideModal } = useModal();
+
   const router = useRouter();
   const { id } = router.query;
+  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -32,6 +39,20 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const productId = Array.isArray(id) ? id[0] : id;
+  const showDataProductDeleteConfirmModal = (productId: string) => {
+    showModal({
+      title: `${t('deleteDataProduct.title')}`,
+      Component: () => (
+        <div>
+          <Delete
+            productId={productId}
+            hideModal={hideModal}
+            handleCancel={handleCancel}
+          />
+        </div>
+      ),
+    });
+  };
   const {
     data: dataProduct,
     error: productError,
@@ -77,6 +98,9 @@ export default function DataProductDetailsPage() {
   const isPrivate = dataProduct.access_type === 'private';
   const myId = currentUser?.id || '';
   const isOwner = myId === dataProduct?.owner_id;
+  const handleCancel = () => {
+    hideModal();
+  };
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -125,11 +149,18 @@ export default function DataProductDetailsPage() {
                 variant="secondary"
                 className="hover:bg-transparent text-[#3B82F6]"
                 size="md"
+                 onClick={() =>
+                showDataProductDeleteConfirmModal(productId ? productId : '')
+              }
               >
                 {t('dataProductDetails.deleteButton')}
               </Button>
             </div>
           )}
+            ) : (
+              <></>
+            )}
+          </div>
         </div>
         <nav>
           <div className="mx-auto space-y-12">

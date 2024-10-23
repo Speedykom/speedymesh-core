@@ -123,27 +123,28 @@ class TeamsView(APIView):
     
 
 class TeamMemberManagement(APIView):
-    def get(self, request, id=None):
+    def get(self, request, team_id=None):
         if id is None:
             return JsonResponse({"message", "missing parameter"}, status=401)
         keycloak_admin = get_keycloak_admin()
-        current_user = get_current_user(request)
+        current_user = get_current_user(request)        
         current_user_id = str(current_user["id"])
         current_user_roles = current_user["roles"]
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized"}, status=401)
-        is_team_admin = False
-        for role in current_user_roles:
-            if role["name"] == "team_admin" :
-                is_team_admin = True
-                break
-        if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=401)  
-        team = current_user["team"]
+        is_team_admin = "team_admin" in current_user_roles
+        if is_team_admin and current_user["team"] == team_id:
+            members = keycloak_admin.get_group_members(team_id)
+            return JsonResponse({'members': members})
+        else:
+            is_organization_admin = "organization_admin" in current_user_roles
+            if is_organization_admin:
+                parent_group = keycloak_admin.get_group(team_id)["parentId"]
+                if parent_group == current_user["team"]:
+                    members = keycloak_admin.get_group_members(team_id)
+                    return JsonResponse({'members': members})
+            return JsonResponse({"message": "unauthorized"}, status=401)  
 
-        members = keycloak_admin.get_group_members(team)
-        return JsonResponse({'members': members})
-    
     def post(self, request):
         '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin

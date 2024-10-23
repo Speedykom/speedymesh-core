@@ -16,8 +16,6 @@ import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
-
-import { usePermission } from '../../common/hooks/use-permission';
 import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {

@@ -31,7 +31,6 @@ export const DeletePipeline = ({ hideModal, taskId }: DeletePipelineProps) => {
   const [activatedProcesses, setActivatedProcesses] = useState<DagDetails[]>(
     []
   );
-
   useEffect(() => {
     if (isSuccess) {
       const activated =

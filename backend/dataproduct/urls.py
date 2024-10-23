@@ -20,4 +20,9 @@ urlpatterns = [
         'get': 'list_object_versions'
     }), name='data-product-versions'),
 
+    # request access to a specific DataProduct
+    path("/<str:pk>/request-access/", DataProductViewSet.as_view({
+        'put': 'request_access'
+    }), name='data-product-request-access'),
+
 ]

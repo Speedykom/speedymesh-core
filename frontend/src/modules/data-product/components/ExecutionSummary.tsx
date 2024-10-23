@@ -19,23 +19,28 @@ import {
   useRunProcessByIdMutation,
   useGetProcessQuery,
 } from '@/modules/process/process';
+import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
 
-export default function ExecutionSummary() {
+interface ExecutionSummaryProps {
+  processId: DagDetails['dag_id'];
+}
+export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   const { t } = useTranslation();
 
-  const { data: processData, refetch: refetchProcess } =
-    useGetProcessQuery('new12');
+  const { data: processData, refetch: refetchProcess } = useGetProcessQuery(
+    processId || ''
+  );
 
   const processStatus = processData?.dags?.[0]?.status || false;
 
   const { data: dagRunsData, refetch: refetchDagRuns } =
-    useGetProcessHistoryByIdQuery('new12');
+    useGetProcessHistoryByIdQuery(processId);
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
   const { data: taskData, refetch: refetchTasks } =
     useGetProcessHistoryTasksbyIdQuery({
-      dag_id: 'new12',
+      dag_id: processId || '',
       dag_run_id: latestDagRunId || '',
     });
 
@@ -56,7 +61,7 @@ export default function ExecutionSummary() {
   }, [processData]);
 
   const handleToggleProcessStatus = async () => {
-    const response = await toggleProcessStatus('new12');
+    const response = await toggleProcessStatus(processId);
 
     if ('data' in response) {
       setIsProcessEnabled(!isProcessEnabled);
@@ -67,7 +72,7 @@ export default function ExecutionSummary() {
   };
 
   const handleRunProcess = async () => {
-    await runProcessById('new12');
+    await runProcessById(processId);
     refetchTasks();
     refetchDagRuns();
   };

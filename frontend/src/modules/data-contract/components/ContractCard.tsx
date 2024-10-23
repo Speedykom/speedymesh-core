@@ -1,10 +1,13 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { GoVersions } from 'react-icons/go';
+import { IoMdTime } from 'react-icons/io';
 import React, { useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
-import { Card, Callout, Badge, Button } from '@tremor/react';
+import { Card, Callout, Button, Badge } from '@tremor/react';
 import {
   UserGroupIcon,
-  ShieldCheckIcon,
   TrashIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { useDeleteDataContractMutation } from '../data-contract';
@@ -13,9 +16,11 @@ interface ContractCardProps {
   id: string;
   title: string;
   owner: string;
-  status: string;
-  noConsumer: number;
   description: string;
+  version: string;
+  last_update: string;
+  status: string;
+  noConsumer: any;
   validation: string;
 }
 
@@ -23,9 +28,11 @@ export default function ContractCard({
   id,
   title,
   owner,
+  description,
+  version,
+  last_update,
   status,
   noConsumer,
-  description,
   validation,
 }: ContractCardProps) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
@@ -68,16 +75,7 @@ export default function ContractCard({
           <span>{owner}</span>
         </div>
 
-        <div className="flex items-center text-gray-600 mb-4">
-          <Badge
-            color={status === 'Passed' ? 'green' : 'red'}
-            {...(status === 'Passed' && { icon: ShieldCheckIcon })}
-          >
-            {status}
-          </Badge>
-        </div>
-
-        <div className="flex items-center text-gray-600 mb-4">
+        <div className="flex items-center text-gray-600 mb-2">
           <Badge
             color={validation === 'Valid' ? 'green' : 'red'}
             {...(status === 'Valid' && { icon: ShieldCheckIcon })}
@@ -86,19 +84,29 @@ export default function ContractCard({
           </Badge>
         </div>
 
-        <div className="flex items-center text-gray-600 mb-4">
+        <div className="flex items-center text-gray-600 mb-2">
           <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
           <span className="font-medium text-blue-500">
             {noConsumer} consumers
           </span>
         </div>
-
-        <Callout
-          title={description}
-          className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded"
-        />
       </div>
 
+      <div className="flex items-center text-gray-600 mb-2">
+        <GoVersions className="w-5 h-5 mr-2 text-gray-400" />
+        <span>{version}</span>
+      </div>
+
+      <div className="flex items-center text-gray-600 mb-2">
+        <IoMdTime className="w-5 h-5 mr-2 text-gray-400" />
+        <span>{last_update}</span>
+      </div>
+
+      <Callout
+        title={description}
+        color="blue"
+        className="bg-blue-50 border-l-4 border-blue-400 text-black-700 p-4 rounded"
+      />
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"

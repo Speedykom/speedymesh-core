@@ -96,9 +96,9 @@ class AccessRequests(APIView):
         language = request.user_language
         if request_decision.upper() == STATUS_APPROVED:
             if request.access_type.upper() == VIEW_REQUEST:
-                role = keyclaok_admin.get_realm_role(f"{request.resource_name.replace(' ','-')}_viewer")                
+                role = keyclaok_admin.get_realm_role(f"{request.resource_name}_viewer")                
             elif request.access_type.upper() == EDIT_REQUEST: 
-                role = keyclaok_admin.get_realm_role(f"{request.resource_name.replace(' ','-')}_editor")
+                role = keyclaok_admin.get_realm_role(f"{request.resource_name}_editor")
             else:
                 return JsonResponse({"message": "Bad request"}, status=400)
             if request.access_scope.upper() == SINGLE_USER_SCOPE:               

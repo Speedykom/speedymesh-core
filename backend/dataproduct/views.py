@@ -43,8 +43,8 @@ class DataProductViewSet(ViewSet):
 
             if str(current_user["id"]) != str(data_product.owner_id):
                 if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                    has_viewer_role = f"{data_product.name.replace(' ', '-')}_viewer" in current_user["roles"]
-                    has_editor_role = f"{data_product.name.replace(' ', '-')}_editor" in current_user["roles"]
+                    has_viewer_role = f"{data_product.name}_viewer" in current_user["roles"]
+                    has_editor_role = f"{data_product.name}_editor" in current_user["roles"]
                     has_permission = has_viewer_role or has_editor_role
                     if not has_permission:
                         return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
@@ -87,11 +87,11 @@ class DataProductViewSet(ViewSet):
              # Create the data product roles in keycloak
             dp_name_no_space = data_product.name.replace(" ", "-")
             dp_viewer_role = {
-                "name": f"{data_product.name.replace(' ', '-')}_viewer",
+                "name": f"{data_product.name}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"
             }
             dp_editor_role = {
-                "name": f"{data_product.name.replace(' ', '-')}_editor",
+                "name": f"{data_product.name}_editor",
                 "description": f"With this role, the user can edit the data product: {data_product.name}"
             }
 
@@ -124,7 +124,7 @@ class DataProductViewSet(ViewSet):
         team_name = keycloak_admin.get_group(current_user["team"])["name"]
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                has_editor_role = f"{data_product.name.replace(' ', '-')}_editor" in current_user["roles"]
+                has_editor_role = f"{data_product.name}_editor" in current_user["roles"]
                 if not has_editor_role:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
              
@@ -160,8 +160,8 @@ class DataProductViewSet(ViewSet):
                 for version in versions:
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
                 keycloak_admin = get_keycloak_admin()
-                keycloak_admin.delete_realm_role(f"{data_product.name.replace(' ', '-')}_viewer")
-                keycloak_admin.delete_realm_role(f"{data_product.name.replace(' ', '-')}_editor")   
+                keycloak_admin.delete_realm_role(f"{data_product.name}_viewer")
+                keycloak_admin.delete_realm_role(f"{data_product.name}_editor")   
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

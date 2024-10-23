@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -123,20 +123,23 @@ class TeamsView(APIView):
     
 
 class TeamMemberManagement(APIView):
-    def get(self, request):
+    def get(self, request, id=None):
+        if id is None:
+            return JsonResponse({"message", "missing parameter"}, status=401)
         keycloak_admin = get_keycloak_admin()
-        current_user_id = retrieve_current_user_id(request)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        current_user = get_current_user(request)
+        current_user_id = str(current_user["id"])
+        current_user_roles = current_user["roles"]
         if current_user_id is None:
-            return JsonResponse({"message": "unauthorized"}, status=404)
+            return JsonResponse({"message": "unauthorized"}, status=401)
         is_team_admin = False
         for role in current_user_roles:
             if role["name"] == "team_admin" :
                 is_team_admin = True
                 break
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
-        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
+            return JsonResponse({"message": "unauthorized to create a team"}, status=401)  
+        team = current_user["team"]
 
         members = keycloak_admin.get_group_members(team)
         return JsonResponse({'members': members})
@@ -147,10 +150,10 @@ class TeamMemberManagement(APIView):
         keycloak_admin = get_keycloak_admin()
         current_user = request.current_user
         if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404)
+            return JsonResponse({"message": "Unauthorized"}, status=401)
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=404)  
+            return JsonResponse({"message": "unauthorized"}, status=401)  
         team = current_user['team']
         
         current_language = request.data.get("currentLanguage", None)

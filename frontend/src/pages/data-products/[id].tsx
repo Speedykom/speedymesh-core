@@ -29,7 +29,6 @@ export default function DataProductDetailsPage() {
 
   const router = useRouter();
   const { id } = router.query;
-  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
@@ -149,18 +148,14 @@ export default function DataProductDetailsPage() {
                 variant="secondary"
                 className="hover:bg-transparent text-[#3B82F6]"
                 size="md"
-                 onClick={() =>
-                showDataProductDeleteConfirmModal(productId ? productId : '')
-              }
+                onClick={() =>
+                  showDataProductDeleteConfirmModal(productId ? productId : '')
+                }
               >
                 {t('dataProductDetails.deleteButton')}
               </Button>
             </div>
           )}
-            ) : (
-              <></>
-            )}
-          </div>
         </div>
         <nav>
           <div className="mx-auto space-y-12">

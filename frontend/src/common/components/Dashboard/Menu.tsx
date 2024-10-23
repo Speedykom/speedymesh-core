@@ -121,7 +121,7 @@ export const SideNavLinks = (prop: MenuProps) => {
             animate={prop.controlstext}
             className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
           >
-            {prop.isOpen ? 'Management' : ''}
+            {prop.isOpen ? t('managementSidebarMenu.managementBtn') : ''}
           </motion.p>
           {prop.isOpen ? (
             !subMenu ? (
@@ -141,21 +141,21 @@ export const SideNavLinks = (prop: MenuProps) => {
               className="text-gray-500 hover:text-blue-500 cursor-pointer"
               href="/organizations"
             >
-              Organizations
+              {t('managementSidebarMenu.orgBtn')}
             </Link>
             <Link
               // please leave it like that we will change it after the next PR
               href={'/organizations/organization/564'}
               className="text-gray-500 hover:text-blue-500 cursor-pointer"
             >
-              Teams
+              {t('managementSidebarMenu.teamsBtn')}
             </Link>
             <Link
               // please leave it like that we will change it after the next PR
               href={'/organizations/organization/team/46'}
               className="text-gray-500 hover:text-blue-500 cursor-pointer"
             >
-              Users
+              {t('managementSidebarMenu.usersBtn')}
             </Link>
           </div>
         )}

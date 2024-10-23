@@ -1,9 +1,17 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Button, Select, SelectItem, TextInput } from '@tremor/react';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CountrySelector, PhoneInput } from 'react-international-phone';
 
 export default function EditTeamMember() {
   const { t } = useTranslation();
+  const [phone, setPhone] = useState('');
+  const [country, setCountry] = useState('TN');
+
+  const handleCountryChange = () => {
+    // test
+  };
   return (
     <div className="mx-3 space-y-2 mt-3">
       <div className="font-semibold">
@@ -38,15 +46,23 @@ export default function EditTeamMember() {
         </div>
         <div>
           <label htmlFor="">{t('adminModalsSidebars.numberLabel')}</label>
-          <div>number etc.</div>
+          <PhoneInput
+            inputProps={{
+              style: { width: '90%' },
+            }}
+            defaultCountry="tn"
+            value={phone}
+            onChange={(phone) => setPhone(phone)}
+          />
         </div>
         <div>
           <label htmlFor="">{t('adminModalsSidebars.countryLabel')}</label>
-          <div className="my-2">
-            {/* <ReactCountryDropdown
-              onSelect={handleCountryChange}
-              defaultCountry="TN"
-            /> */}
+          <div>
+            <CountrySelector
+              className="my-1"
+              selectedCountry="tn"
+              onSelect={({ iso2 }) => setCountry(iso2)}
+            />
           </div>
         </div>
         <div>

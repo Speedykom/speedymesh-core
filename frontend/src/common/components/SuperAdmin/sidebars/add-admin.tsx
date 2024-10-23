@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function AddAdminSidebar() {
   const [phone, setPhone] = useState('');
-  const [country, setCountry] = useState('US');
+  const [country, setCountry] = useState('TN');
 
   const handleCountryChange = () => {
     // test

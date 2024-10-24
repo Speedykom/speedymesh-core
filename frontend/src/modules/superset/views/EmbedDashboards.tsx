@@ -10,7 +10,11 @@ import {
   Text,
 } from '@tremor/react';
 import { DashboardListResult } from '../interface';
-import { ExclamationCircleIcon, StarIcon, PlusCircleIcon } from '@heroicons/react/24/solid';
+import {
+  ExclamationCircleIcon,
+  StarIcon,
+  PlusCircleIcon,
+} from '@heroicons/react/24/solid';
 import { useEffect, useRef, useState } from 'react';
 import {
   useEnableDashboardMutation,

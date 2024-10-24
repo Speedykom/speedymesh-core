@@ -32,7 +32,7 @@ class TeamsView(APIView):
             if not is_team_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
-            groups = keycloak_admin.get_user_groups(current_user_id)
+            groups = keycloak_admin.get_user_groups(current_user_id, brief_representation=False)
             if len(groups) == 0:
                 data = {"organizations": []}
                 return Response(data)
@@ -85,7 +85,10 @@ class TeamsView(APIView):
             }
             return JsonResponse(error_message, status=400)
         team = {
-            "name":name
+            "name": name,
+            "attributes": {
+                "team_admin": [admin_id]
+            }
         }
         current_user_id = retrieve_current_user_id(request)
         groups = keycloak_admin.get_user_groups(current_user_id)

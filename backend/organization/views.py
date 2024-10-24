@@ -26,6 +26,8 @@ class OrganizationsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             groups = keycloak_admin.get_groups()
+            for group in groups:
+                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -41,11 +43,13 @@ class OrganizationsView(APIView):
                     break
             if not is_super_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
-            
-            group = keycloak_admin.get_group(id)
-            data = {"organization": group}
-            return Response(data)
-
+            try: 
+                group = keycloak_admin.get_group(id)
+                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
+                data = {"organization": group}
+                return Response(data)
+            except Exception:
+                return JsonResponse({"message": "Orgnization not found"}, status=404)
     def post(self, request):
         '''
             Endpoint for creating an organization

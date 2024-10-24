@@ -9,7 +9,6 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('dataproduct', '0002_alter_dataproduct_id_alter_dataproduct_owner_id'),
     ]
 
     operations = [

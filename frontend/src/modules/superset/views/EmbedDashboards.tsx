@@ -170,7 +170,7 @@ export const NoEmbeddedDashboards = () => {
           className="h-12 mt-4"
           title={t('home.no_fav_dashboards_msg')}
           icon={PlusCircleIcon}
-          color="rose"
+          color="yellow"
         ></Callout>
       </Card>
     </>

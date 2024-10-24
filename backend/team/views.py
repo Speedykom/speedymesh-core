@@ -123,26 +123,46 @@ class TeamsView(APIView):
     
 
 class TeamMemberManagement(APIView):
-    def get(self, request, team_id=None):
+    def get(self, request, team_id=None, member_id=None):
         if id is None:
             return JsonResponse({"message", "missing parameter"}, status=401)
         keycloak_admin = get_keycloak_admin()
         current_user = get_current_user(request)        
         current_user_id = str(current_user["id"])
         current_user_roles = current_user["roles"]
-        if current_user_id is None:
-            return JsonResponse({"message": "unauthorized"}, status=401)
         is_team_admin = "team_admin" in current_user_roles
+
         if is_team_admin and current_user["team"] == team_id:
-            members = keycloak_admin.get_group_members(team_id)
-            return JsonResponse({'members': members})
+            if member_id is None:
+                members = keycloak_admin.get_group_members(team_id)
+                return JsonResponse({'members': members})
+            else :
+                member = keycloak_admin.get_user(member_id)
+                member_groups = keycloak_admin.get_user_groups(member_id)
+                is_part_of_same_group = (team_id == member_groups[0]["id"])
+                print(team_id)
+                print(member_groups)
+                if not is_part_of_same_group:
+                    return JsonResponse({"message": "Bad request"}, status=400)
+                return JsonResponse({'member': member})
         else:
             is_organization_admin = "organization_admin" in current_user_roles
             if is_organization_admin:
                 parent_group = keycloak_admin.get_group(team_id)["parentId"]
                 if parent_group == current_user["team"]:
-                    members = keycloak_admin.get_group_members(team_id)
-                    return JsonResponse({'members': members})
+                    try:
+                        if member_id is None:
+                            members = keycloak_admin.get_group_members(team_id)
+                            return JsonResponse({'members': members})
+                        else:
+                            member = keycloak_admin.get_user(member_id)
+                            member_groups = keycloak_admin.get_user_groups(member_id)
+                            is_part_of_same_group = (team_id == member_groups[0]["id"])
+                            if not is_part_of_same_group:
+                                return JsonResponse({"message": "Bad Request"}, status=400)
+                            return JsonResponse({'member': member})
+                    except Exception :
+                        return JsonResponse({"message": "Wrong Parameter"}, status=400)
             return JsonResponse({"message": "unauthorized"}, status=401)  
 
     def post(self, request):

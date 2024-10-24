@@ -23,9 +23,7 @@ class DataProductViewSet(ViewSet):
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
-        #data_products = DataProduct.objects.filter(team_id=current_user["team"])
-        data_products = DataProduct.objects.all()
-        
+        data_products = DataProduct.objects.filter(team_id=current_user["team"])        
         serializer = DataProductSerializer(data_products, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -37,9 +35,9 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
             
-            #if str(current_user["id"]) != str(data_product.owner_id):
-                #if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                    #return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            if str(current_user["id"]) != str(data_product.owner_id):
+                if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
                 
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:

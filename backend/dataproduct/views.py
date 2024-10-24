@@ -1,12 +1,14 @@
 from uuid import UUID
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
+from utils.yaml_generator import DataProductYamlGenerator
 from utils.keycloak_auth import get_current_user_name
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework import status
 from minio.error import S3Error
+from django.utils import timezone
 from utils.minio import client
 from .models import DataProduct
 from .serializers import DataProductSerializer
@@ -14,6 +16,8 @@ from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin
+import os
+
 
 class DataProductViewSet(ViewSet):
     """
@@ -50,6 +54,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def create(self, request):
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         """Create a new DataProduct (or a new version if it exists)"""
         serializer = DataProductSerializer(data=request.data)
 
@@ -57,6 +62,11 @@ class DataProductViewSet(ViewSet):
             return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
 
         if serializer.is_valid():
+            try:
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+            except S3Error as e:
+                return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             current_user = get_current_user(request)
             # Save DataProduct in DB
             keycloak_admin = get_keycloak_admin()
@@ -79,18 +89,26 @@ class DataProductViewSet(ViewSet):
                 team_id=current_user["team"],
                 organization=organization,
                 )
+            yaml_generator = DataProductYamlGenerator()
+            yaml_string = yaml_generator.generateDataContractYaml(data_product, owner_name=current_user["name"])
 
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-            # Upload as new version in MinIO
-            # try:
-            #     file = request.FILES['file']
-            #     bucket_name = 'data-products'
-            #     object_name = data_product.name
-            #     client.put_object(bucket_name, object_name, file, file.size)
-            #     return Response(serializer.data, status=status.HTTP_201_CREATED)
-            # except S3Error as e:
-            #     return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{data_product.name}/{data_product.name}.yaml"
+            yaml_file.seek(0)
+            try:
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=length,
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"}
+                )
+            except S3Error as e:
+                logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
+                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

@@ -79,7 +79,7 @@ class DruidOperator(BaseOperator):
             },
             "objects": [
               {
-                "bucket": "parquets",
+                "bucket": "data-products",
                 "path": "{{user_id}}/{{dag_id}}.parquet"
               }
             ],
@@ -150,7 +150,7 @@ class SupersetOperator(BaseOperator):
     superset_user_id = client.get_current_user_id('{{owner}}')
 
     dataset_id, explore_url = client.create_or_update_dataset(
-            name='{{dag_display_name}}', 
+            name='{{dag_display_name}}',
             db_name=db_id,
             owner_id=superset_user_id
         )

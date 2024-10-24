@@ -10,6 +10,8 @@ import AccessManagementDataProductDialog from '@/common/components/DataProductsV
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
+import AnalyticsDataModel from '@/modules/process/components/StepperElements/AnalyticsDataModel';
+import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { useModal } from '@/common/hooks/use-modal';
@@ -279,8 +281,20 @@ export default function DataProductDetailsPage() {
                   {t('dataProductDetails.secondTabLogs')}
                 </Tab>
                 <Tab
+                  onClick={() =>
+                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 2 }))
+                  }
                   className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
                   value="3"
+                >
+                  {t('dataProductDetails.secondTabDataModel')}{' '}
+                </Tab>
+                <Tab
+                  onClick={() =>
+                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 3 }))
+                  }
+                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                  value="4"
                 >
                   {t('dataProductDetails.secondTabChart')}
                 </Tab>
@@ -299,6 +313,15 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListTwo === 1 && (
           <ExecutionSummary processId={dataProduct.name} />
+        )}
+        {selectedTabs.tabsListTwo === 2 && (
+          <AnalyticsDataModel dataSourceName={dataProduct.data_pipeline} />
+        )}
+        {selectedTabs.tabsListTwo === 3 && (
+          <Charts
+            createChartUrl={dataProduct.name.dataset_url}
+            dagId={dataProduct.name}
+          />
         )}
       </div>
       <EditDataProduct

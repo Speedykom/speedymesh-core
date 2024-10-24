@@ -40,6 +40,10 @@ class TeamsView(APIView):
             parent_group = groups[0]["path"].split("/")[1]
             
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
+            for team in teams :
+                team_admin_id = team["attributes"]["team_admin"][0]
+                team["attributes"]["team_admin"] = keycloak_admin.get_user(team_admin_id)
+            
             data = {"organizations": teams}
 
             return Response(data)

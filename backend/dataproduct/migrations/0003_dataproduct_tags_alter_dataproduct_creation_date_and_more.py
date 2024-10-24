@@ -7,7 +7,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('tags', '0001_initial'),
-        ('dataproduct', '0002_alter_dataproduct_id_alter_dataproduct_owner_id'),
     ]
 
     operations = [

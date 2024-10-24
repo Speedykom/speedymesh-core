@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('datacontract', '0001_initial'),
-    ]
+           ]
 
     operations = [
         migrations.AddField(

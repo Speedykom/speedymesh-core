@@ -60,9 +60,10 @@ module.exports = {
         },
         primary: {
           DEFAULT: '#3B82F6',
+          hover: '#275297',
         },
         secondary: {
-          DEFAULT: '#047857',
+          DEFAULT: '#044578',
         },
         accent: {
           DEFAULT: '#1E1E1E',

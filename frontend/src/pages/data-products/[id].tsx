@@ -258,7 +258,7 @@ export default function DataProductDetailsPage() {
             <TabGroup
               defaultIndex={selectedTabs.tabsListTwo}
               className={
-                i18n.language === 'fr' ? 'max-w-[24rem]' : 'max-w-[21rem]'
+                i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'
               }
             >
               <TabList variant="line">

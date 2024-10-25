@@ -80,7 +80,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     <div>
       <nav className="mb-5">
         <h2 className="text-3xl">
-          {filterByDagId ? t('processChainCharts') : t('supersetCharts')}
+          {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}{' '}
+          {/*Previously processChainCharts */}
         </h2>
       </nav>
       <input

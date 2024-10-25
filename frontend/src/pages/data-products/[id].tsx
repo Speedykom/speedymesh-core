@@ -129,7 +129,7 @@ export default function DataProductDetailsPage() {
               onClick={() => setIsAccessManagementDialogOpen(true)}
               className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
             >
-              {t('accessManagement.requrestAccessBtn')}
+              {t('accessManagement.requestAccessBtn')}
             </Button>
           </div>
           {/* Show Edit and Delete Buttons only if the current user is the owner */}

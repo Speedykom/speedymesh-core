@@ -42,14 +42,8 @@ class DataProductViewSet(ViewSet):
             serializer = DataProductSerializer(data_product)
 
             if str(current_user["id"]) != str(data_product.owner_id):
-                if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                    has_viewer_role = f"{data_product.name}_viewer" in current_user["roles"]
-                    has_editor_role = f"{data_product.name}_editor" in current_user["roles"]
-                    has_permission = has_viewer_role or has_editor_role
-                    if not has_permission:
-                        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-                        
-                
+                if not ((current_user["team"] == str(data_product.team_id))):
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -123,11 +117,8 @@ class DataProductViewSet(ViewSet):
         keycloak_admin = get_keycloak_admin()
         team_name = keycloak_admin.get_group(current_user["team"])["name"]
         if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                has_editor_role = f"{data_product.name}_editor" in current_user["roles"]
-                if not has_editor_role:
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-             
+            if  not ((current_user["team"] == str(data_product.team_id))):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():

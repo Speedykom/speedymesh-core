@@ -64,14 +64,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "SQL view",
-                    "access_method": "API endpoint",
-                    "format": "JSON",
-                    "location": "https://api.example.com/v1/healthcare/analytics"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Analytics data for the healthcare sector.",
@@ -89,11 +89,12 @@ class Command(BaseCommand):
             },
             consumers="healthcare_providers",
             data_pipeline="ETL_pipeline_1",
-            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",  
+            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",
             organization="Tunisia",
             team="Ministers of Health",
             domain="Human Health",
-            team_id=uuid.uuid4()
+            team_id=uuid.uuid4(),
+            access_type = "public"
         )
 
         # Data Product 2
@@ -138,14 +139,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "Stream",
-                    "access_method": "Kafka topic",
-                    "format": "Parquet",
-                    "location": "kafka://broker1:9092/topic_animal_health"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Health monitoring data for animals.",
@@ -163,11 +164,12 @@ class Command(BaseCommand):
             },
             consumers="veterinarians",
             data_pipeline="ETL_pipeline_2",
-            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",  
+            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",
             organization="African Union",
             team="Veterinary Institutes",
             domain="Animal Health",
-            team_id=uuid.uuid4()
+            team_id=uuid.uuid4(),
+            access_type = "public"
         )
 
         # Data Product 3
@@ -209,14 +211,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "SQL view",
-                    "access_method": "API endpoint",
-                    "format": "JSON",
-                    "location": "https://api.example.com/v1/disease/outbreaks"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Data on disease outbreaks.",
@@ -235,11 +237,12 @@ class Command(BaseCommand):
             },
             consumers="epidemiologists",
             data_pipeline="ETL_pipeline_3",
-            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",  
+            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",
             organization="World Health Organization",
             team="Global Health Security Team",
             domain="Human Health",
-            team_id=uuid.uuid4()
+            team_id=uuid.uuid4(),
+            access_type = "private",
         )
 
         # Log success message

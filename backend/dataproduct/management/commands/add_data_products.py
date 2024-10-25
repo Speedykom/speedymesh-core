@@ -12,14 +12,14 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         # Check if there is already data in the DataProduct table
         existing_products = DataProduct.objects.all()
-        
+
         if existing_products.exists():
             logger.warning(f'DataProduct table already has data ({existing_products.count()} records). Skipping dummy data creation.')
             return  # Exit early if data exists
 
         # If no data exists, proceed with creating the dummy data
         logger.info('No data found in DataProduct table. Proceeding with dummy data creation.')
-        
+
         # Base MinIO URL
         minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
 

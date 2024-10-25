@@ -11,8 +11,12 @@ import AccessManagementDataProductDialog from '@/common/components/DataProductsV
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
+import AnalyticsDataModel from '@/modules/process/components/StepperElements/AnalyticsDataModel';
+import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
+import { useGetProcessQuery } from '@/modules/process/process';
+import { DagDetails } from '@/modules/process/interface';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
@@ -57,6 +61,10 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
+  const { data: processResponse } = useGetProcessQuery(dataProduct?.name);
+  const process = (processResponse?.dags as DagDetails[])?.find(
+    (dag) => dag.dag_id === dataProduct?.name
+  );
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
 
@@ -260,9 +268,7 @@ export default function DataProductDetailsPage() {
           <div className="space-y-2">
             <TabGroup
               defaultIndex={selectedTabs.tabsListTwo}
-              className={
-                i18n.language === 'fr' ? 'max-w-[24rem]' : 'max-w-[21rem]'
-              }
+              className={i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'}
             >
               <TabList variant="line">
                 <Tab
@@ -286,14 +292,20 @@ export default function DataProductDetailsPage() {
                       {t('dataProductDetails.secondTabExecution')}
                     </Tab>
                     <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 2 }))
+                      }
                       className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
                       value="3"
                     >
-                      {t('dataProductDetails.secondTabLogs')}
+                      {t('dataProductDetails.secondTabDataModel')}{' '}
                     </Tab>
                     <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 3 }))
+                      }
                       className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                      value="3"
+                      value="4"
                     >
                       {t('dataProductDetails.secondTabChart')}
                     </Tab>
@@ -316,6 +328,15 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListTwo === 1 && (
           <ExecutionSummary processId={dataProduct.name} />
+        )}
+        {selectedTabs.tabsListTwo === 2 && (
+          <AnalyticsDataModel dataSourceName={dataProduct.name} />
+        )}
+        {selectedTabs.tabsListTwo === 3 && (
+          <Charts
+            createChartUrl={process?.dataset_url ?? null}
+            dagId={dataProduct.name}
+          />
         )}
       </div>
       <EditDataProduct

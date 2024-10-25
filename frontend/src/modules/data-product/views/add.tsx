@@ -361,6 +361,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
+        //output_ports: [outputPortFormData],
       };
 
       const newProcess = {

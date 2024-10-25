@@ -321,7 +321,7 @@ export default function DataProductDetailsPage() {
           <ExecutionSummary processId={dataProduct.name} />
         )}
         {selectedTabs.tabsListTwo === 2 && (
-          <AnalyticsDataModel dataSourceName={dataProduct.data_pipeline} />
+          <AnalyticsDataModel dataSourceName={dataProduct.name} />
         )}
         {selectedTabs.tabsListTwo === 3 && (
           <Charts

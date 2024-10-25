@@ -41,13 +41,13 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
 
-            if str(current_user["id"]) != str(data_product.owner_id):
-                if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
-                    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-                    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                    has_permission = has_viewer_role or has_editor_role
-                    if not has_permission:
-                        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        
+            if not (current_user["team"] == str(data_product.team_id)):
+                has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+                has_permission = has_viewer_role or has_editor_role
+                if not has_permission:
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
                         
                 
             return Response(serializer.data, status=status.HTTP_200_OK)

@@ -6,8 +6,7 @@ import uuid
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('dataproduct', '0002_alter_dataproduct_id_alter_dataproduct_owner_id'),
-        ('datacontract', '0002_datacontract_team'),
+ 
     ]
 
     operations = [

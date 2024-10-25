@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user, get_team_admins
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -28,7 +28,6 @@ class TeamsView(APIView):
                 if role["name"] == "team_admin" or role["name"] == "organization_admin" :
                     is_team_admin = True
                     break
-            print(is_team_admin)
             if not is_team_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
@@ -38,11 +37,11 @@ class TeamsView(APIView):
                 return Response(data)
 
             parent_group = groups[0]["path"].split("/")[1]
-            
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-
+            for team in teams:
+                team["admins"] = get_team_admins(team["id"])
             
-            data = {"organizations": teams}
+            data = {"teams": teams}
 
             return Response(data)
         else :
@@ -60,6 +59,7 @@ class TeamsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             group = keycloak_admin.get_group(id)
+            group["admins"] = get_team_admins(id)
             data = {"team": group}
             return Response(data)
 
@@ -142,8 +142,7 @@ class TeamMemberManagement(APIView):
                 member = keycloak_admin.get_user(member_id)
                 member_groups = keycloak_admin.get_user_groups(member_id)
                 is_part_of_same_group = (team_id == member_groups[0]["id"])
-                print(team_id)
-                print(member_groups)
+
                 if not is_part_of_same_group:
                     return JsonResponse({"message": "Bad request"}, status=400)
                 return JsonResponse({'member': member})

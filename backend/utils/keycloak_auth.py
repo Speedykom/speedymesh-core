@@ -96,3 +96,17 @@ def retrieve_current_user_id(request):
     except Exception:
         return None
 
+
+
+def get_team_admins(team_id):
+    keycloak_admin = get_keycloak_admin()
+    all_members = keycloak_admin.get_group_members(team_id, {"briefRepresentation":False})
+    admins = []
+    print(keycloak_admin.get_realm_roles_of_user(all_members[0]["id"]))
+    for member in all_members:
+        member_realm_roles = keycloak_admin.get_realm_roles_of_user(member["id"])
+        member_realm_roles = [realm_role["name"] for realm_role in member_realm_roles]
+        if "team_admin" in member_realm_roles:
+            admins.append(member)
+    return admins
+

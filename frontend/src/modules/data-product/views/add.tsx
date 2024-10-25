@@ -68,6 +68,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     tags: [] as string[],
   });
   const [pipelines, setPipelines] = useState<string[]>([]);
+  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
@@ -305,6 +306,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
+    if (!permittedCharactersRegex.test(formData.name)) {
+      toast.error(t('addDataProduct.invalidDataProductName'));
+      return;
+    }
     formData.scheduleDate?.setHours(12, 0, 0);
     try {
       const newDataProduct: DataProductCreateUpdateRequest = {
@@ -470,7 +475,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
-                  disabled={selectedIndex == null ? true : false}
+                  disabled={
+                    selectedIndex == null ? true : false || !!errors.name
+                  }
                   onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
@@ -487,7 +494,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 >
                   {t('createProduct.prev')}
                 </Button>
-                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
+                <Button
+                  className="px-7 font-normal h-8"
+                  onClick={handleSubmit}
+                  disabled={!!errors.name}
+                >
                   {t('createProduct.fin')}
                 </Button>
               </div>
@@ -511,12 +522,25 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.name')}
                   </h3>
                   <TextInput
-                    value={formData.name}
+                    {...register('name', {
+                      required: true,
+                      pattern: {
+                        value: permittedCharactersRegex,
+                        message: t('addDataProduct.invalidDataProductName'),
+                      },
+                    })}
+                    error={!!errors.name}
+                    errorMessage={errors?.name}
+                    type="text"
+                    className="w-full h-12"
                     placeholder={t('addDataProduct.name')}
+                    value={formData.name}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.name}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">

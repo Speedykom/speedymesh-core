@@ -87,7 +87,9 @@ export const AddDataContract = ({
     if (!newColumn.columnName) {
       setErrors((prevErrors: { [key: string]: string }) => ({
         ...prevErrors,
-        columnName: `${t('dataContract.addDataContract.schemaColumnNameLabel')} ${t('dataContract.addDataContract.isRequired')}`,
+        columnName: `${t(
+          'dataContract.addDataContract.schemaColumnNameLabel'
+        )} ${t('dataContract.addDataContract.isRequired')}`,
       }));
       return;
     }
@@ -136,7 +138,9 @@ export const AddDataContract = ({
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.name ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 ${
+                errors.name ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.addDataContract.dataContractNameLabel'
               )}
@@ -155,7 +159,9 @@ export const AddDataContract = ({
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               maxLength={300}
-              className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 resize-none ${
+                errors.description ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.addDataContract.dataContractDescriptionLabel'
               )}
@@ -206,7 +212,9 @@ export const AddDataContract = ({
             <Select
               value={formData.status}
               onValueChange={(value) => handleInputChange('status', value)}
-              className={`w-full ${errors.status ? 'border border-red-600' : ''}`}
+              className={`w-full ${
+                errors.status ? 'border border-red-600' : ''
+              }`}
             >
               {statuses.map((status) => (
                 <SelectItem key={status} value={status}>
@@ -307,7 +315,9 @@ export const AddDataContract = ({
                 handleInputChange('terms_conditions', e.target.value)
               }
               maxLength={300}
-              className={`w-full h-12 resize-none ${errors.terms_conditions ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 resize-none ${
+                errors.terms_conditions ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.addDataContract.dataContractTermsLabel'
               )}

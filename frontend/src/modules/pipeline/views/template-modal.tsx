@@ -97,12 +97,12 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
                 onClick={() => setSelected(template)}
                 className={`border-2 ${
                   selected?.name === template?.name
-                    ? `border-green-800`
-                    : `border-gray-300 hover:border-green-800`
+                    ? `border-secondary`
+                    : `border-gray-300 hover:border-secondary`
                 } cursor-pointer`}
               >
                 <div className="">
-                  <Title className="w-full border-b text-sm font-normal text-prim whitespace-nowrap overflow-hidden text-ellipsis">
+                  <Title className="w-full border-b text-sm font-normal text-primary whitespace-nowrap overflow-hidden text-ellipsis">
                     {template?.name}
                   </Title>
                 </div>
@@ -121,7 +121,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       <div className="mt-8 flex justify-end space-x-2">
         <Button
           type="button"
-          className=" bg-blue-100 px-4 py-2 text-sm text-blue-900 hover:bg-blue-200 border-0"
+          className="bg-bright text-primary hover:text-white px-4 py-2 text-sm border-0"
           onClick={handleCancel}
         >
           {t('cancel')}
@@ -129,7 +129,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
         <Button
           disabled={selected == undefined}
           onClick={handleOk}
-          className="bg-prim hover:bg-prim-hover text-white border-0 text-sm"
+          className="bg-primary border-0 text-sm"
         >
           {t('continue')}
         </Button>

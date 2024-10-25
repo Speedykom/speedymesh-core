@@ -107,7 +107,7 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
                 <Menu.Item>
                   <Link
                     href="/users/myprofile"
-                    className="flex hover:bg-orange-500 hover:text-white text-gray-700 rounded p-2 text-sm group transition-colors items-center"
+                    className="flex hover:bg-primary hover:text-white text-gray-700 rounded p-2 text-sm group transition-colors items-center"
                   >
                     <UserIcon className="h-4 w-4 mr-2" />
                     {t('yourProfile')}
@@ -117,7 +117,7 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
                 <Menu.Item>
                   <Link
                     href="javascript:void(0)"
-                    className="flex hover:bg-orange-500 hover:text-white text-gray-700 rounded p-2 text-sm group transition-colors items-center"
+                    className="flex hover:bg-primary hover:text-white text-gray-700 rounded p-2 text-sm group transition-colors items-center"
                     onClick={handleLogout}
                   >
                     <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-2" />

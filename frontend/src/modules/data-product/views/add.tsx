@@ -49,7 +49,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
-  const { data: tags } = useGetTagsQuery();
+  const { data } = useGetTagsQuery();
+  const availableTags = data?.tags;
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -653,9 +654,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       handleInputChange('tags', values)
                     }
                   >
-                    <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
-                    <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
-                    <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
+                    {availableTags?.map((tag: string) => (
+                      <MultiSelectItem key={tag} value={tag}>
+                        {' '}
+                        {tag}
+                      </MultiSelectItem>
+                    ))}
                   </MultiSelect>
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>

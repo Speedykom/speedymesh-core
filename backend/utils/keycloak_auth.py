@@ -110,3 +110,8 @@ def get_team_admins(team_id):
             admins.append(member)
     return admins
 
+
+def get_organization_admin(organization_id):
+    keycloak_admin = get_keycloak_admin()
+    organization_admin = keycloak_admin.get_group_members(organization_id)[0]
+    return organization_admin

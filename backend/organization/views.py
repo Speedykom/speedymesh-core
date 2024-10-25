@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 
@@ -27,7 +27,7 @@ class OrganizationsView(APIView):
             
             groups = keycloak_admin.get_groups()
             for group in groups:
-                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
+                group["organization_admin"] = get_organization_admin(group["id"])
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -45,7 +45,7 @@ class OrganizationsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             try: 
                 group = keycloak_admin.get_group(id)
-                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
+                group["organization_admin"] = get_organization_admin(group["id"])
                 data = {"organization": group}
                 return Response(data)
             except Exception:
@@ -70,7 +70,6 @@ class OrganizationsView(APIView):
             if role["name"] == "super_admin" :
                 is_super_admin = True
                 break
-        print(is_super_admin)
         if not is_super_admin:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         

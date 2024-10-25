@@ -369,7 +369,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
-        output_ports: [outputPortFormData],
+        //output_ports: [outputPortFormData],
       };
 
       updateDataProduct({ id: formData.id, data: newDataProduct })

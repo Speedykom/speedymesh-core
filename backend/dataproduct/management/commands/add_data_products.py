@@ -12,14 +12,14 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         # Check if there is already data in the DataProduct table
         existing_products = DataProduct.objects.all()
-        
+
         if existing_products.exists():
             logger.warning(f'DataProduct table already has data ({existing_products.count()} records). Skipping dummy data creation.')
             return  # Exit early if data exists
 
         # If no data exists, proceed with creating the dummy data
         logger.info('No data found in DataProduct table. Proceeding with dummy data creation.')
-        
+
         # Base MinIO URL
         minio_base_url = "https://minio.example.com/bucket_name/audit_trails/"
 
@@ -64,14 +64,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "SQL view",
-                    "access_method": "API endpoint",
-                    "format": "JSON",
-                    "location": "https://api.example.com/v1/healthcare/analytics"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/healthcare/analytics"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Analytics data for the healthcare sector.",
@@ -89,7 +89,7 @@ class Command(BaseCommand):
             },
             consumers="healthcare_providers",
             data_pipeline="ETL_pipeline_1",
-            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",  
+            audit_trail=f"{minio_base_url}healthcare_analytics_audit.json",
             organization="Tunisia",
             team="Ministers of Health",
             domain="Human Health",
@@ -138,14 +138,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "Stream",
-                    "access_method": "Kafka topic",
-                    "format": "Parquet",
-                    "location": "kafka://broker1:9092/topic_animal_health"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/healthcare/analytics"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Health monitoring data for animals.",
@@ -163,7 +163,7 @@ class Command(BaseCommand):
             },
             consumers="veterinarians",
             data_pipeline="ETL_pipeline_2",
-            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",  
+            audit_trail=f"{minio_base_url}animal_health_monitoring_audit.json",
             organization="African Union",
             team="Veterinary Institutes",
             domain="Animal Health",
@@ -209,14 +209,14 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            output_ports=[
-                {
-                    "type": "SQL view",
-                    "access_method": "API endpoint",
-                    "format": "JSON",
-                    "location": "https://api.example.com/v1/disease/outbreaks"
-                }
-            ],
+            #output_ports=[
+            #    {
+            #        "type": "SQL view",
+            #        "access_method": "API endpoint",
+            #        "format": "JSON",
+            #        "location": "https://api.example.com/v1/healthcare/analytics"
+            #    }
+            #],
             discovery_port={
                 "metadata": {
                     "description": "Data on disease outbreaks.",
@@ -235,7 +235,7 @@ class Command(BaseCommand):
             },
             consumers="epidemiologists",
             data_pipeline="ETL_pipeline_3",
-            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",  
+            audit_trail=f"{minio_base_url}disease_outbreak_data_audit.json",
             organization="World Health Organization",
             team="Global Health Security Team",
             domain="Human Health",

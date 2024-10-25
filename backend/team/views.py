@@ -126,11 +126,11 @@ class TeamsView(APIView):
 
 class TeamMemberManagement(APIView):
     def get(self, request, team_id=None, member_id=None):
-        if id is None:
+        if team_id is None:
             return JsonResponse({"message", "missing parameter"}, status=401)
+        
         keycloak_admin = get_keycloak_admin()
         current_user = get_current_user(request)        
-        current_user_id = str(current_user["id"])
         current_user_roles = current_user["roles"]
         is_team_admin = "team_admin" in current_user_roles
 

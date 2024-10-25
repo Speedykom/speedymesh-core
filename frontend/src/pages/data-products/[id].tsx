@@ -14,6 +14,8 @@ import AnalyticsDataModel from '@/modules/process/components/StepperElements/Ana
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
+import { useGetProcessQuery } from '@/modules/process/process';
+import { DagDetails } from '@/modules/process/interface';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 
@@ -60,6 +62,10 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
+  const { data: processResponse } = useGetProcessQuery(dataProduct.name);
+  const process = (processResponse?.dags as DagDetails[])?.find(
+    (dag) => dag.dag_id === dataProduct.name
+  );
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
 
@@ -319,7 +325,7 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListTwo === 3 && (
           <Charts
-            createChartUrl={dataProduct.name.dataset_url}
+            createChartUrl={process?.dataset_url ?? null}
             dagId={dataProduct.name}
           />
         )}

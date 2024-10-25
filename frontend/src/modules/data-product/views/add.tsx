@@ -538,9 +538,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.name}
-                    </p>
+                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                   )}
                 </div>
                 <div className="space-y-2">

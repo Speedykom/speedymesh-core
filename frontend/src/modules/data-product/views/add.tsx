@@ -67,8 +67,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldType: 'String',
     tags: [] as string[],
   });
-  const [pipelines, setPipelines] = useState<string[]>([]);
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+  const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
@@ -243,6 +243,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     if (!formData.name) {
       newErrors.name = t('errors.nameRequired');
       valid = false;
+    } else if (!permittedCharactersRegex.test(formData.name)) {
+      newErrors.name = t('errors.invalidDataProductName');
+      valid = false;
     }
     //     if (formData.input_ports.length === 0) {
     //       newErrors.input_ports = t('errors.inputDataRequired');
@@ -282,7 +285,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handlePageChange = (pageNumber: number) => {
-    if (pageNumber === 3 && !validatePage1()) return;
+    if (pageNumber === 2 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
 
@@ -306,10 +309,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
-    if (!permittedCharactersRegex.test(formData.name)) {
-      toast.error(t('addDataProduct.invalidDataProductName'));
-      return;
-    }
     formData.scheduleDate?.setHours(12, 0, 0);
     try {
       const newDataProduct: DataProductCreateUpdateRequest = {
@@ -475,9 +474,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
-                  disabled={
-                    selectedIndex == null ? true : false || !!errors.name
-                  }
+                  disabled={selectedIndex == null ? true : false}
                   onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
@@ -494,11 +491,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 >
                   {t('createProduct.prev')}
                 </Button>
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={handleSubmit}
-                  disabled={!!errors.name}
-                >
+                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
                   {t('createProduct.fin')}
                 </Button>
               </div>
@@ -522,19 +515,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     {t('addDataProduct.name')}
                   </h3>
                   <TextInput
-                    {...register('name', {
-                      required: true,
-                      pattern: {
-                        value: permittedCharactersRegex,
-                        message: t('addDataProduct.invalidDataProductName'),
-                      },
-                    })}
-                    error={!!errors.name}
-                    errorMessage={errors?.name}
-                    type="text"
-                    className="w-full h-12"
-                    placeholder={t('addDataProduct.name')}
                     value={formData.name}
+                    placeholder={t('addDataProduct.name')}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                   />
                   {errors.name && (

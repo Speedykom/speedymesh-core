@@ -67,10 +67,7 @@ export default function DataProductList() {
           <h2 className="text-3xl">{t('menu.dataProducts')}</h2>
           <p className="mt-2 text-gray-600">{t('menu.dataProducts')}</p>
         </div>
-        <Button
-          className="bg-primary border-0"
-          onClick={openSidebar}
-        >
+        <Button className="bg-primary border-0" onClick={openSidebar}>
           {t('addDataProduct.title')}
         </Button>
       </nav>

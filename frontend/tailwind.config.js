@@ -63,7 +63,7 @@ module.exports = {
           hover: '#275297',
         },
         secondary: {
-          DEFAULT: '#275297'
+          DEFAULT: '#275297',
         },
         bright: {
           DEFAULT: '#d1dee8',

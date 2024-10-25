@@ -226,14 +226,16 @@ export const MyPipelines = () => {
               className="basis-2/12 border rounded-md"
               onClick={() => downloadPipeline(item?.name)}
             >
-              <CiSaveDown2 className="text-3xl text-green-600" /> {/* TO CHECK CSS */}
+              <CiSaveDown2 className="text-3xl text-green-600" />
+              {/* TO CHECK CSS */}
             </Button>
             <Button
               variant="light"
               className="basis-2/12 border rounded-md"
               onClick={() => showPipelineDeleteConfirmModal(item?.name)}
             >
-              <RiDeleteBin6Line className="text-2xl text-green-600" /> {/* TO CHECK CSS */}
+              <RiDeleteBin6Line className="text-2xl text-green-600" />
+              {/* TO CHECK CSS */}
             </Button>
           </div>
         </Card>
@@ -266,18 +268,12 @@ export const MyPipelines = () => {
         </div>
         <div className="flex gap-x-1">
           {hasPermission('pipeline:add') && (
-            <Button
-              className="bg-primary border-0"
-              onClick={showConfirmModal}
-            >
+            <Button className="bg-primary border-0" onClick={showConfirmModal}>
               {t('createPipeline')}
             </Button>
           )}
           {hasPermission('pipeline:add') && (
-            <Button
-              className="bg-primary border-0"
-              onClick={showUploadModal}
-            >
+            <Button className="bg-primary border-0" onClick={showUploadModal}>
               {t('uploadPipeline')}
             </Button>
           )}

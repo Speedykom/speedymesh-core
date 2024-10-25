@@ -30,3 +30,12 @@ export interface DataContracts {
   n: number;
   data: DataContract[];
 }
+
+export interface Version {
+  object_name: string;
+  version_id: string | null;
+  is_latest: string | null;
+  last_modified: string;
+  size: number | null;
+  etag: string | null;
+}

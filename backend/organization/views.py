@@ -11,17 +11,14 @@ from keycloak.exceptions import KeycloakPostError
 class OrganizationsView(APIView):
     def get(self, request, id=None):
         '''Endpoint for listing all the Organizations in Speedymesh'''
+        current_user = request.current_user
         if id is None:       
             keycloak_admin = get_keycloak_admin()
-            current_user_id = retrieve_current_user_id(request)
+            current_user_id = current_user["id"]
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
-            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            is_super_admin = False
-            for role in current_user_roles:
-                if role["name"] == "super_admin" :
-                    is_super_admin = True
-                    break
+            current_user_roles = current_user["roles"]
+            is_super_admin = "super_admin" in current_user_roles
             if not is_super_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
@@ -32,15 +29,13 @@ class OrganizationsView(APIView):
             return Response(data)
         else:
             keycloak_admin = get_keycloak_admin()
-            current_user_id = retrieve_current_user_id(request)
+            current_user_id = current_user["id"]
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
-            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            is_super_admin = False
-            for role in current_user_roles:
-                if role["name"] == "super_admin" :
-                    is_super_admin = True
-                    break
+            
+            current_user_roles = current_user["roles"]
+            
+            is_super_admin = "super_admin" in current_user_roles
             if not is_super_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             try: 
@@ -58,18 +53,15 @@ class OrganizationsView(APIView):
                 admin_id : uuid : id of the user that will be the manager of the organization 
         '''
         ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
-
+        current_user = request.current_user
         keycloak_admin = get_keycloak_admin()
         
-        current_user_id = retrieve_current_user_id(request)
+        current_user_id = current_user["id"]
         if current_user_id is None:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        is_super_admin = False
-        for role in current_user_roles:
-            if role["name"] == "super_admin" :
-                is_super_admin = True
-                break
+        current_user_roles = current_user["roles"]
+        is_super_admin = "super_admin" in current_user_roles
+
         if not is_super_admin:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         

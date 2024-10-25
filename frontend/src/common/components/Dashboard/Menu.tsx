@@ -6,7 +6,7 @@ import {
   FiGitMerge,
   FiUsers,
 } from 'react-icons/fi';
-import { BiHome, BiTable, BiGitPullRequest } from 'react-icons/bi';
+import { BiHome, BiTable } from 'react-icons/bi';
 import { motion, AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';

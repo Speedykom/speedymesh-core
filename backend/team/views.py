@@ -40,9 +40,7 @@ class TeamsView(APIView):
             parent_group = groups[0]["path"].split("/")[1]
             
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-            for team in teams :
-                team_admin_id = team["attributes"]["team_admin"][0]
-                team["attributes"]["team_admin"] = keycloak_admin.get_user(team_admin_id)
+
             
             data = {"organizations": teams}
 
@@ -90,9 +88,6 @@ class TeamsView(APIView):
             return JsonResponse(error_message, status=400)
         team = {
             "name": name,
-            "attributes": {
-                "team_admin": [admin_id]
-            }
         }
         current_user_id = retrieve_current_user_id(request)
         groups = keycloak_admin.get_user_groups(current_user_id)
@@ -141,7 +136,7 @@ class TeamMemberManagement(APIView):
 
         if is_team_admin and current_user["team"] == team_id:
             if member_id is None:
-                members = keycloak_admin.get_group_members(team_id)
+                members = keycloak_admin.get_group_members(team_id, {"briefRepresentation":False})
                 return JsonResponse({'members': members})
             else :
                 member = keycloak_admin.get_user(member_id)

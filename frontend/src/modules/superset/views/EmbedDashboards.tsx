@@ -10,7 +10,7 @@ import {
   Text,
 } from '@tremor/react';
 import { DashboardListResult } from '../interface';
-import { ExclamationCircleIcon, StarIcon } from '@heroicons/react/24/solid';
+import { StarIcon, PlusCircleIcon } from '@heroicons/react/24/solid';
 import { useEffect, useRef, useState } from 'react';
 import {
   useEnableDashboardMutation,
@@ -169,8 +169,8 @@ export const NoEmbeddedDashboards = () => {
         <Callout
           className="h-12 mt-4"
           title={t('home.no_fav_dashboards_msg')}
-          icon={ExclamationCircleIcon}
-          color="rose"
+          icon={PlusCircleIcon}
+          color="yellow"
         ></Callout>
       </Card>
     </>

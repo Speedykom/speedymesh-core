@@ -62,9 +62,9 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
-  const { data: processResponse } = useGetProcessQuery(dataProduct.name);
+  const { data: processResponse } = useGetProcessQuery(dataProduct?.name);
   const process = (processResponse?.dags as DagDetails[])?.find(
-    (dag) => dag.dag_id === dataProduct.name
+    (dag) => dag.dag_id === dataProduct?.name
   );
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});

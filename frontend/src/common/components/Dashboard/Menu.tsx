@@ -40,12 +40,6 @@ export const MenuData = [
         scope: 'chart:read',
       },
       {
-        title: 'processChains',
-        href: '/process-chains',
-        icon: BiGitPullRequest,
-        scope: 'process:read',
-      },
-      {
         title: 'dataProducts',
         href: '/data-products',
         icon: FiDatabase,

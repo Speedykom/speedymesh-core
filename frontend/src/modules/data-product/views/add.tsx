@@ -16,7 +16,6 @@ import {
 } from '@tremor/react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
-import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
@@ -55,7 +54,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     data_pipeline: '',
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    accessRole: [] as string[],
+    access_type: '',
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -68,25 +67,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldType: 'String',
     tags: [] as string[],
   });
-
-  const [outputPortFormData, setOutputPortFormData] = useState({
-    placeholderS3Path: '',
-    placeholderS3URL: '',
-    placeholderFormat: '',
-    placeholderDelim: '',
-  });
-
-  const handleOutputPortFormDataChange = (updatedData: any) => {
-    setOutputPortFormData(updatedData);
-  };
-
+  const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
     data_pipeline: '',
     scheduleDate: '',
     scheduleInterval: '',
-    accessRole: '',
+    access_type: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -241,7 +229,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       data_pipeline: '',
       scheduleDate: '',
       scheduleInterval: '',
-      accessRole: '',
+      access_type: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -271,8 +259,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
-    if (formData.accessRole.length === 0) {
-      newErrors.accessRole = t('errors.accessRoleRequired');
+    if (formData.access_type.length === 0) {
+      newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -348,6 +336,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         organization: 'Tunisia',
         team: 'Ministers of Health', // We shouldn't send this next time, since it is automatically added in the backend
         domain: 'Human Health',
+        access_type: formData.access_type,
         discovery_port: {
           metadata: {
             description: 'Analytics data for the healthcare sector.',
@@ -463,32 +452,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               <div className="ml-auto flex gap-2">
                 <Button
                   className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage + 2)}
+                  onClick={() => handlePageChange(currentPage + 1)}
                 >
                   {t('addDataProduct.nextButton')}
                 </Button>
               </div>
             </div>
           )}
-          {currentPage === 3 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage - 2)}
-                >
-                  {t('createProduct.prev')}
-                </Button>
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => setCurrentPage(currentPage + 1)}
-                >
-                  {t('createProduct.cont')}
-                </Button>
-              </div>
-            </div>
-          )}
-          {currentPage === 4 && (
+          {currentPage === 2 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
@@ -507,12 +478,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               </div>
             </div>
           )}
-          {currentPage === 51 && (
+          {currentPage === 31 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
                   className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(4)}
+                  onClick={() => handlePageChange(2)}
                 >
                   {t('createProduct.prev')}
                 </Button>
@@ -648,21 +619,24 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.accessRole')}
+                    {t('addDataProduct.accessType')}
                   </h3>
-                  <MultiSelect
-                    value={formData.accessRole}
+                  <Select
+                    value={formData.access_type}
                     onValueChange={(values) =>
-                      handleInputChange('accessRole', values)
+                      handleInputChange('access_type', values)
                     }
                   >
-                    <MultiSelectItem value="1">Role 1</MultiSelectItem>
-                    <MultiSelectItem value="2">Role 2</MultiSelectItem>
-                    <MultiSelectItem value="3">Role 3</MultiSelectItem>
-                  </MultiSelect>
-                  {errors.accessRole && (
+                    <SelectItem value="public">
+                      {t('accessType.public')}
+                    </SelectItem>
+                    <SelectItem value="private">
+                      {t('accessType.private')}
+                    </SelectItem>
+                  </Select>
+                  {errors.access_type && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.accessRole}
+                      {errors.access_type}
                     </p>
                   )}
                 </div>
@@ -705,20 +679,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               </div>
             </>
           )}
-          {currentPage === 3 && (
-            <OutputPortForm
-              formData={outputPortFormData}
-              onFormDataChange={handleOutputPortFormDataChange}
-            />
-          )}
-          {currentPage === 4 && (
+          {currentPage === 2 && (
             <SelectDataContract
               selectedIndex={selectedIndex}
               setSelectedIndex={setSelectedIndex}
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 51 && <CreateContractStep />}
+          {currentPage === 31 && <CreateContractStep />}
         </div>
       </div>
     </Drawer>

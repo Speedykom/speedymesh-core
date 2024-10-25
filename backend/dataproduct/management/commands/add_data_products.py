@@ -69,7 +69,7 @@ class Command(BaseCommand):
             #        "type": "SQL view",
             #        "access_method": "API endpoint",
             #        "format": "JSON",
-            #        "location": "https://api.example.com/v1/healthcare/analytics"
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
             #    }
             #],
             discovery_port={
@@ -93,7 +93,8 @@ class Command(BaseCommand):
             organization="Tunisia",
             team="Ministers of Health",
             domain="Human Health",
-            team_id=uuid.uuid4()
+            team_id=uuid.uuid4(),
+            access_type = "public"
         )
 
         # Data Product 2
@@ -143,7 +144,7 @@ class Command(BaseCommand):
             #        "type": "SQL view",
             #        "access_method": "API endpoint",
             #        "format": "JSON",
-            #        "location": "https://api.example.com/v1/healthcare/analytics"
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
             #    }
             #],
             discovery_port={
@@ -167,7 +168,8 @@ class Command(BaseCommand):
             organization="African Union",
             team="Veterinary Institutes",
             domain="Animal Health",
-            team_id=uuid.uuid4()
+            team_id=uuid.uuid4(),
+            access_type = "public"
         )
 
         # Data Product 3
@@ -214,7 +216,7 @@ class Command(BaseCommand):
             #        "type": "SQL view",
             #        "access_method": "API endpoint",
             #        "format": "JSON",
-            #        "location": "https://api.example.com/v1/healthcare/analytics"
+            #        "location": "https://api.example.com/v1/disease/outbreaks"
             #    }
             #],
             discovery_port={
@@ -239,7 +241,8 @@ class Command(BaseCommand):
             organization="World Health Organization",
             team="Global Health Security Team",
             domain="Human Health",
-            team_id=uuid.uuid4()
+            team_id=uuid.uuid4(),
+            access_type = "private",
         )
 
         # Log success message

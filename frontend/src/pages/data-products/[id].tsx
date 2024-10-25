@@ -3,6 +3,7 @@ import { HiUser } from 'react-icons/hi';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useState } from 'react';
 import { useRouter } from 'next/router';
+import { useSelector } from 'react-redux';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -16,10 +17,9 @@ import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
 import { DagDetails } from '@/modules/process/interface';
+import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
-
-import { usePermission } from '../../common/hooks/use-permission';
 import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
@@ -31,12 +31,11 @@ export default function DataProductDetailsPage() {
 
   const router = useRouter();
   const { id } = router.query;
-
-  const { hasPermission } = usePermission();
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
     tabsListOne: 0,
     tabsListTwo: 0,
   });
+  const currentUser = useSelector(selectCurrentUser);
   const { t, i18n } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
@@ -68,11 +67,6 @@ export default function DataProductDetailsPage() {
   );
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
-
-  function openEditSidebar() {
-    setEditSidebarOpen(true);
-    setEditFormData(dataProduct);
-  }
 
   const closeEditSidebar = () => {
     setEditSidebarOpen(false);
@@ -106,10 +100,12 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+  const isPrivate = dataProduct.access_type === 'private';
+  const myId = currentUser?.id || '';
+  const isOwner = myId === dataProduct?.owner_id;
   const handleCancel = () => {
     hideModal();
   };
-
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -124,39 +120,48 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
+            <p className="text-xl text-[#374151] font-[400] m-1">{isPrivate}</p>
+            {isPrivate && !isOwner && (
+              <Button
+                variant="light"
+                size="xs"
+                onClick={() => setIsAccessManagementDialogOpen(true)}
+                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+              >
+                {t('accessManagement.requestAccessBtn')}
+              </Button>
+            )}
             <Button
               variant="light"
               size="xs"
               onClick={() => setIsAccessManagementDialogOpen(true)}
               className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
             >
-              {t('accessManagement.requrestAccessBtn')}
+              {t('accessManagement.requestAccessBtn')}
             </Button>
           </div>
-          <div className="mr-2 space-x-1">
-            {hasPermission('data-product:update') ? (
+          {/* Show Edit and Delete Buttons only if the current user is the owner */}
+          {isOwner && (
+            <div className="mr-2 space-x-1">
               <Button
                 variant="secondary"
                 className="hover:bg-transparent text-[#3B82F6]"
-                onClick={() => openEditSidebar()}
                 size="md"
               >
                 {t('dataProductDetails.editButton')}
               </Button>
-            ) : (
-              <></>
-            )}
-            <Button
-              variant="secondary"
-              className="hover:bg-transparent text-[#3B82F6]"
-              size="md"
-              onClick={() =>
-                showDataProductDeleteConfirmModal(productId ? productId : '')
-              }
-            >
-              {t('dataProductDetails.deleteButton')}
-            </Button>
-          </div>
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                size="md"
+                onClick={() =>
+                  showDataProductDeleteConfirmModal(productId ? productId : '')
+                }
+              >
+                {t('dataProductDetails.deleteButton')}
+              </Button>
+            </div>
+          )}
         </div>
         <nav>
           <div className="mx-auto space-y-12">
@@ -196,51 +201,57 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                <Tab value="general" className="flex flex-col items-center">
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
-                  <p className="inline-block">
-                    {t('dataProductDetails.firstTabOutputPorts')}
-                  </p>
-                </Tab>
-                <Tab
-                  value="general"
-                  onClick={() =>
-                    setSelectedTabs((prevState) => ({
-                      ...prevState,
-                      tabsListOne: 3,
-                    }))
-                  }
-                  className="flex flex-col items-center"
-                >
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
-                  <p className="inline-block">
-                    {t('dataProductDetails.firstTabAuditTrail')}
-                  </p>
-                </Tab>
-                <Tab
-                  value="general"
-                  className="flex flex-col items-center cursor-pointer"
-                  onClick={() =>
-                    setSelectedTabs((prevState) => ({
-                      ...prevState,
-                      tabsListOne: 4,
-                    }))
-                  }
-                >
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
-                  <p className="inline-block">
-                    {t('dataProductDetails.firstTabGovernance')}
-                  </p>
-                </Tab>
+                {isOwner || !isPrivate ? (
+                  <>
+                    <Tab value="general" className="flex flex-col items-center">
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabOutputPorts')}
+                      </p>
+                    </Tab>
+                    <Tab
+                      value="general"
+                      onClick={() =>
+                        setSelectedTabs((prevState) => ({
+                          ...prevState,
+                          tabsListOne: 3,
+                        }))
+                      }
+                      className="flex flex-col items-center"
+                    >
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabAuditTrail')}
+                      </p>
+                    </Tab>
+                    <Tab
+                      value="general"
+                      className="flex flex-col items-center cursor-pointer"
+                      onClick={() =>
+                        setSelectedTabs((prevState) => ({
+                          ...prevState,
+                          tabsListOne: 4,
+                        }))
+                      }
+                    >
+                      <HiUser
+                        size={17}
+                        className="inline-block relative bottom-[0.1rem] mr-2"
+                      />
+                      <p className="inline-block">
+                        {t('dataProductDetails.firstTabGovernance')}
+                      </p>
+                    </Tab>
+                  </>
+                ) : (
+                  <></>
+                )}
               </TabList>
             </TabGroup>
           </div>
@@ -269,39 +280,45 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                <Tab
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 1 }))
-                  }
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="2"
-                >
-                  {t('dataProductDetails.secondTabExecution')}
-                </Tab>
-                <Tab
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 2 }))
-                  }
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="3"
-                >
-                  {t('dataProductDetails.secondTabDataModel')}{' '}
-                </Tab>
-                <Tab
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 3 }))
-                  }
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="4"
-                >
-                  {t('dataProductDetails.secondTabChart')}
-                </Tab>
-                <Tab
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="3"
-                >
-                  {t('dataProductDetails.secondTabHistory')}
-                </Tab>
+                {isOwner || !isPrivate ? (
+                  <>
+                    <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 1 }))
+                      }
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="2"
+                    >
+                      {t('dataProductDetails.secondTabExecution')}
+                    </Tab>
+                    <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 2 }))
+                      }
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="3"
+                    >
+                      {t('dataProductDetails.secondTabDataModel')}{' '}
+                    </Tab>
+                    <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 3 }))
+                      }
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="4"
+                    >
+                      {t('dataProductDetails.secondTabChart')}
+                    </Tab>
+                    <Tab
+                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
+                      value="3"
+                    >
+                      {t('dataProductDetails.secondTabHistory')}
+                    </Tab>
+                  </>
+                ) : (
+                  <></>
+                )}
               </TabList>
             </TabGroup>
           </div>

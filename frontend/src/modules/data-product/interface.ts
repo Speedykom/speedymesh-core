@@ -20,8 +20,8 @@ export interface DataProduct {
   domain: string;
   scheduleDate: any;
   scheduleInterval: string;
-  nextExecution: string;
-  accessRole: string;
+  nextExecution: Date;
+  access_type: string;
   tags: [];
 }
 
@@ -58,4 +58,5 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: string;
   domain: string;
+  access_type: string;
 }

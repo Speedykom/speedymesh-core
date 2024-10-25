@@ -34,6 +34,7 @@ class Migration(migrations.Migration):
                 ('team', models.TextField()),
                 ('domain', models.TextField()),
                 ('team_id', models.TextField()),
+                ('access_type', models.TextField()),
             ],
         ),
     ]

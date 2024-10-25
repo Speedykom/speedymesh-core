@@ -281,12 +281,6 @@ export default function DataProductDetailsPage() {
                   {t('dataProductDetails.secondTabExecution')}
                 </Tab>
                 <Tab
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="3"
-                >
-                  {t('dataProductDetails.secondTabLogs')}
-                </Tab>
-                <Tab
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListTwo: 2 }))
                   }

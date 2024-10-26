@@ -13,7 +13,7 @@ from .serializers import DataProductSerializer
 from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
-from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins
 
 class DataProductViewSet(ViewSet):
     """
@@ -85,7 +85,6 @@ class DataProductViewSet(ViewSet):
                 organization=organization,
                 )
              # Create the data product roles in keycloak
-            dp_name_no_space = data_product.name.replace(" ", "-")
             dp_viewer_role = {
                 "name": f"{data_product.id}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"
@@ -95,8 +94,22 @@ class DataProductViewSet(ViewSet):
                 "description": f"With this role, the user can edit the data product: {data_product.name}"
             }
 
-            keycloak_admin.create_realm_role(dp_viewer_role)
-            keycloak_admin.create_realm_role(dp_editor_role)
+            dp_viewer_role = keycloak_admin.create_realm_role(dp_viewer_role)
+            dp_editor_role = keycloak_admin.create_realm_role(dp_editor_role)
+            
+            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
+            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
+            # Assigning realm roles :
+            # view to everyone from the team
+            # edit to the owner and admin
+            
+            keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+            keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role, dp_viewer_role])
+            
+            team_admins = get_team_admins(current_user["team"])
+            for team_admin in team_admins:
+                keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
+            
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 

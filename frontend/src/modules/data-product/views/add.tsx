@@ -67,6 +67,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldType: 'String',
     tags: [] as string[],
   });
+  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
@@ -242,6 +243,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     if (!formData.name) {
       newErrors.name = t('errors.nameRequired');
       valid = false;
+    } else if (!permittedCharactersRegex.test(formData.name)) {
+      newErrors.name = t('errors.invalidDataProductName');
+      valid = false;
     }
     //     if (formData.input_ports.length === 0) {
     //       newErrors.input_ports = t('errors.inputDataRequired');
@@ -281,7 +285,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handlePageChange = (pageNumber: number) => {
-    if (pageNumber === 3 && !validatePage1()) return;
+    if (pageNumber === 2 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
 

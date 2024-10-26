@@ -72,7 +72,7 @@ export default function ProcessCard({
                     <div className="mb-2 text-xs font-bold">
                       {t('addProcess.name')}
                     </div>
-                    <Badge className="bg-gray-100 text-prim rounded-full p-1 px-3">
+                    <Badge className="bg-gray-100 text-primary rounded-full p-1 px-3">
                       {processName}
                     </Badge>
                   </div>
@@ -80,7 +80,7 @@ export default function ProcessCard({
                     <div className="mb-2 text-xs font-bold">
                       {t('addProcess.scheduleIntervalLabel')}
                     </div>
-                    <Badge className="bg-gray-100 text-prim rounded-full p-1 px-3">
+                    <Badge className="bg-gray-100 text-primary rounded-full p-1 px-3">
                       {process.schedule_interval === '@once'
                         ? t('schedule_intervals.once')
                         : process.schedule_interval === '@hourly'
@@ -105,7 +105,7 @@ export default function ProcessCard({
                         <span>{t('addProcess.inactive')}</span>
                       </Badge>
                     ) : (
-                      <Badge className="bg-gray-100 text-prim rounded-full p-1 px-3">
+                      <Badge className="bg-gray-100 text-primary rounded-full p-1 px-3">
                         <span>{t('addProcess.active')}</span>
                       </Badge>
                     )}

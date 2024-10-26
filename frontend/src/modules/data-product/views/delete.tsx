@@ -56,7 +56,7 @@ export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
             </Button>
             <Button
               onClick={() => handleOk(productId)}
-              className="bg-prim hover:bg-prim-hover text-white border-0 text-sm"
+              className="bg-primary text-white border-0 text-sm"
               disabled={
                 confirmationText !== t('deleteDataProduct.deleteCommand')
               }

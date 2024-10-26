@@ -87,16 +87,16 @@ export default function Stepper({
                 className="flex flex-col items-center justify-center text-center focus:outline-none cursor-pointer"
                 onClick={() => handleStepClick(index)}
               >
-                {/* Outer circle: bg-prim when active, otherwise no background */}
+                {/* Outer circle: bg-primary when active, otherwise no background */}
                 <div
                   className={`rounded-full ${
-                    activeStep === index ? 'bg-prim' : 'bg-prim'
+                    activeStep === index ? 'bg-primary' : 'bg-primary'
                   } flex items-center justify-center w-16 h-16`}
                 >
-                  {/* Inner circle: bg-prim-hover when active, bg-white when inactive. Text black */}
+                  {/* Inner circle: bg-primary-hover when active, bg-white when inactive. Text black */}
                   <div
                     className={`rounded-full ${
-                      activeStep === index ? 'bg-prim' : 'bg-white'
+                      activeStep === index ? 'bg-primary' : 'bg-white'
                     } flex items-center justify-center w-12 h-12 text-black`}
                   >
                     {step.icon}
@@ -106,7 +106,7 @@ export default function Stepper({
                 <span className="text-black mt-2 text-sm">{step.title}</span>
               </div>
               {index < steps.length - 1 && (
-                <div className="w-24 h-1 bg-prim mx-2"></div> // Connector line
+                <div className="w-24 h-1 bg-primary mx-2"></div> // Connector line
               )}
             </div>
           </React.Fragment>

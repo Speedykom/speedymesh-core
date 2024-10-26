@@ -31,7 +31,7 @@ export default function Orchestration({
         <table className="w-full border-collapse">
           <tbody>
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 Description
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
@@ -39,7 +39,7 @@ export default function Orchestration({
               </td>
             </tr>
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('orchestration.lastUpdate')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
@@ -56,7 +56,7 @@ export default function Orchestration({
             </tr>
             {isValidDate(nextDagRunDate) && (
               <tr>
-                <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+                <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                   {t('orchestraion.nextScheduleExection')}
                 </td>
                 <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">

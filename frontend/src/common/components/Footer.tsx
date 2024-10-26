@@ -44,7 +44,7 @@ const Footer: React.FC = () => {
           {/* <div className="text-xs text-gray-500">
             &copy; {currentYear} SPEEDYMESH. {t('footer.allRightsReserved')}
           </div> */}
-          <Image src={'/speedymesh/speedymesh.png'} width={300} height={300} alt="SpeedyMesh" />
+          <Image src={'/speedymesh/speedymesh.png'} width={230} height={230} alt="SpeedyMesh" />
         </div>
       </div>
     </footer>

@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import Image from 'next/image';
 
 const Footer: React.FC = () => {
-  const currentYear = new Date().getFullYear();
+  // const currentYear = new Date().getFullYear();
   const { t } = useTranslation();
 
   return (
@@ -40,9 +41,10 @@ const Footer: React.FC = () => {
               </li>
             </ul>
           </div>
-          <div className="text-xs text-gray-500">
+          {/* <div className="text-xs text-gray-500">
             &copy; {currentYear} SPEEDYMESH. {t('footer.allRightsReserved')}
-          </div>
+          </div> */}
+          <Image src={'/speedymesh/speedymesh.png'} width={300} height={300} alt="SpeedyMesh" />
         </div>
       </div>
     </footer>

@@ -45,7 +45,7 @@ export const AddProcess = ({
   const footer = (
     <div className="space-x-2 p-2">
       <Button
-        className="bg-prim text-white border-0 hover:bg-prim-hover"
+        className="bg-primary text-white border-0"
         disabled={!!errors.processName}
         onClick={handleSubmit((values) => {
           if (!permittedCharactersRegex.test(values.processName)) {

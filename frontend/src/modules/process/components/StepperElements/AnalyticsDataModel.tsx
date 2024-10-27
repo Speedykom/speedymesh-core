@@ -27,7 +27,7 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
           <tbody>
             {/* Name */}
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('analyticsDataModel.name')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
@@ -36,7 +36,7 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
             </tr>
             {/* Created At */}
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('analyticsDataModel.createdAt')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
@@ -45,7 +45,7 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
             </tr>
             {/* Number of Segments */}
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('analyticsDataModel.segmentCount')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
@@ -54,7 +54,7 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
             </tr>
             {/* Dimensions */}
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('analyticsDataModel.dimensions')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
@@ -66,7 +66,7 @@ const DatasourceInfo: React.FC<DatasourceInfoProps> = ({ dataSourceName }) => {
             </tr>
             {/* Size (Size * Number of Segments) */}
             <tr>
-              <td className="p-3 font-bold bg-prim text-white w-1/4 border border-gray-200">
+              <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
                 {t('analyticsDataModel.totalSize')}
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">

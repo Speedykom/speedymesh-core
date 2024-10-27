@@ -11,26 +11,46 @@ import {
 } from '@tremor/react';
 import Image from 'next/image';
 import Link from 'next/link';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
+import DeleteTeamModal from './delete-team';
+import AddAdminSidebar from './sidebars/add-admin';
 
 export default function AdminsList() {
   const { t } = useTranslation();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: testData } = useListOrganizationsQuery();
+  const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [sidebar, setSidebar] = useState<boolean>(false);
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end py-3">
-        <button className="text-primary font-medium underline text-sm">
+        <div
+          className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
+        >
+          <AddAdminSidebar />
+        </div>
+
+        {sidebar && (
+          <div
+            onClick={() => setSidebar(false)}
+            className="fixed inset-0 bg-black bg-opacity-30 z-30"
+          ></div>
+        )}
+        <button
+          onClick={() => setSidebar(true)}
+          className="text-primary font-medium underline text-sm"
+        >
           {t('adminsManagement.createOrgBtn')}
         </button>
         <button className="text-primary font-medium underline text-sm">
           {t('adminsManagement.exportCsvBtn')}
         </button>
       </div>
+      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} />
       <Card className="px-0 pb-6 pt-0">
         <Table className="mt-0">
           <TableHead className="">
@@ -113,7 +133,10 @@ export default function AdminsList() {
                     {item?.subGroupCount}
                   </TableCell>
                   <TableCell>
-                    <button className="px-2 py-1 font-semibold text-accent">
+                    <button
+                      onClick={() => setIsOpen(true)}
+                      className="px-2 py-1 font-semibold text-accent"
+                    >
                       {t('adminsManagement.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">

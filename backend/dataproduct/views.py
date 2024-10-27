@@ -6,6 +6,7 @@ from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework import status
+import re
 from minio.error import S3Error
 from utils.minio import client
 from .models import DataProduct
@@ -25,12 +26,13 @@ class DataProductViewSet(ViewSet):
         "PUT": "data-product:update",
         "DELETE": "data-product:delete",
     }
+    def __init__(self):
+     self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
         data_products = DataProduct.objects.filter(team_id=current_user["team"])
-        
         serializer = DataProductSerializer(data_products, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -41,19 +43,24 @@ class DataProductViewSet(ViewSet):
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
-            
+
             if str(current_user["id"]) != str(data_product.owner_id):
-                if not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                if not ((current_user["team"] == str(data_product.team_id))):
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-                
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def create(self, request):
         """Create a new DataProduct (or a new version if it exists)"""
+        name = request.data.get('name', '')
+        if not self.permitted_characters_regex.match(name):
+            return Response(
+                {"message": "DataProduct name contains invalid characters."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         serializer = DataProductSerializer(data=request.data)
-        
+
         if DataProduct.objects.filter(name=request.data.get('name')).exists():
             return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -62,15 +69,38 @@ class DataProductViewSet(ViewSet):
             # Save DataProduct in DB
             keycloak_admin = get_keycloak_admin()
             team_name = keycloak_admin.get_group(current_user["team"])["name"]
-            print(team_name)
+            user_groups = keycloak_admin.get_user_groups(current_user["id"])
+            if not user_groups:
+                return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+            organization = None
+            for group in user_groups:
+                if 'parentGroup' not in group or group['parentGroup'] == "/":  # This is the root group, i.e., the organization
+                    organization = group['path'].split("/")[1]
+                    break
+            if organization is None:
+                return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
                 owner_id = current_user["id"],
                 team=team_name,
-                team_id=current_user["team"]
+                team_id=current_user["team"],
+                organization=organization,
                 )
-  
+             # Create the data product roles in keycloak
+            dp_name_no_space = data_product.name.replace(" ", "-")
+            dp_viewer_role = {
+                "name": f"{data_product.name}_viewer",
+                "description": f"With this role, the user can view the data product: {data_product.name}"
+            }
+            dp_editor_role = {
+                "name": f"{data_product.name}_editor",
+                "description": f"With this role, the user can edit the data product: {data_product.name}"
+            }
+
+            keycloak_admin.create_realm_role(dp_viewer_role)
+            keycloak_admin.create_realm_role(dp_editor_role)
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
             # Upload as new version in MinIO
@@ -95,11 +125,9 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         keycloak_admin = get_keycloak_admin()
         team_name = keycloak_admin.get_group(current_user["team"])["name"]
-
         if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+            if  not ((current_user["team"] == str(data_product.team_id))):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-             
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
@@ -116,16 +144,24 @@ class DataProductViewSet(ViewSet):
 
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO"""
+        current_user = get_current_user(request)
+
         try:
             data_product = DataProduct.objects.get(id=pk)
             bucket_name = 'data-products'
             object_name = data_product.name
 
+            if str(current_user["id"]) != str(data_product.owner_id):
+                if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             # Delete all versions from MinIO
             try:
                 versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
                 for version in versions:
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
+                keycloak_admin = get_keycloak_admin()
+                keycloak_admin.delete_realm_role(f"{data_product.name}_viewer")
+                keycloak_admin.delete_realm_role(f"{data_product.name}_editor")
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -139,8 +175,8 @@ class DataProductViewSet(ViewSet):
     def request_access(self, request, pk=None):
         """
         Handle access request for a DataProduct.
-        """      
-        try: 
+        """
+        try:
             data_product = DataProduct.objects.get(id=pk)
             data_product_name = data_product.name
 
@@ -169,14 +205,14 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
         except (ImproperlyConfigured, socket_error) as e:
-            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)    
+            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['get'], url_path='versions')
     def list_object_versions(self, request, pk=None):
         """
         List all versions of a specific object in the MinIO bucket.
-        """ 
+        """
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:

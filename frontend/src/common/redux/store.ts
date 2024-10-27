@@ -20,6 +20,7 @@ export const store = configureStore({
     [adminApi.reducerPath]: adminApi.reducer,
     [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dashboardApi.reducerPath]: dashboardApi.reducer,
+    [dataProductApi.reducerPath]: dataProductApi.reducer,
     [thumbnailApi.reducerPath]: thumbnailApi.reducer,
     [chartApi.reducerPath]: chartApi.reducer,
     [processApi.reducerPath]: processApi.reducer,
@@ -29,6 +30,7 @@ export const store = configureStore({
     [hopAuthApi.reducerPath]: hopAuthApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
     [roleApi.reducerPath]: roleApi.reducer,
+    [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dataProductApi.reducerPath]: dataProductApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
@@ -39,6 +41,7 @@ export const store = configureStore({
       .concat(dataContractApi.middleware)
       .concat(dashboardApi.middleware)
       .concat(thumbnailApi.middleware)
+      .concat(dataProductApi.middleware)
       .concat(chartApi.middleware)
       .concat(processApi.middleware)
       .concat(dataApi.middleware)

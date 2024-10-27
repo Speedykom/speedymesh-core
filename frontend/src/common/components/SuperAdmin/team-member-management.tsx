@@ -11,7 +11,7 @@ import {
 } from '@tremor/react';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
-import React from 'react';
+import React, { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
@@ -20,7 +20,18 @@ import { IoArrowDown } from 'react-icons/io5';
 import { RiDeleteBin6Line } from 'react-icons/ri';
 import { TbPointFilled } from 'react-icons/tb';
 
-export default function TeamMemberManagement() {
+export default function TeamMemberManagement({
+  setSidebar,
+}: {
+  setSidebar: Dispatch<
+    SetStateAction<{
+      editTeam: boolean;
+      addMember: boolean;
+      deleteMember: boolean;
+      editTeamMember: boolean;
+    }>
+  >;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -127,12 +138,19 @@ export default function TeamMemberManagement() {
                       })
                       .replace(',', '')}
                   </TableCell>
-                  <TableCell className="space-x-1 flex flex-row">
+                  <TableCell className="space-x-2 flex flex-row">
                     <RiDeleteBin6Line
-                      size={20}
-                      className="text-gray- flex flex-row500"
+                      size={27}
+                      className="text-gray-500 cursor-pointer"
                     />
-                    <HiOutlinePencil size={20} className="text-gray-500" />
+                    <HiOutlinePencil
+                      size={27}
+                      className="text-gray-500 cursor-pointer"
+                      onClick={() => {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        setSidebar((e) => ({ ...e, editTeamMember: true }));
+                      }}
+                    />
                   </TableCell>
                 </TableRow>
               </>

@@ -9,7 +9,7 @@ export interface DataProduct {
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
-  output_ports: any;
+  //output_ports: any;
   input_ports: any;
   discovery_port: any;
   consumers: string;
@@ -18,10 +18,10 @@ export interface DataProduct {
   organization: string;
   team: string;
   domain: string;
-  scheduleDate: Date | undefined;
+  scheduleDate: any;
   scheduleInterval: string;
   nextExecution: Date;
-  accessRole: string;
+  access_type: string;
   tags: [];
 }
 
@@ -44,12 +44,12 @@ export interface DataProductCreateUpdateRequest {
   description: string;
   owner_id: string;
   data: any;
-  scheduleDate: Date | undefined;
+  scheduleDate: any;
   scheduleInterval: string;
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
-  output_ports: any;
+  //output_ports: any;
   input_ports: any;
   discovery_port: any;
   consumers: string;
@@ -58,4 +58,5 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: string;
   domain: string;
+  access_type: string;
 }

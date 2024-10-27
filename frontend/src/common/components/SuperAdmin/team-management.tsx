@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
+import DeleteTeamModal from './delete-team';
+import { useState } from 'react';
 
 export default function TeamManagement() {
   const { t } = useTranslation();
@@ -22,8 +24,10 @@ export default function TeamManagement() {
   const id = router.query.id as string;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: testData } = useListOrganizationQuery(id);
+  const [isOpen, setIsOpen] = useState<boolean>(false);
   return (
     <div>
+      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} />
       <Card className="px-0 pb-6 pt-0">
         <Table className="mt-0">
           <TableHead className="">
@@ -117,11 +121,14 @@ export default function TeamManagement() {
                     </TableCell> */}
                   <TableCell>5+</TableCell>
                   <TableCell>
-                    <button className="px-2 py-1 font-semibold text-accent">
+                    <button
+                      onClick={() => setIsOpen(true)}
+                      className="px-2 py-1 font-semibold text-accent"
+                    >
                       {t('organizationDetails.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      <Link href={'/admins/organizations/team/7'}>
+                      <Link href={'/organizations/organization/team/7'}>
                         {t('organizationDetails.viewBtn')}
                       </Link>
                     </button>

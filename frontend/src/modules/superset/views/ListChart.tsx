@@ -80,7 +80,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     <div>
       <nav className="mb-5">
         <h2 className="text-3xl">
-          {filterByDagId ? t('processChainCharts') : t('supersetCharts')}
+          {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}{' '}
+          {/*Previously processChainCharts */}
         </h2>
       </nav>
       <input
@@ -158,7 +159,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       <div className="flex justify-end items-center mt-4">
         <Button
           onClick={prevPage}
-          className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
+          className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
           size="xs"
           disabled={currentPage === 1}
         >
@@ -166,7 +167,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
         </Button>
         <Button
           onClick={nextPage}
-          className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none cursor-pointer"
+          className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none cursor-pointer"
           size="xs"
           disabled={currentPage === totalPages}
         >

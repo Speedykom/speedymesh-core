@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
-import { Tab, TabGroup, TabList } from '@tremor/react';
+import { Button, Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
@@ -67,12 +67,9 @@ export default function DataProductList() {
           <h2 className="text-3xl">{t('menu.dataProducts')}</h2>
           <p className="mt-2 text-gray-600">{t('menu.dataProducts')}</p>
         </div>
-        <button
-          className="bg-blue-500 text-white px-4 py-2 rounded-md"
-          onClick={openSidebar}
-        >
+        <Button className="bg-primary border-0" onClick={openSidebar}>
           {t('addDataProduct.title')}
-        </button>
+        </Button>
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">

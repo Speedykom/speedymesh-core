@@ -31,7 +31,6 @@ export const DeletePipeline = ({ hideModal, taskId }: DeletePipelineProps) => {
   const [activatedProcesses, setActivatedProcesses] = useState<DagDetails[]>(
     []
   );
-
   useEffect(() => {
     if (isSuccess) {
       const activated =
@@ -153,7 +152,7 @@ export const DeletePipeline = ({ hideModal, taskId }: DeletePipelineProps) => {
         </Button>
         <Button
           onClick={() => handleOk()}
-          className="bg-prim hover:bg-prim-hover text-white border-0 text-sm"
+          className="bg-primary text-white border-0 text-sm"
           disabled={confirmationText !== t('deletePipeline.deleteCommand')}
         >
           {t('deletePipeline.deleteButton')}

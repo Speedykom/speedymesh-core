@@ -60,7 +60,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           <Button
             icon={CheckCircleIcon}
             onClick={savePipeline}
-            className="bg-prim hover:bg-prim-hover border-0 mx-1"
+            className="bg-primary border-0 mx-1"
           >
             {t('save')}
           </Button>

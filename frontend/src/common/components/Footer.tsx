@@ -14,19 +14,22 @@ const Footer: React.FC = () => {
           <div className="mb-4 md:mb-0 flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
             <ul className="mb-4 md:mb-0 flex space-x-4">
               <li>
-                <Link href="/footer/learn-more" className="text-prim text-xs">
+                <Link
+                  href="/footer/learn-more"
+                  className="text-primary text-xs"
+                >
                   {t('footer.learnMore')}
                 </Link>
               </li>
               <li>
-                <Link href="/footer/privacy" className="text-prim text-xs">
+                <Link href="/footer/privacy" className="text-primary text-xs">
                   {t('footer.privacy')}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/footer/terms-of-service"
-                  className="text-prim text-xs"
+                  className="text-primary text-xs"
                 >
                   {t('footer.termsOfService')}
                 </Link>
@@ -34,7 +37,7 @@ const Footer: React.FC = () => {
               <li>
                 <Link
                   href="/footer/business-agreement"
-                  className="text-prim text-xs"
+                  className="text-primary text-xs"
                 >
                   {t('footer.businessAgreement')}
                 </Link>

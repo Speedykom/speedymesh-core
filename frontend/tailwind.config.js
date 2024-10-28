@@ -59,13 +59,34 @@ module.exports = {
           },
         },
         primary: {
-          DEFAULT: '#3B82F6',
+          DEFAULT: '#3a7eee',
+          hover: '#275297',
         },
         secondary: {
-          DEFAULT: '#047857',
+          DEFAULT: '#275297',
+        },
+        bright: {
+          DEFAULT: '#d1dee8',
+          hover: '#aab5bd',
         },
         accent: {
           DEFAULT: '#1E1E1E',
+        },
+        success: {
+          DEFAULT: '#28a745', // green
+          hover: '#218838',
+        },
+        warning: {
+          DEFAULT: '#ffc107', // yellow
+          hover: '#e0a800',
+        },
+        danger: {
+          DEFAULT: '#dc3545', // red
+          hover: '#c82333',
+        },
+        info: {
+          DEFAULT: '#17a2b8', // cyan
+          hover: '#138496',
         },
       },
 

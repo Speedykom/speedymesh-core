@@ -34,7 +34,7 @@ export default function LoginForm() {
                         <Button
                           icon={KeyIcon}
                           type="button"
-                          className="w-full bg-prim text-white rounded-md border-0 hover:bg-green-700"
+                          className="w-full bg-secondary text-white rounded-md border-0"
                           size="lg"
                           onClick={signInWithKeyCloak}
                         >
@@ -43,7 +43,7 @@ export default function LoginForm() {
                       </div>
                     </div>
                   </div>
-                  <div className="bg-prim lg:w-6/12 flex items-center lg:rounded-r-lg rounded-b-lg lg:rounded-bl-none">
+                  <div className="bg-secondary lg:w-6/12 flex items-center lg:rounded-r-lg rounded-b-lg lg:rounded-bl-none">
                     <div className="text-white px-4 py-6 md:p-12 md:mx-6">
                       <h4 className="text-2xl font-semibold mb-4">
                         {t('login.WelcomeMessage')}

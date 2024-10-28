@@ -148,6 +148,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       handleTagCreation();
     }
   };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+  };
+
+  const handleTagSelectionChange = (values: string[]) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      tags: values,
+    }));
+  };
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,

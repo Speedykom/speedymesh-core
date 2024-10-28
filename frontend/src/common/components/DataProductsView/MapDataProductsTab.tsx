@@ -131,16 +131,14 @@ export default function MapDataProductsTab({
         type: 'customInput',
       });
 
-      dataKeys.forEach((key, index) => {
-        nodesList.push({
-          id: `output-${key}`,
-          position: { x: 400, y: index * rowHeight },
-          data: {
-            title: 'Data Product',
-            description: key,
-          },
-          type: 'customOutput',
-        });
+      nodesList.push({
+        id: `output-${dataProduct}`,
+        position: { x: 400, y: dataKeys.length * rowHeight },
+        data: {
+          title: 'Data Product',
+          description: dataProduct.name,
+        },
+        type: 'customOutput',
       });
 
       return nodesList;
@@ -159,22 +157,22 @@ export default function MapDataProductsTab({
         labelBgStyle: { fill: string; color: string; fillOpacity: number };
       }[] = [];
 
-      const inputSource =
-        dataProduct.input_ports?.[0]?.source || 'Unknown Source';
+      // const inputSource =
+      //   dataProduct.input_ports?.[0]?.source || 'Unknown Source';
 
       nodes.forEach((node) => {
         if (node.id !== 'source') {
-          edgesList.push({
-            id: `edge-source-${node.id}`,
-            source: 'source',
-            target: node.id, // Ensuring this is a string
-            animated: true,
-            label: inputSource as string, // Ensuring this is a string
-            labelStyle: { fill: '#666', fontFamily: 'Helvetica', fontSize: 12 },
-            labelBgPadding: [8, 4], // Specifying as a tuple
-            labelBgBorderRadius: 4,
-            labelBgStyle: { fill: '#fff', color: '#fff', fillOpacity: 0.7 },
-          });
+          // edgesList.push({
+          //   id: `edge-source-${node.id}`,
+          //   source: 'source',
+          //   target: node.id, // Ensuring this is a string
+          //   animated: true,
+          //   label: inputSource as string, // Ensuring this is a string
+          //   labelStyle: { fill: '#666', fontFamily: 'Helvetica', fontSize: 12 },
+          //   labelBgPadding: [8, 4], // Specifying as a tuple
+          //   labelBgBorderRadius: 4,
+          //   labelBgStyle: { fill: '#fff', color: '#fff', fillOpacity: 0.7 },
+          // });
         }
       });
 

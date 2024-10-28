@@ -260,7 +260,7 @@ export default function DataProductDetailsPage() {
           <GeneralDataProducts dataProduct={dataProduct} />
         )}
         {selectedTabs.tabsListOne === 1 && (
-          <InputPorts InputData={dataProduct.input_ports} />
+          <InputPorts dataProduct={dataProduct} />
         )}
         {selectedTabs.tabsListOne === 3 && (
           <AuditTrail dataProduct={dataProduct} />

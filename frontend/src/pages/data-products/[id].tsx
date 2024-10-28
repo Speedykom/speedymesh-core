@@ -259,7 +259,9 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListOne === 0 && (
           <GeneralDataProducts dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 1 && <InputPorts />}
+        {selectedTabs.tabsListOne === 1 && (
+          <InputPorts InputData={dataProduct.input_ports} />
+        )}
         {selectedTabs.tabsListOne === 3 && (
           <AuditTrail dataProduct={dataProduct} />
         )}
@@ -324,7 +326,10 @@ export default function DataProductDetailsPage() {
           </div>
         </section>
         {selectedTabs.tabsListTwo === 0 && (
-          <MapDataProductsTab setSelectedTabs={setSelectedTabs} />
+          <MapDataProductsTab
+            dataProduct={dataProduct}
+            setSelectedTabs={setSelectedTabs}
+          />
         )}
         {selectedTabs.tabsListTwo === 1 && (
           <ExecutionSummary processId={dataProduct.name} />

@@ -26,7 +26,7 @@ import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
-import { useGetTagsQuery } from '../data-product';
+import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -50,7 +50,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const { data } = useGetTagsQuery();
+  const [createTag, { isLoading: TagsLoading }, refetch] =
+    useCreateTagMutation();
+
   const availableTags = data?.tags;
+  const [searchTerm, setSearchTerm] = useState('');
+
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -114,6 +119,28 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // useEffect(() => {
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
+
+  const handleTagCreation = async () => {
+    if (
+      searchTerm &&
+      !availableTags?.some((tag: any) => tag.name === searchTerm)
+    ) {
+      try {
+        const newTag = await createTag({ name: searchTerm }).unwrap();
+        refetch();
+        setFormData((prevData) => ({
+          ...prevData,
+          tags: [...prevData.tags, newTag.name],
+        }));
+      } catch (error) {
+        setErrors((prevErrors) => ({
+          ...prevErrors,
+          tags: availableTags ? availableTags : error,
+        }));
+      }
+    }
+    setSearchTerm('');
+  };
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,

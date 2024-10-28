@@ -141,6 +141,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
     setSearchTerm('');
   };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && searchTerm) {
+      event.preventDefault();
+      handleTagCreation();
+    }
+  };
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,

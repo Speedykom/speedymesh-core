@@ -23,11 +23,11 @@ export default function LoginForm() {
                     <div className="md:p-12 md:mx-6">
                       <div className="text-center">
                         <Image
-                          className="mx-auto w-72"
-                          src="/images/speedymesh_logo.jpg"
+                          className="mx-auto w-96 py-4"
+                          src="/dohp-h.svg"
                           alt="logo"
-                          width={500}
-                          height={200}
+                          width={600}
+                          height={300}
                         />
                       </div>
                       <div className="mb-5">

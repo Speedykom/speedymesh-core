@@ -56,7 +56,7 @@ export const dataProductApi: any = createApi({
     }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({
-        url: '/tags/',
+        url: 'tags/create/',
         method: 'POST',
         body: tag,
       }),

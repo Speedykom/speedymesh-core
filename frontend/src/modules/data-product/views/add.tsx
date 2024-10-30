@@ -20,7 +20,7 @@ import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
-import { DataProductCreateUpdateRequest } from '../interface';
+import { DataProductCreateUpdateRequest, Tag } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
@@ -49,9 +49,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
-  const { data } = useGetTagsQuery();
-  const [createTag, { isLoading: TagsLoading }, refetch] =
-    useCreateTagMutation();
+  const { data, refetch: refetchTags } = useGetTagsQuery();
+  const [createTag, { isLoading: TagsLoading }] = useCreateTagMutation();
 
   const availableTags = data?.tags;
   const [searchTerm, setSearchTerm] = useState('');
@@ -83,6 +82,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     placeholderDelim: '',
   });
 
+  const [localTags, setLocalTags] = useState<Tag[]>([]);
+  useEffect(() => {
+    if (availableTags) {
+      setLocalTags(availableTags);
+    }
+  }, [availableTags]);
   const handleOutputPortFormDataChange = (updatedData: any) => {
     setOutputPortFormData(updatedData);
   };
@@ -122,23 +127,25 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const handleTagCreation = async () => {
     if (
-      searchTerm &&
-      !availableTags?.some((tag: any) => tag.name === searchTerm)
+      searchTerm?.toLowerCase() &&
+      !localTags.some(
+        (tag) => tag.name?.toLowerCase() === searchTerm.toLowerCase()
+      )
     ) {
       try {
         const newTag = await createTag({ name: searchTerm }).unwrap();
-        refetch();
+
+        setLocalTags((prevTags) => [...prevTags, newTag]);
+
         setFormData((prevData) => ({
           ...prevData,
           tags: [...prevData.tags, newTag.name],
         }));
-        //  console.log('updated tags list:', availableTags, newTag);
       } catch (error) {
         setErrors((prevErrors) => ({
           ...prevErrors,
           tags: availableTags ? availableTags : error,
         }));
-        //console.log('error from create: ', error);
       }
     }
     setSearchTerm('');
@@ -146,13 +153,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(event.target.value);
-  };
-
-  const handleTagSelectionChange = (values: string[]) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      tags: values,
-    }));
   };
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
@@ -694,8 +694,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       onChange={handleSearchChange}
                       placeholder="Type new tag..."
                     />
-                    <div className="w-full flex">
-                      <div className="ml-auto flex gap-2">
+                    <div className="w-full flex justify-center">
+                      <div className="flex gap-2">
                         <Button
                           className="px-7 font-normal h-8"
                           onClick={handleTagCreation}
@@ -705,19 +705,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </div>
                     </div>
                   </div>
-
                   <MultiSelect
                     value={formData.tags}
                     onValueChange={(values) =>
                       handleInputChange('tags', values)
                     }
                   >
-                    {availableTags?.map((tag: string) => (
-                      <MultiSelectItem key={tag} value={tag}>
-                        {' '}
-                        {tag}
-                      </MultiSelectItem>
-                    ))}
+                    {localTags
+                      ?.filter((tag) => tag && typeof tag.name === 'string')
+                      .map((tag) => (
+                        <MultiSelectItem key={tag.name} value={tag.name}>
+                          {tag.name}
+                        </MultiSelectItem>
+                      ))}
                   </MultiSelect>
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>

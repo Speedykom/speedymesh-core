@@ -132,25 +132,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           ...prevData,
           tags: [...prevData.tags, newTag.name],
         }));
+        //  console.log('updated tags list:', availableTags, newTag);
       } catch (error) {
         setErrors((prevErrors) => ({
           ...prevErrors,
           tags: availableTags ? availableTags : error,
         }));
+        //console.log('error from create: ', error);
       }
     }
     setSearchTerm('');
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' && searchTerm) {
-      event.preventDefault();
-      handleTagCreation();
-    }
-  };
-
-  const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(event.target.value);
   };
 
   const handleTagSelectionChange = (values: string[]) => {
@@ -693,6 +688,24 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
                   </h3>
+                  <div className="space-y-2">
+                    <TextInput
+                      value={searchTerm}
+                      onChange={handleSearchChange}
+                      placeholder="Type new tag..."
+                    />
+                    <div className="w-full flex">
+                      <div className="ml-auto flex gap-2">
+                        <Button
+                          className="px-7 font-normal h-8"
+                          onClick={handleTagCreation}
+                        >
+                          add
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
                   <MultiSelect
                     value={formData.tags}
                     onValueChange={(values) =>

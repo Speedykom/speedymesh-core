@@ -85,17 +85,15 @@ export default function GeneralDataProducts({
       </Card>
       <Card className=" row-span-1 col-span-1 flex items-center">
         <div>
-          <p className="text-[#6B7280] text-lg">
+          <p className="text-lg">
             {t('dataProductDetails.thirdCardTotalConsumersLabel')}
           </p>
-          <p className="text-black text-3xl font-bold">
-            {dataProduct.consumers}
-          </p>
+          <p className="text-[#6B7280] text-sm">{dataProduct.consumers}</p>
         </div>
       </Card>
       <Card className=" row-span-1 col-span-1 flex items-center">
         <div className="space-y-1">
-          <p className="text-[#6B7280] text-base">Data Contract</p>
+          <p className="text-lg py-1">Data Contract</p>
           <Badge className=" bg-[#ffd5e0] border-[#be123d4b] border-[1px] !rounded-[7px] h-7">
             <span className="text-lg text-[#BE123C]">
               {' '}

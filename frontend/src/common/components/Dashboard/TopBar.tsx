@@ -71,7 +71,7 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
             onClick={() => setIsOpen(!isOpen)}
           />
         )}
-        <p className="text-xl">SpeedyMesh</p>
+        <p className="text-xl">DOHP</p>
       </div>
       <div className="flex pr-4 md:pr-16 items-center">
         <LanguageSelector />

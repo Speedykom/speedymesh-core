@@ -363,6 +363,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
+        //update data contractt
         output_ports: [outputPortFormData],
       };
 

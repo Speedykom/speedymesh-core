@@ -49,8 +49,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
-  const { data, refetch: refetchTags } = useGetTagsQuery();
-  const [createTag, { isLoading: TagsLoading }] = useCreateTagMutation();
+  const { data, isLoading: tagsLoading } = useGetTagsQuery();
+  const [createTag] = useCreateTagMutation();
 
   const availableTags = data?.tags;
   const [searchTerm, setSearchTerm] = useState('');

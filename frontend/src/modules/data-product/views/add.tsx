@@ -53,6 +53,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createTag] = useCreateTagMutation();
 
   const availableTags = data?.tags;
+
   const [searchTerm, setSearchTerm] = useState('');
 
   const [formData, setFormData] = useState({
@@ -83,11 +84,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   });
 
   const [localTags, setLocalTags] = useState<Tag[]>([]);
-  useEffect(() => {
-    if (availableTags) {
-      setLocalTags(availableTags);
-    }
-  }, [availableTags]);
+
   const handleOutputPortFormDataChange = (updatedData: any) => {
     setOutputPortFormData(updatedData);
   };
@@ -124,6 +121,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // useEffect(() => {
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
+  useEffect(() => {
+    setLocalTags(availableTags);
+  }, [availableTags]);
 
   const handleTagCreation = async () => {
     if (
@@ -148,6 +148,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         }));
       }
     }
+
     setSearchTerm('');
   };
 
@@ -712,13 +713,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     }
                   >
                     {localTags
-                      ?.filter((tag) => tag && typeof tag.name === 'string')
+                      ?.filter(
+                        (tag) => typeof tag === 'string' && tag.trim() !== ''
+                      )
                       .map((tag) => (
-                        <MultiSelectItem key={tag.name} value={tag.name}>
-                          {tag.name}
+                        <MultiSelectItem key={tag} value={tag}>
+                          {' '}
+                          {tag}
                         </MultiSelectItem>
                       ))}
                   </MultiSelect>
+
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
                   )}

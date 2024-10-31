@@ -135,7 +135,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       try {
         const newTag = await createTag({ name: searchTerm }).unwrap();
 
-        setLocalTags((prevTags) => [...prevTags, newTag]);
+        setLocalTags((prevTags) => [...prevTags, newTag.name]);
 
         setFormData((prevData) => ({
           ...prevData,

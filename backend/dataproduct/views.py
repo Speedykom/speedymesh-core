@@ -181,9 +181,20 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             data_product_name = data_product.name
             data_product_owner = get_keycloak_admin().get_user(data_product.owner_id)
-            
-            self.save_access_request(pk, data_product.name, get_current_user(request))
-            self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
+            current_user = get_current_user(request)
+
+            # Check if the access request already exists
+            if AccessRequest.objects.filter(
+                requester=current_user["id"],
+                resource=pk
+            ).exists():
+                return Response(
+                    {"status": "Fail", "message": "Access request already exists."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            else:
+                self.save_access_request(pk, data_product.name, current_user)
+                self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
         except DataProduct.DoesNotExist:
             return Response(
                 {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},

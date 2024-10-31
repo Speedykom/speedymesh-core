@@ -2,11 +2,23 @@ import Layout from '@/common/components/Dashboard/Layout';
 import TeamMemberManagement from '@/common/components/SuperAdmin/team-member-management';
 import { Card } from '@tremor/react';
 import Image from 'next/image';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export default function TeamPageIndex() {
   const { t } = useTranslation();
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [sidebar, setSidebar] = useState<{
+    editTeam: boolean;
+    addMember: boolean;
+    deleteMember: boolean;
+    editTeamMember: boolean;
+  }>({
+    editTeam: false,
+    editTeamMember: false,
+    addMember: false,
+    deleteMember: false,
+  });
   return (
     <Layout>
       <div className="font-semibold text-2xl my-10">
@@ -52,7 +64,7 @@ export default function TeamPageIndex() {
           <div className="font-bold text-2xl text-accent text-center">200</div>
         </Card>
       </div>
-      <TeamMemberManagement />
+      <TeamMemberManagement setSidebar={setSidebar} />
     </Layout>
   );
 }

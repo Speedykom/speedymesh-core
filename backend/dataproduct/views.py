@@ -1,5 +1,5 @@
 from uuid import UUID
-from backend.access_request.models import AccessRequest
+from access_request.models import AccessRequest
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.keycloak_auth import get_current_user_name
@@ -182,8 +182,7 @@ class DataProductViewSet(ViewSet):
             data_product_name = data_product.name
             data_product_owner = get_keycloak_admin().get_user(data_product.owner_id)
             
-            self.save_access_request(request, data_product.name, data_product.name, get_current_user(request))
-            
+            self.save_access_request(pk, data_product.name, get_current_user(request))
             self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
         except DataProduct.DoesNotExist:
             return Response(

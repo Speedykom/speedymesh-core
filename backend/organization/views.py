@@ -27,7 +27,8 @@ class OrganizationsView(APIView):
             
             groups = keycloak_admin.get_groups()
             for group in groups:
-                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
+                members = keycloak_admin.get_group_members(group["id"])
+                group["organization_admin"] = members[0] if members else None
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -45,7 +46,8 @@ class OrganizationsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             try: 
                 group = keycloak_admin.get_group(id)
-                group["organization_admin"] = keycloak_admin.get_group_members(group["id"])[0]
+                members = keycloak_admin.get_group_members(group["id"])
+                group["organization_admin"] = members[0] if members else None
                 data = {"organization": group}
                 return Response(data)
             except Exception:
@@ -100,12 +102,3 @@ class OrganizationsView(APIView):
             "message": "Organization created successfully"
         }
         return Response(message)
-    
-
-
-    
-
-    
-
-
-

@@ -1,18 +1,53 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Button, TextInput } from '@tremor/react';
 import 'react-international-phone/style.css';
 import { CountrySelector, PhoneInput } from 'react-international-phone';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useForm } from 'react-hook-form';
+import { useCreateOrganizationMutation } from '@/modules/admin/admin';
 
 export default function AddAdminSidebar() {
   const [phone, setPhone] = useState('');
   const [country, setCountry] = useState('TN');
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm();
 
-  const handleCountryChange = () => {
-    // test
+  const [createOrganization, { isLoading }] = useCreateOrganizationMutation();
+
+  const handleCountryChange = (iso2: string) => {
+    setCountry(iso2);
   };
+
+  const onSubmit = async (data: any) => {
+    try {
+      const organizationData = {
+        firstName: data.name,
+        lastName: data.lastName,
+        username: data.username,
+        email: data.email,
+        phoneNumber: phone,
+        country: country,
+      };
+
+      await createOrganization({
+        body: organizationData,
+        id: '',
+      }).unwrap();
+      reset();
+      setPhone('');
+      setCountry('TN');
+    } catch (err) {
+      // eslint-disable-next-line prettier/prettier, no-console
+      console.error('failed to create organization:', err);
+    }
+  };
+
   const { t } = useTranslation();
+
   return (
     <div className="mx-3 space-y-2 mt-3">
       <div className="font-semibold">
@@ -28,46 +63,101 @@ export default function AddAdminSidebar() {
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-y-3">
+      <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.firstNLabel')}</label>
-          <TextInput placeholder="John" />
+          <label htmlFor="name">{t('adminModalsSidebars.firstNLabel')}</label>
+          <TextInput
+            id="name"
+            placeholder="John"
+            {...register('name', { required: 'Name is required' })}
+          />
+          {errors.name && (
+            <span className="text-red-500 text-sm">
+              {errors.name.message as string}
+            </span>
+          )}
         </div>
+
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.lastNLabel')}</label>
-          <TextInput placeholder="Doe" />
+          <label htmlFor="lastName">
+            {t('adminModalsSidebars.lastNLabel')}
+          </label>
+          <TextInput
+            id="lastName"
+            placeholder="Doe"
+            {...register('lastName', { required: 'Last name is required' })}
+          />
+          {errors.lastName && (
+            <span className="text-red-500 text-sm">
+              {errors.lastName.message as string}
+            </span>
+          )}
         </div>
+
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.userLabel')}</label>
-          <TextInput placeholder="john_doe" />
+          <label htmlFor="username">{t('adminModalsSidebars.userLabel')}</label>
+          <TextInput
+            id="username"
+            placeholder="john_doe"
+            {...register('username', { required: 'Username is required' })}
+          />
+          {errors.username && (
+            <span className="text-red-500 text-sm">
+              {errors.username.message as string}
+            </span>
+          )}
         </div>
+
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.emailLabel')}</label>
-          <TextInput placeholder="hello@speedykom.de" />
+          <label htmlFor="email">{t('adminModalsSidebars.emailLabel')}</label>
+          <TextInput
+            id="email"
+            placeholder="hello@speedykom.de"
+            {...register('email', {
+              required: 'Email is required',
+              pattern: {
+                value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                message: 'Invalid email address',
+              },
+            })}
+          />
+          {errors.email && (
+            <span className="text-red-500 text-sm">
+              {errors.email.message as string}
+            </span>
+          )}
         </div>
+
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.numberLabel')}</label>
+          <label htmlFor="phone">{t('adminModalsSidebars.numberLabel')}</label>
           <PhoneInput
             inputProps={{
               style: { width: '90%' },
+              id: 'phone',
             }}
             defaultCountry="tn"
             value={phone}
             onChange={(phone) => setPhone(phone)}
           />
         </div>
+
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.countryLabel')}</label>
+          <label htmlFor="country">
+            {t('adminModalsSidebars.countryLabel')}
+          </label>
           <div>
             <CountrySelector
               className="my-1"
               selectedCountry="tn"
-              onSelect={({ iso2 }) => setCountry(iso2)}
+              onSelect={({ iso2 }) => handleCountryChange(iso2)}
             />
           </div>
         </div>
-        <Button className="mb-2">{t('adminModalsSidebars.createBtn')}</Button>
-      </div>
+
+        <Button className="mb-2" type="submit" disabled={isLoading}>
+          {t('adminModalsSidebars.createBtn')}
+        </Button>
+      </form>
     </div>
   );
 }

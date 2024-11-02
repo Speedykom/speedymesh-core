@@ -83,7 +83,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     placeholderDelim: '',
   });
 
-  const [localTags, setLocalTags] = useState<Tag[]>([]);
+  const [localTags, setLocalTags] = useState<string[]>([]);
 
   const handleOutputPortFormDataChange = (updatedData: any) => {
     setOutputPortFormData(updatedData);
@@ -128,9 +128,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const handleTagCreation = async () => {
     if (
       searchTerm?.toLowerCase() &&
-      !localTags.some(
-        (tag) => tag.name?.toLowerCase() === searchTerm.toLowerCase()
-      )
+      !localTags.some((tag) => tag.toLowerCase() === searchTerm.toLowerCase())
     ) {
       try {
         const newTag = await createTag({ name: searchTerm }).unwrap();

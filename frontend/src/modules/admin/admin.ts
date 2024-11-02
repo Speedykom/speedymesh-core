@@ -92,7 +92,7 @@ export const adminApi = createApi({
     }),
     createOrganization: builder.mutation<any, { id: string; body: any }>({
       query: (body) => ({
-        url: `/organizations`,
+        url: `/organizations/`,
         method: 'POST',
         body,
       }),

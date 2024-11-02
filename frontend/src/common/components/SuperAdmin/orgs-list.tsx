@@ -19,7 +19,7 @@ import { TbPointFilled } from 'react-icons/tb';
 import DeleteTeamModal from './delete-team';
 import AddAdminSidebar from './sidebars/add-admin';
 
-export default function AdminsList() {
+export default function OrganizationList() {
   const { t } = useTranslation();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: testData } = useListOrganizationsQuery();
@@ -140,7 +140,7 @@ export default function AdminsList() {
                       {t('adminsManagement.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      <Link href={`/admins/organizations/${item?.id}`}>
+                      <Link href={`/organizations/organization/${item?.id}`}>
                         {t('adminsManagement.viewBtn')}
                       </Link>
                     </button>

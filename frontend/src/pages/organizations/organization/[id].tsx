@@ -29,7 +29,13 @@ export default function OrganizationsIndexPage() {
         <div
           className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
         >
-          <AddTeam />
+          <AddTeam
+            /* @ts-ignore */
+            orgAdmin={testData?.organization?.organization_admin?.id}
+            /* @ts-ignore */
+            parent={testData?.organization?.id}
+            setSidebar={setSidebar}
+          />
         </div>
         <button
           onClick={() => setSidebar(true)}

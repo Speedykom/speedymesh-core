@@ -25,6 +25,7 @@ export default function OrganizationList() {
   const { data: testData } = useListOrganizationsQuery();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [sidebar, setSidebar] = useState<boolean>(false);
+  const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end py-3">
@@ -50,7 +51,7 @@ export default function OrganizationList() {
           {t('adminsManagement.exportCsvBtn')}
         </button>
       </div>
-      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} />
+      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} id={selectedOrg} />
       <Card className="px-0 pb-6 pt-0">
         <Table className="mt-0">
           <TableHead className="">
@@ -134,7 +135,10 @@ export default function OrganizationList() {
                   </TableCell>
                   <TableCell>
                     <button
-                      onClick={() => setIsOpen(true)}
+                      onClick={() => {
+                        setIsOpen(true);
+                        setSelectedOrg(item?.id);
+                      }}
                       className="px-2 py-1 font-semibold text-accent"
                     >
                       {t('adminsManagement.deleteBtn')}

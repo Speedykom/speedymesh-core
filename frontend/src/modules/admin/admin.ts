@@ -22,11 +22,10 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    deleteTeam: builder.mutation<any, { id: string; body: any }>({
-      query: ({ id, body }) => ({
+    deleteTeam: builder.mutation<any, { id: string }>({
+      query: ({ id }) => ({
         url: `/teams/${id}`,
         method: 'DELETE',
-        body,
       }),
       invalidatesTags: ['admin'],
     }),

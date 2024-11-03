@@ -29,14 +29,6 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createTeam: builder.mutation<any, { id: string; body: any }>({
-      query: (body) => ({
-        url: `/teams`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['admin'],
-    }),
     listMembers: builder.query<any[], void>({
       query: () => '/teams/members',
       providesTags: ['admin'],
@@ -91,6 +83,14 @@ export const adminApi = createApi({
     createOrganization: builder.mutation<any, any>({
       query: (body) => ({
         url: `/organizations/`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
+    createTeam: builder.mutation<any, any>({
+      query: (body) => ({
+        url: `/teams/`,
         method: 'POST',
         body,
       }),

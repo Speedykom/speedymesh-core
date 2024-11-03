@@ -44,7 +44,7 @@ export default function OrganizationsIndexPage() {
           {t('organizationDetails.addTeamBtn')}
         </button>
       </div>
-      <div className="flex flex-row gap-x-2 my-7">
+      <div className="flex flex-row gap-x-2 my-7 max-w-5xl">
         <Card className="py-1 flex flex-row my-auto h-28 border-dashed border-gray-300 border-[2px] items-center gap-x-2">
           <Image src="/dummy-prp/p2.png" alt="" height={50} width={50} />
           <div className="flex flex-col">
@@ -52,7 +52,10 @@ export default function OrganizationsIndexPage() {
               {t('organizationDetails.orgAdminLabel')}
             </div>
             <div className="font-bold text-2xl text-accent text-center">
-              John Doe
+              {/* @ts-ignore */}
+              {testData?.organization?.organization_admin?.firstName}{' '}
+              {/* @ts-ignore */}
+              {testData?.organization?.organization_admin?.lastName}
             </div>
           </div>
         </Card>
@@ -74,15 +77,14 @@ export default function OrganizationsIndexPage() {
             {testData?.organization?.subGroupCount}
           </div>
         </Card>
-        <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
+        {/* <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
           <div className="text-gray-500 font-light text-center text-lg">
             {t('organizationDetails.teamMembersLabel')}
           </div>
           <div className="font-bold text-2xl text-accent text-center">
-            {/* @ts-ignore */}
             {testData?.organization?.subGroups[0]?.subGroupCount}
           </div>
-        </Card>
+        </Card> */}
       </div>
       <TeamManagement />
     </Layout>

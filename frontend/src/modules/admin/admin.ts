@@ -98,6 +98,14 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
+    createUser: builder.mutation<any, { id: string; body: any }>({
+      query: (body) => ({
+        url: `/account/users`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
     listOrganization: builder.query<any[], string>({
       query: (id) => `/organizations/${id}`,
       providesTags: ['admin'],
@@ -126,4 +134,5 @@ export const {
   useUpdateMemberMutation,
   useUpdateOrganizationMutation,
   useUpdateTeamMutation,
+  useCreateUserMutation,
 } = adminApi;

@@ -82,11 +82,10 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    deleteOrganization: builder.mutation<any, { id: string; body: any }>({
-      query: ({ id, body }) => ({
+    deleteOrganization: builder.mutation<string, { id: string }>({
+      query: ({ id }) => ({
         url: `/organizations/${id}`,
         method: 'DELETE',
-        body,
       }),
       invalidatesTags: ['admin'],
     }),

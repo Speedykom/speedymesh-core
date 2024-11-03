@@ -9,7 +9,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@tremor/react';
-import Link from 'next/link';
+// import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
@@ -48,11 +48,11 @@ export default function TeamManagement() {
                 </div>
               </TableHeaderCell>
               <TableHeaderCell className="text-accent pr-44">
-                {t('organizationDetails.teamHeader')}
+                {t('organizationDetails.statusHeader')}
               </TableHeaderCell>
-              <TableHeaderCell className="text-accent pr-96">
+              {/* <TableHeaderCell className="text-accent pr-96">
                 {t('organizationDetails.usersHeader')}
-              </TableHeaderCell>
+              </TableHeaderCell> */}
               <TableHeaderCell></TableHeaderCell>
             </TableRow>
           </TableHead>
@@ -125,7 +125,7 @@ export default function TeamManagement() {
                         </div>
                       </div>
                     </TableCell> */}
-                  <TableCell>5+</TableCell>
+                  {/* <TableCell>5+</TableCell> */}
                   <TableCell>
                     <button
                       onClick={() => {
@@ -136,11 +136,11 @@ export default function TeamManagement() {
                     >
                       {t('organizationDetails.deleteBtn')}
                     </button>
-                    <button className="px-2 py-1 font-semibold text-primary">
+                    {/* <button className="px-2 py-1 font-semibold text-primary">
                       <Link href={'/organizations/organization/team/7'}>
                         {t('organizationDetails.viewBtn')}
                       </Link>
-                    </button>
+                    </button> */}
                   </TableCell>
                 </TableRow>
               </>

@@ -2,20 +2,26 @@ import { Dialog } from '@headlessui/react';
 import { IoClose } from 'react-icons/io5';
 import { IoMdCloseCircle } from 'react-icons/io';
 import { useTranslation } from 'react-i18next';
-import { useDeleteOrganizationMutation } from '@/modules/admin/admin';
+import {
+  useDeleteOrganizationMutation,
+  useDeleteTeamMutation,
+} from '@/modules/admin/admin';
 
 export default function DeleteTeamModal({
   isOpen,
   setIsOpen,
-  id,
+  teamId,
+  orgId,
 }: {
   isOpen: boolean;
-  id: string | null;
+  teamId: string | null;
+  orgId: string | null;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const [deleteOrganization, { isLoading }] = useDeleteOrganizationMutation();
+  const [deleteTeam] = useDeleteTeamMutation();
 
-  async function deleteOrg(id: string | null) {
+  async function deleteOrgAction(id: string | null) {
     try {
       if (id !== null) {
         await deleteOrganization({ id }).unwrap();
@@ -23,6 +29,17 @@ export default function DeleteTeamModal({
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error(error);
+    }
+  }
+
+  async function deleteTeamAction(id: string | null) {
+    try {
+      if (id !== null) {
+        await deleteTeam({ id });
+      }
+    } catch (error) {
+      // eslint-disable-next-line prettier/prettier, no-console
+      console.log(error);
     }
   }
   const { t } = useTranslation();
@@ -51,7 +68,8 @@ export default function DeleteTeamModal({
               <div className="flex justify-center gap-4">
                 <button
                   onClick={() => {
-                    deleteOrg(id);
+                    deleteOrgAction(orgId);
+                    deleteTeamAction(teamId);
                     setIsOpen(false);
                   }}
                   disabled={isLoading}

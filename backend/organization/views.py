@@ -98,3 +98,37 @@ class OrganizationsView(APIView):
         keycloak_admin.group_user_add(admin_id, group_id)
 
         return Response({"message": "organization created successfully"})
+
+    def delete(self, request, id):
+        '''
+        endpoint for deleting an organization
+        params:
+            id: id of the organization
+        '''
+        if id is None:
+            return JsonResponse({"error": "organization ID is required"}, status=400)
+
+        keycloak_admin = get_keycloak_admin()
+        
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
+        
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_super_admin = any(role["name"] == "super_admin" for role in current_user_roles)
+        if not is_super_admin:
+            return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
+
+        try:
+            members = keycloak_admin.get_group_members(id)
+            if members:
+                admin_user = members[0]
+                org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
+                keycloak_admin.delete_realm_roles_of_user(admin_user["id"], [org_admin_realm_role])
+
+            keycloak_admin.delete_group(id)
+            
+            return Response({"message": "org deleted successfully"})
+            
+        except Exception as e:
+            return JsonResponse({"error": "organization not found/ cannot be deleted"}, status=404)

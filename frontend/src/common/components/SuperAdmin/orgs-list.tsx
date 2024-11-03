@@ -51,7 +51,12 @@ export default function OrganizationList() {
           {t('adminsManagement.exportCsvBtn')}
         </button>
       </div>
-      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} id={selectedOrg} />
+      <DeleteTeamModal
+        isOpen={isOpen}
+        setIsOpen={setIsOpen}
+        orgId={selectedOrg}
+        teamId={null}
+      />
       <Card className="px-0 pb-6 pt-0">
         <Table className="mt-0">
           <TableHead className="">

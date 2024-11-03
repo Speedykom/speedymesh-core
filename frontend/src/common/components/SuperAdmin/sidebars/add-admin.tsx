@@ -4,9 +4,16 @@ import { CountrySelector, PhoneInput } from 'react-international-phone';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
-import { useCreateOrganizationMutation } from '@/modules/admin/admin';
+import {
+  useCreateOrganizationMutation,
+  useCreateUserMutation,
+} from '@/modules/admin/admin';
 
-export default function AddAdminSidebar() {
+export default function AddAdminSidebar({
+  setSidebar,
+}: {
+  setSidebar: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
   const [phone, setPhone] = useState('');
   const [country, setCountry] = useState('TN');
   const {
@@ -16,7 +23,9 @@ export default function AddAdminSidebar() {
     reset,
   } = useForm();
 
-  const [createOrganization, { isLoading }] = useCreateOrganizationMutation();
+  const [createUser] = useCreateUserMutation();
+  const [createOrganization, { isLoading: isLoadingOrg }] =
+    useCreateOrganizationMutation();
 
   const handleCountryChange = (iso2: string) => {
     setCountry(iso2);
@@ -24,28 +33,39 @@ export default function AddAdminSidebar() {
 
   const onSubmit = async (data: any) => {
     try {
-      const organizationData = {
+      const userData = {
         firstName: data.name,
         lastName: data.lastName,
         username: data.username,
         email: data.email,
-        phoneNumber: phone,
+        phone: phone,
         country: country,
+        enabled: true,
+        emailVerified: false,
+      };
+
+      const payload = await createUser({
+        body: userData,
+      }).unwrap();
+
+      const orgData = {
+        name: data.org,
+        admin_id: payload.user.id,
       };
 
       await createOrganization({
-        body: organizationData,
-        id: '',
+        body: orgData,
       }).unwrap();
+
       reset();
       setPhone('');
       setCountry('TN');
+      setSidebar(false);
     } catch (err) {
-      // eslint-disable-next-line prettier/prettier, no-console
-      console.error('failed to create organization:', err);
+      // eslint-disable-next-line no-console
+      console.error('failed to create user:', err);
     }
   };
-
   const { t } = useTranslation();
 
   return (
@@ -64,6 +84,19 @@ export default function AddAdminSidebar() {
         </div>
       </div>
       <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
+        <div>
+          <label htmlFor="">Organization Name</label>
+          <TextInput
+            placeholder="Org 1"
+            id="org"
+            {...register('org', { required: 'Organization Name is required' })}
+          />
+          {errors.org && (
+            <span className="text-red-500 text-sm">
+              {errors.org.message as string}
+            </span>
+          )}
+        </div>
         <div>
           <label htmlFor="name">{t('adminModalsSidebars.firstNLabel')}</label>
           <TextInput
@@ -154,7 +187,7 @@ export default function AddAdminSidebar() {
           </div>
         </div>
 
-        <Button className="mb-2" type="submit" disabled={isLoading}>
+        <Button className="mb-2" type="submit" disabled={isLoadingOrg}>
           {t('adminModalsSidebars.createBtn')}
         </Button>
       </form>

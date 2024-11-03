@@ -149,27 +149,28 @@ class UserListView(APIView):
         try:
             generate_password = get_random_secret(10)
             current_language = request.data.get("currentLanguage", "EN")
-            
+            print(request.data["body"].get("firstName"))
             required_fields = ['firstName', 'lastName', 'username', 'email']
             for field in required_fields:
-                if not request.data.get(field):
+                if not request.data["body"].get(field):
                     return Response(
                         {'error': f'missing required field: {field}'},
                         status=status.HTTP_400_BAD_REQUEST
                     )
+                    
 
             form_data = {
-                "firstName": request.data.get("firstName"),
-                "lastName": request.data.get("lastName"),
-                "username": request.data.get("username"),
-                "email": request.data.get("email"),
-                "enabled": request.data.get("enabled", True),
-                "emailVerified": request.data.get("emailVerified", False),
+                "firstName": request.data["body"].get("firstName"),
+                "lastName": request.data["body"].get("lastName"),
+                "username": request.data["body"].get("username"),
+                "email": request.data["body"].get("email"),
+                "enabled": request.data["body"].get("enabled", True),
+                "emailVerified": request.data["body"].get("emailVerified", False),
                 "attributes": {
-                    "code": request.data.get("code"),
-                    "phone": request.data.get("phone"),
-                    "gender": request.data.get("gender"),
-                    "country": request.data.get("country"),
+                    "code": request.data["body"].get("code", ''),
+                    "phone": request.data["body"].get("phone"),
+                    "gender": request.data["body"].get("gender", ""),
+                    "country": request.data["body"].get("country"),
                 },
                 "credentials": [
                     {

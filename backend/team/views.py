@@ -78,25 +78,17 @@ class TeamsView(APIView):
             if not is_org_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=403)  # Changed to 403 for forbidden
             
-            name = request.data.get("name")
-            admin_id = request.data.get("admin_id")
+            name = request.data['body'].get("name")
+            admin_id = request.data['body'].get("admin_id")
+            parent = request.data['body'].get('parent')
             if name is None or admin_id is None:
                 return JsonResponse({"error": "Missing Parameters"}, status=400)
             
             current_user_id = retrieve_current_user_id(request)
-            groups = keycloak_admin.get_user_groups(current_user_id)
-            
-            if not groups:
-                return JsonResponse({"error": "user has no associated groups"}, status=400)
-            
-            parent_group_id = groups[0]['parentId']
-                    
-            if parent_group_id is None:
-                return JsonResponse({"error": "Parent group not found"}, status=400)
                 
             team = {"name": name}
             try:
-                group_id = keycloak_admin.create_group(team, parent=parent_group_id)
+                group_id = keycloak_admin.create_group(team, parent=parent)
             except KeycloakPostError as e:
                 if e.response_code == 409:
                     return JsonResponse({"error": f"org '{name}' exists."}, status=409)
@@ -139,10 +131,6 @@ class TeamsView(APIView):
             if current_user is None:
                 return JsonResponse({"message": "unauthorized"}, status=401)
             
-            is_org_admin = "organization_admin" in current_user["roles"]
-            if not is_org_admin:
-                return JsonResponse({"message": "unauthorized"}, status=403)
-            
             try:
                 team = keycloak_admin.get_group(id)
             except Exception as e:
@@ -154,11 +142,6 @@ class TeamsView(APIView):
             if not user_groups:
                 return JsonResponse({"error": "no asscicated groups"}, status=400)
             
-            org_group_id = user_groups[0]['parentId']
-
-            if team.get('parentId') != org_group_id:
-                return JsonResponse({"error": "Unauthorized to delete this team"}, status=403)
-
             try:
                 keycloak_admin.delete_group(id)
                 return JsonResponse({"message": "Team deleted successfully"})

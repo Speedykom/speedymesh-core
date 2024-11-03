@@ -90,7 +90,7 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createOrganization: builder.mutation<any, { id: string; body: any }>({
+    createOrganization: builder.mutation<any, any>({
       query: (body) => ({
         url: `/organizations/`,
         method: 'POST',
@@ -98,7 +98,7 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createUser: builder.mutation<any, { id: string; body: any }>({
+    createUser: builder.mutation<any, any>({
       query: (body) => ({
         url: `/account/users`,
         method: 'POST',

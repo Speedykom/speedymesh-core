@@ -2,14 +2,29 @@ import { Dialog } from '@headlessui/react';
 import { IoClose } from 'react-icons/io5';
 import { IoMdCloseCircle } from 'react-icons/io';
 import { useTranslation } from 'react-i18next';
+import { useDeleteOrganizationMutation } from '@/modules/admin/admin';
 
 export default function DeleteTeamModal({
   isOpen,
   setIsOpen,
+  id,
 }: {
   isOpen: boolean;
+  id: string | null;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
+  const [deleteOrganization, { isLoading }] = useDeleteOrganizationMutation();
+
+  async function deleteOrg(id: string | null) {
+    try {
+      if (id !== null) {
+        await deleteOrganization({ id }).unwrap();
+      }
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }
+  }
   const { t } = useTranslation();
   return (
     <>
@@ -35,7 +50,11 @@ export default function DeleteTeamModal({
               <p className="text-accent">{t('adminModalsSidebars.textDel')}</p>
               <div className="flex justify-center gap-4">
                 <button
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => {
+                    deleteOrg(id);
+                    setIsOpen(false);
+                  }}
+                  disabled={isLoading}
                   className="px-6 py-2 text-sm text-white bg-primary rounded-md"
                 >
                   {t('adminModalsSidebars.btnDel')}

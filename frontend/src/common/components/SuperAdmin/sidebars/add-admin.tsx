@@ -89,7 +89,9 @@ export default function AddAdminSidebar({
           <TextInput
             placeholder="Org 1"
             id="org"
-            {...register('org', { required: 'Organization Name is required' })}
+            {...register('org', {
+              required: t('managementValidationFields.orgName'),
+            })}
           />
           {errors.org && (
             <span className="text-red-500 text-sm">
@@ -102,7 +104,9 @@ export default function AddAdminSidebar({
           <TextInput
             id="name"
             placeholder="John"
-            {...register('name', { required: 'Name is required' })}
+            {...register('name', {
+              required: t('managementValidationFields.name'),
+            })}
           />
           {errors.name && (
             <span className="text-red-500 text-sm">
@@ -118,7 +122,9 @@ export default function AddAdminSidebar({
           <TextInput
             id="lastName"
             placeholder="Doe"
-            {...register('lastName', { required: 'Last name is required' })}
+            {...register('lastName', {
+              required: t('managementValidationFields.lastName'),
+            })}
           />
           {errors.lastName && (
             <span className="text-red-500 text-sm">
@@ -132,7 +138,9 @@ export default function AddAdminSidebar({
           <TextInput
             id="username"
             placeholder="john_doe"
-            {...register('username', { required: 'Username is required' })}
+            {...register('username', {
+              required: t('managementValidationFields.username'),
+            })}
           />
           {errors.username && (
             <span className="text-red-500 text-sm">
@@ -147,10 +155,10 @@ export default function AddAdminSidebar({
             id="email"
             placeholder="hello@speedykom.de"
             {...register('email', {
-              required: 'Email is required',
+              required: t('managementValidationFields.requiredEmail'),
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: 'Invalid email address',
+                message: t('managementValidationFields.invalidPattern'),
               },
             })}
           />

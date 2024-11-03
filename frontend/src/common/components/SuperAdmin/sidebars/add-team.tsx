@@ -53,7 +53,9 @@ export default function AddTeam({
           <TextInput
             placeholder="Team 1"
             id="teamName"
-            {...register('teamName', { required: 'Team Name Required !' })}
+            {...register('teamName', {
+              required: t('managementValidationFields.teamName'),
+            })}
           />
           {errors.teamName && <span>{errors.teamName.message as String}</span>}
         </div>

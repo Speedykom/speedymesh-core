@@ -24,10 +24,16 @@ export default function TeamManagement() {
   const id = router.query.id as string;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: testData } = useListOrganizationQuery(id);
+  const [teamId, setTeamId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   return (
     <div>
-      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} />
+      <DeleteTeamModal
+        isOpen={isOpen}
+        setIsOpen={setIsOpen}
+        teamId={teamId}
+        orgId={null}
+      />
       <Card className="px-0 pb-6 pt-0">
         <Table className="mt-0">
           <TableHead className="">
@@ -122,7 +128,10 @@ export default function TeamManagement() {
                   <TableCell>5+</TableCell>
                   <TableCell>
                     <button
-                      onClick={() => setIsOpen(true)}
+                      onClick={() => {
+                        setIsOpen(true);
+                        setTeamId(item?.id);
+                      }}
                       className="px-2 py-1 font-semibold text-accent"
                     >
                       {t('organizationDetails.deleteBtn')}

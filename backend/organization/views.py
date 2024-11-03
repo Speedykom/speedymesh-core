@@ -6,6 +6,7 @@ from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
+import json
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -52,6 +53,7 @@ class OrganizationsView(APIView):
                 return Response(data)
             except Exception:
                 return JsonResponse({"message": "Orgnization not found"}, status=404)
+
     def post(self, request):
         '''
             Endpoint for creating an organization
@@ -59,33 +61,29 @@ class OrganizationsView(APIView):
                 name : string : name of the organization
                 admin_id : uuid : id of the user that will be the manager of the organization 
         '''
-        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
-
+        # CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
+        
         keycloak_admin = get_keycloak_admin()
         
         current_user_id = retrieve_current_user_id(request)
         if current_user_id is None:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        is_super_admin = False
-        for role in current_user_roles:
-            if role["name"] == "super_admin" :
-                is_super_admin = True
-                break
-        print(is_super_admin)
+        is_super_admin = any(role["name"] == "super_admin" for role in current_user_roles)
         if not is_super_admin:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         
-        name = request.POST.get("name")
-        admin_id = request.POST.get("admin_id")
-        if name == None or admin_id == None:
-            error_message = {
-                "error" : "Missing Parameters"
-            }
-            return JsonResponse(error_message, status=400)
-        organization = {
-            "name":name
-        }
+        try:
+            data = json.loads(request.body)
+            name = data.get("name")
+            admin_id = data.get("admin_id")
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON data"}, status=400)
+
+        if name is None or admin_id is None:
+            return JsonResponse({"error": "Missing Parameters"}, status=400)
+
+        organization = {"name": name}
         keycloak_admin = get_keycloak_admin()
         try:
             group_id = keycloak_admin.create_group(organization)
@@ -98,7 +96,5 @@ class OrganizationsView(APIView):
         org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
         keycloak_admin.assign_realm_roles(admin_id, [org_admin_realm_role])
         keycloak_admin.group_user_add(admin_id, group_id)
-        message = {
-            "message": "Organization created successfully"
-        }
-        return Response(message)
+
+        return Response({"message": "organization created successfully"})

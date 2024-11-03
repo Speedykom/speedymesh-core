@@ -75,8 +75,8 @@ class OrganizationsView(APIView):
         
         try:
             data = json.loads(request.body)
-            name = data.get("name")
-            admin_id = data.get("admin_id")
+            name = data["body"].get("name")
+            admin_id = data["body"].get("admin_id")
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
 

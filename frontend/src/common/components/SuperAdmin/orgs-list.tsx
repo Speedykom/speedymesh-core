@@ -128,9 +128,12 @@ export default function OrganizationList() {
                         />
                         <div>
                           <div className="text-accent font-medium">
-                            Admin Name
+                            {item?.organization_admin?.firstName}{' '}
+                            {item?.organization_admin?.lastName}
                           </div>
-                          <div className="text-gray-500">Admin Email</div>
+                          <div className="text-gray-500">
+                            {item?.organization_admin?.email}
+                          </div>
                         </div>
                       </div>
                     </div>

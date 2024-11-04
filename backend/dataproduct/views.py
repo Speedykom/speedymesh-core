@@ -12,8 +12,8 @@ from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
-from socket import error as socket_error
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins
+from socket import error as socket_error 
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
 
 class DataProductViewSet(ViewSet):
     """
@@ -29,7 +29,9 @@ class DataProductViewSet(ViewSet):
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
-        data_products = DataProduct.objects.filter(team_id=current_user["team"])
+        dps = list_data_products_permissions(current_user)
+        dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
+        data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
         serializer = DataProductSerializer(data_products, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -41,7 +43,7 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
 
-        
+            
             if not (current_user["team"] == str(data_product.team_id)):
                 has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                 has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
@@ -104,7 +106,7 @@ class DataProductViewSet(ViewSet):
             # edit to the owner and admin
             
             keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
-            keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role, dp_viewer_role])
+            keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
             
             team_admins = get_team_admins(current_user["team"])
             for team_admin in team_admins:

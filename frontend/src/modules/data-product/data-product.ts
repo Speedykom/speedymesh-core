@@ -4,14 +4,12 @@ import {
   DataProduct,
   DataProductCreateUpdateRequest,
   DataProductVersion,
-  Tag,
-  TagCreateRequest,
 } from './interface';
 
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct', 'Tag'],
+  tagTypes: ['DataProduct'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<DataProduct[], void>({
       query: () => '/dataproduct',
@@ -61,18 +59,6 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
-    createTag: builder.mutation<Tag, TagCreateRequest>({
-      query: (tag) => ({
-        url: 'tags/create/',
-        method: 'POST',
-        body: tag,
-      }),
-      invalidatesTags: ['Tag'],
-    }),
-    getTags: builder.query<Tag[], void>({
-      query: () => '/tags/',
-      providesTags: ['Tag'],
-    }),
   }),
 });
 
@@ -84,6 +70,4 @@ export const {
   useDeleteDataProductMutation,
   useRequestAccessMutation,
   useListObjectVersionsQuery,
-  useGetTagsQuery,
-  useCreateTagMutation,
 } = dataProductApi;

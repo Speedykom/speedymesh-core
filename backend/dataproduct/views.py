@@ -17,7 +17,9 @@ from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from utils.keycloak_auth import retrieve_current_user_id
 import os
+import io
 
 
 class DataProductViewSet(ViewSet):
@@ -79,6 +81,7 @@ class DataProductViewSet(ViewSet):
             current_user = get_current_user(request)
             # Save DataProduct in DB
             keycloak_admin = get_keycloak_admin()
+            owner_id = retrieve_current_user_id(request)
             team_name = keycloak_admin.get_group(current_user["team"])["name"]
             user_groups = keycloak_admin.get_user_groups(current_user["id"])
             if not user_groups:

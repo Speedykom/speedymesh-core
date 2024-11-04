@@ -3,8 +3,22 @@ import { RiSearchLine } from 'react-icons/ri';
 import { IoCheckmarkCircleSharp } from 'react-icons/io5';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useListDataContractsQuery } from '../../../modules/data-contract/data-contract';
-import { DataContract } from '@/modules/data-contract/interface';
+
+interface dataContract {
+  dataContract: string;
+}
+
+const suggestionsDummyData: Array<dataContract> = [
+  {
+    dataContract: 'COVID-19-deaths',
+  },
+  {
+    dataContract: 'MPox-sudan-cases',
+  },
+  {
+    dataContract: 'Malaria-XYZ-21',
+  },
+];
 
 export default function SelectDataContract({
   selectedIndex,
@@ -16,8 +30,6 @@ export default function SelectDataContract({
   setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
 }) {
   const { t } = useTranslation();
-  const { data: dataContracts } = useListDataContractsQuery({});
-
   return (
     <div>
       <div className="top-6 space-y-2">
@@ -42,7 +54,7 @@ export default function SelectDataContract({
             {t('createProduct.searchSugg')}
           </h1>
           <List>
-            {dataContracts?.data?.map((el: DataContract, index: number) => (
+            {suggestionsDummyData.map((e: dataContract, index: number) => (
               <ListItem key={index}>
                 <span
                   className={`text-sm cursor-pointer ${
@@ -50,7 +62,7 @@ export default function SelectDataContract({
                   }`}
                   onClick={() => setSelectedIndex(index)}
                 >
-                  {el.data_product && el.data_product.name}
+                  {e.dataContract}
                 </span>
                 <span>
                   {selectedIndex === index && (

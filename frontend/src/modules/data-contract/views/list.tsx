@@ -43,7 +43,7 @@ export default function DataContractsList() {
   });
 
   // @ts-ignore
-  const totalPages = data.n;
+  const totalPages = data?.n;
 
   // @ts-ignore
   const filteredContracts = data?.data;

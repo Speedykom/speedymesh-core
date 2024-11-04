@@ -1,8 +1,4 @@
 export interface DataContract {
-  team: string;
-  noConsumer: any;
-  status: string;
-  validation: string;
   id: string;
   name: string;
   owner_name: string;

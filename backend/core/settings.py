@@ -50,8 +50,7 @@ INSTALLED_APPS = [
     "rest_framework_swagger",
     "dataproduct",
     "datacontract",
-    "access_request",
-    "tags",
+    "access_request"
 ]
 
 MIDDLEWARE = [

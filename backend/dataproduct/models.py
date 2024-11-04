@@ -1,5 +1,4 @@
 from django.db import models
-from tags.models import Tag 
 from django.db.models import JSONField
 import uuid
 
@@ -25,4 +24,3 @@ class DataProduct(models.Model):
     domain = models.TextField()
     team_id = models.TextField()
     access_type = models.TextField()
-    tags = models.ManyToManyField(Tag, related_name='dataproducts')

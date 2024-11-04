@@ -39,7 +39,6 @@ class DataProductViewSet(ViewSet):
         """List all DataProducts"""
         current_user = get_current_user(request)
         data_products = DataProduct.objects.filter(team_id=current_user["team"])
-
         serializer = DataProductSerializer(data_products, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -24,12 +24,6 @@ export interface DataProduct {
   access_type: string;
   tags: [];
 }
-export interface Tag {
-  name: string;
-}
-export interface TagCreateRequest {
-  name: string;
-}
 
 export interface DataProductResponse {
   data_products: DataProduct[];

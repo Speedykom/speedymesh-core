@@ -11,7 +11,6 @@ import EditDataProduct from './edit';
 
 export default function DataProductList() {
   const { hasPermission } = usePermission();
-  // const { data, isLoading, isError } = useListDataProductsQuery();
   const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');

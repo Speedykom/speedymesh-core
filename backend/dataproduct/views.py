@@ -98,6 +98,7 @@ class DataProductViewSet(ViewSet):
                     return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
 
                 team_name = user_groups[0]['name']
+                team_id = user_groups[0]['id']
                 organization = next(
                     (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
                     None
@@ -114,7 +115,7 @@ class DataProductViewSet(ViewSet):
                 last_update=datetime.now(),
                 owner_id = owner_id,
                 team=team_name,
-                team_id=owner_info["team"],
+                team_id=team_id,
                 organization=organization,
             )
             yaml_generator = DataProductYamlGenerator()

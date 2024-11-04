@@ -9,7 +9,7 @@ import {
   TableBody,
 } from '@tremor/react';
 import Image from 'next/image';
-import React from 'react';
+import React, { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
@@ -65,7 +65,18 @@ const data = [
   },
 ];
 
-export default function TeamMemberManagement() {
+export default function TeamMemberManagement({
+  setSidebar,
+}: {
+  setSidebar: Dispatch<
+    SetStateAction<{
+      editTeam: boolean;
+      addMember: boolean;
+      deleteMember: boolean;
+      editTeamMember: boolean;
+    }>
+  >;
+}) {
   const { t } = useTranslation();
   return (
     <div>
@@ -158,12 +169,19 @@ export default function TeamMemberManagement() {
                   <TableCell className="text-accent">
                     {item.timestamp}
                   </TableCell>
-                  <TableCell className="space-x-1 flex flex-row">
+                  <TableCell className="space-x-2 flex flex-row">
                     <RiDeleteBin6Line
-                      size={20}
-                      className="text-gray- flex flex-row500"
+                      size={27}
+                      className="text-gray-500 cursor-pointer"
                     />
-                    <HiOutlinePencil size={20} className="text-gray-500" />
+                    <HiOutlinePencil
+                      size={27}
+                      className="text-gray-500 cursor-pointer"
+                      onClick={() => {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        setSidebar((e) => ({ ...e, editTeamMember: true }));
+                      }}
+                    />
                   </TableCell>
                 </TableRow>
               </>

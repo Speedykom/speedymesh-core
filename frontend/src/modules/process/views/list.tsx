@@ -64,7 +64,7 @@ export default function ProcessChainList() {
         </div>
         <div className="flex">
           <Button
-            className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
+            className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
             size="xs"
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(currentPage - 1)}
@@ -72,7 +72,7 @@ export default function ProcessChainList() {
             &larr; {t('prev')}
           </Button>
           <Button
-            className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer"
+            className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer"
             size="xs"
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(currentPage + 1)}
@@ -136,7 +136,7 @@ export default function ProcessChainList() {
         <div>
           {hasPermission('process:add') && (
             <Button
-              className="bg-prim hover:bg-prim-hover border-0"
+              className="bg-primary border-0"
               onClick={(event) => {
                 event.preventDefault();
                 setAddComponent(true);

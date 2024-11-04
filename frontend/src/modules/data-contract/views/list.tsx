@@ -43,7 +43,7 @@ export default function DataContractsList() {
   });
 
   // @ts-ignore
-  const totalPages = data?.n;
+  const totalPages = data.n;
 
   // @ts-ignore
   const filteredContracts = data?.data;
@@ -86,7 +86,7 @@ export default function DataContractsList() {
         </div>
         <div>
           <Button
-            className="bg-prim hover:bg-prim-hover border-0"
+            className="bg-primary border-0"
             onClick={(event) => {
               event.preventDefault();
               setAddComponent(true);

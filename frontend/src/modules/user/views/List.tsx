@@ -73,7 +73,7 @@ export const UserList = () => {
           <p className="my-2 text-gray-600">{t('viewAndManage')}</p>
         </div>
         <Button
-          className="bg-prim hover:bg-prim-hover text-white border-0"
+          className="bg-primary text-white border-0"
           onClick={() => router.push('/users/add')}
         >
           {t('newUser')}

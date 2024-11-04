@@ -1,4 +1,5 @@
 from django.db import models
+from tags.models import Tag 
 from django.db.models import JSONField
 import uuid
 
@@ -13,7 +14,7 @@ class DataProduct(models.Model):
     quality_metrics = JSONField()
     metadata = JSONField()
     usage_guidelines = models.TextField()
-    output_ports = JSONField()
+    #output_ports = JSONField()
     input_ports = JSONField()
     discovery_port = JSONField()
     consumers = models.TextField()
@@ -23,3 +24,5 @@ class DataProduct(models.Model):
     team = models.TextField()
     domain = models.TextField()
     team_id = models.TextField()
+    access_type = models.TextField()
+    tags = models.ManyToManyField(Tag, related_name='dataproducts')

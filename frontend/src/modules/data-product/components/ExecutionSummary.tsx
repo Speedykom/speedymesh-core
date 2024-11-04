@@ -155,7 +155,7 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center py-2">
-                      <Button size="xs" variant="primary">
+                      <Button size="xs" variant="primary" disabled>
                         {t('dataProductExecution.log')}
                       </Button>
                     </TableCell>

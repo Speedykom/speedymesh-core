@@ -65,7 +65,7 @@ export const UploadPipeline = ({
         disabled={
           !!errors.name || !!errors.description || acceptedFiles.length === 0
         }
-        className="bg-prim text-white border-0 hover:bg-prim-hover"
+        className="bg-primary text-white border-0"
         onClick={handleSubmit((values: any) => onFinish(values))}
       >
         {t('upload')}

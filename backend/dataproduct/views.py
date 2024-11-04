@@ -101,7 +101,7 @@ class DataProductViewSet(ViewSet):
                 organization=organization,
                 )
             yaml_generator = DataProductYamlGenerator()
-            yaml_string = yaml_generator.generateDataContractYaml(data_product, owner_name=current_user["name"])
+            yaml_string = yaml_generator.generateDataProductYaml(data_product, owner_name=current_user["name"])
 
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)

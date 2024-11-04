@@ -12,6 +12,7 @@ schema_view = get_swagger_view(title='Speedymesh API')
 urlpatterns = [
     path("api/", include("api.urls")),
     path("admin/", admin.site.urls),
+    path("api/tags/", include("tags.urls")),
     # For swagger
     path('swagger/', schema_view),
 ]

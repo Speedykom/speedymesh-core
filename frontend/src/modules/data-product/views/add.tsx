@@ -21,11 +21,13 @@ import CreateContractStep from '@/common/components/DataContractForm/CreateDataC
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
 import { DataProductCreateUpdateRequest } from '../interface';
+
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
+import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -47,6 +49,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
+
+  const { data, isLoading: tagsLoading } = useGetTagsQuery();
+  const [createTag] = useCreateTagMutation();
+
+  const availableTags = data?.tags;
+
+  const [searchTerm, setSearchTerm] = useState('');
+
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -68,6 +78,20 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     tags: [] as string[],
   });
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+
+  const [outputPortFormData, setOutputPortFormData] = useState({
+    placeholderS3Path: '',
+    placeholderS3URL: '',
+    placeholderFormat: '',
+    placeholderDelim: '',
+  });
+
+  const [localTags, setLocalTags] = useState<string[]>([]);
+
+  const handleOutputPortFormDataChange = (updatedData: any) => {
+    setOutputPortFormData(updatedData);
+  };
+
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
     name: '',
@@ -102,6 +126,38 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // useEffect(() => {
   //   const handlepiplines = data ? setPipelines(data) : 'wait';
   // });
+  useEffect(() => {
+    setLocalTags(availableTags);
+  }, [availableTags]);
+
+  const handleTagCreation = async () => {
+    if (
+      searchTerm?.toLowerCase() &&
+      !localTags.some((tag) => tag.toLowerCase() === searchTerm.toLowerCase())
+    ) {
+      try {
+        const newTag = await createTag({ name: searchTerm }).unwrap();
+
+        setLocalTags((prevTags) => [...prevTags, newTag.name]);
+
+        setFormData((prevData) => ({
+          ...prevData,
+          tags: [...prevData.tags, newTag.name],
+        }));
+      } catch (error) {
+        setErrors((prevErrors) => ({
+          ...prevErrors,
+          tags: availableTags ? availableTags : error,
+        }));
+      }
+    }
+
+    setSearchTerm('');
+  };
+
+  const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(event.target.value);
+  };
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -666,16 +722,41 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
                   </h3>
+                  <div className="space-y-2">
+                    <TextInput
+                      value={searchTerm}
+                      onChange={handleSearchChange}
+                      placeholder="Type new tag..."
+                    />
+                    <div className="w-full flex justify-center">
+                      <div className="flex gap-2">
+                        <Button
+                          className="px-7 font-normal h-8"
+                          onClick={handleTagCreation}
+                        >
+                          add
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                   <MultiSelect
                     value={formData.tags}
                     onValueChange={(values) =>
                       handleInputChange('tags', values)
                     }
                   >
-                    <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
-                    <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
-                    <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
+                    {localTags
+                      ?.filter(
+                        (tag) => typeof tag === 'string' && tag.trim() !== ''
+                      )
+                      .map((tag) => (
+                        <MultiSelectItem key={tag} value={tag}>
+                          {' '}
+                          {tag}
+                        </MultiSelectItem>
+                      ))}
                   </MultiSelect>
+
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
                   )}

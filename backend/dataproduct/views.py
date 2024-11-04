@@ -77,29 +77,46 @@ class DataProductViewSet(ViewSet):
                     client.make_bucket(bucket_name)
             except S3Error as e:
                 return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            current_user = get_current_user(request)
-            # Save DataProduct in DB
-            keycloak_admin = get_keycloak_admin()
+
+            # Retrieve user information from Keycloak
             owner_id = retrieve_current_user_id(request)
-            team_name = keycloak_admin.get_group(current_user["team"])["name"]
-            user_groups = keycloak_admin.get_user_groups(current_user["id"])
-            if not user_groups:
-                return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
-            organization = None
-            for group in user_groups:
-                if 'parentGroup' not in group or group['parentGroup'] == "/":  # This is the root group, i.e., the organization
-                    organization = group['path'].split("/")[1]
-                    break
-            if organization is None:
-                return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+            if owner_id is None:
+                return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
+
+            keycloak_admin = get_keycloak_admin()
+
+            try:
+                # Get owner details
+                owner_info = keycloak_admin.get_user(owner_id)
+                owner_name = owner_info.get('username')
+                if not owner_name:
+                    return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
+
+                # Get team and organization information
+                user_groups = keycloak_admin.get_user_groups(owner_id)
+                if not user_groups:
+                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+
+                team_name = user_groups[0]['name']
+                organization = next(
+                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
+                    None
+                )
+                if organization is None:
+                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            except Exception as e:
+                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Save DataProduct in DB
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
-                owner_id = current_user["id"],
+                owner_id = owner_id,
                 team=team_name,
-                team_id=current_user["team"],
+                team_id=owner_info["team"],
                 organization=organization,
-                )
+            )
             yaml_generator = DataProductYamlGenerator()
             yaml_string = yaml_generator.generateDataProductYaml(data_product, owner_name=current_user["username"])
 

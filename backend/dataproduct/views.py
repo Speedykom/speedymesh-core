@@ -124,7 +124,7 @@ class DataProductViewSet(ViewSet):
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            object_name = f"{owner_id}/{data_product.name}.yaml"
+            object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
             yaml_file.seek(0)
             try:
                 client.put_object(

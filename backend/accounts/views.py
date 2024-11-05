@@ -64,10 +64,10 @@ class UserListView(APIView):
     """
     View class for listing all, and creating a new user
     """
-    # keycloak_scopes = {
-    #     'GET': 'user:read',
-    #     'POST': 'user:add'
-    # }
+    keycloak_scopes = {
+        'GET': 'user:read',
+        'POST': 'user:add'
+    }
 
     def get(self, request, *args, **kwargs):
         """

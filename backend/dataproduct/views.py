@@ -1,4 +1,5 @@
 from uuid import UUID
+from access_request.models import AccessRequest
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.keycloak_auth import get_current_user_name
@@ -179,15 +180,34 @@ class DataProductViewSet(ViewSet):
         try:
             data_product = DataProduct.objects.get(id=pk)
             data_product_name = data_product.name
+            data_product_owner = get_keycloak_admin().get_user(data_product.owner_id)
+            current_user = get_current_user(request)
 
-            keycloak_admin = get_keycloak_admin()
-            data_product_owner = keycloak_admin.get_user(data_product.owner_id)
+            # Check if the access request already exists
+            if AccessRequest.objects.filter(
+                requester=current_user["id"],
+                resource=pk
+            ).exists():
+                return Response(
+                    {"status": "Fail", "message": "Access request already exists."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            else:
+                self.save_access_request(pk, data_product.name, current_user)
+                self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
+        except DataProduct.DoesNotExist:
+            return Response(
+                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except (ImproperlyConfigured, socket_error) as e:
+            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
-            username = get_current_user_name(request)
-
-            subject = f"Access Request for {data_product_name}"
-            message = f"User {username} has requested access to the data product {data_product_name}."
-            html_message = f"""
+    def send_access_request_email(self, data_product_name, data_product_owner, username):
+        subject = f"Access Request for {data_product_name}"
+        message = f"User {username} has requested access to the data product {data_product_name}."
+        html_message = f"""
             <html>
                 <body>
                     <p>Dear <strong>{data_product_owner['firstName']}</strong> <strong>{data_product_owner['lastName']}</strong>,</p>
@@ -198,15 +218,19 @@ class DataProductViewSet(ViewSet):
                 </body>
             </html>
             """
-            send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
-        except DataProduct.DoesNotExist:
-            return Response(
-                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
-                status=status.HTTP_404_NOT_FOUND,
+        send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
+
+    def save_access_request(self, product_id, product_name, current_user):
+        access_request = AccessRequest.objects.create(
+                requester=current_user["id"],
+                resource=product_id,
+                resource_team=current_user['team'],
+                resource_type="DATA_PRODUCT",
+                status="Pending",
+                resource_name=product_name,
+                access_type="editing"
             )
-        except (ImproperlyConfigured, socket_error) as e:
-            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
+        access_request.save()
 
     @action(detail=True, methods=['get'], url_path='versions')
     def list_object_versions(self, request, pk=None):

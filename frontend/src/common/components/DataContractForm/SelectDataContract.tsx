@@ -48,7 +48,7 @@ export default function SelectDataContract({
           </h1>
           <List>
             {isLoading ? (
-              <p>Loading...</p>
+              <p>{t('dataContract.loading')}</p>
             ) : (
               data
                 ?.slice(0, 5)

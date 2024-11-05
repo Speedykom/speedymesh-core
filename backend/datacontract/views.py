@@ -187,3 +187,40 @@ class DataContractViewSet(ViewSet):
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    def list_versions(self, request, object_name):
+        """
+        List all versions of a specific DataContract YAML file in the MinIO bucket.
+        The object name is passed directly as part of the URL.
+        """
+        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
+        prefix = f"{object_name}/"
+
+        try:
+            versions = client.list_objects(
+                bucket_name,
+                prefix=prefix,
+                include_version=True
+            )
+
+            version_list = []
+            for version in versions:
+                version_list.append({
+                    'object_name': version.object_name,
+                    'version_id': version.version_id,
+                    'is_latest': version.is_latest,
+                    'last_modified': version.last_modified,
+                    'size': version.size,
+                    'etag': version.etag,
+                })
+
+            return Response(
+                {"status": "success", "versions": version_list},
+                status=status.HTTP_200_OK
+            )
+
+        except S3Error as e:
+            return Response(
+                {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

@@ -53,6 +53,11 @@ export const dataContractApi = createApi({
       }),
       invalidatesTags: ['DataContract'],
     }),
+
+    // List versions of a specific data contract
+    listDataContractVersions: builder.query<any, string>({
+      query: (objectName) => `/datacontract/${objectName}/versions/`,
+    }),
   }),
 });
 
@@ -62,4 +67,5 @@ export const {
   useCreateDataContractMutation,
   useUpdateDataContractMutation,
   useDeleteDataContractMutation,
+  useListDataContractVersionsQuery,
 } = dataContractApi;

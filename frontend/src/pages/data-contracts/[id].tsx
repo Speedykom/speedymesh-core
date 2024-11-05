@@ -4,8 +4,9 @@ import {
   useGetDataContractQuery,
   useDeleteDataContractMutation,
   useUpdateDataContractMutation,
+  useListDataContractVersionsQuery,
 } from '../../modules/data-contract/data-contract';
-import { DataContract } from '../../modules/data-contract/interface';
+import { DataContract, Version } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
   Tab,
@@ -20,6 +21,7 @@ import {
   HiOutlineCog,
   HiOutlineCalendar,
   HiOutlineUser,
+  HiOutlineClipboardList,
 } from 'react-icons/hi';
 import { useTranslation } from 'react-i18next';
 import { TrashIcon } from '@heroicons/react/24/outline';
@@ -49,7 +51,14 @@ export default function ContractDetailsPage() {
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
-
+  const {
+    data: versionsData,
+    error: versionsError,
+    isLoading: isLoadingVersions,
+  } = useListDataContractVersionsQuery(contract?.name || '', {
+    skip: !contract,
+  });
+  const versions = versionsData?.versions || [];
   const [deleteDataContract] = useDeleteDataContractMutation();
   const [updateDataContract] = useUpdateDataContractMutation(); // Hook to update contract
 
@@ -136,7 +145,7 @@ export default function ContractDetailsPage() {
   };
 
   // Handle loading state
-  if (isLoading) {
+  if (isLoading || isLoadingVersions) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
@@ -147,9 +156,8 @@ export default function ContractDetailsPage() {
       </Layout>
     );
   }
-
   // Handle error state
-  if (error) {
+  if (error || versionsError) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
@@ -307,6 +315,10 @@ export default function ContractDetailsPage() {
                 <Tab className="flex items-center text-gray-700">
                   <HiOutlineDocumentText className="mr-2" />
                   {t('dataContract.YAMLRepresentation')}
+                </Tab>
+                <Tab className="flex items-center text-gray-700">
+                  <HiOutlineClipboardList className="mr-2" />
+                  {t('dataContract.Versions')}
                 </Tab>
               </TabList>
 
@@ -520,6 +532,52 @@ export default function ContractDetailsPage() {
                     <pre className="bg-gray-100 p-4 rounded-lg text-sm text-gray-700 overflow-x-auto">
                       {yamlRepresentation}
                     </pre>
+                  </div>
+                </TabPanel>
+                {/* TabPanel for versions */}
+                <TabPanel>
+                  <div className="space-y-4">
+                    <h2 className="text-lg font-bold text-gray-800">
+                      {t('dataContract.Versions')}
+                    </h2>
+                    {versions && versions.length > 0 ? (
+                      <table className="table-auto w-full text-left">
+                        <thead>
+                          <tr className="border-b-2">
+                            <th className="p-2 text-gray-800">
+                              {t('dataContract.versionId')}
+                            </th>
+                            <th className="p-2 text-gray-800">
+                              {t('dataContract.lastModified')}
+                            </th>
+                            <th className="p-2 text-gray-800">
+                              {t('dataContract.size')}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {versions.map((version: Version) => (
+                            <tr key={version.version_id} className="border-b">
+                              <td className="p-2 text-gray-600">
+                                {version.version_id}
+                              </td>
+                              <td className="p-2 text-gray-600">
+                                {new Date(
+                                  version.last_modified
+                                ).toLocaleString()}
+                              </td>
+                              <td className="p-2 text-gray-600">
+                                {version.size} bytes
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <p className="text-gray-600">
+                        {t('dataContract.noVersionsAvailable')}
+                      </p>
+                    )}
                   </div>
                 </TabPanel>
               </TabPanels>

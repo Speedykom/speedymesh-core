@@ -6,7 +6,7 @@ import {
   FiGitMerge,
   FiUsers,
 } from 'react-icons/fi';
-import { BiHome, BiTable, BiGitPullRequest } from 'react-icons/bi';
+import { BiHome, BiTable } from 'react-icons/bi';
 import { MdOutlineAdminPanelSettings } from 'react-icons/md';
 import { motion, AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
@@ -41,12 +41,6 @@ export const MenuData = [
         href: '/charts',
         icon: FiBarChart2,
         scope: 'chart:read',
-      },
-      {
-        title: 'processChains',
-        href: '/process-chains',
-        icon: BiGitPullRequest,
-        scope: 'process:read',
       },
       {
         title: 'dataProducts',

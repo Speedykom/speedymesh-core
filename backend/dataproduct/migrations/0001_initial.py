@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
                 ('quality_metrics', models.JSONField()),
                 ('metadata', models.JSONField()),
                 ('usage_guidelines', models.TextField()),
-                ('output_ports', models.JSONField()),
+                #('output_ports', models.JSONField()),
                 ('input_ports', models.JSONField()),
                 ('discovery_port', models.JSONField()),
                 ('consumers', models.TextField()),
@@ -34,6 +34,7 @@ class Migration(migrations.Migration):
                 ('team', models.TextField()),
                 ('domain', models.TextField()),
                 ('team_id', models.TextField()),
+                ('access_type', models.TextField()),
             ],
         ),
     ]

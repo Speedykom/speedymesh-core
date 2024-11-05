@@ -131,7 +131,9 @@ export const EditDataContract = ({
     if (!newColumn.columnName) {
       setErrors((prevErrors: { [key: string]: string }) => ({
         ...prevErrors,
-        columnName: `${t('dataContract.editDataContract.schemaColumnNameLabel')} ${t('dataContract.editDataContract.isRequired')}`,
+        columnName: `${t(
+          'dataContract.editDataContract.schemaColumnNameLabel'
+        )} ${t('dataContract.editDataContract.isRequired')}`,
       }));
       return;
     }
@@ -212,7 +214,9 @@ export const EditDataContract = ({
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.name ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 ${
+                errors.name ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.editDataContract.dataContractNameLabel'
               )}
@@ -231,7 +235,9 @@ export const EditDataContract = ({
               value={formData.owner_name}
               onChange={(e) => handleInputChange('owner_name', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.owner_name ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 ${
+                errors.owner_name ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.editDataContract.dataContractOwnerLabel'
               )}
@@ -249,7 +255,9 @@ export const EditDataContract = ({
             <Select
               value={formData.status}
               onValueChange={(value) => handleInputChange('status', value)}
-              className={`w-full ${errors.status ? 'border border-red-600' : ''}`}
+              className={`w-full ${
+                errors.status ? 'border border-red-600' : ''
+              }`}
             >
               {statuses.map((status) => (
                 <SelectItem key={status} value={status}>
@@ -271,7 +279,9 @@ export const EditDataContract = ({
               value={formData.version}
               onChange={(e) => handleInputChange('version', e.target.value)}
               type="text"
-              className={`w-full h-12 ${errors.version ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 ${
+                errors.version ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.editDataContract.dataContractVersionLabel'
               )}
@@ -290,7 +300,9 @@ export const EditDataContract = ({
               value={formData.description}
               onChange={(e) => handleInputChange('description', e.target.value)}
               maxLength={300}
-              className={`w-full h-12 resize-none ${errors.description ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 resize-none ${
+                errors.description ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.editDataContract.dataContractDescriptionLabel'
               )}
@@ -310,7 +322,9 @@ export const EditDataContract = ({
                 handleInputChange('terms_conditions', e.target.value)
               }
               maxLength={300}
-              className={`w-full h-12 resize-none ${errors.terms_conditions ? 'border border-red-600' : ''}`}
+              className={`w-full h-12 resize-none ${
+                errors.terms_conditions ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.editDataContract.dataContractTermsLabel'
               )}
@@ -628,7 +642,9 @@ export const EditDataContract = ({
             <MultiSelect
               value={formData.consumers}
               onValueChange={(values) => handleInputChange('consumers', values)}
-              className={`mt-2 ${errors.consumers ? 'border border-red-600' : ''}`}
+              className={`mt-2 ${
+                errors.consumers ? 'border border-red-600' : ''
+              }`}
               placeholder={t(
                 'dataContract.editDataContract.dataContractConsumersLabel'
               )}

@@ -57,14 +57,14 @@ export const AddPipeline = ({
         type="submit"
         loading={isLoading}
         disabled={!!errors.name || !!errors.description}
-        className="bg-prim text-white border-0 hover:bg-prim-hover"
+        className="bg-primary border-0"
         onClick={handleSubmit((values: any) => onFinish(values))}
       >
         {t('submit')}
       </Button>
       <Button
         onClick={cancel}
-        className="bg-blue-100 px-4 py-2 text-sm text-blue-900 hover:bg-blue-200 border-0"
+        className="bg-bright text-primary hover:text-white px-4 py-2 text-sm text-blue-900 border-0"
       >
         {t('cancel')}
       </Button>

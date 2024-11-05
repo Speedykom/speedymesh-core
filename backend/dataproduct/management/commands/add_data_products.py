@@ -64,14 +64,11 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            #output_ports=[
-            #    {
-            #        "type": "SQL view",
-            #        "access_method": "API endpoint",
-            #        "format": "JSON",
-            #        "location": "https://api.example.com/v1/disease/outbreaks"
-            #    }
-            #],
+            output_ports=[
+               {
+                   "dataContractId": "data_contract_1",
+               }
+            ],
             discovery_port={
                 "metadata": {
                     "description": "Analytics data for the healthcare sector.",
@@ -139,14 +136,11 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            #output_ports=[
-            #    {
-            #        "type": "SQL view",
-            #        "access_method": "API endpoint",
-            #        "format": "JSON",
-            #        "location": "https://api.example.com/v1/disease/outbreaks"
-            #    }
-            #],
+            output_ports=[
+               {
+                    "dataContractId": "data_contract_2",
+               }
+            ],
             discovery_port={
                 "metadata": {
                     "description": "Health monitoring data for animals.",
@@ -203,7 +197,7 @@ class Command(BaseCommand):
             input_ports=[
                 {
                     "source": "Operational System C",
-                    "data_contract": {
+                     "data_contract": {
                         "schema": "schema_v3",
                         "expected_format": "JSON",
                         "ingestion_method": "API",
@@ -211,14 +205,11 @@ class Command(BaseCommand):
                     }
                 }
             ],
-            #output_ports=[
-            #    {
-            #        "type": "SQL view",
-            #        "access_method": "API endpoint",
-            #        "format": "JSON",
-            #        "location": "https://api.example.com/v1/disease/outbreaks"
-            #    }
-            #],
+            output_ports=[
+               {
+                    "dataContractId": "data_contract_1",
+               }
+            ],
             discovery_port={
                 "metadata": {
                     "description": "Data on disease outbreaks.",

@@ -89,12 +89,12 @@ class DataProductViewSet(ViewSet):
                 # Get owner details
                 owner_info = keycloak_admin.get_user(owner_id)
                 owner_name = owner_info.get('username')
-                if not owner_name:
+                if owner_name is None:
                     return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
 
                 # Get team and organization information
                 user_groups = keycloak_admin.get_user_groups(owner_id)
-                if not user_groups:
+                if user_groups is None:
                     return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
 
                 team_name = user_groups[0]['name']
@@ -124,7 +124,7 @@ class DataProductViewSet(ViewSet):
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
+            object_name = f"{owner_id}/{data_product.id}/{data_product.name}.yaml"
             yaml_file.seek(0)
             try:
                 client.put_object(

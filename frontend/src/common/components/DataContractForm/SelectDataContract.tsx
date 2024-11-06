@@ -5,17 +5,19 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
 import { DataContract } from '@/modules/data-contract/interface';
+import { useRouter } from 'next/router';
 
 export default function SelectDataContract({
   selectedContractId,
   setSelectedContractId,
-  setCurrentPage,
 }: {
   selectedContractId: string | null;
   setSelectedContractId: React.Dispatch<React.SetStateAction<string | null>>;
   setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
+
   const [searchName, setSearchName] = useState<string>('');
   const { data, isLoading } = useListDataContractsQuery({
     searchName,
@@ -81,7 +83,7 @@ export default function SelectDataContract({
         </p>
         <div
           className="text-base text-blue-600 font-medium underline cursor-pointer"
-          onClick={() => setCurrentPage(31)}
+          onClick={() => router.push('/data-contracts')}
         >
           {t('createProduct.searchRedirBtn')}
         </div>

@@ -9,7 +9,6 @@ import {
   TableCell,
   TableBody,
 } from '@tremor/react';
-import Image from 'next/image';
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -119,13 +118,7 @@ export default function OrganizationList() {
                   </TableCell>
                   <TableCell className="text-accent">
                     <div className="flex flex-row gap-x-2 items-center">
-                      <div className="flex flex-row gap-x-2 items-center">
-                        <Image
-                          src="/dummy-prp/p1.png"
-                          alt="avatart"
-                          width={45}
-                          height={45}
-                        />
+                      <div className="flex flex-row">
                         <div>
                           <div className="text-accent font-medium">
                             {item?.organization_admin?.firstName}{' '}

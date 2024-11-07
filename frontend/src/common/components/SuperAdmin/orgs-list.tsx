@@ -152,7 +152,7 @@ export default function OrganizationList() {
                       {t('adminsManagement.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      <Link href={`/organizations/organization/${item?.id}`}>
+                      <Link href={`/organization/${item?.id}`}>
                         {t('adminsManagement.viewBtn')}
                       </Link>
                     </button>

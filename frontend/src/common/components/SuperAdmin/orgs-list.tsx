@@ -13,7 +13,6 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
-import { IoArrowDown } from 'react-icons/io5';
 import { TbPointFilled } from 'react-icons/tb';
 import DeleteTeamModal from './delete-team';
 import AddAdminSidebar from './sidebars/add-admin';
@@ -60,14 +59,14 @@ export default function OrganizationList() {
         <Table className="mt-0">
           <TableHead className="">
             <TableRow className="bg-gray-100">
-              <TableHeaderCell className="pr-60">
+              {/* <TableHeaderCell className="pr-60">
                 <div className="flex flex-row gap-x-2 items-center">
                   <input className="h-4 w-4" type="checkbox" />
                   <div className="text-accent flex items-center gap-x-1">
                     Invoice <IoArrowDown size={17} />
                   </div>
                 </div>
-              </TableHeaderCell>
+              </TableHeaderCell> */}
               <TableHeaderCell className="text-accent">
                 {t('adminsManagement.organizationHeader')}
               </TableHeaderCell>
@@ -88,12 +87,12 @@ export default function OrganizationList() {
             {testData?.organizations?.map((item) => (
               <>
                 <TableRow>
-                  <TableCell>
+                  {/* <TableCell>
                     <div className="flex items-center gap-x-2 font-semibold text-lg text-accent">
                       <input className="h-4 w-4" type="checkbox" />#
                       {item?.id?.split('-').pop()}
                     </div>
-                  </TableCell>
+                  </TableCell> */}
                   <TableCell className="text-accent">{item?.name}</TableCell>
                   <TableCell className="text-accent">
                     {item?.access?.manage === true ? (
@@ -134,7 +133,7 @@ export default function OrganizationList() {
                   <TableCell className="space-x-1">
                     {item?.subGroupCount}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="space-x-4">
                     <button
                       onClick={() => {
                         setIsOpen(true);

@@ -8,7 +8,7 @@ import { useRouter } from 'next/router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function OrganizationsIndexPage() {
+export default function OrganizationDetails() {
   const { t } = useTranslation();
   const router = useRouter();
   const id = router.query.id as string;

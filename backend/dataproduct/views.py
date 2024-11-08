@@ -16,6 +16,7 @@ from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error 
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
 class DataProductViewSet(ViewSet):
     """
@@ -33,11 +34,28 @@ class DataProductViewSet(ViewSet):
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
-        dps = list_data_products_permissions(current_user)
-        dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
-        data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
-        serializer = DataProductSerializer(data_products, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        page_number = request.GET.get("page", 1)
+        data_products = DataProduct.objects.exclude(access_type="private")
+        paginator = Paginator(data_products, 6)
+        try:
+            paginated_data_products = paginator.page(page_number)
+        except PageNotAnInteger:
+            paginated_data_products = paginator.page(1)  # fall back to the first page
+        except EmptyPage:
+            paginated_data_products = paginator.page(paginator.num_pages)
+        data_products_list = [{"id": resource.id, "name": resource.name} for resource in paginated_data_products]
+
+        serializer = DataProductSerializer(paginated_data_products, many=True)
+
+        response_data = {
+            "resources": serializer.data,  
+            "page": paginated_data_products.number,
+            "total_pages": paginator.num_pages,
+            "has_next": paginated_data_products.has_next(),
+            "has_previous": paginated_data_products.has_previous(),
+        }
+
+        return Response(response_data, status=status.HTTP_200_OK)
 
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
@@ -284,3 +302,16 @@ class DataProductViewSet(ViewSet):
         except S3Error as e:
             return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Endpoint for listing data products that the user have access_to
+# This endpoint will be used at a later stage
+# def list(self, request):
+#         """List all DataProducts"""
+#         current_user = get_current_user(request)
+#         dps = list_data_products_permissions(current_user)
+#         dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
+#         data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
+#         serializer = DataProductSerializer(data_products, many=True)
+#         return Response(serializer.data, status=status.HTTP_200_OK)
+

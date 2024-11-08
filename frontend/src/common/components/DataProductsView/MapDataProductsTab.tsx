@@ -162,17 +162,17 @@ export default function MapDataProductsTab({
 
       nodes.forEach((node) => {
         if (node.id !== 'source') {
-          // edgesList.push({
-          //   id: `edge-source-${node.id}`,
-          //   source: 'source',
-          //   target: node.id, // Ensuring this is a string
-          //   animated: true,
-          //   label: inputSource as string, // Ensuring this is a string
-          //   labelStyle: { fill: '#666', fontFamily: 'Helvetica', fontSize: 12 },
-          //   labelBgPadding: [8, 4], // Specifying as a tuple
-          //   labelBgBorderRadius: 4,
-          //   labelBgStyle: { fill: '#fff', color: '#fff', fillOpacity: 0.7 },
-          // });
+          edgesList.push({
+            id: `edge-source-${node.id}`,
+            source: 'source',
+            target: node.id, // Ensuring this is a string
+            animated: true,
+            label: 'MinIO S3 Bucket', // Ensuring this is a string
+            labelStyle: { fill: '#666', fontFamily: 'Helvetica', fontSize: 12 },
+            labelBgPadding: [8, 4], // Specifying as a tuple
+            labelBgBorderRadius: 4,
+            labelBgStyle: { fill: '#fff', color: '#fff', fillOpacity: 0.7 },
+          });
         }
       });
 

@@ -74,26 +74,13 @@ class Logout (APIView):
         """
         Endpoint for loggin out
         """
-        reqToken: str = request.META.get('HTTP_AUTHORIZATION')
-
-        if reqToken is None:
-            return Response({'error': 'Refresh token was not set in authorization header'}, status=status.HTTP_401_UNAUTHORIZED)
-        
-        serialToken = reqToken.replace("Bearer ", "")
-
-        form_data = {
-            "client_id": os.getenv("CLIENT_ID"),
-            "client_secret": os.getenv("CLIENT_SECRET"),
-            "refresh_token": serialToken
-        }
-
-        response = requests.post(f"{BASE_URL}/realms/{APP_REALM}/protocol/openid-connect/logout",
-                            data=form_data)
-
-        if not response.ok:
-            return Response(response.json(), status=response.status_code)
-        
-        return Response({'message': 'Logout was successful', 'success': True}, status=status.HTTP_200_OK)    
+        # Invalidate the user's token
+        keycloak_openid = get_keycloak_openid()
+        token = request.headers.get('Authorization').split(' ')[1]
+        keycloak_openid.logout(token)
+            
+        # Clear the session
+        request.session.flush() 
 
 class KeyCloakLoginAPI(APIView):
     permission_classes = [AllowAny]

@@ -32,42 +32,26 @@ class DataContractViewSet(ViewSet):
     
     
     def list(self, request):
-        team = request.GET.get('team')
-        dp = request.GET.get('dataproduct')
+        # Should be uncommented when filtering by team and data product is implemented
+        # team = request.GET.get('team')
+        # dp = request.GET.get('dataproduct')
         search_name = request.GET.get('search_name')
         
-        # filter queryset based on parameters
-        if team and dp is None:
-            queryset = DataContract.objects.filter(team=team)
-        elif team is None and dp:
-            queryset = DataContract.objects.filter(data_product=dp)
-        elif team and dp:
-            queryset = DataContract.objects.filter(team=team, data_product=dp)
-        else:
-            queryset = DataContract.objects.all()
-        
-        # case insensitive search by name
-        if search_name:
-            queryset = queryset.filter(name__icontains=search_name)
-        
-        paginator = Paginator(queryset, 6)  # page size of 6
-        page_number = request.GET.get('page', 1)
-        
-        try:
-            page_obj = paginator.page(page_number)
-        except PageNotAnInteger:
-            return Response({"error": "Invalid page number"}, status=status.HTTP_400_BAD_REQUEST)
-        except EmptyPage:
-            return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
-        
-        serializer = self.serializer_class(page_obj.object_list, many=True)
-        
-        return Response({
-            'i': page_obj.number,
-            'n': paginator.num_pages,
-            'data': serializer.data
-        })
+        queryset = DataContract.objects.all()
 
+        # Should be uncommented when filtering by team and data product is implemented
+
+        # Filter queryset based on parameters
+        # if team:
+        #     queryset = queryset.filter(team=team)
+        # if dp:
+        #     queryset = queryset.filter(data_product=dp)
+        # Case-insensitive search by name
+        if search_name:
+            queryset = queryset.filter(name__icontains=search_name)        
+        
+        serializer = DataContractSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
     
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""

@@ -2,6 +2,7 @@ from uuid import UUID
 from access_request.models import AccessRequest
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
+from utils.yaml_generator import DataProductYamlGenerator
 from utils.keycloak_auth import get_current_user_name
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
@@ -9,6 +10,7 @@ from rest_framework.decorators import action
 from rest_framework import status
 import re
 from minio.error import S3Error
+from django.utils import timezone
 from utils.minio import client
 from .models import DataProduct
 from .serializers import DataProductSerializer
@@ -16,6 +18,10 @@ from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from utils.keycloak_auth import retrieve_current_user_id
+import os
+import io
+
 
 class DataProductViewSet(ViewSet):
     """
@@ -53,6 +59,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def create(self, request):
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         """Create a new DataProduct (or a new version if it exists)"""
         name = request.data.get('name', '')
         if not self.permitted_characters_regex.match(name):
@@ -66,29 +73,73 @@ class DataProductViewSet(ViewSet):
             return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
 
         if serializer.is_valid():
-            current_user = get_current_user(request)
-            # Save DataProduct in DB
+            try:
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+            except S3Error as e:
+                return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Retrieve user information from Keycloak
+            owner_id = retrieve_current_user_id(request)
+            if owner_id is None:
+                return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
+
             keycloak_admin = get_keycloak_admin()
-            team_name = keycloak_admin.get_group(current_user["team"])["name"]
-            user_groups = keycloak_admin.get_user_groups(current_user["id"])
-            if not user_groups:
-                return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
-            organization = None
-            for group in user_groups:
-                if 'parentGroup' not in group or group['parentGroup'] == "/":  # This is the root group, i.e., the organization
-                    organization = group['path'].split("/")[1]
-                    break
-            if organization is None:
-                return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            try:
+                # Get owner details
+                owner_info = keycloak_admin.get_user(owner_id)
+                owner_name = owner_info.get('username')
+                if owner_name is None:
+                    return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
+
+                # Get team and organization information
+                user_groups = keycloak_admin.get_user_groups(owner_id)
+                if user_groups is None:
+                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+
+                team_name = user_groups[0]['name']
+                team_id = user_groups[0]['id']
+                organization = next(
+                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
+                    None
+                )
+                if organization is None:
+                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            except Exception as e:
+                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Save DataProduct in DB
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
-                owner_id = current_user["id"],
+                owner_id = owner_id,
                 team=team_name,
-                team_id=current_user["team"],
+                team_id=team_id,
                 organization=organization,
+            )
+            yaml_generator = DataProductYamlGenerator()
+            yaml_string = yaml_generator.generateDataProductYaml(data_product, owner_name=owner_name)
+
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{owner_id}/{data_product.id}/{data_product.name}.yaml"
+            yaml_file.seek(0)
+            try:
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=length,
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"}
                 )
-             # Create the data product roles in keycloak
+            except S3Error as e:
+                logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
+                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
             dp_name_no_space = data_product.name.replace(" ", "-")
             dp_viewer_role = {
                 "name": f"{data_product.name}_viewer",

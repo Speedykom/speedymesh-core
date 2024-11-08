@@ -15,7 +15,7 @@ def read_parquet_schema(key: str) -> pq.ParquetSchema:
         region="us-east-2",
         scheme="http"
     )
-    file = pq.ParquetFile('parquets/{}'.format(key), filesystem=s3)
+    file = pq.ParquetFile('data-products/{}'.format(key), filesystem=s3)
     return file.schema
 
 def identify_timestamp_column(schema: pq.ParquetSchema) -> Dict:

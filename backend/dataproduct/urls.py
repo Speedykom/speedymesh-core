@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import DataProductViewSet
+from .views import DataProductAssistantView, DataProductViewSet
 
 urlpatterns = [
     # List all DataProducts or create a new one
@@ -24,5 +24,8 @@ urlpatterns = [
     path("/<str:pk>/request-access/", DataProductViewSet.as_view({
         'put': 'request_access'
     }), name='data-product-request-access'),
+
+    # query AI model to retrieve data product's information
+    path("/query-model/", DataProductAssistantView.as_view()),
 
 ]

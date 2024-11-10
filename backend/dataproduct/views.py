@@ -3,10 +3,10 @@ from access_request.models import AccessRequest
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator
-from utils.keycloak_auth import get_current_user_name
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
+from rest_framework.views import APIView
 from rest_framework import status
 import re
 from minio.error import S3Error
@@ -17,12 +17,14 @@ from .serializers import DataProductSerializer
 from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error 
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, get_current_user_name
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
 import os
 import io
-
+from django.http import JsonResponse
+import pandas as pd
+from io import BytesIO
 
 class DataProductViewSet(ViewSet):
     """
@@ -351,6 +353,36 @@ class DataProductViewSet(ViewSet):
         except S3Error as e:
             return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class DataProductAssistantView(APIView):
+
+    def post(self, request):
+        user = get_current_user(request)
+        df = self.read_parquet_from_minio(user["id"])
+        df = df.applymap(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
+        context = {
+            "columns": list(df.columns),
+            "sample_data": df.to_dict(orient="records")
+        }
+        question = request.data.get("question", None)
+        if not question:
+            return JsonResponse({"error": "No question provided"}, status=400)
+
+        response = requests.post(
+            "http://model_api:1111/query",
+            json={"question": question, "context": context},
+        )
+        return JsonResponse(response.json())
+    
+
+    def read_parquet_from_minio(self, user_id):
+        try:
+            data = client.get_object("parquets", f"{user_id}/dengue-fever-dag.parquet")
+            df = pd.read_parquet(BytesIO(data.read()))
+            return df
+        except S3Error as e:
+            print(f"Error reading from MinIO: {e}")
+            return None
 
 
 # Endpoint for listing data products that the user have access_to

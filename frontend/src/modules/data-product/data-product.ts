@@ -59,6 +59,13 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
+    analyzeDataProduct: builder.mutation<any, any>({
+      query: (question) => ({
+        url: `/dataproduct/query-model/`,
+        method: 'POST',
+        body: { question },
+      }),
+    }),
   }),
 });
 
@@ -70,4 +77,5 @@ export const {
   useDeleteDataProductMutation,
   useRequestAccessMutation,
   useListObjectVersionsQuery,
+  useAnalyzeDataProductMutation,
 } = dataProductApi;

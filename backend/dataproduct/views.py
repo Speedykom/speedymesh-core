@@ -50,9 +50,7 @@ class DataProductViewSet(ViewSet):
         except EmptyPage:
             paginated_data_products = paginator.page(paginator.num_pages)
         data_products_list = [{"id": resource.id, "name": resource.name} for resource in paginated_data_products]
-
         serializer = DataProductSerializer(paginated_data_products, many=True)
-
         response_data = {
             "resources": serializer.data,  
             "page": paginated_data_products.number,
@@ -60,7 +58,6 @@ class DataProductViewSet(ViewSet):
             "has_next": paginated_data_products.has_next(),
             "has_previous": paginated_data_products.has_previous(),
         }
-
         return Response(response_data, status=status.HTTP_200_OK)
 
     def get(self, request, pk=None):

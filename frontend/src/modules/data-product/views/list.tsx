@@ -28,7 +28,7 @@ export default function DataProductList() {
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
-  const products = DataProduct || []; // Ensure products is an array
+  const products = DataProduct.resources || []; // Ensure products is an array
   const filteredProducts = products
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())

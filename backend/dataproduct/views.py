@@ -16,8 +16,9 @@ from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
-from socket import error as socket_error
-from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from socket import error as socket_error 
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
 import os
 import io
@@ -39,9 +40,25 @@ class DataProductViewSet(ViewSet):
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
-        data_products = DataProduct.objects.filter(team_id=current_user["team"])
-        serializer = DataProductSerializer(data_products, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        page_number = request.GET.get("page", 1)
+        data_products = DataProduct.objects.exclude(access_type="private")
+        paginator = Paginator(data_products, 6)
+        try:
+            paginated_data_products = paginator.page(page_number)
+        except PageNotAnInteger:
+            paginated_data_products = paginator.page(1)  # fall back to the first page
+        except EmptyPage:
+            paginated_data_products = paginator.page(paginator.num_pages)
+        data_products_list = [{"id": resource.id, "name": resource.name} for resource in paginated_data_products]
+        serializer = DataProductSerializer(paginated_data_products, many=True)
+        response_data = {
+            "resources": serializer.data,  
+            "page": paginated_data_products.number,
+            "total_pages": paginator.num_pages,
+            "has_next": paginated_data_products.has_next(),
+            "has_previous": paginated_data_products.has_previous(),
+        }
+        return Response(response_data, status=status.HTTP_200_OK)
 
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
@@ -51,9 +68,15 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
 
-            if str(current_user["id"]) != str(data_product.owner_id):
-                if not ((current_user["team"] == str(data_product.team_id))):
+            
+            if not (current_user["team"] == str(data_product.team_id)):
+                has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+                has_permission = has_viewer_role or has_editor_role
+                if not has_permission:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+                        
+                
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -142,16 +165,30 @@ class DataProductViewSet(ViewSet):
 
             dp_name_no_space = data_product.name.replace(" ", "-")
             dp_viewer_role = {
-                "name": f"{data_product.name}_viewer",
+                "name": f"{data_product.id}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"
             }
             dp_editor_role = {
-                "name": f"{data_product.name}_editor",
+                "name": f"{data_product.id}_editor",
                 "description": f"With this role, the user can edit the data product: {data_product.name}"
             }
 
-            keycloak_admin.create_realm_role(dp_viewer_role)
-            keycloak_admin.create_realm_role(dp_editor_role)
+            dp_viewer_role = keycloak_admin.create_realm_role(dp_viewer_role)
+            dp_editor_role = keycloak_admin.create_realm_role(dp_editor_role)
+            
+            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
+            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
+            # Assigning realm roles :
+            # view to everyone from the team
+            # edit to the owner and admin
+            
+            keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+            keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
+            
+            team_admins = get_team_admins(current_user["team"])
+            for team_admin in team_admins:
+                keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
+            
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -178,8 +215,11 @@ class DataProductViewSet(ViewSet):
         keycloak_admin = get_keycloak_admin()
         team_name = keycloak_admin.get_group(current_user["team"])["name"]
         if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((current_user["team"] == str(data_product.team_id))):
-                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+                if not has_editor_role:
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+             
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
@@ -212,8 +252,8 @@ class DataProductViewSet(ViewSet):
                 for version in versions:
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
                 keycloak_admin = get_keycloak_admin()
-                keycloak_admin.delete_realm_role(f"{data_product.name}_viewer")
-                keycloak_admin.delete_realm_role(f"{data_product.name}_editor")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_editor")   
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -311,3 +351,16 @@ class DataProductViewSet(ViewSet):
         except S3Error as e:
             return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Endpoint for listing data products that the user have access_to
+# This endpoint will be used at a later stage
+# def list(self, request):
+#         """List all DataProducts"""
+#         current_user = get_current_user(request)
+#         dps = list_data_products_permissions(current_user)
+#         dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
+#         data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
+#         serializer = DataProductSerializer(data_products, many=True)
+#         return Response(serializer.data, status=status.HTTP_200_OK)
+

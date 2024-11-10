@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user, get_team_admins
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -28,19 +28,20 @@ class TeamsView(APIView):
                 if role["name"] == "team_admin" or role["name"] == "organization_admin" :
                     is_team_admin = True
                     break
-            print(is_team_admin)
             if not is_team_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
-            groups = keycloak_admin.get_user_groups(current_user_id)
+            groups = keycloak_admin.get_user_groups(current_user_id, brief_representation=False)
             if len(groups) == 0:
                 data = {"organizations": []}
                 return Response(data)
 
             parent_group = groups[0]["path"].split("/")[1]
-            
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-            data = {"organizations": teams}
+            for team in teams:
+                team["admins"] = get_team_admins(team["id"])
+            
+            data = {"teams": teams}
 
             return Response(data)
         else :
@@ -58,6 +59,7 @@ class TeamsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             group = keycloak_admin.get_group(id)
+            group["admins"] = get_team_admins(id)
             data = {"team": group}
             return Response(data)
 
@@ -85,7 +87,7 @@ class TeamsView(APIView):
             }
             return JsonResponse(error_message, status=400)
         team = {
-            "name":name
+            "name": name,
         }
         current_user_id = retrieve_current_user_id(request)
         groups = keycloak_admin.get_user_groups(current_user_id)
@@ -123,34 +125,57 @@ class TeamsView(APIView):
     
 
 class TeamMemberManagement(APIView):
-    def get(self, request):
+    def get(self, request, team_id=None, member_id=None):
+        if team_id is None:
+            return JsonResponse({"message", "missing parameter"}, status=401)
+        
         keycloak_admin = get_keycloak_admin()
-        current_user_id = retrieve_current_user_id(request)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        if current_user_id is None:
-            return JsonResponse({"message": "unauthorized"}, status=404)
-        is_team_admin = False
-        for role in current_user_roles:
-            if role["name"] == "team_admin" :
-                is_team_admin = True
-                break
-        if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=404)  
-        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
+        current_user = get_current_user(request)        
+        current_user_roles = current_user["roles"]
+        is_team_admin = "team_admin" in current_user_roles
 
-        members = keycloak_admin.get_group_members(team)
-        return JsonResponse({'members': members})
-    
+        if is_team_admin and current_user["team"] == team_id:
+            if member_id is None:
+                members = keycloak_admin.get_group_members(team_id, {"briefRepresentation":False})
+                return JsonResponse({'members': members})
+            else :
+                member = keycloak_admin.get_user(member_id)
+                member_groups = keycloak_admin.get_user_groups(member_id)
+                is_part_of_same_group = (team_id == member_groups[0]["id"])
+
+                if not is_part_of_same_group:
+                    return JsonResponse({"message": "Bad request"}, status=400)
+                return JsonResponse({'member': member})
+        else:
+            is_organization_admin = "organization_admin" in current_user_roles
+            if is_organization_admin:
+                parent_group = keycloak_admin.get_group(team_id)["parentId"]
+                if parent_group == current_user["team"]:
+                    try:
+                        if member_id is None:
+                            members = keycloak_admin.get_group_members(team_id)
+                            return JsonResponse({'members': members})
+                        else:
+                            member = keycloak_admin.get_user(member_id)
+                            member_groups = keycloak_admin.get_user_groups(member_id)
+                            is_part_of_same_group = (team_id == member_groups[0]["id"])
+                            if not is_part_of_same_group:
+                                return JsonResponse({"message": "Bad Request"}, status=400)
+                            return JsonResponse({'member': member})
+                    except Exception :
+                        return JsonResponse({"message": "Wrong Parameter"}, status=400)
+            return JsonResponse({"message": "unauthorized"}, status=401)  
+
     def post(self, request):
         '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin
         keycloak_admin = get_keycloak_admin()
         current_user = request.current_user
         if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404)
+            return JsonResponse({"message": "Unauthorized"}, status=401)
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=404)  
+            return JsonResponse({"message": "unauthorized"}, status=401)  
         team = current_user['team']
         
         current_language = request.data.get("currentLanguage", None)

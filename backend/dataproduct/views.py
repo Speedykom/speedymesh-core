@@ -82,6 +82,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def create(self, request):
+        current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         """Create a new DataProduct (or a new version if it exists)"""
         name = request.data.get('name', '')
@@ -163,7 +164,6 @@ class DataProductViewSet(ViewSet):
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            dp_name_no_space = data_product.name.replace(" ", "-")
             dp_viewer_role = {
                 "name": f"{data_product.id}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"

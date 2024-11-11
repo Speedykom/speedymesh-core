@@ -10,13 +10,9 @@ import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
 
 export default function DataProductList() {
-<<<<<<< HEAD
   const { hasPermission } = usePermission();
   const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
   const { data: pipelineList } = useGetAllPipelinesQuery('');
-=======
-  const { data: dataproduct, isLoading, isError } = useListDataProductsQuery();
->>>>>>> 55e8e4a (fix conflict)
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -32,11 +28,7 @@ export default function DataProductList() {
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
-<<<<<<< HEAD
   const products = DataProduct.resources || []; // Ensure products is an array
-=======
-  const products = dataproduct || []; // Ensure products is an array
->>>>>>> 55e8e4a (fix conflict)
   const filteredProducts = products
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())

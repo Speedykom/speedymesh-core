@@ -65,16 +65,6 @@
       "description": ""
     },
     {
-      "name": "minio_access_key",
-      "value": "${MINIO_ROOT_USER}",
-      "description": "MinIO access key"
-    },
-    {
-      "name": "minio_secret_key",
-      "value": "${MINIO_ROOT_PASSWORD}",
-      "description": "MinIO secret key"
-    },
-    {
       "name": "djibouti_username",
       "value": "example_user",
       "description": ""

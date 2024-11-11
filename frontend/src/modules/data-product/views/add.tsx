@@ -585,24 +585,48 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-accent">
-                    Input Data (Pipelines)
+                    {t('addDataProduct.inputData')} (Pipelines)
                   </h3>
-                  <MultiSelect
-                    value={formData.inputData}
-                    onValueChange={(values) =>
-                      handleInputChange('inputData', values)
-                    }
-                    placeholder="Select Pipelines"
-                  >
-                    {pipelines?.map((pipeline, index) => (
-                      <MultiSelectItem key={index} value={pipeline}>
-                        {pipeline}
-                      </MultiSelectItem>
-                    ))}
-                  </MultiSelect>
-                  {errors.inputData && (
+                  <Controller
+                    name="data_pipeline"
+                    control={control}
+                    defaultValue={''}
+                    render={({ field: { onChange, value, ...field } }) => {
+                      return (
+                        <SearchSelect
+                          {...field}
+                          value={value}
+                          onChange={(selectedPipeline) => {
+                            const pipelineName =
+                              selectedPipeline as unknown as string;
+                            onChange(pipelineName);
+                            handleInputChange(
+                              'data_pipeline',
+                              selectedPipeline
+                            );
+                            formData.data_pipeline = pipelineName;
+                          }}
+                          placeholder={t('addProcess.pipelineTemplateLabel')}
+                        >
+                          {pipelineList?.data
+                            .filter(
+                              (pipeline) => pipeline.check_status === 'success'
+                            )
+                            .map((pipeline) => (
+                              <SearchSelectItem
+                                key={pipeline.name}
+                                value={pipeline.name}
+                              >
+                                {pipeline.name}{' '}
+                              </SearchSelectItem>
+                            ))}
+                        </SearchSelect>
+                      );
+                    }}
+                  />
+                  {errors.data_pipeline && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.inputData}
+                      {errors.data_pipeline}
                     </p>
                   )}
                 </div>

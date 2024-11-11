@@ -29,6 +29,8 @@ import { IoIosSearch, IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
 import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
+import UploadFilesModal from './upload-modal';
+import { PipelineData } from '../interface';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -39,6 +41,9 @@ export const MyPipelines = () => {
   const [uploadDrawer, setUploadDrawer] = useState<boolean>(false);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
+  const [uploadModal, setUploadModal] = useState<boolean>(false);
+  const [selectedItem, setSelectedItem] = useState<PipelineData>();
+
   const defaultPageSize = 5;
 
   const close = () => {
@@ -94,6 +99,11 @@ export const MyPipelines = () => {
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
+  function handleRedirect() {
+    router.push(
+      `/pipelines/${encodeURIComponent(selectedItem?.name as string)}`
+    );
+  }
   const showConfirmModal = () =>
     showModal({
       title: t('hopTemplate'),
@@ -130,6 +140,11 @@ export const MyPipelines = () => {
 
     return (
       <div className="flex justify-end items-center mt-4">
+        <UploadFilesModal
+          isOpen={uploadModal}
+          setIsOpen={setUploadModal}
+          uploadSuccess={handleRedirect}
+        />
         <div className="mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.data?.length}
         </div>
@@ -169,9 +184,10 @@ export const MyPipelines = () => {
             <div className="basis-5/6">
               <p
                 className="font-semibold text-xl cursor-pointer"
-                onClick={() =>
-                  router.push(`/pipelines/${encodeURIComponent(item?.name)}`)
-                }
+                onClick={() => {
+                  setSelectedItem(item);
+                  setUploadModal(true);
+                }}
               >
                 {item.name}
               </p>

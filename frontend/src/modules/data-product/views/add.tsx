@@ -585,14 +585,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-accent">
-                    {t('InputData (Pipelines)')}
+                    Input Data (Pipelines)
                   </h3>
                   <MultiSelect
                     value={formData.inputData}
                     onValueChange={(values) =>
                       handleInputChange('inputData', values)
                     }
-                    placeholder={t('Select Pipelines')}
+                    placeholder="Select Pipelines"
                   >
                     {pipelines?.map((pipeline, index) => (
                       <MultiSelectItem key={index} value={pipeline}>

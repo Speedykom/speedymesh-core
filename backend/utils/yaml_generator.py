@@ -22,3 +22,29 @@ quality_attributes: {self.format_json_field(data_contract.quality_attributes)}
 
     def format_json_field(self, json_field):
         return yaml.dump(json_field, default_flow_style=False).replace('\n', '\n  ').strip()
+
+class DataProductYamlGenerator:
+    def generateDataProductYaml(self, data_product, owner_name=None):
+        return f"""id: {data_product.id}
+name: {data_product.name}
+description: {data_product.description}
+owner_id: {data_product.owner_id}
+creation_date: {data_product.creation_date}
+last_update: {data_product.last_update}
+data: {self.format_json_field(data_product.data)}
+quality_metrics: {self.format_json_field(data_product.quality_metrics)}
+metadata: {self.format_json_field(data_product.metadata)}
+usage_guidelines: {data_product.usage_guidelines}
+input_ports: {self.format_json_field(data_product.input_ports)}
+discovery_port: {self.format_json_field(data_product.discovery_port)}
+consumers: {data_product.consumers}
+data_pipeline: {data_product.data_pipeline}
+audit_trail: {data_product.audit_trail}
+organization: {data_product.organization}
+team: {data_product.team}
+domain: {data_product.domain}
+team_id: {data_product.team_id}
+"""
+
+    def format_json_field(self, json_field):
+        return yaml.dump(json_field, default_flow_style=False).replace('\n', '\n  ').strip()

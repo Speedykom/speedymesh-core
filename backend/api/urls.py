@@ -100,6 +100,9 @@ urlpatterns = [
     path("teams/members/<str:id>", team_view.TeamMemberManagement.as_view()),
     path("teams/members", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:id>/", team_view.TeamsView.as_view()),
+    path("teams/<str:team_id>/members", team_view.TeamMemberManagement.as_view()),
+    path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
+    path("teams/<str:id>", team_view.TeamsView.as_view()),
     path("datacontract/", include("datacontract.urls")),
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),

@@ -32,42 +32,26 @@ class DataContractViewSet(ViewSet):
     
     
     def list(self, request):
-        team = request.GET.get('team')
-        dp = request.GET.get('dataproduct')
+        # Should be uncommented when filtering by team and data product is implemented
+        # team = request.GET.get('team')
+        # dp = request.GET.get('dataproduct')
         search_name = request.GET.get('search_name')
         
-        # filter queryset based on parameters
-        if team and dp is None:
-            queryset = DataContract.objects.filter(team=team)
-        elif team is None and dp:
-            queryset = DataContract.objects.filter(data_product=dp)
-        elif team and dp:
-            queryset = DataContract.objects.filter(team=team, data_product=dp)
-        else:
-            queryset = DataContract.objects.all()
-        
-        # case insensitive search by name
-        if search_name:
-            queryset = queryset.filter(name__icontains=search_name)
-        
-        paginator = Paginator(queryset, 6)  # page size of 6
-        page_number = request.GET.get('page', 1)
-        
-        try:
-            page_obj = paginator.page(page_number)
-        except PageNotAnInteger:
-            return Response({"error": "Invalid page number"}, status=status.HTTP_400_BAD_REQUEST)
-        except EmptyPage:
-            return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
-        
-        serializer = self.serializer_class(page_obj.object_list, many=True)
-        
-        return Response({
-            'i': page_obj.number,
-            'n': paginator.num_pages,
-            'data': serializer.data
-        })
+        queryset = DataContract.objects.all()
 
+        # Should be uncommented when filtering by team and data product is implemented
+
+        # Filter queryset based on parameters
+        # if team:
+        #     queryset = queryset.filter(team=team)
+        # if dp:
+        #     queryset = queryset.filter(data_product=dp)
+        # Case-insensitive search by name
+        if search_name:
+            queryset = queryset.filter(name__icontains=search_name)        
+        
+        serializer = DataContractSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
     
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""
@@ -203,3 +187,40 @@ class DataContractViewSet(ViewSet):
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    def list_versions(self, request, object_name):
+        """
+        List all versions of a specific DataContract YAML file in the MinIO bucket.
+        The object name is passed directly as part of the URL.
+        """
+        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
+        prefix = f"{object_name}/"
+
+        try:
+            versions = client.list_objects(
+                bucket_name,
+                prefix=prefix,
+                include_version=True
+            )
+
+            version_list = []
+            for version in versions:
+                version_list.append({
+                    'object_name': version.object_name,
+                    'version_id': version.version_id,
+                    'is_latest': version.is_latest,
+                    'last_modified': version.last_modified,
+                    'size': version.size,
+                    'etag': version.etag,
+                })
+
+            return Response(
+                {"status": "success", "versions": version_list},
+                status=status.HTTP_200_OK
+            )
+
+        except S3Error as e:
+            return Response(
+                {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

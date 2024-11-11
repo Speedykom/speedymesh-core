@@ -51,6 +51,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     name: '',
     description: '',
     input_ports: [] as string[],
+    dataContractId: '',
     data_pipeline: '',
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
@@ -72,6 +73,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
+    dataContractId: '',
     data_pipeline: '',
     scheduleDate: '',
     scheduleInterval: '',
@@ -227,6 +229,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     const newErrors: typeof errors = {
       name: '',
       input_ports: '',
+      dataContractId: '',
       data_pipeline: '',
       scheduleDate: '',
       scheduleInterval: '',
@@ -305,7 +308,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [selectedContractId, setSelectedContractId] = useState<string | null>(
+    ''
+  );
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
@@ -317,7 +322,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         input_ports: [
           {
             source: 'Operational System A',
-            dataContract: formData.dataContract,
+            datacontract: selectedContractId ? selectedContractId : '',
           },
         ],
         scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],
@@ -365,7 +370,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
-        //output_ports: [outputPortFormData],
+        output_ports: [
+          {
+            dataContractId: selectedContractId ? selectedContractId : '',
+          },
+        ],
       };
 
       const newProcess = {
@@ -474,7 +483,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
-                  disabled={selectedIndex == null ? true : false}
+                  disabled={selectedContractId == '' ? true : false}
                   onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
@@ -685,8 +694,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           )}
           {currentPage === 2 && (
             <SelectDataContract
-              selectedIndex={selectedIndex}
-              setSelectedIndex={setSelectedIndex}
+              selectedContractId={selectedContractId}
+              setSelectedContractId={setSelectedContractId}
               setCurrentPage={setCurrentPage}
             />
           )}

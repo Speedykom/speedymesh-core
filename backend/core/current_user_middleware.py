@@ -22,7 +22,7 @@ class CurrentUserMiddleware:
                 request.current_user = None
                 return
             else:
-                current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+                current_user_roles = keycloak_admin.get_composite_realm_roles_of_user(current_user_id)
                 roles_names = [role["name"] for role in current_user_roles] if current_user_roles else []
 
                 # Safety check to handle if user groups retrieval fails or returns empty

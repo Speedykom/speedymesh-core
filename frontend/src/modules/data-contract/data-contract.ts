@@ -1,12 +1,9 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import { DataContract } from './interface';
-import { DataContracts } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;
-  team: string;
-  page: string;
 }
 
 // Create the API slice for DataContract
@@ -15,9 +12,8 @@ export const dataContractApi = createApi({
   baseQuery,
   tagTypes: ['DataContract'],
   endpoints: (builder) => ({
-    listDataContracts: builder.query<DataContracts[], ListDataContractsParams>({
-      query: ({ searchName, page, team }) =>
-        `/datacontract/?page=${page}&search_name=${searchName}&team=${team}`,
+    listDataContracts: builder.query<DataContract[], ListDataContractsParams>({
+      query: ({ searchName }) => `/datacontract/?search_name=${searchName}`,
       providesTags: ['DataContract'],
     }),
 
@@ -57,6 +53,11 @@ export const dataContractApi = createApi({
       }),
       invalidatesTags: ['DataContract'],
     }),
+
+    // List versions of a specific data contract
+    listDataContractVersions: builder.query<any, string>({
+      query: (objectName) => `/datacontract/${objectName}/versions/`,
+    }),
   }),
 });
 
@@ -66,4 +67,5 @@ export const {
   useCreateDataContractMutation,
   useUpdateDataContractMutation,
   useDeleteDataContractMutation,
+  useListDataContractVersionsQuery,
 } = dataContractApi;

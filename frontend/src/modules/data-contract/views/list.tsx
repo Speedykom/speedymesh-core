@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import ContractCard from '../components/ContractCard';
-import { Button, Select, SelectItem } from '@tremor/react';
+import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
-import PaginatedDataContracts from '../components/paginatedDC';
+import { DataContract } from '../interface';
 
 export default function DataContractsList() {
-  const [team, setTeam] = useState<string>('');
   const [searchName, setSearchName] = useState('');
-  const [currentPageIndex, setCurrentPageIndex] = useState(1);
 
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
@@ -38,15 +36,10 @@ export default function DataContractsList() {
   // @ts-ignore
   const { data, isLoading } = useListDataContractsQuery({
     searchName,
-    team,
-    page: currentPageIndex.toString(),
   });
 
   // @ts-ignore
-  const totalPages = data?.n;
-
-  // @ts-ignore
-  const filteredContracts = data?.data;
+  const filteredContracts = data;
 
   const renderContracts = () => {
     if (!filteredContracts || !Array.isArray(filteredContracts)) {
@@ -57,19 +50,19 @@ export default function DataContractsList() {
       return <p>{t('dataContract.noContractsFoundMessage')}</p>;
     }
 
-    return filteredContracts.map((contract, index) => {
+    return filteredContracts.map((response: DataContract, index: number) => {
       return (
         <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
           <ContractCard
-            id={contract.id}
-            title={contract.name}
-            owner={contract.team}
-            description={contract.description}
-            version={contract.version}
-            last_update={contract.last_update}
-            noConsumer={contract.noConsumer}
-            status={contract.status}
-            validation={contract.validation}
+            id={response?.id}
+            title={response?.name}
+            owner={response?.team}
+            description={response?.description}
+            version={response?.version}
+            last_update={response?.last_update}
+            noConsumer={response?.consumers?.length}
+            status={response?.status}
+            validation="Valid"
           />
         </li>
       );
@@ -104,7 +97,8 @@ export default function DataContractsList() {
           value={searchName}
           onChange={(e) => setSearchName(e.target.value)}
         />
-        <div>
+        {/* Removed as the teams endpoint is not available */}
+        {/* <div>
           <Select defaultValue="" placeholder={t('dataContract.team')}>
             <SelectItem value="Health" onClick={() => setTeam('Health')}>
               Health
@@ -113,15 +107,7 @@ export default function DataContractsList() {
               Media
             </SelectItem>
           </Select>
-        </div>
-        <div>
-          <Select defaultValue="">
-            {/* I need to modify or add new method to get all data products in data product view (django part) */}
-            <SelectItem value="1">Option One</SelectItem>
-            <SelectItem value="2">Option Two</SelectItem>
-            <SelectItem value="3">Option Three</SelectItem>
-          </Select>
-        </div>
+        </div> */}
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2">
         {isLoading ? (
@@ -136,13 +122,13 @@ export default function DataContractsList() {
           <p>{t('dataContract.noContractsAvailableMessage')}</p>
         )}
       </ul>
-      <div className="flex justify-center">
+      {/* <div className="flex justify-center">
         <PaginatedDataContracts
           page={currentPageIndex}
           totalPages={totalPages}
           setCurrentPageIndex={setCurrentPageIndex}
         />
-      </div>
+      </div> */}
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />
       )}

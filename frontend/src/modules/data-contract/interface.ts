@@ -1,4 +1,5 @@
 export interface DataContract {
+  team: string;
   id: string;
   name: string;
   owner_name: string;
@@ -20,13 +21,11 @@ export interface DataContract {
   };
 }
 
-export interface DataContracts {
-  last_update: string;
-  version: string;
-  description: string;
-  team: string;
-  name: string;
-  i: number;
-  n: number;
-  data: DataContract[];
+export interface Version {
+  object_name: string;
+  version_id: string | null;
+  is_latest: string | null;
+  last_modified: string;
+  size: number | null;
+  etag: string | null;
 }

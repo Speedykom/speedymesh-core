@@ -313,7 +313,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [selectedContractId, setSelectedContractId] = useState<string | null>(
+    ''
+  );
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
@@ -369,7 +371,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
-        //output_ports: [outputPortFormData],
+        output_ports: [
+          { dataContractId: selectedContractId ? selectedContractId : '' },
+        ],
       };
 
       updateDataProduct({ id: formData.id, data: newDataProduct })
@@ -485,7 +489,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
-                  disabled={selectedIndex == null ? true : false}
+                  disabled={selectedContractId == '' ? true : false}
                   onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
@@ -637,8 +641,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           )}
           {currentPage === 4 && (
             <SelectDataContract
-              selectedIndex={selectedIndex}
-              setSelectedIndex={setSelectedIndex}
+              selectedContractId={selectedContractId}
+              setSelectedContractId={setSelectedContractId}
               setCurrentPage={setCurrentPage}
             />
           )}

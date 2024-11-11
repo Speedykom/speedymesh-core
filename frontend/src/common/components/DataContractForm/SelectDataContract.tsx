@@ -1,35 +1,28 @@
 import { Card, ListItem, TextInput, List } from '@tremor/react';
 import { RiSearchLine } from 'react-icons/ri';
 import { IoCheckmarkCircleSharp } from 'react-icons/io5';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-interface dataContract {
-  dataContract: string;
-}
-
-const suggestionsDummyData: Array<dataContract> = [
-  {
-    dataContract: 'COVID-19-deaths',
-  },
-  {
-    dataContract: 'MPox-sudan-cases',
-  },
-  {
-    dataContract: 'Malaria-XYZ-21',
-  },
-];
+import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
+import { DataContract } from '@/modules/data-contract/interface';
+import { useRouter } from 'next/router';
 
 export default function SelectDataContract({
-  selectedIndex,
-  setSelectedIndex,
-  setCurrentPage,
+  selectedContractId,
+  setSelectedContractId,
 }: {
-  selectedIndex: number | null;
-  setSelectedIndex: React.Dispatch<React.SetStateAction<number | null>>;
+  selectedContractId: string | null;
+  setSelectedContractId: React.Dispatch<React.SetStateAction<string | null>>;
   setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
 }) {
   const { t } = useTranslation();
+  const router = useRouter();
+
+  const [searchName, setSearchName] = useState<string>('');
+  const { data, isLoading } = useListDataContractsQuery({
+    searchName,
+  });
+
   return (
     <div>
       <div className="top-6 space-y-2">
@@ -48,35 +41,41 @@ export default function SelectDataContract({
         <TextInput
           icon={RiSearchLine}
           placeholder={t('createProduct.searchTitle')}
+          value={searchName}
+          onChange={(e) => setSearchName(e.target?.value)}
         />
         <Card className="w-full space-y-2">
           <h1 className="text-lg font-semibold">
             {t('createProduct.searchSugg')}
           </h1>
           <List>
-            {suggestionsDummyData.map((e: dataContract, index: number) => (
-              <ListItem key={index}>
-                <span
-                  className={`text-sm cursor-pointer ${
-                    selectedIndex === index ? 'font-semibold underline' : ''
-                  }`}
-                  onClick={() => setSelectedIndex(index)}
-                >
-                  {e.dataContract}
-                </span>
-                <span>
-                  {selectedIndex === index && (
-                    <IoCheckmarkCircleSharp size={20} />
-                  )}
-                </span>
-              </ListItem>
-            ))}
+            {isLoading ? (
+              <p>{t('dataContract.loading')}</p>
+            ) : (
+              data
+                ?.slice(0, 5)
+                ?.map((response: DataContract, index: number) => (
+                  <ListItem key={index}>
+                    <span
+                      className={`text-sm cursor-pointer ${selectedContractId === response?.id ? 'font-semibold underline' : ''}`}
+                      onClick={() => setSelectedContractId(response?.id)}
+                    >
+                      {response?.name}
+                    </span>
+                    <span>
+                      {selectedContractId === response?.id && (
+                        <IoCheckmarkCircleSharp size={20} />
+                      )}
+                    </span>
+                  </ListItem>
+                ))
+            )}
           </List>
         </Card>
       </div>
       <div
         className={
-          selectedIndex === null ? 'flex flex-col items-end my-4' : 'hidden'
+          selectedContractId === '' ? 'flex flex-col items-end my-4' : 'hidden'
         }
       >
         <p className="text-xs font-medium text-gray-500">
@@ -84,7 +83,7 @@ export default function SelectDataContract({
         </p>
         <div
           className="text-base text-blue-600 font-medium underline cursor-pointer"
-          onClick={() => setCurrentPage(31)}
+          onClick={() => router.push('/data-contracts')}
         >
           {t('createProduct.searchRedirBtn')}
         </div>

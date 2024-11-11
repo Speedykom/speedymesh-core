@@ -16,6 +16,8 @@ from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
+import requests
+import logging
 from socket import error as socket_error 
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, get_current_user_name
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger

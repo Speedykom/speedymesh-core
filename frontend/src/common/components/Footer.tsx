@@ -79,7 +79,6 @@ const Footer: React.FC = () => {
             {isChatOpen ? 'Close Chat' : 'Chat with Us'}
           </button>
         )}
-        <p>Other content in the component</p>
       </div>
       {isChatOpen && (
         <div className="fixed bottom-16 right-4 w-96 bg-white shadow-lg rounded-lg border border-gray-300 z-50">

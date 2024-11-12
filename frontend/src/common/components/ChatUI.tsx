@@ -1,13 +1,15 @@
 import { useAnalyzeDataProductMutation } from '@/modules/data-product/data-product';
+import { useRouter } from 'next/router';
 import { useState } from 'react';
 
 const ChatUI = () => {
   const [question, setQuestion] = useState('');
+  const router = useRouter();
+  const { id } = router.query;
   const [chatHistory, setChatHistory] = useState([
     {
       role: 'bot',
-      message:
-        'Could you please provide the ID of the product you’d like me to analyze?',
+      message: 'What do you want to know about this data product?',
     },
   ]);
   const [queryModelAssistant, { isLoading }] = useAnalyzeDataProductMutation();
@@ -20,7 +22,7 @@ const ChatUI = () => {
     setQuestion('');
 
     try {
-      const result = await queryModelAssistant(question).unwrap();
+      const result = await queryModelAssistant({ id, question }).unwrap();
       const answer = result.answer || 'No answer found.';
 
       setChatHistory((prev) => [...prev, { role: 'bot', message: answer }]);

@@ -20,8 +20,6 @@ const Footer: React.FC = () => {
   useEffect(() => {
     // Check if the route matches the desired pattern
     if (router.pathname.startsWith('/data-products/') && id) {
-      // eslint-disable-next-line no-console
-      console.log('Show element');
       setShowElement(true);
     } else {
       setShowElement(false);

@@ -31,6 +31,7 @@ import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
+import { LuUploadCloud } from 'react-icons/lu';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -42,6 +43,7 @@ export const MyPipelines = () => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const [uploadModal, setUploadModal] = useState<boolean>(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
 
   const defaultPageSize = 5;
@@ -100,9 +102,11 @@ export const MyPipelines = () => {
   }, [downloadData, downloadError, selectedPipeline]);
 
   function handleRedirect() {
-    router.push(
-      `/pipelines/${encodeURIComponent(selectedItem?.name as string)}`
-    );
+    if (selectedItem) {
+      router.push(
+        `/pipelines/${encodeURIComponent(selectedItem?.name as string)}`
+      );
+    }
   }
   const showConfirmModal = () =>
     showModal({
@@ -185,8 +189,7 @@ export const MyPipelines = () => {
               <p
                 className="font-semibold text-xl cursor-pointer"
                 onClick={() => {
-                  setSelectedItem(item);
-                  setUploadModal(true);
+                  router.push(`/pipelines/${encodeURIComponent(item?.name)}`);
                 }}
               >
                 {item.name}
@@ -231,11 +234,20 @@ export const MyPipelines = () => {
           />
           <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
             <Button
-              className="basis-8/12 bg-primary"
+              className="basis-6/12 bg-primary"
               onClick={() => saveAsTemplate(item?.name)}
               disabled={item?.check_status === 'failed'}
             >
               {t('dataPipelines.saveBtn')}
+            </Button>
+            <Button
+              variant="light"
+              className="basis-2/12 border rounded-md"
+              onClick={() => {
+                setUploadModal(true);
+              }}
+            >
+              <LuUploadCloud className="text-2xl text-green-600" />
             </Button>
             <Button
               variant="light"

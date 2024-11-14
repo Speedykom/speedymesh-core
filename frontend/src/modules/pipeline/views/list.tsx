@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
 import { useRouter } from 'next/router';
-
+import { Tooltip } from 'react-tooltip';
 import {
   useGetAllPipelinesQuery,
   useDownloadPipelineQuery,
@@ -246,6 +246,8 @@ export const MyPipelines = () => {
               onClick={() => {
                 setUploadModal(true);
               }}
+              data-tooltip-id="upload-btn-pipeline"
+              data-tooltip-content={t('tooltipUploadPipeline')}
             >
               <LuUploadCloud className="text-2xl text-green-600" />
             </Button>
@@ -253,6 +255,8 @@ export const MyPipelines = () => {
               variant="light"
               className="basis-2/12 border rounded-md"
               onClick={() => downloadPipeline(item?.name)}
+              data-tooltip-id="download-btn-pipeline"
+              data-tooltip-content={t('tooltipDownloadPipeline')}
             >
               <CiSaveDown2 className="text-3xl text-green-600" />
               {/* TO CHECK CSS */}
@@ -261,11 +265,16 @@ export const MyPipelines = () => {
               variant="light"
               className="basis-2/12 border rounded-md"
               onClick={() => showPipelineDeleteConfirmModal(item?.name)}
+              data-tooltip-id="delete-btn-pipeline"
+              data-tooltip-content={t('tooltipDeletePipeline')}
             >
               <RiDeleteBin6Line className="text-2xl text-green-600" />
               {/* TO CHECK CSS */}
             </Button>
           </div>
+          <Tooltip id="delete-btn-pipeline" />
+          <Tooltip id="download-btn-pipeline" />
+          <Tooltip id="upload-btn-pipeline" />
         </Card>
       );
     });

@@ -323,34 +323,38 @@ class DataProductViewSet(ViewSet):
             )
         access_request.save()
 
-    @action(detail=True, methods=['get'], url_path='versions')
-    def list_object_versions(self, request, pk=None):
+    def list_object_versions(self, request, object_name):
         """
-        List all versions of a specific object in the MinIO bucket.
+        List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.
+        The object name is passed directly as part of the URL.
         """
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        prefix = f"{object_name}/"
         try:
-            data_product = DataProduct.objects.get(id=pk)
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        bucket_name = 'data-products'
-        object_name = data_product.name
-
-        try:
-            versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
-            version_list = [{
-                'object_name': version.object_name,
-                'version_id': version.version_id,
-                'is_latest': version.is_latest,
-                'last_modified': version.last_modified,
-                'size': version.size,
-                'etag': version.etag,
-            } for version in versions]
-
-            return Response({"status": "success", "versions": version_list}, status=status.HTTP_200_OK)
+            versions = client.list_objects(
+                bucket_name,
+                prefix=prefix,
+                include_version=True
+            )
+            version_list = []
+            for version in versions:
+                version_list.append({
+                    'object_name': version.object_name,
+                    'version_id': version.version_id,
+                    'is_latest': version.is_latest,
+                    'last_modified': version.last_modified,
+                    'size': version.size,
+                    'etag': version.etag,
+                })
+            return Response(
+                {"status": "success", "versions": version_list},
+                status=status.HTTP_200_OK
+            )
         except S3Error as e:
-            return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 # Endpoint for listing data products that the user have access_to

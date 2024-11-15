@@ -15,8 +15,8 @@ urlpatterns = [
         'delete': 'destroy'
     }), name='data-product-detail'),
 
-    # List versions of a specific DataProduct
-    path("/<str:pk>/versions/", DataProductViewSet.as_view({
+    # List versions of a specific Data Product YAML metadata representation
+    path("/<str:object_name>/versions/", DataProductViewSet.as_view({
         'get': 'list_object_versions'
     }), name='data-product-versions'),
 

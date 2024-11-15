@@ -18,6 +18,7 @@ interface DifferenceViewerProps {
 export default function DifferenceViewer({
   objectName,
 }: DifferenceViewerProps) {
+  const { t } = useTranslation();
   const { data: versions, isLoading: isLoadingVersions } =
     useListDataProductYAMLVersionsQuery(objectName);
 
@@ -83,16 +84,16 @@ export default function DifferenceViewer({
   }, [latestYaml, secondLatestYaml]);
 
   if (isLoadingVersions || isLoadingLatest || isLoadingSecondLatest) {
-    return <div>Loading...</div>;
+    return <div>{t('dataProductHistory.loading')}</div>;
   }
 
   if (!latestVersion || !secondLatestVersion) {
-    return <div>No versions available for comparison.</div>;
+    return <div>{t('dataProductHistory.noVersions')}</div>;
   }
 
   return (
     <div className="container mx-auto p-4">
-      <h2 className="text-xl mb-4">YAML Difference Viewer</h2>
+      <h2 className="text-xl mb-4">{t('dataProductHistory.yamlDifferenceViewer')}</h2>
       <div
         id="diff-container"
         className="bg-white border rounded shadow-sm"

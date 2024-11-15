@@ -52,7 +52,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   const handleOnClose = () => {
     setCurrentPage(1);
-    setSelectedContractId("");
+    setSelectedContractId('');
     onClose();
   };
 
@@ -473,8 +473,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                   )}
                 </div>
-
-                  {/* <div className="space-y-2">
+                {/* <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.accessRole')}
                   </h3>
@@ -494,7 +493,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     </p>
                   )}
                 </div> */}
-                
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}

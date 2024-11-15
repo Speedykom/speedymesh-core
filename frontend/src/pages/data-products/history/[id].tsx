@@ -4,16 +4,20 @@ import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import DifferenceViewer from '@/common/components/DataProductsView/DifferenceViewer';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 
 export default function DataProductHistory() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { objectName } = router.query;
+
   return (
     <div>
       <Layout>
         <div className="flex justify-between my-1">
           <div className="flex space-x-1">
             <p className="text-xl text-[#374151] font-[400] m-1">
-              <Link href="/data-products/1">Covid-19 Deaths</Link>
+              <Link href={`/data-products/${objectName}`}>{objectName}</Link>
             </p>
           </div>
           <div className="mr-2 space-x-1">
@@ -34,7 +38,7 @@ export default function DataProductHistory() {
           </div>
         </div>
         <hr />
-        <DifferenceViewer />
+        <DifferenceViewer objectName={objectName as string} />
       </Layout>
     </div>
   );

@@ -1,0 +1,145 @@
+import React, { useState } from 'react';
+import { Dialog } from '@headlessui/react';
+import { useDropzone } from 'react-dropzone';
+import { useTranslation } from 'react-i18next';
+
+export default function UploadFilesModal({
+  isOpen,
+  setIsOpen,
+  uploadSuccess,
+}: {
+  isOpen: boolean;
+  setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  uploadSuccess: () => void;
+}) {
+  const { t } = useTranslation();
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
+    useDropzone({
+      onDropRejected: () => {
+        setUploadError(t('hopUploadModal.validationExtenstion'));
+      },
+    });
+
+  const files = acceptedFiles.map((file) => (
+    <li key={file.name} className="text-sm text-gray-600">
+      {file.name} - {(file.size / 1024).toFixed(2)} KB
+    </li>
+  ));
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (acceptedFiles.length === 0) {
+      setUploadError(t('hopUploadModal.validationEmpty'));
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      setUploadError(null);
+
+      const formData = new FormData();
+      acceptedFiles.forEach((file) => {
+        formData.append('files', file);
+      });
+
+      const response = await fetch('/api/hop-upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!data.success) {
+        throw new Error('failed');
+      }
+
+      setIsOpen(false);
+      uploadSuccess();
+    } catch (error) {
+      setUploadError('error uploading ...');
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={isOpen}
+      onClose={() => !isUploading && setIsOpen(false)}
+      className="relative z-50"
+    >
+      <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+
+      <div className="fixed inset-0 overflow-y-auto">
+        <div className="flex min-h-full items-center justify-center p-4">
+          <Dialog.Panel className="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <Dialog.Title className="text-lg font-medium">
+                {t('hopUploadModal.uploadHeader')}
+              </Dialog.Title>
+
+              <div
+                {...getRootProps()}
+                className={`border-2 border-dashed rounded-lg p-6 cursor-pointer transition-colors
+                  ${
+                    isDragActive
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-300 hover:border-gray-400'
+                  }`}
+              >
+                <input {...getInputProps()} />
+                <p className="text-center text-gray-600">
+                  {isDragActive
+                    ? t('hopUploadModal.drag')
+                    : t('hopUploadModal.dragAndDrop')}
+                </p>
+              </div>
+
+              {acceptedFiles.length > 0 && (
+                <div className="mt-4">
+                  <h4 className="font-medium mb-2">
+                    {t('hopUploadModal.selectedFilesLabel')}
+                  </h4>
+                  <ul className="space-y-1">{files}</ul>
+                </div>
+              )}
+
+              {uploadError && (
+                <div className="text-red-500 text-sm">{uploadError}</div>
+              )}
+
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  disabled={isUploading}
+                  className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
+                >
+                  {t('hopUploadModal.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUploading || acceptedFiles.length === 0}
+                  className={`px-4 py-2 text-sm text-white rounded-md
+                    ${
+                      isUploading
+                        ? 'bg-blue-400 cursor-not-allowed'
+                        : 'bg-blue-600 hover:bg-blue-700'
+                    }`}
+                >
+                  {isUploading
+                    ? t('hopUploadModal.uploading')
+                    : t('hopUploadModal.uploadBtn')}
+                </button>
+              </div>
+            </form>
+          </Dialog.Panel>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

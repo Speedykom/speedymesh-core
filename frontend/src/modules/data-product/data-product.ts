@@ -55,6 +55,10 @@ export const dataProductApi: any = createApi({
     listDataProductYAMLVersions: builder.query<any, string>({
       query: (objectName) => `/dataproduct/${objectName}/versions/`,
     }),
+    getDataProductYAMLVersion: builder.query<string, { objectName: string; versionId: string }>({
+      query: ({ objectName, versionId }) =>
+        `/dataproduct/${objectName}/versions/${versionId}/`,
+    }),
   }),
 });
 
@@ -66,4 +70,5 @@ export const {
   useDeleteDataProductMutation,
   useRequestAccessMutation,
   useListDataProductYAMLVersionsQuery,
+  useGetDataProductYAMLVersionQuery,
 } = dataProductApi;

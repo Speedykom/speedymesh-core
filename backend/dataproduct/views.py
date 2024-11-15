@@ -356,6 +356,26 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    def get_object_version(self, request, object_name, version_id):
+        """
+        Get the content of a specific version of a Data Product YAML metadata representation.
+        """
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        try:
+            # Fetch the YAML content for the given version_id
+            obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
+            yaml_content = obj.data.decode('utf-8')
+
+            return Response(
+                {"status": "success", "yaml_content": yaml_content},
+                status=status.HTTP_200_OK
+            )
+        except S3Error as e:
+            return Response(
+                {"status": "error", "message": f"Unable to fetch the YAML for {object_name} version {version_id}: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
 
 # Endpoint for listing data products that the user have access_to
 # This endpoint will be used at a later stage

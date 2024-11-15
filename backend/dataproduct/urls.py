@@ -19,6 +19,10 @@ urlpatterns = [
     path("/<str:object_name>/versions/", DataProductViewSet.as_view({
         'get': 'list_object_versions'
     }), name='data-product-versions'),
+    # Get specific YAML content for a particular version
+    path("/<str:object_name>/versions/<str:version_id>/", DataProductViewSet.as_view({
+        'get': 'get_object_version'
+    }), name='data-product-version-content'),
 
     # request access to a specific DataProduct
     path("/<str:pk>/request-access/", DataProductViewSet.as_view({

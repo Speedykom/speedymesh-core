@@ -93,7 +93,9 @@ export default function DifferenceViewer({
 
   return (
     <div className="container mx-auto p-4">
-      <h2 className="text-xl mb-4">{t('dataProductHistory.yamlDifferenceViewer')}</h2>
+      <h2 className="text-xl mb-4">
+        {t('dataProductHistory.yamlDifferenceViewer')}
+      </h2>
       <div
         id="diff-container"
         className="bg-white border rounded shadow-sm"

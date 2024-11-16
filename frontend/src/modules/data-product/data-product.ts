@@ -3,7 +3,7 @@ import { baseQuery } from '@/common/redux/api';
 import {
   DataProduct,
   DataProductCreateUpdateRequest,
-  DataProductVersion,
+  //DataProductVersion,
 } from './interface';
 
 export const dataProductApi: any = createApi({
@@ -55,7 +55,10 @@ export const dataProductApi: any = createApi({
     listDataProductYAMLVersions: builder.query<any, string>({
       query: (objectName) => `/dataproduct/${objectName}/versions/`,
     }),
-    getDataProductYAMLVersion: builder.query<string, { objectName: string; versionId: string }>({
+    getDataProductYAMLVersion: builder.query<
+      string,
+      { objectName: string; versionId: string }
+    >({
       query: ({ objectName, versionId }) =>
         `/dataproduct/${objectName}/versions/${versionId}/`,
     }),

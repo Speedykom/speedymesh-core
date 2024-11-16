@@ -10,6 +10,7 @@ import {
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
 } from '@/modules/data-product/data-product';
+import { DataProductVersion } from '@/modules/data-product/interface';
 
 interface DifferenceViewerProps {
   objectName: string;
@@ -26,7 +27,7 @@ export default function DifferenceViewer({
   const sortedVersions = versions
     ?.slice()
     .sort(
-      (a, b) =>
+      (a: DataProductVersion, b: DataProductVersion) =>
         new Date(b.last_modified).getTime() -
         new Date(a.last_modified).getTime()
     );

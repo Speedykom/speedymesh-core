@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { CiEdit } from 'react-icons/ci';
 import { DataProduct } from '@/modules/data-product/interface';
 
-function Line() {
+/*function Line() {
   return (
     <svg width="30" height="30">
       <line x1="25" y1="10" x2="25" y2="40" stroke="#d1d5db" strokeWidth="2" />
     </svg>
   );
-}
+}*/
 
 interface AuditTrailProps {
   dataProduct: DataProduct;
@@ -42,7 +42,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
               {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
                 <Link href={`/data-products/${dataProduct.id}/history`}>
-                {t('auditTrail.changes')}
+                  {t('auditTrail.changes')}
                 </Link>
               </span>
             </p>

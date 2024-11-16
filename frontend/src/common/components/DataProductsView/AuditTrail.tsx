@@ -41,7 +41,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
               </span>
               {t('auditTrail.update')}
               <span className="text-blue-500 cursor-pointer">
-                <Link href={`/data-products/${dataProduct.id}/history`}>
+                <Link href={`/data-products/history/${dataProduct.id}`}>
                   {t('auditTrail.changes')}
                 </Link>
               </span>

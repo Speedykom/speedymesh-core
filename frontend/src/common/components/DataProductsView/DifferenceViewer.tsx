@@ -43,34 +43,44 @@ export default function DifferenceViewer({
   // Fetch YAML content for the latest two versions
   const { data: latestYamlResponse, isLoading: isLoadingLatest } =
     useGetDataProductYAMLVersionQuery(
-      { objectName, versionId: latestVersion?.version_id, dataProductId },
+      {
+        objectName: objectName,
+        versionId: latestVersion?.version_id,
+        id: dataProductId,
+      },
       { skip: !latestVersion }
     );
 
   const { data: secondLatestYamlResponse, isLoading: isLoadingSecondLatest } =
     useGetDataProductYAMLVersionQuery(
-      { objectName, versionId: secondLatestVersion?.version_id, dataProductId },
+      {
+        objectName: objectName,
+        versionId: secondLatestVersion?.version_id,
+        id: dataProductId,
+      },
       { skip: !secondLatestVersion }
     );
 
   const latestYaml = latestYamlResponse
-    ? yaml.load(latestYamlResponse.yaml_content)
+    ? yaml.dump(yaml.load(latestYamlResponse.yaml_content))
     : null;
   const secondLatestYaml = secondLatestYamlResponse
-    ? yaml.load(secondLatestYamlResponse.yaml_content)
+    ? yaml.dump(yaml.load(secondLatestYamlResponse.yaml_content))
     : null;
 
-  // Render the diff
+  // Render the diff and YAML views
   useEffect(() => {
     if (latestYaml && secondLatestYaml) {
       const renderDiff = (
         oldContent: string,
         newContent: string,
-        targetId: string
+        targetId: string,
+        filename: string,
+        hideFileList = true
       ) => {
         const diffResult = JsDiff.createTwoFilesPatch(
-          'old',
-          'new',
+          filename,
+          filename,
           oldContent,
           newContent
         );
@@ -78,10 +88,15 @@ export default function DifferenceViewer({
 
         if (targetElement) {
           const configuration: Diff2HtmlUIConfig = {
-            drawFileList: false,
+            drawFileList: !hideFileList,
+            fileListToggle: false,
+            fileListStartVisible: false,
             fileContentToggle: false,
+            matching: 'lines',
             outputFormat: 'line-by-line',
             synchronisedScroll: true,
+            highlight: true,
+            renderNothingWhenEmpty: false,
           };
 
           const diff2htmlUi = new Diff2HtmlUI(
@@ -93,12 +108,17 @@ export default function DifferenceViewer({
           diff2htmlUi.highlightCode();
         }
       };
-
+      renderDiff('', secondLatestYaml, 'old-yaml-container', 'old file');
+      renderDiff('', latestYaml, 'new-yaml-container', 'new file');
       renderDiff(
-        JSON.stringify(secondLatestYaml, null, 2),
-        JSON.stringify(latestYaml, null, 2),
-        'diff-container'
+        secondLatestYaml,
+        latestYaml,
+        'diff-container',
+        'Latest Changes',
+        true
       );
+
+      renderDiff('', secondLatestYaml, latestYaml, 'diff-container');
     }
   }, [latestYaml, secondLatestYaml]);
 
@@ -112,13 +132,38 @@ export default function DifferenceViewer({
 
   return (
     <div className="container mx-auto p-4">
-      <h2 className="text-xl mb-4">
-        {t('dataProductHistory.yamlDifferenceViewer')}
-      </h2>
-      <div
-        id="diff-container"
-        className="bg-white border rounded shadow-sm"
-      ></div>
+      <div>
+        <div className="my-3">
+          <h2 className="text-xl">Changes</h2>
+          <p>{t('differenceViewer.diffLabel')}</p>
+        </div>
+        <div
+          id="diff-container"
+          className="bg-white border rounded shadow-sm"
+        ></div>
+      </div>
+      <div className="space-y-6">
+        <div>
+          <div className="mt-7 mb-1">
+            <h2 className="text-xl">{t('differenceViewer.target')}</h2>
+            <p>{t('differenceViewer.targetLabel')}</p>
+          </div>
+          <div
+            id="new-yaml-container"
+            className="bg-white border rounded shadow-sm"
+          ></div>
+        </div>
+        <div>
+          <div className="mt-7 mb-1">
+            <h2 className="text-xl">{t('differenceViewer.source')}</h2>
+            <p>{t('differenceViewer.sourceLabel')}</p>
+          </div>
+          <div
+            id="old-yaml-container"
+            className="bg-white border rounded shadow-sm"
+          ></div>
+        </div>
+      </div>
     </div>
   );
 }

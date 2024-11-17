@@ -411,8 +411,6 @@ class DataProductViewSet(ViewSet):
                 {
                     "status": "success",
                     "yaml_content": yaml_content,
-                    "last_modified": obj.last_modified,
-                    "etag": obj.etag,
                 },
                 status=status.HTTP_200_OK,
             )

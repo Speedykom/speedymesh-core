@@ -53,14 +53,14 @@ export const dataProductApi: any = createApi({
       invalidatesTags: ['DataProduct'],
     }),
     listDataProductYAMLVersions: builder.query<any, string>({
-      query: (objectName) => `/dataproduct/${objectName}/versions/`,
+      query: (objectName) => `/dataproduct/${encodeURIComponent(objectName)}/versions/`,
     }),
     getDataProductYAMLVersion: builder.query<
       string,
       { objectName: string; versionId: string }
     >({
       query: ({ objectName, versionId }) =>
-        `/dataproduct/${objectName}/versions/${versionId}/`,
+        `/dataproduct/${encodeURIComponent(objectName)}/versions/${versionId}/`,
     }),
   }),
 });

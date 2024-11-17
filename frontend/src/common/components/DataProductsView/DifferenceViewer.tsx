@@ -13,15 +13,17 @@ import {
 import { DataProductVersion } from '@/modules/data-product/interface';
 
 interface DifferenceViewerProps {
+  dataProductId: string;
   objectName: string;
 }
 
 export default function DifferenceViewer({
+  dataProductId,
   objectName,
 }: DifferenceViewerProps) {
   const { t } = useTranslation();
   const { data: versions, isLoading: isLoadingVersions } =
-    useListDataProductYAMLVersionsQuery(objectName);
+    useListDataProductYAMLVersionsQuery(dataProductId, objectName);
 
   // Sort and extract the latest two versions
   const sortedVersions = versions
@@ -36,13 +38,13 @@ export default function DifferenceViewer({
   // Fetch YAML content for the latest two versions
   const { data: latestYaml, isLoading: isLoadingLatest } =
     useGetDataProductYAMLVersionQuery(
-      { objectName, versionId: latestVersion?.version_id },
+      { objectName, versionId: latestVersion?.version_id, dataProductId },
       { skip: !latestVersion }
     );
 
   const { data: secondLatestYaml, isLoading: isLoadingSecondLatest } =
     useGetDataProductYAMLVersionQuery(
-      { objectName, versionId: secondLatestVersion?.version_id },
+      { objectName, versionId: secondLatestVersion?.version_id, dataProductId },
       { skip: !secondLatestVersion }
     );
 

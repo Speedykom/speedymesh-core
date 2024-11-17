@@ -4,6 +4,7 @@ from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator
 from utils.keycloak_auth import get_current_user_name
+from urllib.parse import unquote
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -329,12 +330,23 @@ class DataProductViewSet(ViewSet):
         The object name is passed directly as part of the URL.
         """
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        object_name = unquote(object_name)
+        if not object_name.endswith('.yaml'):
+            return Response(
+        {"status": "error", "message": "Invalid object name. Must end with .yaml."},
+        status=status.HTTP_400_BAD_REQUEST,
+        )
         prefix = f"{object_name}/"
         try:
             versions = client.list_objects(
                 bucket_name,
                 prefix=prefix,
                 include_version=True
+            )
+            if not versions:
+                return Response(
+                {"status": "success", "versions": [], "message": "No versions found."},
+                status=status.HTTP_200_OK
             )
             version_list = []
             for version in versions:
@@ -361,14 +373,25 @@ class DataProductViewSet(ViewSet):
         Get the content of a specific version of a Data Product YAML metadata representation.
         """
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        if not version_id:
+            return Response(
+            {"status": "error", "message": "Version ID is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
         try:
             # Fetch the YAML content for the given version_id
-            obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
+            # obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
+            obj = client.get_object(bucket_name, object_name, version_id=version_id)
             yaml_content = obj.data.decode('utf-8')
 
             return Response(
-                {"status": "success", "yaml_content": yaml_content},
-                status=status.HTTP_200_OK
+                {
+                    "status": "success",
+                    "yaml_content": yaml_content,
+                    "last_modified": obj.last_modified,
+                    "etag": obj.etag,
+                },
+                status=status.HTTP_200_OK,
             )
         except S3Error as e:
             return Response(

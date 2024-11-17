@@ -52,16 +52,20 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
-    listDataProductYAMLVersions: builder.query<any, string>({
-      query: (objectName) =>
-        `/dataproduct/${encodeURIComponent(objectName)}/versions/`,
+    listDataProductYAMLVersions: builder.query<
+      void,
+      { id: string; objectName: string }
+    >({
+      query: ({ id, objectName }) =>
+        `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/`,
     }),
+
     getDataProductYAMLVersion: builder.query<
       string,
-      { objectName: string; versionId: string }
+      { id: string; objectName: string; versionId: string }
     >({
-      query: ({ objectName, versionId }) =>
-        `/dataproduct/${encodeURIComponent(objectName)}/versions/${versionId}/`,
+      query: ({ id, objectName, versionId }) =>
+        `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/${versionId}/`,
     }),
   }),
 });

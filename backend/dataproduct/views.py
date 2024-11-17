@@ -324,54 +324,77 @@ class DataProductViewSet(ViewSet):
             )
         access_request.save()
 
-    def list_object_versions(self, request, object_name):
+    def list_object_versions(self, request, object_name, pk=None):
         """
         List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.
         The object name is passed directly as part of the URL.
         """
-        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        #current_user = get_current_user(request)
+        data_product = DataProduct.objects.get(id=pk)
+            #if not (current_user["team"] == str(data_product.team_id)):
+            #    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+            #    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+            #    has_permission = has_viewer_role or has_editor_role
+            #    if not has_permission:
+            #        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        owner_id = str(data_product.owner_id)
         object_name = unquote(object_name)
         if not object_name.endswith('.yaml'):
             return Response(
         {"status": "error", "message": "Invalid object name. Must end with .yaml."},
         status=status.HTTP_400_BAD_REQUEST,
         )
-        prefix = f"{object_name}/"
+        object_path = f"{owner_id}/{data_product.name}/{object_name}"
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         try:
-            versions = client.list_objects(
-                bucket_name,
-                prefix=prefix,
-                include_version=True
-            )
-            if not versions:
+                versions = client.list_objects(
+                    bucket_name,
+                    prefix=object_path,
+                    include_version=True
+                )
+                if not versions:
+                    return Response(
+                    {"status": "success", "versions": [], "message": "No versions found."},
+                    status=status.HTTP_200_OK
+                )
+                version_list = []
+                for version in versions:
+                    version_list.append({
+                        'object_name': version.object_name,
+                        'version_id': version.version_id,
+                        'is_latest': version.is_latest,
+                        'last_modified': version.last_modified,
+                        'size': version.size,
+                        'etag': version.etag,
+                    })
                 return Response(
-                {"status": "success", "versions": [], "message": "No versions found."},
-                status=status.HTTP_200_OK
-            )
-            version_list = []
-            for version in versions:
-                version_list.append({
-                    'object_name': version.object_name,
-                    'version_id': version.version_id,
-                    'is_latest': version.is_latest,
-                    'last_modified': version.last_modified,
-                    'size': version.size,
-                    'etag': version.etag,
-                })
-            return Response(
-                {"status": "success", "versions": version_list},
-                status=status.HTTP_200_OK
-            )
+                    {"status": "success", "versions": version_list},
+                    status=status.HTTP_200_OK
+                )
         except S3Error as e:
-            return Response(
-                {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+                return Response(
+                    {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
 
-    def get_object_version(self, request, object_name, version_id):
+    def get_object_version(self, request, object_name, version_id, pk=None):
         """
         Get the content of a specific version of a Data Product YAML metadata representation.
         """
+        #current_user = get_current_user(request)
+        data_product = DataProduct.objects.get(id=pk)
+            #if not (current_user["team"] == str(data_product.team_id)):
+            #    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+            #    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+            #    has_permission = has_viewer_role or has_editor_role
+            #    if not has_permission:
+            #        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        owner_id = str(data_product.owner_id)
+        object_name = unquote(object_name)
+        object_path = f"{owner_id}/{data_product.name}/{object_name}"
+
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         if not version_id:
             return Response(
@@ -381,7 +404,7 @@ class DataProductViewSet(ViewSet):
         try:
             # Fetch the YAML content for the given version_id
             # obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
-            obj = client.get_object(bucket_name, object_name, version_id=version_id)
+            obj = client.get_object(bucket_name, object_path, version_id=version_id)
             yaml_content = obj.data.decode('utf-8')
 
             return Response(
@@ -393,6 +416,8 @@ class DataProductViewSet(ViewSet):
                 },
                 status=status.HTTP_200_OK,
             )
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
         except S3Error as e:
             return Response(
                 {"status": "error", "message": f"Unable to fetch the YAML for {object_name} version {version_id}: {str(e)}"},

@@ -42,13 +42,21 @@ export default function DifferenceViewer({
   // Fetch YAML content for the latest two versions
   const { data: latestYaml, isLoading: isLoadingLatest } =
     useGetDataProductYAMLVersionQuery(
-      { objectName, versionId: latestVersion?.version_id, dataProductId },
+      {
+        objectName: objectName,
+        versionId: latestVersion?.version_id,
+        id: dataProductId,
+      },
       { skip: !latestVersion }
     );
 
   const { data: secondLatestYaml, isLoading: isLoadingSecondLatest } =
     useGetDataProductYAMLVersionQuery(
-      { objectName, versionId: secondLatestVersion?.version_id, dataProductId },
+      {
+        objectName: objectName,
+        versionId: secondLatestVersion?.version_id,
+        id: dataProductId,
+      },
       { skip: !secondLatestVersion }
     );
 

@@ -22,18 +22,22 @@ export default function DifferenceViewer({
   objectName,
 }: DifferenceViewerProps) {
   const { t } = useTranslation();
-  const { data: versions, isLoading: isLoadingVersions } =
-    useListDataProductYAMLVersionsQuery(dataProductId, objectName);
+  const { data, isLoading: isLoadingVersions } =
+    useListDataProductYAMLVersionsQuery({
+      id: dataProductId,
+      objectName: objectName,
+    });
 
-  // Sort and extract the latest two versions
+  const versions = data?.versions || [];
+
   const sortedVersions = versions
-    ?.slice()
+    .slice()
     .sort(
       (a: DataProductVersion, b: DataProductVersion) =>
         new Date(b.last_modified).getTime() -
         new Date(a.last_modified).getTime()
     );
-  const [latestVersion, secondLatestVersion] = sortedVersions || [];
+  const [latestVersion, secondLatestVersion] = sortedVersions;
 
   // Fetch YAML content for the latest two versions
   const { data: latestYaml, isLoading: isLoadingLatest } =

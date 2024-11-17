@@ -44,7 +44,7 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                 <Link
                   href={{
                     pathname: `/data-products/history/${dataProduct.id}`,
-                    query: { id: dataProduct.id, name: dataProduct.name },
+                    query: { name: dataProduct.name },
                   }}
                 >
                   {t('auditTrail.changes')}

@@ -4,6 +4,7 @@ import {
   Diff2HtmlUIConfig,
 } from 'diff2html/lib/ui/js/diff2html-ui';
 import * as JsDiff from 'diff';
+import * as yaml from 'js-yaml';
 import 'diff2html/bundles/css/diff2html.min.css';
 import { useTranslation } from 'react-i18next';
 import {
@@ -40,25 +41,24 @@ export default function DifferenceViewer({
   const [latestVersion, secondLatestVersion] = sortedVersions;
 
   // Fetch YAML content for the latest two versions
-  const { data: latestYaml, isLoading: isLoadingLatest } =
+  const { data: latestYamlResponse, isLoading: isLoadingLatest } =
     useGetDataProductYAMLVersionQuery(
-      {
-        objectName: objectName,
-        versionId: latestVersion?.version_id,
-        id: dataProductId,
-      },
+      { objectName, versionId: latestVersion?.version_id, dataProductId },
       { skip: !latestVersion }
     );
 
-  const { data: secondLatestYaml, isLoading: isLoadingSecondLatest } =
+  const { data: secondLatestYamlResponse, isLoading: isLoadingSecondLatest } =
     useGetDataProductYAMLVersionQuery(
-      {
-        objectName: objectName,
-        versionId: secondLatestVersion?.version_id,
-        id: dataProductId,
-      },
+      { objectName, versionId: secondLatestVersion?.version_id, dataProductId },
       { skip: !secondLatestVersion }
     );
+
+  const latestYaml = latestYamlResponse
+    ? yaml.load(latestYamlResponse.yaml_content)
+    : null;
+  const secondLatestYaml = secondLatestYamlResponse
+    ? yaml.load(secondLatestYamlResponse.yaml_content)
+    : null;
 
   // Render the diff
   useEffect(() => {
@@ -94,7 +94,11 @@ export default function DifferenceViewer({
         }
       };
 
-      renderDiff(secondLatestYaml, latestYaml, 'diff-container');
+      renderDiff(
+        JSON.stringify(secondLatestYaml, null, 2),
+        JSON.stringify(latestYaml, null, 2),
+        'diff-container'
+      );
     }
   }, [latestYaml, secondLatestYaml]);
 

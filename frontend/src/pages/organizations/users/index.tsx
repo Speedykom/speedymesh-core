@@ -1,7 +1,7 @@
 import Layout from '@/common/components/Dashboard/Layout';
 import TeamMemberManagement from '@/common/components/SuperAdmin/team-member-management';
-import { Card } from '@tremor/react';
-import Image from 'next/image';
+// import { Card } from '@tremor/react';
+// import Image from 'next/image';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -24,7 +24,7 @@ export default function TeamPageIndex() {
       <div className="font-semibold text-2xl my-10">
         {t('teamDetails.teamDetails')}
       </div>
-      <div className="flex flex-row gap-x-2 justify-between my-2">
+      {/* <div className="flex flex-row gap-x-2 justify-between my-2">
         <div className="font-semibold text-xl">
           {t('teamDetails.teamDetailsHeader')}
         </div>
@@ -63,7 +63,7 @@ export default function TeamPageIndex() {
           </div>
           <div className="font-bold text-2xl text-accent text-center">200</div>
         </Card>
-      </div>
+      </div> */}
       <TeamMemberManagement setSidebar={setSidebar} />
     </Layout>
   );

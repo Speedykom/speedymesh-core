@@ -134,7 +134,7 @@ export default function DifferenceViewer({
     <div className="container mx-auto p-4">
       <div>
         <div className="my-3">
-          <h2 className="text-xl">Changes</h2>
+          <h2 className="text-xl">{t('differenceViewer.changes')}</h2>
           <p>{t('differenceViewer.diffLabel')}</p>
         </div>
         <div

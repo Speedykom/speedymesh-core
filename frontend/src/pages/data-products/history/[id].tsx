@@ -9,7 +9,7 @@ import { useRouter } from 'next/router';
 export default function DataProductHistory() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { name } = router.query;
+  const { id, name } = router.query;
   const objectName = `${name}.yaml`;
 
   if (!name) {
@@ -42,7 +42,10 @@ export default function DataProductHistory() {
             </div>
           </div>
           <hr />
-          <DifferenceViewer objectName={objectName as string} />
+          <DifferenceViewer
+            dataProductId={id as string}
+            objectName={objectName as string}
+          />
         </Layout>
       </div>
     );

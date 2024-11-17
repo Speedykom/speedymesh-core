@@ -9,18 +9,19 @@ import {
   TableCell,
   TableBody,
 } from '@tremor/react';
-import Image from 'next/image';
-import { useRouter } from 'next/router';
+// import Image from 'next/image';
+// import { useRouter } from 'next/router';
 import React, { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
-import { HiOutlinePencil } from 'react-icons/hi';
+// import { HiOutlinePencil } from 'react-icons/hi';
 import { IoArrowDown } from 'react-icons/io5';
-import { RiDeleteBin6Line } from 'react-icons/ri';
+// import { RiDeleteBin6Line } from 'react-icons/ri';
 import { TbPointFilled } from 'react-icons/tb';
 
 export default function TeamMemberManagement({
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   setSidebar,
 }: {
   setSidebar: Dispatch<
@@ -33,18 +34,19 @@ export default function TeamMemberManagement({
   >;
 }) {
   const { t } = useTranslation();
-  const router = useRouter();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const id = router.query.id as string;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: testData } = useListMembersQuery();
   return (
     <div>
       <Card className="px-0 py-6">
         <div className="flex gap-x-2 px-4">
-          <h1 className="font-semibold text-xl text-accent">Request List</h1>
+          <h1 className="font-semibold text-xl text-accent">
+            {t('organizationDetails.teamMembersLabel')}
+          </h1>
           <Badge className="font-normal bg-[#F9F5FF] border-[#E4E7EC] border-[1px] text-[#6941C6] ">
-            100 {t('organizationDetails.usersHeader')}
+            {/* @ts-ignore */}
+            {testData?.members?.length} {t('organizationDetails.usersHeader')}
           </Badge>
         </div>
         <Table className="mt-5">
@@ -87,12 +89,12 @@ export default function TeamMemberManagement({
                     <div className="flex flex-row gap-x-2 items-center">
                       <input className="h-4 w-4" type="checkbox" />
                       <div className="flex flex-row gap-x-2 items-center">
-                        <Image
+                        {/* <Image
                           src={'/dummy-prp/p1.png'}
                           alt="avatar"
                           width={45}
                           height={45}
-                        />
+                        /> */}
                         <div>
                           <div className="text-accent font-medium">
                             {item.username}
@@ -139,7 +141,7 @@ export default function TeamMemberManagement({
                       .replace(',', '')}
                   </TableCell>
                   <TableCell className="space-x-2 flex flex-row">
-                    <RiDeleteBin6Line
+                    {/* <RiDeleteBin6Line
                       size={27}
                       className="text-gray-500 cursor-pointer"
                     />
@@ -150,7 +152,7 @@ export default function TeamMemberManagement({
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                         setSidebar((e) => ({ ...e, editTeamMember: true }));
                       }}
-                    />
+                    /> */}
                   </TableCell>
                 </TableRow>
               </>

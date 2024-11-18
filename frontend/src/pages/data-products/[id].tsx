@@ -140,16 +140,9 @@ export default function DataProductDetailsPage() {
               {t('accessManagement.requestAccessBtn')}
             </Button>
           </div>
-          {/* Show Edit and Delete Buttons only if the current user is the owner */}
+          {/* Show Delete Button only if the current user is the owner */}
           {isOwner && (
             <div className="mr-2 space-x-1">
-              <Button
-                variant="secondary"
-                className="hover:bg-transparent text-[#3B82F6]"
-                size="md"
-              >
-                {t('dataProductDetails.editButton')}
-              </Button>
               <Button
                 variant="secondary"
                 className="hover:bg-transparent text-[#3B82F6]"

@@ -407,7 +407,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 'listDataProducts',
                 undefined,
                 (draft: any) => {
-                  draft.push(dataProductResponse);
+                  Object.assign(draft, dataProductResponse);
                 }
               )
             );

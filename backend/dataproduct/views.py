@@ -14,7 +14,7 @@ from django.utils import timezone
 from utils.minio import client
 from .models import DataProduct
 from .serializers import DataProductSerializer
-from datetime import datetime
+from datetime import date
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
@@ -136,8 +136,8 @@ class DataProductViewSet(ViewSet):
 
             # Save DataProduct in DB
             data_product = serializer.save(
-                creation_date=datetime.now(),
-                last_update=datetime.now(),
+                creation_date=date.today(),
+                last_update=date.today(),
                 owner_id = owner_id,
                 team=team_name,
                 team_id=team_id,
@@ -224,8 +224,8 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save(
-                creation_date=datetime.now(),
-                last_update=datetime.now(),
+                creation_date=date.today(),
+                last_update=date.today(),
                 owner_id = current_user["id"],
                 team=team_name,
                 team_id=current_user["team"]

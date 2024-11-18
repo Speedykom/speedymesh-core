@@ -258,3 +258,60 @@ class DataContractViewSet(ViewSet):
                 {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+    def get_object_version(self, request, object_name, version_id, pk=None):
+        """
+        Get the content of a specific version of a DataContract YAML metadata file in MinIO.
+        """
+        try:
+            # Fetch the DataContract object
+            data_contract = DataContract.objects.get(id=pk)
+
+            # Ensure the object_name ends with .yaml
+            if not object_name.endswith(".yaml"):
+                object_name = f"{object_name}.yaml"
+
+            # Construct the full object path
+            object_path = f"{data_contract.name}/{object_name}"
+            bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
+            # Ensure the bucket name is set
+            if not bucket_name:
+                return Response(
+                    {"status": "error", "message": "Bucket name is not configured."},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            # Ensure the version ID is provided
+            if not version_id:
+                return Response(
+                    {"status": "error", "message": "Version ID is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Fetch the YAML content for the given version ID
+            try:
+                obj = client.get_object(bucket_name, object_path, version_id=version_id)
+                yaml_content = obj.data.decode("utf-8")
+
+                return Response(
+                    {"status": "success", "yaml_content": yaml_content},
+                    status=status.HTTP_200_OK,
+                )
+            except S3Error as e:
+                if "NoSuchVersion" in str(e):
+                    error_message = "The specified version does not exist."
+                else:
+                    error_message = f"S3 operation failed: {str(e)}"
+
+                return Response(
+                    {"status": "error", "message": f"Unable to fetch the YAML for {object_path} version {version_id}: {error_message}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+        except DataContract.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response(
+                {"status": "error", "message": f"An unexpected error occurred: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

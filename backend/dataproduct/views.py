@@ -76,16 +76,25 @@ class DataProductViewSet(ViewSet):
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
-
-            if data_product.access_type != "public":
+            
+            #for public data products
+            if data_product.access_type == "public":
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            #for private only show to the owner
+            elif data_product.access_type == "private":
+                if data_product.owner_id == current_user["id"]:
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+                else:
+                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            #for other data products
+            else:
                 if not (current_user["team"] == str(data_product.team_id)):
                     has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                     has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
                     has_permission = has_viewer_role or has_editor_role
                     if not has_permission:
                         return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-            return Response(serializer.data, status=status.HTTP_200_OK)
+                return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 

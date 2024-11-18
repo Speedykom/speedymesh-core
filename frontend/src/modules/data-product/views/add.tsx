@@ -47,7 +47,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
-  const [formData, setFormData] = useState({
+  const initialState = {
     name: '',
     description: '',
     input_ports: [] as string[],
@@ -67,7 +67,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldName: '',
     newFieldType: 'String',
     tags: [] as string[],
-  });
+  }
+  const [formData, setFormData] = useState(initialState);
+
+  const handleOnClose = () => {
+    setFormData(initialState); 
+    setSelectedContractId('');
+    setCurrentPage(1);
+    onClose();
+  };
+
+
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
@@ -401,7 +411,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               progress: undefined,
               theme: 'light',
             });
-            onClose();
+            handleOnClose()
             dispatch(
               dataProductApi.util.updateQueryData(
                 'listDataProducts',
@@ -454,7 +464,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     <Drawer
       createContractIndex={currentPage}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleOnClose}
       //className="relative z-10"
       title={t('createProduct.addDataTitle')}
       placement="right"

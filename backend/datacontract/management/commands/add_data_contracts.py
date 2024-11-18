@@ -1,14 +1,19 @@
 from django.core.management.base import BaseCommand
 from datacontract.models import DataContract
 from dataproduct.models import DataProduct
+from utils.yaml_generator import DataContractYamlGenerator  
+from utils.minio import client  
+from minio.error import S3Error
 import uuid
 from datetime import date
+import io
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
-    help = 'Add dummy data to the DataContract model'
+    help = 'Add dummy data to the DataContract model and store its YAML representation in MinIO'
 
     def handle(self, *args, **kwargs):
         # Check if there is already data in the DataContract table
@@ -16,9 +21,8 @@ class Command(BaseCommand):
             logger.warning('DataContract table already has data. Skipping dummy data creation.')
             return  # Exit early if data exists
 
-        # If no data is present, continue with creating the dummy data
+        # Fetch DataProduct instances
         try:
-            # Fetch DataProduct instances to associate with DataContract instances
             healthcare_analytics = DataProduct.objects.get(name="Healthcare Analytics")
             animal_health_monitoring = DataProduct.objects.get(name="Animal Health Monitoring")
             disease_outbreak_data = DataProduct.objects.get(name="Disease Outbreak Data")
@@ -26,7 +30,40 @@ class Command(BaseCommand):
             logger.error('One or more DataProduct instances not found. Make sure the required data products exist.')
             return
 
-        # Data Contract 1
+        # Set up the MinIO bucket
+        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")  
+
+        try:
+            if not client.bucket_exists(bucket_name):
+                client.make_bucket(bucket_name)
+        except S3Error as e:
+            logger.error(f"MinIO error: {str(e)}")
+            return
+
+        # Helper method to save YAML to MinIO
+        def save_yaml_to_minio(data_contract, owner_name):
+            yaml_generator = DataContractYamlGenerator()
+            yaml_string = yaml_generator.generateDataContractYaml(data_contract, owner_name=owner_name)
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{data_contract.name}/{data_contract.name}.yaml"
+            yaml_file.seek(0)
+
+            try:
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=length,
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{date.today()}"}
+                )
+                logger.info(f"YAML file uploaded to MinIO for {data_contract.name}")
+            except S3Error as e:
+                logger.error(f"Failed to upload YAML for {data_contract.name} to MinIO: {str(e)}")
+
+        # Create Data Contract 1
         data_contract_1 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Healthcare Analytics Contract",
@@ -57,10 +94,11 @@ class Command(BaseCommand):
                 "frequency": "daily",
                 "backup": "daily"
             },
-            consumers=["MoH", "MediHealth Solutions"]
+            consumers=["MoH", "MediHealth Solutions"],
         )
+        save_yaml_to_minio(data_contract_1, owner_name="HealthTech Solutions")
 
-        # Data Contract 2
+        # Create Data Contract 2
         data_contract_2 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Animal Health Monitoring Contract",
@@ -90,10 +128,11 @@ class Command(BaseCommand):
                 "frequency": "twice daily",
                 "backup": "weekly"
             },
-            consumers=["VetCare", "AgroHealth Partners"]
+            consumers=["VetCare", "AgroHealth Partners"],
         )
+        save_yaml_to_minio(data_contract_2, owner_name="AnimalCare org")
 
-        # Data Contract 3
+        # Create Data Contract 3
         data_contract_3 = DataContract.objects.create(
             id=uuid.uuid4(),
             name="Disease Outbreak Data Contract",
@@ -124,8 +163,9 @@ class Command(BaseCommand):
                 "frequency": "daily",
                 "backup": "monthly"
             },
-            consumers=["Global Health Organization", "Epidemiology Labs"]
+            consumers=["Global Health Organization", "Epidemiology Labs"],
         )
+        save_yaml_to_minio(data_contract_3, owner_name="Global Disease Control")
 
         # Log success message
-        logger.info('Successfully added dummy health-related data contracts.')
+        logger.info('Successfully added dummy health-related data contracts and saved YAML to MinIO.')

@@ -16,7 +16,7 @@ from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import datetime
 from django.core.exceptions import ImproperlyConfigured
-from socket import error as socket_error 
+from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
@@ -52,7 +52,7 @@ class DataProductViewSet(ViewSet):
         data_products_list = [{"id": resource.id, "name": resource.name} for resource in paginated_data_products]
         serializer = DataProductSerializer(paginated_data_products, many=True)
         response_data = {
-            "resources": serializer.data,  
+            "resources": serializer.data,
             "page": paginated_data_products.number,
             "total_pages": paginator.num_pages,
             "has_next": paginated_data_products.has_next(),
@@ -68,15 +68,15 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
 
-            
+
             if not (current_user["team"] == str(data_product.team_id)):
                 has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                 has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
                 has_permission = has_viewer_role or has_editor_role
                 if not has_permission:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-                        
-                
+
+
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -149,7 +149,7 @@ class DataProductViewSet(ViewSet):
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
-            object_name = f"{owner_id}/{data_product.id}/{data_product.name}.yaml"
+            object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
             yaml_file.seek(0)
             try:
                 client.put_object(
@@ -175,20 +175,20 @@ class DataProductViewSet(ViewSet):
 
             dp_viewer_role = keycloak_admin.create_realm_role(dp_viewer_role)
             dp_editor_role = keycloak_admin.create_realm_role(dp_editor_role)
-            
+
             dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
             # Assigning realm roles :
             # view to everyone from the team
             # edit to the owner and admin
-            
+
             keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
             keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
-            
+
             team_admins = get_team_admins(current_user["team"])
             for team_admin in team_admins:
                 keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
-            
+
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -219,7 +219,7 @@ class DataProductViewSet(ViewSet):
                 has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
                 if not has_editor_role:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-             
+
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
@@ -253,7 +253,7 @@ class DataProductViewSet(ViewSet):
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
                 keycloak_admin = get_keycloak_admin()
                 keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_editor")   
+                keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

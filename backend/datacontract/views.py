@@ -86,7 +86,7 @@ class DataContractViewSet(ViewSet):
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def update(self, request, pk=None):
-        """Update an existing DataContract"""
+        """Update an existing DataContract and update its YAML file in MinIO."""
         try:
             data_contract = DataContract.objects.get(id=pk)
         except DataContract.DoesNotExist:
@@ -99,12 +99,45 @@ class DataContractViewSet(ViewSet):
             # Update the 'last_update' field
             data_contract.last_update = timezone.now().date()
 
-            # Save the rest of the changes via the serializer
-            serializer.save()
+            # Save the changes via the serializer
+            updated_contract = serializer.save()
 
+            # Generate new YAML content
+            yaml_generator = DataContractYamlGenerator()
+            yaml_string = yaml_generator.generateDataContractYaml(updated_contract, owner_name=updated_contract.owner_name)
+
+            # Prepare the YAML file for MinIO
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
+            yaml_file.seek(0)
+
+            # Define the MinIO bucket name
+            bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
+            try:
+                # Ensure the bucket exists, or create it
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+
+                # Upload the updated YAML to MinIO
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=length,
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"}
+                )
+            except S3Error as e:
+                logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
+                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Return the updated contract data
             return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def destroy(self, request, pk=None):
         """Delete a DataContract from the database"""
@@ -187,6 +220,7 @@ class DataContractViewSet(ViewSet):
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
     def list_versions(self, request, object_name):
         """
         List all versions of a specific DataContract YAML file in the MinIO bucket.

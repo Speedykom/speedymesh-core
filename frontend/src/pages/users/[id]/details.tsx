@@ -7,7 +7,7 @@ export default function UserAdd() {
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('user:read') ? <UserDetails /> : <Unauthorized />}
+      {hasPermission('user:delete') ? <UserDetails /> : <Unauthorized />}
     </Layout>
   );
 }

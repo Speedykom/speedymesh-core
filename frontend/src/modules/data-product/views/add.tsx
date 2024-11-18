@@ -646,6 +646,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <SelectItem value="private">
                       {t('accessType.private')}
                     </SelectItem>
+                    <SelectItem value="teamonly">
+                      {t('accessType.teamOnly')}
+                    </SelectItem>
                   </Select>
                   {errors.access_type && (
                     <p className="text-red-500 text-xs mt-1">

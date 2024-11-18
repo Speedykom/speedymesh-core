@@ -41,7 +41,16 @@ class DataProductViewSet(ViewSet):
         """List all DataProducts"""
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
-        data_products = DataProduct.objects.exclude(access_type="private")
+        listing_filter = request.GET.get("filter", "all")
+        if listing_filter == "all":
+            data_products = DataProduct.objects.exclude(access_type="private")
+        elif listing_filter == "private":
+            data_products = DataProduct.objects.filter(access_type="private", owner_id=current_user["id"])
+        elif listing_filter == "authorized":
+            dps = list_data_products_permissions(current_user)
+            dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
+            data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
+
         paginator = Paginator(data_products, 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -68,14 +77,13 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
 
-
-            if not (current_user["team"] == str(data_product.team_id)):
-                has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                has_permission = has_viewer_role or has_editor_role
-                if not has_permission:
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
+            if data_product.access_type != "public":
+                if not (current_user["team"] == str(data_product.team_id)):
+                    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+                    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+                    has_permission = has_viewer_role or has_editor_role
+                    if not has_permission:
+                        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
 
             return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:

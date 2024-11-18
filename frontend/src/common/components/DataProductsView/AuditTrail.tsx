@@ -25,11 +25,12 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   const versions = data?.versions || [];
   const sortedVersions = versions
     .slice()
-    .sort(
-      (a: DataProductVersion, b: DataProductVersion) =>
-        new Date(b.last_modified).getTime() -
-        new Date(a.last_modified).getTime()
-    );
+    .sort((a: DataProductVersion, b: DataProductVersion) => {
+      const dateA = new Date(a.last_modified).getTime();
+      const dateB = new Date(b.last_modified).getTime();
+      if (isNaN(dateA) || isNaN(dateB)) return 0;
+      return dateB - dateA;
+    });
 
   if (sortedVersions.length < 2) {
     return <div>{t('auditTrail.noChanges')}</div>;
@@ -46,36 +47,40 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
         </p>
       </div>
       <div className="space-y-4">
-        {sortedVersions.slice(1).map((version: DataProductVersion) => (
-          <div key={version.version_id} className="flex flex-row max-w-md">
-            <div className="basis-1/12 flex justify-center items-center mx-2 relative">
-              <div className="border border-gray-300 p-1 rounded-full">
-                <CiEdit size={22} />
+        {sortedVersions.map((version: DataProductVersion, index: number) => {
+          if (index === sortedVersions.length - 1) return null;
+
+          return (
+            <div key={version.version_id} className="flex flex-row max-w-md">
+              <div className="basis-1/12 flex justify-center items-center mx-2 relative">
+                <div className="border border-gray-300 p-1 rounded-full">
+                  <CiEdit size={22} />
+                </div>
+              </div>
+              <div className="basis-11/12">
+                <p className="font-semibold text-gray-600">
+                  <span className="cursor-pointer font-semibold text-blue-500">
+                    {dataProduct.name}{' '}
+                  </span>
+                  {t('auditTrail.update')}{' '}
+                  <span className="text-blue-500 cursor-pointer">
+                    <Link
+                      href={{
+                        pathname: `/data-products/history/${dataProduct.id}`,
+                        query: {
+                          name: dataProduct.name,
+                          versionId: version.version_id,
+                        },
+                      }}
+                    >
+                      {t('auditTrail.changes')}
+                    </Link>
+                  </span>
+                </p>
               </div>
             </div>
-            <div className="basis-11/12">
-              <p className="font-semibold text-gray-600">
-                <span className="cursor-pointer font-semibold text-blue-500">
-                  {dataProduct.name}{' '}
-                </span>
-                {t('auditTrail.update')}{' '}
-                <span className="text-blue-500 cursor-pointer">
-                  <Link
-                    href={{
-                      pathname: `/data-products/history/${dataProduct.id}`,
-                      query: {
-                        name: dataProduct.name,
-                        versionId: version.version_id,
-                      },
-                    }}
-                  >
-                    {t('auditTrail.changes')}
-                  </Link>
-                </span>
-              </p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

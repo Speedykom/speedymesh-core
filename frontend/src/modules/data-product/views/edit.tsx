@@ -347,7 +347,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 'listDataProducts',
                 undefined,
                 (draft: any) => {
-                  draft.push(response);
+                  Object.assign(draft, response);
                 }
               )
             );

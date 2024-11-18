@@ -83,6 +83,41 @@ class UserListView(APIView):
         except:
             return Response({'errorMessage': 'Unable to retrieve users.'}, status=status.HTTP_400_BAD_REQUEST)
 
+    def send_welcome_email(self, user, current_language):
+        try:
+            subject = {
+                'EN': "Action Required - New account in Speedymesh",
+                'FR': "Action requise - Nouveau compte dans Speedymesh"
+            }.get(current_language.upper(), "Action Required - New account in Speedymesh")
+            
+            template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
+            frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
+            
+            with open("email_templates/" + template_file_name) as f:
+                body = Template(f.read()).render(
+                    name=user["firstName"],
+                    username=user["username"],
+                    password=user["password"],
+                    frontend_url=frontend_url
+                )
+            
+            sender = os.getenv("MAIL_USER")
+            recipients = [user['email']]
+            password = os.getenv("MAIL_PASSWORD")
+
+            msg = MIMEText(body, 'html')
+            msg['Subject'] = subject
+            msg['From'] = sender
+            msg['To'] = ', '.join(recipients)
+            
+            with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+                smtp_server.login(sender, password)
+                smtp_server.sendmail(sender, recipients, msg.as_string())
+            return True
+        except Exception as e:
+            logging.error(f"failed to send welcome email: {str(e)}")
+            return False
+
     @swagger_auto_schema(request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
@@ -91,51 +126,90 @@ class UserListView(APIView):
             'username': openapi.Schema(type=openapi.TYPE_STRING),
             'email': openapi.Schema(type=openapi.TYPE_STRING),
             'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+            'emailVerified': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+            'currentLanguage': openapi.Schema(type=openapi.TYPE_STRING),
             'code': openapi.Schema(type=openapi.TYPE_STRING),
-            "phone": openapi.Schema(type=openapi.TYPE_STRING),
-            "gender": openapi.Schema(type=openapi.TYPE_STRING),
-            "country": openapi.Schema(type=openapi.TYPE_STRING)
+            'phone': openapi.Schema(type=openapi.TYPE_STRING),
+            'gender': openapi.Schema(type=openapi.TYPE_STRING),
+            'country': openapi.Schema(type=openapi.TYPE_STRING),
+            'role': openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'id': openapi.Schema(type=openapi.TYPE_STRING),
+                    'name': openapi.Schema(type=openapi.TYPE_STRING),
+                }
+            )
         }
     ))
+    
     def post(self, request, *args, **kwargs):
         """
         Endpoint for creating a new user 
         """
-        generate_password = get_random_secret(10)
-        current_language = request.data.get("currentLanguage", None)
-
-        form_data = {
-            "firstName": request.data.get("firstName", None),
-            "lastName": request.data.get("lastName", None),
-            "username": request.data.get("username", None),
-            "email": request.data.get("email", None),
-            "enabled": request.data.get("enabled", None),
-            "emailVerified": request.data.get("emailVerified", None),
-            "attributes": {
-                "code": request.data.get("code", None),
-                "phone": request.data.get("phone", None),
-                "gender": request.data.get("gender", None),
-                "country": request.data.get("country", None),
-            },
-            "credentials": [
-                {
-                    "type": "password",
-                    "value": generate_password,
-                    "temporary": True
-                }
-            ]
-        }
         try:
+            generate_password = get_random_secret(10)
+            current_language = request.data.get("currentLanguage", "EN")
+            print(request.data["body"].get("firstName"))
+            required_fields = ['firstName', 'lastName', 'username', 'email']
+            for field in required_fields:
+                if not request.data["body"].get(field):
+                    return Response(
+                        {'error': f'missing required field: {field}'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                    
+
+            form_data = {
+                "firstName": request.data["body"].get("firstName"),
+                "lastName": request.data["body"].get("lastName"),
+                "username": request.data["body"].get("username"),
+                "email": request.data["body"].get("email"),
+                "enabled": request.data["body"].get("enabled", True),
+                "emailVerified": request.data["body"].get("emailVerified", False),
+                "attributes": {
+                    "code": request.data["body"].get("code", ''),
+                    "phone": request.data["body"].get("phone"),
+                    "gender": request.data["body"].get("gender", ""),
+                    "country": request.data["body"].get("country"),
+                },
+                "credentials": [
+                    {
+                        "type": "password",
+                        "value": generate_password,
+                        "temporary": True
+                    }
+                ]
+            }
+
             keycloak_admin = get_keycloak_admin()
 
-            # Create user
-            keycloak_admin.create_user(form_data)
+            try:
+                keycloak_admin.create_user(form_data)
+            except Exception as e:
+                error_msg = str(e).lower()
+                if "username already exists" in error_msg:
+                    return Response(
+                        {'error': 'username duplicate ...'},
+                        status=status.HTTP_409_CONFLICT
+                    )
+                if "email already exists" in error_msg:
+                    return Response(
+                        {'error': 'email duplicate ..'},
+                        status=status.HTTP_409_CONFLICT
+                    )
+                raise
 
-            # Assign role to user
             user_id = keycloak_admin.get_user_id(form_data["username"])
-            role = request.data.get("role", {})
-            client_id = keycloak_admin.get_client_id(settings.KEYCLOAK_CONFIG['KEYCLOAK_CLIENT_ID'])
-            keycloak_admin.assign_realm_roles(user_id=user_id, roles=[role])
+            role = request.data.get("role")
+            
+            if role:
+                try:
+                    keycloak_admin.assign_realm_roles(
+                        user_id=user_id,
+                        roles=[role]
+                    )
+                except Exception as e:
+                    logging.error(f"role assign failure ... {str(e)}")
 
             user = {
                 "id": user_id,
@@ -146,33 +220,32 @@ class UserListView(APIView):
                 "enabled": form_data["enabled"],
                 "emailVerified": form_data["emailVerified"],
                 "role": role,
-                "password": form_data['credentials'][0]['value']
+                "password": generate_password
             }
-            #send an email to the user to ask him to change the password
-            if current_language.upper() == 'EN':
-                subject = "Action Required - New account in Speedymesh"
-            elif current_language.upper() == 'FR':
-                subject = "Action requise - Nouveau compte dans Speedymesh"
-             
-            template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
-            frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
-            with open("email_templates/" + template_file_name) as f:
-                body = Template(f.read()).render(name=user["firstName"], username=user["username"], password=user["password"], frontend_url=frontend_url)
-            
-            sender = os.getenv("MAIL_USER")
-            recipients = [f"{user['email']}"]
-            password = os.getenv("MAIL_PASSWORD")
 
-            msg = MIMEText(body, 'html')
-            msg['Subject'] = subject
-            msg['From'] = sender
-            msg['To'] = ', '.join(recipients)
-            with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
-                smtp_server.login(sender, password)
-                smtp_server.sendmail(sender, recipients, msg.as_string())
-            return Response({'message': 'User created successfully', 'user': user}, status=status.HTTP_201_CREATED)
-        except Exception as err:
-            return Response({'errorMessage': 'Unable to create a new user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            email_sent = self.send_welcome_email(user, current_language)
+            
+            response_message = 'user created successfully'
+            if not email_sent:
+                response_message += 'but welcome email could not be sent'
+            
+            return Response(
+                {
+                    'message': response_message,
+                    'user': user
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        except Exception as e:
+            logging.error(f"error user creation.. {str(e)}")
+            return Response(
+                {
+                    'error': 'user creation failure',
+                    'details': str(e)
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 class UserDetailView(APIView):
     """

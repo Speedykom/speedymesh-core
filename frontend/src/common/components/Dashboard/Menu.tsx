@@ -139,14 +139,14 @@ export const SideNavLinks = (prop: MenuProps) => {
             </Link>
             <Link
               // please leave it like that we will change it after the next PR
-              href={'/organizations/organization/564'}
+              href={'/organizations/teams'}
               className="text-gray-500 hover:text-blue-500 cursor-pointer"
             >
               {t('managementSidebarMenu.teamsBtn')}
             </Link>
             <Link
               // please leave it like that we will change it after the next PR
-              href={'/organizations/organization/team/46'}
+              href={'/organizations/users'}
               className="text-gray-500 hover:text-blue-500 cursor-pointer"
             >
               {t('managementSidebarMenu.usersBtn')}

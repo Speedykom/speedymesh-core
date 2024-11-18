@@ -5,7 +5,10 @@ import {
   useDeleteDataContractMutation,
   useUpdateDataContractMutation,
   useListDataContractVersionsQuery,
+  useGetDataContractYAMLVersionQuery,
 } from '../../modules/data-contract/data-contract';
+import DifferenceViewer from '../../modules/data-contract/views/DifferenceViewer';
+
 import { DataContract, Version } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
@@ -29,6 +32,7 @@ import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { toast } from 'react-toastify';
+import { skipToken } from '@reduxjs/toolkit/query'; // Added for conditional querying
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -39,6 +43,9 @@ export default function ContractDetailsPage() {
   const [showEditForm, setShowEditForm] = useState(false);
   const [showYamlEditor, setShowYamlEditor] = useState(false);
   const [yamlContent, setYamlContent] = useState(''); // YAML content state for editing
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
+    null
+  ); // Track selected version
 
   // Only proceed if `id` is a string
   const contractId = Array.isArray(id) ? id[0] : id;
@@ -51,13 +58,26 @@ export default function ContractDetailsPage() {
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
+  const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
+
+  const { data: versionsData, isLoading: isLoadingVersions } =
+    useListDataContractVersionsQuery(contract?.name || '');
+
   const {
-    data: versionsData,
-    error: versionsError,
-    isLoading: isLoadingVersions,
-  } = useListDataContractVersionsQuery(contract?.name || '', {
-    skip: !contract,
-  });
+    data: yamlVersionData,
+    isLoading: isLoadingYamlVersion,
+    error: yamlVersionError,
+  } = useGetDataContractYAMLVersionQuery(
+    selectedVersionId && contract
+      ? {
+          id: contract.id,
+          objectName: contract.name,
+          versionId: selectedVersionId,
+        }
+      : skipToken, // Conditionally skip query
+    { skip: !selectedVersionId || !contract }
+  );
+
   const versions = versionsData?.versions || [];
   const [deleteDataContract] = useDeleteDataContractMutation();
   const [updateDataContract] = useUpdateDataContractMutation(); // Hook to update contract
@@ -157,7 +177,7 @@ export default function ContractDetailsPage() {
     );
   }
   // Handle error state
-  if (error || versionsError) {
+  if (error || yamlVersionError) {
     return (
       <Layout>
         <div className="flex justify-center items-center h-full">
@@ -541,38 +561,70 @@ export default function ContractDetailsPage() {
                       {t('dataContract.Versions')}
                     </h2>
                     {versions && versions.length > 0 ? (
-                      <table className="table-auto w-full text-left">
-                        <thead>
-                          <tr className="border-b-2">
-                            <th className="p-2 text-gray-800">
-                              {t('dataContract.versionId')}
-                            </th>
-                            <th className="p-2 text-gray-800">
-                              {t('dataContract.lastModified')}
-                            </th>
-                            <th className="p-2 text-gray-800">
-                              {t('dataContract.size')}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {versions.map((version: Version) => (
-                            <tr key={version.version_id} className="border-b">
-                              <td className="p-2 text-gray-600">
-                                {version.version_id}
-                              </td>
-                              <td className="p-2 text-gray-600">
-                                {new Date(
-                                  version.last_modified
-                                ).toLocaleString()}
-                              </td>
-                              <td className="p-2 text-gray-600">
-                                {version.size} bytes
-                              </td>
+                      <>
+                        <table className="table-auto w-full text-left">
+                          <thead>
+                            <tr className="border-b-2">
+                              <th className="p-2 text-gray-800">
+                                {t('dataContract.versionId')}
+                              </th>
+                              <th className="p-2 text-gray-800">
+                                {t('dataContract.lastModified')}
+                              </th>
+                              <th className="p-2 text-gray-800">
+                                {t('dataContract.size')}
+                              </th>
+                              <th className="p-2 text-gray-800">
+                                {t('dataContract.actions')}
+                              </th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {versions.map((version: Version) => (
+                              <tr key={version.version_id} className="border-b">
+                                <td className="p-2 text-gray-600">
+                                  {version.version_id}
+                                </td>
+                                <td className="p-2 text-gray-600">
+                                  {new Date(
+                                    version.last_modified
+                                  ).toLocaleString()}
+                                </td>
+                                <td className="p-2 text-gray-600">
+                                  {version.size} bytes
+                                </td>
+                                <td className="p-2">
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => {
+                                      setSelectedVersionId(version.version_id);
+                                      setShowDifferenceViewer(true);
+                                    }}
+                                  >
+                                    {t('dataContract.viewDiff')}
+                                  </Button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {isLoadingYamlVersion && (
+                          <p>{t('dataContract.loadingYaml')}</p>
+                        )}
+                        {yamlVersionError && (
+                          <p className="text-red-600">
+                            {t('dataContract.errorLoadingYaml')}
+                          </p>
+                        )}
+                        {yamlVersionData && showDifferenceViewer && (
+                          <DifferenceViewer
+                            contractId={contract.id}
+                            objectName={contract.name}
+                            versionId={selectedVersionId as string}
+                          />
+                        )}
+                      </>
                     ) : (
                       <p className="text-gray-600">
                         {t('dataContract.noVersionsAvailable')}

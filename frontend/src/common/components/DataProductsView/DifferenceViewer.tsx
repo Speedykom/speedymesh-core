@@ -16,11 +16,13 @@ import { DataProductVersion } from '@/modules/data-product/interface';
 interface DifferenceViewerProps {
   dataProductId: string;
   objectName: string;
+  versionId: string;
 }
 
 export default function DifferenceViewer({
   dataProductId,
   objectName,
+  versionId,
 }: DifferenceViewerProps) {
   const { t } = useTranslation();
   const { data, isLoading: isLoadingVersions } =
@@ -38,39 +40,43 @@ export default function DifferenceViewer({
         new Date(b.last_modified).getTime() -
         new Date(a.last_modified).getTime()
     );
-  const [latestVersion, secondLatestVersion] = sortedVersions;
 
-  // Fetch YAML content for the latest two versions
-  const { data: latestYamlResponse, isLoading: isLoadingLatest } =
+  const currentVersionIndex = sortedVersions.findIndex(
+    (v: DataProductVersion) => v.version_id === versionId
+  );
+  const previousVersion = sortedVersions[currentVersionIndex + 1];
+
+  const { data: currentYamlResponse, isLoading: isLoadingCurrent } =
     useGetDataProductYAMLVersionQuery(
       {
-        objectName: objectName,
-        versionId: latestVersion?.version_id,
+        objectName,
+        versionId,
         id: dataProductId,
       },
-      { skip: !latestVersion }
+      { skip: !versionId }
     );
 
-  const { data: secondLatestYamlResponse, isLoading: isLoadingSecondLatest } =
+  const { data: previousYamlResponse, isLoading: isLoadingPrevious } =
     useGetDataProductYAMLVersionQuery(
       {
-        objectName: objectName,
-        versionId: secondLatestVersion?.version_id,
+        objectName,
+        versionId: previousVersion?.version_id,
         id: dataProductId,
       },
-      { skip: !secondLatestVersion }
+      { skip: !previousVersion }
     );
 
-  const latestYaml = latestYamlResponse
-    ? yaml.dump(yaml.load(latestYamlResponse.yaml_content))
+  const currentYaml = currentYamlResponse
+    ? yaml.dump(yaml.load(currentYamlResponse.yaml_content))
     : null;
-  const secondLatestYaml = secondLatestYamlResponse
-    ? yaml.dump(yaml.load(secondLatestYamlResponse.yaml_content))
+
+  const previousYaml = previousYamlResponse
+    ? yaml.dump(yaml.load(previousYamlResponse.yaml_content))
     : null;
 
   // Render the diff and YAML views
   useEffect(() => {
-    if (latestYaml && secondLatestYaml) {
+    if (currentYaml && previousYaml) {
       const renderDiff = (
         oldContent: string,
         newContent: string,
@@ -108,25 +114,17 @@ export default function DifferenceViewer({
           diff2htmlUi.highlightCode();
         }
       };
-      renderDiff('', secondLatestYaml, 'old-yaml-container', 'old file');
-      renderDiff('', latestYaml, 'new-yaml-container', 'new file');
-      renderDiff(
-        secondLatestYaml,
-        latestYaml,
-        'diff-container',
-        'Latest Changes',
-        true
-      );
-
-      renderDiff('', secondLatestYaml, latestYaml, 'diff-container');
+      renderDiff('', previousYaml, 'old-yaml-container', 'Old File');
+      renderDiff('', currentYaml, 'new-yaml-container', 'New File');
+      renderDiff(previousYaml, currentYaml, 'diff-container', 'Latest Changes');
     }
-  }, [latestYaml, secondLatestYaml]);
+  }, [currentYaml, previousYaml]);
 
-  if (isLoadingVersions || isLoadingLatest || isLoadingSecondLatest) {
+  if (isLoadingVersions || isLoadingCurrent || isLoadingPrevious) {
     return <div>{t('dataProductHistory.loading')}</div>;
   }
 
-  if (!latestVersion || !secondLatestVersion) {
+  if (!previousVersion) {
     return <div>{t('dataProductHistory.noVersions')}</div>;
   }
 

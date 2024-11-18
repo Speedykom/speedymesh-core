@@ -49,6 +49,9 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
       <div className="space-y-4">
         {sortedVersions.map((version: DataProductVersion, index: number) => {
           if (index === sortedVersions.length - 1) return null;
+          const lastModifiedDate = new Date(
+            version.last_modified
+          ).toLocaleString();
 
           return (
             <div key={version.version_id} className="flex flex-row max-w-md">
@@ -63,6 +66,9 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
                     {dataProduct.name}{' '}
                   </span>
                   {t('auditTrail.update')}{' '}
+                  <span className="text-gray-500">
+                    {t('auditTrail.lastModified')} {lastModifiedDate}
+                  </span>
                   <span className="text-blue-500 cursor-pointer">
                     <Link
                       href={{

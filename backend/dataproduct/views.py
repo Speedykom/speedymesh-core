@@ -386,3 +386,52 @@ class DataProductViewSet(ViewSet):
 #         serializer = DataProductSerializer(data_products, many=True)
 #         return Response(serializer.data, status=status.HTTP_200_OK)
 
+
+
+
+class DataProductAccessViewSet(ViewSet):
+    """
+    ViewSet for managing DataProduct objects in DB.
+    """
+
+    def get_authorized_entities(self, request, pk=None):
+
+        current_user = get_current_user(request)
+        keycloak_admin = get_keycloak_admin()
+    
+        data_product = DataProduct.objects.get(id=pk)
+        if data_product is None:
+            return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST) 
+        
+        view_groups = keycloak_admin.get_realm_role_groups(f"{pk}_viewer", query=None, brief_representation=True)
+        edit_groups = keycloak_admin.get_realm_role_groups(f"{pk}_editor", query=None, brief_representation=True)
+        final_groups = lists_merge(view_groups, edit_groups)
+
+
+        view_members = keycloak_admin.get_realm_role_members(f"{pk}_viewer", query=None)
+        edit_members = keycloak_admin.get_realm_role_members(f"{pk}_editor", query=None)
+        final_members = lists_merge(view_members, edit_members)
+
+        
+        return Response({"status": "success", "authorized": {
+            "groups": final_groups,
+            "members": final_members
+            }
+            }, status=status.HTTP_200_OK)
+
+
+
+def lists_merge(view, edit):
+    final_list = []
+    for element in view:
+        if element in edit:
+            element["access_type"] = ["edit", "view"]
+        else:
+            element["access_type"] = ["view"]
+        final_list.append(element)
+    for element in edit:
+        if element not in view:
+            element["access_type"] = ["edit"]
+            final_list.append(element)
+    return final_list
+            

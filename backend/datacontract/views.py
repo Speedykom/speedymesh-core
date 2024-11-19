@@ -14,7 +14,34 @@ import os
 import json
 import yaml
 import io
+import re
 
+def preprocess_yaml(yaml_content: str) -> str:
+    """
+    Fix common YAML structural issues like improper sequence indentation and invalid inline mappings.
+    """
+    # Fix cases where a sequence (-) directly follows a key on the same line
+    yaml_content = re.sub(r"(\S+):\s*-\s", r"\1:\n  - ", yaml_content)
+
+    # Fix cases where mappings are inline but improperly formatted
+    yaml_content = re.sub(r"(\S+):\s+(\S+):", r"\1:\n  \2:", yaml_content)
+
+    # Ensure colons in values are escaped or handled correctly
+    yaml_content = re.sub(r":\s*([^:]+)$", r": \1", yaml_content, flags=re.MULTILINE)
+
+    return yaml_content
+
+
+def validate_and_format_yaml(yaml_content: str) -> str:
+    """
+    Validate and format YAML content.
+    """
+    try:
+        yaml_data = yaml.safe_load(yaml_content)  # Validate YAML
+        formatted_yaml = yaml.dump(yaml_data, sort_keys=False, default_flow_style=False)
+        return formatted_yaml
+    except yaml.YAMLError as yaml_error:
+        raise ValueError(f"Invalid YAML format: {str(yaml_error)}")
 
 class DataContractViewSet(ViewSet):
     """
@@ -291,12 +318,24 @@ class DataContractViewSet(ViewSet):
             # Fetch the YAML content for the given version ID
             try:
                 obj = client.get_object(bucket_name, object_path, version_id=version_id)
-                yaml_content = obj.data.decode("utf-8")
+                raw_yaml_content = obj.data.decode("utf-8")
 
-                return Response(
-                    {"status": "success", "yaml_content": yaml_content},
-                    status=status.HTTP_200_OK,
-                )
+                # Preprocess the YAML to fix structural issues
+                preprocessed_yaml = preprocess_yaml(raw_yaml_content)
+
+                # Validate and reformat the YAML content
+                try:
+                    formatted_yaml_content = validate_and_format_yaml(preprocessed_yaml)
+                    return Response(
+                        {"status": "success", "yaml_content": formatted_yaml_content},
+                        status=status.HTTP_200_OK,
+                    )
+                except ValueError as e:
+                    return Response(
+                        {"status": "error", "message": str(e)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
             except S3Error as e:
                 if "NoSuchVersion" in str(e):
                     error_message = "The specified version does not exist."

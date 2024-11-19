@@ -196,15 +196,20 @@ class DataProductViewSet(ViewSet):
             dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
             # Assigning realm roles :
-            # view to everyone from the team
-            # edit to the owner and admin
 
-            keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+
+            # if the access type is public or teamonly roles are granted to the team 
+            if data_product.access_type == "teamonly" or data_product.access_type == "public":
+                keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+
+                team_admins = get_team_admins(current_user["team"])
+                for team_admin in team_admins:
+                    keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
+            # Assign the editor role to the current user (owner of the data product)
+            # The owner will always have the edit role
             keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
 
-            team_admins = get_team_admins(current_user["team"])
-            for team_admin in team_admins:
-                keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
+            
 
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)

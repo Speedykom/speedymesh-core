@@ -47,6 +47,7 @@ export default function SelectDataContract({
         <Card className="w-full space-y-2">
           <h1 className="text-lg font-semibold">
             {t('createProduct.searchSugg')}
+            <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
           </h1>
           <List>
             {isLoading ? (

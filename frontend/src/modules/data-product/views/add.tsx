@@ -532,6 +532,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <TextInput
                     value={formData.name}
@@ -545,6 +546,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleDate')}
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <DatePicker
                     minDate={new Date()}
@@ -560,6 +562,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleInterval')}
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <Select
                     placeholder={t('createProduct.placeholderAddType')}
@@ -596,6 +599,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-accent">
                     {t('addDataProduct.inputData')} (Pipelines)
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <Controller
                     name="data_pipeline"
@@ -643,6 +647,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.accessType')}
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <Select
                     value={formData.access_type}
@@ -666,6 +671,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <Textarea
                     value={formData.description}
@@ -684,6 +690,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
+                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
                   </h3>
                   <MultiSelect
                     value={formData.tags}

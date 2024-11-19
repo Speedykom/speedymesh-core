@@ -463,7 +463,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <TextInput
@@ -500,7 +500,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <Textarea
@@ -521,7 +521,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <MultiSelect

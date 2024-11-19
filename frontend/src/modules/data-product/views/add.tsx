@@ -67,17 +67,15 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldName: '',
     newFieldType: 'String',
     tags: [] as string[],
-  }
+  };
   const [formData, setFormData] = useState(initialState);
 
   const handleOnClose = () => {
-    setFormData(initialState); 
+    setFormData(initialState);
     setSelectedContractId('');
     setCurrentPage(1);
     onClose();
   };
-
-
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
@@ -411,7 +409,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               progress: undefined,
               theme: 'light',
             });
-            handleOnClose()
+            handleOnClose();
             dispatch(
               dataProductApi.util.updateQueryData(
                 'listDataProducts',
@@ -533,7 +531,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <TextInput
@@ -549,7 +547,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleDate')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <DatePicker
@@ -567,7 +565,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleInterval')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <Select
@@ -606,7 +604,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-accent">
                     {t('addDataProduct.inputData')} (Pipelines)
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <Controller
@@ -656,7 +654,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.accessType')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <Select
@@ -682,7 +680,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <Textarea
@@ -703,7 +701,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')} 
+                      {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
                   <MultiSelect

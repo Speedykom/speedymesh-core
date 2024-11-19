@@ -462,7 +462,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
-                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')} 
+                    </span>
                   </h3>
                   <TextInput
                     className="bg-gray-100 cursor-not-allowed opacity-80"
@@ -497,7 +499,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
-                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')} 
+                    </span>
                   </h3>
                   <Textarea
                     value={formData.description}
@@ -516,7 +520,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
-                    <span className="text-red-500"> {t('addDataProduct.starIndicator')} </span>
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')} 
+                    </span>
                   </h3>
                   <MultiSelect
                     value={formData.tags}

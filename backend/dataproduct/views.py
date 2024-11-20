@@ -21,6 +21,9 @@ from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
+from ruamel.yaml import YAML
+from yaml.parser import ParserError
+from yaml.scanner import ScannerError
 import os
 import io
 
@@ -406,11 +409,29 @@ class DataProductViewSet(ViewSet):
             # obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
             obj = client.get_object(bucket_name, object_path, version_id=version_id)
             yaml_content = obj.data.decode('utf-8')
+            try:
+                yaml = YAML()
+                yaml.preserve_quotes = True
+                yaml_data = yaml.load(yaml_content)
+
+                formatted_yaml_stream = io.StringIO()
+                yaml.dump(yaml_data, formatted_yaml_stream)
+                formatted_yaml_content = formatted_yaml_stream.getvalue()
+            except Exception as e:
+                return Response(
+                    {
+                        "status": "error",
+                        "message": "Failed to format YAML content",
+                        "details": str(e),
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             return Response(
                 {
                     "status": "success",
-                    "yaml_content": yaml_content,
+                    "yaml_content": formatted_yaml_content,
+                    "parsed_yaml": yaml_data,
                 },
                 status=status.HTTP_200_OK,
             )

@@ -381,7 +381,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
-    def transform_yaml_content(yaml_content):
+    def transform_yaml_content(self, yaml_content):
         """
         transform YAML content to clean and normalize it before validation.
         """
@@ -400,11 +400,11 @@ class DataProductViewSet(ViewSet):
                 transformed_lines.append(line)
         return "\n".join(transformed_lines)
 
-    def validate_yaml(yaml_content):
+    def validate_yaml(self, yaml_content):
             """
             transform and validate YAML content.
             """
-            transformed_content = transform_yaml_content(yaml_content)
+            transformed_content = self.transform_yaml_content(yaml_content)
             yaml = YAML()
             yaml.preserve_quotes = True
             try:
@@ -445,7 +445,7 @@ class DataProductViewSet(ViewSet):
             # obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
             obj = client.get_object(bucket_name, object_path, version_id=version_id)
             yaml_content = obj.data.decode('utf-8')
-            validation_result = validate_yaml(yaml_content)
+            validation_result = self.validate_yaml(yaml_content)
             if "error" in validation_result:
                 return Response(
                     {

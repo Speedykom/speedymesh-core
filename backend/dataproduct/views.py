@@ -381,6 +381,42 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
+    def transform_yaml_content(yaml_content):
+        """
+        transform YAML content to clean and normalize it before validation.
+        """
+        transformed_lines = []
+        for line in yaml_content.splitlines():
+            line = line.rstrip()
+            line = line.replace("\t", "  ")
+            if ":" in line and not line.strip().startswith("#"):
+                key, sep, value = line.partition(":")
+                if value.strip() and not (value.strip().startswith('"') or value.strip().startswith("'")):
+                    value = value.strip()
+                    if any(char in value for char in [":", "{", "}", "[", "]", ",", "&", "*", "#", "?"]):
+                        value = f'"{value}"'
+                    line = f"{key}{sep} {value}"
+            if line.strip():
+                transformed_lines.append(line)
+        return "\n".join(transformed_lines)
+
+    def validate_yaml(yaml_content):
+            """
+            transform and validate YAML content.
+            """
+            transformed_content = transform_yaml_content(yaml_content)
+            yaml = YAML()
+            yaml.preserve_quotes = True
+            try:
+                yaml_data = yaml.load(transformed_content)
+                formatted_yaml_stream = io.StringIO()
+                yaml.dump(yaml_data, formatted_yaml_stream)
+                formatted_yaml = formatted_yaml_stream.getvalue()
+
+                return {"fixed_yaml": formatted_yaml, "parsed_yaml": yaml_data}
+            except Exception as e:
+                return {"error": f"Validation failed: {str(e)}"}
+
     def get_object_version(self, request, object_name, version_id, pk=None):
         """
         Get the content of a specific version of a Data Product YAML metadata representation.
@@ -409,29 +445,21 @@ class DataProductViewSet(ViewSet):
             # obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
             obj = client.get_object(bucket_name, object_path, version_id=version_id)
             yaml_content = obj.data.decode('utf-8')
-            try:
-                yaml = YAML()
-                yaml.preserve_quotes = True
-                yaml_data = yaml.load(yaml_content)
-
-                formatted_yaml_stream = io.StringIO()
-                yaml.dump(yaml_data, formatted_yaml_stream)
-                formatted_yaml_content = formatted_yaml_stream.getvalue()
-            except Exception as e:
+            validation_result = validate_yaml(yaml_content)
+            if "error" in validation_result:
                 return Response(
                     {
                         "status": "error",
-                        "message": "Failed to format YAML content",
-                        "details": str(e),
+                        "message": "Invalid YAML content.",
+                        "details": validation_result["error"],
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-
             return Response(
                 {
                     "status": "success",
-                    "yaml_content": formatted_yaml_content,
-                    "parsed_yaml": yaml_data,
+                    "yaml_content": validation_result["fixed_yaml"],
+                    "parsed_yaml": validation_result["parsed_yaml"],
                 },
                 status=status.HTTP_200_OK,
             )

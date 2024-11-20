@@ -28,7 +28,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
 import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 import { useModal } from '@/common/hooks/use-modal';
-import { TagDialog } from './tagDialog';
+import { TagDialog } from './TagDialog';
 
 interface AddDataProductProps {
   isOpen: boolean;

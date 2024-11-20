@@ -14,9 +14,11 @@ import sidebarSlice from '../components/Dashboard/SidebarSlice';
 import { dataContractApi } from '../../modules/data-contract/data-contract';
 import { dataProductApi } from '../../modules/data-product/data-product';
 import { accessRequestApi } from '@/modules/access-request/access-request';
+import { adminApi } from '@/modules/admin/admin';
 
 export const store = configureStore({
   reducer: {
+    [adminApi.reducerPath]: adminApi.reducer,
     [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dashboardApi.reducerPath]: dashboardApi.reducer,
     [dataProductApi.reducerPath]: dataProductApi.reducer,
@@ -36,6 +38,7 @@ export const store = configureStore({
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
+      .concat(adminApi.middleware)
       .concat(dataContractApi.middleware)
       .concat(dashboardApi.middleware)
       .concat(thumbnailApi.middleware)

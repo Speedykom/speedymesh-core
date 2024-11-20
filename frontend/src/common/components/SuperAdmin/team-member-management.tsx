@@ -1,3 +1,4 @@
+import { useListMembersQuery } from '@/modules/admin/admin';
 import {
   Table,
   Badge,
@@ -8,64 +9,19 @@ import {
   TableCell,
   TableBody,
 } from '@tremor/react';
-import Image from 'next/image';
+// import Image from 'next/image';
+// import { useRouter } from 'next/router';
 import React, { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
-import { HiOutlinePencil } from 'react-icons/hi';
+// import { HiOutlinePencil } from 'react-icons/hi';
 import { IoArrowDown } from 'react-icons/io5';
-import { RiDeleteBin6Line } from 'react-icons/ri';
+// import { RiDeleteBin6Line } from 'react-icons/ri';
 import { TbPointFilled } from 'react-icons/tb';
 
-const data = [
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Liam Johnson',
-      username: '@liam',
-    },
-    status: 'active',
-    email: 'hello@speedykom.de',
-    role: 'Member',
-    timestamp: '07-16-2020 14:22:18',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p2.png',
-      name: 'Emma Brown',
-      username: '@emma',
-    },
-    status: 'Inactive',
-    email: 'hello@speedykom.de',
-    role: 'Team Admin',
-    timestamp: '07-17-2020 11:45:35',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Noah Davis',
-      username: '@noah',
-    },
-    status: 'inactive',
-    email: 'hello@speedykom.de',
-    role: 'Member',
-    timestamp: '07-18-2020 09:10:23',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Sophia Wilson',
-      username: '@sophia',
-    },
-    status: 'active',
-    email: 'hello@speedykom.de',
-    role: 'Team Admin',
-    timestamp: '07-19-2020 16:37:42',
-  },
-];
-
 export default function TeamMemberManagement({
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   setSidebar,
 }: {
   setSidebar: Dispatch<
@@ -78,13 +34,19 @@ export default function TeamMemberManagement({
   >;
 }) {
   const { t } = useTranslation();
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data: testData } = useListMembersQuery();
   return (
     <div>
       <Card className="px-0 py-6">
         <div className="flex gap-x-2 px-4">
-          <h1 className="font-semibold text-xl text-accent">Request List</h1>
+          <h1 className="font-semibold text-xl text-accent">
+            {t('organizationDetails.teamMembersLabel')}
+          </h1>
           <Badge className="font-normal bg-[#F9F5FF] border-[#E4E7EC] border-[1px] text-[#6941C6] ">
-            100 {t('organizationDetails.usersHeader')}
+            {/* @ts-ignore */}
+            {testData?.members?.length} {t('organizationDetails.usersHeader')}
           </Badge>
         </div>
         <Table className="mt-5">
@@ -119,32 +81,31 @@ export default function TeamMemberManagement({
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.map((item) => (
+            {/* @ts-ignore */}
+            {testData?.members.map((item) => (
               <>
                 <TableRow>
                   <TableCell>
                     <div className="flex flex-row gap-x-2 items-center">
                       <input className="h-4 w-4" type="checkbox" />
                       <div className="flex flex-row gap-x-2 items-center">
-                        <Image
-                          src={item.profile.image}
-                          alt="avatart"
+                        {/* <Image
+                          src={'/dummy-prp/p1.png'}
+                          alt="avatar"
                           width={45}
                           height={45}
-                        />
+                        /> */}
                         <div>
                           <div className="text-accent font-medium">
-                            {item.profile.name}
+                            {item.username}
                           </div>
-                          <div className="text-gray-500">
-                            {item.profile.username}
-                          </div>
+                          <div className="text-gray-500">@{item.username}</div>
                         </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-accent">
-                    {item.status === 'active' ? (
+                    {item.enabled === true ? (
                       <Badge className="bg-transparent border-accent border-[1px]">
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />
@@ -164,13 +125,23 @@ export default function TeamMemberManagement({
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-accent">{item.role}</TableCell>
+                  <TableCell className="text-accent">Member</TableCell>
                   <TableCell className="text-accent">{item.email}</TableCell>
                   <TableCell className="text-accent">
-                    {item.timestamp}
+                    {new Date(item?.createdTimestamp)
+                      .toLocaleString('en-US', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false,
+                      })
+                      .replace(',', '')}
                   </TableCell>
                   <TableCell className="space-x-2 flex flex-row">
-                    <RiDeleteBin6Line
+                    {/* <RiDeleteBin6Line
                       size={27}
                       className="text-gray-500 cursor-pointer"
                     />
@@ -181,7 +152,7 @@ export default function TeamMemberManagement({
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                         setSidebar((e) => ({ ...e, editTeamMember: true }));
                       }}
-                    />
+                    /> */}
                   </TableCell>
                 </TableRow>
               </>

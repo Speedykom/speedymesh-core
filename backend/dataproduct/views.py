@@ -41,7 +41,16 @@ class DataProductViewSet(ViewSet):
         """List all DataProducts"""
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
-        data_products = DataProduct.objects.exclude(access_type="private")
+        listing_filter = request.GET.get("filter", "all")
+        if listing_filter == "all":
+            data_products = DataProduct.objects.exclude(access_type="private")
+        elif listing_filter == "private":
+            data_products = DataProduct.objects.filter(access_type="private", owner_id=current_user["id"])
+        elif listing_filter == "authorized":
+            dps = list_data_products_permissions(current_user)
+            dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
+            data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
+
         paginator = Paginator(data_products, 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -67,17 +76,25 @@ class DataProductViewSet(ViewSet):
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
-
-
-            if not (current_user["team"] == str(data_product.team_id)):
-                has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                has_permission = has_viewer_role or has_editor_role
-                if not has_permission:
+            
+            #for public data products
+            if data_product.access_type == "public":
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            #for private only show to the owner
+            elif data_product.access_type == "private":
+                if data_product.owner_id == current_user["id"]:
+                    return Response(serializer.data, status=status.HTTP_200_OK)
+                else:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            #for other data products
+            else:
+                if not (current_user["team"] == str(data_product.team_id)):
+                    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+                    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+                    has_permission = has_viewer_role or has_editor_role
+                    if not has_permission:
+                        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+                return Response(serializer.data, status=status.HTTP_200_OK)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -179,15 +196,20 @@ class DataProductViewSet(ViewSet):
             dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
             # Assigning realm roles :
-            # view to everyone from the team
-            # edit to the owner and admin
 
-            keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+
+            # if the access type is public or teamonly roles are granted to the team 
+            if data_product.access_type == "teamonly" or data_product.access_type == "public":
+                keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+
+                team_admins = get_team_admins(current_user["team"])
+                for team_admin in team_admins:
+                    keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
+            # Assign the editor role to the current user (owner of the data product)
+            # The owner will always have the edit role
             keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
 
-            team_admins = get_team_admins(current_user["team"])
-            for team_admin in team_admins:
-                keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
+            
 
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -364,3 +386,52 @@ class DataProductViewSet(ViewSet):
 #         serializer = DataProductSerializer(data_products, many=True)
 #         return Response(serializer.data, status=status.HTTP_200_OK)
 
+
+
+
+class DataProductAccessViewSet(ViewSet):
+    """
+    ViewSet for managing DataProduct objects in DB.
+    """
+
+    def get_authorized_entities(self, request, pk=None):
+
+        current_user = get_current_user(request)
+        keycloak_admin = get_keycloak_admin()
+    
+        data_product = DataProduct.objects.get(id=pk)
+        if data_product is None:
+            return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST) 
+        
+        view_groups = keycloak_admin.get_realm_role_groups(f"{pk}_viewer", query=None, brief_representation=True)
+        edit_groups = keycloak_admin.get_realm_role_groups(f"{pk}_editor", query=None, brief_representation=True)
+        final_groups = lists_merge(view_groups, edit_groups)
+
+
+        view_members = keycloak_admin.get_realm_role_members(f"{pk}_viewer", query=None)
+        edit_members = keycloak_admin.get_realm_role_members(f"{pk}_editor", query=None)
+        final_members = lists_merge(view_members, edit_members)
+
+        
+        return Response({"status": "success", "authorized": {
+            "groups": final_groups,
+            "members": final_members
+            }
+            }, status=status.HTTP_200_OK)
+
+
+
+def lists_merge(view, edit):
+    final_list = []
+    for element in view:
+        if element in edit:
+            element["access_type"] = ["edit", "view"]
+        else:
+            element["access_type"] = ["view"]
+        final_list.append(element)
+    for element in edit:
+        if element not in view:
+            element["access_type"] = ["edit"]
+            final_list.append(element)
+    return final_list
+            

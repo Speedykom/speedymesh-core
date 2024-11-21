@@ -49,7 +49,7 @@ INSTALLED_APPS = [
     "storages",
     "rest_framework_swagger",
     "dataproduct",
-    "tag"
+    "tag",
     "datacontract",
     "access_request"
 ]

@@ -84,6 +84,8 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints --------------------------
     path("dataproduct", include("dataproduct.urls")),
+    # ---------------------- Tags Endpoints --------------------------
+    path("tags/", include("tag.urls")), 
     
     # ---------------------- Data Contract Endpoints --------------------------
     path("datacontract/", include("datacontract.urls")),

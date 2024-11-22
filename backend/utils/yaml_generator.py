@@ -32,19 +32,34 @@ class DataProductYamlGenerator:
         self.yaml.preserve_quotes = True
 
     def generateDataProductYaml(self, data_product, owner_name=None):
+        def validate_json_field(field, default_value=None):
+            if isinstance(field, (dict, list)):
+                return field
+            return default_value
+
         yaml_data = {
-            "id": data_product.id,
+            "id": str(data_product.id),
             "name": data_product.name,
             "description": data_product.description,
-            "owner_id": data_product.owner_id,
-            "creation_date": data_product.creation_date,
-            "last_update": data_product.last_update,
-            "data": data_product.data,
-            "quality_metrics": data_product.quality_metrics,
-            "metadata": data_product.metadata,
+            "owner_id": str(data_product.owner_id),
+            "creation_date": data_product.creation_date.isoformat(),
+            "last_update": data_product.last_update.isoformat(),
+            "data": validate_json_field(
+                data_product.data, default_value=[]
+            ),
+            "quality_metrics": validate_json_field(
+                data_product.quality_metrics, default_value={}
+            ),
+            "metadata": validate_json_field(
+                data_product.metadata, default_value={}
+            ),
             "usage_guidelines": data_product.usage_guidelines,
-            "input_ports": data_product.input_ports,
-            "discovery_port": data_product.discovery_port,
+            "input_ports": validate_json_field(
+                data_product.input_ports, default_value=[]
+            ),
+            "discovery_port": validate_json_field(
+                data_product.discovery_port, default_value={}
+            ),
             "consumers": data_product.consumers,
             "data_pipeline": data_product.data_pipeline,
             "audit_trail": data_product.audit_trail,
@@ -52,6 +67,7 @@ class DataProductYamlGenerator:
             "team": data_product.team,
             "domain": data_product.domain,
             "team_id": data_product.team_id,
+            "access_type": data_product.access_type,
         }
 
         output_stream = io.StringIO()

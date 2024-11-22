@@ -6,6 +6,7 @@ from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
+import json
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -24,7 +25,8 @@ class OrganizationsView(APIView):
             
             groups = keycloak_admin.get_groups()
             for group in groups:
-                group["organization_admin"] = get_organization_admin(group["id"])
+                members = keycloak_admin.get_group_members(group["id"])
+                group["organization_admin"] = members[0] if members else None
             data = {"organizations": groups}
             return Response(data)
         else:
@@ -40,11 +42,13 @@ class OrganizationsView(APIView):
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             try: 
                 group = keycloak_admin.get_group(id)
-                group["organization_admin"] = get_organization_admin(group["id"])
+                members = keycloak_admin.get_group_members(group["id"])
+                group["organization_admin"] = members[0] if members else None
                 data = {"organization": group}
                 return Response(data)
             except Exception:
                 return JsonResponse({"message": "Orgnization not found"}, status=404)
+
     def post(self, request):
         '''
             Endpoint for creating an organization
@@ -65,16 +69,17 @@ class OrganizationsView(APIView):
         if not is_super_admin:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         
-        name = request.POST.get("name")
-        admin_id = request.POST.get("admin_id")
-        if name == None or admin_id == None:
-            error_message = {
-                "error" : "Missing Parameters"
-            }
-            return JsonResponse(error_message, status=400)
-        organization = {
-            "name":name
-        }
+        try:
+            data = json.loads(request.body)
+            name = data["body"].get("name")
+            admin_id = data["body"].get("admin_id")
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON data"}, status=400)
+
+        if name is None or admin_id is None:
+            return JsonResponse({"error": "Missing Parameters"}, status=400)
+
+        organization = {"name": name}
         keycloak_admin = get_keycloak_admin()
         try:
             group_id = keycloak_admin.create_group(organization)
@@ -87,16 +92,39 @@ class OrganizationsView(APIView):
         org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
         keycloak_admin.assign_realm_roles(admin_id, [org_admin_realm_role])
         keycloak_admin.group_user_add(admin_id, group_id)
-        message = {
-            "message": "Organization created successfully"
-        }
-        return Response(message)
-    
 
+        return Response({"message": "organization created successfully"})
 
-    
+    def delete(self, request, id):
+        '''
+        endpoint for deleting an organization
+        params:
+            id: id of the organization
+        '''
+        if id is None:
+            return JsonResponse({"error": "organization ID is required"}, status=400)
 
-    
+        keycloak_admin = get_keycloak_admin()
+        
+        current_user_id = retrieve_current_user_id(request)
+        if current_user_id is None:
+            return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
+        
+        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+        is_super_admin = any(role["name"] == "super_admin" for role in current_user_roles)
+        if not is_super_admin:
+            return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
 
+        try:
+            members = keycloak_admin.get_group_members(id)
+            if members:
+                admin_user = members[0]
+                org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
+                keycloak_admin.delete_realm_roles_of_user(admin_user["id"], [org_admin_realm_role])
 
-
+            keycloak_admin.delete_group(id)
+            
+            return Response({"message": "org deleted successfully"})
+            
+        except Exception as e:
+            return JsonResponse({"error": "organization not found/ cannot be deleted"}, status=404)

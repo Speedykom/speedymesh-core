@@ -467,76 +467,148 @@ export const EditDataContract = ({
               )}
             </label>
             <div className="flex flex-col space-y-1">
+              {/* Availability */}
               <label>
                 {t('dataContract.editDataContract.availabilityLabel')}
               </label>
-              <TextInput
+              <Select
                 value={formData.service_level_objectives.availability}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   handleInputChange('service_level_objectives', {
                     ...formData.service_level_objectives,
-                    availability: e.target.value,
+                    availability: value,
                   })
                 }
-                placeholder={t(
-                  'dataContract.editDataContract.availabilityLabel'
-                )}
-              />
+                className="w-full"
+              >
+                <SelectItem value="99.9%">
+                  {t('dataContract.editDataContract.availability99_9')}
+                </SelectItem>
+                <SelectItem value="99.99%">
+                  {t('dataContract.editDataContract.availability99_99')}
+                </SelectItem>
+                <SelectItem value="99.999%">
+                  {t('dataContract.editDataContract.availability99_999')}
+                </SelectItem>
+              </Select>
+
+              {/* Retention */}
               <label>{t('dataContract.editDataContract.retentionLabel')}</label>
-              <TextInput
+              <Select
                 value={formData.service_level_objectives.retention}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   handleInputChange('service_level_objectives', {
                     ...formData.service_level_objectives,
-                    retention: e.target.value,
+                    retention: value,
                   })
                 }
-                placeholder={t('dataContract.editDataContract.retentionLabel')}
-              />
+                className="w-full"
+              >
+                <SelectItem value="7 Days">
+                  {t('dataContract.editDataContract.retention7Days')}
+                </SelectItem>
+                <SelectItem value="30 Days">
+                  {t('dataContract.editDataContract.retention30Days')}
+                </SelectItem>
+                <SelectItem value="1 Year">
+                  {t('dataContract.editDataContract.retention1Year')}
+                </SelectItem>
+                <SelectItem value="3 Years">
+                  {t('dataContract.editDataContract.retention3Years')}
+                </SelectItem>
+              </Select>
+
+              {/* Latency */}
               <label>{t('dataContract.editDataContract.latencyLabel')}</label>
-              <TextInput
+              <Select
                 value={formData.service_level_objectives.latency}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   handleInputChange('service_level_objectives', {
                     ...formData.service_level_objectives,
-                    latency: e.target.value,
+                    latency: value,
                   })
                 }
-                placeholder={t('dataContract.editDataContract.latencyLabel')}
-              />
+                className="w-full"
+              >
+                <SelectItem value="Real-Time">
+                  {t('dataContract.editDataContract.latencyRealTime')}
+                </SelectItem>
+                <SelectItem value="1 Day">
+                  {t('dataContract.editDataContract.latency1Day')}
+                </SelectItem>
+                <SelectItem value="3 Days">
+                  {t('dataContract.editDataContract.latency3Days')}
+                </SelectItem>
+              </Select>
+
+              {/* Freshness */}
               <label>{t('dataContract.editDataContract.freshnessLabel')}</label>
-              <TextInput
+              <Select
                 value={formData.service_level_objectives.freshness}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   handleInputChange('service_level_objectives', {
                     ...formData.service_level_objectives,
-                    freshness: e.target.value,
+                    freshness: value,
                   })
                 }
-                placeholder={t('dataContract.editDataContract.freshnessLabel')}
-              />
+                className="w-full"
+              >
+                <SelectItem value="Real-Time">
+                  {t('dataContract.editDataContract.freshnessRealTime')}
+                </SelectItem>
+                <SelectItem value="Daily">
+                  {t('dataContract.editDataContract.freshnessDaily')}
+                </SelectItem>
+                <SelectItem value="Weekly">
+                  {t('dataContract.editDataContract.freshnessWeekly')}
+                </SelectItem>
+              </Select>
+
+              {/* Frequency */}
               <label>{t('dataContract.editDataContract.frequencyLabel')}</label>
-              <TextInput
+              <Select
                 value={formData.service_level_objectives.frequency}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   handleInputChange('service_level_objectives', {
                     ...formData.service_level_objectives,
-                    frequency: e.target.value,
+                    frequency: value,
                   })
                 }
-                placeholder={t('dataContract.editDataContract.frequencyLabel')}
-              />
+                className="w-full"
+              >
+                <SelectItem value="Daily">
+                  {t('dataContract.editDataContract.frequencyDaily')}
+                </SelectItem>
+                <SelectItem value="Weekly">
+                  {t('dataContract.editDataContract.frequencyWeekly')}
+                </SelectItem>
+                <SelectItem value="Monthly">
+                  {t('dataContract.editDataContract.frequencyMonthly')}
+                </SelectItem>
+              </Select>
+
+              {/* Backup */}
               <label>{t('dataContract.editDataContract.backupLabel')}</label>
-              <TextInput
+              <Select
                 value={formData.service_level_objectives.backup}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   handleInputChange('service_level_objectives', {
                     ...formData.service_level_objectives,
-                    backup: e.target.value,
+                    backup: value,
                   })
                 }
-                placeholder={t('dataContract.editDataContract.backupLabel')}
-              />
+                className="w-full"
+              >
+                <SelectItem value="Daily">
+                  {t('dataContract.editDataContract.backupDaily')}
+                </SelectItem>
+                <SelectItem value="Weekly">
+                  {t('dataContract.editDataContract.backupWeekly')}
+                </SelectItem>
+                <SelectItem value="Monthly">
+                  {t('dataContract.editDataContract.backupMonthly')}
+                </SelectItem>
+              </Select>
             </div>
           </div>
 
@@ -555,19 +627,26 @@ export const EditDataContract = ({
                   <label>
                     {t(`dataContract.editDataContract.${key}Label`, key)}
                   </label>
-                  <TextInput
+                  <Select
                     value={value}
-                    onChange={(e) =>
+                    onValueChange={(selectedValue) =>
                       handleInputChange('quality_attributes', {
                         ...formData.quality_attributes,
-                        [key]: e.target.value,
+                        [key]: selectedValue,
                       })
                     }
-                    placeholder={t(
-                      `dataContract.editDataContract.${key}Label`,
-                      key
-                    )}
-                  />
+                    className="w-full"
+                  >
+                    <SelectItem value="High">
+                      {t('dataContract.editDataContract.qualityHigh')}
+                    </SelectItem>
+                    <SelectItem value="Medium">
+                      {t('dataContract.editDataContract.qualityMedium')}
+                    </SelectItem>
+                    <SelectItem value="Low">
+                      {t('dataContract.editDataContract.qualityLow')}
+                    </SelectItem>
+                  </Select>
                 </div>
               )
             )}

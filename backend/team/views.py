@@ -11,6 +11,12 @@ import smtplib
 from jinja2 import Template
 import os 
 from email.mime.text import MIMEText
+from enum import Enum
+
+class UserRole(Enum):
+    SUPER_ADMIN = "super_admin"
+    ORGANIZATION_ADMIN = "organization_admin"
+    TEAM_ADMIN = "team_admin"
 
 # Create your views here.
 class TeamsView(APIView):
@@ -18,18 +24,19 @@ class TeamsView(APIView):
         if id is None:
             '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
             keycloak_admin = get_keycloak_admin()
-
             current_user_id = retrieve_current_user_id(request)
             if current_user_id is None:
                 return JsonResponse({"message": "unauthorized"}, status=404)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            is_team_admin = False
-            for role in current_user_roles:
-                if role["name"] == "team_admin" or role["name"] == "organization_admin" :
-                    is_team_admin = True
-                    break
-            print(is_team_admin)
-            if not is_team_admin:
+            current_user_roles = [role['name'] for role in current_user_roles]
+
+            super_team_org_admin = any(role.value in current_user_roles for role in [
+                UserRole.SUPER_ADMIN,
+                UserRole.ORGANIZATION_ADMIN,
+                UserRole.TEAM_ADMIN
+            ])
+            
+            if not super_team_org_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             groups = keycloak_admin.get_user_groups(current_user_id)
@@ -49,12 +56,17 @@ class TeamsView(APIView):
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            is_super_admin = False
-            for role in current_user_roles:
-                if role["name"] == "organization_admin" or "team_admin" :
-                    is_super_admin = True
-                    break
-            if not is_super_admin:
+            
+            current_user_roles = [role['name'] for role in current_user_roles]
+
+            super_team_org_admin = any(role.value in current_user_roles for role in [
+                UserRole.SUPER_ADMIN,
+                UserRole.ORGANIZATION_ADMIN,
+                UserRole.TEAM_ADMIN
+            ])
+            
+            
+            if not super_team_org_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             
             group = keycloak_admin.get_group(id)
@@ -73,9 +85,14 @@ class TeamsView(APIView):
             current_user = request.current_user
             if current_user is None:
                 return JsonResponse({"message": "Unauthorized"}, status=401)  # Changed to 401 for unauthorized
-                
-            is_org_admin = "organization_admin" in current_user["roles"]
-            if not is_org_admin:
+            
+            super_team_org_admin = any(role in current_user['roles'] for role in [
+                UserRole.SUPER_ADMIN,
+                UserRole.ORGANIZATION_ADMIN,
+                UserRole.TEAM_ADMIN
+            ])
+            
+            if not super_team_org_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=403)  # Changed to 403 for forbidden
             
             name = request.data['body'].get("name")
@@ -128,7 +145,13 @@ class TeamsView(APIView):
             keycloak_admin = get_keycloak_admin()
             current_user = request.current_user
             
-            if current_user is None:
+            super_team_org_admin = any(role in current_user['roles'] for role in [
+                UserRole.SUPER_ADMIN,
+                UserRole.ORGANIZATION_ADMIN,
+                UserRole.TEAM_ADMIN
+            ])
+                        
+            if super_team_org_admin is None:
                 return JsonResponse({"message": "unauthorized"}, status=401)
             
             try:

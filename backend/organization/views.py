@@ -19,9 +19,9 @@ class OrganizationsView(APIView):
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             current_user_roles = current_user["roles"]
-            is_super_admin = "super_admin" in current_user_roles
-            if not is_super_admin:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
+            super_admin_or_org_admin = any(role in current_user_roles for role in ["super_admin", "organization_admin"])
+            if not super_admin_or_org_admin:
+                return JsonResponse({"message": "Unauthorized"}, status=403)
             
             groups = keycloak_admin.get_groups()
             for group in groups:
@@ -37,8 +37,8 @@ class OrganizationsView(APIView):
             
             current_user_roles = current_user["roles"]
             
-            is_super_admin = "super_admin" in current_user_roles
-            if not is_super_admin:
+            super_admin_or_org_admin = any(role in current_user_roles for role in ["super_admin", "organization_admin"])
+            if not super_admin_or_org_admin:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             try: 
                 group = keycloak_admin.get_group(id)
@@ -64,9 +64,9 @@ class OrganizationsView(APIView):
         if current_user_id is None:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         current_user_roles = current_user["roles"]
-        is_super_admin = "super_admin" in current_user_roles
+        super_admin_or_org_admin = any(role in current_user_roles for role in ["super_admin", "organization_admin"])
 
-        if not is_super_admin:
+        if not super_admin_or_org_admin:
             return JsonResponse({"message": "Unauthorized to create an organization"}, status=404)
         
         try:
@@ -111,8 +111,9 @@ class OrganizationsView(APIView):
             return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
         
         current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        is_super_admin = any(role["name"] == "super_admin" for role in current_user_roles)
-        if not is_super_admin:
+        super_admin_or_org_admin = any(role in current_user_roles for role in ["super_admin", "organization_admin"])
+        
+        if not super_admin_or_org_admin:
             return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
 
         try:

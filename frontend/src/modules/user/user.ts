@@ -26,7 +26,7 @@ interface ChangePasswordResponse {
 export const userApi = createApi({
   reducerPath: 'userApi',
   baseQuery,
-  tagTypes: ['User'],
+  tagTypes: ['User', 'UserRoles'],
   endpoints: (builder) => ({
     getUsers: builder.query<Users, void>({
       query: () => 'account/users',
@@ -35,6 +35,10 @@ export const userApi = createApi({
     getUser: builder.query<User, string>({
       query: (id) => `account/user/${id}`,
       providesTags: (result, error, id) => [{ type: 'User', id }],
+    }),
+    getUserRoles: builder.query<any, void>({
+      query: () => 'auth/roles',
+      providesTags: ['UserRoles'],
     }),
     disableUser: builder.mutation<DisableResponse, string>({
       query: (id) => ({
@@ -136,6 +140,7 @@ export const userApi = createApi({
 export const {
   useGetUsersQuery,
   useGetUserQuery,
+  useGetUserRolesQuery,
   useDisableUserMutation,
   useEnableUserMutation,
   useAddUserMutation,

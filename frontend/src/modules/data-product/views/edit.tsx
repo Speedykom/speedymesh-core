@@ -37,12 +37,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     description: '',
     input_ports: [] as string[],
     // accessRole: [] as string[],
-    dataContract: {
-      schema: 'schema_v1',
-      expected_format: 'CSV',
-      ingestion_method: 'file drop',
-      location: '/data/incoming/system_a/',
-    },
+    // dataContract: {
+    //   schema: 'schema_v1',
+    //   expected_format: 'CSV',
+    //   ingestion_method: 'file drop',
+    //   location: '/data/incoming/system_a/',
+    // },
     dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
     newFieldName: '',
@@ -61,7 +61,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     name: '',
     input_ports: '',
     // accessRole: '',
-    dataContract: '',
+    //dataContract: '',
     description: '',
     tags: '',
     dataFields: '',
@@ -213,7 +213,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       name: '',
       input_ports: '',
       // accessRole: '',
-      dataContract: '',
+      //dataContract: '',
       description: '',
       tags: '',
       dataFields: '',
@@ -230,10 +230,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     //   newErrors.accessRole = t('errors.accessRoleRequired');
     //   valid = false;
     // }
-    if (!formData.dataContract) {
-      newErrors.dataContract = t('errors.dataContractRequired');
-      valid = false;
-    }
+    // if (!formData.dataContract) {
+    //   newErrors.dataContract = t('errors.dataContractRequired');
+    //   valid = false;
+    // }
     if (!formData.description) {
       newErrors.description = t('errors.descriptionRequired');
       valid = false;
@@ -280,7 +280,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         input_ports: [
           {
             source: 'Operational System A',
-            dataContract: formData.dataContract,
           },
         ],
         data: formData.dataFields,
@@ -403,16 +402,20 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           {currentPage === 1 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
-                <Button
+                {/* <Button
                   className="px-7 font-normal h-8"
                   onClick={() => handlePageChange(currentPage + 1)}
                 >
                   {t('addDataProduct.nextButton')}
+                </Button> */}
+                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
+                  {t('createProduct.fin')}
                 </Button>
               </div>
             </div>
           )}
-          {currentPage === 2 && (
+          {/* This code handles the second page of the edit form for the data product related to the data-contract field, which will be removed for now.  */}
+          {/* {currentPage === 2 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
@@ -430,7 +433,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </Button>
               </div>
             </div>
-          )}
+          )} */}
           {currentPage === 51 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
@@ -541,14 +544,14 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               </div>
             </>
           )}
-          {currentPage === 2 && (
+          {/* {currentPage === 2 && (
             <SelectDataContract
               selectedContractId={selectedContractId}
               setSelectedContractId={setSelectedContractId}
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 51 && <CreateContractStep />}
+          {currentPage === 51 && <CreateContractStep />} */}
         </div>
       </div>
     </Drawer>

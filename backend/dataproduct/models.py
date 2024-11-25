@@ -2,6 +2,8 @@ from django.db import models
 from django.db.models import JSONField
 import uuid
 
+from backend.tag.models import Tag
+
 class DataProduct(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=255)
@@ -24,3 +26,4 @@ class DataProduct(models.Model):
     domain = models.TextField()
     team_id = models.TextField()
     access_type = models.TextField()
+    tags = models.ManyToManyField(Tag, related_name='data_products')

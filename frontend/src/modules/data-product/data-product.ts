@@ -54,6 +54,13 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
+    requestAccess: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/dataproduct/${id}/request-access/`,
+        method: 'PUT',
+      }),
+      invalidatesTags: ['DataProduct'],
+    }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({
         url: 'tags/create/',
@@ -75,6 +82,8 @@ export const {
   useCreateDataProductMutation,
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
+  useRequestAccessMutation,
+
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,

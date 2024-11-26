@@ -15,8 +15,14 @@ urlpatterns = [
         'get': 'list',
         'post': 'create'
     }), name='data-contract-list'),
+
     # List versions of a specific DataContract by its object name
     path("<str:object_name>/versions/", DataContractViewSet.as_view({
         'get': 'list_versions'
     }), name='data-contract-versions'),
+
+    # Get the content of a specific version of a DataContract YAML file
+    path("<str:pk>/<str:object_name>/versions/<str:version_id>/", DataContractViewSet.as_view({
+        'get': 'get_object_version'
+    }), name='data-contract-get-version'),
 ]

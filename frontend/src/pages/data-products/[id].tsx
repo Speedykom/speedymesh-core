@@ -222,7 +222,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {(isOwner || isTeamEditor || isPublic) ? (
+                {isOwner || isTeamEditor || isPublic ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser

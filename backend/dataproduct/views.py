@@ -76,7 +76,7 @@ class DataProductViewSet(ViewSet):
 
             data_product = DataProduct.objects.get(id=pk)
             serializer = DataProductSerializer(data_product)
-            
+
             #for public data products
             if data_product.access_type == "public":
                 return Response(serializer.data, status=status.HTTP_200_OK)
@@ -198,7 +198,7 @@ class DataProductViewSet(ViewSet):
             # Assigning realm roles :
 
 
-            # if the access type is public or teamonly roles are granted to the team 
+            # if the access type is public or teamonly roles are granted to the team
             if data_product.access_type == "teamonly" or data_product.access_type == "public":
                 keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
 
@@ -208,21 +208,7 @@ class DataProductViewSet(ViewSet):
             # Assign the editor role to the current user (owner of the data product)
             # The owner will always have the edit role
             keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
-
-            
-
-
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-            # Upload as new version in MinIO
-            # try:
-            #     file = request.FILES['file']
-            #     bucket_name = 'data-products'
-            #     object_name = data_product.name
-            #     client.put_object(bucket_name, object_name, file, file.size)
-            #     return Response(serializer.data, status=status.HTTP_201_CREATED)
-            # except S3Error as e:
-            #     return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -398,11 +384,11 @@ class DataProductAccessViewSet(ViewSet):
 
         current_user = get_current_user(request)
         keycloak_admin = get_keycloak_admin()
-    
+
         data_product = DataProduct.objects.get(id=pk)
         if data_product is None:
-            return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST) 
-        
+            return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST)
+
         view_groups = keycloak_admin.get_realm_role_groups(f"{pk}_viewer", query=None, brief_representation=True)
         edit_groups = keycloak_admin.get_realm_role_groups(f"{pk}_editor", query=None, brief_representation=True)
         final_groups = lists_merge(view_groups, edit_groups)
@@ -412,7 +398,7 @@ class DataProductAccessViewSet(ViewSet):
         edit_members = keycloak_admin.get_realm_role_members(f"{pk}_editor", query=None)
         final_members = lists_merge(view_members, edit_members)
 
-        
+
         return Response({"status": "success", "authorized": {
             "groups": final_groups,
             "members": final_members
@@ -434,4 +420,4 @@ def lists_merge(view, edit):
             element["access_type"] = ["edit"]
             final_list.append(element)
     return final_list
-            
+

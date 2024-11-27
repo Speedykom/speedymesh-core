@@ -8,6 +8,8 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '@/modules/auth/auth';
 
 export default function DataProductList() {
   const { hasPermission } = usePermission();
@@ -25,6 +27,7 @@ export default function DataProductList() {
   const itemsPerPage = 6;
   const { t } = useTranslation();
 
+  const currentUser = useSelector(selectCurrentUser);
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
@@ -58,6 +61,22 @@ export default function DataProductList() {
   const closeEditSidebar = () => {
     setEditSidebarOpen(false);
     setEditFormData({});
+  };
+
+  const canEditProduct = (product: any) => {
+    const isOwner = currentUser?.id === product.owner_id;
+    const isTeamEditor = currentUser?.realm_access.roles?.includes(
+      `${product.id}_editor`
+    );
+
+    if (product.access_type === 'private') {
+      return isOwner;
+    } else if (product.access_type === 'teamonly') {
+      return isOwner || isTeamEditor;
+    } else if (product.access_type === 'public') {
+      return hasPermission('data-product:update');
+    }
+    return false;
   };
 
   return (
@@ -114,7 +133,7 @@ export default function DataProductList() {
                 team={product.team || 'Unknown'}
                 calloutTitle={product.name}
                 edit={
-                  hasPermission('data-product:update')
+                  canEditProduct(product)
                     ? () => openEditSidebar(product)
                     : undefined
                 }

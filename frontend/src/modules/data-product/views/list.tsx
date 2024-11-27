@@ -79,6 +79,24 @@ export default function DataProductList() {
     return false;
   };
 
+  const canViewProduct = (product: any) => {
+    const isOwner = currentUser?.id === product.owner_id;
+    const isTeamViewer = currentUser?.realm_access.roles?.includes(
+      `${product.id}_viewer`
+    );
+    const isTeamEditor = currentUser?.realm_access.roles?.includes(
+      `${product.id}_editor`
+    );
+
+    if (product.access_type === 'private') {
+      return isOwner;
+    } else if (product.access_type === 'teamonly') {
+      return isOwner || isTeamViewer || isTeamEditor;
+    } else if (product.access_type === 'public') {
+      return true; // Public products are viewable by anyone
+    }
+    return false;
+  };
   return (
     <div>
       <nav className="mb-5 flex justify-between items-center">
@@ -123,7 +141,7 @@ export default function DataProductList() {
           <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <Link
               href={`/data-products/${product.id}`}
-              className="relative z-10"
+              className={`relative z-10 ${!canViewProduct(product) ? 'opacity-50 pointer-events-none' : ''}`}
             >
               <ProductCard
                 title={product.name}

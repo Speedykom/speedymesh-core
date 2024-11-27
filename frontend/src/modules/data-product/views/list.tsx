@@ -74,7 +74,7 @@ export default function DataProductList() {
     } else if (product.access_type === 'teamonly') {
       return isOwner || isTeamEditor;
     } else if (product.access_type === 'public') {
-      return hasPermission('data-product:update');
+      return hasPermission('data-product:update'); //introduces permission based access (more granular)
     }
     return false;
   };
@@ -84,14 +84,11 @@ export default function DataProductList() {
     const isTeamViewer = currentUser?.realm_access.roles?.includes(
       `${product.id}_viewer`
     );
-    const isTeamEditor = currentUser?.realm_access.roles?.includes(
-      `${product.id}_editor`
-    );
 
     if (product.access_type === 'private') {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
-      return isOwner || isTeamViewer || isTeamEditor;
+      return isOwner || isTeamViewer;
     } else if (product.access_type === 'public') {
       return true; // Public products are viewable by anyone
     }

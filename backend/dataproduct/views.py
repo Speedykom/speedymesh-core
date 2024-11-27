@@ -73,30 +73,61 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
+            keycloak_admin = get_keycloak_admin()
 
-            data_product = DataProduct.objects.get(id=pk)
+            # Fetch DataProduct
+            try:
+                data_product = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
             serializer = DataProductSerializer(data_product)
 
-            #for public data products
+            # Retrieve team, roles, and organization from Keycloak
+            try:
+                user_groups = keycloak_admin.get_user_groups(current_user["id"])
+                if user_groups is None:
+                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+                organization = next(
+                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
+                    None
+                )
+                if organization is None:
+                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            except Exception as e:
+                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Access control logic
             if data_product.access_type == "public":
+                # Public DataProduct - Accessible to everyone
                 return Response(serializer.data, status=status.HTTP_200_OK)
-            #for private only show to the owner
+
             elif data_product.access_type == "private":
+                # Private DataProduct - Accessible only to the owner
                 if data_product.owner_id == current_user["id"]:
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 else:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-            #for other data products
-            else:
+
+            elif data_product.access_type == "teamonly":
+                # Team-only DataProduct - Accessible to the team and roles
                 if not (current_user["team"] == str(data_product.team_id)):
+                    # Check for specific roles (viewer/editor)
                     has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                     has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                    has_permission = has_viewer_role or has_editor_role
-                    if not has_permission:
+                    if not (has_viewer_role or has_editor_role):
                         return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
                 return Response(serializer.data, status=status.HTTP_200_OK)
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            else:
+                # Unknown access type
+                return Response({"message": "Invalid access type for DataProduct"}, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 
     def create(self, request):
         current_user = get_current_user(request)

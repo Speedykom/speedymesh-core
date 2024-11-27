@@ -100,7 +100,7 @@ class DataProductViewSet(ViewSet):
 
             # Access control logic
             if data_product.access_type == "public":
-                # Public DataProduct - Accessible to everyone
+                # Public DataProduct - Accessible to everyone (Edit and Delete actions only accessible to owner)
                 return Response(serializer.data, status=status.HTTP_200_OK)
 
             elif data_product.access_type == "private":

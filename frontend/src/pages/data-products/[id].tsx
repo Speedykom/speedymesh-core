@@ -73,6 +73,19 @@ export default function DataProductDetailsPage() {
     setEditFormData({});
   };
 
+  const handleCancel = () => {
+    hideModal();
+  };
+  const userRoles = currentUser?.realm_access.roles || [];
+  const isTeamViewer = userRoles.includes(`${dataProduct?.id}_viewer`);
+  const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
+
+  const isPrivate = dataProduct?.access_type === 'private';
+  const isPublic = dataProduct?.access_type === 'public';
+  const isTeamOnly = dataProduct?.access_type === 'teamonly';
+
+  const myId = currentUser?.id || '';
+  const isOwner = myId === dataProduct?.owner_id;
   if (productLoading) {
     return (
       <Layout>
@@ -100,12 +113,6 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
-  const isPrivate = dataProduct.access_type === 'private';
-  const myId = currentUser?.id || '';
-  const isOwner = myId === dataProduct?.owner_id;
-  const handleCancel = () => {
-    hideModal();
-  };
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -131,14 +138,35 @@ export default function DataProductDetailsPage() {
                 {t('accessManagement.requestAccessBtn')}
               </Button>
             )}
-            <Button
-              variant="light"
-              size="xs"
-              onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-            >
-              {t('accessManagement.requestAccessBtn')}
-            </Button>
+            {isPublic && (
+              <p className="text-sm text-green-600 font-medium m-1">
+                {t('dataProductDetails.publicAccess')}
+              </p>
+            )}
+            {isTeamOnly && (
+              <>
+                {!isTeamViewer && !isTeamEditor && (
+                  <Button
+                    variant="light"
+                    size="xs"
+                    onClick={() => setIsAccessManagementDialogOpen(true)}
+                    className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+                  >
+                    {t('accessManagement.requestAccessBtn')}
+                  </Button>
+                )}
+                {isTeamViewer && (
+                  <p className="text-sm text-blue-600 font-medium m-1">
+                    {t('dataProductDetails.viewerAccess')}
+                  </p>
+                )}
+                {isTeamEditor && (
+                  <p className="text-sm text-purple-600 font-medium m-1">
+                    {t('dataProductDetails.editorAccess')}
+                  </p>
+                )}
+              </>
+            )}
           </div>
           {/* Show Delete Button only if the current user is the owner */}
           {isOwner && (
@@ -194,7 +222,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || !isPrivate ? (
+                {(isOwner || isTeamEditor || isPublic) ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser

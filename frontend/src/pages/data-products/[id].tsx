@@ -140,7 +140,7 @@ export default function DataProductDetailsPage() {
             )}
             {isPublic && (
               <p className="text-sm text-green-600 font-medium m-1">
-                {t('dataProductDetails.publicAccess')}
+                {t('accessType.public')}
               </p>
             )}
             {isTeamOnly && (
@@ -154,16 +154,6 @@ export default function DataProductDetailsPage() {
                   >
                     {t('accessManagement.requestAccessBtn')}
                   </Button>
-                )}
-                {isTeamViewer && (
-                  <p className="text-sm text-blue-600 font-medium m-1">
-                    {t('dataProductDetails.viewerAccess')}
-                  </p>
-                )}
-                {isTeamEditor && (
-                  <p className="text-sm text-purple-600 font-medium m-1">
-                    {t('dataProductDetails.editorAccess')}
-                  </p>
                 )}
               </>
             )}

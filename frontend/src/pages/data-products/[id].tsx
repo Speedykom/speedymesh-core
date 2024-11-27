@@ -20,7 +20,6 @@ import { DagDetails } from '@/modules/process/interface';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
-import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -65,20 +64,12 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
-  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
-  const [editFormData, setEditFormData] = useState({});
-
-  const closeEditSidebar = () => {
-    setEditSidebarOpen(false);
-    setEditFormData({});
-  };
 
   const handleCancel = () => {
     hideModal();
   };
   const userRoles = currentUser?.realm_access.roles || [];
   const isTeamViewer = userRoles.includes(`${dataProduct?.id}_viewer`);
-  const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
 
   const isPrivate = dataProduct?.access_type === 'private';
   const isPublic = dataProduct?.access_type === 'public';
@@ -145,7 +136,7 @@ export default function DataProductDetailsPage() {
             )}
             {isTeamOnly && (
               <>
-                {!isTeamViewer && !isTeamEditor && (
+                {!isTeamViewer && (
                   <Button
                     variant="light"
                     size="xs"
@@ -212,7 +203,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || isTeamEditor || isPublic ? (
+                {isOwner || isPublic ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -355,11 +346,6 @@ export default function DataProductDetailsPage() {
           />
         )}
       </div>
-      <EditDataProduct
-        formDataInput={editFormData}
-        isOpen={isEditSidebarOpen}
-        onClose={closeEditSidebar}
-      />
     </Layout>
   );
 }

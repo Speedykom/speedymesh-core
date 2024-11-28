@@ -2,6 +2,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   TextInput,
+  Select,
+  SelectItem,
   MultiSelect,
   MultiSelectItem,
   Textarea,
@@ -35,6 +37,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     id: '',
     name: '',
     description: '',
+    access_type: '',
     input_ports: [] as string[],
     // accessRole: [] as string[],
     // dataContract: {
@@ -60,6 +63,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     id: '',
     name: '',
     input_ports: '',
+    access_type: '',
     // accessRole: '',
     //dataContract: '',
     description: '',
@@ -76,6 +80,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       ...formData,
       id: formDataInput.id || '',
       name: formDataInput.name || '',
+      access_type: formDataInput.access_type || '',
       description: formDataInput.description || '',
       input_ports: formDataInput.input_ports || [],
       dataFields: formDataInput.data || [
@@ -214,6 +219,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       input_ports: '',
       // accessRole: '',
       //dataContract: '',
+      access_type: '',
       description: '',
       tags: '',
       dataFields: '',
@@ -234,6 +240,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     //   newErrors.dataContract = t('errors.dataContractRequired');
     //   valid = false;
     // }
+    if (formData.access_type.length === 0) {
+      newErrors.access_type = t('errors.accessTypeRequired');
+      valid = false;
+    }
     if (!formData.description) {
       newErrors.description = t('errors.descriptionRequired');
       valid = false;
@@ -276,6 +286,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const handleSubmit = () => {
     try {
       const newDataProduct: Partial<DataProductCreateUpdateRequest> = {
+        access_type: formData.access_type,
         description: formData.description,
         input_ports: [
           {
@@ -477,6 +488,35 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   />
                   {errors.name && (
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.accessType')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
+                  </h3>
+                  <Select
+                    value={formData.access_type}
+                    onValueChange={(values) =>
+                      handleInputChange('access_type', values)
+                    }
+                  >
+                    <SelectItem value="public">
+                      {t('accessType.public')}
+                    </SelectItem>
+                    <SelectItem value="private">
+                      {t('accessType.private')}
+                    </SelectItem>
+                    <SelectItem value="teamonly">
+                      {t('accessType.teamOnly')}
+                    </SelectItem>
+                  </Select>
+                  {errors.access_type && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.access_type}
+                    </p>
                   )}
                 </div>
                 {/* <div className="space-y-2">

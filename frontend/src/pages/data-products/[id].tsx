@@ -69,7 +69,7 @@ export default function DataProductDetailsPage() {
     hideModal();
   };
   const userRoles = currentUser?.realm_access.roles || [];
-  const isTeamViewer = userRoles.includes(`${dataProduct?.id}_viewer`);
+  const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
 
   const isPrivate = dataProduct?.access_type === 'private';
   const isPublic = dataProduct?.access_type === 'public';
@@ -136,7 +136,7 @@ export default function DataProductDetailsPage() {
             )}
             {isTeamOnly && (
               <>
-                {!isTeamViewer && (
+                {!isTeamEditor && (
                   <Button
                     variant="light"
                     size="xs"

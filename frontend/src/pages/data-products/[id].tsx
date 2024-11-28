@@ -70,6 +70,7 @@ export default function DataProductDetailsPage() {
   };
   const userRoles = currentUser?.realm_access.roles || [];
   const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
+  const isTeamAdmin = userRoles.includes(`team_admin`);
 
   const isPrivate = dataProduct?.access_type === 'private';
   const isPublic = dataProduct?.access_type === 'public';
@@ -118,17 +119,6 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            <p className="text-xl text-[#374151] font-[400] m-1">{isPrivate}</p>
-            {isPrivate && !isOwner && (
-              <Button
-                variant="light"
-                size="xs"
-                onClick={() => setIsAccessManagementDialogOpen(true)}
-                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-              >
-                {t('accessManagement.requestAccessBtn')}
-              </Button>
-            )}
             {isPublic && (
               <p className="text-sm text-green-600 font-medium m-1">
                 {t('accessType.public')}
@@ -149,8 +139,8 @@ export default function DataProductDetailsPage() {
               </>
             )}
           </div>
-          {/* Show Delete Button only if the current user is the owner */}
-          {isOwner && (
+          {/* Show Delete Button only if the current user is the owner or the team_admin */}
+          {isOwner || isTeamAdmin && (
             <div className="mr-2 space-x-1">
               <Button
                 variant="secondary"

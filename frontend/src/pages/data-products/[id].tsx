@@ -72,7 +72,6 @@ export default function DataProductDetailsPage() {
   const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
   const isTeamAdmin = userRoles.includes(`team_admin`);
 
-  const isPrivate = dataProduct?.access_type === 'private';
   const isPublic = dataProduct?.access_type === 'public';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
 

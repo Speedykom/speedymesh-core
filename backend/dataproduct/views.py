@@ -42,14 +42,23 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")
+        authorized_data_products = list_data_products_permissions(current_user)
+        authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
         if listing_filter == "all":
-            data_products = DataProduct.objects.exclude(access_type="private")
+            # Include public and authorized "teamonly" DataProducts
+            data_products = DataProduct.objects.filter(
+                access_type="public"
+            ) | DataProduct.objects.filter(id__in=authorized_ids)
+
         elif listing_filter == "private":
-            data_products = DataProduct.objects.filter(access_type="private", owner_id=current_user["id"])
+            # Include only private DataProducts owned by the user
+            data_products = DataProduct.objects.filter(
+                access_type="private", owner_id=current_user["id"]
+            )
+
         elif listing_filter == "authorized":
-            dps = list_data_products_permissions(current_user)
-            dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
-            data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
+            # Include all authorized DataProducts (both private and teamonly)
+            data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
         paginator = Paginator(data_products, 6)
         try:
@@ -58,7 +67,7 @@ class DataProductViewSet(ViewSet):
             paginated_data_products = paginator.page(1)  # fall back to the first page
         except EmptyPage:
             paginated_data_products = paginator.page(paginator.num_pages)
-        data_products_list = [{"id": resource.id, "name": resource.name} for resource in paginated_data_products]
+
         serializer = DataProductSerializer(paginated_data_products, many=True)
         response_data = {
             "resources": serializer.data,

@@ -114,7 +114,7 @@ class DataProductViewSet(ViewSet):
 
             elif data_product.access_type == "private":
                 # Private DataProduct - Accessible only to the owner
-                if data_product.owner_id == current_user["id"]:
+                if str(data_product.owner_id) == str(current_user["id"]):
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 else:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)

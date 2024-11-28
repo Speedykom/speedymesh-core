@@ -333,17 +333,23 @@ export default function DataProductDetailsPage() {
             setSelectedTabs={setSelectedTabs}
           />
         )}
-        {selectedTabs.tabsListTwo === 1 && (
-          <ExecutionSummary processId={dataProduct.name} />
-        )}
-        {selectedTabs.tabsListTwo === 2 && (
-          <AnalyticsDataModel dataSourceName={dataProduct.name} />
-        )}
-        {selectedTabs.tabsListTwo === 3 && (
-          <Charts
-            createChartUrl={process?.dataset_url ?? null}
-            dagId={dataProduct.name}
-          />
+        {isOwner || !isPrivate || (isTeamOnly && isTeamEditor) ? (
+          <>
+            {selectedTabs.tabsListTwo === 1 && (
+              <ExecutionSummary processId={dataProduct.name} />
+            )}
+            {selectedTabs.tabsListTwo === 2 && (
+              <AnalyticsDataModel dataSourceName={dataProduct.name} />
+            )}
+            {selectedTabs.tabsListTwo === 3 && (
+              <Charts
+                createChartUrl={process?.dataset_url ?? null}
+                dagId={dataProduct.name}
+              />
+            )}
+          </>
+        ) : (
+          <></>
         )}
       </div>
     </Layout>

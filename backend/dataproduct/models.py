@@ -9,7 +9,7 @@ class DataProduct(models.Model):
     owner_id = models.UUIDField(default=uuid.uuid4, editable=False)
     creation_date = models.DateField(auto_now_add=True)
     last_update = models.DateField(auto_now=True)
-    data = JSONField()
+    data = JSONField(default=list)
     quality_metrics = JSONField()
     metadata = JSONField()
     usage_guidelines = models.TextField()

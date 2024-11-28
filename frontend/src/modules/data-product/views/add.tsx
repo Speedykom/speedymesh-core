@@ -100,23 +100,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const hideTagsDialog = () => setShowTagsDialog(false);
 
-  // const handleCancel = () => {
-  //   hideModal();
-  // };
-  // const showTagsDialog = (
-  //   e?: React.MouseEvent<HTMLButtonElement | HTMLDivElement, MouseEvent>
-  // ) => {
-  //   e?.stopPropagation();
-  //   showModal({
-  //     title: `${t('Create Custom Tag')}`,
-  //     Component: () => (
-  //       <div>
-  //         <TagDialog hideModal={hideModal} handleCancel={handleCancel} />
-  //       </div>
-  //     ),
-  //   });
-  // };
-
   const handleOutputPortFormDataChange = (updatedData: any) => {
     setOutputPortFormData(updatedData);
   };

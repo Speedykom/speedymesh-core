@@ -140,20 +140,23 @@ export default function DataProductDetailsPage() {
             )}
           </div>
           {/* Show Delete Button only if the current user is the owner or the team_admin */}
-          {isOwner || isTeamAdmin && (
-            <div className="mr-2 space-x-1">
-              <Button
-                variant="secondary"
-                className="hover:bg-transparent text-[#3B82F6]"
-                size="md"
-                onClick={() =>
-                  showDataProductDeleteConfirmModal(productId ? productId : '')
-                }
-              >
-                {t('dataProductDetails.deleteButton')}
-              </Button>
-            </div>
-          )}
+          {isOwner ||
+            (isTeamAdmin && (
+              <div className="mr-2 space-x-1">
+                <Button
+                  variant="secondary"
+                  className="hover:bg-transparent text-[#3B82F6]"
+                  size="md"
+                  onClick={() =>
+                    showDataProductDeleteConfirmModal(
+                      productId ? productId : ''
+                    )
+                  }
+                >
+                  {t('dataProductDetails.deleteButton')}
+                </Button>
+              </div>
+            ))}
         </div>
         <nav>
           <div className="mx-auto space-y-12">

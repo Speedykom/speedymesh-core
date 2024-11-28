@@ -203,7 +203,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || isPublic ? (
+                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -284,7 +284,7 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                {isOwner || !isPrivate ? (
+                {isOwner || !isPrivate || (isTeamOnly && isTeamEditor) ? (
                   <>
                     <Tab
                       onClick={() =>

@@ -2,7 +2,11 @@ from django.db import models
 from django.db.models import JSONField
 import uuid
 
-from backend.tag.models import Tag
+from tag.models import Tag
+
+
+
+
 
 class DataProduct(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

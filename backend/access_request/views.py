@@ -26,7 +26,11 @@ class AccessRequests(APIView):
         current_user = get_current_user(request)
 
         ### VERIFY IF THE USER HAS ROLE _team_admin
+        
         is_team_admin = TEAM_ADMIN_ROLE in current_user["roles"]
+
+        if not is_team_admin:
+            return JsonResponse({"message": "unauthorized (not team admin)"}, status=401)  
 
         team = current_user['team']
 

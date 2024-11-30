@@ -1762,6 +1762,28 @@
             }
           },
           {
+            "name": "organization_owner_policy",
+            "description": "",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${BACKEND_CLIENT_ID}/user\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "team_owner_policy",
+            "description": "",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${BACKEND_CLIENT_ID}/user\",\"required\":false}]"
+            }
+          },
+          {
             "id": "840bf064-b47c-4e81-8157-58382c8f6478",
             "name": "Users Management",
             "description": "",
@@ -1870,9 +1892,69 @@
               "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
               "applyPolicies": "[\"user_policy\",\"admin-policy\"]"
             }
+          },
+          {
+            "id": "cb93ee4b-08db-42e6-b766-7fe9829cd181",
+            "name": "Organization Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"organization:update\",\"team:add\",\"organization:add\",\"organization:remove\",\"team:update\",\"team:remove\"]",
+              "applyPolicies": "[\"organization_owner_policy\"]"
+            }
+          },
+          {
+            "id": "2533561f-550f-4d56-895b-a51378408751",
+            "name": "Team Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"team:add\",\"team:update\",\"team:remove\"]",
+              "applyPolicies": "[\"team_owner_policy\"]"
+            }
           }
         ],
         "scopes": [
+          {
+            "id": "f2588a9b-526f-4f03-9a4a-cab349dbd2d0",
+            "name": "organization:add",
+            "iconUri": "",
+            "displayName": "Add an organzation"
+          },
+          {
+            "id": "8e05557e-27f2-4559-92c7-59d2e1fcf381",
+            "name": "organization:update",
+            "iconUri": "",
+            "displayName": "Update an organization"
+          },
+          {
+            "id": "fba8a381-bd35-4e65-a12c-0a11e2f80491",
+            "name": "organization:remove",
+            "iconUri": "",
+            "displayName": "Delete an organization"
+          },
+          {
+            "id": "e10ccb87-4b89-4ea2-8910-f26f89f7188b",
+            "name": "team:add",
+            "iconUri": "",
+            "displayName": "Add a team"
+          },
+          {
+            "id": "f6f1810e-b4fc-48b3-b6e8-7d54c3c06b37",
+            "name": "team:update",
+            "iconUri": "",
+            "displayName": "update a team"
+          },
+          {
+            "id": "022e6862-2a4f-4bb5-842d-42498b337c82",
+            "name": "team:remove",
+            "iconUri": "",
+            "displayName": "delete a team"
+          },
           {
             "id": "065d8768-8cec-412c-b679-75a13c3cac7f",
             "name": "user:add",

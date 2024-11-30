@@ -10,6 +10,11 @@ import json
 
 # Create your views here.
 class OrganizationsView(APIView):
+    keycloak_scopes = {
+        "GET": "organization:read",
+        "POST": "organization:add",
+        "DELETE": "organization:delete"
+    }
     def get(self, request, id=None):
         '''Endpoint for listing all the Organizations in Speedymesh'''
         current_user = request.current_user

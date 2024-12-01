@@ -14,7 +14,6 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import Link from 'next/link';
-import { useGetUserRolesQuery } from '@/modules/user/user';
 
 interface MenuProps {
   controlstextopacity?: AnimationControls;
@@ -77,35 +76,47 @@ export const MenuData = [
   },
 ];
 
-function getUserRole(roles: string[]): string {
-  if (roles.includes('super_admin')) {
-    return 'super_admin';
-  } else if (roles.includes('organization_admin')) {
-    return 'organization_admin';
-  } else if (roles.includes('team_admin')) {
-    return 'team_admin';
-  } else {
-    return 'normal_user';
-  }
+interface IManagementLinks {
+  href: string;
+  text: string;
+  scope: string;
 }
 
+const ManagementLinks: Array<IManagementLinks> = [
+  {
+    href: '/organizations',
+    text: 'managementSidebarMenu.orgBtn',
+    scope: 'organization:read',
+  },
+  {
+    href: '/organizations/teams',
+    text: 'managementSidebarMenu.teamsBtn',
+    scope: 'team:read',
+  },
+  {
+    href: '/organizations/users',
+    text: 'managementSidebarMenu.usersBtn',
+    scope: 'team:read',
+  },
+];
+
 export const SideNavLinks = (prop: MenuProps) => {
-  const [roles, setRoles] = useState<string[]>([]);
-  const [userRole, setUserRole] = useState<string>('');
+  // const [roles, setRoles] = useState<string[]>([]);
+  // const [userRole, setUserRole] = useState<string>('');
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const [subMenu, setSubMenu] = useState<boolean>(false);
-  const { data, isLoading } = useGetUserRolesQuery();
-  useEffect(() => {
-    if (data && data.roles) {
-      setRoles(data.roles);
-      setUserRole(getUserRole(data.roles));
-    }
-  }, [data]);
+  // const { data, isLoading } = useGetUserRolesQuery();
+  // useEffect(() => {
+  //   if (data && data.roles) {
+  //     setRoles(data.roles);
+  //     setUserRole(getUserRole(data.roles));
+  //   }
+  // }, [data]);
 
-  if (isLoading) {
-    return <></>;
-  }
+  // if (isLoading) {
+  //   return <></>;
+  // }
   return (
     <>
       {MenuData.map((group) => (
@@ -130,7 +141,7 @@ export const SideNavLinks = (prop: MenuProps) => {
             ))}
         </div>
       ))}
-      {userRole === 'super_admin' || userRole === 'organization_admin' ? (
+      {hasPermission('team:read') ? (
         <div className="relative bottom-5">
           <a
             className="text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300"
@@ -154,69 +165,15 @@ export const SideNavLinks = (prop: MenuProps) => {
           </a>
           {prop.isOpen && subMenu && (
             <div className="ok pl-12 mt-[3.5px] space-y-2 flex flex-col text-sm">
-              <Link
-                className="text-gray-500 hover:text-blue-500 cursor-pointer"
-                href="/organizations"
-              >
-                {t('managementSidebarMenu.orgBtn')}
-              </Link>
-              <Link
-                href="/organizations/teams"
-                className="text-gray-500 hover:text-blue-500 cursor-pointer"
-              >
-                {t('managementSidebarMenu.teamsBtn')}
-              </Link>
-              <Link
-                href="/organizations/users"
-                className="text-gray-500 hover:text-blue-500 cursor-pointer"
-              >
-                {t('managementSidebarMenu.usersBtn')}
-              </Link>
-            </div>
-          )}
-        </div>
-      ) : userRole === 'team_admin' ? (
-        <div className="relative bottom-5">
-          <a
-            className="text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300"
-            style={{ transition: 'color 0.3s' }}
-            onClick={() => setSubMenu(!subMenu)}
-          >
-            <MdOutlineAdminPanelSettings className="text-lg" />
-            <motion.p
-              animate={prop.controlstext}
-              className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
-            >
-              {prop.isOpen ? t('managementSidebarMenu.managementBtn') : ''}
-            </motion.p>
-            {prop.isOpen ? (
-              !subMenu ? (
-                <IoIosArrowDown className="mx-2" />
-              ) : (
-                <IoIosArrowUp className="mx-2" />
-              )
-            ) : null}
-          </a>
-          {prop.isOpen && subMenu && (
-            <div className="ok pl-12 mt-[3.5px] space-y-2 flex flex-col text-sm">
-              <Link
-                className="text-gray-500 hover:text-blue-500 cursor-pointer"
-                href="/organizations"
-              >
-                {t('managementSidebarMenu.orgBtn')}
-              </Link>
-              <Link
-                href="/organizations/teams"
-                className="text-gray-500 hover:text-blue-500 cursor-pointer"
-              >
-                {t('managementSidebarMenu.teamsBtn')}
-              </Link>
-              <Link
-                href="/organizations/users"
-                className="text-gray-500 hover:text-blue-500 cursor-pointer"
-              >
-                {t('managementSidebarMenu.usersBtn')}
-              </Link>
+              {ManagementLinks.map((e: IManagementLinks, i: number) => (
+                <Link
+                  key={i}
+                  className={`${hasPermission(e.scope) ? 'text-gray-500 hover:text-blue-500 cursor-pointer' : 'hidden'}`}
+                  href={e.href}
+                >
+                  {t(e.text)}
+                </Link>
+              ))}
             </div>
           )}
         </div>

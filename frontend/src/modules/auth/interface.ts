@@ -32,6 +32,7 @@ export interface JwtInfos {
   family_name: string;
   email: string;
   gender?: string;
+  groups?: string[];
 }
 
 export interface Jwt extends JwtInfos {
@@ -57,6 +58,7 @@ export interface UserProfile extends JwtInfos {
   phone?: string;
   code?: string;
   name?: string;
+  groups?: string[];
   realm_access: {
     roles: string[];
   };

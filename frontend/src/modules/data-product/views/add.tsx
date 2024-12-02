@@ -56,7 +56,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const availableTags = data?.tags;
   const [showTagsDialog, setShowTagsDialog] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-
+  const [selectedContractId, setSelectedContractId] = useState<string | null>(
+    null
+  );
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -714,8 +716,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           )}
           {currentPage === 4 && (
             <SelectDataContract
-              selectedIndex={selectedIndex}
-              setSelectedIndex={setSelectedIndex}
+              selectedContractId={selectedContractId}
+              setSelectedContractId={setSelectedContractId}
               setCurrentPage={setCurrentPage}
             />
           )}

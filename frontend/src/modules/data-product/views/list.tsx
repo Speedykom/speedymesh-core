@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
@@ -17,6 +17,7 @@ export default function DataProductList() {
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
+  const [currentTab, setCurrentTab] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
@@ -28,6 +29,14 @@ export default function DataProductList() {
   const { t } = useTranslation();
 
   const currentUser = useSelector(selectCurrentUser);
+
+  useEffect(() => {
+    if (currentUser?.groups) {
+      /* eslint-disable no-console */
+      console.log('User Groups:', currentUser.groups);
+    }
+  }, [currentUser]);
+
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
@@ -42,6 +51,13 @@ export default function DataProductList() {
       if (filter === 'Private') return product.access_type === 'private';
       if (filter === 'Team Only') return product.access_type === 'teamonly';
       return false;
+    })
+    .filter((product: any) => {
+      if (currentTab === 'Created by Me')
+        return product.owner_id === currentUser?.id;
+      if (currentTab === 'Created by Team')
+        return currentUser?.groups?.includes(product.team_id);
+      return true;
     });
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
@@ -111,9 +127,13 @@ export default function DataProductList() {
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
-          <Tab value="1">{t('menu.All')}</Tab>
-          <Tab value="2">{t('menu.CreatedByMe')}</Tab>
-          <Tab value="3">{t('menu.CreatedByTeam')}</Tab>
+          <Tab onClick={() => setCurrentTab('All')}>{t('menu.All')}</Tab>
+          <Tab onClick={() => setCurrentTab('Created by Me')}>
+            {t('menu.CreatedByMe')}
+          </Tab>
+          <Tab onClick={() => setCurrentTab('Created by Team')}>
+            {t('menu.CreatedByTeam')}
+          </Tab>
         </TabList>
       </TabGroup>
       <div className="mt-4 flex items-center justify-between gap-4">
@@ -133,7 +153,7 @@ export default function DataProductList() {
         >
           <option value="All">{t('menu.All')}</option>
           <option value="Public">{t('menu.Public')}</option>
-          <option value="Restricted">{t('menu.Restricted')}</option>
+          <option value="Team Only">{t('menu.teamOnly')}</option>
           <option value="Private">{t('menu.Private')}</option>
         </select>
       </div>

@@ -13,6 +13,7 @@ class OrganizationsView(APIView):
     keycloak_scopes = {
         "GET": "organization:read",
         "POST": "organization:add",
+        "PUT": "organization:update",
         "DELETE": "organization:delete"
     }
     

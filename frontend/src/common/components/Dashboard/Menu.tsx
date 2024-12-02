@@ -96,7 +96,7 @@ const ManagementLinks: Array<IManagementLinks> = [
   {
     href: '/organizations/users',
     text: 'managementSidebarMenu.usersBtn',
-    scope: 'team:read',
+    scope: 'user:delete', // since this is the difference between "User Management & Account Management"
   },
 ];
 
@@ -141,7 +141,7 @@ export const SideNavLinks = (prop: MenuProps) => {
             ))}
         </div>
       ))}
-      {hasPermission('team:read') ? (
+      {hasPermission('user:delete') ? (
         <div className="relative bottom-5">
           <a
             className="text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300"

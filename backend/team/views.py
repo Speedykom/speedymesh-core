@@ -186,9 +186,9 @@ class TeamsView(APIView):
 
 class TeamMemberManagement(APIView):
     keycloak_scopes = {
-        "GET": "team:read",
-        "POST": "team:add",
-        "DELETE": "team:delete"
+        "GET": "user:delete",
+        "POST": "user:delete",
+        "DELETE": "user:delete"
     }
     
     def get(self, request):

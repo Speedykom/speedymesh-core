@@ -29,7 +29,7 @@ export default function OrganizationDetails() {
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('organization:read') ? (
+      {hasPermission('user:delete') ? (
         <>
           {sidebar && (
             <div

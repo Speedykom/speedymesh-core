@@ -42,6 +42,7 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")
+        search_query = request.GET.get("search", "").lower()
         authorized_data_products = list_data_products_permissions(current_user)
         authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
         if listing_filter == "all":
@@ -56,11 +57,21 @@ class DataProductViewSet(ViewSet):
                 access_type="private", owner_id=current_user["id"]
             )
 
-        elif listing_filter == "authorized":
-            # Include all authorized DataProducts (both private and teamonly)
+        elif listing_filter == "teamonly":
+            data_products = DataProduct.objects.filter(
+                access_type="teamonly", id__in=authorized_ids
+        )
+
+        elif listing_filter == "public":
+            data_products = DataProduct.objects.filter(access_type="public")
+
+        else:
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
-        paginator = Paginator(data_products, 6)
+        if search_query:
+            data_products = data_products.filter(name__icontains=search_query)
+
+        paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
         except PageNotAnInteger:

@@ -36,9 +36,13 @@ export default function DataProductList() {
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
     )
-    .filter((product: any) =>
-      filter === 'All' ? true : product.team === filter
-    );
+    .filter((product: any) => {
+      if (filter === 'All') return true; // Show all products
+      if (filter === 'Public') return product.access_type === 'public';
+      if (filter === 'Private') return product.access_type === 'private';
+      if (filter === 'Team Only') return product.access_type === 'teamonly';
+      return false;
+    });
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(

@@ -2,6 +2,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   TextInput,
+  Select,
+  SelectItem,
   MultiSelect,
   MultiSelectItem,
   Textarea,
@@ -35,14 +37,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     id: '',
     name: '',
     description: '',
+    access_type: '',
     input_ports: [] as string[],
     // accessRole: [] as string[],
-    dataContract: {
-      schema: 'schema_v1',
-      expected_format: 'CSV',
-      ingestion_method: 'file drop',
-      location: '/data/incoming/system_a/',
-    },
+    // dataContract: {
+    //   schema: 'schema_v1',
+    //   expected_format: 'CSV',
+    //   ingestion_method: 'file drop',
+    //   location: '/data/incoming/system_a/',
+    // },
     dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
     newFieldName: '',
@@ -60,8 +63,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     id: '',
     name: '',
     input_ports: '',
+    access_type: '',
     // accessRole: '',
-    dataContract: '',
+    //dataContract: '',
     description: '',
     tags: '',
     dataFields: '',
@@ -76,6 +80,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       ...formData,
       id: formDataInput.id || '',
       name: formDataInput.name || '',
+      access_type: formDataInput.access_type || '',
       description: formDataInput.description || '',
       input_ports: formDataInput.input_ports || [],
       dataFields: formDataInput.data || [
@@ -213,7 +218,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       name: '',
       input_ports: '',
       // accessRole: '',
-      dataContract: '',
+      //dataContract: '',
+      access_type: '',
       description: '',
       tags: '',
       dataFields: '',
@@ -230,8 +236,12 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     //   newErrors.accessRole = t('errors.accessRoleRequired');
     //   valid = false;
     // }
-    if (!formData.dataContract) {
-      newErrors.dataContract = t('errors.dataContractRequired');
+    // if (!formData.dataContract) {
+    //   newErrors.dataContract = t('errors.dataContractRequired');
+    //   valid = false;
+    // }
+    if (formData.access_type.length === 0) {
+      newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
     if (!formData.description) {
@@ -276,11 +286,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const handleSubmit = () => {
     try {
       const newDataProduct: Partial<DataProductCreateUpdateRequest> = {
+        access_type: formData.access_type,
         description: formData.description,
         input_ports: [
           {
             source: 'Operational System A',
-            dataContract: formData.dataContract,
           },
         ],
         data: formData.dataFields,
@@ -403,16 +413,20 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           {currentPage === 1 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
-                <Button
+                {/* <Button
                   className="px-7 font-normal h-8"
                   onClick={() => handlePageChange(currentPage + 1)}
                 >
                   {t('addDataProduct.nextButton')}
+                </Button> */}
+                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
+                  {t('createProduct.fin')}
                 </Button>
               </div>
             </div>
           )}
-          {currentPage === 2 && (
+          {/* This code handles the second page of the edit form for the data product related to the data-contract field, which will be removed for now.  */}
+          {/* {currentPage === 2 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
@@ -430,7 +444,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </Button>
               </div>
             </div>
-          )}
+          )} */}
           {currentPage === 51 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
@@ -474,6 +488,35 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   />
                   {errors.name && (
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('addDataProduct.accessType')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
+                  </h3>
+                  <Select
+                    value={formData.access_type}
+                    onValueChange={(values) =>
+                      handleInputChange('access_type', values)
+                    }
+                  >
+                    <SelectItem value="public">
+                      {t('accessType.public')}
+                    </SelectItem>
+                    <SelectItem value="private">
+                      {t('accessType.private')}
+                    </SelectItem>
+                    <SelectItem value="teamonly">
+                      {t('accessType.teamOnly')}
+                    </SelectItem>
+                  </Select>
+                  {errors.access_type && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.access_type}
+                    </p>
                   )}
                 </div>
                 {/* <div className="space-y-2">
@@ -541,14 +584,14 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               </div>
             </>
           )}
-          {currentPage === 2 && (
+          {/* {currentPage === 2 && (
             <SelectDataContract
               selectedContractId={selectedContractId}
               setSelectedContractId={setSelectedContractId}
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 51 && <CreateContractStep />}
+          {currentPage === 51 && <CreateContractStep />} */}
         </div>
       </div>
     </Drawer>

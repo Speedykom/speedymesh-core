@@ -330,7 +330,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         input_ports: [
           {
             source: 'Operational System A',
-            datacontract: selectedContractId ? selectedContractId : '',
           },
         ],
         scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],

@@ -30,4 +30,9 @@ class DataProduct(models.Model):
     domain = models.TextField()
     team_id = models.TextField()
     access_type = models.TextField()
-    tags = models.ManyToManyField(Tag, related_name='data_products')
+    tags = models.ManyToManyField(
+        Tag, 
+        related_name='data_products', 
+        blank=True,
+        help_text="Tags associated with the data product."
+    )

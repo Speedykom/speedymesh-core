@@ -4,6 +4,7 @@ from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator
 from utils.keycloak_auth import get_current_user_name
+from urllib.parse import unquote
 from rest_framework.viewsets import ViewSet
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -20,6 +21,9 @@ from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
+from ruamel.yaml import YAML
+from yaml.parser import ParserError
+from yaml.scanner import ScannerError
 import os
 import io
 
@@ -345,34 +349,149 @@ class DataProductViewSet(ViewSet):
             )
         access_request.save()
 
-    @action(detail=True, methods=['get'], url_path='versions')
-    def list_object_versions(self, request, pk=None):
+    def list_object_versions(self, request, object_name, pk=None):
         """
-        List all versions of a specific object in the MinIO bucket.
+        List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.
+        The object name is passed directly as part of the URL.
         """
+        #current_user = get_current_user(request)
+        data_product = DataProduct.objects.get(id=pk)
+            #if not (current_user["team"] == str(data_product.team_id)):
+            #    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+            #    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+            #    has_permission = has_viewer_role or has_editor_role
+            #    if not has_permission:
+            #        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        owner_id = str(data_product.owner_id)
+        object_name = unquote(object_name)
+        if not object_name.endswith('.yaml'):
+            return Response(
+        {"status": "error", "message": "Invalid object name. Must end with .yaml."},
+        status=status.HTTP_400_BAD_REQUEST,
+        )
+        object_path = f"{owner_id}/{data_product.name}/{object_name}"
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         try:
-            data_product = DataProduct.objects.get(id=pk)
+                versions = client.list_objects(
+                    bucket_name,
+                    prefix=object_path,
+                    include_version=True
+                )
+                if not versions:
+                    return Response(
+                    {"status": "success", "versions": [], "message": "No versions found."},
+                    status=status.HTTP_200_OK
+                )
+                version_list = []
+                for version in versions:
+                    version_list.append({
+                        'object_name': version.object_name,
+                        'version_id': version.version_id,
+                        'is_latest': version.is_latest,
+                        'last_modified': version.last_modified,
+                        'size': version.size,
+                        'etag': version.etag,
+                    })
+                return Response(
+                    {"status": "success", "versions": version_list},
+                    status=status.HTTP_200_OK
+                )
+        except S3Error as e:
+                return Response(
+                    {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+    def transform_yaml_content(self, yaml_content):
+        """
+        transform YAML content to clean and normalize it before validation.
+        """
+        transformed_lines = []
+        for line in yaml_content.splitlines():
+            line = line.rstrip()
+            line = line.replace("\t", "  ")
+            if ":" in line and not line.strip().startswith("#"):
+                key, sep, value = line.partition(":")
+                if value.strip() and not (value.strip().startswith('"') or value.strip().startswith("'")):
+                    value = value.strip()
+                    if any(char in value for char in [":", "{", "}", "[", "]", ",", "&", "*", "#", "?"]):
+                        value = f'"{value}"'
+                    line = f"{key}{sep} {value}"
+            if line.strip():
+                transformed_lines.append(line)
+        return "\n".join(transformed_lines)
+
+    def validate_yaml(self, yaml_content):
+            """
+            transform and validate YAML content.
+            """
+            transformed_content = self.transform_yaml_content(yaml_content)
+            yaml = YAML()
+            yaml.preserve_quotes = True
+            try:
+                yaml_data = yaml.load(transformed_content)
+                formatted_yaml_stream = io.StringIO()
+                yaml.dump(yaml_data, formatted_yaml_stream)
+                formatted_yaml = formatted_yaml_stream.getvalue()
+
+                return {"fixed_yaml": formatted_yaml, "parsed_yaml": yaml_data}
+            except Exception as e:
+                return {"error": f"Validation failed: {str(e)}"}
+
+    def get_object_version(self, request, object_name, version_id, pk=None):
+        """
+        Get the content of a specific version of a Data Product YAML metadata representation.
+        """
+        #current_user = get_current_user(request)
+        data_product = DataProduct.objects.get(id=pk)
+            #if not (current_user["team"] == str(data_product.team_id)):
+            #    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
+            #    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
+            #    has_permission = has_viewer_role or has_editor_role
+            #    if not has_permission:
+            #        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        owner_id = str(data_product.owner_id)
+        object_name = unquote(object_name)
+        object_path = f"{owner_id}/{data_product.name}/{object_name}"
+
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        if not version_id:
+            return Response(
+            {"status": "error", "message": "Version ID is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+        try:
+            # Fetch the YAML content for the given version_id
+            # obj = client.get_object(bucket_name, f"{object_name}/{version_id}")
+            obj = client.get_object(bucket_name, object_path, version_id=version_id)
+            yaml_content = obj.data.decode('utf-8')
+            validation_result = self.validate_yaml(yaml_content)
+            if "error" in validation_result:
+                return Response(
+                    {
+                        "status": "error",
+                        "message": "Invalid YAML content.",
+                        "details": validation_result["error"],
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return Response(
+                {
+                    "status": "success",
+                    "yaml_content": validation_result["fixed_yaml"],
+                    "parsed_yaml": validation_result["parsed_yaml"],
+                },
+                status=status.HTTP_200_OK,
+            )
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
-        bucket_name = 'data-products'
-        object_name = data_product.name
-
-        try:
-            versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
-            version_list = [{
-                'object_name': version.object_name,
-                'version_id': version.version_id,
-                'is_latest': version.is_latest,
-                'last_modified': version.last_modified,
-                'size': version.size,
-                'etag': version.etag,
-            } for version in versions]
-
-            return Response({"status": "success", "versions": version_list}, status=status.HTTP_200_OK)
         except S3Error as e:
-            return Response({"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"status": "error", "message": f"Unable to fetch the YAML for {object_name} version {version_id}: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 # Endpoint for listing data products that the user have access_to

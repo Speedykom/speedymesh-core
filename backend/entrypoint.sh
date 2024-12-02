@@ -11,6 +11,10 @@ then
     echo "PostgreSQL started"
 fi
 
+if [ -d "$RESTORE_DB" ]; then
+  /bin/bash /tmp/restore_backend.sh;
+fi
+
 python manage.py makemigrations
 # Apply database migrations
 #python manage.py flush --no-input

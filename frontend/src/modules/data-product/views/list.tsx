@@ -17,7 +17,6 @@ export default function DataProductList() {
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
-  const [currentTab, setCurrentTab] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
@@ -113,13 +112,9 @@ export default function DataProductList() {
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
-          <Tab onClick={() => setCurrentTab('All')}>{t('menu.All')}</Tab>
-          <Tab onClick={() => setCurrentTab('Created by Me')}>
-            {t('menu.CreatedByMe')}
-          </Tab>
-          <Tab onClick={() => setCurrentTab('Created by Team')}>
-            {t('menu.CreatedByTeam')}
-          </Tab>
+          <Tab>{t('menu.All')}</Tab>
+          <Tab>{t('menu.CreatedByMe')}</Tab>
+          <Tab>{t('menu.CreatedByTeam')}</Tab>
         </TabList>
       </TabGroup>
       <div className="mt-4 flex items-center justify-between gap-4">

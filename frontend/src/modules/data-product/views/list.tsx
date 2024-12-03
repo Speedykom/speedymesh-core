@@ -112,9 +112,9 @@ export default function DataProductList() {
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
-          <Tab>{t('menu.All')}</Tab>
-          <Tab>{t('menu.CreatedByMe')}</Tab>
-          <Tab>{t('menu.CreatedByTeam')}</Tab>
+          <Tab value="1">{t('menu.All')}</Tab>
+          <Tab value="2">{t('menu.CreatedByMe')}</Tab>
+          <Tab value="3">{t('menu.CreatedByTeam')}</Tab>
         </TabList>
       </TabGroup>
       <div className="mt-4 flex items-center justify-between gap-4">

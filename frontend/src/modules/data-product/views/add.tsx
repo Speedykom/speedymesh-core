@@ -42,33 +42,33 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     mode: 'onChange',
   });
 
-  const { t } = useTranslation();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [createDataProduct, { isLoading, isSuccess, isError, error }] =
-    useCreateDataProductMutation();
-  const [createProcess] = useCreateProcessMutation();
-  const initialState = {
-    name: '',
-    description: '',
-    input_ports: [] as string[],
-    dataContractId: '',
-    data_pipeline: '',
-    scheduleDate: undefined as Date | undefined,
-    scheduleInterval: '',
-    access_type: '',
-    dataContract: {
-      schema: 'schema_v1',
-      expected_format: 'CSV',
-      ingestion_method: 'file drop',
-      location: '/data/incoming/system_a/',
-    },
-    dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
-    editingIndex: -1,
-    newFieldName: '',
-    newFieldType: 'String',
-    tags: [] as string[],
-  };
-  const [formData, setFormData] = useState(initialState);
+    const { t } = useTranslation();
+    const [currentPage, setCurrentPage] = useState(1);
+    const [createDataProduct, { isLoading, isSuccess, isError, error }] =
+      useCreateDataProductMutation();
+    const [createProcess] = useCreateProcessMutation();
+    const initialState = {
+      name: '',
+      description: '',
+      input_ports: [] as string[],
+      dataContractId: '',
+      data_pipeline: '',
+      scheduleDate: undefined as Date | undefined,
+      scheduleInterval: '',
+      access_type: '',
+      dataContract: {
+        schema: 'schema_v1',
+        expected_format: 'CSV',
+        ingestion_method: 'file drop',
+        location: '/data/incoming/system_a/',
+      },
+      dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
+      editingIndex: -1,
+      newFieldName: '',
+      newFieldType: 'String',
+      tags: [] as string[],
+    };
+    const [formData, setFormData] = useState(initialState);
 
   const handleOnClose = () => {
     setFormData(initialState);

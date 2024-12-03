@@ -90,8 +90,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    setFormData({
-      ...formData,
+    setFormData((prevFormData: typeof formData) => ({
+      ...prevFormData,
       id: formDataInput.id || '',
       name: formDataInput.name || '',
       description: formDataInput.description || '',
@@ -102,7 +102,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         { name: 'Field 1', type: 'String', valid: false },
       ],
       tags: formDataInput.metadata || [],
-    });
+    }));
   }, [isOpen, formDataInput]);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {

@@ -26,49 +26,72 @@ import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
-
+import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
+import { TagDialog } from './TagDialog';
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
   pipelineList: PipelineList | undefined;
 }
+type Tag = {
+  id: string;
+  name: string;
+};
 
 const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
   onClose,
   pipelineList,
 }) => {
+  const { data = [], isLoading: isTagsLoading } = useGetTagsQuery();
+  const tags: Tag[] = data as Tag[];
+  const [createTag] = useCreateTagMutation();
+  const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
+
+  const handleTagDialogOpen = () => setIsTagDialogOpen(true);
+  const handleTagDialogClose = () => setIsTagDialogOpen(false);
+
+  const handleNewTagCreate = async (newTagName: string) => {
+    try {
+      const newTag = await createTag({ name: newTagName }).unwrap();
+      if (newTag) {
+        handleInputChange('tags', [...formData.tags, newTag.name]);
+      }
+    } catch (error) {
+      toast.error('Failed to create tag');
+    }
+  };
   const { register, control, setValue } = useForm({
     mode: 'onChange',
   });
 
-    const { t } = useTranslation();
-    const [currentPage, setCurrentPage] = useState(1);
-    const [createDataProduct, { isLoading, isSuccess, isError, error }] =
-      useCreateDataProductMutation();
-    const [createProcess] = useCreateProcessMutation();
-    const initialState = {
-      name: '',
-      description: '',
-      input_ports: [] as string[],
-      dataContractId: '',
-      data_pipeline: '',
-      scheduleDate: undefined as Date | undefined,
-      scheduleInterval: '',
-      access_type: '',
-      dataContract: {
-        schema: 'schema_v1',
-        expected_format: 'CSV',
-        ingestion_method: 'file drop',
-        location: '/data/incoming/system_a/',
-      },
-      dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
-      editingIndex: -1,
-      newFieldName: '',
-      newFieldType: 'String',
-      tags: [] as string[],
-    };
-    const [formData, setFormData] = useState(initialState);
+  const { t } = useTranslation();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [createDataProduct, { isLoading, isSuccess, isError, error }] =
+    useCreateDataProductMutation();
+  const [createProcess] = useCreateProcessMutation();
+  const initialState = {
+    name: '',
+    description: '',
+    input_ports: [] as string[],
+    dataContractId: '',
+    data_pipeline: '',
+    scheduleDate: undefined as Date | undefined,
+    scheduleInterval: '',
+    access_type: '',
+    dataContract: {
+      schema: 'schema_v1',
+      expected_format: 'CSV',
+      ingestion_method: 'file drop',
+      location: '/data/incoming/system_a/',
+    },
+    dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
+    editingIndex: -1,
+    newFieldName: '',
+    newFieldType: 'String',
+    tags: [] as string[],
+  };
+  const [formData, setFormData] = useState(initialState);
 
   const handleOnClose = () => {
     setFormData(initialState);
@@ -115,13 +138,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
     setFormData((prevData) => ({
       ...prevData,
-      scheduleDate,
+      scheduleDate: scheduleDate, // Ensure it's always a Date or undefined
     }));
     setErrors((prevErrors) => ({
       ...prevErrors,
       scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
     }));
   };
+
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAddNewInput = () => {
     if (!formData.newFieldName) {
@@ -320,10 +344,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     ''
   );
   const dispatch = useDispatch();
-
   const handleSubmit = () => {
-    formData.scheduleDate?.setHours(12, 0, 0);
     try {
+      const formattedScheduleDate = formData.scheduleDate || undefined;
+
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
@@ -332,7 +356,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             source: 'Operational System A',
           },
         ],
-        scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],
+        scheduleDate: formattedScheduleDate,
         scheduleInterval: formData.scheduleInterval,
         data: formData.dataFields,
         owner_id: 'owner_id',
@@ -344,13 +368,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         metadata: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-
         data_pipeline: formData.data_pipeline,
-
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
-        team: 'Ministers of Health', // We shouldn't send this next time, since it is automatically added in the backend
+        team: 'Ministers of Health',
         domain: 'Human Health',
         access_type: formData.access_type,
         discovery_port: {
@@ -388,7 +410,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         name: formData.name,
         id: formData.name,
         pipeline: formData.data_pipeline,
-        date: formData.scheduleDate?.toISOString().split('T')[0],
+        date: formattedScheduleDate,
         schedule_interval: formData.scheduleInterval,
         description: formData.description,
       };
@@ -462,7 +484,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={handleOnClose}
-      //className="relative z-10"
       title={t('createProduct.addDataTitle')}
       placement="right"
       footer={
@@ -490,7 +511,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </Button>
                 <Button
                   className="px-7 font-normal h-8"
-                  disabled={selectedContractId == '' ? true : false}
+                  disabled={!selectedContractId}
                   onClick={handleSubmit}
                 >
                   {t('createProduct.fin')}
@@ -600,7 +621,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   )}
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-accent">
+                  <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.inputData')} (Pipelines)
                     <span className="text-red-500">
                       {t('addDataProduct.starIndicator')}
@@ -609,39 +630,33 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <Controller
                     name="data_pipeline"
                     control={control}
-                    defaultValue={''}
-                    render={({ field: { onChange, value, ...field } }) => {
-                      return (
-                        <SearchSelect
-                          {...field}
-                          value={value}
-                          onChange={(selectedPipeline) => {
-                            const pipelineName =
-                              selectedPipeline as unknown as string;
-                            onChange(pipelineName);
-                            handleInputChange(
-                              'data_pipeline',
-                              selectedPipeline
-                            );
-                            formData.data_pipeline = pipelineName;
-                          }}
-                          placeholder={t('addProcess.pipelineTemplateLabel')}
-                        >
-                          {pipelineList?.data
-                            .filter(
-                              (pipeline) => pipeline.check_status === 'success'
-                            )
-                            .map((pipeline) => (
-                              <SearchSelectItem
-                                key={pipeline.name}
-                                value={pipeline.name}
-                              >
-                                {pipeline.name}{' '}
-                              </SearchSelectItem>
-                            ))}
-                        </SearchSelect>
-                      );
-                    }}
+                    defaultValue=""
+                    render={({ field: { onChange, value, ...field } }) => (
+                      <SearchSelect
+                        {...field}
+                        value={value}
+                        onChange={(selectedPipeline) => {
+                          const pipelineName =
+                            selectedPipeline as unknown as string;
+                          onChange(pipelineName);
+                          handleInputChange('data_pipeline', pipelineName);
+                        }}
+                        placeholder={t('addProcess.pipelineTemplateLabel')}
+                      >
+                        {pipelineList?.data
+                          .filter(
+                            (pipeline) => pipeline.check_status === 'success'
+                          )
+                          .map((pipeline) => (
+                            <SearchSelectItem
+                              key={pipeline.name}
+                              value={pipeline.name}
+                            >
+                              {pipeline.name}
+                            </SearchSelectItem>
+                          ))}
+                      </SearchSelect>
+                    )}
                   />
                   {errors.data_pipeline && (
                     <p className="text-red-500 text-xs mt-1">
@@ -658,8 +673,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   </h3>
                   <Select
                     value={formData.access_type}
-                    onValueChange={(values) =>
-                      handleInputChange('access_type', values)
+                    onValueChange={(value) =>
+                      handleInputChange('access_type', value)
                     }
                   >
                     <SelectItem value="public">
@@ -690,7 +705,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     onChange={(e) =>
                       handleInputChange('description', e.target.value)
                     }
-                    className=" resize-none"
+                    className="resize-none"
                     placeholder={t('addDataProduct.descriptionPlaceholder')}
                   />
                   {errors.description && (
@@ -712,9 +727,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       handleInputChange('tags', values)
                     }
                   >
-                    <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
-                    <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
-                    <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
+                    {tags.map((tag: Tag) => (
+                      <MultiSelectItem key={tag.id} value={tag.name}>
+                        {tag.name}
+                      </MultiSelectItem>
+                    ))}
                   </MultiSelect>
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
@@ -736,4 +753,5 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     </Drawer>
   );
 };
+
 export default AddDataProduct;

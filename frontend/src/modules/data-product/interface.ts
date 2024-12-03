@@ -64,4 +64,5 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: string;
   domain: string;
+  access_type?: string;
 }

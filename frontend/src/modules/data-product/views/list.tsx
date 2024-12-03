@@ -30,13 +30,6 @@ export default function DataProductList() {
 
   const currentUser = useSelector(selectCurrentUser);
 
-  useEffect(() => {
-    if (currentUser?.groups) {
-      /* eslint-disable no-console */
-      console.log('User Groups:', currentUser.groups);
-    }
-  }, [currentUser]);
-
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
 
@@ -51,13 +44,6 @@ export default function DataProductList() {
       if (filter === 'Private') return product.access_type === 'private';
       if (filter === 'Team Only') return product.access_type === 'teamonly';
       return false;
-    })
-    .filter((product: any) => {
-      if (currentTab === 'Created by Me')
-        return product.owner_id === currentUser?.id;
-      if (currentTab === 'Created by Team')
-        return currentUser?.groups?.includes(product.team_id);
-      return true;
     });
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);

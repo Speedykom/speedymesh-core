@@ -1,4 +1,3 @@
-from django.shortcuts import render
 from rest_framework.views import APIView
 from utils.keycloak_auth import get_keycloak_admin, get_current_user
 from django.http import JsonResponse
@@ -12,6 +11,9 @@ import smtplib
 from email.mime.text import MIMEText
 from jinja2 import Template
 from .constants import *
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from keycloak.exceptions import KeycloakError
+
 # Create your views here.
 class AccessRequests(APIView):
     def get(self, request):
@@ -138,6 +140,49 @@ class AccessRequests(APIView):
         return JsonResponse({"message": "request updated successfully"})
         
 
+class AccessRequestsDataProducts(APIView):
+    def get(self, request):
+        '''endpoint for listing the access requests of a data product'''
 
+        keycloak_admin = get_keycloak_admin()
 
+        dp_id = request.query_params.get('dp_id')
+        
+        if not dp_id:
+            raise ValidationError("data product id param is required")
+                
+        access_requests = AccessRequest.objects.filter(resource=dp_id).all()
 
+        result = []
+        for i, access_request in enumerate(access_requests):
+            try:
+                user = keycloak_admin.get_user(access_request.requester)
+
+                user_groups = keycloak_admin.get_user_groups(user["id"])
+
+                user_team = user_groups[0]["name"] if user_groups else ""
+
+                user_data = {
+                    "username": user.get("username"),
+                    "first_name": user.get('firstName', ''),
+                    "last_name": user.get('lastName', ''),
+                    "team": user_team
+                }
+
+                try:
+                    data_product = DataProduct.objects.get(id=access_request.resource)
+                    e = {
+                        "user": user_data,
+                        "data_product": data_product.name
+                    }
+                    result.append(e)
+                
+                except ObjectDoesNotExist:
+                    print(f"data product does not exist")
+                    continue
+
+            except KeycloakError as e:
+                print(f"keycloak error in access requests get method")
+                continue
+            
+        return JsonResponse({"access_requests": result}, safe=False)

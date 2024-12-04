@@ -1,0 +1,15 @@
+interface User {
+  username: string;
+  first_name: string;
+  last_name: string;
+  team: string;
+}
+
+export interface AccessRequest {
+  user: User;
+  data_product: string;
+}
+
+export interface AccessRequests {
+  access_requests: AccessRequest[];
+}

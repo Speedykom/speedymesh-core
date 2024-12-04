@@ -46,23 +46,43 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")
+        search_query = request.GET.get("search", "").lower()
+        authorized_data_products = list_data_products_permissions(current_user)
+        authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
         if listing_filter == "all":
-            data_products = DataProduct.objects.exclude(access_type="private")
-        elif listing_filter == "private":
-            data_products = DataProduct.objects.filter(access_type="private", owner_id=current_user["id"])
-        elif listing_filter == "authorized":
-            dps = list_data_products_permissions(current_user)
-            dataproduct_ids = [dataproduct["id"] for dataproduct in dps]
-            data_products = DataProduct.objects.filter(id__in=dataproduct_ids)
+            # Include public and authorized "teamonly" DataProducts
+            data_products = DataProduct.objects.filter(
+                access_type="public"
+            ) | DataProduct.objects.filter(id__in=authorized_ids)
 
-        paginator = Paginator(data_products, 6)
+        elif listing_filter == "private":
+            # Include only private DataProducts owned by the user
+            data_products = DataProduct.objects.filter(
+                access_type="private", owner_id=current_user["id"]
+            )
+
+        elif listing_filter == "teamonly":
+            data_products = DataProduct.objects.filter(
+                access_type="teamonly", id__in=authorized_ids
+        )
+
+        elif listing_filter == "public":
+            data_products = DataProduct.objects.filter(access_type="public")
+
+        else:
+            data_products = DataProduct.objects.filter(id__in=authorized_ids)
+
+        if search_query:
+            data_products = data_products.filter(name__icontains=search_query)
+
+        paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
         except PageNotAnInteger:
             paginated_data_products = paginator.page(1)  # fall back to the first page
         except EmptyPage:
             paginated_data_products = paginator.page(paginator.num_pages)
-        data_products_list = [{"id": resource.id, "name": resource.name} for resource in paginated_data_products]
+
         serializer = DataProductSerializer(paginated_data_products, many=True)
         response_data = {
             "resources": serializer.data,
@@ -77,30 +97,61 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
+            keycloak_admin = get_keycloak_admin()
 
-            data_product = DataProduct.objects.get(id=pk)
+            # Fetch DataProduct
+            try:
+                data_product = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
             serializer = DataProductSerializer(data_product)
-            
-            #for public data products
+
+            # Retrieve team, roles, and organization from Keycloak
+            try:
+                user_groups = keycloak_admin.get_user_groups(current_user["id"])
+                if user_groups is None:
+                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+                organization = next(
+                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
+                    None
+                )
+                if organization is None:
+                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+
+            except Exception as e:
+                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Access control logic
             if data_product.access_type == "public":
+                # Public DataProduct - Accessible to everyone (Edit and Delete actions only accessible to owner)
                 return Response(serializer.data, status=status.HTTP_200_OK)
-            #for private only show to the owner
+
             elif data_product.access_type == "private":
-                if data_product.owner_id == current_user["id"]:
+                # Private DataProduct - Accessible only to the owner
+                if str(data_product.owner_id) == str(current_user["id"]):
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 else:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-            #for other data products
-            else:
+
+            elif data_product.access_type == "teamonly":
+                # Team-only DataProduct - Accessible to the team and roles
                 if not (current_user["team"] == str(data_product.team_id)):
+                    # Check for specific roles (viewer/editor)
                     has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                     has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                    has_permission = has_viewer_role or has_editor_role
-                    if not has_permission:
+                    if not (has_viewer_role or has_editor_role):
                         return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
                 return Response(serializer.data, status=status.HTTP_200_OK)
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            else:
+                # Unknown access type
+                return Response({"message": "Invalid access type for DataProduct"}, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 
     def create(self, request):
         current_user = get_current_user(request)
@@ -202,7 +253,7 @@ class DataProductViewSet(ViewSet):
             # Assigning realm roles :
 
 
-            # if the access type is public or teamonly roles are granted to the team 
+            # if the access type is public or teamonly roles are granted to the team
             if data_product.access_type == "teamonly" or data_product.access_type == "public":
                 keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
 
@@ -212,21 +263,7 @@ class DataProductViewSet(ViewSet):
             # Assign the editor role to the current user (owner of the data product)
             # The owner will always have the edit role
             keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
-
-            
-
-
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-            # Upload as new version in MinIO
-            # try:
-            #     file = request.FILES['file']
-            #     bucket_name = 'data-products'
-            #     object_name = data_product.name
-            #     client.put_object(bucket_name, object_name, file, file.size)
-            #     return Response(serializer.data, status=status.HTTP_201_CREATED)
-            # except S3Error as e:
-            #     return Response({"error": f"Failed to upload file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -517,11 +554,11 @@ class DataProductAccessViewSet(ViewSet):
 
         current_user = get_current_user(request)
         keycloak_admin = get_keycloak_admin()
-    
+
         data_product = DataProduct.objects.get(id=pk)
         if data_product is None:
-            return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST) 
-        
+            return Response({"status": "bad request"}, status=status.HTTP_400_BAD_REQUEST)
+
         view_groups = keycloak_admin.get_realm_role_groups(f"{pk}_viewer", query=None, brief_representation=True)
         edit_groups = keycloak_admin.get_realm_role_groups(f"{pk}_editor", query=None, brief_representation=True)
         final_groups = lists_merge(view_groups, edit_groups)
@@ -531,7 +568,7 @@ class DataProductAccessViewSet(ViewSet):
         edit_members = keycloak_admin.get_realm_role_members(f"{pk}_editor", query=None)
         final_members = lists_merge(view_members, edit_members)
 
-        
+
         return Response({"status": "success", "authorized": {
             "groups": final_groups,
             "members": final_members
@@ -553,4 +590,4 @@ def lists_merge(view, edit):
             element["access_type"] = ["edit"]
             final_list.append(element)
     return final_list
-            
+

@@ -1,5 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
+import { AccessRequests } from './interface';
 
 export const adminApi = createApi({
   reducerPath: 'adminApi',
@@ -108,7 +109,7 @@ export const adminApi = createApi({
       query: (id) => `/organizations/${id}`,
       providesTags: ['admin'],
     }),
-    listRequests: builder.query<any[], void>({
+    listRequests: builder.query<AccessRequests, void>({
       query: () => '/access_requests',
       providesTags: ['admin'],
     }),

@@ -57,6 +57,15 @@ export interface UserProfile extends JwtInfos {
   phone?: string;
   code?: string;
   name?: string;
+  realm_access: {
+    roles: string[];
+  };
+  resource_access: Record<
+    string,
+    {
+      roles: string[];
+    }
+  >;
 }
 
 export type OAuthParams = {

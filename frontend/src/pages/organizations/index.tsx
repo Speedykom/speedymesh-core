@@ -4,7 +4,7 @@ import OrganizationList from '@/common/components/SuperAdmin/orgs-list';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
 
-export default function AdminsIndex() {
+export default function OrganizationsIndex() {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
   return (

@@ -55,13 +55,7 @@ class Command(BaseCommand):
             usage_guidelines="Use for healthcare analytics and reporting.",
             input_ports=[
                 {
-                    "source": "Operational System A",
-                    "data_contract": {
-                        "schema": "schema_v1",
-                        "expected_format": "CSV",
-                        "ingestion_method": "file drop",
-                        "location": "/data/incoming/system_a/"
-                    }
+                    "source": "Operational System A"
                 }
             ],
             output_ports=[
@@ -127,13 +121,7 @@ class Command(BaseCommand):
             usage_guidelines="Use for monitoring animal health and vaccinations.",
             input_ports=[
                 {
-                    "source": "Operational System B",
-                    "data_contract": {
-                        "schema": "schema_v2",
-                        "expected_format": "JSON",
-                        "ingestion_method": "API",
-                        "location": "https://api.example.com/v1/animal_health/input"
-                    }
+                    "source": "Operational System B"
                 }
             ],
             output_ports=[
@@ -196,13 +184,7 @@ class Command(BaseCommand):
             usage_guidelines="Use for tracking and managing disease outbreaks.",
             input_ports=[
                 {
-                    "source": "Operational System C",
-                     "data_contract": {
-                        "schema": "schema_v3",
-                        "expected_format": "JSON",
-                        "ingestion_method": "API",
-                        "location": "https://api.example.com/v1/disease/input"
-                    }
+                    "source": "Operational System C"
                 }
             ],
             output_ports=[

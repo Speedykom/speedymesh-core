@@ -2,6 +2,7 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import {
   DataProduct,
+  DataProductAccessRequest,
   DataProductCreateUpdateRequest,
   //DataProductVersion,
 } from './interface';
@@ -68,7 +69,10 @@ export const dataProductApi: any = createApi({
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/${versionId}/`,
     }),
 
-    getDataProductRequests: builder.query<any, { dp_id: string }>({
+    getDataProductRequests: builder.query<
+      DataProductAccessRequest,
+      { dp_id: string }
+    >({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
     }),
   }),

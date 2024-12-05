@@ -1,14 +1,35 @@
+import { useGetDataProductRequestsQuery } from '@/modules/data-product/data-product';
 import {
+  Button,
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
 } from '@tremor/react';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+
+interface DataProductRequestInstance {
+  user: {
+    first_name: string;
+    last_name: string;
+    team: string;
+  };
+  visibility: string;
+}
 
 export default function AccessRequestsTable() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { data, isLoading } = useGetDataProductRequestsQuery({
+    dp_id: router.query.id,
+  });
+
+  if (isLoading) {
+    return <></>;
+  }
   return (
     <div className="mx-auto max-w-full">
       <Table>
@@ -27,7 +48,32 @@ export default function AccessRequestsTable() {
           </TableRow>
         </TableHead>
 
-        <TableBody></TableBody>
+        <TableBody>
+          {data?.access_requests?.map(
+            (e: DataProductRequestInstance, k: number) => (
+              <TableRow key={k}>
+                <TableCell className="!py-0 my-0">
+                  {e?.user?.first_name} {e?.user?.last_name}
+                </TableCell>
+                <TableCell className="!py-0 my-0">{e?.user?.team}</TableCell>
+                <TableCell className="!py-0 my-0">{e?.visibility}</TableCell>
+                <TableCell className="text-xs space-x-1">
+                  <Button className="w-11 h-7 bg-[#3B82F6]" size="xs">
+                    <span className="!text-[9px]">Approve</span>
+                  </Button>
+                  <Button
+                    className="w-11 h-7 "
+                    size="xs"
+                    variant="primary"
+                    color="red"
+                  >
+                    <span className="!text-[9px]">Deny</span>
+                  </Button>
+                </TableCell>
+              </TableRow>
+            )
+          )}
+        </TableBody>
       </Table>
     </div>
   );

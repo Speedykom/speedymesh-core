@@ -214,7 +214,7 @@ class AccessRequestsDataProducts(APIView):
                     data_product = DataProduct.objects.get(id=access_request.resource)
                     e = {
                         "user": user_data,
-                        "data_product": data_product.name
+                        "visibility": data_product.access_type
                     }
                     result.append(e)
                 

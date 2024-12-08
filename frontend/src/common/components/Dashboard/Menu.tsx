@@ -96,27 +96,15 @@ const ManagementLinks: Array<IManagementLinks> = [
   {
     href: '/organizations/users',
     text: 'managementSidebarMenu.usersBtn',
-    scope: 'user:delete', // since this is the difference between "User Management & Account Management"
+    scope: 'user:delete', // since this is the difference between "User Management & Account Management" permissions
   },
 ];
 
 export const SideNavLinks = (prop: MenuProps) => {
-  // const [roles, setRoles] = useState<string[]>([]);
-  // const [userRole, setUserRole] = useState<string>('');
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const [subMenu, setSubMenu] = useState<boolean>(false);
-  // const { data, isLoading } = useGetUserRolesQuery();
-  // useEffect(() => {
-  //   if (data && data.roles) {
-  //     setRoles(data.roles);
-  //     setUserRole(getUserRole(data.roles));
-  //   }
-  // }, [data]);
 
-  // if (isLoading) {
-  //   return <></>;
-  // }
   return (
     <>
       {MenuData.map((group) => (

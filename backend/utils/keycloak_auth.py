@@ -148,5 +148,48 @@ def list_data_products_permissions(current_user):
         })
     return data_products     
     
+# List Users with Roles on Data Product
+def list_users_with_roles_on_data_product(data_product_id):
+    keycloak_admin = get_keycloak_admin()
+    # Get all users in the realm
+    users = keycloak_admin.get_users()
+    # Define the roles related to the data product
+    viewer_role = f"{data_product_id}_viewer"
+    editor_role = f"{data_product_id}_editor"
+
+    user_roles = []
+    for user in users:
+        # Get user roles and groups
+        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"])
+        user_roles_list = [role["name"] for role in user_realm_roles]
+        user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
+        
+        # Determine permissions
+        permissions = []
+        is_owner = False
+        for user_group in user_groups:
+            team_admins = get_team_admins(user_group["id"])
+            admin_ids = [admin["id"] for admin in team_admins]
+            if user["id"] in admin_ids:
+                permissions.append("owner")
+                is_owner = True
+                break
+        
+        if not is_owner:
+            if viewer_role in user_roles_list and editor_role in user_roles_list:
+                permissions.append("consumer")
+            elif viewer_role in user_roles_list:
+                permissions.append("viewer")
+
+        # If the user has any permissions, add them to the result
+        if permissions:
+            user_roles.append({
+                "user_id": user["id"],
+                "username": user["username"],
+                "permissions": permissions,
+            })
+        print ("**user_roles**",user_roles)
+    return user_roles
+
     
 

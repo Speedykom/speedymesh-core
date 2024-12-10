@@ -98,6 +98,7 @@ class DataProductViewSet(ViewSet):
 
         if serializer.is_valid():
             try:
+                # Ensure bucket exists
                 if not client.bucket_exists(bucket_name):
                     client.make_bucket(bucket_name)
             except S3Error as e:
@@ -134,7 +135,22 @@ class DataProductViewSet(ViewSet):
             except Exception as e:
                 return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # Save DataProduct in DB
+            # Handle tags
+            tags_data = request.data.get('tags', [])
+            tag_objects = []
+            for tag_name in tags_data:
+                try:
+                    # Fetch existing tag by name
+                    tag = Tag.objects.get(name=tag_name)
+                    tag_objects.append(tag)
+                except Tag.DoesNotExist:
+                    # Optionally: Create a new tag if it doesn't exist
+                    return Response(
+                        {"tags": [f"Tag '{tag_name}' does not exist."]},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            # Save DataProduct
             data_product = serializer.save(
                 creation_date=datetime.now(),
                 last_update=datetime.now(),
@@ -143,6 +159,11 @@ class DataProductViewSet(ViewSet):
                 team_id=team_id,
                 organization=organization,
             )
+
+            # Associate tags
+            data_product.tags.set(tag_objects)
+
+            # Generate and upload YAML to MinIO
             yaml_generator = DataProductYamlGenerator()
             yaml_string = yaml_generator.generateDataProductYaml(data_product, owner_name=owner_name)
 

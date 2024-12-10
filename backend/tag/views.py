@@ -5,13 +5,18 @@ from .models import Tag
 from .serializers import TagSerializer
 
 class TagViewSet(viewsets.ViewSet):
-  
-    TAGS_LIST = ['healthcare', 'analytics', 'public health']
 
     def list_tags(self, request):
-        return Response({"tags": self.TAGS_LIST}, status=status.HTTP_200_OK)
+        """
+        Fetch all tags from the database, including both their names and IDs.
+        """
+        tags = Tag.objects.all().values("id", "name")
+        return Response({"tags": list(tags)}, status=status.HTTP_200_OK)
 
     def create(self, request):
+        """
+        Allow creating new tags dynamically.
+        """
         serializer = TagSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()

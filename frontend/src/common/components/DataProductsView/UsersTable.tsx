@@ -1,3 +1,4 @@
+import { useGetDataProductUsersQuery } from '@/modules/data-product/data-product';
 import {
   Table,
   TableBody,
@@ -7,10 +8,26 @@ import {
   TableRow,
 } from '@tremor/react';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+
+interface DataProductUserInstance {
+  username: string;
+  permissions: string[];
+  user_teams: string[];
+  user_organizations: string[];
+}
 
 export default function UsersTable() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { data, isLoading } = useGetDataProductUsersQuery({
+    dp_id: router.query.id,
+  });
+
+  if (isLoading) {
+    return <></>;
+  }
   return (
     <div className="mx-auto max-w-full">
       <div className="overflow-auto max-h-[250px]">
@@ -21,225 +38,42 @@ export default function UsersTable() {
                 {t('dataProductsGovernance.usersNameFeature')}
               </TableHeaderCell>
               <TableHeaderCell className="text-xs text-black font-semibold">
-                {t('dataProductsGovernance.usersAccessTypeFeature')}
+                {t('dataProductsGovernance.usersAccessRightsFeature')}
               </TableHeaderCell>
               <TableHeaderCell className="text-xs text-black font-semibold">
-                {t('dataProductsGovernance.usersAccessTypeFeature')}
+                {t('dataProductsGovernance.usersTeamsFeature')}
               </TableHeaderCell>
               <TableHeaderCell className="text-xs text-black font-semibold">
-                {t('dataProductsGovernance.usersDepartmentFeature')}
-              </TableHeaderCell>
-              <TableHeaderCell className="text-xs text-black font-semibold">
-                {t('dataProductsGovernance.usersTimestampFeature')}
+                {t('dataProductsGovernance.usersOrganizationsFeature')}
               </TableHeaderCell>
             </TableRow>
           </TableHead>
 
           <TableBody className="overflow-y-scroll">
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                eTheressa Webb
-              </TableCell>
-              <TableCell className="text-xs">Full</TableCell>
-              <TableCell className="text-xs">Tunisia</TableCell>
-              <TableCell className="text-xs">Sales</TableCell>
-              <TableCell className="text-xs">2024-08-20 09:15:32</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p2.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                Dhia Kassab
-              </TableCell>
-              <TableCell className="text-xs">Read-only</TableCell>
-              <TableCell className="text-xs">Cameroon</TableCell>
-              <TableCell className="text-xs">Marketing</TableCell>
-              <TableCell className="text-xs">2024-08-20 10:30:45</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                Ena Test
-              </TableCell>
-              <TableCell className="text-xs">Limited</TableCell>
-              <TableCell className="text-xs">Germany</TableCell>
-              <TableCell className="text-xs">IT</TableCell>
-              <TableCell className="text-xs">2024-08-20 11:45:18</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                eTheressa Webb
-              </TableCell>
-              <TableCell className="text-xs">Full</TableCell>
-              <TableCell className="text-xs">Nigeria</TableCell>
-              <TableCell className="text-xs">HR</TableCell>
-              <TableCell className="text-xs">2024-08-20 13:00:59</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                eTheressa Webb
-              </TableCell>
-              <TableCell className="text-xs">Full</TableCell>
-              <TableCell className="text-xs">Tunisia</TableCell>
-              <TableCell className="text-xs">Sales</TableCell>
-              <TableCell className="text-xs">2024-08-20 09:15:32</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p2.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                Dhia Kassab
-              </TableCell>
-              <TableCell className="text-xs">Read-only</TableCell>
-              <TableCell className="text-xs">Cameroon</TableCell>
-              <TableCell className="text-xs">Marketing</TableCell>
-              <TableCell className="text-xs">2024-08-20 10:30:45</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                Ena Test
-              </TableCell>
-              <TableCell className="text-xs">Limited</TableCell>
-              <TableCell className="text-xs">Germany</TableCell>
-              <TableCell className="text-xs">IT</TableCell>
-              <TableCell className="text-xs">2024-08-20 11:45:18</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                eTheressa Webb
-              </TableCell>
-              <TableCell className="text-xs">Full</TableCell>
-              <TableCell className="text-xs">Nigeria</TableCell>
-              <TableCell className="text-xs">HR</TableCell>
-              <TableCell className="text-xs">2024-08-20 13:00:59</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                eTheressa Webb
-              </TableCell>
-              <TableCell className="text-xs">Full</TableCell>
-              <TableCell className="text-xs">Tunisia</TableCell>
-              <TableCell className="text-xs">Sales</TableCell>
-              <TableCell className="text-xs">2024-08-20 09:15:32</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p2.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                Dhia Kassab
-              </TableCell>
-              <TableCell className="text-xs">Read-only</TableCell>
-              <TableCell className="text-xs">Cameroon</TableCell>
-              <TableCell className="text-xs">Marketing</TableCell>
-              <TableCell className="text-xs">2024-08-20 10:30:45</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                Ena Test
-              </TableCell>
-              <TableCell className="text-xs">Limited</TableCell>
-              <TableCell className="text-xs">Germany</TableCell>
-              <TableCell className="text-xs">IT</TableCell>
-              <TableCell className="text-xs">2024-08-20 11:45:18</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="flex gap-x-2 text-xs items-center">
-                <Image
-                  src="/dummy-prp/p1.png"
-                  alt="idk"
-                  width={17}
-                  height={17}
-                  priority
-                  className="rounded-full"
-                />{' '}
-                eTheressa Webb
-              </TableCell>
-              <TableCell className="text-xs">Full</TableCell>
-              <TableCell className="text-xs">Nigeria</TableCell>
-              <TableCell className="text-xs">HR</TableCell>
-              <TableCell className="text-xs">2024-08-20 13:00:59</TableCell>
-            </TableRow>
+            {data?.map((user: DataProductUserInstance, k: number) => (
+              <TableRow key={k}>
+                <TableCell className="flex gap-x-2 text-xs items-center">
+                  <Image
+                    src="/dummy-prp/p1.png"
+                    alt="idk"
+                    width={17}
+                    height={17}
+                    priority
+                    className="rounded-full"
+                  />{' '}
+                  {user.username}
+                </TableCell>
+                <TableCell className="text-xs">
+                  {user.permissions.join(', ')}
+                </TableCell>
+                <TableCell className="text-xs">
+                  {user.user_teams.join(', ')}
+                </TableCell>
+                <TableCell className="text-xs">
+                  {user.user_organizations.join(', ')}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>

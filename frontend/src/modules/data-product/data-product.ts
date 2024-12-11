@@ -59,6 +59,9 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
+    getDataProductUsers: builder.query({
+      query: ({ dp_id }) => `/dataproduct/${dp_id}/users-access/`,
+    }),
   }),
 });
 
@@ -70,4 +73,5 @@ export const {
   useDeleteDataProductMutation,
   useRequestAccessMutation,
   useListObjectVersionsQuery,
+  useGetDataProductUsersQuery,
 } = dataProductApi;

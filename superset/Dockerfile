@@ -27,3 +27,4 @@ USER superset
 
 VOLUME ["/app/import"]
 
+CMD ["/usr/bin/speedymesh-superset-startup.sh"]

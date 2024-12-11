@@ -82,5 +82,5 @@ export const {
   useRequestAccessMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
-  useGetDataProductUsersQuery
+  useGetDataProductUsersQuery,
 } = dataProductApi;

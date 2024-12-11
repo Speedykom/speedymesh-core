@@ -1,4 +1,5 @@
 import { useListRequestsQuery } from '@/modules/admin/admin';
+import { AccessRequest } from '@/modules/admin/interface';
 import {
   Table,
   Badge,
@@ -10,58 +11,13 @@ import {
   TableBody,
   Button,
 } from '@tremor/react';
-import Image from 'next/image';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 
-const data = [
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Olivia Rhye',
-      username: '@olivia',
-    },
-    team: 'Champions',
-    resource: 'COVID-19 Deaths',
-    country: 'Mozambique',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p2.png',
-      name: 'Liam Smith',
-      username: '@liam',
-    },
-    team: 'A-Team',
-    resource: 'MPox',
-    country: 'Canada',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p1.png',
-      name: 'Ava Johnson',
-      username: '@ava',
-    },
-    team: 'Crew',
-    resource: 'DP-Rabies Cases in Malawi',
-    country: 'Australia',
-  },
-  {
-    profile: {
-      image: '/dummy-prp/p2.png',
-      name: 'Noah Brown',
-      username: '@noah',
-    },
-    team: 'Edge',
-    resource: 'Data Product 2',
-    country: 'Brazil',
-  },
-];
-
 export default function RequestList() {
   const { t } = useTranslation();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { data: testData } = useListRequestsQuery();
+  const { data } = useListRequestsQuery();
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end my-3">
@@ -78,13 +34,13 @@ export default function RequestList() {
             {t('requestList.header')}
           </h1>
           <Badge className="font-normal bg-[#F9F5FF] border-[#E4E7EC] border-[1px] text-[#6941C6] ">
-            100 {t('requestList.users')}
+            {data?.access_requests?.length} {t('requestList.users')}
           </Badge>
         </div>
         <Table className="mt-5">
           <TableHead className="">
             <TableRow className="bg-gray-100">
-              <TableHeaderCell className="pr-60">
+              <TableHeaderCell className="pr-44 md:pr-96">
                 <div className="flex flex-row gap-x-2 items-center">
                   <input className="h-4 w-4" type="checkbox" />
                   <div className="text-accent">
@@ -98,42 +54,34 @@ export default function RequestList() {
               <TableHeaderCell className="text-accent">
                 {t('requestList.resourceHeader')}
               </TableHeaderCell>
-              <TableHeaderCell className="text-accent">
-                {t('requestList.countryHeader')}
-              </TableHeaderCell>
-              <TableHeaderCell className="text-accent">
-                {t('requestList.teamsHeader')}
-              </TableHeaderCell>
+              <TableHeaderCell></TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {data.map((item) => (
+            {data?.access_requests?.map((item: AccessRequest) => (
               <>
                 <TableRow>
                   <TableCell>
                     <div className="flex flex-row gap-x-2 items-center">
                       <input className="h-4 w-4" type="checkbox" />
                       <div className="flex flex-row gap-x-2 items-center">
-                        <Image
-                          src={item.profile.image}
-                          alt="avatart"
-                          width={45}
-                          height={45}
-                        />
                         <div>
                           <div className="text-accent font-medium">
-                            {item.profile.name}
+                            {item?.user?.first_name} {item?.user?.last_name}
                           </div>
                           <div className="text-gray-500">
-                            {item.profile.username}
+                            @{item.user.username}
                           </div>
                         </div>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-accent">{item.team}</TableCell>
-                  <TableCell className="text-accent">{item.resource}</TableCell>
-                  <TableCell className="text-accent">{item.country}</TableCell>
+                  <TableCell className="text-accent">
+                    {item?.user?.team}
+                  </TableCell>
+                  <TableCell className="text-accent">
+                    {item?.data_product}
+                  </TableCell>
                   <TableCell className="space-x-1">
                     <Button className="px-2 py-1 bg-[#C1FFE2] border-[1px] border-secondary text-secondary hover:bg-[#C1FFE2] hover:text-secondary">
                       {t('requestList.approveBtn')}

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import React, { useEffect, useState } from 'react';
 import {
   FiBarChart2,
   FiDatabase,
@@ -75,6 +76,30 @@ export const MenuData = [
   },
 ];
 
+interface IManagementLinks {
+  href: string;
+  text: string;
+  scope: string;
+}
+
+const ManagementLinks: Array<IManagementLinks> = [
+  {
+    href: '/organizations',
+    text: 'managementSidebarMenu.orgBtn',
+    scope: 'organization:read',
+  },
+  {
+    href: '/organizations/teams',
+    text: 'managementSidebarMenu.teamsBtn',
+    scope: 'team:read',
+  },
+  {
+    href: '/organizations/users',
+    text: 'managementSidebarMenu.usersBtn',
+    scope: 'user:delete', // since this is the difference between "User Management & Account Management" permissions
+  },
+];
+
 export const SideNavLinks = (prop: MenuProps) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
@@ -104,56 +129,45 @@ export const SideNavLinks = (prop: MenuProps) => {
             ))}
         </div>
       ))}
-      <div className="relative bottom-5">
-        <a
-          className={`text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300`}
-          style={{ transition: 'color 0.3s' }}
-          onClick={() => setSubMenu(!subMenu)}
-        >
-          <MdOutlineAdminPanelSettings className="text-lg" />
-          <motion.p
-            animate={prop.controlstext}
-            className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
+      {hasPermission('user:delete') ? (
+        <div className="relative bottom-5">
+          <a
+            className="text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300"
+            style={{ transition: 'color 0.3s' }}
+            onClick={() => setSubMenu(!subMenu)}
           >
-            {prop.isOpen ? t('managementSidebarMenu.managementBtn') : ''}
-          </motion.p>
-          {prop.isOpen ? (
-            !subMenu ? (
-              <IoIosArrowDown className={`mx-2`} />
-            ) : (
-              <>
-                <IoIosArrowUp className={`mx-2`} />
-              </>
-            )
-          ) : (
-            <></>
+            <MdOutlineAdminPanelSettings className="text-lg" />
+            <motion.p
+              animate={prop.controlstext}
+              className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
+            >
+              {prop.isOpen ? t('managementSidebarMenu.managementBtn') : ''}
+            </motion.p>
+            {prop.isOpen ? (
+              !subMenu ? (
+                <IoIosArrowDown className="mx-2" />
+              ) : (
+                <IoIosArrowUp className="mx-2" />
+              )
+            ) : null}
+          </a>
+          {prop.isOpen && subMenu && (
+            <div className="ok pl-12 mt-[3.5px] space-y-2 flex flex-col text-sm">
+              {ManagementLinks.map((e: IManagementLinks, i: number) => (
+                <Link
+                  key={i}
+                  className={`${hasPermission(e.scope) ? 'text-gray-500 hover:text-blue-500 cursor-pointer' : 'hidden'}`}
+                  href={e.href}
+                >
+                  {t(e.text)}
+                </Link>
+              ))}
+            </div>
           )}
-        </a>
-        {prop.isOpen && subMenu && (
-          <div className="ok pl-12 mt-[3.5px] space-y-2 flex flex-col text-sm">
-            <Link
-              className="text-gray-500 hover:text-blue-500 cursor-pointer"
-              href="/organizations"
-            >
-              {t('managementSidebarMenu.orgBtn')}
-            </Link>
-            <Link
-              // please leave it like that we will change it after the next PR
-              href={'/organizations/teams'}
-              className="text-gray-500 hover:text-blue-500 cursor-pointer"
-            >
-              {t('managementSidebarMenu.teamsBtn')}
-            </Link>
-            <Link
-              // please leave it like that we will change it after the next PR
-              href={'/organizations/users'}
-              className="text-gray-500 hover:text-blue-500 cursor-pointer"
-            >
-              {t('managementSidebarMenu.usersBtn')}
-            </Link>
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <></>
+      )}
     </>
   );
 };

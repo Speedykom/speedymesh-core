@@ -148,25 +148,35 @@ def list_data_products_permissions(current_user):
         })
     return data_products     
     
-# List Users with Roles on Data Product
+# List Users with their Roles on Data Product
 def list_users_with_roles_on_data_product(data_product_id):
     keycloak_admin = get_keycloak_admin()
-    # Get all users in the realm
     users = keycloak_admin.get_users()
-    # Define the roles related to the data product
+
     viewer_role = f"{data_product_id}_viewer"
     editor_role = f"{data_product_id}_editor"
 
+    data_product = DataProduct.objects.get(id=data_product_id)
+
     user_roles = []
     for user in users:
-        # Get user roles and groups
+        # Get user roles and groups from keykloak
         user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"])
         user_roles_list = [role["name"] for role in user_realm_roles]
         user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
+        # Extract all users' teams and organizations
+        user_teams = [group["name"] for group in user_groups if group.get("name")]
+        user_organizations = [
+            group['path'].split("/")[1]
+            for group in user_groups
+            if 'parentGroup' not in group or group['parentGroup'] == "/"
+        ]
         
         # Determine permissions
         permissions = []
         is_owner = False
+
+        # Check if user is a team admin (Owner)
         for user_group in user_groups:
             team_admins = get_team_admins(user_group["id"])
             admin_ids = [admin["id"] for admin in team_admins]
@@ -175,20 +185,23 @@ def list_users_with_roles_on_data_product(data_product_id):
                 is_owner = True
                 break
         
+        # If not an owner, check for other roles
         if not is_owner:
-            if viewer_role in user_roles_list and editor_role in user_roles_list:
+            if data_product.team_id in [user_group["id"] for user_group in user_groups]:
+                permissions.append("editor")
+            elif viewer_role in user_roles_list and editor_role in user_roles_list:
                 permissions.append("consumer")
             elif viewer_role in user_roles_list:
                 permissions.append("viewer")
 
-        # If the user has any permissions, add them to the result
         if permissions:
             user_roles.append({
                 "user_id": user["id"],
                 "username": user["username"],
                 "permissions": permissions,
+                "user_teams": user_teams or [],
+                "user_organizations": user_organizations or []
             })
-        print ("**user_roles**",user_roles)
     return user_roles
 
     

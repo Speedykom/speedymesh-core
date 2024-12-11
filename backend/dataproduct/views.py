@@ -436,27 +436,17 @@ def lists_merge(view, edit):
             final_list.append(element)
     return final_list
             
-class UsersManagementOnDataProductView(APIView):
+class UsersAccessOnDataProductView(APIView):
     def get(self, request, pk=None):
         """
-        Retrieve the list of users with acess rights on a specific DataProduct, 
-        enriched with team and organization information
+        Retrieve the list of users with acess rights on a specific DataProduct
         """
         try:
-            data_product = DataProduct.objects.get(id=pk)
 
             # get the list of users with their Roles on the Data Product
             user_roles = list_users_with_roles_on_data_product(pk)
 
-            # Enrich each user role entry with team and organization information
-            for user_role in user_roles:
-                user_role["team"] = data_product.team
-                user_role["organization"] = data_product.organization
-
             return Response(user_roles, status=status.HTTP_200_OK)
-
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

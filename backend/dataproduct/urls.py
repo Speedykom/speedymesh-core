@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import DataProductViewSet, DataProductAccessViewSet, UsersManagementOnDataProductView
+from .views import DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView
 
 urlpatterns = [
     # List all DataProducts or create a new one
@@ -30,6 +30,6 @@ urlpatterns = [
     }), name='data-product-get_authorized_entities'),
 
     # List users with access rights on a specific DataProduct
-    path("/<str:pk>/users-management/", UsersManagementOnDataProductView.as_view(), name='data-product-users-with-roles'),
+    path("/<str:pk>/users-access/", UsersAccessOnDataProductView.as_view(), name='data-product-users-with-roles'),
 
 ]

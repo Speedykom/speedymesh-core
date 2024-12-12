@@ -4,7 +4,7 @@ RUN pip --no-cache-dir install Authlib  python-keycloak==4.4.0 python-jose 'apac
 
 USER root
 RUN apt update \
-    && apt install -y postgresql chromium-driver chromium-l10n \
+    && apt install -y chromium-driver chromium-l10n \
     && apt clean
 COPY speedymesh-superset-startup.sh /usr/bin/speedymesh-superset-startup.sh
 USER superset

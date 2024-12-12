@@ -16,8 +16,7 @@ export default function UploadFilesModal({
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const [uploadExternalFiles, { isLoading }] =
-    useUploadExternalFilesMutation();
+  const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
   const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
     useDropzone({

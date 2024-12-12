@@ -67,6 +67,9 @@ export const dataProductApi: any = createApi({
       query: ({ id, objectName, versionId }) =>
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/${versionId}/`,
     }),
+    getDataProductUsers: builder.query({
+      query: ({ dp_id }) => `/dataproduct/${dp_id}/users-access/`,
+    }),
   }),
 });
 
@@ -79,4 +82,5 @@ export const {
   useRequestAccessMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
+  useGetDataProductUsersQuery,
 } = dataProductApi;

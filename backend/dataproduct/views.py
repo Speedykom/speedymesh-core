@@ -6,6 +6,7 @@ from utils.yaml_generator import DataProductYamlGenerator
 from utils.keycloak_auth import get_current_user_name
 from urllib.parse import unquote
 from rest_framework.viewsets import ViewSet
+from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from rest_framework import status
@@ -18,7 +19,7 @@ from .serializers import DataProductSerializer
 from datetime import date
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions,  list_users_with_roles_on_data_product
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
 from ruamel.yaml import YAML
@@ -590,4 +591,18 @@ def lists_merge(view, edit):
             element["access_type"] = ["edit"]
             final_list.append(element)
     return final_list
+ 
+class UsersAccessOnDataProductView(APIView):
+    def get(self, request, pk=None):
+        """
+        Retrieve the list of users with acess rights on a specific DataProduct
+        """
+        try:
 
+            # get the list of users with their Roles on the Data Product
+            user_roles = list_users_with_roles_on_data_product(pk)
+
+            return Response(user_roles, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

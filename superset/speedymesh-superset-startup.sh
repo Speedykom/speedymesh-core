@@ -4,7 +4,6 @@ superset fab create-admin --username speedykom --firstname Superset --lastname A
 superset db upgrade
 superset superset init
 
-
 if ls /app/import/*.zip 2>&1 > /dev/null; then
     echo "Found dashboard backups. Importing…"
     TIMESTAMP="$(date -I)"

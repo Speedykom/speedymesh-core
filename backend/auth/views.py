@@ -22,6 +22,8 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
 from binascii import unhexlify
+from utils.keycloak_auth import get_current_user
+
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
 
@@ -41,6 +43,12 @@ class LoginAPI(ObtainAuthToken):
             'email': user.email
         })
 
+
+class Roles(APIView):
+    def get(self, request):
+        current_user = request.current_user
+        roles = current_user.get('roles', [])
+        return Response({'roles': roles}, status=status.HTTP_200_OK)
 
 class Authorization (APIView):
     permission_classes = [AllowAny]

@@ -13,3 +13,15 @@ export interface AccessRequest {
 export interface AccessRequests {
   access_requests: AccessRequest[];
 }
+
+export interface Team {
+  id: string;
+  name: string;
+  path: string;
+  parentId: string;
+  subGroups: any[];
+}
+
+export interface ListTeamsResponse {
+  organizations: Team[];
+}

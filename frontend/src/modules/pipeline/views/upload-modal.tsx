@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Dialog } from '@headlessui/react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
+import { useUploadExternalFilesMutation } from '../pipeline';
 
 export default function UploadFilesModal({
   isOpen,
@@ -13,8 +14,10 @@ export default function UploadFilesModal({
   uploadSuccess: () => void;
 }) {
   const { t } = useTranslation();
-  const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const [uploadExternalFiles, { isLoading }] =
+    useUploadExternalFilesMutation();
 
   const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
     useDropzone({
@@ -38,7 +41,6 @@ export default function UploadFilesModal({
     }
 
     try {
-      setIsUploading(true);
       setUploadError(null);
 
       const formData = new FormData();
@@ -46,30 +48,23 @@ export default function UploadFilesModal({
         formData.append('files', file);
       });
 
-      const response = await fetch('/api/hop-upload', {
-        method: 'POST',
-        body: formData,
-      });
+      const response = await uploadExternalFiles(formData).unwrap();
 
-      const data = await response.json();
-
-      if (!data.success) {
+      if (!response.success) {
         throw new Error('failed');
       }
 
       setIsOpen(false);
       uploadSuccess();
     } catch (error) {
-      setUploadError('error uploading ...');
-    } finally {
-      setIsUploading(false);
+      setUploadError(t('hopUploadModal.uploadError'));
     }
   }
 
   return (
     <Dialog
       open={isOpen}
-      onClose={() => !isUploading && setIsOpen(false)}
+      onClose={() => !isLoading && setIsOpen(false)}
       className="relative z-50"
     >
       <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
@@ -116,22 +111,22 @@ export default function UploadFilesModal({
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  disabled={isUploading}
+                  disabled={isLoading}
                   className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
                 >
                   {t('hopUploadModal.cancel')}
                 </button>
                 <button
                   type="submit"
-                  disabled={isUploading || acceptedFiles.length === 0}
+                  disabled={isLoading || acceptedFiles.length === 0}
                   className={`px-4 py-2 text-sm text-white rounded-md
                     ${
-                      isUploading
+                      isLoading
                         ? 'bg-blue-400 cursor-not-allowed'
                         : 'bg-blue-600 hover:bg-blue-700'
                     }`}
                 >
-                  {isUploading
+                  {isLoading
                     ? t('hopUploadModal.uploading')
                     : t('hopUploadModal.uploadBtn')}
                 </button>

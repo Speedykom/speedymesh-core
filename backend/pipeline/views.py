@@ -2,6 +2,7 @@ import os
 import json
 import re
 import requests
+import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -401,7 +402,6 @@ class PipelineUploadExternalFilesView(APIView):
         Endpoint for uploading multiple external files to an existing pipeline.
         """
         user_id = get_current_user_id(request)
-        name = request.data.get("name")
         uploaded_files = request.FILES.getlist("uploadedFiles")
 
         if not uploaded_files:
@@ -410,16 +410,18 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if not self.permitted_characters_regex.search(name):
-            return Response(
-                {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
         responses = []
 
         for uploaded_file in uploaded_files:
             try:
+                if not self.permitted_characters_regex.search(uploaded_file.name):
+                    responses.append({
+                        "file": uploaded_file.name,
+                        "status": "Fail",
+                        "message": "File name contains unpermitted characters"
+                    })
+                    continue
+
                 file_extension = os.path.splitext(uploaded_file.name)[1]
                 if not file_extension:
                     responses.append({
@@ -428,8 +430,7 @@ class PipelineUploadExternalFilesView(APIView):
                         "message": "File does not have a valid extension"
                     })
                     continue
-
-                local_save_path = f"/hop/pipelines/external_files/{name}{file_extension}"
+                local_save_path = f"/hop/pipelines/external_files/{uploaded_file.name}"
 
                 # Scan the file for viruses
                 cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
@@ -452,7 +453,7 @@ class PipelineUploadExternalFilesView(APIView):
                     for chunk in uploaded_file.chunks():
                         local_file.write(chunk)
 
-                object_name = f"pipelines-created/{user_id}/{name}{file_extension}"
+                object_name = f"external_files/{uploaded_file.name}"
                 client.put_object(
                     bucket_name="pipelines",
                     object_name=object_name,

@@ -15,6 +15,7 @@ export default function UploadFilesModal({
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
 
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
@@ -26,8 +27,18 @@ export default function UploadFilesModal({
     });
 
   const files = acceptedFiles.map((file) => (
-    <li key={file.name} className="text-sm text-gray-600">
-      {file.name} - {(file.size / 1024).toFixed(2)} KB
+    <li
+      key={file.name}
+      className={`text-sm ${
+        fileStatuses[file.name] === 'success'
+          ? 'text-green-600'
+          : fileStatuses[file.name] === 'error'
+            ? 'text-red-600'
+            : 'text-gray-600'
+      }`}
+    >
+      {file.name} - {(file.size / 1024).toFixed(2)} KB (
+      {fileStatuses[file.name] || t('hopUploadModal.pending')})
     </li>
   ));
 
@@ -39,24 +50,38 @@ export default function UploadFilesModal({
       return;
     }
 
-    try {
-      setUploadError(null);
+    setUploadError(null);
+    const statuses: Record<string, string> = {};
 
+    for (const file of acceptedFiles) {
       const formData = new FormData();
-      acceptedFiles.forEach((file) => {
-        formData.append('files', file);
-      });
+      formData.append('uploadedFile', file);
 
-      const response = await uploadExternalFiles(formData).unwrap();
+      try {
+        statuses[file.name] = t('hopUploadModal.uploading');
+        setFileStatuses({ ...statuses });
 
-      if (!response.success) {
-        throw new Error('failed');
+        const response = await uploadExternalFiles(formData).unwrap();
+
+        if (response.status === 'success') {
+          statuses[file.name] = t('hopUploadModal.success');
+        } else {
+          statuses[file.name] = t('hopUploadModal.error');
+        }
+      } catch (error) {
+        statuses[file.name] = t('hopUploadModal.error');
       }
 
+      setFileStatuses({ ...statuses });
+    }
+
+    if (
+      Object.values(statuses).every(
+        (status) => status === t('hopUploadModal.success')
+      )
+    ) {
       setIsOpen(false);
       uploadSuccess();
-    } catch (error) {
-      setUploadError(t('hopUploadModal.uploadError'));
     }
   }
 

@@ -20,7 +20,6 @@ import { DagDetails } from '@/modules/process/interface';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
-import EditDataProduct from '../../modules/data-product/views/edit';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -65,14 +64,19 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
-  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
-  const [editFormData, setEditFormData] = useState({});
 
-  const closeEditSidebar = () => {
-    setEditSidebarOpen(false);
-    setEditFormData({});
+  const handleCancel = () => {
+    hideModal();
   };
+  const userRoles = currentUser?.realm_access.roles || [];
+  const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
+  const isTeamAdmin = userRoles.includes(`team_admin`);
 
+  const isPublic = dataProduct?.access_type === 'public';
+  const isTeamOnly = dataProduct?.access_type === 'teamonly';
+
+  const myId = currentUser?.id || '';
+  const isOwner = myId === dataProduct?.owner_id;
   if (productLoading) {
     return (
       <Layout>
@@ -100,12 +104,6 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
-  const isPrivate = dataProduct.access_type === 'private';
-  const myId = currentUser?.id || '';
-  const isOwner = myId === dataProduct?.owner_id;
-  const handleCancel = () => {
-    hideModal();
-  };
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -120,48 +118,44 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            <p className="text-xl text-[#374151] font-[400] m-1">{isPrivate}</p>
-            {isPrivate && !isOwner && (
-              <Button
-                variant="light"
-                size="xs"
-                onClick={() => setIsAccessManagementDialogOpen(true)}
-                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-              >
-                {t('accessManagement.requestAccessBtn')}
-              </Button>
+            {isPublic && (
+              <p className="text-sm text-green-600 font-medium m-1">
+                {t('accessType.public')}
+              </p>
             )}
-            <Button
-              variant="light"
-              size="xs"
-              onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-            >
-              {t('accessManagement.requestAccessBtn')}
-            </Button>
+            {isTeamOnly && (
+              <>
+                {!isTeamEditor && (
+                  <Button
+                    variant="light"
+                    size="xs"
+                    onClick={() => setIsAccessManagementDialogOpen(true)}
+                    className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+                  >
+                    {t('accessManagement.requestAccessBtn')}
+                  </Button>
+                )}
+              </>
+            )}
           </div>
-          {/* Show Edit and Delete Buttons only if the current user is the owner */}
-          {isOwner && (
-            <div className="mr-2 space-x-1">
-              <Button
-                variant="secondary"
-                className="hover:bg-transparent text-[#3B82F6]"
-                size="md"
-              >
-                {t('dataProductDetails.editButton')}
-              </Button>
-              <Button
-                variant="secondary"
-                className="hover:bg-transparent text-[#3B82F6]"
-                size="md"
-                onClick={() =>
-                  showDataProductDeleteConfirmModal(productId ? productId : '')
-                }
-              >
-                {t('dataProductDetails.deleteButton')}
-              </Button>
-            </div>
-          )}
+          {/* Show Delete Button only if the current user is the owner or the team_admin */}
+          {isOwner ||
+            (isTeamAdmin && (
+              <div className="mr-2 space-x-1">
+                <Button
+                  variant="secondary"
+                  className="hover:bg-transparent text-[#3B82F6]"
+                  size="md"
+                  onClick={() =>
+                    showDataProductDeleteConfirmModal(
+                      productId ? productId : ''
+                    )
+                  }
+                >
+                  {t('dataProductDetails.deleteButton')}
+                </Button>
+              </div>
+            ))}
         </div>
         <nav>
           <div className="mx-auto space-y-12">
@@ -201,7 +195,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || !isPrivate ? (
+                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -282,7 +276,7 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                {isOwner || !isPrivate ? (
+                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
                   <>
                     <Tab
                       onClick={() =>
@@ -344,11 +338,6 @@ export default function DataProductDetailsPage() {
           />
         )}
       </div>
-      <EditDataProduct
-        formDataInput={editFormData}
-        isOpen={isEditSidebarOpen}
-        onClose={closeEditSidebar}
-      />
     </Layout>
   );
 }

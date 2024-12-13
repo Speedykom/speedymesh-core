@@ -13,7 +13,7 @@ class DataProduct(models.Model):
     quality_metrics = JSONField()
     metadata = JSONField()
     usage_guidelines = models.TextField()
-    #output_ports = JSONField()
+    output_ports = JSONField(default=list)
     input_ports = JSONField()
     discovery_port = JSONField()
     consumers = models.TextField()

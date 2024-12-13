@@ -38,7 +38,7 @@ export const UploadPipeline = ({
     formData.append('uploadedFile', file, file.name);
     uploadPipeline(formData).then((res: any) => {
       if (res.error) {
-        const { data } = res.error;
+        const data = res.error;
         const { message } = data;
         toast.error(message, { position: 'top-right' });
         return;

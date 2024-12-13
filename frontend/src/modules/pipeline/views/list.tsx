@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
 import { useRouter } from 'next/router';
-
+import { Tooltip } from 'react-tooltip';
 import {
   useGetAllPipelinesQuery,
   useDownloadPipelineQuery,
@@ -29,6 +29,9 @@ import { IoIosSearch, IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
 import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
+import UploadFilesModal from './upload-modal';
+import { PipelineData } from '../interface';
+import { LuUploadCloud } from 'react-icons/lu';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -39,6 +42,10 @@ export const MyPipelines = () => {
   const [uploadDrawer, setUploadDrawer] = useState<boolean>(false);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
+  const [uploadModal, setUploadModal] = useState<boolean>(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [selectedItem, setSelectedItem] = useState<PipelineData>();
+
   const defaultPageSize = 5;
 
   const close = () => {
@@ -94,6 +101,13 @@ export const MyPipelines = () => {
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
+  function handleRedirect() {
+    if (selectedItem) {
+      router.push(
+        `/pipelines/${encodeURIComponent(selectedItem?.name as string)}`
+      );
+    }
+  }
   const showConfirmModal = () =>
     showModal({
       title: t('hopTemplate'),
@@ -130,6 +144,11 @@ export const MyPipelines = () => {
 
     return (
       <div className="flex justify-end items-center mt-4">
+        <UploadFilesModal
+          isOpen={uploadModal}
+          setIsOpen={setUploadModal}
+          uploadSuccess={handleRedirect}
+        />
         <div className="mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.data?.length}
         </div>
@@ -169,9 +188,9 @@ export const MyPipelines = () => {
             <div className="basis-5/6">
               <p
                 className="font-semibold text-xl cursor-pointer"
-                onClick={() =>
-                  router.push(`/pipelines/${encodeURIComponent(item?.name)}`)
-                }
+                onClick={() => {
+                  router.push(`/pipelines/${encodeURIComponent(item?.name)}`);
+                }}
               >
                 {item.name}
               </p>
@@ -215,7 +234,7 @@ export const MyPipelines = () => {
           />
           <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
             <Button
-              className="basis-8/12 bg-primary"
+              className="basis-6/12 bg-primary"
               onClick={() => saveAsTemplate(item?.name)}
               disabled={item?.check_status === 'failed'}
             >
@@ -224,7 +243,20 @@ export const MyPipelines = () => {
             <Button
               variant="light"
               className="basis-2/12 border rounded-md"
+              onClick={() => {
+                setUploadModal(true);
+              }}
+              data-tooltip-id="upload-btn-pipeline"
+              data-tooltip-content={t('tooltipUploadPipeline')}
+            >
+              <LuUploadCloud className="text-2xl text-green-600" />
+            </Button>
+            <Button
+              variant="light"
+              className="basis-2/12 border rounded-md"
               onClick={() => downloadPipeline(item?.name)}
+              data-tooltip-id="download-btn-pipeline"
+              data-tooltip-content={t('tooltipDownloadPipeline')}
             >
               <CiSaveDown2 className="text-3xl text-green-600" />
               {/* TO CHECK CSS */}
@@ -233,11 +265,16 @@ export const MyPipelines = () => {
               variant="light"
               className="basis-2/12 border rounded-md"
               onClick={() => showPipelineDeleteConfirmModal(item?.name)}
+              data-tooltip-id="delete-btn-pipeline"
+              data-tooltip-content={t('tooltipDeletePipeline')}
             >
               <RiDeleteBin6Line className="text-2xl text-green-600" />
               {/* TO CHECK CSS */}
             </Button>
           </div>
+          <Tooltip id="delete-btn-pipeline" />
+          <Tooltip id="download-btn-pipeline" />
+          <Tooltip id="upload-btn-pipeline" />
         </Card>
       );
     });

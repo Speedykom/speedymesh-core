@@ -47,7 +47,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
-  const [formData, setFormData] = useState({
+  const initialState = {
     name: '',
     description: '',
     input_ports: [] as string[],
@@ -67,7 +67,15 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldName: '',
     newFieldType: 'String',
     tags: [] as string[],
-  });
+  };
+  const [formData, setFormData] = useState(initialState);
+
+  const handleOnClose = () => {
+    setFormData(initialState);
+    setSelectedContractId('');
+    setCurrentPage(1);
+    onClose();
+  };
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [pipelines, setPipelines] = useState<string[]>([]);
   const [errors, setErrors] = useState({
@@ -322,7 +330,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         input_ports: [
           {
             source: 'Operational System A',
-            datacontract: selectedContractId ? selectedContractId : '',
           },
         ],
         scheduleDate: formData.scheduleDate?.toISOString().split('T')[0],
@@ -401,13 +408,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               progress: undefined,
               theme: 'light',
             });
-            onClose();
+            handleOnClose();
             dispatch(
               dataProductApi.util.updateQueryData(
                 'listDataProducts',
                 undefined,
                 (draft: any) => {
-                  draft.push(dataProductResponse);
+                  Object.assign(draft, dataProductResponse);
                 }
               )
             );
@@ -454,7 +461,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     <Drawer
       createContractIndex={currentPage}
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleOnClose}
       //className="relative z-10"
       title={t('createProduct.addDataTitle')}
       placement="right"
@@ -522,6 +529,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <TextInput
                     value={formData.name}
@@ -535,6 +545,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleDate')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <DatePicker
                     minDate={new Date()}
@@ -550,6 +563,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.scheduleInterval')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <Select
                     placeholder={t('createProduct.placeholderAddType')}
@@ -586,6 +602,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-accent">
                     {t('addDataProduct.inputData')} (Pipelines)
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <Controller
                     name="data_pipeline"
@@ -633,6 +652,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.accessType')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <Select
                     value={formData.access_type}
@@ -646,6 +668,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <SelectItem value="private">
                       {t('accessType.private')}
                     </SelectItem>
+                    <SelectItem value="teamonly">
+                      {t('accessType.teamOnly')}
+                    </SelectItem>
                   </Select>
                   {errors.access_type && (
                     <p className="text-red-500 text-xs mt-1">
@@ -656,6 +681,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <Textarea
                     value={formData.description}
@@ -674,6 +702,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <MultiSelect
                     value={formData.tags}

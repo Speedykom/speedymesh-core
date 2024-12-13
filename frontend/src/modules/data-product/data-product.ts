@@ -3,7 +3,7 @@ import { baseQuery } from '@/common/redux/api';
 import {
   DataProduct,
   DataProductCreateUpdateRequest,
-  DataProductVersion,
+  //DataProductVersion,
 } from './interface';
 
 export const dataProductApi: any = createApi({
@@ -52,12 +52,23 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
-    listObjectVersions: builder.query<
-      { status: string; versions: DataProductVersion[] },
-      string
+    listDataProductYAMLVersions: builder.query<
+      void,
+      { id: string; objectName: string }
     >({
-      query: (id) => `/dataproduct/${id}/versions/`,
-      providesTags: ['DataProduct'],
+      query: ({ id, objectName }) =>
+        `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/`,
+    }),
+
+    getDataProductYAMLVersion: builder.query<
+      string,
+      { id: string; objectName: string; versionId: string }
+    >({
+      query: ({ id, objectName, versionId }) =>
+        `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/${versionId}/`,
+    }),
+    getDataProductUsers: builder.query({
+      query: ({ dp_id }) => `/dataproduct/${dp_id}/users-access/`,
     }),
     analyzeDataProduct: builder.mutation<any, any>({
       query: ({ id, question }) => ({
@@ -76,6 +87,8 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useRequestAccessMutation,
-  useListObjectVersionsQuery,
   useAnalyzeDataProductMutation,
+  useListDataProductYAMLVersionsQuery,
+  useGetDataProductYAMLVersionQuery,
+  useGetDataProductUsersQuery,
 } = dataProductApi;

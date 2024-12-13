@@ -2,17 +2,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   TextInput,
-  MultiSelect,
-  MultiSelectItem,
-  DatePicker,
-  Textarea,
-  Button,
   Select,
   SelectItem,
+  MultiSelect,
+  MultiSelectItem,
+  Textarea,
+  Button,
 } from '@tremor/react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
-import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useUpdateDataProductMutation } from '../data-product';
@@ -39,16 +37,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     id: '',
     name: '',
     description: '',
+    access_type: '',
     input_ports: [] as string[],
-    scheduleDate: undefined as Date | undefined,
-    scheduleInterval: '',
     // accessRole: [] as string[],
-    dataContract: {
-      schema: 'schema_v1',
-      expected_format: 'CSV',
-      ingestion_method: 'file drop',
-      location: '/data/incoming/system_a/',
-    },
+    // dataContract: {
+    //   schema: 'schema_v1',
+    //   expected_format: 'CSV',
+    //   ingestion_method: 'file drop',
+    //   location: '/data/incoming/system_a/',
+    // },
     dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
     editingIndex: -1,
     newFieldName: '',
@@ -58,28 +55,17 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   const handleOnClose = () => {
     setCurrentPage(1);
+    setSelectedContractId('');
     onClose();
-  };
-
-  const [outputPortFormData, setOutputPortFormData] = useState({
-    placeholderS3Path: '',
-    placeholderS3URL: '',
-    placeholderFormat: '',
-    placeholderDelim: '',
-  });
-
-  const handleOutputPortFormDataChange = (updatedData: any) => {
-    setOutputPortFormData(updatedData);
   };
 
   const [errors, setErrors] = useState({
     id: '',
     name: '',
     input_ports: '',
-    scheduleDate: '',
-    scheduleInterval: '',
+    access_type: '',
     // accessRole: '',
-    dataContract: '',
+    //dataContract: '',
     description: '',
     tags: '',
     dataFields: '',
@@ -94,10 +80,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       ...formData,
       id: formDataInput.id || '',
       name: formDataInput.name || '',
+      access_type: formDataInput.access_type || '',
       description: formDataInput.description || '',
       input_ports: formDataInput.input_ports || [],
-      scheduleDate: formDataInput.scheduleDate || undefined,
-      scheduleInterval: formDataInput.scheduleInterval || '',
       dataFields: formDataInput.data || [
         { name: 'Field 1', type: 'String', valid: false },
       ],
@@ -113,17 +98,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     setErrors((prevErrors) => ({
       ...prevErrors,
       [key]: value ? '' : prevErrors[key],
-    }));
-  };
-
-  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      scheduleDate,
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
     }));
   };
 
@@ -243,10 +217,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       id: '',
       name: '',
       input_ports: '',
-      scheduleDate: '',
-      scheduleInterval: '',
       // accessRole: '',
-      dataContract: '',
+      //dataContract: '',
+      access_type: '',
       description: '',
       tags: '',
       dataFields: '',
@@ -255,28 +228,20 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       newFieldType: '',
     };
 
-    if (!formData.name) {
-      newErrors.name = t('errors.nameRequired');
-      valid = false;
-    }
     // if (formData.input_ports.length === 0) {
     //   newErrors.input_ports = t('errors.inputDataRequired');
     //   valid = false;
     // }
-    if (!formData.scheduleDate) {
-      newErrors.scheduleDate = t('errors.dateRequired');
-      valid = false;
-    }
-    if (!formData.scheduleInterval) {
-      newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
-      valid = false;
-    }
     // if (formData.accessRole.length === 0) {
     //   newErrors.accessRole = t('errors.accessRoleRequired');
     //   valid = false;
     // }
-    if (!formData.dataContract) {
-      newErrors.dataContract = t('errors.dataContractRequired');
+    // if (!formData.dataContract) {
+    //   newErrors.dataContract = t('errors.dataContractRequired');
+    //   valid = false;
+    // }
+    if (formData.access_type.length === 0) {
+      newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
     if (!formData.description) {
@@ -293,7 +258,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   };
 
   const handlePageChange = (pageNumber: number) => {
-    if (pageNumber === 3 && !validatePage1()) return;
+    if (pageNumber === 2 && !validatePage1()) return;
     setCurrentPage(pageNumber);
   };
 
@@ -321,16 +286,13 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const handleSubmit = () => {
     try {
       const newDataProduct: Partial<DataProductCreateUpdateRequest> = {
-        name: formData.name,
+        access_type: formData.access_type,
         description: formData.description,
         input_ports: [
           {
             source: 'Operational System A',
-            dataContract: formData.dataContract,
           },
         ],
-        scheduleDate: formData.scheduleDate,
-        scheduleInterval: formData.scheduleInterval,
         data: formData.dataFields,
         owner_id: 'owner_id',
         quality_metrics: {
@@ -395,7 +357,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 'listDataProducts',
                 undefined,
                 (draft: any) => {
-                  draft.push(response);
+                  Object.assign(draft, response);
                 }
               )
             );
@@ -451,34 +413,20 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           {currentPage === 1 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
-                <Button
+                {/* <Button
                   className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage + 2)}
+                  onClick={() => handlePageChange(currentPage + 1)}
                 >
                   {t('addDataProduct.nextButton')}
+                </Button> */}
+                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
+                  {t('createProduct.fin')}
                 </Button>
               </div>
             </div>
           )}
-          {currentPage === 3 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage - 2)}
-                >
-                  {t('createProduct.prev')}
-                </Button>
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => setCurrentPage(currentPage + 1)}
-                >
-                  {t('createProduct.cont')}
-                </Button>
-              </div>
-            </div>
-          )}
-          {currentPage === 4 && (
+          {/* This code handles the second page of the edit form for the data product related to the data-contract field, which will be removed for now.  */}
+          {/* {currentPage === 2 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <Button
@@ -496,7 +444,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </Button>
               </div>
             </div>
-          )}
+          )} */}
           {currentPage === 51 && (
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
@@ -528,11 +476,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.name')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <TextInput
+                    className="bg-gray-100 cursor-not-allowed opacity-80"
                     value={formData.name}
                     placeholder={t('addDataProduct.name')}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    readOnly
                   />
                   {errors.name && (
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
@@ -540,37 +492,30 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.scheduleDate')}
-                  </h3>
-                  <DatePicker
-                    value={formData.scheduleDate}
-                    onValueChange={handleScheduleDateChange}
-                    minDate={new Date()}
-                  />
-                  {errors.scheduleDate && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.scheduleDate}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.scheduleInterval')}
+                    {t('addDataProduct.accessType')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <Select
-                    placeholder={t('createProduct.placeholderAddType')}
-                    value={formData.scheduleInterval}
-                    onValueChange={(value) =>
-                      handleInputChange('scheduleInterval', value)
+                    value={formData.access_type}
+                    onValueChange={(values) =>
+                      handleInputChange('access_type', values)
                     }
                   >
-                    <SelectItem value="once">Once</SelectItem>
-                    <SelectItem value="hourly">Hourly</SelectItem>
-                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="public">
+                      {t('accessType.public')}
+                    </SelectItem>
+                    <SelectItem value="private">
+                      {t('accessType.private')}
+                    </SelectItem>
+                    <SelectItem value="teamonly">
+                      {t('accessType.teamOnly')}
+                    </SelectItem>
                   </Select>
-                  {errors.scheduleInterval && (
+                  {errors.access_type && (
                     <p className="text-red-500 text-xs mt-1">
-                      {errors.scheduleInterval}
+                      {errors.access_type}
                     </p>
                   )}
                 </div>
@@ -597,6 +542,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <Textarea
                     value={formData.description}
@@ -615,6 +563,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.tags')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
                   </h3>
                   <MultiSelect
                     value={formData.tags}
@@ -633,20 +584,14 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               </div>
             </>
           )}
-          {currentPage === 3 && (
-            <OutputPortForm
-              formData={outputPortFormData}
-              onFormDataChange={handleOutputPortFormDataChange}
-            />
-          )}
-          {currentPage === 4 && (
+          {/* {currentPage === 2 && (
             <SelectDataContract
               selectedContractId={selectedContractId}
               setSelectedContractId={setSelectedContractId}
               setCurrentPage={setCurrentPage}
             />
           )}
-          {currentPage === 51 && <CreateContractStep />}
+          {currentPage === 51 && <CreateContractStep />} */}
         </div>
       </div>
     </Drawer>

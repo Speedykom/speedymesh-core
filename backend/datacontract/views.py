@@ -14,7 +14,34 @@ import os
 import json
 import yaml
 import io
+import re
 
+def preprocess_yaml(yaml_content: str) -> str:
+    """
+    Fix common YAML structural issues like improper sequence indentation and invalid inline mappings.
+    """
+    # Fix cases where a sequence (-) directly follows a key on the same line
+    yaml_content = re.sub(r"(\S+):\s*-\s", r"\1:\n  - ", yaml_content)
+
+    # Fix cases where mappings are inline but improperly formatted
+    yaml_content = re.sub(r"(\S+):\s+(\S+):", r"\1:\n  \2:", yaml_content)
+
+    # Ensure colons in values are escaped or handled correctly
+    yaml_content = re.sub(r":\s*([^:]+)$", r": \1", yaml_content, flags=re.MULTILINE)
+
+    return yaml_content
+
+
+def validate_and_format_yaml(yaml_content: str) -> str:
+    """
+    Validate and format YAML content.
+    """
+    try:
+        yaml_data = yaml.safe_load(yaml_content)  # Validate YAML
+        formatted_yaml = yaml.dump(yaml_data, sort_keys=False, default_flow_style=False)
+        return formatted_yaml
+    except yaml.YAMLError as yaml_error:
+        raise ValueError(f"Invalid YAML format: {str(yaml_error)}")
 
 class DataContractViewSet(ViewSet):
     """
@@ -86,7 +113,7 @@ class DataContractViewSet(ViewSet):
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
     def update(self, request, pk=None):
-        """Update an existing DataContract"""
+        """Update an existing DataContract and update its YAML file in MinIO."""
         try:
             data_contract = DataContract.objects.get(id=pk)
         except DataContract.DoesNotExist:
@@ -99,12 +126,45 @@ class DataContractViewSet(ViewSet):
             # Update the 'last_update' field
             data_contract.last_update = timezone.now().date()
 
-            # Save the rest of the changes via the serializer
-            serializer.save()
+            # Save the changes via the serializer
+            updated_contract = serializer.save()
 
+            # Generate new YAML content
+            yaml_generator = DataContractYamlGenerator()
+            yaml_string = yaml_generator.generateDataContractYaml(updated_contract, owner_name=updated_contract.owner_name)
+
+            # Prepare the YAML file for MinIO
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
+            yaml_file.seek(0)
+
+            # Define the MinIO bucket name
+            bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
+            try:
+                # Ensure the bucket exists, or create it
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+
+                # Upload the updated YAML to MinIO
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=length,
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"}
+                )
+            except S3Error as e:
+                logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
+                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Return the updated contract data
             return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def destroy(self, request, pk=None):
         """Delete a DataContract from the database"""
@@ -187,6 +247,7 @@ class DataContractViewSet(ViewSet):
             return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
     def list_versions(self, request, object_name):
         """
         List all versions of a specific DataContract YAML file in the MinIO bucket.
@@ -222,5 +283,74 @@ class DataContractViewSet(ViewSet):
         except S3Error as e:
             return Response(
                 {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+    def get_object_version(self, request, object_name, version_id, pk=None):
+        """
+        Get the content of a specific version of a DataContract YAML metadata file in MinIO.
+        """
+        try:
+            # Fetch the DataContract object
+            data_contract = DataContract.objects.get(id=pk)
+
+            # Ensure the object_name ends with .yaml
+            if not object_name.endswith(".yaml"):
+                object_name = f"{object_name}.yaml"
+
+            # Construct the full object path
+            object_path = f"{data_contract.name}/{object_name}"
+            bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
+            # Ensure the bucket name is set
+            if not bucket_name:
+                return Response(
+                    {"status": "error", "message": "Bucket name is not configured."},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            # Ensure the version ID is provided
+            if not version_id:
+                return Response(
+                    {"status": "error", "message": "Version ID is required."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Fetch the YAML content for the given version ID
+            try:
+                obj = client.get_object(bucket_name, object_path, version_id=version_id)
+                raw_yaml_content = obj.data.decode("utf-8")
+
+                # Preprocess the YAML to fix structural issues
+                preprocessed_yaml = preprocess_yaml(raw_yaml_content)
+
+                # Validate and reformat the YAML content
+                try:
+                    formatted_yaml_content = validate_and_format_yaml(preprocessed_yaml)
+                    return Response(
+                        {"status": "success", "yaml_content": formatted_yaml_content},
+                        status=status.HTTP_200_OK,
+                    )
+                except ValueError as e:
+                    return Response(
+                        {"status": "error", "message": str(e)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            except S3Error as e:
+                if "NoSuchVersion" in str(e):
+                    error_message = "The specified version does not exist."
+                else:
+                    error_message = f"S3 operation failed: {str(e)}"
+
+                return Response(
+                    {"status": "error", "message": f"Unable to fetch the YAML for {object_path} version {version_id}: {error_message}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+        except DataContract.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response(
+                {"status": "error", "message": f"An unexpected error occurred: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

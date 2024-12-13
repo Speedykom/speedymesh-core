@@ -27,7 +27,7 @@ const Footer: React.FC = () => {
   }, [router.pathname, id]);
 
   return (
-    <footer className="bg-white py-4 fixed bottom-0 w-full z-10">
+    <footer className="bg-white py-4 fixed bottom-0 w-full z-50">
       {' '}
       {/* Footer z-index */}
       <div className="container mx-auto max-w-screen-lg">

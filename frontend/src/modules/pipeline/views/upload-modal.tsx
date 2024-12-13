@@ -15,7 +15,7 @@ export default function UploadFilesModal({
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
+  const [fileStatuses] = useState<Record<string, string>>({});
 
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
@@ -50,38 +50,28 @@ export default function UploadFilesModal({
       return;
     }
 
-    setUploadError(null);
-    const statuses: Record<string, string> = {};
+    try {
+      setUploadError(null);
 
-    for (const file of acceptedFiles) {
-      const formData = new FormData();
-      formData.append('uploadedFile', file);
+      for (const file of acceptedFiles) {
+        try {
+          const formData = new FormData();
+          formData.append('uploadedFiles', file);
 
-      try {
-        statuses[file.name] = t('hopUploadModal.uploading');
-        setFileStatuses({ ...statuses });
+          const response = await uploadExternalFiles(formData).unwrap();
 
-        const response = await uploadExternalFiles(formData).unwrap();
-
-        if (response.status === 'success') {
-          statuses[file.name] = t('hopUploadModal.success');
-        } else {
-          statuses[file.name] = t('hopUploadModal.error');
+          if (!response.success) {
+            throw new Error(`Upload failed for ${file.name}`);
+          }
+        } catch (error) {
+          setUploadError(`${file.name} could not be uploaded.`);
+          break;
         }
-      } catch (error) {
-        statuses[file.name] = t('hopUploadModal.error');
       }
-
-      setFileStatuses({ ...statuses });
-    }
-
-    if (
-      Object.values(statuses).every(
-        (status) => status === t('hopUploadModal.success')
-      )
-    ) {
       setIsOpen(false);
       uploadSuccess();
+    } catch (error) {
+      setUploadError(t('hopUploadModal.uploadError'));
     }
   }
 

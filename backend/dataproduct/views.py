@@ -360,11 +360,13 @@ class DataProductAssistantView(APIView):
 
     def post(self, request):
         user = get_current_user(request)
-        df = self.read_parquet_from_minio(user["id"])
+        dp_id = request.data.get("id", None)
+        print(dp_id)
+        df = self.read_parquet_from_minio(user["id"], dp_id)
         df = df.applymap(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
         context = {
             "columns": list(df.columns),
-            "sample_data": df.to_dict(orient="records")
+            "data": df.to_dict(orient="records")
         }
         question = request.data.get("question", None)
         if not question:
@@ -377,9 +379,9 @@ class DataProductAssistantView(APIView):
         return JsonResponse(response.json())
     
 
-    def read_parquet_from_minio(self, user_id):
+    def read_parquet_from_minio(self, user_id, dp_id):
         try:
-            data = client.get_object("parquets", f"{user_id}/dengue-fever-dag.parquet")
+            data = client.get_object("parquets", f"{user_id}/{dp_id}.parquet")
             df = pd.read_parquet(BytesIO(data.read()))
             return df
         except S3Error as e:

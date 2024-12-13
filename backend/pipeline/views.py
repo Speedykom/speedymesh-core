@@ -14,13 +14,6 @@ from .validator import check_pipeline_validity
 from urllib.parse import quote, unquote
 from minio import Minio
 import pyclamd
-from minio.error import S3Error
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, get_current_user_name
-import os
-from django.http import JsonResponse
-import logging
-import pandas as pd
-from io import BytesIO
 
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
@@ -451,38 +444,3 @@ class TemplateView(APIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-
-class PipelineAssistantView(APIView):
-    
-    def post(self, request):
-        user = get_current_user(request)
-        df = self.read_parquet_from_minio(user["id"])
-        df = df.applymap(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
-        context = {
-            "columns": list(df.columns),
-            "sample_data": df.to_dict(orient="records")
-        }
-        question = request.data.get("question", None)
-        id = request.data.get("name")
-        ## todo retrieve data product name from id
-
-        if not question:
-            return JsonResponse({"error": "No question provided"}, status=400)
-
-        response = requests.post(
-            "http://model_api:1111/query",
-            json={"question": question, "context": context},
-        )
-        return JsonResponse(response.json())
-    
-
-    def read_parquet_from_minio(self, user_id):
-        try:
-            # hardcoded parquet file should be replaced by the data product name and use data-products bucket instead of parquets
-            data = client.get_object("parquets", f"{user_id}/Marburg-Virus-Data-Product.parquet")
-            df = pd.read_parquet(BytesIO(data.read()))
-            return df
-        except S3Error as e:
-            print(f"Error reading from MinIO: {e}")
-            return None
-

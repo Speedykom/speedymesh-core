@@ -72,9 +72,9 @@ export const dataProductApi: any = createApi({
     }),
     analyzeDataProduct: builder.mutation<any, any>({
       query: ({ id, question }) => ({
-        url: `/pipeline/query-model/`,
+        url: `/dataproduct/${id}/query-model/`,
         method: 'POST',
-        body: { id, question },
+        body: { question },
       }),
     }),
   }),

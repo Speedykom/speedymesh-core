@@ -149,7 +149,6 @@ class UserListView(APIView):
         try:
             generate_password = get_random_secret(10)
             current_language = request.data.get("currentLanguage", "EN")
-            print(request.data["body"].get("firstName"))
             required_fields = ['firstName', 'lastName', 'username', 'email']
             for field in required_fields:
                 if not request.data["body"].get(field):

@@ -50,29 +50,30 @@ export default function UploadFilesModal({
       return;
     }
 
-    try {
-      setUploadError(null);
+    setUploadError(null);
+    const updatedStatuses = { ...fileStatuses };
 
-      for (const file of acceptedFiles) {
-        try {
-          const formData = new FormData();
-          formData.append('uploadedFiles', file);
+    for (const file of acceptedFiles) {
+      try {
+        const formData = new FormData();
+        formData.append('uploadedFile', file);
 
-          const response = await uploadExternalFiles(formData).unwrap();
+        const response = await uploadExternalFiles(formData).unwrap();
 
-          if (!response.success) {
-            throw new Error(`Upload failed for ${file.name}`);
-          }
-        } catch (error) {
-          setUploadError(`${file.name} could not be uploaded.`);
-          break;
+        if (!response.success) {
+          updatedStatuses[file.name] = 'error';
+          throw new Error(`Upload failed for ${file.name}`);
         }
+
+        updatedStatuses[file.name] = 'success';
+      } catch (error) {
+        updatedStatuses[file.name] = 'error';
+        setUploadError(t('hopUploadModal.uploadError', { file: file.name }));
       }
-      setIsOpen(false);
-      uploadSuccess();
-    } catch (error) {
-      setUploadError(t('hopUploadModal.uploadError'));
     }
+
+    setIsOpen(false);
+    uploadSuccess();
   }
 
   return (

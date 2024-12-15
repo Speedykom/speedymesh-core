@@ -41,6 +41,8 @@ export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
 }: AccessManagementDataProductDialogProps) {
+  const [selectedPurpose, setSelectedPurpose] = useState<string>('');
+  const [selectedTeam, setSelectedTeam] = useState<string>('');
   function closeModalSuccess() {
     setIsAccessManagementDialogOpen(false);
   }
@@ -52,7 +54,26 @@ export default function AccessManagementDataProductDialog({
 
   const handleRequestAccess = async () => {
     try {
-      await requestAccess(id as string).unwrap();
+      if (!selectedPurpose || !selectedTeam) {
+        toast.error(t('accessManagement.missingFields'), {
+          position: 'bottom-right',
+          autoClose: 2000,
+          hideProgressBar: true,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: false,
+          progress: undefined,
+          theme: 'colored',
+          transition: Slide,
+        });
+        return;
+      }
+
+      await requestAccess({
+        id: id as string,
+        purpose: selectedPurpose,
+        selected_team: selectedTeam,
+      }).unwrap();
       toast.info(t('accessManagement.successNotif'), {
         position: 'bottom-right',
         autoClose: 2000,
@@ -181,9 +202,10 @@ export default function AccessManagementDataProductDialog({
                   <Select
                     defaultValue=""
                     placeholder={t('accessManagement.teamPlaceholder')}
+                    onValueChange={(value) => setSelectedTeam(value)}
                   >
                     {teams?.organizations.map((e, k) => (
-                      <SelectItem value="0" key={k}>
+                      <SelectItem value={e?.name} key={k}>
                         {e?.name}
                       </SelectItem>
                     ))}
@@ -231,9 +253,10 @@ export default function AccessManagementDataProductDialog({
                   <Select
                     defaultValue=""
                     placeholder={t('accessManagement.purposePlaceholder')}
+                    onValueChange={(value) => setSelectedPurpose(value)}
                   >
                     {PurposesEN.map((e, k) => (
-                      <SelectItem value="0" key={k}>
+                      <SelectItem value={e} key={k}>
                         {e}
                       </SelectItem>
                     ))}

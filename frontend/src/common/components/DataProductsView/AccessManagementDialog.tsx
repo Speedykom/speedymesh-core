@@ -43,19 +43,6 @@ export default function AccessManagementDataProductDialog({
 }: AccessManagementDataProductDialogProps) {
   function closeModalSuccess() {
     setIsAccessManagementDialogOpen(false);
-    setTimeout(() => {
-      toast.info(t('accessManagement.successNotif'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-    }, 1200);
   }
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();

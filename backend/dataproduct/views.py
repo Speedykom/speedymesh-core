@@ -338,7 +338,7 @@ class DataProductViewSet(ViewSet):
             current_user = get_current_user(request)
             
             purpose = request.data.get('purpose', '').strip()
-            selected_team = request.data.get('purpose', '').strip()
+            selected_team = request.data.get('selected_team', '').strip()
             
             if (not purpose) or (not selected_team):
                 return Response(

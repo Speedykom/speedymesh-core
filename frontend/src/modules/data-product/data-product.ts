@@ -46,13 +46,18 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
-    requestAccess: builder.mutation<void, string>({
-      query: (id) => ({
+    requestAccess: builder.mutation<
+      void,
+      { id: string; purpose: string; selected_team: string }
+    >({
+      query: ({ id, purpose, selected_team }) => ({
         url: `/dataproduct/${id}/request-access/`,
         method: 'PUT',
+        body: { purpose, selected_team },
       }),
       invalidatesTags: ['DataProduct'],
     }),
+
     listDataProductYAMLVersions: builder.query<
       void,
       { id: string; objectName: string }

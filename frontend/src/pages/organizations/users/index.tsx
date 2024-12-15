@@ -21,11 +21,10 @@ export default function TeamPageIndex() {
     addMember: false,
     deleteMember: false,
   });
-
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('team:read') ? (
+      {hasPermission('user:delete') ? (
         <>
           <div className="font-semibold text-2xl my-10">
             {t('teamDetails.teamDetails')}

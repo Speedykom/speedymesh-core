@@ -106,5 +106,6 @@ urlpatterns = [
     path("datacontract/", include("datacontract.urls")),
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
-    path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view())
+    path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
+    path("auth/roles", auth_view.Roles.as_view())
 ]

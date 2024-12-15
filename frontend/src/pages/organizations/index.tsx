@@ -17,7 +17,9 @@ export default function OrganizationsIndex() {
           <OrganizationList />
         </>
       ) : (
-        <Unauthorized />
+        <>
+          <Unauthorized />
+        </>
       )}
     </Layout>
   );

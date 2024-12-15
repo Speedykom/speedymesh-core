@@ -1,5 +1,6 @@
 import { Unauthorized } from '@/common/components/common/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
+import RequestList from '@/common/components/SuperAdmin/request-list';
 import { usePermission } from '@/common/hooks/use-permission';
 // import AddTeam from '@/common/components/SuperAdmin/sidebars/add-team';
 import { useListTeamsQuery } from '@/modules/admin/admin';
@@ -29,7 +30,7 @@ export default function OrganizationDetails() {
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('team:read') ? (
+      {hasPermission('user:delete') ? (
         <>
           {sidebar && (
             <div
@@ -247,6 +248,12 @@ export default function OrganizationDetails() {
                 </button>
               </div>
             </Card>
+          </div>
+          <div className="my-6">
+            <h1 className="font-bold text-3xl text-accent">
+              {t('requestList.accessManagementHeader')}
+            </h1>
+            <RequestList />
           </div>
         </>
       ) : (

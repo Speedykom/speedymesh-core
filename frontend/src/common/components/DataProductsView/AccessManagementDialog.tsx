@@ -1,11 +1,4 @@
-import {
-  Button,
-  Callout,
-  Card,
-  Select,
-  SelectItem,
-  Textarea,
-} from '@tremor/react';
+import { Button, Callout, Card, Select, SelectItem } from '@tremor/react';
 import React, { useState } from 'react';
 import Modal from 'react-modal';
 import { FaUserCircle } from 'react-icons/fa';
@@ -21,6 +14,28 @@ interface AccessManagementDataProductDialogProps {
     React.SetStateAction<boolean>
   >;
 }
+
+const PurposesFR: Array<string> = [
+  'Recherche',
+  "Intégration de données (combiner ces données avec d'autres produits de données)",
+  'Formation de modèles',
+  'Rapports',
+  'Assurance qualité',
+  'Études de marché',
+  'Utilisation éducative',
+  'Projets d’innovation',
+];
+
+const PurposesEN: Array<string> = [
+  'Research',
+  'Data Integration (combine this data with other data products)',
+  'Model Training',
+  'Reporting',
+  'Quality Assurance',
+  'Market Research',
+  'Educational Use',
+  'Innovation Projects',
+];
 
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
@@ -82,7 +97,7 @@ export default function AccessManagementDataProductDialog({
     setIsAccessManagementDialogOpen(false);
   }
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [consumerChoice, setConsumerChoice] = useState<number>(2);
   return (
@@ -214,12 +229,29 @@ export default function AccessManagementDataProductDialog({
                 </p>
               </div>
               <div>
-                <Textarea
-                  id="description"
-                  placeholder={t('accessManagement.purposePlaceholder')}
-                  rows={3}
-                  required
-                />
+                {i18n.language === 'fr' ? (
+                  <Select
+                    defaultValue=""
+                    placeholder={t('accessManagement.purposePlaceholder')}
+                  >
+                    {PurposesFR.map((e, k) => (
+                      <SelectItem value="0" key={k}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                ) : (
+                  <Select
+                    defaultValue=""
+                    placeholder={t('accessManagement.purposePlaceholder')}
+                  >
+                    {PurposesEN.map((e, k) => (
+                      <SelectItem value="0" key={k}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                )}
                 <p className="text-[#575757] text-xs py-[3px]">
                   {t('accessManagement.purposePlaceholder')}
                 </p>

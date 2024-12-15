@@ -14,6 +14,7 @@ import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
+import { useListTeamsQuery } from '@/modules/admin/admin';
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
@@ -43,6 +44,8 @@ export default function AccessManagementDataProductDialog({
   }
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();
+  const { data: teams } = useListTeamsQuery();
+
   const { id } = router.query;
 
   const handleRequestAccess = async () => {
@@ -174,12 +177,14 @@ export default function AccessManagementDataProductDialog({
                 </div>
                 <div>
                   <Select
-                    defaultValue="0"
+                    defaultValue=""
                     placeholder={t('accessManagement.teamPlaceholder')}
                   >
-                    <SelectItem value="1">Team Products</SelectItem>
-                    <SelectItem value="2">Team Marketing</SelectItem>
-                    <SelectItem value="3">Team Checkout</SelectItem>
+                    {teams?.organizations.map((e, k) => (
+                      <SelectItem value="0" key={k}>
+                        {e?.name}
+                      </SelectItem>
+                    ))}
                   </Select>
                   <p className="text-[#575757] text-xs py-[3px]">
                     {t('accessManagement.teamHit')}

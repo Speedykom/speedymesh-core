@@ -15,5 +15,7 @@ class AccessRequest(models.Model):
     resource_name = models.CharField(max_length=100)
     user_language = models.CharField(max_length=10)
     access_scope = models.CharField(max_length=10)
+    purpose = models.CharField(max_length=20)
+    team_name = models.CharField(max_length=20)
 
 

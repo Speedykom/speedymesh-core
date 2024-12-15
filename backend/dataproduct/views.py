@@ -336,6 +336,15 @@ class DataProductViewSet(ViewSet):
             data_product_name = data_product.name
             data_product_owner = get_keycloak_admin().get_user(data_product.owner_id)
             current_user = get_current_user(request)
+            
+            purpose = request.data.get('purpose', '').strip()
+            selected_team = request.data.get('purpose', '').strip()
+            
+            if (not purpose) or (not selected_team):
+                return Response(
+                    {"status": "Fail", "message": "purpose or selected team is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             # Check if the access request already exists
             if AccessRequest.objects.filter(
@@ -347,7 +356,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             else:
-                self.save_access_request(pk, data_product.name, current_user)
+                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user)
                 self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
         except DataProduct.DoesNotExist:
             return Response(
@@ -374,7 +383,7 @@ class DataProductViewSet(ViewSet):
             """
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
-    def save_access_request(self, product_id, product_name, current_user):
+    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user):
         access_request = AccessRequest.objects.create(
                 requester=current_user["id"],
                 resource=product_id,
@@ -382,7 +391,9 @@ class DataProductViewSet(ViewSet):
                 resource_type="DATA_PRODUCT",
                 status="Pending",
                 resource_name=product_name,
-                access_type="editing"
+                access_type="editing",
+                purpose=purpose,
+                team_name=selected_team 
             )
         access_request.save()
 

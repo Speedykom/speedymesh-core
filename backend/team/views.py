@@ -16,7 +16,7 @@ from enum import Enum
 # Create your views here.
 class TeamsView(APIView):
     keycloak_scopes = {
-        "GET": "team:read",
+        # "GET": "team:read",
         "POST": "team:add",
         "DELETE": "team:delete"
     }
@@ -26,10 +26,7 @@ class TeamsView(APIView):
             '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
             keycloak_admin = get_keycloak_admin()
             current_user_id = retrieve_current_user_id(request)
-            if current_user_id is None:
-                return JsonResponse({"message": "unauthorized"}, status=404)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            current_user_roles = [role['name'] for role in current_user_roles]
             groups = keycloak_admin.get_user_groups(current_user_id)
             if len(groups) == 0:
                 data = {"organizations": []}
@@ -44,8 +41,6 @@ class TeamsView(APIView):
         else :
             keycloak_admin = get_keycloak_admin()
             current_user_id = retrieve_current_user_id(request)
-            if current_user_id is None:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
             
             current_user_roles = [role['name'] for role in current_user_roles]

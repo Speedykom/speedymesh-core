@@ -63,7 +63,7 @@ export const dataProductApi: any = createApi({
     }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({
-        url: 'tags/create/',
+        url: '/tags/',
         method: 'POST',
         body: tag,
       }),
@@ -83,7 +83,6 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useRequestAccessMutation,
-
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,

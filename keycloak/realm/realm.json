@@ -53,15 +53,9 @@
         "description": "${role_default-roles}",
         "composite": true,
         "composites": {
-          "realm": [
-            "offline_access",
-            "uma_authorization"
-          ],
+          "realm": ["offline_access", "uma_authorization"],
           "client": {
-            "account": [
-              "manage-account",
-              "view-profile"
-            ]
+            "account": ["manage-account", "view-profile"]
           }
         },
         "clientRole": false,
@@ -93,21 +87,11 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": [
-              "realm-admin"
-            ],
-            "superset": [
-              "superset_admin"
-            ],
-            "${BACKEND_CLIENT_ID}": [
-              "organization_admin"
-            ],
-            "airflow": [
-              "airflow_admin"
-            ],
-            "minio": [
-              "consoleAdmin"
-            ]
+            "realm-management": ["realm-admin"],
+            "superset": ["superset_admin"],
+            "${BACKEND_CLIENT_ID}": ["organization_admin"],
+            "airflow": ["airflow_admin"],
+            "minio": ["consoleAdmin"]
           }
         },
         "clientRole": false,
@@ -121,21 +105,11 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": [
-              "realm-admin"
-            ],
-            "superset": [
-              "superset_admin"
-            ],
-            "${BACKEND_CLIENT_ID}": [
-              "standard_user"
-            ],
-            "airflow": [
-              "airflow_admin"
-            ],
-            "minio": [
-              "consoleAdmin"
-            ]
+            "realm-management": ["realm-admin"],
+            "superset": ["superset_gamma"],
+            "${BACKEND_CLIENT_ID}": ["standard_user"],
+            "airflow": ["airflow_admin"],
+            "minio": ["consoleAdmin"]
           }
         },
         "clientRole": false,
@@ -149,21 +123,11 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": [
-              "realm-admin"
-            ],
-            "superset": [
-              "superset_admin"
-            ],
-            "${BACKEND_CLIENT_ID}": [
-              "super_admin"
-            ],
-            "airflow": [
-              "airflow_admin"
-            ],
-            "minio": [
-              "consoleAdmin"
-            ]
+            "realm-management": ["realm-admin"],
+            "superset": ["superset_admin"],
+            "${BACKEND_CLIENT_ID}": ["super_admin"],
+            "airflow": ["airflow_admin"],
+            "minio": ["consoleAdmin"]
           }
         },
         "clientRole": false,
@@ -177,21 +141,11 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": [
-              "realm-admin"
-            ],
-            "superset": [
-              "superset_admin"
-            ],
-            "${BACKEND_CLIENT_ID}": [
-              "team_admin"
-            ],
-            "airflow": [
-              "airflow_admin"
-            ],
-            "minio": [
-              "consoleAdmin"
-            ]
+            "realm-management": ["realm-admin"],
+            "superset": ["superset_admin"],
+            "${BACKEND_CLIENT_ID}": ["team_admin"],
+            "airflow": ["airflow_admin"],
+            "minio": ["consoleAdmin"]
           }
         },
         "clientRole": false,
@@ -262,9 +216,7 @@
           "composite": true,
           "composites": {
             "client": {
-              "realm-management": [
-                "query-clients"
-              ]
+              "realm-management": ["query-clients"]
             }
           },
           "clientRole": true,
@@ -373,10 +325,7 @@
           "composite": true,
           "composites": {
             "client": {
-              "realm-management": [
-                "query-groups",
-                "query-users"
-              ]
+              "realm-management": ["query-groups", "query-users"]
             }
           },
           "clientRole": true,
@@ -642,9 +591,7 @@
           "composite": true,
           "composites": {
             "client": {
-              "account": [
-                "manage-account-links"
-              ]
+              "account": ["manage-account-links"]
             }
           },
           "clientRole": true,
@@ -658,9 +605,7 @@
           "composite": true,
           "composites": {
             "client": {
-              "account": [
-                "view-consent"
-              ]
+              "account": ["view-consent"]
             }
           },
           "clientRole": true,
@@ -733,9 +678,7 @@
     "clientRole": false,
     "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750"
   },
-  "requiredCredentials": [
-    "password"
-  ],
+  "requiredCredentials": ["password"],
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyInitialCounter": 0,
@@ -743,14 +686,9 @@
   "otpPolicyLookAheadWindow": 1,
   "otpPolicyPeriod": 30,
   "otpPolicyCodeReusable": false,
-  "otpSupportedApplications": [
-    "totpAppFreeOTPName",
-    "totpAppGoogleName"
-  ],
+  "otpSupportedApplications": ["totpAppFreeOTPName", "totpAppGoogleName"],
   "webAuthnPolicyRpEntityName": "keycloak",
-  "webAuthnPolicySignatureAlgorithms": [
-    "ES256"
-  ],
+  "webAuthnPolicySignatureAlgorithms": ["ES256"],
   "webAuthnPolicyRpId": "",
   "webAuthnPolicyAttestationConveyancePreference": "not specified",
   "webAuthnPolicyAuthenticatorAttachment": "not specified",
@@ -760,9 +698,7 @@
   "webAuthnPolicyAvoidSameAuthenticatorRegister": false,
   "webAuthnPolicyAcceptableAaguids": [],
   "webAuthnPolicyPasswordlessRpEntityName": "keycloak",
-  "webAuthnPolicyPasswordlessSignatureAlgorithms": [
-    "ES256"
-  ],
+  "webAuthnPolicyPasswordlessSignatureAlgorithms": ["ES256"],
   "webAuthnPolicyPasswordlessRpId": "",
   "webAuthnPolicyPasswordlessAttestationConveyancePreference": "not specified",
   "webAuthnPolicyPasswordlessAuthenticatorAttachment": "not specified",
@@ -782,13 +718,9 @@
       "serviceAccountClientId": "airflow",
       "disableableCredentialTypes": [],
       "requiredActions": [],
-      "realmRoles": [
-        "default-roles-stack"
-      ],
+      "realmRoles": ["default-roles-stack"],
       "clientRoles": {
-        "superset": [
-          "superset_admin"
-        ]
+        "superset": ["superset_admin"]
       },
       "notBefore": 0,
       "groups": []
@@ -803,13 +735,9 @@
       "serviceAccountClientId": "realm-management",
       "disableableCredentialTypes": [],
       "requiredActions": [],
-      "realmRoles": [
-        "default-roles-stack"
-      ],
+      "realmRoles": ["default-roles-stack"],
       "clientRoles": {
-        "realm-management": [
-          "uma_protection"
-        ]
+        "realm-management": ["uma_protection"]
       },
       "notBefore": 0,
       "groups": []
@@ -824,13 +752,9 @@
       "serviceAccountClientId": "${BACKEND_CLIENT_ID}",
       "disableableCredentialTypes": [],
       "requiredActions": [],
-      "realmRoles": [
-        "default-roles-stack"
-      ],
+      "realmRoles": ["default-roles-stack"],
       "clientRoles": {
-        "${BACKEND_CLIENT_ID}": [
-          "uma_protection"
-        ]
+        "${BACKEND_CLIENT_ID}": ["uma_protection"]
       },
       "notBefore": 0,
       "groups": []
@@ -839,19 +763,14 @@
   "scopeMappings": [
     {
       "clientScope": "offline_access",
-      "roles": [
-        "offline_access"
-      ]
+      "roles": ["offline_access"]
     }
   ],
   "clientScopeMappings": {
     "account": [
       {
         "client": "account-console",
-        "roles": [
-          "manage-account",
-          "view-groups"
-        ]
+        "roles": ["manage-account", "view-groups"]
       }
     ]
   },
@@ -866,9 +785,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": [
-        "/realms/speedymesh/account/*"
-      ],
+      "redirectUris": ["/realms/speedymesh/account/*"],
       "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
@@ -910,9 +827,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": [
-        "/realms/stack/account/*"
-      ],
+      "redirectUris": ["/realms/stack/account/*"],
       "webOrigins": [],
       "notBefore": 0,
       "bearerOnly": false,
@@ -1738,12 +1653,8 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "redirectUris": [
-        "/admin/speedymesh/console/*"
-      ],
-      "webOrigins": [
-        "+"
-      ],
+      "redirectUris": ["/admin/speedymesh/console/*"],
+      "webOrigins": ["+"],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -1805,12 +1716,8 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "secret": "${BACKEND_CLIENT_SECRET}",
-      "redirectUris": [
-        "${BACKEND_PUBLIC_URL}/*"
-      ],
-      "webOrigins": [
-        "${BACKEND_PUBLIC_URL}"
-      ],
+      "redirectUris": ["${BACKEND_PUBLIC_URL}/*"],
+      "webOrigins": ["${BACKEND_PUBLIC_URL}"],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -2846,9 +2753,7 @@
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",
   "eventsEnabled": false,
-  "eventsListeners": [
-    "jboss-logging"
-  ],
+  "eventsListeners": ["jboss-logging"],
   "enabledEventTypes": [],
   "adminEventsEnabled": false,
   "adminEventsDetailsEnabled": false,
@@ -2871,9 +2776,7 @@
         "subType": "authenticated",
         "subComponents": {},
         "config": {
-          "allow-default-scopes": [
-            "true"
-          ]
+          "allow-default-scopes": ["true"]
         }
       },
       {
@@ -2883,9 +2786,7 @@
         "subType": "anonymous",
         "subComponents": {},
         "config": {
-          "allow-default-scopes": [
-            "true"
-          ]
+          "allow-default-scopes": ["true"]
         }
       },
       {
@@ -2922,12 +2823,8 @@
         "subType": "anonymous",
         "subComponents": {},
         "config": {
-          "host-sending-registration-request-must-match": [
-            "true"
-          ],
-          "client-uris-must-match": [
-            "true"
-          ]
+          "host-sending-registration-request-must-match": ["true"],
+          "client-uris-must-match": ["true"]
         }
       },
       {
@@ -2956,9 +2853,7 @@
         "subType": "anonymous",
         "subComponents": {},
         "config": {
-          "max-clients": [
-            "200"
-          ]
+          "max-clients": ["200"]
         }
       }
     ],
@@ -2977,9 +2872,7 @@
         "providerId": "rsa-generated",
         "subComponents": {},
         "config": {
-          "priority": [
-            "100"
-          ]
+          "priority": ["100"]
         }
       },
       {
@@ -2988,12 +2881,8 @@
         "providerId": "rsa-enc-generated",
         "subComponents": {},
         "config": {
-          "priority": [
-            "100"
-          ],
-          "algorithm": [
-            "RSA-OAEP"
-          ]
+          "priority": ["100"],
+          "algorithm": ["RSA-OAEP"]
         }
       },
       {
@@ -3002,12 +2891,8 @@
         "providerId": "hmac-generated",
         "subComponents": {},
         "config": {
-          "priority": [
-            "100"
-          ],
-          "algorithm": [
-            "HS256"
-          ]
+          "priority": ["100"],
+          "algorithm": ["HS256"]
         }
       },
       {
@@ -3022,10 +2907,7 @@
     ]
   },
   "internationalizationEnabled": true,
-  "supportedLocales": [
-    "en",
-    "fr"
-  ],
+  "supportedLocales": ["en", "fr"],
   "defaultLocale": "en",
   "authenticationFlows": [
     {

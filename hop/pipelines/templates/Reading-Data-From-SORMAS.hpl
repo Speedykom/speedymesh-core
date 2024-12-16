@@ -211,7 +211,7 @@ specefic characters</note>
     <urlField/>
     <encoding>UTF-8</encoding>
     <httpLogin>&lt;to-be-filled></httpLogin>
-    <httpPassword></httpPassword>
+    <httpPassword>Encrypted</httpPassword>
     <proxyHost/>
     <proxyPort/>
     <socketTimeout>10000</socketTimeout>

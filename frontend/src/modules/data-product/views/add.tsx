@@ -45,7 +45,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 }) => {
   const { data, isLoading: isTagsLoading } = useGetTagsQuery();
   // Extract tags as an array of {id, name}
-  const tags: Tag[] = (data && Array.isArray(data.tags)) ? data.tags : [];
+  const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
 
   const [createTag] = useCreateTagMutation();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
@@ -92,7 +92,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     editingIndex: -1,
     newFieldName: '',
     newFieldType: 'String',
-    tags: [] as string[],  // Will store tag names
+    tags: [] as string[], // Will store tag names
   };
   const [formData, setFormData] = useState(initialState);
 
@@ -385,14 +385,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         ],
       };
 
-      Promise.all([createDataProduct(newDataProduct), createProcess({
-        name: formData.name,
-        id: formData.name,
-        pipeline: formData.data_pipeline,
-        date: formattedScheduleDate,
-        schedule_interval: formData.scheduleInterval,
-        description: formData.description,
-      })])
+      Promise.all([
+        createDataProduct(newDataProduct),
+        createProcess({
+          name: formData.name,
+          id: formData.name,
+          pipeline: formData.data_pipeline,
+          date: formattedScheduleDate,
+          schedule_interval: formData.scheduleInterval,
+          description: formData.description,
+        }),
+      ])
         .then(([dataProductResponse, processResponse]) => {
           if (dataProductResponse.data && processResponse) {
             toast.success(t('addDataProduct.success'), {
@@ -724,7 +727,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   </div>
                   <MultiSelect
                     value={formData.tags}
-                    onValueChange={(values) => handleInputChange('tags', values)}
+                    onValueChange={(values) =>
+                      handleInputChange('tags', values)
+                    }
                   >
                     {tags.map((tag: Tag) => (
                       <MultiSelectItem key={tag.id} value={tag.id}>

@@ -22,7 +22,7 @@ export interface DataProduct {
   scheduleInterval: string;
   nextExecution: Date;
   accessRole: string;
-  tags: Tag[];
+  tags: string[];
 }
 export interface Tag {
   id: string;
@@ -66,5 +66,5 @@ export interface DataProductCreateUpdateRequest {
   team: string;
   domain: string;
   access_type?: string;
-  tags: Tag[];
+  tags: string[];
 }

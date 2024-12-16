@@ -292,10 +292,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.name = t('errors.invalidDataProductName');
       valid = false;
     }
-    //     if (formData.input_ports.length === 0) {
-    //       newErrors.input_ports = t('errors.inputDataRequired');
-    //       valid = false;
-    //     }
+
     if (!formData.data_pipeline) {
       newErrors.data_pipeline = t('errors.inputDataRequired');
       valid = false;
@@ -708,14 +705,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   )}
                 </div>
 
-                {/* Tags - Sending names instead of IDs */}
+                {/* Tags - Add "Add New Tag" button */}
                 <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.tags')}
-                    <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')}
-                    </span>
-                  </h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.tags')}
+                      <span className="text-red-500">
+                        {t('addDataProduct.starIndicator')}
+                      </span>
+                    </h3>
+                    <Button
+                      variant="light"
+                      className="text-sm"
+                      onClick={handleTagDialogOpen}
+                    >
+                      Add New Tag
+                    </Button>
+                  </div>
                   <MultiSelect
                     value={formData.tags}
                     onValueChange={(values) => handleInputChange('tags', values)}

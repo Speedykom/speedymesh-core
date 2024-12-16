@@ -22,6 +22,7 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from utils.keycloak_auth import retrieve_current_user_id
 import os
 import io
+from tag.models import Tag
 
 
 class DataProductViewSet(ViewSet):
@@ -138,15 +139,14 @@ class DataProductViewSet(ViewSet):
             # Handle tags
             tags_data = request.data.get('tags', [])
             tag_objects = []
-            for tag_name in tags_data:
+            for tag_id in tags_data:
                 try:
-                    # Fetch existing tag by name
-                    tag = Tag.objects.get(name=tag_name)
+                    # Fetch existing tag by UUID
+                    tag = Tag.objects.get(id=tag_id)  
                     tag_objects.append(tag)
                 except Tag.DoesNotExist:
-                    # Optionally: Create a new tag if it doesn't exist
                     return Response(
-                        {"tags": [f"Tag '{tag_name}' does not exist."]},
+                        {"tags": [f"Tag with ID '{tag_id}' does not exist."]},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 

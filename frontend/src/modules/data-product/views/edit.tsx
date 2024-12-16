@@ -15,16 +15,27 @@ import { useTranslation } from 'react-i18next';
 import OutputPortForm from '@/common/components/DataContractForm/AddOutputPort';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { dataProductApi, useUpdateDataProductMutation } from '../data-product';
+import {
+  dataProductApi,
+  useUpdateDataProductMutation,
+  useGetTagsQuery,
+  useCreateTagMutation,
+} from '../data-product';
 import { DataProductCreateUpdateRequest } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import TagDialog from './TagDialog';
 
 interface EditDataProductProps {
   isOpen: boolean;
   onClose: () => void;
   formDataInput: Partial<DataProductCreateUpdateRequest>;
 }
+
+type Tag = {
+  id: string;
+  name: string;
+};
 
 const EditDataProduct: React.FC<EditDataProductProps> = ({
   isOpen,
@@ -33,8 +44,28 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 }) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
-  const [updateDataProduct, { isLoading, isSuccess, isError, error }] =
-    useUpdateDataProductMutation();
+  const [updateDataProduct] = useUpdateDataProductMutation();
+
+  // Fetch tags and allow tag creation
+  const { data = [], isLoading: isTagsLoading } = useGetTagsQuery();
+  const tags: Tag[] = Array.isArray(data) ? data : [];
+  const [createTag] = useCreateTagMutation();
+  const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
+
+  const handleTagDialogOpen = () => setIsTagDialogOpen(true);
+  const handleTagDialogClose = () => setIsTagDialogOpen(false);
+
+  const handleNewTagCreate = async (newTagName: string) => {
+    try {
+      const newTag = await createTag({ name: newTagName }).unwrap();
+      if (newTag) {
+        handleInputChange('tags', [...formData.tags, newTag.id]);
+      }
+    } catch (error) {
+      toast.error('Failed to create tag');
+    }
+  };
+
   const [formData, setFormData] = useState({
     id: '',
     name: '',
@@ -42,7 +73,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     input_ports: [] as string[],
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    // accessRole: [] as string[],
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -78,7 +108,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     input_ports: '',
     scheduleDate: '',
     scheduleInterval: '',
-    // accessRole: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -87,8 +116,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     newFieldName: '',
     newFieldType: '',
   });
+
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     setFormData((prevFormData: typeof formData) => ({
       ...prevFormData,
@@ -127,7 +158,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     }));
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleAddNewInput = () => {
     if (!formData.newFieldName) {
       setErrors((prevErrors) => ({
@@ -139,7 +169,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     if (!formData.newFieldType) {
       setErrors((prevErrors) => ({
         ...prevErrors,
-        type: t('errors.fieldTypeRequired'),
+        newFieldType: t('errors.fieldTypeRequired'),
       }));
       return;
     }
@@ -159,7 +189,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     setErrors((prevErrors) => ({
       ...prevErrors,
       name: '',
-      type: '',
+      newFieldType: '',
     }));
   };
 
@@ -227,10 +257,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   };
 
   const handleIconClick = (index: number, valid: boolean) => {
-    setCallout({
-      index,
-      valid,
-    });
+    setCallout({ index, valid });
   };
 
   const handleDismissCallout = () => {
@@ -245,7 +272,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       input_ports: '',
       scheduleDate: '',
       scheduleInterval: '',
-      // accessRole: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -259,10 +285,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       newErrors.name = t('errors.nameRequired');
       valid = false;
     }
-    // if (formData.input_ports.length === 0) {
-    //   newErrors.input_ports = t('errors.inputDataRequired');
-    //   valid = false;
-    // }
+
     if (!formData.scheduleDate) {
       newErrors.scheduleDate = t('errors.dateRequired');
       valid = false;
@@ -271,10 +294,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
       valid = false;
     }
-    // if (formData.accessRole.length === 0) {
-    //   newErrors.accessRole = t('errors.accessRoleRequired');
-    //   valid = false;
-    // }
     if (!formData.dataContract) {
       newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
@@ -313,9 +332,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
-  const [selectedContractId, setSelectedContractId] = useState<string | null>(
-    ''
-  );
+
+  const [selectedContractId, setSelectedContractId] = useState<string | null>('');
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
@@ -339,6 +357,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           timeliness: 97.0,
         },
         metadata: formData.tags,
+        tags: formData.tags,
         usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
         data_pipeline: 'ETL_pipeline_1',
@@ -353,18 +372,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
             tags: ['healthcare', 'analytics', 'public health'],
             schema: {
               fields: [
-                {
-                  name: 'patient_id',
-                  type: 'string',
-                },
-                {
-                  name: 'age',
-                  type: 'integer',
-                },
-                {
-                  name: 'conditions',
-                  type: 'array',
-                },
+                { name: 'patient_id', type: 'string' },
+                { name: 'age', type: 'integer' },
+                { name: 'conditions', type: 'array' },
               ],
             },
           },
@@ -438,12 +448,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     }
   };
 
+  if (isTagsLoading) {
+    return <div>Loading tags...</div>;
+  }
+
   return (
     <Drawer
       createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={handleOnClose}
-      // className="relative z-10"
       title={t('createProduct.editDataTitle')}
       placement="right"
       footer={
@@ -574,26 +587,33 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     </p>
                   )}
                 </div>
-                {/* <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.accessRole')}
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600 flex items-center justify-between">
+                    {t('addDataProduct.tags')}
+                    <Button
+                      variant="light"
+                      className="text-sm"
+                      onClick={handleTagDialogOpen}
+                    >
+                      {t('addDataProduct.addNewTag')}
+                    </Button>
                   </h3>
                   <MultiSelect
-                    value={formData.accessRole}
-                    onValueChange={(values) =>
-                      handleInputChange('accessRole', values)
-                    }
+                    value={formData.tags}
+                    onValueChange={(values) => handleInputChange('tags', values)}
                   >
-                    <MultiSelectItem value="1">Role 1</MultiSelectItem>
-                    <MultiSelectItem value="2">Role 2</MultiSelectItem>
-                    <MultiSelectItem value="3">Role 3</MultiSelectItem>
+                    {tags.map((tag: Tag) => (
+                      <MultiSelectItem key={tag.id} value={tag.id}>
+                        {tag.name}
+                      </MultiSelectItem>
+                    ))}
                   </MultiSelect>
-                  {errors.accessRole && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.accessRole}
-                    </p>
+
+
+                  {errors.tags && (
+                    <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
                   )}
-                </div> */}
+                </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}
@@ -610,24 +630,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     <p className="text-red-500 text-xs mt-1">
                       {errors.description}
                     </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.tags')}
-                  </h3>
-                  <MultiSelect
-                    value={formData.tags}
-                    onValueChange={(values) =>
-                      handleInputChange('tags', values)
-                    }
-                  >
-                    <MultiSelectItem value="Tag1">Tag 1</MultiSelectItem>
-                    <MultiSelectItem value="Tag2">Tag 2</MultiSelectItem>
-                    <MultiSelectItem value="Tag3">Tag 3</MultiSelectItem>
-                  </MultiSelect>
-                  {errors.tags && (
-                    <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
                   )}
                 </div>
               </div>
@@ -649,6 +651,13 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           {currentPage === 51 && <CreateContractStep />}
         </div>
       </div>
+      {isTagDialogOpen && (
+        <TagDialog
+          isOpen={isTagDialogOpen}
+          onClose={handleTagDialogClose}
+          onCreate={handleNewTagCreate}
+        />
+      )}
     </Drawer>
   );
 };

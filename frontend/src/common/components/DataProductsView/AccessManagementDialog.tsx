@@ -1,11 +1,4 @@
-import {
-  Button,
-  Callout,
-  Card,
-  Select,
-  SelectItem,
-  Textarea,
-} from '@tremor/react';
+import { Button, Callout, Card, Select, SelectItem } from '@tremor/react';
 import React, { useState } from 'react';
 import Modal from 'react-modal';
 import { FaUserCircle } from 'react-icons/fa';
@@ -14,6 +7,7 @@ import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
+import { useListTeamsQuery } from '@/modules/admin/admin';
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
@@ -21,33 +15,65 @@ interface AccessManagementDataProductDialogProps {
   >;
 }
 
+const PurposesFR: Array<string> = [
+  'Recherche',
+  "Intégration de données (combiner ces données avec d'autres produits de données)",
+  'Formation de modèles',
+  'Rapports',
+  'Assurance qualité',
+  'Études de marché',
+  'Utilisation éducative',
+  'Projets d’innovation',
+];
+
+const PurposesEN: Array<string> = [
+  'Research',
+  'Data Integration (combine this data with other data products)',
+  'Model Training',
+  'Reporting',
+  'Quality Assurance',
+  'Market Research',
+  'Educational Use',
+  'Innovation Projects',
+];
+
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
 }: AccessManagementDataProductDialogProps) {
+  const [selectedPurpose, setSelectedPurpose] = useState<string>('');
+  const [selectedTeam, setSelectedTeam] = useState<string>('');
   function closeModalSuccess() {
     setIsAccessManagementDialogOpen(false);
-    setTimeout(() => {
-      toast.info(t('accessManagement.successNotif'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-    }, 1200);
   }
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();
+  const { data: teams } = useListTeamsQuery();
+
   const { id } = router.query;
 
   const handleRequestAccess = async () => {
     try {
-      await requestAccess(id as string).unwrap();
+      if (!selectedPurpose || !selectedTeam) {
+        toast.error(t('accessManagement.missingFields'), {
+          position: 'bottom-right',
+          autoClose: 2000,
+          hideProgressBar: true,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: false,
+          progress: undefined,
+          theme: 'colored',
+          transition: Slide,
+        });
+        return;
+      }
+
+      await requestAccess({
+        id: id as string,
+        purpose: selectedPurpose,
+        selected_team: selectedTeam,
+      }).unwrap();
       toast.info(t('accessManagement.successNotif'), {
         position: 'bottom-right',
         autoClose: 2000,
@@ -79,7 +105,7 @@ export default function AccessManagementDataProductDialog({
     setIsAccessManagementDialogOpen(false);
   }
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [consumerChoice, setConsumerChoice] = useState<number>(2);
   return (
@@ -174,12 +200,15 @@ export default function AccessManagementDataProductDialog({
                 </div>
                 <div>
                   <Select
-                    defaultValue="0"
+                    defaultValue=""
                     placeholder={t('accessManagement.teamPlaceholder')}
+                    onValueChange={(value) => setSelectedTeam(value)}
                   >
-                    <SelectItem value="1">Team Products</SelectItem>
-                    <SelectItem value="2">Team Marketing</SelectItem>
-                    <SelectItem value="3">Team Checkout</SelectItem>
+                    {teams?.organizations.map((e, k) => (
+                      <SelectItem value={e?.name} key={k}>
+                        {e?.name}
+                      </SelectItem>
+                    ))}
                   </Select>
                   <p className="text-[#575757] text-xs py-[3px]">
                     {t('accessManagement.teamHit')}
@@ -209,12 +238,30 @@ export default function AccessManagementDataProductDialog({
                 </p>
               </div>
               <div>
-                <Textarea
-                  id="description"
-                  placeholder={t('accessManagement.purposePlaceholder')}
-                  rows={3}
-                  required
-                />
+                {i18n.language === 'fr' ? (
+                  <Select
+                    defaultValue=""
+                    placeholder={t('accessManagement.purposePlaceholder')}
+                  >
+                    {PurposesFR.map((e, k) => (
+                      <SelectItem value="0" key={k}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                ) : (
+                  <Select
+                    defaultValue=""
+                    placeholder={t('accessManagement.purposePlaceholder')}
+                    onValueChange={(value) => setSelectedPurpose(value)}
+                  >
+                    {PurposesEN.map((e, k) => (
+                      <SelectItem value={e} key={k}>
+                        {e}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                )}
                 <p className="text-[#575757] text-xs py-[3px]">
                   {t('accessManagement.purposePlaceholder')}
                 </p>

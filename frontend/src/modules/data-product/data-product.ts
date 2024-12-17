@@ -2,6 +2,7 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import {
   DataProduct,
+  DataProductAccessRequest,
   DataProductCreateUpdateRequest,
   //DataProductVersion,
 } from './interface';
@@ -45,13 +46,18 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
-    requestAccess: builder.mutation<void, string>({
-      query: (id) => ({
+    requestAccess: builder.mutation<
+      void,
+      { id: string; purpose: string; selected_team: string }
+    >({
+      query: ({ id, purpose, selected_team }) => ({
         url: `/dataproduct/${id}/request-access/`,
         method: 'PUT',
+        body: { purpose, selected_team },
       }),
       invalidatesTags: ['DataProduct'],
     }),
+
     listDataProductYAMLVersions: builder.query<
       void,
       { id: string; objectName: string }
@@ -59,7 +65,6 @@ export const dataProductApi: any = createApi({
       query: ({ id, objectName }) =>
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/`,
     }),
-
     getDataProductYAMLVersion: builder.query<
       string,
       { id: string; objectName: string; versionId: string }
@@ -67,8 +72,11 @@ export const dataProductApi: any = createApi({
       query: ({ id, objectName, versionId }) =>
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/${versionId}/`,
     }),
-    getDataProductUsers: builder.query({
-      query: ({ dp_id }) => `/dataproduct/${dp_id}/users-access/`,
+    getDataProductRequests: builder.query<
+      DataProductAccessRequest,
+      { dp_id: string }
+    >({
+      query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
     }),
   }),
 });
@@ -82,5 +90,6 @@ export const {
   useRequestAccessMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
+  useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
 } = dataProductApi;

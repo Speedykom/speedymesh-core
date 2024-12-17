@@ -394,9 +394,6 @@ class PipelineUploadExternalFilesView(APIView):
         "GET": "pipeline:read",
     }
 
-    def __init__(self):
-        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
-
     def post(self, request, format=None):
         """
         Endpoint for uploading a single external file to an existing pipeline.
@@ -411,11 +408,6 @@ class PipelineUploadExternalFilesView(APIView):
             )
 
         try:
-            if not self.permitted_characters_regex.search(uploaded_file.name):
-                return Response(
-                    {"status": "Fail", "message": "File name contains unpermitted characters"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
 
             file_extension = os.path.splitext(uploaded_file.name)[1]
             if not file_extension:

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Dialog } from '@headlessui/react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
+import { useUploadExternalFilesMutation } from '../pipeline';
 
 export default function UploadFilesModal({
   isOpen,
@@ -13,8 +14,10 @@ export default function UploadFilesModal({
   uploadSuccess: () => void;
 }) {
   const { t } = useTranslation();
-  const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fileStatuses] = useState<Record<string, string>>({});
+
+  const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
   const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
     useDropzone({
@@ -24,8 +27,18 @@ export default function UploadFilesModal({
     });
 
   const files = acceptedFiles.map((file) => (
-    <li key={file.name} className="text-sm text-gray-600">
-      {file.name} - {(file.size / 1024).toFixed(2)} KB
+    <li
+      key={file.name}
+      className={`text-sm ${
+        fileStatuses[file.name] === 'success'
+          ? 'text-green-600'
+          : fileStatuses[file.name] === 'error'
+            ? 'text-red-600'
+            : 'text-gray-600'
+      }`}
+    >
+      {file.name} - {(file.size / 1024).toFixed(2)} KB (
+      {fileStatuses[file.name] || t('hopUploadModal.pending')})
     </li>
   ));
 
@@ -37,39 +50,36 @@ export default function UploadFilesModal({
       return;
     }
 
-    try {
-      setIsUploading(true);
-      setUploadError(null);
+    setUploadError(null);
+    const updatedStatuses = { ...fileStatuses };
 
-      const formData = new FormData();
-      acceptedFiles.forEach((file) => {
-        formData.append('files', file);
-      });
+    for (const file of acceptedFiles) {
+      try {
+        const formData = new FormData();
+        formData.append('uploadedFile', file);
 
-      const response = await fetch('/api/hop-upload', {
-        method: 'POST',
-        body: formData,
-      });
+        const response = await uploadExternalFiles(formData).unwrap();
 
-      const data = await response.json();
+        if (!response.success) {
+          updatedStatuses[file.name] = 'error';
+          throw new Error(`Upload failed for ${file.name}`);
+        }
 
-      if (!data.success) {
-        throw new Error('failed');
+        updatedStatuses[file.name] = 'success';
+      } catch (error) {
+        updatedStatuses[file.name] = 'error';
+        setUploadError(t('hopUploadModal.uploadError', { file: file.name }));
       }
-
-      setIsOpen(false);
-      uploadSuccess();
-    } catch (error) {
-      setUploadError('error uploading ...');
-    } finally {
-      setIsUploading(false);
     }
+
+    setIsOpen(false);
+    uploadSuccess();
   }
 
   return (
     <Dialog
       open={isOpen}
-      onClose={() => !isUploading && setIsOpen(false)}
+      onClose={() => !isLoading && setIsOpen(false)}
       className="relative z-50"
     >
       <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
@@ -116,22 +126,22 @@ export default function UploadFilesModal({
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  disabled={isUploading}
+                  disabled={isLoading}
                   className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
                 >
                   {t('hopUploadModal.cancel')}
                 </button>
                 <button
                   type="submit"
-                  disabled={isUploading || acceptedFiles.length === 0}
+                  disabled={isLoading || acceptedFiles.length === 0}
                   className={`px-4 py-2 text-sm text-white rounded-md
                     ${
-                      isUploading
+                      isLoading
                         ? 'bg-blue-400 cursor-not-allowed'
                         : 'bg-blue-600 hover:bg-blue-700'
                     }`}
                 >
-                  {isUploading
+                  {isLoading
                     ? t('hopUploadModal.uploading')
                     : t('hopUploadModal.uploadBtn')}
                 </button>

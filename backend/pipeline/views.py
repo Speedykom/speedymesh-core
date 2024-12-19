@@ -2,6 +2,7 @@ import os
 import json
 import re
 import requests
+import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -259,7 +260,7 @@ class PipelineUploadView(APIView):
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded : {scan_result}")
             return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
-        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer 
+        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
         if not self.permitted_characters_regex.search(name):
@@ -385,6 +386,77 @@ class PipelineDeleteView(APIView):
                 return {"status": "failed", "message": f"Failed to update process status for {dag_id}"}
         except Exception as e:
             return {"status": "failed", "message": f"Exception occured while updating process status {dag_id}: {str(e)}"}
+
+class PipelineUploadExternalFilesView(APIView):
+    parser_classes = (MultiPartParser,)
+    keycloak_scopes = {
+        "POST": "pipeline:add",
+        "GET": "pipeline:read",
+    }
+
+    def post(self, request, format=None):
+        """
+        Endpoint for uploading a single external file to an existing pipeline.
+        """
+        user_id = get_current_user_id(request)
+        uploaded_file = request.FILES.get("uploadedFile")
+
+        if not uploaded_file:
+            return Response(
+                {"status": "Fail", "message": "No file was uploaded"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+
+            file_extension = os.path.splitext(uploaded_file.name)[1]
+            if not file_extension:
+                return Response(
+                    {"status": "Fail", "message": "File does not have a valid extension"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            local_save_path = f"/hop/pipelines/external_files/{uploaded_file.name}"
+
+            # Scan the file for viruses
+            cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
+            scan_result = cd.scan_stream(uploaded_file.read())
+            if scan_result is not None:
+                logging.error(f"Malicious file uploaded: {scan_result}")
+                return Response(
+                    {"status": "Fail", "message": f"Malicious file detected: {scan_result}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Reset the file pointer after scanning
+            uploaded_file.seek(0)
+
+            # Save the file locally
+            os.makedirs(os.path.dirname(local_save_path), exist_ok=True)
+            with open(local_save_path, "wb") as local_file:
+                for chunk in uploaded_file.chunks():
+                    local_file.write(chunk)
+
+            object_name = f"external_files/{uploaded_file.name}"
+            client.put_object(
+                bucket_name="pipelines",
+                object_name=object_name,
+                data=open(local_save_path, "rb"),
+                length=os.path.getsize(local_save_path),
+                metadata={
+                    "created": f"{datetime.utcnow()}"
+                },
+            )
+
+            return Response({"status": "Success", "file": uploaded_file.name}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            logging.error(f"Error processing file {uploaded_file.name}: {str(e)}")
+            return Response(
+                {"status": "Fail", "file": uploaded_file.name, "message": "Error processing the file"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
 
 class TemplateView(APIView):
     keycloak_scopes = {

@@ -301,10 +301,10 @@
   },
   "projectsConfig": {
     "enabled": true,
-    "projectMandatory": true,
-    "environmentMandatory": true,
+    "projectMandatory": false,
+    "environmentMandatory": false,
     "defaultProject": "default",
-    "defaultEnvironment": "prod",
+    "defaultEnvironment": "null",
     "standardParentProject": "default",
     "standardProjectsFolder": "/files/",
     "defaultProjectConfigFile": "project-config.json",
@@ -315,25 +315,7 @@
         "configFilename": "project-config.json"
       }
     ],
-    "lifecycleEnvironments": [
-      {
-        "name": "prod",
-        "purpose": "Production",
-        "projectName": "default",
-        "configurationFiles": [
-          "/files/prod-config.json"
-        ]
-      },
-      {
-        "name": "dev",
-        "purpose": "Development",
-        "projectName": "default",
-        "openingLastEnvironmentAtStartup" : true,
-        "configurationFiles": [
-          "/files/dev-config.json"
-        ]
-      }
-    ],
+    "lifecycleEnvironments": [],
     "projectLifecycles": []
   },
   "explorer-perspective": {

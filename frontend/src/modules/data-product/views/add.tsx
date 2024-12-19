@@ -384,17 +384,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           },
         ],
       };
-
+      const newProcess = {
+        name: formData.name,
+        id: formData.name,
+        pipeline: formData.data_pipeline,
+        date: formData.scheduleDate?.toISOString().split('T')[0],
+        schedule_interval: formData.scheduleInterval,
+        description: formData.description,
+      };
       Promise.all([
         createDataProduct(newDataProduct),
-        createProcess({
-          name: formData.name,
-          id: formData.name,
-          pipeline: formData.data_pipeline,
-          date: formattedScheduleDate,
-          schedule_interval: formData.scheduleInterval,
-          description: formData.description,
-        }),
+        createProcess(newProcess),
       ])
         .then(([dataProductResponse, processResponse]) => {
           if (dataProductResponse.data && processResponse) {

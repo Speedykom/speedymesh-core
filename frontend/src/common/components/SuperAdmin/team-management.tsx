@@ -1,3 +1,4 @@
+import { useListOrganizationQuery } from '@/modules/admin/admin';
 import {
   Badge,
   Card,
@@ -8,8 +9,8 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@tremor/react';
-// import Image from 'next/image';
-import Link from 'next/link';
+// import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 import { IoArrowDown } from 'react-icons/io5';
@@ -17,43 +18,22 @@ import { TbPointFilled } from 'react-icons/tb';
 import DeleteTeamModal from './delete-team';
 import { useState } from 'react';
 
-const data = [
-  {
-    team: 'Catalog',
-    status: 'active',
-  },
-  {
-    team: 'Sales',
-    status: 'inactive',
-  },
-  {
-    team: 'Marketing',
-    status: 'active',
-  },
-  {
-    team: 'Development',
-    status: 'inactive',
-  },
-  {
-    team: 'HR',
-    status: 'active',
-  },
-  {
-    team: 'Support',
-    status: 'inactive',
-  },
-  {
-    team: 'Finance',
-    status: 'active',
-  },
-];
-
 export default function TeamManagement() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const id = router.query.id as string;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { data: testData } = useListOrganizationQuery(id);
+  const [teamId, setTeamId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState<boolean>(false);
   return (
     <div>
-      <DeleteTeamModal isOpen={isOpen} setIsOpen={setIsOpen} />
+      <DeleteTeamModal
+        isOpen={isOpen}
+        setIsOpen={setIsOpen}
+        teamId={teamId}
+        orgId={null}
+      />
       <Card className="px-0 pb-6 pt-0">
         <Table className="mt-0">
           <TableHead className="">
@@ -68,26 +48,27 @@ export default function TeamManagement() {
                 </div>
               </TableHeaderCell>
               <TableHeaderCell className="text-accent pr-44">
-                {t('organizationDetails.teamHeader')}
+                {t('organizationDetails.statusHeader')}
               </TableHeaderCell>
-              <TableHeaderCell className="text-accent pr-96">
+              {/* <TableHeaderCell className="text-accent pr-96">
                 {t('organizationDetails.usersHeader')}
-              </TableHeaderCell>
+              </TableHeaderCell> */}
               <TableHeaderCell></TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody className="border-[1px]">
-            {data.map((item) => (
+            {/* @ts-ignore */}
+            {testData?.organization?.subGroups.map((item) => (
               <>
                 <TableRow>
                   <TableCell>
                     <div className="flex items-center gap-x-2 font-semibold text-sm text-accent max-w-[200px]">
                       <input className="h-4 w-4" type="checkbox" />
-                      {item.team}
+                      {item.name}
                     </div>
                   </TableCell>
                   <TableCell className="text-accent">
-                    {item.status === 'active' ? (
+                    {item.access.manage === true ? (
                       <Badge className="bg-transparent border-accent border-[1px]">
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />
@@ -144,19 +125,22 @@ export default function TeamManagement() {
                         </div>
                       </div>
                     </TableCell> */}
-                  <TableCell>5+</TableCell>
+                  {/* <TableCell>5+</TableCell> */}
                   <TableCell>
                     <button
-                      onClick={() => setIsOpen(true)}
+                      onClick={() => {
+                        setIsOpen(true);
+                        setTeamId(item?.id);
+                      }}
                       className="px-2 py-1 font-semibold text-accent"
                     >
                       {t('organizationDetails.deleteBtn')}
                     </button>
-                    <button className="px-2 py-1 font-semibold text-primary">
+                    {/* <button className="px-2 py-1 font-semibold text-primary">
                       <Link href={'/organizations/organization/team/7'}>
                         {t('organizationDetails.viewBtn')}
                       </Link>
-                    </button>
+                    </button> */}
                   </TableCell>
                 </TableRow>
               </>

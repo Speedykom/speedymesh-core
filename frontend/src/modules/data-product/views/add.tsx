@@ -72,7 +72,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct] = useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
-
   const initialState = {
     name: '',
     description: '',
@@ -92,7 +91,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     editingIndex: -1,
     newFieldName: '',
     newFieldType: 'String',
-    tags: [] as string[], // Will store tag names
+    tags: [] as string[],
   };
   const [formData, setFormData] = useState(initialState);
 
@@ -102,7 +101,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentPage(1);
     onClose();
   };
-
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [errors, setErrors] = useState({
     name: '',

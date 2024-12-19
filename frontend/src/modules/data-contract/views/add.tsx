@@ -333,77 +333,146 @@ export const AddDataContract = ({
           <div className="flex flex-col space-y-1">
             <label>{t('dataContract.addDataContract.sloLabel')}</label>
 
+            {/* Availability */}
             <label>{t('dataContract.addDataContract.availabilityLabel')}</label>
-            <TextInput
+            <Select
               value={formData.service_level_objectives.availability}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('service_level_objectives', {
                   ...formData.service_level_objectives,
-                  availability: e.target.value,
+                  availability: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.availabilityLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="99.9%">
+                {t('dataContract.addDataContract.availability99_9')}
+              </SelectItem>
+              <SelectItem value="99.99%">
+                {t('dataContract.addDataContract.availability99_99')}
+              </SelectItem>
+              <SelectItem value="99.999%">
+                {t('dataContract.addDataContract.availability99_999')}
+              </SelectItem>
+            </Select>
 
+            {/* Retention */}
             <label>{t('dataContract.addDataContract.retentionLabel')}</label>
-            <TextInput
+            <Select
               value={formData.service_level_objectives.retention}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('service_level_objectives', {
                   ...formData.service_level_objectives,
-                  retention: e.target.value,
+                  retention: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.retentionLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="7 Days">
+                {t('dataContract.addDataContract.retention7Days')}
+              </SelectItem>
+              <SelectItem value="30 Days">
+                {t('dataContract.addDataContract.retention30Days')}
+              </SelectItem>
+              <SelectItem value="1 Year">
+                {t('dataContract.addDataContract.retention1Year')}
+              </SelectItem>
+              <SelectItem value="3 Years">
+                {t('dataContract.addDataContract.retention3Years')}
+              </SelectItem>
+            </Select>
 
+            {/* Latency */}
             <label>{t('dataContract.addDataContract.latencyLabel')}</label>
-            <TextInput
+            <Select
               value={formData.service_level_objectives.latency}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('service_level_objectives', {
                   ...formData.service_level_objectives,
-                  latency: e.target.value,
+                  latency: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.latencyLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="Real-Time">
+                {t('dataContract.addDataContract.latencyRealTime')}
+              </SelectItem>
+              <SelectItem value="1 Day">
+                {t('dataContract.addDataContract.latency1Day')}
+              </SelectItem>
+              <SelectItem value="3 Days">
+                {t('dataContract.addDataContract.latency3Days')}
+              </SelectItem>
+            </Select>
 
+            {/* Freshness */}
             <label>{t('dataContract.addDataContract.freshnessLabel')}</label>
-            <TextInput
+            <Select
               value={formData.service_level_objectives.freshness}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('service_level_objectives', {
                   ...formData.service_level_objectives,
-                  freshness: e.target.value,
+                  freshness: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.freshnessLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="Real-Time">
+                {t('dataContract.addDataContract.freshnessRealTime')}
+              </SelectItem>
+              <SelectItem value="Daily">
+                {t('dataContract.addDataContract.freshnessDaily')}
+              </SelectItem>
+              <SelectItem value="Weekly">
+                {t('dataContract.addDataContract.freshnessWeekly')}
+              </SelectItem>
+            </Select>
 
+            {/* Frequency */}
             <label>{t('dataContract.addDataContract.frequencyLabel')}</label>
-            <TextInput
+            <Select
               value={formData.service_level_objectives.frequency}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('service_level_objectives', {
                   ...formData.service_level_objectives,
-                  frequency: e.target.value,
+                  frequency: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.frequencyLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="Daily">
+                {t('dataContract.addDataContract.frequencyDaily')}
+              </SelectItem>
+              <SelectItem value="Weekly">
+                {t('dataContract.addDataContract.frequencyWeekly')}
+              </SelectItem>
+              <SelectItem value="Monthly">
+                {t('dataContract.addDataContract.frequencyMonthly')}
+              </SelectItem>
+            </Select>
 
+            {/* Backup */}
             <label>{t('dataContract.addDataContract.backupLabel')}</label>
-            <TextInput
+            <Select
               value={formData.service_level_objectives.backup}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('service_level_objectives', {
                   ...formData.service_level_objectives,
-                  backup: e.target.value,
+                  backup: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.backupLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="Daily">
+                {t('dataContract.addDataContract.backupDaily')}
+              </SelectItem>
+              <SelectItem value="Weekly">
+                {t('dataContract.addDataContract.backupWeekly')}
+              </SelectItem>
+              <SelectItem value="Monthly">
+                {t('dataContract.addDataContract.backupMonthly')}
+              </SelectItem>
+            </Select>
           </div>
 
           {/* Quality Attributes */}
@@ -412,65 +481,120 @@ export const AddDataContract = ({
               {t('dataContract.addDataContract.qualityAttributesLabel')}
             </label>
 
+            {/* Accuracy */}
             <label>{t('dataContract.addDataContract.accuracyLabel')}</label>
-            <TextInput
+            <Select
               value={formData.quality_attributes.accuracy}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('quality_attributes', {
                   ...formData.quality_attributes,
-                  accuracy: e.target.value,
+                  accuracy: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.accuracyLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="High">
+                {t('dataContract.addDataContract.accuracyHigh')}
+              </SelectItem>
+              <SelectItem value="Medium">
+                {t('dataContract.addDataContract.accuracyMedium')}
+              </SelectItem>
+              <SelectItem value="Low">
+                {t('dataContract.addDataContract.accuracyLow')}
+              </SelectItem>
+            </Select>
 
+            {/* Timeliness */}
             <label>{t('dataContract.addDataContract.timelinessLabel')}</label>
-            <TextInput
+            <Select
               value={formData.quality_attributes.timeliness}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('quality_attributes', {
                   ...formData.quality_attributes,
-                  timeliness: e.target.value,
+                  timeliness: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.timelinessLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="Real-Time">
+                {t('dataContract.addDataContract.timelinessRealTime')}
+              </SelectItem>
+              <SelectItem value="Near-Real-Time">
+                {t('dataContract.addDataContract.timelinessNearRealTime')}
+              </SelectItem>
+              <SelectItem value="Batch">
+                {t('dataContract.addDataContract.timelinessBatch')}
+              </SelectItem>
+            </Select>
 
+            {/* Completeness */}
             <label>{t('dataContract.addDataContract.completenessLabel')}</label>
-            <TextInput
+            <Select
               value={formData.quality_attributes.completeness}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('quality_attributes', {
                   ...formData.quality_attributes,
-                  completeness: e.target.value,
+                  completeness: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.completenessLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="100%">
+                {t('dataContract.addDataContract.completeness100')}
+              </SelectItem>
+              <SelectItem value="99%">
+                {t('dataContract.addDataContract.completeness99')}
+              </SelectItem>
+              <SelectItem value="95%">
+                {t('dataContract.addDataContract.completeness95')}
+              </SelectItem>
+            </Select>
 
+            {/* Consistency */}
             <label>{t('dataContract.addDataContract.consistencyLabel')}</label>
-            <TextInput
+            <Select
               value={formData.quality_attributes.consistency}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('quality_attributes', {
                   ...formData.quality_attributes,
-                  consistency: e.target.value,
+                  consistency: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.consistencyLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="High">
+                {t('dataContract.addDataContract.consistencyHigh')}
+              </SelectItem>
+              <SelectItem value="Medium">
+                {t('dataContract.addDataContract.consistencyMedium')}
+              </SelectItem>
+              <SelectItem value="Low">
+                {t('dataContract.addDataContract.consistencyLow')}
+              </SelectItem>
+            </Select>
 
+            {/* Validity */}
             <label>{t('dataContract.addDataContract.validityLabel')}</label>
-            <TextInput
+            <Select
               value={formData.quality_attributes.validity}
-              onChange={(e) =>
+              onValueChange={(value) =>
                 handleInputChange('quality_attributes', {
                   ...formData.quality_attributes,
-                  validity: e.target.value,
+                  validity: value,
                 })
               }
-              placeholder={t('dataContract.addDataContract.validityLabel')}
-            />
+              className="w-full"
+            >
+              <SelectItem value="Valid">
+                {t('dataContract.addDataContract.validityValid')}
+              </SelectItem>
+              <SelectItem value="Invalid">
+                {t('dataContract.addDataContract.validityInvalid')}
+              </SelectItem>
+              <SelectItem value="Unknown">
+                {t('dataContract.addDataContract.validityUnknown')}
+              </SelectItem>
+            </Select>
           </div>
         </div>
       </div>

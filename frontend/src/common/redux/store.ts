@@ -13,9 +13,12 @@ import { dataApi } from '@/modules/data/data';
 import sidebarSlice from '../components/Dashboard/SidebarSlice';
 import { dataContractApi } from '../../modules/data-contract/data-contract';
 import { dataProductApi } from '../../modules/data-product/data-product';
+import { accessRequestApi } from '@/modules/access-request/access-request';
+import { adminApi } from '@/modules/admin/admin';
 
 export const store = configureStore({
   reducer: {
+    [adminApi.reducerPath]: adminApi.reducer,
     [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dashboardApi.reducerPath]: dashboardApi.reducer,
     [dataProductApi.reducerPath]: dataProductApi.reducer,
@@ -28,13 +31,14 @@ export const store = configureStore({
     [hopAuthApi.reducerPath]: hopAuthApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
     [roleApi.reducerPath]: roleApi.reducer,
-    [dataContractApi.reducerPath]: dataContractApi.reducer,
     [dataProductApi.reducerPath]: dataProductApi.reducer,
+    [accessRequestApi.reducerPath]: accessRequestApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
+      .concat(adminApi.middleware)
       .concat(dataContractApi.middleware)
       .concat(dashboardApi.middleware)
       .concat(thumbnailApi.middleware)
@@ -48,7 +52,8 @@ export const store = configureStore({
       .concat(userApi.middleware)
       .concat(roleApi.middleware)
       .concat(dataContractApi.middleware)
-      .concat(dataProductApi.middleware),
+      .concat(dataProductApi.middleware)
+      .concat(accessRequestApi.middleware),
 });
 
 // Infer the `RootState` and `AppDispatch` types from the store itself

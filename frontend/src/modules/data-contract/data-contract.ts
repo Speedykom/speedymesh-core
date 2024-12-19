@@ -58,6 +58,15 @@ export const dataContractApi = createApi({
     listDataContractVersions: builder.query<any, string>({
       query: (objectName) => `/datacontract/${objectName}/versions/`,
     }),
+
+    // Fetch YAML content of a specific version
+    getDataContractYAMLVersion: builder.query<
+      any,
+      { id: string; versionId: string; objectName: string }
+    >({
+      query: ({ id, versionId, objectName }) =>
+        `/datacontract/${id}/${objectName}/versions/${versionId}/`,
+    }),
   }),
 });
 
@@ -68,4 +77,5 @@ export const {
   useUpdateDataContractMutation,
   useDeleteDataContractMutation,
   useListDataContractVersionsQuery,
+  useGetDataContractYAMLVersionQuery,
 } = dataContractApi;

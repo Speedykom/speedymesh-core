@@ -68,3 +68,16 @@ export interface DataProductCreateUpdateRequest {
   access_type?: string;
   tags: string[];
 }
+
+export interface DataProductAccessRequest {
+  access_requests: {
+    user: {
+      username: string;
+      first_name: string;
+      last_name: string;
+      team: string;
+    };
+    data_product: string;
+    type: string;
+  }[];
+}

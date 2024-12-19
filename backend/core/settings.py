@@ -51,7 +51,8 @@ INSTALLED_APPS = [
     "dataproduct",
     "tag",
     "datacontract",
-    "access_request"
+    "access_request",
+    "organization"
 ]
 
 MIDDLEWARE = [

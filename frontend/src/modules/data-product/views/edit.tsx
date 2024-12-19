@@ -48,7 +48,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   // Fetch tags and allow tag creation
   const { data = [], isLoading: isTagsLoading } = useGetTagsQuery();
-  const tags: Tag[] = Array.isArray(data) ? data : [];
+  const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
   const [createTag] = useCreateTagMutation();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
 
@@ -121,19 +121,21 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setFormData((prevFormData: typeof formData) => ({
-      ...prevFormData,
-      id: formDataInput.id || '',
-      name: formDataInput.name || '',
-      description: formDataInput.description || '',
-      input_ports: formDataInput.input_ports || [],
-      scheduleDate: formDataInput.scheduleDate || undefined,
-      scheduleInterval: formDataInput.scheduleInterval || '',
-      dataFields: formDataInput.data || [
-        { name: 'Field 1', type: 'String', valid: false },
-      ],
-      tags: formDataInput.metadata || [],
-    }));
+    if (formDataInput) {
+      setFormData((prevFormData: typeof formData) => ({
+        ...prevFormData,
+        id: formDataInput.id || '',
+        name: formDataInput.name || '',
+        description: formDataInput.description || '',
+        input_ports: formDataInput.input_ports || [],
+        scheduleDate: formDataInput.scheduleDate || undefined,
+        scheduleInterval: formDataInput.scheduleInterval || '',
+        dataFields: formDataInput.data || [
+          { name: 'Field 1', type: 'String', valid: false },
+        ],
+        tags: formDataInput.metadata || [],
+      }));
+    }
   }, [isOpen, formDataInput]);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
@@ -333,7 +335,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     };
   }, []);
 
-  const [selectedContractId, setSelectedContractId] = useState<string | null>('');
+  const [selectedContractId, setSelectedContractId] = useState<string | null>(
+    ''
+  );
   const dispatch = useDispatch();
 
   const handleSubmit = () => {
@@ -600,15 +604,16 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   </h3>
                   <MultiSelect
                     value={formData.tags}
-                    onValueChange={(values) => handleInputChange('tags', values)}
+                    onValueChange={(values) =>
+                      handleInputChange('tags', values)
+                    }
                   >
-                    {tags.map((tag: Tag) => (
+                    {tags.map((tag) => (
                       <MultiSelectItem key={tag.id} value={tag.id}>
                         {tag.name}
                       </MultiSelectItem>
                     ))}
                   </MultiSelect>
-
 
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>

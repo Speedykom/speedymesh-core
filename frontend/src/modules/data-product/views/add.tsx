@@ -722,7 +722,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       className="text-sm"
                       onClick={handleTagDialogOpen}
                     >
-                      Add New Tag
+                      {t('addDataProduct.addNewTag')}
                     </Button>
                   </div>
                   <MultiSelect

@@ -599,7 +599,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                       className="text-sm"
                       onClick={handleTagDialogOpen}
                     >
-                      {t('addDataProduct.addNewTag')}
+                      Add New Tag
                     </Button>
                   </h3>
                   <MultiSelect

@@ -147,6 +147,21 @@ def list_data_products_permissions(current_user):
             "permissions":perm
         })
     return data_products     
+
+
+def get_current_user_teams(current_user_id):
+    keycloak_admin = get_keycloak_admin()
+    groups = keycloak_admin.get_user_groups(current_user_id)
+
+    if len(groups) == 0:
+        return []
+  
+    teams = [
+        group
+        for group in groups
+        if group.get("path") and group["path"].count("/") > 1
+    ]
+    return teams
     
 # List Users with their Roles on Data Product
 def list_users_with_roles_on_data_product(data_product_id):
@@ -165,12 +180,16 @@ def list_users_with_roles_on_data_product(data_product_id):
         user_roles_list = [role["name"] for role in user_realm_roles]
         user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
         # Extract all users' teams and organizations
-        user_teams = [group["name"] for group in user_groups if group.get("name")]
-        user_organizations = [
+        user_teams = [
+        group["name"]
+        for group in user_groups
+        if group.get("path") and group["path"].count("/") > 1
+        ]
+        user_organizations = list(set(
             group['path'].split("/")[1]
             for group in user_groups
             if 'parentGroup' not in group or group['parentGroup'] == "/"
-        ]
+        ))
         
         # Determine permissions
         permissions = []

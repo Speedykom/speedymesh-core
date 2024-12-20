@@ -4,6 +4,7 @@ import {
   DataProduct,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
+  UserTeamsResponse,
   //DataProductVersion,
 } from './interface';
 
@@ -72,11 +73,17 @@ export const dataProductApi: any = createApi({
       query: ({ id, objectName, versionId }) =>
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/${versionId}/`,
     }),
+    getDataProductUsers: builder.query({
+      query: ({ dp_id }) => `/dataproduct/${dp_id}/users-access/`,
+    }),
     getDataProductRequests: builder.query<
       DataProductAccessRequest,
       { dp_id: string }
     >({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
+    }),
+    getCurrentUserTeams: builder.query<UserTeamsResponse, void>({
+      query: () => `/current-user-teams/`,
     }),
   }),
 });
@@ -92,4 +99,5 @@ export const {
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
+  useGetCurrentUserTeamsQuery,
 } = dataProductApi;

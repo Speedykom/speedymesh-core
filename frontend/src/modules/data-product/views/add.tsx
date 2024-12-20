@@ -26,6 +26,7 @@ import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
+import { useGetCurrentUserTeamsQuery } from '../data-product';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -47,6 +48,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
+  const { data: teamsList } = useGetCurrentUserTeamsQuery();
+
   const initialState = {
     name: '',
     description: '',
@@ -56,6 +59,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     access_type: '',
+    teams: [] as string[],
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -86,6 +90,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: '',
     scheduleInterval: '',
     access_type: '',
+    teams: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -242,6 +247,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       scheduleDate: '',
       scheduleInterval: '',
       access_type: '',
+      teams: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -276,6 +282,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
     if (formData.access_type.length === 0) {
       newErrors.access_type = t('errors.accessTypeRequired');
+      valid = false;
+    }
+    if (formData.teams.length === 0) {
+      newErrors.teams = t('errors.teamsRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -675,6 +685,31 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   {errors.access_type && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.access_type}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-accent">
+                    {t('addDataProduct.teamsAccess')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
+                  </h3>
+                  <MultiSelect
+                    value={formData.teams}
+                    onValueChange={(selectedTeams) =>
+                      handleInputChange('teams', selectedTeams)
+                    }
+                  >
+                    {teamsList.map((team: any) => (
+                      <MultiSelectItem key={team.id} value={team.name}>
+                        {team.name}
+                      </MultiSelectItem>
+                    ))}
+                  </MultiSelect>
+                  {errors.teams && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.data_pipeline}
                     </p>
                   )}
                 </div>

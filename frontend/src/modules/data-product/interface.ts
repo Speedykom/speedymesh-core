@@ -73,3 +73,11 @@ export interface DataProductAccessRequest {
     type: string;
   }[];
 }
+
+export interface ListTeamsResponse {
+  id: string;
+  name: string;
+  path: string;
+  parentId: string;
+  subGroups: any[];
+}

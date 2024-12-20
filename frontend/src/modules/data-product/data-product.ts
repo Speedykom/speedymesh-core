@@ -55,8 +55,6 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
-    requestAccess: builder.mutation<void, string>({
-      query: (id) => ({
     requestAccess: builder.mutation<
       void,
       { id: string; purpose: string; selected_team: string }
@@ -79,7 +77,7 @@ export const dataProductApi: any = createApi({
     getTags: builder.query<Tag[], void>({
       query: () => '/tags/',
       providesTags: ['Tag'],
-
+    }),
     listDataProductYAMLVersions: builder.query<
       void,
       { id: string; objectName: string }

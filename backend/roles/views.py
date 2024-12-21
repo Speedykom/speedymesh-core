@@ -42,6 +42,5 @@ class RoleApiView(APIView):
             keycloak_admin.update_client_role(client_role_id=client_id, role_name=kwargs['name'], payload=form_data)
             return Response({'message': 'Role update was successful'}, status=status.HTTP_200_OK)
         except Exception as err:
-            print(err)
             return Response({'errorMessage': 'Unable to update the role'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

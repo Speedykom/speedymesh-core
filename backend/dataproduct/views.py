@@ -9,6 +9,7 @@ from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.decorators import action
+from rest_framework.views import APIView
 from rest_framework import status
 import re
 from minio.error import S3Error
@@ -18,6 +19,8 @@ from .models import DataProduct
 from .serializers import DataProductSerializer
 from datetime import date
 from django.core.exceptions import ImproperlyConfigured
+import requests
+import logging
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions,  list_users_with_roles_on_data_product
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
@@ -28,7 +31,10 @@ from yaml.scanner import ScannerError
 import os
 import io
 from tag.models import Tag
-
+from django.http import JsonResponse
+import pandas as pd
+from io import BytesIO
+from django.core.exceptions import ObjectDoesNotExist
 
 class DataProductViewSet(ViewSet):
     """
@@ -562,6 +568,62 @@ class DataProductViewSet(ViewSet):
                 {"status": "error", "message": f"Unable to fetch the YAML for {object_name} version {version_id}: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+class DataProductAssistantView(ViewSet):
+    keycloak_scopes = {
+        "POST": "data-product:add",
+    }
+
+    @action(detail=True, methods=['post'], url_path='query-model')
+    def analyse_data(self, request, pk=None):
+        user = get_current_user(request)
+        try:
+            data_product = DataProduct.objects.get(id=pk)
+            name = data_product.name
+
+            df = self.read_parquet_from_minio(user["id"], name)
+        except ObjectDoesNotExist:
+            return JsonResponse({"error": "Data product not found"}, status=404)
+        except Exception as e:
+            return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
+
+
+        df = df.applymap(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
+        df = df.fillna("null")
+        df = df.replace([float("inf"), float("-inf")], "null")
+
+        context = {
+            "columns": list(df.columns),
+            "data": df.to_dict(orient="records")
+        }
+        question = request.data.get("question")
+        if not question:
+            return JsonResponse({"error": "No question provided"}, status=400)
+
+        try:
+            response = requests.post(
+                "http://model_api:1111/query",
+                json={"question": question, "context": context},
+                timeout=10
+            )
+            response.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            return JsonResponse({"error": f"Failed to query model API: {str(e)}"}, status=500)
+
+        try:
+            model_response = response.json()
+            return JsonResponse(model_response)
+        except ValueError:
+            return JsonResponse({"error": "Invalid response from model API"}, status=500)    
+
+    def read_parquet_from_minio(self, user_id, dp_name):
+        try:
+            data = client.get_object("data-products", f"{user_id}/{dp_name}/{dp_name}.parquet")
+            df = pd.read_parquet(BytesIO(data.read()))
+            return df
+        except S3Error as e:
+            print(f"Error reading from MinIO: {e}")
+            return None
 
 
 # Endpoint for listing data products that the user have access_to

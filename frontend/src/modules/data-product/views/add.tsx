@@ -60,7 +60,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         handleInputChange('tags', [...formData.tags, newTag.id]);
       }
     } catch (error) {
-      toast.error('Failed to create tag');
+      toast.error(t('tagDialog.failedToCreate'));
     }
   };
 

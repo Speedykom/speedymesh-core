@@ -2,6 +2,7 @@ import os
 import re
 import time
 from typing import List
+from utils.keycloak_auth import get_current_user, get_keycloak_admin
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -13,6 +14,8 @@ from django.core.files.storage import FileSystemStorage
 from rest_framework.permissions import AllowAny
 from django.utils.datastructures import MultiValueDictKeyError
 import docker
+import threading
+import requests
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -28,7 +31,25 @@ def get_xml_content(content: str)-> any:
   with open(content) as f:
     contents = f.read()
   return BeautifulSoup(contents, "xml")
-     
+
+def get_organization_name(user_id: str) -> str:
+  # Retrieve team, roles, and organization from Keycloak
+  try:
+      keycloak_admin = get_keycloak_admin()
+      user_groups = keycloak_admin.get_user_groups(user_id)
+      if user_groups is None:
+          raise Exception("User has no associated groups.")
+      organization = next(
+          (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
+          None
+      )
+      if organization is None:
+          raise Exception("Organization not found.")
+
+  except Exception as e:
+      raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
+  return organization
+    
 class GetSingleHopAPIView(APIView):
     """
     Returns a single hop data in xml format
@@ -149,18 +170,27 @@ class NewHopAPIView(APIView):
 class NewHopInstancesView(APIView):
   def start_docker_container(self, user_id, service_name, image, volumes, environment, user="0:1000"):
       """Starts a new Docker container for the given user."""
+
       client = docker.DockerClient(base_url='unix://var/run/docker.sock')
+      organization = get_organization_name(user_id)
+      # Check if a container is already running for the user
+      try:
+          container = client.containers.get(f"{service_name}_{organization}")
+          raise Exception(f"Container {container.id} already exists.")
+      except docker.errors.NotFound:
+          pass
+      
       container = client.containers.run(
           image,
           volumes=volumes,
           environment=environment,
-          name=f"{service_name}_{user_id}",
+          name=f"{service_name}_{organization}",
           user=user,
           detach=True
       )
       return container.id
 
-  def stop_docker_container(container_id):
+  def stop_docker_container(self, container_id):
     """Stops and removes a Docker container."""
     client = docker.from_env()
     try:
@@ -168,12 +198,13 @@ class NewHopInstancesView(APIView):
         container.stop()
         container.remove()
     except docker.errors.NotFound:
-        print(f"Container {container_id} not found.")
+        raise Exception(f"Container {container_id} not found.")
 
   def post(self, request):
     """Receive a request to create a new hop and hop-server instance"""
 
-    user_id = request.data['user_id']
+    user = get_current_user(request)
+    user_id = user['id']
     base_path = os.getenv("PROJECT_BASE_PATH")
 
     hop_volumes = {
@@ -196,7 +227,10 @@ class NewHopInstancesView(APIView):
         "HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION": os.getenv("HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION")
     }
 
-    hop_container_id = self.start_docker_container(user_id, "hop", "custom-hop:latest", hop_volumes, hop_environment)
+    try:
+        hop_container_id = self.start_docker_container(user_id, "hop", "custom-hop:latest", hop_volumes, hop_environment)
+    except Exception as e:
+        return Response({'status': 'error', "message": str(e)}, status=500)
 
     hop_server_volumes = {
         f"{base_path}/hop/pipelines": {"bind": "/files", "mode": "rw"}
@@ -208,15 +242,79 @@ class NewHopInstancesView(APIView):
         "HOP_SERVER_HOSTNAME": "0.0.0.0"
     }
 
-    hop_server_container_id = self.start_docker_container(user_id, "hop-server", "apache/hop:2.7.0", hop_server_volumes, hop_server_environment)
+    try:
+        hop_server_container_id = self.start_docker_container(user_id, "hop-server", "apache/hop:2.7.0", hop_server_volumes, hop_server_environment)
+    except Exception as e:
+        return Response({'status': 'error', "message": str(e)}, status=500)
 
-    # After 10 minutes, stop the containers
-    time.sleep(600)
-    self.stop_docker_container(hop_container_id)
+    # After 10 minutes,
+    # TODO: we should save the changes
+    # then, stop the containers
+    def stop_containers_after_delay():
+      time.sleep(600)
+      self.stop_docker_container(hop_container_id)
+      self.stop_docker_container(hop_server_container_id)
+
+    threading.Thread(target=stop_containers_after_delay).start()
 
     return Response({
         'status': 'success', 
         "message": "Hop and Hop-server instances created successfully", 
         "hop_container_id": hop_container_id,
         "hop_server_container_id": hop_server_container_id
-    }, status=200)  
+    }, status=200)
+
+class HopProxyAPIView(APIView):
+    """
+    Proxies requests to the upstream HOP server based on organization.
+    """
+
+    def get_headers(self, request):
+        headers = {
+            'Host': request.get_host(),
+            'X-Real-IP': request.META.get('REMOTE_ADDR'),
+            'X-Scheme': request.scheme,
+            'X-Forwarded-For': request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR')),
+            'X-Forwarded-Proto': request.scheme,
+        }
+        return headers
+
+    def get(self, request, *args, **kwargs):
+        user = get_current_user(request)
+        user_id = user['id']
+
+        organization = get_organization_name(user_id)
+        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        headers = self.get_headers(request)
+        response = requests.get(upstream_url, headers=headers, params=request.GET)
+        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+
+    def post(self, request, *args, **kwargs):
+        user = get_current_user(request)
+        user_id = user['id']
+
+        organization = get_organization_name(user_id)
+        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        headers = self.get_headers(request)
+        response = requests.post(upstream_url, headers=headers, data=request.body)
+        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+
+    def patch(self, request, *args, **kwargs):
+        user = get_current_user(request)
+        user_id = user['id']
+
+        organization = get_organization_name(user_id)
+        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        headers = self.get_headers(request)
+        response = requests.patch(upstream_url, headers=headers, data=request.body)
+        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+
+    def delete(self, request, *args, **kwargs):
+        user = get_current_user(request)
+        user_id = user['id']
+
+        organization = get_organization_name(user_id)
+        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        headers = self.get_headers(request)
+        response = requests.delete(upstream_url, headers=headers)
+        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))

@@ -30,6 +30,7 @@ from yaml.parser import ParserError
 from yaml.scanner import ScannerError
 import os
 import io
+from tag.models import Tag
 from django.http import JsonResponse
 import pandas as pd
 from io import BytesIO
@@ -177,6 +178,7 @@ class DataProductViewSet(ViewSet):
 
         if serializer.is_valid():
             try:
+                # Ensure bucket exists
                 if not client.bucket_exists(bucket_name):
                     client.make_bucket(bucket_name)
             except S3Error as e:
@@ -213,7 +215,21 @@ class DataProductViewSet(ViewSet):
             except Exception as e:
                 return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # Save DataProduct in DB
+            # Handle tags
+            tags_data = request.data.get('tags', [])
+            tag_objects = []
+            for tag_id in tags_data:
+                try:
+                    # Fetch existing tag by UUID
+                    tag = Tag.objects.get(id=tag_id)  
+                    tag_objects.append(tag)
+                except Tag.DoesNotExist:
+                    return Response(
+                        {"tags": [f"Tag with ID '{tag_id}' does not exist."]},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            # Save DataProduct
             data_product = serializer.save(
                 creation_date=date.today(),
                 last_update=date.today(),
@@ -222,6 +238,11 @@ class DataProductViewSet(ViewSet):
                 team_id=team_id,
                 organization=organization,
             )
+
+            # Associate tags
+            data_product.tags.set(tag_objects)
+
+            # Generate and upload YAML to MinIO
             yaml_generator = DataProductYamlGenerator()
             yaml_string = yaml_generator.generateDataProductYaml(data_product, owner_name=owner_name)
 

@@ -34,7 +34,7 @@ export default function GeneralDataProducts({
           <p className="text-lg">
             {t('dataProductDetails.firstCardAccessTypeLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">{dataProduct.access_type}</p>
+          {/* <p className="text-[#6B7280] text-sm">{dataProduct.access_type}</p> */}
         </div>
         <div>
           <p className="text-lg">

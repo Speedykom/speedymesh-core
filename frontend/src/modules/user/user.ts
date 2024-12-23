@@ -6,6 +6,7 @@ import {
   User,
   UserResponse,
   Users,
+  UserTeamsResponse,
 } from './interface';
 interface DisableResponse {
   message: string;
@@ -134,6 +135,9 @@ export const userApi = createApi({
       }),
       providesTags: (result, error, id) => [{ type: 'User', id }],
     }),
+    getCurrentUserTeams: builder.query<UserTeamsResponse, void>({
+      query: () => `/current-user-teams/`,
+    }),
   }),
 });
 
@@ -149,4 +153,5 @@ export const {
   useChangePasswordMutation,
   useUploadAvatarMutation,
   useGetUserAvatarQuery,
+  useGetCurrentUserTeamsQuery,
 } = userApi;

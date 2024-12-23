@@ -266,7 +266,7 @@ class CurrentUserTeamsView(APIView):
             current_user_id = retrieve_current_user_id(request)
             user_teams = get_current_user_teams(current_user_id)
 
-            return Response(user_teams, status=status.HTTP_200_OK)
+            return Response({"teams":user_teams}, status=status.HTTP_200_OK)
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

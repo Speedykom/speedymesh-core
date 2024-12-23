@@ -26,7 +26,7 @@ import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
-import { useGetCurrentUserTeamsQuery } from '../data-product';
+import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -48,7 +48,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
-  const { data: teamsList } = useGetCurrentUserTeamsQuery();
+  const { data: teamsList, isLoading: teamsLoading } =
+    useGetCurrentUserTeamsQuery();
 
   const initialState = {
     name: '',
@@ -695,18 +696,24 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
-                  <MultiSelect
-                    value={formData.teams}
-                    onValueChange={(selectedTeams) =>
-                      handleInputChange('teams', selectedTeams)
-                    }
-                  >
-                    {teamsList.map((team: any) => (
-                      <MultiSelectItem key={team.id} value={team.name}>
-                        {team.name}
-                      </MultiSelectItem>
-                    ))}
-                  </MultiSelect>
+                  {
+                    <MultiSelect
+                      value={formData.teams}
+                      onValueChange={(selectedTeams) =>
+                        handleInputChange('teams', selectedTeams)
+                      }
+                    >
+                      {teamsLoading ? (
+                        <p>{t('addDataProduct.loading')}</p>
+                      ) : (
+                        teamsList?.teams?.map((team) => (
+                          <MultiSelectItem key={team.id} value={team.name}>
+                            {team.name}
+                          </MultiSelectItem>
+                        ))
+                      )}
+                    </MultiSelect>
+                  }
                   {errors.teams && (
                     <p className="text-red-500 text-xs mt-1">
                       {errors.data_pipeline}

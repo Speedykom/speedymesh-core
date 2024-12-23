@@ -48,8 +48,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct, { isLoading, isSuccess, isError, error }] =
     useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
-  const { data: teamsList, isLoading: teamsLoading } =
-    useGetCurrentUserTeamsQuery();
+  const { data: teamsList } = useGetCurrentUserTeamsQuery();
 
   const initialState = {
     name: '',
@@ -60,7 +59,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     access_type: '',
-    teams: [] as string[],
+    team: '',
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -91,7 +90,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: '',
     scheduleInterval: '',
     access_type: '',
-    teams: '',
+    team: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -248,7 +247,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       scheduleDate: '',
       scheduleInterval: '',
       access_type: '',
-      teams: '',
+      team: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -285,8 +284,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
-    if (formData.teams.length === 0) {
-      newErrors.teams = t('errors.teamsRequired');
+    if (formData.team.length === 0) {
+      newErrors.team = t('errors.teamRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -691,33 +690,39 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-accent">
-                    {t('addDataProduct.teamsAccess')}
+                    {t('addDataProduct.team')}
                     <span className="text-red-500">
                       {t('addDataProduct.starIndicator')}
                     </span>
                   </h3>
-                  {
-                    <MultiSelect
-                      value={formData.teams}
-                      onValueChange={(selectedTeams) =>
-                        handleInputChange('teams', selectedTeams)
-                      }
-                    >
-                      {teamsLoading ? (
-                        <p>{t('addDataProduct.loading')}</p>
-                      ) : (
-                        teamsList?.teams?.map((team) => (
-                          <MultiSelectItem key={team.id} value={team.name}>
-                            {team.name}
-                          </MultiSelectItem>
-                        ))
-                      )}
-                    </MultiSelect>
-                  }
-                  {errors.teams && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.data_pipeline}
-                    </p>
+                  <Controller
+                    name="team"
+                    control={control}
+                    defaultValue={''}
+                    render={({ field: { onChange, value, ...field } }) => {
+                      return (
+                        <SearchSelect
+                          {...field}
+                          value={value}
+                          onChange={(selectedTeam) => {
+                            const teamName = selectedTeam as unknown as string;
+                            onChange(teamName);
+                            handleInputChange('team', selectedTeam);
+                            formData.team = teamName;
+                          }}
+                          placeholder={t('addDataProduct.searchAndSelectTeam')}
+                        >
+                          {teamsList?.teams?.map((team) => (
+                            <SearchSelectItem key={team.id} value={team.name}>
+                              {team.name}
+                            </SearchSelectItem>
+                          ))}
+                        </SearchSelect>
+                      );
+                    }}
+                  />
+                  {errors.team && (
+                    <p className="text-red-500 text-xs mt-1">{errors.team}</p>
                   )}
                 </div>
                 <div className="space-y-2">

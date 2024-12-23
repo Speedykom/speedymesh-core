@@ -604,7 +604,7 @@ class ProcessRunView(ViewSet):
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a process chain"""
         try:
-            route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/logs"
+            route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/logs/1"
             airflow_response = requests.get(
                 route,
                 auth=(AirflowInstance.username, AirflowInstance.password),

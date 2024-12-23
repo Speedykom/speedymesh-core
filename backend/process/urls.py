@@ -34,6 +34,6 @@ urlpatterns = [
     ),
     path(
         "/<str:dag_id>/dagRuns/<str:dag_run_id>/taskInstances/<str:task_id>/logs",
-        ProcessView.as_view({"get": "get_task_log"})
+        ProcessRunView.as_view({"get": "get_task_log"})
     )
 ]

@@ -4,13 +4,15 @@ import {
   DataProduct,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
-  //DataProductVersion,
+  DataProductVersion,
+  Tag,
+  TagCreateRequest,
 } from './interface';
 
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct'],
+  tagTypes: ['DataProduct', 'Tag'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<DataProduct[], void>({
       query: () => '/dataproduct',
@@ -46,6 +48,13 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
+    listObjectVersions: builder.query<
+      { status: string; versions: DataProductVersion[] },
+      string
+    >({
+      query: (id) => `/dataproduct/${id}/versions/`,
+      providesTags: ['DataProduct'],
+    }),
     requestAccess: builder.mutation<
       void,
       { id: string; purpose: string; selected_team: string }
@@ -57,7 +66,18 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
-
+    createTag: builder.mutation<Tag, TagCreateRequest>({
+      query: (tag) => ({
+        url: '/tags/',
+        method: 'POST',
+        body: tag,
+      }),
+      invalidatesTags: ['Tag'],
+    }),
+    getTags: builder.query<Tag[], void>({
+      query: () => '/tags/',
+      providesTags: ['Tag'],
+    }),
     listDataProductYAMLVersions: builder.query<
       void,
       { id: string; objectName: string }
@@ -81,6 +101,13 @@ export const dataProductApi: any = createApi({
     >({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
     }),
+    analyzeDataProduct: builder.mutation<any, any>({
+      query: ({ id, question }) => ({
+        url: `/dataproduct/${id}/query-model/`,
+        method: 'POST',
+        body: { question },
+      }),
+    }),
   }),
 });
 
@@ -91,6 +118,10 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useRequestAccessMutation,
+  useListObjectVersionsQuery,
+  useGetTagsQuery,
+  useCreateTagMutation,
+  useAnalyzeDataProductMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,

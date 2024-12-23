@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "storages",
     "rest_framework_swagger",
     "dataproduct",
+    "tag",
     "datacontract",
     "access_request",
     "organization"
@@ -101,7 +102,7 @@ DATABASES = {
         "HOST": os.getenv("DB_HOST"),
     }
 }
-    
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -219,3 +220,5 @@ AWS_S3_FILE_OVERWRITE = False
 AWS_DEFAULT_REGION = "us-east-1"
 AWS_S3_SECURE_URLS = False
 AWS_S3_VERIFY = False
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB

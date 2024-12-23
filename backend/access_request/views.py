@@ -119,7 +119,7 @@ class AccessRequests(APIView):
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
-        if not ((current_user["team"] == str(request.resource_team)) and ("team_admin" in current_user["roles"])):
+        if not ((str(request.resource_team) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
             return JsonResponse({"message": "Unauthorized"}, status=401)
         request.status = request_decision
         request.save()

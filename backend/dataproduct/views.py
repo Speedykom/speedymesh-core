@@ -144,7 +144,7 @@ class DataProductViewSet(ViewSet):
 
             elif data_product.access_type == "teamonly":
                 # Team-only DataProduct - Accessible to the team and roles
-                if not (current_user["team"] == str(data_product.team_id)):
+                if not (str(data_product.team_id) in current_user["teams"]):
                     # Check for specific roles (viewer/editor)
                     has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                     has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
@@ -280,12 +280,15 @@ class DataProductViewSet(ViewSet):
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
             # Assigning realm roles :
 
+            team = request.data.get('team', '')
+            if team == '':
+                return Response({"error": "Owner team is missing in body"}, status=status.HTTP_400_BAD_REQUEST) 
 
             # if the access type is public or teamonly roles are granted to the team
             if data_product.access_type == "teamonly" or data_product.access_type == "public":
-                keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+                keycloak_admin.assign_group_realm_roles(team, [dp_viewer_role])
 
-                team_admins = get_team_admins(current_user["team"])
+                team_admins = get_team_admins(team)
                 for team_admin in team_admins:
                     keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
             # Assign the editor role to the current user (owner of the data product)
@@ -306,7 +309,7 @@ class DataProductViewSet(ViewSet):
         keycloak_admin = get_keycloak_admin()
         team_name = keycloak_admin.get_group(current_user["team"])["name"]
         if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+            if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
                 has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
                 if not has_editor_role:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
@@ -335,7 +338,7 @@ class DataProductViewSet(ViewSet):
             object_name = data_product.name
 
             if str(current_user["id"]) != str(data_product.owner_id):
-                if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             # Delete all versions from MinIO
             try:

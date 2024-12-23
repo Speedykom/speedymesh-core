@@ -693,7 +693,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   )}
                 </div>
 
-                {/* Description */}
+                {/* Team */}
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-accent">
                     {t('addDataProduct.team')}

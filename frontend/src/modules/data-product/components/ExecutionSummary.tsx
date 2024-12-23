@@ -85,7 +85,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   } | null>(null);
 
   const handleLogClick = (task_id: string) => {
-    setSelectedTask({ dag_id: processId, dag_run_id: latestDagRunId, task_id });
+    setSelectedTask({
+      dag_id: processId,
+      dag_run_id: latestDagRunId!,
+      task_id,
+    });
   };
 
   const closeModal = () => {

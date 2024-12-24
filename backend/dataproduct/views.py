@@ -166,6 +166,9 @@ class DataProductViewSet(ViewSet):
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         """Create a new DataProduct (or a new version if it exists)"""
         name = request.data.get('name', '')
+        team = request.data.get('team', '')
+        if team == '':
+            return Response({"error": "Owner team is missing in body"}, status=status.HTTP_400_BAD_REQUEST)
         if not self.permitted_characters_regex.match(name):
             return Response(
                 {"message": "DataProduct name contains invalid characters."},
@@ -304,10 +307,10 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
+        team = data_product.team
         current_user = get_current_user(request)
         keycloak_admin = get_keycloak_admin()
-        team_name = keycloak_admin.get_group(current_user["team"])["name"]
+        team_name = keycloak_admin.get_group(team)["name"]
         if str(current_user["id"]) != str(data_product.owner_id):
             if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
                 has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
@@ -322,7 +325,7 @@ class DataProductViewSet(ViewSet):
                 last_update=date.today(),
                 owner_id = current_user["id"],
                 team=team_name,
-                team_id=current_user["team"]
+                team_id=team
             )
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:

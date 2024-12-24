@@ -21,6 +21,7 @@ import {
 } from '@/modules/process/process';
 import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
+import TaskLogModal from '@/modules/process/components/TaskLogModal';
 
 interface ExecutionSummaryProps {
   processId: DagDetails['dag_id'];
@@ -75,6 +76,24 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     await runProcessById(processId);
     refetchTasks();
     refetchDagRuns();
+  };
+
+  const [selectedTask, setSelectedTask] = useState<{
+    dag_id: string;
+    dag_run_id: string;
+    task_id: string;
+  } | null>(null);
+
+  const handleLogClick = (task_id: string) => {
+    setSelectedTask({
+      dag_id: processId,
+      dag_run_id: latestDagRunId!,
+      task_id,
+    });
+  };
+
+  const closeModal = () => {
+    setSelectedTask(null);
   };
 
   if (!latestDagRunId) {
@@ -155,7 +174,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center py-2">
-                      <Button size="xs" variant="primary" disabled>
+                      <Button
+                        size="xs"
+                        variant="primary"
+                        onClick={() => handleLogClick(task.task_id)}
+                      >
                         {t('dataProductExecution.log')}
                       </Button>
                     </TableCell>
@@ -209,6 +232,15 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
           </Card>
         </div>
       </div>
+      {selectedTask && (
+        <TaskLogModal
+          dag_id={selectedTask.dag_id}
+          dag_run_id={selectedTask.dag_run_id}
+          task_id={selectedTask.task_id}
+          isOpen={!!selectedTask}
+          onClose={closeModal}
+        />
+      )}
     </div>
   );
 }

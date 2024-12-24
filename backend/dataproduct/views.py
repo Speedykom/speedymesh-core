@@ -166,9 +166,6 @@ class DataProductViewSet(ViewSet):
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         """Create a new DataProduct (or a new version if it exists)"""
         name = request.data.get('name', '')
-        team = request.data.get('team', '')
-        if team == '':
-            return Response({"error": "Owner team is missing in body"}, status=status.HTTP_400_BAD_REQUEST)
         if not self.permitted_characters_regex.match(name):
             return Response(
                 {"message": "DataProduct name contains invalid characters."},
@@ -282,16 +279,13 @@ class DataProductViewSet(ViewSet):
             dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
             # Assigning realm roles :
-
-            team = request.data.get('team', '')
-            if team == '':
-                return Response({"error": "Owner team is missing in body"}, status=status.HTTP_400_BAD_REQUEST) 
+            
 
             # if the access type is public or teamonly roles are granted to the team
             if data_product.access_type == "teamonly" or data_product.access_type == "public":
-                keycloak_admin.assign_group_realm_roles(team, [dp_viewer_role])
+                keycloak_admin.assign_group_realm_roles(team_id, [dp_viewer_role])
 
-                team_admins = get_team_admins(team)
+                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
             # Assign the editor role to the current user (owner of the data product)

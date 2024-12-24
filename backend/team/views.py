@@ -12,6 +12,8 @@ from jinja2 import Template
 import os 
 from email.mime.text import MIMEText
 from enum import Enum
+from utils.keycloak_auth import get_current_user
+
 
 # Create your views here.
 class TeamsView(APIView):
@@ -164,7 +166,7 @@ class TeamMemberManagement(APIView):
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=403)  
-        team = current_user['team']
+        team = current_user['teams'][0]
         
         current_language = request.data.get("currentLanguage", None)
 
@@ -228,19 +230,15 @@ class TeamMemberManagement(APIView):
 
         keycloak_admin = get_keycloak_admin()
 
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404)
-        if id is None:
-            return JsonResponse({"message": "Bad request"}, status=400)
-
+        current_user = get_current_user(request)
+       
         ### VERIFY IF THE USER HAS ROLE _team_admin
         is_team_admin = "team_admin" in current_user["roles"]
 
         
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=404)  
-        team = current_user['team']
+        team = current_user['teams'][0]
         # Check if the user that will be deleted is in the same team as the team_admin who made the request
         try:
             deleted_user_team = keycloak_admin.get_user_groups(id)[0]["id"]

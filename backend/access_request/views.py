@@ -28,7 +28,7 @@ class AccessRequests(APIView):
         # I WILL BE USING SCOPES INSTEAD OF MANUALLY VERIFYING WITH 
         # ROLES AFTER THE MERGE OF MANAGEMENT ROLES PR
 
-        team = current_user['team']
+        team = current_user['teams'][0]
 
         keycloak_admin = get_keycloak_admin()
         
@@ -77,7 +77,7 @@ class AccessRequests(APIView):
     def post(self, request):
         '''Endpoing for requesting access to a resource'''
         current_user = get_current_user(request) 
-        team = current_user['team']
+        teams = current_user['teams']
 
 
         requested_resource_id = request.POST.get("requested_resource_id", None)
@@ -93,7 +93,7 @@ class AccessRequests(APIView):
 
         access_request = AccessRequest.objects.create(
             requester=current_user["id"],
-            requester_team = team,
+            requester_team = teams,
             resource=requested_resource_id,
             resource_team=resource_team,
             resource_type=resource_type,

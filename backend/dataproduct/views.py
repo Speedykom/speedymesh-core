@@ -390,7 +390,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             else:
-                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user)
+                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user, data_product.team)
                 self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
         except DataProduct.DoesNotExist:
             return Response(
@@ -417,11 +417,11 @@ class DataProductViewSet(ViewSet):
             """
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
-    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user):
+    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user, product_team):
         access_request = AccessRequest.objects.create(
                 requester=current_user["id"],
                 resource=product_id,
-                resource_team=current_user['team'],
+                resource_team=product_team,
                 resource_type="DATA_PRODUCT",
                 status="Pending",
                 resource_name=product_name,

@@ -160,15 +160,13 @@ class TeamMemberManagement(APIView):
         '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin
         keycloak_admin = get_keycloak_admin()
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=403)
+        current_user = get_current_user(request)
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=403)  
         team = current_user['teams'][0]
         
-        current_language = request.data.get("currentLanguage", None)
+        current_language = request.data.get("currentLanguage", "EN")
 
         generate_password = get_random_secret(10)
 
@@ -208,7 +206,7 @@ class TeamMemberManagement(APIView):
         template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
         with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["password"], frontend_url=frontend_url)
+            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["credentials"][0]["value"], frontend_url=frontend_url)
         
         sender = os.getenv("MAIL_USER")
         recipients = [f"{form_data['email']}"]

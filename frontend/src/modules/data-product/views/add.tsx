@@ -18,7 +18,7 @@ import SelectDataContract from '@/common/components/DataContractForm/SelectDataC
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
-import { DataProductCreateUpdateRequest } from '../interface';
+import { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
@@ -65,7 +65,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
   };
 
-  const { control } = useForm({
+  const { control, reset } = useForm({
     mode: 'onChange',
   });
 
@@ -84,7 +84,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     access_type: '',
-    team: '',
+    teamData: { id: '', name: '' } as Team,
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -101,6 +101,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const handleOnClose = () => {
     setFormData(initialState);
+    reset();
     setSelectedContractId('');
     setCurrentPage(1);
     onClose();
@@ -313,7 +314,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
-    if (formData.team.length === 0) {
+    if (formData.teamData.id === '' || formData.teamData.name === '') {
       newErrors.team = t('errors.teamRequired');
       valid = false;
     }
@@ -368,7 +369,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
-        team: 'Ministers of Health',
+        team: formData.teamData.name,
+        team_id: formData.teamData.id,
         domain: 'Human Health',
         access_type: formData.access_type,
         discovery_port: {
@@ -706,20 +708,31 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     control={control}
                     defaultValue={''}
                     render={({ field: { onChange, value, ...field } }) => {
+                      const getSelectedTeam = (teamId: string | undefined) =>
+                        teamsList?.teams?.find((team) => team.id === teamId);
+
+                      const selectedTeam = getSelectedTeam(value?.id);
                       return (
                         <SearchSelect
                           {...field}
-                          value={value}
-                          onChange={(selectedTeam) => {
-                            const teamName = selectedTeam as unknown as string;
-                            onChange(teamName);
-                            handleInputChange('team', selectedTeam);
-                            formData.team = teamName;
+                          value={selectedTeam ? selectedTeam.id : ''}
+                          onChange={(selectedTeamId) => {
+                            const teamId = selectedTeamId as unknown as string;
+                            const selectedTeam = getSelectedTeam(teamId);
+                            if (selectedTeam) {
+                              const teamData = {
+                                id: selectedTeam.id,
+                                name: selectedTeam.name,
+                              };
+                              onChange(teamData);
+                              handleInputChange('teamData', teamData);
+                              formData.teamData = teamData;
+                            }
                           }}
                           placeholder={t('addDataProduct.searchAndSelectTeam')}
                         >
                           {teamsList?.teams?.map((team) => (
-                            <SearchSelectItem key={team.id} value={team.name}>
+                            <SearchSelectItem key={team.id} value={team.id}>
                               {team.name}
                             </SearchSelectItem>
                           ))}

@@ -321,11 +321,7 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save(
-                creation_date=date.today(),
                 last_update=date.today(),
-                owner_id = current_user["id"],
-                team=team_name,
-                team_id=team
             )
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:

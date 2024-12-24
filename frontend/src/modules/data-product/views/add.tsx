@@ -115,7 +115,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: '',
     scheduleInterval: '',
     access_type: '',
-    team: '',
+    teamData: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -280,7 +280,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       scheduleDate: '',
       scheduleInterval: '',
       access_type: '',
-      team: '',
+      teamData: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -315,7 +315,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       valid = false;
     }
     if (formData.teamData.id === '' || formData.teamData.name === '') {
-      newErrors.team = t('errors.teamRequired');
+      newErrors.teamData = t('errors.teamRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -740,8 +740,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       );
                     }}
                   />
-                  {errors.team && (
-                    <p className="text-red-500 text-xs mt-1">{errors.team}</p>
+                  {errors.teamData && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.teamData}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-2">

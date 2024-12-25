@@ -185,10 +185,7 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             # Retrieve user information from Keycloak
-            owner_id = retrieve_current_user_id(request)
-            if owner_id is None:
-                return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
-
+            owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
 
             try:
@@ -202,9 +199,13 @@ class DataProductViewSet(ViewSet):
                 user_groups = keycloak_admin.get_user_groups(owner_id)
                 if user_groups is None:
                     return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+                team_name = request.data.get("team", "")
+                team_id = request.data.get("team_id", "")
 
-                team_name = user_groups[0]['name']
-                team_id = user_groups[0]['id']
+                # Validate if the current user is member of team_id 
+                if not (team_id in current_user["teams"]):
+                    return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
+
                 organization = next(
                     (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
                     None

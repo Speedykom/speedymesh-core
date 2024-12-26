@@ -85,20 +85,22 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       <div className="flex flex-row justify-between">
         <nav className="mb-5">
           <h2 className="text-3xl">
-            {filterByDagId ? t('processChainCharts') : t('supersetCharts')}
+            {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}
           </h2>
         </nav>
-        <Button
-          variant="primary"
-          onClick={() => {
-            window.open(
-              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/list`,
-              '_blank'
-            );
-          }}
-        >
-          {t('createChartBtn')}
-        </Button>
+        {!filterByDagId && (
+          <Button
+            className="bg-primary border-0 h-10"
+            onClick={() => {
+              window.open(
+                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/list`,
+                '_blank'
+              );
+            }}
+          >
+            {t('createChartBtn')}
+          </Button>
+        )}
       </div>
       <input
         type="text"

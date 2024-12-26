@@ -29,12 +29,15 @@ class CurrentUserMiddleware:
                 user_groups = keycloak_admin.get_user_groups(current_user_id)
                 if user_groups:
                     team = user_groups[0]["id"]
+                    team_org_membership = True
                 else:
                     team = ""  
+                    team_org_membership = False
                 request.current_user = {
                     "id": current_user_id,
                     "roles": roles_names,
-                    "team": team
+                    "team": team,
+                    "team_org_membership": team_org_membership
                 }
         except Exception:
             request.current_user = None 

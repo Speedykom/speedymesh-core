@@ -27,6 +27,7 @@ class ListDashboardsAPI(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def get(self, request, query=None):
         """
         Endpoint for listing superset dashboards 
@@ -66,6 +67,7 @@ class ListChartsAPI(SupersetAPI):
         "GET": "chart:read",
     }
 
+    @team_org_membership_required 
     def get(self, request, query=None):
         """
         Endpoint for listing superset charts
@@ -101,6 +103,7 @@ class EnableEmbed(SupersetAPI):
         "POST": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def post(self, request):
         """
         Endpoint for enabling superset dashboard embed 
@@ -136,6 +139,7 @@ class GetEmbeddable(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def get(self, request, *args, **kwargs):
         """
         Endpoint for listing embedable superset dashboard
@@ -153,6 +157,7 @@ class GetThumbnail(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def get(self, request, *args, **kwargs):
         """
         Endpoint for getting dashboard thumbnail 
@@ -184,6 +189,7 @@ class GetFavoriteStatus(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def get(self, request, query=None):
         """
         Endpoint for getting dashboard favorite status for the current user
@@ -206,6 +212,7 @@ class AddFavorite(SupersetAPI):
         "POST": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def post(self, request):
         """
         Endpoint for adding superset dashboard to favorites 
@@ -239,6 +246,7 @@ class RemoveFavorite(SupersetAPI):
         "DELETE": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def delete(self, request):
         """
         Endpoint for removing a superset dashboard from favorites
@@ -271,6 +279,7 @@ class GuestTokenApi(SupersetAPI):
         "POST": "dashboard:read",
     }
 
+    @team_org_membership_required 
     def post(self, request):
         """
         Endpoint for getting superset guest token 
@@ -309,6 +318,7 @@ class CsrfTokenApi(SupersetAPI):
         AllowAny,
     ]
 
+    @team_org_membership_required 
     def get(self, request):
         """
         Endpoint for getting superset CSRF token

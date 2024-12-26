@@ -89,7 +89,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           </h2>
         </nav>
         <Button
-          className="bg-prim hover:bg-prim-hover border-0 h-10"
+          variant="primary"
           onClick={() => {
             window.open(
               `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/list`,
@@ -187,7 +187,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           <div className="flex justify-end items-center mt-4">
             <Button
               onClick={prevPage}
-              className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
+              variant="primary"
               size="xs"
               disabled={currentPage === 1}
             >
@@ -195,7 +195,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             </Button>
             <Button
               onClick={nextPage}
-              className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none cursor-pointer"
+              variant="primary"
               size="xs"
               disabled={currentPage === totalPages}
             >

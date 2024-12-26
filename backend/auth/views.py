@@ -11,7 +11,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
 from mailer.sender import SendMail
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user, get_current_user_id
 from rest_framework.views import APIView
 from rest_framework import status
 from binascii import unhexlify
@@ -22,7 +22,6 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
 from binascii import unhexlify
-from utils.keycloak_auth import get_current_user
 
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
@@ -70,7 +69,8 @@ class Authorization (APIView):
         if (not token_info['active']):
             return Response({'error': 'Authorization token is invalid or expired'}, status=status.HTTP_401_UNAUTHORIZED)
         
-        return Response({'success': True}, status=status.HTTP_200_OK)
+        current_user = request.current_user
+        return Response({'success': True, 'team_org_membership':current_user['team_org_membership']}, status=status.HTTP_200_OK)
     
 class Logout (APIView):
     permission_classes = [AllowAny]

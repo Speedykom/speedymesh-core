@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from keycloak import KeycloakPostError
 from core.keycloak_impersonation import get_auth_token
+from utils.decorators import team_org_membership_required
 log = logging.getLogger("SupersetAPI")
 
 class SupersetAPI(APIView):

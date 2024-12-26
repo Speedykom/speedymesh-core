@@ -14,6 +14,7 @@ import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import Link from 'next/link';
+import { useMeQuery } from '@modules/auth/auth';
 
 interface MenuProps {
   controlstextopacity?: AnimationControls;
@@ -36,24 +37,28 @@ export const MenuData = [
         href: '/dashboards',
         icon: BiTable,
         scope: 'dashboard:read',
+        requiresMembership: true,
       },
       {
         title: 'charts',
         href: '/charts',
         icon: FiBarChart2,
         scope: 'chart:read',
+        requiresMembership: true,
       },
       {
         title: 'dataProducts',
         href: '/data-products',
         icon: FiDatabase,
         scope: 'data-product:read',
+        requiresMembership: true,
       },
       {
         title: 'dataContracts',
         href: '/data-contracts',
         icon: FiFileText,
         scope: 'data-contract:read',
+        requiresMembership: true,
       },
       {
         title: 'pipelines',
@@ -105,12 +110,20 @@ export const SideNavLinks = (prop: MenuProps) => {
   const { t } = useTranslation();
   const [subMenu, setSubMenu] = useState<boolean>(false);
 
+  // Fetch team/org membership status
+  const { data: userData } = useMeQuery('');
+  const isUserInTeamOrOrg = userData?.team_org_membership;
+
   return (
     <>
       {MenuData.map((group) => (
         <div key={group.name} className="my-4 flex flex-col">
           {group.items
-            .filter(({ scope }) => scope === '' || hasPermission(scope))
+            .filter(
+              ({ scope, requiresMembership }) =>
+                (scope === '' || hasPermission(scope)) &&
+                (!requiresMembership || isUserInTeamOrOrg)
+            )
             .map((item) => (
               <a
                 key={item.title}

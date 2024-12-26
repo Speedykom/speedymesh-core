@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -31,13 +31,13 @@ class TeamsView(APIView):
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
             groups = keycloak_admin.get_user_groups(current_user_id)
             if len(groups) == 0:
-                data = {"organizations": []}
+                data = {"teams": []}
                 return Response(data)
 
             parent_group = groups[0]["path"].split("/")[1]
             
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-            data = {"organizations": teams}
+            data = {"teams": teams}
 
             return Response(data)
         else :
@@ -251,4 +251,19 @@ class TeamMemberManagement(APIView):
                 return JsonResponse({"message": "User not found"}, status=400)
             else:
                 return JsonResponse({"message": "Bad request"}, status=400)
+
+
+class CurrentUserTeamsView(APIView):
+    def get(self, request):
+        """
+        Retrieve the list of teams that the current user is a part of
+        """
+        try:
+            current_user_id = retrieve_current_user_id(request)
+            user_teams = get_current_user_teams(current_user_id)
+
+            return Response({"teams":user_teams}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

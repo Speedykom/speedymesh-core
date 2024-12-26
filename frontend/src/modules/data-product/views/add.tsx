@@ -18,12 +18,13 @@ import SelectDataContract from '@/common/components/DataContractForm/SelectDataC
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import { dataProductApi, useCreateDataProductMutation } from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
-import { DataProductCreateUpdateRequest } from '../interface';
+import { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
+import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 import TagDialog from './TagDialog';
 
@@ -64,7 +65,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
   };
 
-  const { control } = useForm({
+  const { control, reset } = useForm({
     mode: 'onChange',
   });
 
@@ -72,6 +73,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [createDataProduct] = useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
+  const { data: teamsList } = useGetCurrentUserTeamsQuery();
+
   const initialState = {
     name: '',
     description: '',
@@ -81,6 +84,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     access_type: '',
+    teamData: { id: '', name: '' } as Team,
     dataContract: {
       schema: 'schema_v1',
       expected_format: 'CSV',
@@ -97,6 +101,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const handleOnClose = () => {
     setFormData(initialState);
+    reset();
     setSelectedContractId('');
     setCurrentPage(1);
     onClose();
@@ -110,6 +115,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleDate: '',
     scheduleInterval: '',
     access_type: '',
+    teamData: '',
     dataContract: '',
     description: '',
     tags: '',
@@ -274,6 +280,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       scheduleDate: '',
       scheduleInterval: '',
       access_type: '',
+      teamData: '',
       dataContract: '',
       description: '',
       tags: '',
@@ -305,6 +312,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
     if (formData.access_type.length === 0) {
       newErrors.access_type = t('errors.accessTypeRequired');
+      valid = false;
+    }
+    if (formData.teamData.id === '' || formData.teamData.name === '') {
+      newErrors.teamData = t('errors.teamRequired');
       valid = false;
     }
     if (!formData.dataContract) {
@@ -358,7 +369,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: 'Tunisia',
-        team: 'Ministers of Health',
+        team: formData.teamData.name,
+        team_id: formData.teamData.id,
         domain: 'Human Health',
         access_type: formData.access_type,
         discovery_port: {
@@ -683,7 +695,57 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   )}
                 </div>
 
-                {/* Description */}
+                {/* Team */}
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-accent">
+                    {t('addDataProduct.team')}
+                    <span className="text-red-500">
+                      {t('addDataProduct.starIndicator')}
+                    </span>
+                  </h3>
+                  <Controller
+                    name="team"
+                    control={control}
+                    defaultValue={''}
+                    render={({ field: { onChange, value, ...field } }) => {
+                      const getSelectedTeam = (teamId: string | undefined) =>
+                        teamsList?.teams?.find((team) => team.id === teamId);
+
+                      const selectedTeam = getSelectedTeam(value?.id);
+                      return (
+                        <SearchSelect
+                          {...field}
+                          value={selectedTeam ? selectedTeam.id : ''}
+                          onChange={(selectedTeamId) => {
+                            const teamId = selectedTeamId as unknown as string;
+                            const selectedTeam = getSelectedTeam(teamId);
+                            if (selectedTeam) {
+                              const teamData = {
+                                id: selectedTeam.id,
+                                name: selectedTeam.name,
+                              };
+                              onChange(teamData);
+                              handleInputChange('teamData', teamData);
+                              formData.teamData = teamData;
+                            }
+                          }}
+                          placeholder={t('addDataProduct.searchAndSelectTeam')}
+                        >
+                          {teamsList?.teams?.map((team) => (
+                            <SearchSelectItem key={team.id} value={team.id}>
+                              {team.name}
+                            </SearchSelectItem>
+                          ))}
+                        </SearchSelect>
+                      );
+                    }}
+                  />
+                  {errors.teamData && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.teamData}
+                    </p>
+                  )}
+                </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}

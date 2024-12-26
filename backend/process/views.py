@@ -600,4 +600,20 @@ class ProcessRunView(ViewSet):
             return Response({"tasks": tasks}, status=status.HTTP_200_OK)
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
+    
+    def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
+        """Fetch the log of a specific task in a process chain"""
+        try:
+            route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/logs/1"
+            airflow_response = requests.get(
+                route,
+                auth=(AirflowInstance.username, AirflowInstance.password),
+            )
+
+            if airflow_response.ok:
+                return Response({"log": airflow_response.text}, status=status.HTTP_200_OK)
+            else:
+                return Response({"status": "failed", "message": "Failed to fetch task log"}, status=airflow_response.status_code)
+        except Exception as e:
+            return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

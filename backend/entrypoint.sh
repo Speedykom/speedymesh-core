@@ -19,5 +19,6 @@ python manage.py migrate
 # Run the custom management commands to add dummy data
 python manage.py add_data_products
 python manage.py add_data_contracts
+python manage.py create_predefined_tags
 
 exec "$@"

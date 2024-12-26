@@ -60,7 +60,7 @@ export default function Orchestration({
                   {t('orchestraion.nextScheduleExection')}
                 </td>
                 <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                  {nextDagRunDate.toUTCString()}
+                  {nextDagRunDate.toUTCString()}{' '}
                   {t(`days.${nextDagRunDate.getUTCDay()}`)},{' '}
                   {nextDagRunDate.getUTCDate()}{' '}
                   {t(`months.${nextDagRunDate.getUTCMonth()}`)}{' '}

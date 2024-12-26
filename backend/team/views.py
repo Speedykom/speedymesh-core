@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -11,52 +11,40 @@ import smtplib
 from jinja2 import Template
 import os 
 from email.mime.text import MIMEText
+from enum import Enum
 
 # Create your views here.
 class TeamsView(APIView):
+    keycloak_scopes = {
+        # "GET": "team:read",
+        "POST": "team:add",
+        "DELETE": "team:delete"
+    }
+    
     def get(self, request, id=None):
         if id is None:
             '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
             keycloak_admin = get_keycloak_admin()
-
             current_user_id = retrieve_current_user_id(request)
-            if current_user_id is None:
-                return JsonResponse({"message": "unauthorized"}, status=404)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            is_team_admin = False
-            for role in current_user_roles:
-                if role["name"] == "team_admin" or role["name"] == "organization_admin" :
-                    is_team_admin = True
-                    break
-            print(is_team_admin)
-            if not is_team_admin:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
-            
             groups = keycloak_admin.get_user_groups(current_user_id)
             if len(groups) == 0:
-                data = {"organizations": []}
+                data = {"teams": []}
                 return Response(data)
 
             parent_group = groups[0]["path"].split("/")[1]
             
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-            data = {"organizations": teams}
+            data = {"teams": teams}
 
             return Response(data)
         else :
             keycloak_admin = get_keycloak_admin()
             current_user_id = retrieve_current_user_id(request)
-            if current_user_id is None:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            is_super_admin = False
-            for role in current_user_roles:
-                if role["name"] == "organization_admin" or "team_admin" :
-                    is_super_admin = True
-                    break
-            if not is_super_admin:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
             
+            current_user_roles = [role['name'] for role in current_user_roles]
+
             group = keycloak_admin.get_group(id)
             data = {"team": group}
             return Response(data)
@@ -73,11 +61,7 @@ class TeamsView(APIView):
             current_user = request.current_user
             if current_user is None:
                 return JsonResponse({"message": "Unauthorized"}, status=401)  # Changed to 401 for unauthorized
-                
-            is_org_admin = "organization_admin" in current_user["roles"]
-            if not is_org_admin:
-                return JsonResponse({"message": "Unauthorized"}, status=403)  # Changed to 403 for forbidden
-            
+
             name = request.data['body'].get("name")
             admin_id = request.data['body'].get("admin_id")
             parent = request.data['body'].get('parent')
@@ -128,9 +112,6 @@ class TeamsView(APIView):
             keycloak_admin = get_keycloak_admin()
             current_user = request.current_user
             
-            if current_user is None:
-                return JsonResponse({"message": "unauthorized"}, status=401)
-            
             try:
                 team = keycloak_admin.get_group(id)
             except Exception as e:
@@ -156,19 +137,18 @@ class TeamsView(APIView):
     
 
 class TeamMemberManagement(APIView):
+    keycloak_scopes = {
+        "GET": "user:delete",
+        "POST": "user:delete",
+        "DELETE": "user:delete"
+    }
+    
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
         current_user_id = retrieve_current_user_id(request)
         current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
         if current_user_id is None:
             return JsonResponse({"message": "unauthorized"}, status=403)
-        is_team_admin = False
-        for role in current_user_roles:
-            if role["name"] == "team_admin" :
-                is_team_admin = True
-                break
-        if not is_team_admin:
-            return JsonResponse({"message": "unauthorized to create a team"}, status=403)  
         team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
 
         members = keycloak_admin.get_group_members(team)
@@ -275,4 +255,19 @@ class TeamMemberManagement(APIView):
                 return JsonResponse({"message": "User not found"}, status=400)
             else:
                 return JsonResponse({"message": "Bad request"}, status=400)
+
+
+class CurrentUserTeamsView(APIView):
+    def get(self, request):
+        """
+        Retrieve the list of teams that the current user is a part of
+        """
+        try:
+            current_user_id = retrieve_current_user_id(request)
+            user_teams = get_current_user_teams(current_user_id)
+
+            return Response({"teams":user_teams}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

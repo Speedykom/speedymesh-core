@@ -1,13 +1,13 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { AccessRequests } from './interface';
+import { AccessRequests, ListTeamsResponse } from './interface';
 
 export const adminApi = createApi({
   reducerPath: 'adminApi',
   baseQuery,
   tagTypes: ['admin'],
   endpoints: (builder) => ({
-    listTeams: builder.query<any[], void>({
+    listTeams: builder.query<ListTeamsResponse, void>({
       query: () => '/teams',
       providesTags: ['admin'],
     }),

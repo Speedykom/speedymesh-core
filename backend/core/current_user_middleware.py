@@ -28,13 +28,13 @@ class CurrentUserMiddleware:
                 # Safety check to handle if user groups retrieval fails or returns empty
                 user_groups = keycloak_admin.get_user_groups(current_user_id)
                 if user_groups:
-                    team = user_groups[0]["id"]
+                    team = [user_group["id"] for user_group in user_groups]
                 else:
                     team = ""  
                 request.current_user = {
                     "id": current_user_id,
                     "roles": roles_names,
-                    "team": team
+                    "teams": team
                 }
         except Exception:
             request.current_user = None 

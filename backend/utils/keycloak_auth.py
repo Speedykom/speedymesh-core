@@ -225,3 +225,20 @@ def list_users_with_roles_on_data_product(data_product_id):
 
     
 
+def assign_role_to_user(user_id, role_name):
+    '''Assing a role to a user'''
+    keycloak_admin = get_keycloak_admin()
+    try:
+        role = keycloak_admin.get_realm_role(role_name)
+        keycloak_admin.assign_realm_roles(user_id, [role])
+    except Exception as e:
+        return e
+
+def assign_role_to_team(team_id, role_name):
+    '''Assing a role to a team'''
+    keycloak_admin = get_keycloak_admin()
+    try:
+        role = keycloak_admin.get_realm_role(role_name)
+        keycloak_admin.assign_group_realm_roles(team_id, [role])
+    except Exception as e:
+        return e

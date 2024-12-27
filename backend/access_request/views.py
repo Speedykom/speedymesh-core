@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user
 from django.http import JsonResponse
 from access_request.models import AccessRequest
 from dataproduct.models import DataProduct
@@ -138,17 +138,16 @@ class AccessRequests(APIView):
         language = request.user_language
         if request_decision.upper() == STATUS_APPROVED:
             if request.access_type.upper() == VIEW_REQUEST:
-                role = keyclaok_admin.get_realm_role(f"{request.resource}_viewer")                
-            elif request.access_type.upper() == EDIT_REQUEST: 
-                role = keyclaok_admin.get_realm_role(f"{request.resource}_editor")
-            else:
-                return JsonResponse({"message": "Bad request"}, status=400)
-            if request.access_scope.upper() == SINGLE_USER_SCOPE:               
-                keyclaok_admin.assign_realm_roles(request.requester, role)
-            elif request.access_scope.upper() == TEAM_SCOPE:
-                keyclaok_admin.assign_group_realm_roles(request.requester_team, role)
-            else:
-                return JsonResponse({"message": "Bad request"}, status=400)
+                if request.access_scope.upper() == SINGLE_USER_SCOPE:
+                    assign_role_to_user(request.requester, f"{request.requester}_viewer")
+                if request.access_scope.upper() == TEAM_SCOPE:
+                    assign_role_to_team(request.requester_team, f"{request.requester}_viewer")
+            if request.access_type.upper() == EDIT_REQUEST:
+                if request.access_scope.upper() == SINGLE_USER_SCOPE:
+                    assign_role_to_user(request.requester, f"{request.requester}_consumer")
+                if request.access_scope.upper() == TEAM_SCOPE:
+                    assign_role_to_team(request.requester_team, f"{request.requester}_consumer")
+
         if language.upper() == ENGLISH:
             subject = "Access request status update"
             resource_status = request_decision

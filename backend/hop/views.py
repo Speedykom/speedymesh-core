@@ -284,7 +284,7 @@ class HopProxyAPIView(APIView):
         user_id = user['id']
 
         organization = get_organization_name(user_id)
-        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.get(upstream_url, headers=headers, params=request.GET)
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
@@ -294,7 +294,7 @@ class HopProxyAPIView(APIView):
         user_id = user['id']
 
         organization = get_organization_name(user_id)
-        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.post(upstream_url, headers=headers, data=request.body)
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
@@ -304,7 +304,7 @@ class HopProxyAPIView(APIView):
         user_id = user['id']
 
         organization = get_organization_name(user_id)
-        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.patch(upstream_url, headers=headers, data=request.body)
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
@@ -314,7 +314,7 @@ class HopProxyAPIView(APIView):
         user_id = user['id']
 
         organization = get_organization_name(user_id)
-        upstream_url = f"http://{organization}_hop_server:8080{request.path}"
+        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.delete(upstream_url, headers=headers)
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))

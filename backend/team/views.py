@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -12,6 +12,8 @@ from jinja2 import Template
 import os 
 from email.mime.text import MIMEText
 from enum import Enum
+from utils.keycloak_auth import get_current_user
+
 
 # Create your views here.
 class TeamsView(APIView):
@@ -29,13 +31,13 @@ class TeamsView(APIView):
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
             groups = keycloak_admin.get_user_groups(current_user_id)
             if len(groups) == 0:
-                data = {"organizations": []}
+                data = {"teams": []}
                 return Response(data)
 
             parent_group = groups[0]["path"].split("/")[1]
             
             teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-            data = {"organizations": teams}
+            data = {"teams": teams}
 
             return Response(data)
         else :
@@ -158,15 +160,13 @@ class TeamMemberManagement(APIView):
         '''Create a user and add it to the team'''
         ### VERIFY IF THE USER HAS ROLE _team_admin
         keycloak_admin = get_keycloak_admin()
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=403)
+        current_user = get_current_user(request)
         is_team_admin = "team_admin" in current_user["roles"]
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=403)  
-        team = current_user['team']
+        team = current_user['teams'][0]
         
-        current_language = request.data.get("currentLanguage", None)
+        current_language = request.data.get("currentLanguage", "EN")
 
         generate_password = get_random_secret(10)
 
@@ -206,7 +206,7 @@ class TeamMemberManagement(APIView):
         template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
         frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
         with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["password"], frontend_url=frontend_url)
+            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["credentials"][0]["value"], frontend_url=frontend_url)
         
         sender = os.getenv("MAIL_USER")
         recipients = [f"{form_data['email']}"]
@@ -228,19 +228,15 @@ class TeamMemberManagement(APIView):
 
         keycloak_admin = get_keycloak_admin()
 
-        current_user = request.current_user
-        if current_user is None:
-            return JsonResponse({"message": "Unauthorized"}, status=404)
-        if id is None:
-            return JsonResponse({"message": "Bad request"}, status=400)
-
+        current_user = get_current_user(request)
+       
         ### VERIFY IF THE USER HAS ROLE _team_admin
         is_team_admin = "team_admin" in current_user["roles"]
 
         
         if not is_team_admin:
             return JsonResponse({"message": "unauthorized"}, status=404)  
-        team = current_user['team']
+        team = current_user['teams'][0]
         # Check if the user that will be deleted is in the same team as the team_admin who made the request
         try:
             deleted_user_team = keycloak_admin.get_user_groups(id)[0]["id"]
@@ -255,4 +251,19 @@ class TeamMemberManagement(APIView):
                 return JsonResponse({"message": "User not found"}, status=400)
             else:
                 return JsonResponse({"message": "Bad request"}, status=400)
+
+
+class CurrentUserTeamsView(APIView):
+    def get(self, request):
+        """
+        Retrieve the list of teams that the current user is a part of
+        """
+        try:
+            current_user_id = retrieve_current_user_id(request)
+            user_teams = get_current_user_teams(current_user_id)
+
+            return Response({"teams":user_teams}, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

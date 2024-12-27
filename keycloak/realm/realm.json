@@ -72,10 +72,10 @@
         "attributes": {}
       },
       {
-        "id": "75b2d6b1-fe91-421f-bf9d-98cbf0ae398c",
-        "name": "uma_authorization",
-        "description": "${role_uma_authorization}",
-        "composite": false,
+        "id": "d93b503b-f115-4810-b08c-4bbdf6357612",
+        "name": "public_dataproducts",
+        "description": "This role will be composed of the public dataproducts the user have",
+        "composite": true,
         "clientRole": false,
         "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
         "attributes": {}

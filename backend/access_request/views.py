@@ -30,6 +30,9 @@ class AccessRequests(APIView):
 
         team = current_user['teams'][0]
 
+        if not("team_admin" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+
         keycloak_admin = get_keycloak_admin()
         
         try:

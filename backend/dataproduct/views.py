@@ -24,7 +24,7 @@ import logging
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions,  list_users_with_roles_on_data_product
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from utils.keycloak_auth import retrieve_current_user_id
+from utils.keycloak_auth import retrieve_current_user_id, assign_role_to_team, assign_role_to_user
 from ruamel.yaml import YAML
 from yaml.parser import ParserError
 from yaml.scanner import ScannerError
@@ -187,7 +187,7 @@ class DataProductViewSet(ViewSet):
             # Retrieve user information from Keycloak
             owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
-
+            
             try:
                 # Get owner details
                 owner_info = keycloak_admin.get_user(owner_id)
@@ -264,34 +264,69 @@ class DataProductViewSet(ViewSet):
             except S3Error as e:
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            # Defining OWNER role
+            dp_owner_role = {
+                "name": f"{data_product.id}_owner",
+                "description": f"With this role, the user can have full access to : {data_product.name}"
+            }
+            keycloak_admin.create_realm_role(dp_owner_role)
+            dp_owner_role = keycloak_admin.get_realm_role(dp_owner_role["name"])
 
+            # Defining VIEWER role
             dp_viewer_role = {
                 "name": f"{data_product.id}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"
             }
+            keycloak_admin.create_realm_role(dp_viewer_role)
+            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role["name"])
+            
+            # Defining EDITOR role
             dp_editor_role = {
                 "name": f"{data_product.id}_editor",
                 "description": f"With this role, the user can edit the data product: {data_product.name}"
             }
-
-            dp_viewer_role = keycloak_admin.create_realm_role(dp_viewer_role)
-            dp_editor_role = keycloak_admin.create_realm_role(dp_editor_role)
-
-            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
-            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
-            # Assigning realm roles :
+            keycloak_admin.create_realm_role(dp_editor_role)
+            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role["name"])
             
+            # Defining CONSUMER role
+            dp_consumer_role = {
+                "name": f"{data_product.id}_consumer",
+                "description": f"With this role, the user can consume the data product: {data_product.name}"
+            }
+            keycloak_admin.create_realm_role(dp_consumer_role)
+            dp_consumer_role = keycloak_admin.get_realm_role(dp_consumer_role["name"])
 
-            # if the access type is public or teamonly roles are granted to the team
-            if data_product.access_type == "teamonly" or data_product.access_type == "public":
-                keycloak_admin.assign_group_realm_roles(team_id, [dp_viewer_role])
 
+            # Defining the composite relationship between the role
+            # owner is composed of: editor - consumer - viewer
+            # editor is composed of: viewer - consumer
+            # consumer is composed of : viewer
+            keycloak_admin.add_composite_realm_roles_to_role(dp_owner_role["name"], [dp_editor_role, dp_consumer_role, dp_viewer_role])
+            keycloak_admin.add_composite_realm_roles_to_role(dp_editor_role["name"], [dp_consumer_role, dp_viewer_role])
+            keycloak_admin.add_composite_realm_roles_to_role(dp_consumer_role["name"], [dp_viewer_role])
+    
+            # Always assing the owner role to the current user
+            assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
+
+
+            if data_product.access_type == "public":
+                # Assing owner to admin:
                 team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
-                    keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
-            # Assign the editor role to the current user (owner of the data product)
-            # The owner will always have the edit role
-            keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
+                    assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                # Assing consumer to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
+                # Assign the viewer role to all speedymesh users by adding 
+                # the viewer role as composing role of public_dataproducts role
+                keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
+
+            elif data_product.access_type == "teamonly":
+                # Assing owner to admin:
+                team_admins = get_team_admins(team_id)
+                for team_admin in team_admins:
+                    assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                # Assing consumer to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

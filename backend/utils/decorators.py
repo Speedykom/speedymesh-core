@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from utils.keycloak_auth import get_current_user
 
 def team_org_membership_required(func):
-    """Decorator to check if user is assigned to a team and organization."""
+    """Decorator to check if user is assigned to a team or an organization"""
     @wraps(func)
     def wrapper(self, request, *args, **kwargs):
         current_user = get_current_user(request)  # Get current user from the request

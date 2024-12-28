@@ -11,7 +11,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
 from mailer.sender import SendMail
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user, get_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id
 from rest_framework.views import APIView
 from rest_framework import status
 from binascii import unhexlify

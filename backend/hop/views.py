@@ -205,16 +205,14 @@ class NewHopInstancesView(APIView):
 
     user = get_current_user(request)
     user_id = user['id']
-    base_path = os.getenv("PROJECT_BASE_PATH")
 
     hop_volumes = {
-        f"/data/{user_id}": {"bind": "/hop/projects", "mode": "rw"},
-        f"{base_path}/hop/pipelines": {"bind": "/files", "mode": "rw"},
-        f"{base_path}/hop/pipelines/external_files": {"bind": "/files/external_files", "mode": "rw"},
-        f"{base_path}/storage": {"bind": "/home", "mode": "rw"},
-        f"{base_path}/hop/data-orch.list": {"bind": "/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list", "mode": "rw"},
-        f"{base_path}/hop/keycloak/index.jsp": {"bind": "/usr/local/tomcat/webapps/ROOT/index.jsp", "mode": "rw"},
-        f"{base_path}/hop/keycloak/server.xml": {"bind": "/usr/local/tomcat/conf/server.xml", "mode": "rw"}
+        f"/hop/pipelines": {"bind": "/files", "mode": "rw"},
+        f"/hop/pipelines/external_files": {"bind": "/files/external_files", "mode": "rw"},
+        f"/storage": {"bind": "/home", "mode": "rw"},
+        f"/hop/data-orch.list": {"bind": "/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list", "mode": "rw"},
+        f"/hop/keycloak/index.jsp": {"bind": "/usr/local/tomcat/webapps/ROOT/index.jsp", "mode": "rw"},
+        f"/hop/keycloak/server.xml": {"bind": "/usr/local/tomcat/conf/server.xml", "mode": "rw"}
     }
     hop_environment = {
         "HOP_KEYCLOAK_SELF_SIGNED_SSL": os.getenv("HOP_KEYCLOAK_SELF_SIGNED_SSL"),
@@ -232,20 +230,20 @@ class NewHopInstancesView(APIView):
     except Exception as e:
         return Response({'status': 'error', "message": str(e)}, status=500)
 
-    hop_server_volumes = {
-        f"{base_path}/hop/pipelines": {"bind": "/files", "mode": "rw"}
-    }
-    hop_server_environment = {
-        "HOP_SERVER_USER": os.getenv("HOP_SERVER_USER"),
-        "HOP_SERVER_PASS": os.getenv("HOP_SERVER_PASS"),
-        "HOP_SERVER_PORT": 8080,
-        "HOP_SERVER_HOSTNAME": "0.0.0.0"
-    }
+    # hop_server_volumes = {
+    #     f"/hop/pipelines": {"bind": "/files", "mode": "rw"}
+    # }
+    # hop_server_environment = {
+    #     "HOP_SERVER_USER": os.getenv("HOP_SERVER_USER"),
+    #     "HOP_SERVER_PASS": os.getenv("HOP_SERVER_PASS"),
+    #     "HOP_SERVER_PORT": 8080,
+    #     "HOP_SERVER_HOSTNAME": "0.0.0.0"
+    # }
 
-    try:
-        hop_server_container_id = self.start_docker_container(user_id, "hop-server", "apache/hop:2.7.0", hop_server_volumes, hop_server_environment)
-    except Exception as e:
-        return Response({'status': 'error', "message": str(e)}, status=500)
+    # try:
+    #     hop_server_container_id = self.start_docker_container(user_id, "hop-server", "apache/hop:2.7.0", hop_server_volumes, hop_server_environment)
+    # except Exception as e:
+    #     return Response({'status': 'error', "message": str(e)}, status=500)
 
     # After 10 minutes,
     # TODO: we should save the changes
@@ -253,7 +251,7 @@ class NewHopInstancesView(APIView):
     def stop_containers_after_delay():
       time.sleep(600)
       self.stop_docker_container(hop_container_id)
-      self.stop_docker_container(hop_server_container_id)
+      # self.stop_docker_container(hop_server_container_id)
 
     threading.Thread(target=stop_containers_after_delay).start()
 
@@ -261,7 +259,7 @@ class NewHopInstancesView(APIView):
         'status': 'success', 
         "message": "Hop and Hop-server instances created successfully", 
         "hop_container_id": hop_container_id,
-        "hop_server_container_id": hop_server_container_id
+        # "hop_server_container_id": hop_server_container_id
     }, status=200)
 
 class HopProxyAPIView(APIView):

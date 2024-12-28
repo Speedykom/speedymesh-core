@@ -80,7 +80,8 @@ urlpatterns = [
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/new/", NewHopAPIView.as_view()),
-    path("hop/proxy/", HopProxyAPIView.as_view()),
+    path("hop/proxy", HopProxyAPIView.as_view()),
+    path("hop/proxy/<str:req>", HopProxyAPIView.as_view()),
     path("hop/instance/new/", NewHopInstancesView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 

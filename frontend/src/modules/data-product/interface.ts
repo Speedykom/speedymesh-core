@@ -64,6 +64,7 @@ export interface DataProductCreateUpdateRequest {
   audit_trail: string;
   organization: string;
   team: string;
+  team_id: string;
   domain: string;
   access_type?: string;
   tags: string[];
@@ -80,4 +81,9 @@ export interface DataProductAccessRequest {
     data_product: string;
     type: string;
   }[];
+}
+
+export interface Team {
+  id: string;
+  name: string;
 }

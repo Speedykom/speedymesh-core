@@ -62,3 +62,13 @@ export type ResetPasswordRequest = {
   confirmPassword: string;
   token: string;
 };
+
+export interface UserTeamsResponse {
+  teams: {
+    id: string;
+    name: string;
+    path: string;
+    parentId: string;
+    subGroups: any[];
+  }[];
+}

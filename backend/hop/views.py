@@ -280,8 +280,8 @@ class HopProxyAPIView(APIView):
         return headers
 
     def get(self, request, *args, **kwargs):
-        user = get_current_user(request)
-        user_id = user['id']
+        # user = get_current_user(request)
+        # user_id = user['id']
 
         organization = get_organization_name(user_id)
         upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
@@ -290,30 +290,30 @@ class HopProxyAPIView(APIView):
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
 
     def post(self, request, *args, **kwargs):
-        user = get_current_user(request)
-        user_id = user['id']
+        # user = get_current_user(request)
+        # user_id = user['id']
 
-        organization = get_organization_name(user_id)
+        # organization = get_organization_name(user_id)
         upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.post(upstream_url, headers=headers, data=request.body)
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
 
     def patch(self, request, *args, **kwargs):
-        user = get_current_user(request)
-        user_id = user['id']
+        # user = get_current_user(request)
+        # user_id = user['id']
 
-        organization = get_organization_name(user_id)
+        # organization = get_organization_name(user_id)
         upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.patch(upstream_url, headers=headers, data=request.body)
         return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
 
     def delete(self, request, *args, **kwargs):
-        user = get_current_user(request)
-        user_id = user['id']
+        # user = get_current_user(request)
+        # user_id = user['id']
 
-        organization = get_organization_name(user_id)
+        # organization = get_organization_name(user_id)
         upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
         headers = self.get_headers(request)
         response = requests.delete(upstream_url, headers=headers)

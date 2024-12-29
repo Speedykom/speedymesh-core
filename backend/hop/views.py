@@ -2,7 +2,7 @@ import os
 import re
 import time
 from typing import List
-from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from utils.keycloak_auth import retrieve_current_user_id, get_keycloak_admin
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -205,8 +205,7 @@ class NewHopInstancesView(APIView):
   def post(self, request):
     """Receive a request to create a new hop and hop-server instance"""
 
-    user = get_current_user(request)
-    user_id = user['id']
+    user_id = retrieve_current_user_id(request)
 
     hop_volumes = {
         # f"/hop/pipelines": {"bind": "/files", "mode": "rw"},
@@ -266,6 +265,9 @@ class NewHopInstancesView(APIView):
         # "hop_server_container_id": hop_server_container_id
     }, status=200)
 
+user_instances = {}
+instances_lock = threading.Lock()
+
 class HopProxyAPIView(APIView):
     """
     Proxies requests to the upstream HOP server based on organization.
@@ -288,48 +290,75 @@ class HopProxyAPIView(APIView):
       
       return upstream_path
 
+    def get_assigned_instance(self, user_id):
+        with instances_lock:
+            if user_id in user_instances:
+                return user_instances[user_id]
+            elif len(user_instances) < 2:
+                assigned = 'hop1' if 'hop1' not in user_instances.values() else 'hop2'
+                user_instances[user_id] = assigned
+                return assigned
+            else:
+                return None
+
     def get(self, request, *args, **kwargs):
-        # user = get_current_user(request)
-        # user_id = user['id']
-        # organization = get_organization_name(user_id)
-
-        upstream_uri = self.get_upstream_uri(request)
-
-        return redirect(f"/proxy/hop1{upstream_uri}")
+        user_id = retrieve_current_user_id(request)
+        
+        print(user_instances)
+        print(user_id)
+        
+        instance = self.get_assigned_instance(user_id)
+        if instance:
+            upstream_uri = self.get_upstream_uri(request)
+            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+        else:
+            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
     def post(self, request, *args, **kwargs):
-        # user = get_current_user(request)
-        # user_id = user['id']
-        # organization = get_organization_name(user_id)
-
-        upstream_uri = self.get_upstream_uri(request)
-
-        return redirect(f"/proxy/hop1{upstream_uri}")
+        user_id = retrieve_current_user_id(request)
+        
+        instance = self.get_assigned_instance(user_id)
+        if instance:
+            upstream_uri = self.get_upstream_uri(request)
+            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+        else:
+            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
     def patch(self, request, *args, **kwargs):
-        # user = get_current_user(request)
-        # user_id = user['id']
-        # organization = get_organization_name(user_id)
-
-        upstream_uri = self.get_upstream_uri(request)
-
-        return redirect(f"/proxy/hop1{upstream_uri}")
+        user_id = retrieve_current_user_id(request)
+        
+        instance = self.get_assigned_instance(user_id)
+        if instance:
+            upstream_uri = self.get_upstream_uri(request)
+            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+        else:
+            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
     def delete(self, request, *args, **kwargs):
-        # user = get_current_user(request)
-        # user_id = user['id']
-        # organization = get_organization_name(user_id)
-
+        user_id = retrieve_current_user_id(request)
+        
+        with instances_lock:
+            if user_id in user_instances:
+                del user_instances[user_id]
         upstream_uri = self.get_upstream_uri(request)
-
-        return redirect(f"/proxy/hop1{upstream_uri}")
+        return Response({'status': 'success', 'message': 'Assignment removed.'}, status=200)
 
     def put(self, request, *args, **kwargs):
-        upstream_uri = self.get_upstream_uri(request)
-
-        return redirect(f"/proxy/hop1{upstream_uri}")
+        user_id = retrieve_current_user_id(request)
+        
+        instance = self.get_assigned_instance(user_id)
+        if instance:
+            upstream_uri = self.get_upstream_uri(request)
+            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+        else:
+            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
     def options(self, request, *args, **kwargs):
-        upstream_uri = self.get_upstream_uri(request)
-
-        return redirect(f"/proxy/hop1{upstream_uri}")
+        user_id = retrieve_current_user_id(request)
+        
+        instance = self.get_assigned_instance(user_id)
+        if instance:
+            upstream_uri = self.get_upstream_uri(request)
+            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+        else:
+            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)

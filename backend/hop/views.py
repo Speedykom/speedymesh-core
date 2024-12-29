@@ -16,6 +16,7 @@ from django.utils.datastructures import MultiValueDictKeyError
 import docker
 import threading
 import requests
+from django.shortcuts import redirect
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -175,7 +176,7 @@ class NewHopInstancesView(APIView):
       organization = get_organization_name(user_id)
       # Check if a container is already running for the user
       try:
-          container = client.containers.get(f"{service_name}_{organization}")
+          container = client.containers.get(f"{service_name}") # _{organization}
           raise Exception(f"Container {container.id} already exists.")
       except docker.errors.NotFound:
           pass
@@ -184,9 +185,10 @@ class NewHopInstancesView(APIView):
           image,
           volumes=volumes,
           environment=environment,
-          name=f"{service_name}_{organization}",
+          name=f"{service_name}", # _{organization}
           user=user,
-          detach=True
+          detach=True,
+          network='hop_domain',
       )
       return container.id
 
@@ -207,26 +209,28 @@ class NewHopInstancesView(APIView):
     user_id = user['id']
 
     hop_volumes = {
-        f"/hop/pipelines": {"bind": "/files", "mode": "rw"},
-        f"/hop/pipelines/external_files": {"bind": "/files/external_files", "mode": "rw"},
-        f"/storage": {"bind": "/home", "mode": "rw"},
-        f"/hop/data-orch.list": {"bind": "/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list", "mode": "rw"},
-        f"/hop/keycloak/index.jsp": {"bind": "/usr/local/tomcat/webapps/ROOT/index.jsp", "mode": "rw"},
-        f"/hop/keycloak/server.xml": {"bind": "/usr/local/tomcat/conf/server.xml", "mode": "rw"}
+        # f"/hop/pipelines": {"bind": "/files", "mode": "rw"},
+        # f"/hop/pipelines/external_files": {"bind": "/files/external_files", "mode": "rw"},
+        # f"/storage": {"bind": "/home", "mode": "rw"},
+        # f"/hop/data-orch.list": {"bind": "/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list", "mode": "rw"},
+        # f"/hop/keycloak/index.jsp": {"bind": "/usr/local/tomcat/webapps/ROOT/index.jsp", "mode": "rw"},
+        # f"/hop/keycloak/server.xml": {"bind": "/usr/local/tomcat/conf/server.xml", "mode": "rw"}
     }
     hop_environment = {
-        "HOP_KEYCLOAK_SELF_SIGNED_SSL": os.getenv("HOP_KEYCLOAK_SELF_SIGNED_SSL"),
-        "HOP_KEYCLOAK_CLIENT_ID": os.getenv("HOP_KEYCLOAK_CLIENT_ID"),
-        "HOP_KEYCLOAK_CLIENT_SECRET": os.getenv("HOP_KEYCLOAK_CLIENT_SECRET"),
-        "HOP_KEYCLOAK_REALM": os.getenv("HOP_KEYCLOAK_REALM"),
-        "HOP_KEYCLOAK_SERVER_URL": os.getenv("HOP_KEYCLOAK_SERVER_URL"),
-        "HOP_KEYCLOAK_SSL_REQUIRED": os.getenv("HOP_KEYCLOAK_SSL_REQUIRED"),
-        "HOP_KEYCLOAK_CONFIDENTIAL_PORT": os.getenv("HOP_KEYCLOAK_CONFIDENTIAL_PORT"),
-        "HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION": os.getenv("HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION")
+        # "HOP_HOME": "/opt/hop"
+        # "HOP_KEYCLOAK_SELF_SIGNED_SSL": os.getenv("HOP_KEYCLOAK_SELF_SIGNED_SSL"),
+        # "HOP_KEYCLOAK_CLIENT_ID": os.getenv("HOP_KEYCLOAK_CLIENT_ID"),
+        # "HOP_KEYCLOAK_CLIENT_SECRET": os.getenv("HOP_KEYCLOAK_CLIENT_SECRET"),
+        # "HOP_KEYCLOAK_REALM": os.getenv("HOP_KEYCLOAK_REALM"),
+        # "HOP_KEYCLOAK_SERVER_URL": os.getenv("HOP_KEYCLOAK_SERVER_URL"),
+        # "HOP_KEYCLOAK_SSL_REQUIRED": os.getenv("HOP_KEYCLOAK_SSL_REQUIRED"),
+        # "HOP_KEYCLOAK_CONFIDENTIAL_PORT": os.getenv("HOP_KEYCLOAK_CONFIDENTIAL_PORT"),
+        # "HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION": os.getenv("HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION")
     }
 
     try:
-        hop_container_id = self.start_docker_container(user_id, "hop", "custom-hop:latest", hop_volumes, hop_environment)
+        hop_container_id = self.start_docker_container(user_id, "hop1", "apache/hop-web:2.11.0", hop_volumes, hop_environment)
+        hop_container_id = self.start_docker_container(user_id, "hop2", "apache/hop-web:2.11.0", hop_volumes, hop_environment)
     except Exception as e:
         return Response({'status': 'error', "message": str(e)}, status=500)
 
@@ -248,12 +252,12 @@ class NewHopInstancesView(APIView):
     # After 10 minutes,
     # TODO: we should save the changes
     # then, stop the containers
-    def stop_containers_after_delay():
-      time.sleep(600)
-      self.stop_docker_container(hop_container_id)
+    # def stop_containers_after_delay():
+    #   time.sleep(600)
+    #   self.stop_docker_container(hop_container_id)
       # self.stop_docker_container(hop_server_container_id)
 
-    threading.Thread(target=stop_containers_after_delay).start()
+    # threading.Thread(target=stop_containers_after_delay).start()
 
     return Response({
         'status': 'success', 
@@ -277,42 +281,55 @@ class HopProxyAPIView(APIView):
         }
         return headers
 
+    def get_upstream_uri(self, request):
+      upstream_path = request.path.replace('/hop/', '/')
+      if not upstream_path.startswith('/'):
+          upstream_path = '/' + upstream_path
+      
+      return upstream_path
+
     def get(self, request, *args, **kwargs):
         # user = get_current_user(request)
         # user_id = user['id']
+        # organization = get_organization_name(user_id)
 
-        organization = get_organization_name(user_id)
-        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
-        headers = self.get_headers(request)
-        response = requests.get(upstream_url, headers=headers, params=request.GET)
-        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+        upstream_uri = self.get_upstream_uri(request)
+
+        return redirect(f"/proxy/hop1{upstream_uri}")
 
     def post(self, request, *args, **kwargs):
         # user = get_current_user(request)
         # user_id = user['id']
-
         # organization = get_organization_name(user_id)
-        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
-        headers = self.get_headers(request)
-        response = requests.post(upstream_url, headers=headers, data=request.body)
-        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+
+        upstream_uri = self.get_upstream_uri(request)
+
+        return redirect(f"/proxy/hop1{upstream_uri}")
 
     def patch(self, request, *args, **kwargs):
         # user = get_current_user(request)
         # user_id = user['id']
-
         # organization = get_organization_name(user_id)
-        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
-        headers = self.get_headers(request)
-        response = requests.patch(upstream_url, headers=headers, data=request.body)
-        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+
+        upstream_uri = self.get_upstream_uri(request)
+
+        return redirect(f"/proxy/hop1{upstream_uri}")
 
     def delete(self, request, *args, **kwargs):
         # user = get_current_user(request)
         # user_id = user['id']
-
         # organization = get_organization_name(user_id)
-        upstream_url = f"http://hop:8080{request.path.replace('/api/hop/proxy', '')}"
-        headers = self.get_headers(request)
-        response = requests.delete(upstream_url, headers=headers)
-        return HttpResponse(response.content, status=response.status_code, content_type=response.headers.get('Content-Type'))
+
+        upstream_uri = self.get_upstream_uri(request)
+
+        return redirect(f"/proxy/hop1{upstream_uri}")
+
+    def put(self, request, *args, **kwargs):
+        upstream_uri = self.get_upstream_uri(request)
+
+        return redirect(f"/proxy/hop1{upstream_uri}")
+
+    def options(self, request, *args, **kwargs):
+        upstream_uri = self.get_upstream_uri(request)
+
+        return redirect(f"/proxy/hop1{upstream_uri}")

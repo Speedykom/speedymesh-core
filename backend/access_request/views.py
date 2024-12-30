@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile
+from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
 from dataproduct.models import DataProduct
@@ -17,6 +18,12 @@ from dataproduct.models import DataProduct
 from dataproduct.serializers import DataProductSerializer
 from django.core.exceptions import ObjectDoesNotExist
 from keycloak.exceptions import KeycloakError
+from rest_framework.response import Response
+from django.core.mail import send_mail
+from rest_framework import status
+from django.core.exceptions import ImproperlyConfigured
+from socket import error as socket_error
+
 
 # Create your views here.
 class AccessRequests(APIView):
@@ -79,35 +86,50 @@ class AccessRequests(APIView):
 
     def post(self, request):
         '''Endpoing for requesting access to a resource'''
-        current_user = get_current_user(request) 
-        teams = current_user['teams']
+        try:
+            pk = request.data.get("dataproduct_id", '')
+            if pk == '':
+                return Response({
+                    "status": "Fail", "message": "No data product id specified."},
+                    status=status.HTTP_400_BAD_REQUEST)
+            access_scope = request.data.get("access_scope", SINGLE_USER_SCOPE)
+            data_product = DataProduct.objects.get(id=pk)
+            data_product_name = data_product.name
+            data_product_owner = get_current_user_profile(data_product.owner_id)
+            current_user = get_current_user(request)
+            current_user_profile = get_current_user_profile(current_user["id"])
 
+            purpose = request.data.get('purpose', '').strip()
+            access_type = request.data.get('access_type', 'viewer') # Viewing or Consuming
+            selected_team = request.data.get('selected_team', '').strip()
+            
+            if (not purpose) or (not selected_team):
+                return Response(
+                    {"status": "Fail", "message": "purpose or selected team is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        requested_resource_id = request.POST.get("requested_resource_id", None)
-        resource_team = request.POST.get("resource_team", None)
-        resource_type = request.POST.get("resource_type", None)
-        resource_name = request.POST.get("resource_name", None)
-        access_type = request.POST.get("access_type", None)
-        user_language = request.POST.get("user_language", None)
-        access_scope = request.POST.get("access_scope", None)
-        cond = (requested_resource_id and resource_team and resource_type and resource_name and access_type and access_scope) 
-        if cond is None:
-            return JsonResponse({"message": "Bad Request"}, status=400)
-
-        access_request = AccessRequest.objects.create(
-            requester=current_user["id"],
-            requester_team = teams,
-            resource=requested_resource_id,
-            resource_team=resource_team,
-            resource_type=resource_type,
-            status=STATUS_PENDING,
-            access_type=access_type,
-            resource_name=resource_name,
-            user_language=user_language,
-            access_scope=access_scope
-        )
-        access_request.save()
-        return JsonResponse({"message":"Access Request Created"}, status=201)
+            # Check if the access request already exists
+            if AccessRequest.objects.filter(
+                requester=current_user["id"],
+                resource=pk,
+                access_scope=access_scope
+            ).exists():
+                return Response(
+                    {"status": "Fail", "message": "Access request already exists."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            else:
+                self.save_access_request(data_product, purpose, access_type, selected_team, current_user, access_scope)
+                self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
+        except DataProduct.DoesNotExist:
+            return Response(
+                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except (ImproperlyConfigured, socket_error) as e:
+            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
     def patch(self, request):
         '''endpoint for updating'''
@@ -177,6 +199,37 @@ class AccessRequests(APIView):
             smtp_server.login(sender, password)
             smtp_server.sendmail(sender, recipients, msg.as_string())
         return JsonResponse({"message": "request updated successfully"})
+    
+    def send_access_request_email(self, data_product_name, data_product_owner, username):
+        subject = f"Access Request for {data_product_name}"
+        message = f"User {username} has requested access to the data product {data_product_name}."
+        html_message = f"""
+            <html>
+                <body>
+                    <p>Dear <strong>{data_product_owner['firstName']}</strong> <strong>{data_product_owner['lastName']}</strong>,</p>
+                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product_name}</strong>.</p>
+                    <p>Please review the request and take the necessary actions.</p>
+                    <p>Kind regards,</p>
+                    <p>SpeedyMesh Team.</p>
+                </body>
+            </html>
+            """
+        send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
+
+    def save_access_request(self, data_product, purpose, access_type, selected_team, current_user, access_scope):
+        access_request = AccessRequest.objects.create(
+                requester=current_user["id"],
+                resource=data_product.id,
+                resource_team=data_product.team_id,
+                resource_type="DATA_PRODUCT",
+                status="Pending",
+                resource_name=data_product.name,
+                access_type=access_type,
+                purpose=purpose,
+                team_name=selected_team,
+                access_scope=access_scope
+            )
+        access_request.save()
         
 
 class AccessRequestsDataProducts(APIView):
@@ -225,3 +278,6 @@ class AccessRequestsDataProducts(APIView):
                 continue
             
         return JsonResponse({"access_requests": result}, safe=False)
+
+
+    

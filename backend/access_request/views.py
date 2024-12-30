@@ -235,37 +235,39 @@ class AccessRequests(APIView):
 class AccessRequestsDataProducts(APIView):
     def get(self, request):
         '''endpoint for listing the access requests of a data product'''
+        current_user = get_current_user(request)
 
         keycloak_admin = get_keycloak_admin()
 
         dp_id = request.query_params.get('dp_id')
-        
+
         if not dp_id:
             raise ValidationError("data product id param is required")
-                
+        
+        if not(f"{dp_id}_owner" in current_user["roles"]):
+            return Response({
+                    "status": "Unauthorized"},
+                    status=status.HTTP_401_UNAUTHORIZED)
+
         access_requests = AccessRequest.objects.filter(resource=dp_id).all()
 
         result = []
         for i, access_request in enumerate(access_requests):
             try:
                 user = keycloak_admin.get_user(access_request.requester)
-
-                user_groups = keycloak_admin.get_user_groups(user["id"])
-
-                user_team = user_groups[0]["name"] if user_groups else ""
-
                 user_data = {
                     "username": user.get("username"),
                     "first_name": user.get('firstName', ''),
                     "last_name": user.get('lastName', ''),
-                    "team": user_team
+                    "team": access_request.requester_team
                 }
 
                 try:
                     data_product = DataProduct.objects.get(id=access_request.resource)
                     e = {
                         "user": user_data,
-                        "visibility": data_product.access_type
+                        "visibility": access_request.access_scope,  
+                        "scope": access_request.access_type
                     }
                     result.append(e)
                 

@@ -386,77 +386,7 @@ class DataProductViewSet(ViewSet):
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    @action(detail=True, methods=['put'], url_path='request-access')
-    def request_access(self, request, pk=None):
-        """
-        Handle access request for a DataProduct.
-        """
-        try:
-            data_product = DataProduct.objects.get(id=pk)
-            data_product_name = data_product.name
-            data_product_owner = get_keycloak_admin().get_user(data_product.owner_id)
-            current_user = get_current_user(request)
-            
-            purpose = request.data.get('purpose', '').strip()
-            selected_team = request.data.get('selected_team', '').strip()
-            
-            if (not purpose) or (not selected_team):
-                return Response(
-                    {"status": "Fail", "message": "purpose or selected team is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # Check if the access request already exists
-            if AccessRequest.objects.filter(
-                requester=current_user["id"],
-                resource=pk
-            ).exists():
-                return Response(
-                    {"status": "Fail", "message": "Access request already exists."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            else:
-                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user, data_product.team)
-                self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
-        except DataProduct.DoesNotExist:
-            return Response(
-                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-        except (ImproperlyConfigured, socket_error) as e:
-            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
-
-    def send_access_request_email(self, data_product_name, data_product_owner, username):
-        subject = f"Access Request for {data_product_name}"
-        message = f"User {username} has requested access to the data product {data_product_name}."
-        html_message = f"""
-            <html>
-                <body>
-                    <p>Dear <strong>{data_product_owner['firstName']}</strong> <strong>{data_product_owner['lastName']}</strong>,</p>
-                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product_name}</strong>.</p>
-                    <p>Please review the request and take the necessary actions.</p>
-                    <p>Kind regards,</p>
-                    <p>SpeedyMesh Team.</p>
-                </body>
-            </html>
-            """
-        send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
-
-    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user, product_team):
-        access_request = AccessRequest.objects.create(
-                requester=current_user["id"],
-                resource=product_id,
-                resource_team=product_team,
-                resource_type="DATA_PRODUCT",
-                status="Pending",
-                resource_name=product_name,
-                access_type="editing",
-                purpose=purpose,
-                team_name=selected_team 
-            )
-        access_request.save()
-
+    
     def list_object_versions(self, request, object_name, pk=None):
         """
         List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.

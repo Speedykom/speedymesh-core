@@ -10,6 +10,7 @@ from utils.minio import client
 from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
 from utils.keycloak_auth import get_current_user_id
+from utils.hop_pipeline import generate_hop_pipeline
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
 from urllib.parse import quote, unquote
@@ -120,6 +121,44 @@ class PipelineListView(APIView):
             )
 
             return Response({"status": "success"}, status=status.HTTP_200_OK)
+
+class MergePipelineCreateView(APIView):
+    def post(self, request):
+        """
+        Endpoint for creating a merge pipeline based on user input.
+        """
+        user_id = get_current_user_id(request)
+        name = request.data.get("name")
+        harmonized_schema = request.data.get("harmonized_schema")
+        transforms = request.data.get("transforms")
+        data_products = request.data.get("data_products")
+
+        if not name or not harmonized_schema or not transforms or not data_products:
+            return Response(
+                {"status": "Fail", "message": "Missing required fields."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        minio_paths = {}
+        for data_product in data_products:
+            dag_id = dag_display_name = data_product["name"]
+            data_product_path = f"data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
+            minio_paths[dag_id] = data_product_path
+
+        try:
+            return generate_hop_pipeline(
+                user_id=user_id,
+                name=name,
+                harmonized_schema=harmonized_schema,
+                transforms=transforms,
+                minio_paths=minio_paths,
+            )
+        except Exception as e:
+            return Response(
+                {"status": "Fail", "message": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
 
 class PipelineDetailView(APIView):
     keycloak_scopes = {

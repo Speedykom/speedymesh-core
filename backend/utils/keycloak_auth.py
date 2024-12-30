@@ -24,12 +24,12 @@ def get_current_user_id(request=None) -> Union[str, None]:
         return get_current_user_id() or get_current_user_name()
 
 
-def get_current_user_name(request):
-    if request is not None:
-        cur_user = request.userinfo
-        return cur_user["preferred_username"]
-    else:
-        return get_current_user_name() or get_current_user_id()
+def get_current_user_profile(user_id):
+    keycloak_admin = get_keycloak_admin()
+    user = keycloak_admin.get_user(user_id)
+    return user 
+
+
 
 def get_keycloak_admin():
     config = settings.KEYCLOAK_CONFIG

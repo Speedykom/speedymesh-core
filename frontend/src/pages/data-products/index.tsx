@@ -19,7 +19,15 @@ export default function DataProducts() {
       {hasPermission('data-product:read') && isMemberOfTeamOrOrg ? (
         <DataProductList />
       ) : (
-        <Unauthorized />
+        <div>
+          {!isMemberOfTeamOrOrg && (
+            <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
+              Some elements may not be visible due to limited access. You are
+              not assigned to any organization or team!
+            </p>
+          )}
+          <Unauthorized />
+        </div>
       )}
     </Layout>
   );

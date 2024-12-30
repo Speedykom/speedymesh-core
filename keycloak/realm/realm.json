@@ -81,6 +81,15 @@
         "attributes": {}
       },
       {
+        "id": "75b2d6b1-fe91-421f-bf9d-98cbf0ae398c",
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
+        "attributes": {}
+      },
+      {
         "id": "06480100-3286-4bad-8f05-1b54bd74bfc2",
         "name": "organization_admin",
         "description": "",

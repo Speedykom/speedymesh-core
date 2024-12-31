@@ -267,6 +267,7 @@ class NewHopInstancesView(APIView):
 
 user_instances = {}
 instances_lock = threading.Lock()
+nb_instances = os.getenv("NB_INSTANCES")
 
 class HopProxyAPIView(APIView):
     """
@@ -294,8 +295,8 @@ class HopProxyAPIView(APIView):
         with instances_lock:
             if user_id in user_instances:
                 return user_instances[user_id]
-            elif len(user_instances) < 2:
-                assigned = 'hop1' if 'hop1' not in user_instances.values() else 'hop2'
+            elif len(user_instances) < nb_instances:
+                assigned = f'hop{len(user_instances) + 1}'
                 user_instances[user_id] = assigned
                 return assigned
             else:
@@ -304,13 +305,10 @@ class HopProxyAPIView(APIView):
     def get(self, request, *args, **kwargs):
         user_id = retrieve_current_user_id(request)
         
-        print(user_instances)
-        print(user_id)
-        
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -320,7 +318,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -330,7 +328,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -340,7 +338,7 @@ class HopProxyAPIView(APIView):
         with instances_lock:
             if user_id in user_instances:
                 del user_instances[user_id]
-        upstream_uri = self.get_upstream_uri(request)
+        
         return Response({'status': 'success', 'message': 'Assignment removed.'}, status=200)
 
     def put(self, request, *args, **kwargs):
@@ -349,7 +347,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -359,6 +357,6 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"https://backend.speedymesh.local/proxy/{instance}{upstream_uri}")
+            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)

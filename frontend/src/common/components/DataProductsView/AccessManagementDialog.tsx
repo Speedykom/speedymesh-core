@@ -116,7 +116,7 @@ export default function AccessManagementDataProductDialog({
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal
         isOpen={isAccessManagementDialogOpen}
-        appElement={document.getElementById('root')}
+        appElement={document.getElementById('__next') || undefined}
         onRequestClose={closeModal}
         contentLabel="Access Management Modal"
         className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"

@@ -92,22 +92,38 @@ class AccessRequests(APIView):
                 return Response({
                     "status": "Fail", "message": "No data product id specified."},
                     status=status.HTTP_400_BAD_REQUEST)
-            access_scope = request.data.get("access_scope", SINGLE_USER_SCOPE)
+            access_scope = request.data.get("access_scope", "")
+            if access_scope is "":
+                return Response(
+                    {"status": "Fail", "message": "access_scope is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            
+            purpose = request.data.get('purpose', '').strip()
+            access_type = request.data.get('access_type', 'viewer') # Viewing or Consuming
+            selected_team = request.data.get('selected_team', '').strip()
+
+            if access_scope == TEAM_SCOPE and selected_team == "":
+                return Response(
+                    {"status": "Fail", "message": "selected_team is required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if not purpose:
+                return Response(
+                    {"status": "Fail", "message": "purpose is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            
             data_product = DataProduct.objects.get(id=pk)
             data_product_name = data_product.name
             data_product_owner = get_current_user_profile(data_product.owner_id)
             current_user = get_current_user(request)
             current_user_profile = get_current_user_profile(current_user["id"])
 
-            purpose = request.data.get('purpose', '').strip()
-            access_type = request.data.get('access_type', 'viewer') # Viewing or Consuming
-            selected_team = request.data.get('selected_team', '').strip()
             
-            if (not purpose) or (not selected_team):
-                return Response(
-                    {"status": "Fail", "message": "purpose or selected team is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+
+            
 
             # Check if the access request already exists
             if AccessRequest.objects.filter(

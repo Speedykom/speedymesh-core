@@ -53,6 +53,21 @@ export default function AccessManagementDataProductDialog({
 
   const { id } = router.query;
 
+  type ToastType = 'success' | 'error' | 'info' | 'warn';
+  const showToast = (type: ToastType, message: string) => {
+    toast[type](message, {
+      position: 'bottom-right',
+      autoClose: 2000,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: false,
+      progress: undefined,
+      theme: 'colored',
+      transition: Slide,
+    });
+  };
+
   const handleRequestAccess = async () => {
     try {
       if (
@@ -60,17 +75,7 @@ export default function AccessManagementDataProductDialog({
         !selectedAccessType ||
         (consumerChoice === 2 && !selectedTeam)
       ) {
-        toast.error(t('accessManagement.missingFields'), {
-          position: 'bottom-right',
-          autoClose: 2000,
-          hideProgressBar: true,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: false,
-          progress: undefined,
-          theme: 'colored',
-          transition: Slide,
-        });
+        showToast('error', t('accessManagement.missingFields'));
         return;
       }
 
@@ -89,43 +94,13 @@ export default function AccessManagementDataProductDialog({
         access_scope,
       }).unwrap();
 
-      toast.success(t('accessManagement.successNotif'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
+      showToast('success', t('accessManagement.successNotif'));
       setIsAccessManagementDialogOpen(false);
     } catch (error: any) {
       if (error?.message === 'Access request already exists.') {
-        toast.warn(t('accessManagement.alreadyExists'), {
-          position: 'bottom-right',
-          autoClose: 2000,
-          hideProgressBar: true,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: false,
-          progress: undefined,
-          theme: 'colored',
-          transition: Slide,
-        });
+        showToast('warn', t('accessManagement.alreadyExists'));
       } else {
-        toast.error('Failed to request access', {
-          position: 'bottom-right',
-          autoClose: 2000,
-          hideProgressBar: true,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: false,
-          progress: undefined,
-          theme: 'colored',
-          transition: Slide,
-        });
+        showToast('error', 'Failed to request access');
       }
     }
   };
@@ -141,6 +116,7 @@ export default function AccessManagementDataProductDialog({
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal
         isOpen={isAccessManagementDialogOpen}
+        appElement={document.getElementById('root')}
         onRequestClose={closeModal}
         contentLabel="Access Management Modal"
         className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"

@@ -7,7 +7,7 @@ import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
-import { useListTeamsQuery } from '@/modules/admin/admin';
+import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
@@ -41,20 +41,25 @@ export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
 }: AccessManagementDataProductDialogProps) {
-  const [selectedPurpose, setSelectedPurpose] = useState<string>('');
   const [selectedTeam, setSelectedTeam] = useState<string>('');
+  const [selectedAccessType, setSelectedAccessType] = useState<string>('');
+  const [selectedPurpose, setSelectedPurpose] = useState<string>('');
   function closeModalSuccess() {
     setIsAccessManagementDialogOpen(false);
   }
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();
-  const { data: teams } = useListTeamsQuery();
+  const { data: teamsList } = useGetCurrentUserTeamsQuery();
 
   const { id } = router.query;
 
   const handleRequestAccess = async () => {
     try {
-      if (!selectedPurpose || !selectedTeam) {
+      if (
+        !selectedPurpose ||
+        !selectedAccessType ||
+        (consumerChoice === 2 && !selectedTeam)
+      ) {
         toast.error(t('accessManagement.missingFields'), {
           position: 'bottom-right',
           autoClose: 2000,
@@ -69,12 +74,22 @@ export default function AccessManagementDataProductDialog({
         return;
       }
 
+      const access_scope =
+        consumerChoice === 2
+          ? 'TEAM'
+          : consumerChoice === 3
+            ? 'SINGLE_USER'
+            : '';
+
       await requestAccess({
         id: id as string,
-        purpose: selectedPurpose,
         selected_team: selectedTeam,
+        access_type: selectedAccessType,
+        purpose: selectedPurpose,
+        access_scope,
       }).unwrap();
-      toast.info(t('accessManagement.successNotif'), {
+
+      toast.success(t('accessManagement.successNotif'), {
         position: 'bottom-right',
         autoClose: 2000,
         hideProgressBar: true,
@@ -86,18 +101,32 @@ export default function AccessManagementDataProductDialog({
         transition: Slide,
       });
       setIsAccessManagementDialogOpen(false);
-    } catch (error) {
-      toast.error('Failed to request access', {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
+    } catch (error: any) {
+      if (error?.message === 'Access request already exists.') {
+        toast.warn(t('accessManagement.alreadyExists'), {
+          position: 'bottom-right',
+          autoClose: 2000,
+          hideProgressBar: true,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: false,
+          progress: undefined,
+          theme: 'colored',
+          transition: Slide,
+        });
+      } else {
+        toast.error('Failed to request access', {
+          position: 'bottom-right',
+          autoClose: 2000,
+          hideProgressBar: true,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: false,
+          progress: undefined,
+          theme: 'colored',
+          transition: Slide,
+        });
+      }
     }
   };
 
@@ -204,7 +233,7 @@ export default function AccessManagementDataProductDialog({
                     placeholder={t('accessManagement.teamPlaceholder')}
                     onValueChange={(value) => setSelectedTeam(value)}
                   >
-                    {teams?.organizations.map((e, k) => (
+                    {teamsList?.teams.map((e, k) => (
                       <SelectItem value={e?.name} key={k}>
                         {e?.name}
                       </SelectItem>
@@ -228,6 +257,30 @@ export default function AccessManagementDataProductDialog({
             ) : (
               <div>error</div>
             )}
+            <div className="space-y-1">
+              <div className="flex flex-row justify-between">
+                <p className="text-[#575757] text-sm">
+                  {t('accessManagement.accessType')}
+                </p>
+                <p className="text-[#575757] text-sm">
+                  {t('accessManagement.required')}
+                </p>
+              </div>
+              <div>
+                <Select
+                  defaultValue=""
+                  placeholder={t('accessManagement.accessTypePlaceholder')}
+                  onValueChange={(value) => setSelectedAccessType(value)}
+                >
+                  <SelectItem value="View">
+                    {t('accessManagement.view')}
+                  </SelectItem>
+                  <SelectItem value="Consume">
+                    {t('accessManagement.consume')}
+                  </SelectItem>
+                </Select>
+              </div>
+            </div>
             <div className="space-y-1">
               <div className="flex flex-row justify-between">
                 <p className="text-[#575757] text-sm">

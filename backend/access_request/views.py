@@ -180,7 +180,7 @@ class AccessRequests(APIView):
                     assign_role_to_user(request.requester, f"{request.requester}_viewer")
                 if request.access_scope.upper() == TEAM_SCOPE:
                     assign_role_to_team(request.requester_team, f"{request.requester}_viewer")
-            if request.access_type.upper() == EDIT_REQUEST:
+            if request.access_type.upper() == CONSUME_REQUEST:
                 if request.access_scope.upper() == SINGLE_USER_SCOPE:
                     assign_role_to_user(request.requester, f"{request.requester}_consumer")
                 if request.access_scope.upper() == TEAM_SCOPE:
@@ -198,7 +198,6 @@ class AccessRequests(APIView):
         user = keyclaok_admin.get_user(request.requester)
         requester_email, requester_name = user["email"], user["firstName"]
         template_file_name = f"access_request_status_{language.upper()}.jinja.html"    
-        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
         with open("email_templates/" + template_file_name) as f:
             body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)            
         sender = os.getenv("MAIL_USER")

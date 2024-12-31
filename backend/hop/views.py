@@ -267,7 +267,7 @@ class NewHopInstancesView(APIView):
 
 user_instances = {}
 instances_lock = threading.Lock()
-nb_instances = os.getenv("NB_INSTANCES")
+nb_instances = int(os.getenv("NB_HOP_INSTANCES"))
 
 class HopProxyAPIView(APIView):
     """
@@ -308,7 +308,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
+            return redirect(f"/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -318,7 +318,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
+            return redirect(f"/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -328,7 +328,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
+            return redirect(f"/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -347,7 +347,7 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
+            return redirect(f"/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
 
@@ -357,6 +357,6 @@ class HopProxyAPIView(APIView):
         instance = self.get_assigned_instance(user_id)
         if instance:
             upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"{os.getenv("BACKEND_URL")}/proxy/{instance}{upstream_uri}")
+            return redirect(f"/proxy/{instance}{upstream_uri}")
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)

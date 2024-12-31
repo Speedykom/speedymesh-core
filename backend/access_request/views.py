@@ -93,9 +93,9 @@ class AccessRequests(APIView):
                     "status": "Fail", "message": "No data product id specified."},
                     status=status.HTTP_400_BAD_REQUEST)
             access_scope = request.data.get("access_scope", "")
-            if access_scope is "":
+            if not (access_scope.upper() == SINGLE_USER_SCOPE or access_scope.upper()==TEAM_SCOPE):
                 return Response(
-                    {"status": "Fail", "message": "access_scope is required"},
+                    {"status": "Fail", "message": "access_scope can be SINGLE_USER or TEAM"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             

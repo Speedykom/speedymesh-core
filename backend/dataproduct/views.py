@@ -35,6 +35,10 @@ from django.http import JsonResponse
 import pandas as pd
 from io import BytesIO
 from django.core.exceptions import ObjectDoesNotExist
+import json
+import pandas as pd
+import yaml
+import pyarrow.parquet as pq
 
 class DataProductViewSet(ViewSet):
     """
@@ -577,22 +581,44 @@ class DataProductAssistantView(ViewSet):
         try:
             data_product = DataProduct.objects.get(id=pk)
             name = data_product.name
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+            minio_data = self.read_data_from_minio(user["id"], name)
+            
+            k = {
+                'parquet': 1,
+                'csv': 1,
+                'yaml': 1,
+                'yml': 1,
+                'txt': 1,
+                'json': 1
+            }
+            
+            minio_content = {}
+            for file_path in minio_data:
+                file_obj = client.get_object(bucket_name, file_path)
+                extension = file_path.split('.')[-1].lower()
+                
+                type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
+ 
+                key = f"{type_file}_data_{k[type_file]}"
+                k[type_file] += 1
 
-            df = self.read_parquet_from_minio(user["id"], name)
+                if extension == 'parquet':
+                    minio_content[key] = self.read_parquet(file_obj)
+                elif extension == 'csv':
+                    minio_content[key] = self.read_csv(file_obj)
+                elif extension in ['yaml', 'yml']:
+                    minio_content[key] = self.read_yaml(file_obj)
+                elif extension == 'txt':
+                    minio_content[key] = self.read_txt(file_obj)
+                elif extension == 'json':
+                    minio_content[key] = self.read_json(file_obj)
+                else:
+                    minio_content[key] = ""
         except ObjectDoesNotExist:
             return JsonResponse({"error": "Data product not found"}, status=404)
         except Exception as e:
             return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
-
-
-        df = df.applymap(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
-        df = df.fillna("null")
-        df = df.replace([float("inf"), float("-inf")], "null")
-
-        context = {
-            "columns": list(df.columns),
-            "data": df.to_dict(orient="records")
-        }
         question = request.data.get("question")
         if not question:
             return JsonResponse({"error": "No question provided"}, status=400)
@@ -613,14 +639,34 @@ class DataProductAssistantView(ViewSet):
         except ValueError:
             return JsonResponse({"error": "Invalid response from model API"}, status=500)    
 
-    def read_parquet_from_minio(self, user_id, dp_name):
+    def read_data_from_minio(self, user_id, dp_name):
         try:
-            data = client.get_object("data-products", f"{user_id}/{dp_name}/{dp_name}.parquet")
-            df = pd.read_parquet(BytesIO(data.read()))
-            return df
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+            files = []
+            extensions = ('.parquet', '.csv', '.yaml', '.yml', '.xlsx', '.xls', '.txt', '.json')
+            objects = client.list_objects(
+                bucket_name, 
+                prefix=f"{user_id}/{dp_name}/",
+            )
+            for obj in objects:
+                if not obj.object_name.endswith('/') and obj.object_name.lower().endswith(extensions):
+                    files.append(obj.object_name)
+            return files
         except S3Error as e:
             print(f"Error reading from MinIO: {e}")
             return None
+    def read_parquet(self, file_obj):
+        table = pq.read_table(file_obj)
+        return table.to_pandas().to_dict()
+    def read_csv(self, file_obj):
+        df = pd.read_csv(file_obj)
+        return df.to_dict()
+    def read_yaml(self, file_obj):
+        return yaml.safe_load(file_obj)
+    def read_txt(self, file_obj):
+        return file_obj.read().decode('utf-8')
+    def read_json(self, file_obj):
+        return json.load(file_obj)
 
 
 # Endpoint for listing data products that the user have access_to

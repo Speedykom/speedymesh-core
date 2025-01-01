@@ -1,0 +1,111 @@
+{
+    "transforms": [
+      {
+        "name": "rename",
+        "description": "Rename a field to a new name.",
+        "parameters": {
+          "source_field": {
+            "type": "string",
+            "required": true,
+            "description": "The original field name to be renamed."
+          },
+          "target_field": {
+            "type": "string",
+            "required": true,
+            "description": "The new field name after renaming."
+          }
+        },
+        "constraints": {
+          "source_field": "Must exist in the input schema.",
+          "target_field": "Must not conflict with existing field names."
+        }
+      },
+      {
+        "name": "convert",
+        "description": "Convert a field to a specified data type.",
+        "parameters": {
+          "field": {
+            "type": "string",
+            "required": true,
+            "description": "The field name to convert."
+          },
+          "type": {
+            "type": "string",
+            "required": true,
+            "description": "The target data type for the field.",
+            "allowed_values": ["string", "integer", "float", "date", "boolean"]
+          }
+        },
+        "constraints": {
+          "type": "Must be a valid target type supported by Apache Hop."
+        }
+      },
+      {
+        "name": "filter",
+        "description": "Filter records based on a condition.",
+        "parameters": {
+          "condition": {
+            "type": "string",
+            "required": true,
+            "description": "The condition to filter records (e.g., 'age > 30')."
+          }
+        },
+        "constraints": {
+          "condition": "Must be a valid condition string compatible with Apache Hop's filtering logic."
+        }
+      },
+      {
+        "name": "join",
+        "description": "Join datasets based on keys.",
+        "parameters": {
+          "left_key": {
+            "type": "string",
+            "required": true,
+            "description": "The join key from the left dataset."
+          },
+          "right_key": {
+            "type": "string",
+            "required": true,
+            "description": "The join key from the right dataset."
+          },
+          "type": {
+            "type": "string",
+            "required": true,
+            "description": "The type of join to perform.",
+            "allowed_values": ["inner", "left", "right", "outer"]
+          }
+        },
+        "constraints": {
+          "left_key": "Must exist in the left dataset.",
+          "right_key": "Must exist in the right dataset.",
+          "type": "Must be a valid join type."
+        }
+      },
+      {
+        "name": "aggregate",
+        "description": "Perform aggregation (e.g., sum, average) on fields.",
+        "parameters": {
+          "field": {
+            "type": "string",
+            "required": true,
+            "description": "The field to aggregate."
+          },
+          "operation": {
+            "type": "string",
+            "required": true,
+            "description": "The aggregation operation to perform.",
+            "allowed_values": ["sum", "avg", "min", "max", "count"]
+          },
+          "group_by": {
+            "type": "array",
+            "required": false,
+            "description": "Fields to group by before aggregation."
+          }
+        },
+        "constraints": {
+          "field": "Must exist in the input schema.",
+          "operation": "Must be a valid aggregation operation."
+        }
+      }
+    ]
+  }

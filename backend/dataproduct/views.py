@@ -35,6 +35,7 @@ from django.http import JsonResponse
 import pandas as pd
 from io import BytesIO
 from django.core.exceptions import ObjectDoesNotExist
+from utils.decorators import team_org_membership_required
 
 class DataProductViewSet(ViewSet):
     """
@@ -49,6 +50,7 @@ class DataProductViewSet(ViewSet):
     def __init__(self):
      self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
+    @team_org_membership_required 
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
@@ -101,6 +103,7 @@ class DataProductViewSet(ViewSet):
         }
         return Response(response_data, status=status.HTTP_200_OK)
 
+    @team_org_membership_required 
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
         try:
@@ -160,7 +163,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
+    @team_org_membership_required 
     def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
@@ -296,6 +299,7 @@ class DataProductViewSet(ViewSet):
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
         try:
@@ -322,6 +326,7 @@ class DataProductViewSet(ViewSet):
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @team_org_membership_required 
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO"""
         current_user = get_current_user(request)

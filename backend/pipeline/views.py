@@ -3,6 +3,8 @@ import json
 import re
 import requests
 import logging
+from backend.core import settings
+from backend.utils.hop_pipeline_generator import validate_transforms
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -130,12 +132,29 @@ class MergePipelineCreateView(APIView):
         user_id = get_current_user_id(request)
         name = request.data.get("name")
         harmonized_schema = request.data.get("harmonized_schema")
-        transforms = request.data.get("transforms")
+        user_transforms = request.data.get("transforms")
         data_products = request.data.get("data_products")
 
-        if not name or not harmonized_schema or not transforms or not data_products:
+        if not name or not harmonized_schema or not user_transforms or not data_products:
             return Response(
                 {"status": "Fail", "message": "Missing required fields."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        transforms_json_path = os.path.join(settings.BASE_DIR, "backend", "utils", "transforms.json")
+        try:
+            with open(transforms_json_path, "r") as file:
+                predefined_transforms = json.load(file)
+        except Exception as e:
+            return Response(
+                {"status": "Fail", "message": f"Error loading predefined transforms: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        validation_errors = validate_transforms(user_transforms, predefined_transforms)
+        if validation_errors:
+            return Response(
+                {"status": "Fail", "message": "Invalid transforms.", "errors": validation_errors},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -150,7 +169,7 @@ class MergePipelineCreateView(APIView):
                 user_id=user_id,
                 name=name,
                 harmonized_schema=harmonized_schema,
-                transforms=transforms,
+                transforms=user_transforms,
                 minio_paths=minio_paths,
             )
         except Exception as e:

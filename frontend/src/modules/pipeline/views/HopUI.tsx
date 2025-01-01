@@ -4,6 +4,9 @@ import { useRouter } from 'next/router';
 import { toast } from 'react-toastify';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import secureLocalStorage from 'react-secure-storage';
 
 interface HopUIProps {
   name: string;
@@ -15,6 +18,31 @@ export const HopUI = ({ name }: HopUIProps) => {
     refetchOnMountOrArgChange: true,
   });
   const [updatePipeline] = useUpdatePipelineMutation();
+  const [hopInstance, setHopInstance] = useState<string | null>(null);
+
+  useEffect(() => {
+    const checkHopAvailability = async () => {
+      try {
+        const tokens = secureLocalStorage.getItem('tokens') as { accessToken: string };
+        const token = tokens?.accessToken;
+        const response: any = await axios.get(
+          `${process.env.NEXT_PUBLIC_BASE_URL}/api/hop/`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }
+        );
+        if (response.status === 200) {
+          setHopInstance(response.data.instance);
+        } else if (response.status === 403) {
+          setHopInstance(null);
+        }
+      } catch (error) {
+        setHopInstance(null);
+      }
+    };
+
+    checkHopAvailability();
+  }, []);
 
   const savePipeline = async () => {
     try {
@@ -66,9 +94,13 @@ export const HopUI = ({ name }: HopUIProps) => {
           </Button>
         </div>
       </nav>
-      <div>
-        <iframe src="/hop/ui" className="w-full h-screen" />
-      </div>
+      {hopInstance === null ? (
+        <p>Hop not available</p>
+      ) : (
+        <div>
+          <iframe src={`/${hopInstance}/ui`} className="w-full h-screen" />
+        </div>
+      )}
     </div>
   );
 };

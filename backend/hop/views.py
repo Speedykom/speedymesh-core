@@ -307,56 +307,6 @@ class HopProxyAPIView(APIView):
         
         instance = self.get_assigned_instance(user_id)
         if instance:
-            upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"/proxy/{instance}{upstream_uri}")
-        else:
-            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
-
-    def post(self, request, *args, **kwargs):
-        user_id = retrieve_current_user_id(request)
-        
-        instance = self.get_assigned_instance(user_id)
-        if instance:
-            upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"/proxy/{instance}{upstream_uri}")
-        else:
-            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
-
-    def patch(self, request, *args, **kwargs):
-        user_id = retrieve_current_user_id(request)
-        
-        instance = self.get_assigned_instance(user_id)
-        if instance:
-            upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"/proxy/{instance}{upstream_uri}")
-        else:
-            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
-
-    def delete(self, request, *args, **kwargs):
-        user_id = retrieve_current_user_id(request)
-        
-        with instances_lock:
-            if user_id in user_instances:
-                del user_instances[user_id]
-        
-        return Response({'status': 'success', 'message': 'Assignment removed.'}, status=200)
-
-    def put(self, request, *args, **kwargs):
-        user_id = retrieve_current_user_id(request)
-        
-        instance = self.get_assigned_instance(user_id)
-        if instance:
-            upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"/proxy/{instance}{upstream_uri}")
-        else:
-            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
-
-    def options(self, request, *args, **kwargs):
-        user_id = retrieve_current_user_id(request)
-        
-        instance = self.get_assigned_instance(user_id)
-        if instance:
-            upstream_uri = self.get_upstream_uri(request)
-            return redirect(f"/proxy/{instance}{upstream_uri}")
+            return Response({'status': 'success', 'message': 'Instance assigned.', 'instance': instance}, status=200)
         else:
             return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)

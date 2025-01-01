@@ -79,6 +79,7 @@ urlpatterns = [
     path("data/upload/", DataUploadAPIView.as_view()),
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
+    path("hop/", HopProxyAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/instance/new/", NewHopInstancesView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),

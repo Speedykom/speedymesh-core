@@ -23,7 +23,9 @@ export const HopUI = ({ name }: HopUIProps) => {
   useEffect(() => {
     const checkHopAvailability = async () => {
       try {
-        const tokens = secureLocalStorage.getItem('tokens') as { accessToken: string };
+        const tokens = secureLocalStorage.getItem('tokens') as {
+          accessToken: string;
+        };
         const token = tokens?.accessToken;
         const response: any = await axios.get(
           `${process.env.NEXT_PUBLIC_BASE_URL}/api/hop/`,
@@ -95,7 +97,12 @@ export const HopUI = ({ name }: HopUIProps) => {
         </div>
       </nav>
       {hopInstance === null ? (
-        <p>Hop not available</p>
+        <>
+          <p>Hop not available</p>
+          {/* Showing default hop for test usage only */}
+          <p>Showing default hop</p>
+          <iframe src={`/hop/ui`} className="w-full h-screen" />
+        </>
       ) : (
         <div>
           <iframe src={`/${hopInstance}/ui`} className="w-full h-screen" />

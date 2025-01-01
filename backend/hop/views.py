@@ -273,36 +273,20 @@ class HopProxyAPIView(APIView):
     """
     Proxies requests to the upstream HOP server based on organization.
     """
-
-    def get_headers(self, request):
-        headers = {
-            'Host': request.get_host(),
-            'X-Real-IP': request.META.get('REMOTE_ADDR'),
-            'X-Scheme': request.scheme,
-            'X-Forwarded-For': request.META.get('HTTP_X_FORWARDED_FOR', request.META.get('REMOTE_ADDR')),
-            'X-Forwarded-Proto': request.scheme,
-        }
-        return headers
-
-    def get_upstream_uri(self, request):
-      upstream_path = request.path.replace('/hop/', '/')
-      if not upstream_path.startswith('/'):
-          upstream_path = '/' + upstream_path
-      
-      return upstream_path
-
-    def get_assigned_instance(self, user_id):
+    def get_assigned_instance(self, identifier):
         with instances_lock:
-            if user_id in user_instances:
-                return user_instances[user_id]
+            if identifier in user_instances:
+                return user_instances[identifier]
             elif len(user_instances) < nb_instances:
                 assigned = f'hop{len(user_instances) + 1}'
-                user_instances[user_id] = assigned
+                user_instances[identifier] = assigned
                 return assigned
             else:
                 return None
 
     def get(self, request, *args, **kwargs):
+        # For the moment this function separates instances by user_id
+        # Later on, we can use organisation_id (group_id) or any other identifier to group users
         user_id = retrieve_current_user_id(request)
         
         instance = self.get_assigned_instance(user_id)

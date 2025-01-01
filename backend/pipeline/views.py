@@ -141,17 +141,7 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        transforms_json_path = os.path.join(settings.BASE_DIR, "backend", "utils", "transforms.json")
-        try:
-            with open(transforms_json_path, "r") as file:
-                predefined_transforms = json.load(file)
-        except Exception as e:
-            return Response(
-                {"status": "Fail", "message": f"Error loading predefined transforms: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-
-        validation_errors = validate_transforms(user_transforms, predefined_transforms)
+        validation_errors = validate_transforms(user_transforms)
         if validation_errors:
             return Response(
                 {"status": "Fail", "message": "Invalid transforms.", "errors": validation_errors},

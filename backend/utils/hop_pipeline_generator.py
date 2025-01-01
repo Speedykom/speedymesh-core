@@ -1,5 +1,6 @@
 import os
 import re
+import json
 from rest_framework.response import Response
 from minio import Minio
 from utils.minio import client
@@ -72,7 +73,7 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     Args:
         pipeline_path (str): The path where the pipeline will be stored in MinIO.
         harmonized_schema (dict): Harmonized schema with fields and types.
-        transforms (list): List of transformation dictionaries (rename, convert, etc.).
+        transforms (list): List of validated transformation dictionaries.
         minio_paths (dict): Input paths for the data product Parquet files.
     """
     pipeline = Element("pipeline")
@@ -103,19 +104,16 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         step_id += 1
 
     # Transformation steps
-    for transform in transforms:
+    for idx, transform in enumerate(transforms):
         step = SubElement(pipeline, "step")
-        SubElement(step, "name").text = f"Transform: {transform['action']}"
+        SubElement(step, "name").text = f"Step {idx + 1}: {transform['action']}"
         SubElement(step, "type").text = "SelectValues"
         fields = SubElement(step, "fields")
-        if transform["action"] == "rename":
-            rename_elem = SubElement(fields, "rename")
-            SubElement(rename_elem, "source").text = transform["source"]
-            SubElement(rename_elem, "target").text = transform["target"]
-        elif transform["action"] == "convert":
-            convert_elem = SubElement(fields, "convert")
-            SubElement(convert_elem, "field").text = transform["field"]
-            SubElement(convert_elem, "type").text = transform["type"]
+
+        for key, value in transform.items():
+            if key != "action":
+                field_elem = SubElement(fields, key)
+                field_elem.text = str(value)
         step_id += 1
 
     # Save the pipeline XML to a temporary file
@@ -125,3 +123,42 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     client.fput_object("pipelines", pipeline_path, local_pipeline_path)
     os.remove(local_pipeline_path)
 
+def validate_transforms(user_transforms, predefined_transforms_path):
+    """
+    Validate user-provided transforms against predefined transforms.
+    """
+    try:
+        with open(predefined_transforms_path, "r") as file:
+            predefined_transforms = json.load(file)
+
+        predefined_transform_names = {t["name"]: t for t in predefined_transforms["transforms"]}
+        errors = []
+
+        for idx, transform in enumerate(user_transforms):
+            transform_name = transform.get("action")
+            if not transform_name or transform_name not in predefined_transform_names:
+                errors.append({"index": idx, "error": "Invalid or missing action."})
+                continue
+
+            predefined_transform = predefined_transform_names[transform_name]
+            for param_name, param_details in predefined_transform["parameters"].items():
+                if param_details["required"] and param_name not in transform:
+                    errors.append(
+                        {
+                            "index": idx,
+                            "error": f"Missing required parameter '{param_name}' for action '{transform_name}'.",
+                        }
+                    )
+                elif param_name in transform:
+                    value = transform[param_name]
+                    if "allowed_values" in param_details and value not in param_details["allowed_values"]:
+                        errors.append(
+                            {
+                                "index": idx,
+                                "error": f"Invalid value '{value}' for parameter '{param_name}'. Allowed values: {param_details['allowed_values']}.",
+                            }
+                        )
+
+        return errors
+    except Exception as e:
+        raise Exception(f"Error loading predefined transforms: {str(e)}")

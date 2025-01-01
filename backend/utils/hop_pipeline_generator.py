@@ -1,22 +1,13 @@
 import os
 import re
 import json
-from rest_framework.response import Response
-from minio import Minio
-from utils.minio import client
-from xml.etree.ElementTree import Element, SubElement, ElementTree
-
-import os
-import re
-from rest_framework.response import Response
-from minio import Minio
-from utils.minio import client
-from xml.etree.ElementTree import Element, SubElement, ElementTree
 from rest_framework import status
+from rest_framework.response import Response
+from minio import Minio
+from utils.minio import client
+from xml.etree.ElementTree import Element, SubElement, ElementTree
 
-def generate_hop_pipeline(
-    user_id, name, harmonized_schema, transforms, minio_paths
-):
+def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_paths):
     """
     Generate a Hop pipeline dynamically based on user input (transforms, harmonized schema, etc.)
 
@@ -30,6 +21,10 @@ def generate_hop_pipeline(
     Returns:
         Response: API response indicating success or failure.
     """
+    validation_errors = validate_harmonized_schema(harmonized_schema)
+    if validation_errors:
+        return Response({"status": "Fail", "message": validation_errors}, status=status.HTTP_400_BAD_REQUEST)
+
     permitted_characters_regex = re.compile(r"^[a-zA-Z0-9_-]+$")
     if not permitted_characters_regex.search(name):
         return Response(
@@ -46,8 +41,22 @@ def generate_hop_pipeline(
             },
             status=status.HTTP_409_CONFLICT,
         )
-    except Exception as e:
+    except Exception:
         pass
+
+    schema_errors = validate_harmonized_schema(harmonized_schema)
+    if schema_errors:
+        return Response(
+            {"status": "Fail", "message": "Invalid harmonized schema.", "errors": schema_errors},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    validation_errors = validate_transforms(transforms)
+    if validation_errors:
+        return Response(
+            {"status": "Fail", "message": "Invalid transforms.", "errors": validation_errors},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     try:
         new_pipeline_path = f"pipelines-created/{user_id}/{name}.hpl"
@@ -62,7 +71,6 @@ def generate_hop_pipeline(
             {"status": "Fail", "message": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-
 
 
 def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_paths):
@@ -103,7 +111,23 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         SubElement(step, "id").text = str(step_id)
         step_id += 1
 
-    # Transformation steps
+    # Stream Schema Merge transform step
+    step = SubElement(pipeline, "step")
+    SubElement(step, "name").text = "Merge Schemas"
+    SubElement(step, "type").text = "StreamSchemaMerge"
+    SubElement(step, "description").text = "Merge schemas of incoming data streams into the harmonized schema"
+    fields = SubElement(step, "fields")
+
+    # Define the fields that the merged schema should conform to
+    for field in harmonized_schema["fields"]:
+        field_elem = SubElement(fields, "field")
+        SubElement(field_elem, "name").text = field["name"]
+        SubElement(field_elem, "type").text = field["type"]
+
+    SubElement(step, "id").text = str(step_id)
+    step_id += 1
+
+    # Transformation steps after merging the schemas
     for idx, transform in enumerate(transforms):
         step = SubElement(pipeline, "step")
         SubElement(step, "name").text = f"Step {idx + 1}: {transform['action']}"
@@ -123,10 +147,41 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     client.fput_object("pipelines", pipeline_path, local_pipeline_path)
     os.remove(local_pipeline_path)
 
-def validate_transforms(user_transforms, predefined_transforms_path):
+
+
+def validate_harmonized_schema(harmonized_schema):
+    """
+    Validates the user-defined harmonized schema to ensure it has the required structure.
+
+    Args:
+        harmonized_schema (dict): The harmonized schema defined by the user.
+
+    Returns:
+        list: A list of errors, if any.
+    """
+    errors = []
+
+    if not isinstance(harmonized_schema, dict):
+        errors.append("The harmonized schema must be a dictionary.")
+        return errors
+
+    if "fields" not in harmonized_schema or not isinstance(harmonized_schema["fields"], list):
+        errors.append("The 'fields' key is missing or not a list in the harmonized schema.")
+        return errors
+
+    for field in harmonized_schema["fields"]:
+        if "name" not in field or "type" not in field:
+            errors.append("Each field must have a 'name' and 'type'.")
+        if not isinstance(field.get("name"), str) or not isinstance(field.get("type"), str):
+            errors.append(f"Invalid field definition: {field}")
+
+    return errors
+
+def validate_transforms(user_transforms):
     """
     Validate user-provided transforms against predefined transforms.
     """
+    predefined_transforms_path = os.path.join(os.path.dirname(__file__), "transforms.json")
     try:
         with open(predefined_transforms_path, "r") as file:
             predefined_transforms = json.load(file)

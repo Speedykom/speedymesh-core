@@ -29,12 +29,7 @@ from socket import error as socket_error
 class AccessRequests(APIView):
     def get(self, request):
         '''endpoint for listing all the access requests'''
-
         current_user = get_current_user(request)
-
-        # I WILL BE USING SCOPES INSTEAD OF MANUALLY VERIFYING WITH 
-        # ROLES AFTER THE MERGE OF MANAGEMENT ROLES PR
-
         team = current_user['teams'][0]
 
         if not("team_admin" in current_user["roles"]):

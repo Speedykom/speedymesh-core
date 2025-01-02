@@ -100,7 +100,6 @@ class AccessRequests(APIView):
                 )
             
             purpose = request.data.get('purpose', '').strip()
-            access_type = request.data.get('access_type', 'viewer') # Viewing or Consuming
             selected_team = request.data.get('selected_team', '').strip()
 
             if access_scope == TEAM_SCOPE and selected_team == "":
@@ -119,11 +118,7 @@ class AccessRequests(APIView):
             data_product_name = data_product.name
             data_product_owner = get_current_user_profile(data_product.owner_id)
             current_user = get_current_user(request)
-            current_user_profile = get_current_user_profile(current_user["id"])
-
-            
-
-            
+            current_user_profile = get_current_user_profile(current_user["id"])            
 
             # Check if the access request already exists
             if AccessRequest.objects.filter(
@@ -136,7 +131,7 @@ class AccessRequests(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             else:
-                self.save_access_request(data_product, purpose, access_type, selected_team, current_user, access_scope)
+                self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
         except DataProduct.DoesNotExist:
             return Response(
@@ -175,16 +170,10 @@ class AccessRequests(APIView):
         resource_name = request.resource_name
         language = request.user_language
         if request_decision.upper() == STATUS_APPROVED:
-            if request.access_type.upper() == VIEW_REQUEST:
-                if request.access_scope.upper() == SINGLE_USER_SCOPE:
-                    assign_role_to_user(request.requester, f"{request.requester}_viewer")
-                if request.access_scope.upper() == TEAM_SCOPE:
-                    assign_role_to_team(request.requester_team, f"{request.requester}_viewer")
-            if request.access_type.upper() == CONSUME_REQUEST:
-                if request.access_scope.upper() == SINGLE_USER_SCOPE:
-                    assign_role_to_user(request.requester, f"{request.requester}_consumer")
-                if request.access_scope.upper() == TEAM_SCOPE:
-                    assign_role_to_team(request.requester_team, f"{request.requester}_consumer")
+            if request.access_scope.upper() == SINGLE_USER_SCOPE:
+                assign_role_to_user(request.requester, f"{request.requester}_consumer")
+            if request.access_scope.upper() == TEAM_SCOPE:
+                assign_role_to_team(request.requester_team, f"{request.requester}_consumer")
 
         if language.upper() == ENGLISH:
             subject = "Access request status update"
@@ -231,7 +220,7 @@ class AccessRequests(APIView):
             """
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
-    def save_access_request(self, data_product, purpose, access_type, selected_team, current_user, access_scope):
+    def save_access_request(self, data_product, purpose, selected_team, current_user, access_scope):
         access_request = AccessRequest.objects.create(
                 requester=current_user["id"],
                 resource=data_product.id,
@@ -239,7 +228,6 @@ class AccessRequests(APIView):
                 resource_type="DATA_PRODUCT",
                 status="Pending",
                 resource_name=data_product.name,
-                access_type=access_type,
                 purpose=purpose,
                 team_name=selected_team,
                 access_scope=access_scope
@@ -282,7 +270,7 @@ class AccessRequestsDataProducts(APIView):
                     e = {
                         "user": user_data,
                         "visibility": access_request.access_scope,  
-                        "scope": access_request.access_type
+                        "scope": access_request.access_scope
                     }
                     result.append(e)
                 

@@ -42,7 +42,6 @@ export default function AccessManagementDataProductDialog({
   setIsAccessManagementDialogOpen,
 }: AccessManagementDataProductDialogProps) {
   const [selectedTeam, setSelectedTeam] = useState<string>('');
-  const [selectedAccessType, setSelectedAccessType] = useState<string>('');
   const [selectedPurpose, setSelectedPurpose] = useState<string>('');
   function closeModalSuccess() {
     setIsAccessManagementDialogOpen(false);
@@ -70,11 +69,7 @@ export default function AccessManagementDataProductDialog({
 
   const handleRequestAccess = async () => {
     try {
-      if (
-        !selectedPurpose ||
-        !selectedAccessType ||
-        (consumerChoice === 2 && !selectedTeam)
-      ) {
+      if (!selectedPurpose || (consumerChoice === 2 && !selectedTeam)) {
         showToast('error', t('accessManagement.missingFields'));
         return;
       }
@@ -89,7 +84,6 @@ export default function AccessManagementDataProductDialog({
       await requestAccess({
         id: id as string,
         selected_team: selectedTeam,
-        access_type: selectedAccessType,
         purpose: selectedPurpose,
         access_scope,
       }).unwrap();
@@ -210,7 +204,7 @@ export default function AccessManagementDataProductDialog({
                     onValueChange={(value) => setSelectedTeam(value)}
                   >
                     {teamsList?.teams.map((e, k) => (
-                      <SelectItem value={e?.name} key={k}>
+                      <SelectItem value={e?.id} key={k}>
                         {e?.name}
                       </SelectItem>
                     ))}
@@ -233,30 +227,6 @@ export default function AccessManagementDataProductDialog({
             ) : (
               <div>error</div>
             )}
-            <div className="space-y-1">
-              <div className="flex flex-row justify-between">
-                <p className="text-[#575757] text-sm">
-                  {t('accessManagement.accessType')}
-                </p>
-                <p className="text-[#575757] text-sm">
-                  {t('accessManagement.required')}
-                </p>
-              </div>
-              <div>
-                <Select
-                  defaultValue=""
-                  placeholder={t('accessManagement.accessTypePlaceholder')}
-                  onValueChange={(value) => setSelectedAccessType(value)}
-                >
-                  <SelectItem value="View">
-                    {t('accessManagement.view')}
-                  </SelectItem>
-                  <SelectItem value="Consume">
-                    {t('accessManagement.consume')}
-                  </SelectItem>
-                </Select>
-              </div>
-            </div>
             <div className="space-y-1">
               <div className="flex flex-row justify-between">
                 <p className="text-[#575757] text-sm">

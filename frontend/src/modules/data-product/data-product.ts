@@ -61,17 +61,15 @@ export const dataProductApi: any = createApi({
         id: string;
         selected_team: string;
         access_scope: string;
-        access_type: string;
         purpose: string;
       }
     >({
-      query: ({ id, selected_team, access_scope, access_type, purpose }) => ({
+      query: ({ id, selected_team, access_scope, purpose }) => ({
         url: `/access_requests/`,
         method: 'POST',
         body: {
           dataproduct_id: id,
           selected_team,
-          access_type,
           access_scope,
           purpose,
         },

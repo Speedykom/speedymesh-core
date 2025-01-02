@@ -120,7 +120,6 @@ class AccessRequests(APIView):
                 requester=current_user["id"],
                 resource=pk,
                 access_scope=access_scope, 
-                requester_team=selected_team
             ).exists():
                 return Response(
                     {"status": "Fail", "message": "Access request already exists."},
@@ -217,6 +216,8 @@ class AccessRequests(APIView):
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
     def save_access_request(self, data_product, purpose, selected_team, current_user, access_scope):
+        if selected_team == "":
+            selected_team = None
         access_request = AccessRequest.objects.create(
                 requester=current_user["id"],
                 resource=data_product.id,

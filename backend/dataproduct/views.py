@@ -105,8 +105,12 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
-            keycloak_admin = get_keycloak_admin()
-
+            # REMOVE THIS WHEN THERE IS A LOGIC FOR VIEWING ONLY PART OF THE DATA PRODUCT
+            # if not (f"{pk}_viewer" in current_user["roles"]):
+            #     return Response(
+            #     {"message": "Unauthorized"},
+            #     status=status.HTTP_401_UNAUTHORIZED
+            #     )
             # Fetch DataProduct
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -114,48 +118,7 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
             serializer = DataProductSerializer(data_product)
-
-            # Retrieve team, roles, and organization from Keycloak
-            try:
-                user_groups = keycloak_admin.get_user_groups(current_user["id"])
-                if user_groups is None:
-                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
-                organization = next(
-                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
-                    None
-                )
-                if organization is None:
-                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
-
-            except Exception as e:
-                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # Access control logic
-            if data_product.access_type == "public":
-                # Public DataProduct - Accessible to everyone (Edit and Delete actions only accessible to owner)
-                return Response(serializer.data, status=status.HTTP_200_OK)
-
-            elif data_product.access_type == "private":
-                # Private DataProduct - Accessible only to the owner
-                if str(data_product.owner_id) == str(current_user["id"]):
-                    return Response(serializer.data, status=status.HTTP_200_OK)
-                else:
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-            elif data_product.access_type == "teamonly":
-                # Team-only DataProduct - Accessible to the team and roles
-                if not (str(data_product.team_id) in current_user["teams"]):
-                    # Check for specific roles (viewer/editor)
-                    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-                    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                    if not (has_viewer_role or has_editor_role):
-                        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-                return Response(serializer.data, status=status.HTTP_200_OK)
-
-            else:
-                # Unknown access type
-                return Response({"message": "Invalid access type for DataProduct"}, status=status.HTTP_400_BAD_REQUEST)
-
+            return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -333,19 +296,15 @@ class DataProductViewSet(ViewSet):
 
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
+        current_user = get_current_user(request)
+        if not (f"{pk}_editor" in current_user["roles"]):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-        team = data_product.team
-        current_user = get_current_user(request)
-        keycloak_admin = get_keycloak_admin()
-        team_name = keycloak_admin.get_group(team)["name"]
-        if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
-                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                if not has_editor_role:
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
 
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
@@ -375,8 +334,10 @@ class DataProductViewSet(ViewSet):
                 for version in versions:
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
                 keycloak_admin = get_keycloak_admin()
-                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
                 keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

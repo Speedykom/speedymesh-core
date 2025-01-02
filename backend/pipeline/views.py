@@ -3,8 +3,6 @@ import json
 import re
 import requests
 import logging
-from backend.core import settings
-from backend.utils.hop_pipeline_generator import validate_transforms
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -12,7 +10,7 @@ from utils.minio import client
 from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
 from utils.keycloak_auth import get_current_user_id
-from utils.hop_pipeline import generate_hop_pipeline
+from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
 from urllib.parse import quote, unquote

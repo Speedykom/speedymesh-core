@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
 from utils.keycloak_auth import retrieve_current_user_id
+from utils.decorators import team_org_membership_required
 import os
 import json
 import yaml
@@ -57,7 +58,7 @@ class DataContractViewSet(ViewSet):
     
     serializer_class = DataContractSerializer
     
-    
+    @team_org_membership_required 
     def list(self, request):
         # Should be uncommented when filtering by team and data product is implemented
         # team = request.GET.get('team')
@@ -80,6 +81,7 @@ class DataContractViewSet(ViewSet):
         serializer = DataContractSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
+    @team_org_membership_required 
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""
         try:
@@ -112,6 +114,7 @@ class DataContractViewSet(ViewSet):
         except DataContract.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
+    @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataContract and update its YAML file in MinIO."""
         try:
@@ -166,6 +169,7 @@ class DataContractViewSet(ViewSet):
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @team_org_membership_required 
     def destroy(self, request, pk=None):
         """Delete a DataContract from the database"""
         try:
@@ -175,6 +179,7 @@ class DataContractViewSet(ViewSet):
         except DataContract.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
     
+    @team_org_membership_required 
     def create(self, request):
         """
            A method used to create a new data contract i postgres database and 

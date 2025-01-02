@@ -203,9 +203,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                  client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET)
             # Decode token to get the roles
-                #KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
+                KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(resp['access_token'], True)
+                full_data = keycloak_openid.decode_token(resp['access_token'], key=KEYCLOAK_PUBLIC_KEY, options=options)
             #logger.debug("Full User info from Keycloak: %s", full_data)
 
                 return {
@@ -297,7 +297,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True,
                            "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(api_token,True)
+                full_data = keycloak_openid.decode_token(api_token, key=KEYCLOAK_PUBLIC_KEY, options=options)
 
                 user = sm.find_user(username=full_data['preferred_username'])
                 if not user:
@@ -339,8 +339,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                      client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
                                                      verify=False)
                     KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
-                    # options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
-                    full_data = keycloak_openid.decode_token(access_token, True)
+                    options = {"verify_signature": True,
+                               "verify_aud": False, "verify_exp": True}
+                    full_data = keycloak_openid.decode_token(access_token, key=KEYCLOAK_PUBLIC_KEY, options=options)
 
                     keycloak_admin = KeycloakAdmin(
                             server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL + "/auth",

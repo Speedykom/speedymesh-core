@@ -13,6 +13,7 @@ import { Unauthorized } from '@/common/components/common/unauth';
 import { skipToken } from '@reduxjs/toolkit/dist/query';
 import { usePermission } from '@/common/hooks/use-permission';
 import getConfig from 'next/config';
+import { useMeQuery } from '@modules/auth/auth';
 import { useTranslation } from 'react-i18next';
 
 const { publicRuntimeConfig } = getConfig();
@@ -20,6 +21,8 @@ const { publicRuntimeConfig } = getConfig();
 export default function Home() {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
+  const { data: userData } = useMeQuery('');
+  const isMemberOfTeamOrOrg = userData?.team_org_membership;
 
   const { data: data, isLoading: isLoadingDashboards } =
     useGetDashboardsQuery('');
@@ -52,15 +55,27 @@ export default function Home() {
 
   return (
     <Layout>
-      <nav className="mb-5">
+      {!isMemberOfTeamOrOrg ? (
         <div>
-          <h2 className="text-3xl">{t('home.favorite_dashboard')}</h2>
+          <p className="text-center text-red-500 mt-4 max-w-md mx-auto">
+            Some elements may not be visible due to limited access. You are not
+            assigned to any organization or team!
+          </p>
+          <Unauthorized />
         </div>
-      </nav>
-      <EmbedDashboards
-        data={favoriteData.result ?? ([] as DashboardListResult[])}
-        supersetBaseUrl={publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_GUEST_URL}
-      />
+      ) : (
+        <>
+          <nav className="mb-5">
+            <div>
+              <h2 className="text-3xl">{t('home.favorite_dashboard')}</h2>
+            </div>
+          </nav>
+          <EmbedDashboards
+            data={favoriteData.result ?? ([] as DashboardListResult[])}
+            supersetBaseUrl={publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_GUEST_URL}
+          />
+        </>
+      )}
     </Layout>
   );
 }

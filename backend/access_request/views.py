@@ -124,7 +124,8 @@ class AccessRequests(APIView):
             if AccessRequest.objects.filter(
                 requester=current_user["id"],
                 resource=pk,
-                access_scope=access_scope
+                access_scope=access_scope, 
+                requester_team=selected_team
             ).exists():
                 return Response(
                     {"status": "Fail", "message": "Access request already exists."},
@@ -135,7 +136,7 @@ class AccessRequests(APIView):
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
         except DataProduct.DoesNotExist:
             return Response(
-                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
+                {"status": "Fail", "message": f"DataProduct not found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
         except (ImproperlyConfigured, socket_error) as e:
@@ -229,7 +230,7 @@ class AccessRequests(APIView):
                 status="Pending",
                 resource_name=data_product.name,
                 purpose=purpose,
-                team_name=selected_team,
+                requester_team=selected_team,
                 access_scope=access_scope
             )
         access_request.save()

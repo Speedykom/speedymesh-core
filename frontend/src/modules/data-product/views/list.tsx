@@ -8,6 +8,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
+import MergeDataProductModal from './merge';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 
@@ -21,9 +22,8 @@ export default function DataProductList() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
-  // const itemsPerPage = 6;
-  // const { data } = useGetAllPipelinesQuery(searchInput);
-  // const listPIP = data?.data.map((pip) => pip.name);
+  const [isMergeModalOpen, setMergeModalOpen] = useState(false);
+
   const itemsPerPage = 6;
   const { t } = useTranslation();
 
@@ -68,6 +68,9 @@ export default function DataProductList() {
     setEditFormData({});
   };
 
+  const openMergeModal = () => setMergeModalOpen(true);
+  const closeMergeModal = () => setMergeModalOpen(false);
+
   const canEditProduct = (product: any) => {
     const isOwner = currentUser?.id === product.owner_id;
     const isTeamEditor = currentUser?.realm_access.roles?.includes(
@@ -108,6 +111,9 @@ export default function DataProductList() {
         </div>
         <Button className="bg-primary border-0" onClick={openSidebar}>
           {t('addDataProduct.title')}
+        </Button>
+        <Button className="bg-primary border-0" onClick={openMergeModal}>
+          Merge Data Products
         </Button>
       </nav>
       <TabGroup defaultIndex={0}>
@@ -202,6 +208,17 @@ export default function DataProductList() {
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}
       />
+      <MergeDataProductModal
+        isOpen={isMergeModalOpen}
+        onClose={closeMergeModal}
+        harmonizedSchema={selectedProduct?.harmonizedSchema || {}}
+        transforms={selectedProduct?.transforms || {}}
+        dataProducts={products}
+        id={selectedProduct?.id || ''}
+        name={selectedProduct?.name || ''}
+        isLoading={isLoading}
+      />
+
     </div>
   );
 }

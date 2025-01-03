@@ -577,12 +577,10 @@ class DataProductAssistantView(ViewSet):
 
     @action(detail=True, methods=['post'], url_path='query-model')
     def analyse_data(self, request, pk=None):
-        user = get_current_user(request)
         try:
             data_product = DataProduct.objects.get(id=pk)
-            name = data_product.name
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-            minio_data = self.read_data_from_minio(user["id"], name)
+            minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
             
             k = {
                 'parquet': 1,
@@ -615,6 +613,7 @@ class DataProductAssistantView(ViewSet):
                     minio_content[key] = self.read_json(file_obj)
                 else:
                     minio_content[key] = ""
+                    
         except ObjectDoesNotExist:
             return JsonResponse({"error": "Data product not found"}, status=404)
         except Exception as e:
@@ -623,10 +622,12 @@ class DataProductAssistantView(ViewSet):
         if not question:
             return JsonResponse({"error": "No question provided"}, status=400)
 
+        minio_content = json.dumps(minio_content)
+
         try:
             response = requests.post(
                 "http://model_api:1111/query",
-                json={"question": question, "context": context},
+                json={"question": question, "context": minio_content},
                 timeout=10
             )
             response.raise_for_status()

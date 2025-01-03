@@ -594,26 +594,28 @@ class DataProductAssistantView(ViewSet):
             minio_content = {}
             for file_path in minio_data:
                 file_obj = client.get_object(bucket_name, file_path)
+                file_data = file_obj.read()
+                file_buffer = BytesIO(file_data)
                 extension = file_path.split('.')[-1].lower()
                 
                 type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
- 
+                
                 key = f"{type_file}_data_{k[type_file]}"
                 k[type_file] += 1
-
+                                
                 if extension == 'parquet':
-                    minio_content[key] = self.read_parquet(file_obj)
+                    minio_content[key] = self.read_parquet(file_buffer)
                 elif extension == 'csv':
-                    minio_content[key] = self.read_csv(file_obj)
+                    minio_content[key] = self.read_csv(file_buffer)
                 elif extension in ['yaml', 'yml']:
-                    minio_content[key] = self.read_yaml(file_obj)
+                    minio_content[key] = self.read_yaml(file_buffer)
                 elif extension == 'txt':
-                    minio_content[key] = self.read_txt(file_obj)
+                    minio_content[key] = self.read_txt(file_buffer)
                 elif extension == 'json':
-                    minio_content[key] = self.read_json(file_obj)
+                    minio_content[key] = self.read_json(file_buffer)
                 else:
-                    minio_content[key] = ""
-                    
+                    pass
+                
         except ObjectDoesNotExist:
             return JsonResponse({"error": "Data product not found"}, status=404)
         except Exception as e:

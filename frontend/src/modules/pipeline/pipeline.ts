@@ -61,7 +61,22 @@ export const pipelineApi = createApi({
       }),
       invalidatesTags: ['pipelines'],
     }),
-
+    mergePipeline: builder.mutation<
+      any,
+      {
+        name: string;
+        harmonizedSchema: any;
+        transforms: any;
+        dataProducts: any;
+      }
+    >({
+      query: (body) => ({
+        url: '/pipeline/merge/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['pipelines'],
+    }),
     getAllTemplates: builder.query<TemplateList, string>({
       query: (query) => `/pipeline/template/${query}`,
     }),
@@ -99,6 +114,7 @@ export const {
   useDownloadPipelineQuery,
   useCreatePipelineMutation,
   useUploadPipelineMutation,
+  useMergePipelineMutation,
   useUploadExternalFilesMutation,
   useUpdatePipelineMutation,
   useGetAllTemplatesQuery,

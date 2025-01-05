@@ -50,7 +50,40 @@ def get_organization_name(user_id: str) -> str:
   except Exception as e:
       raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
   return organization
+
+def start_docker_container(user_id, service_name, image, volumes, environment, user="0:1000"):
+    """Starts a new Docker container for the given user."""
+
+    client = docker.DockerClient(base_url='unix://var/run/docker.sock')
+    organization = get_organization_name(user_id)
+    # Check if a container is already running for the user's organization
+    try:
+        container = client.containers.get(f"{service_name}_{organization}")
+        raise Exception(f"Container {container.id} already exists.")
+    except docker.errors.NotFound:
+        pass
     
+    container = client.containers.run(
+        image,
+        volumes=volumes,
+        environment=environment,
+        name=f"{service_name}_{organization}",
+        user=user,
+        detach=True,
+        network='hop_domain',
+    )
+    return container.id
+
+def stop_docker_container(container_id):
+  """Stops and removes a Docker container."""
+  client = docker.from_env()
+  try:
+      container = client.containers.get(container_id)
+      container.stop()
+      container.remove()
+  except docker.errors.NotFound:
+      raise Exception(f"Container {container_id} not found.")
+
 class GetSingleHopAPIView(APIView):
     """
     Returns a single hop data in xml format
@@ -167,103 +200,7 @@ class NewHopAPIView(APIView):
           return Response({'status': 'success', "message": "template file uploaded successfully"}, status=200)
     except MultiValueDictKeyError:
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
-         
-class NewHopInstancesView(APIView):
-  def start_docker_container(self, user_id, service_name, image, volumes, environment, user="0:1000"):
-      """Starts a new Docker container for the given user."""
 
-      client = docker.DockerClient(base_url='unix://var/run/docker.sock')
-      organization = get_organization_name(user_id)
-      # Check if a container is already running for the user
-      try:
-          container = client.containers.get(f"{service_name}") # _{organization}
-          raise Exception(f"Container {container.id} already exists.")
-      except docker.errors.NotFound:
-          pass
-      
-      container = client.containers.run(
-          image,
-          volumes=volumes,
-          environment=environment,
-          name=f"{service_name}", # _{organization}
-          user=user,
-          detach=True,
-          network='hop_domain',
-      )
-      return container.id
-
-  def stop_docker_container(self, container_id):
-    """Stops and removes a Docker container."""
-    client = docker.from_env()
-    try:
-        container = client.containers.get(container_id)
-        container.stop()
-        container.remove()
-    except docker.errors.NotFound:
-        raise Exception(f"Container {container_id} not found.")
-
-  def post(self, request):
-    """Receive a request to create a new hop and hop-server instance"""
-
-    user_id = retrieve_current_user_id(request)
-
-    hop_volumes = {
-        # f"/hop/pipelines": {"bind": "/files", "mode": "rw"},
-        # f"/hop/pipelines/external_files": {"bind": "/files/external_files", "mode": "rw"},
-        # f"/storage": {"bind": "/home", "mode": "rw"},
-        # f"/hop/data-orch.list": {"bind": "/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list", "mode": "rw"},
-        # f"/hop/keycloak/index.jsp": {"bind": "/usr/local/tomcat/webapps/ROOT/index.jsp", "mode": "rw"},
-        # f"/hop/keycloak/server.xml": {"bind": "/usr/local/tomcat/conf/server.xml", "mode": "rw"}
-    }
-    hop_environment = {
-        # "HOP_HOME": "/opt/hop"
-        # "HOP_KEYCLOAK_SELF_SIGNED_SSL": os.getenv("HOP_KEYCLOAK_SELF_SIGNED_SSL"),
-        # "HOP_KEYCLOAK_CLIENT_ID": os.getenv("HOP_KEYCLOAK_CLIENT_ID"),
-        # "HOP_KEYCLOAK_CLIENT_SECRET": os.getenv("HOP_KEYCLOAK_CLIENT_SECRET"),
-        # "HOP_KEYCLOAK_REALM": os.getenv("HOP_KEYCLOAK_REALM"),
-        # "HOP_KEYCLOAK_SERVER_URL": os.getenv("HOP_KEYCLOAK_SERVER_URL"),
-        # "HOP_KEYCLOAK_SSL_REQUIRED": os.getenv("HOP_KEYCLOAK_SSL_REQUIRED"),
-        # "HOP_KEYCLOAK_CONFIDENTIAL_PORT": os.getenv("HOP_KEYCLOAK_CONFIDENTIAL_PORT"),
-        # "HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION": os.getenv("HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION")
-    }
-
-    try:
-        hop_container_id = self.start_docker_container(user_id, "hop1", "apache/hop-web:2.11.0", hop_volumes, hop_environment)
-        hop_container_id = self.start_docker_container(user_id, "hop2", "apache/hop-web:2.11.0", hop_volumes, hop_environment)
-    except Exception as e:
-        return Response({'status': 'error', "message": str(e)}, status=500)
-
-    # hop_server_volumes = {
-    #     f"/hop/pipelines": {"bind": "/files", "mode": "rw"}
-    # }
-    # hop_server_environment = {
-    #     "HOP_SERVER_USER": os.getenv("HOP_SERVER_USER"),
-    #     "HOP_SERVER_PASS": os.getenv("HOP_SERVER_PASS"),
-    #     "HOP_SERVER_PORT": 8080,
-    #     "HOP_SERVER_HOSTNAME": "0.0.0.0"
-    # }
-
-    # try:
-    #     hop_server_container_id = self.start_docker_container(user_id, "hop-server", "apache/hop:2.7.0", hop_server_volumes, hop_server_environment)
-    # except Exception as e:
-    #     return Response({'status': 'error', "message": str(e)}, status=500)
-
-    # After 10 minutes,
-    # TODO: we should save the changes
-    # then, stop the containers
-    # def stop_containers_after_delay():
-    #   time.sleep(600)
-    #   self.stop_docker_container(hop_container_id)
-      # self.stop_docker_container(hop_server_container_id)
-
-    # threading.Thread(target=stop_containers_after_delay).start()
-
-    return Response({
-        'status': 'success', 
-        "message": "Hop and Hop-server instances created successfully", 
-        "hop_container_id": hop_container_id,
-        # "hop_server_container_id": hop_server_container_id
-    }, status=200)
 
 user_instances = {}
 instances_lock = threading.Lock()

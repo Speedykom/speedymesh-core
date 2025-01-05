@@ -504,9 +504,6 @@ class UserAccessRequestsView(APIView):
         if current_user is None:
             return JsonResponse({"message": "Unauthorized"}, status=404)
 
-        team = current_user['team']
-
-
         access_requests = AccessRequest.objects.filter(requester=UUID(current_user["id"])).all()
         serialized_data = serialize("json", access_requests)
         serialized_data = json.loads(serialized_data)

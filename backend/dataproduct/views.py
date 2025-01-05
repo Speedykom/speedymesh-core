@@ -35,6 +35,7 @@ from django.http import JsonResponse
 import pandas as pd
 from io import BytesIO
 from django.core.exceptions import ObjectDoesNotExist
+from utils.decorators import team_org_membership_required
 
 class DataProductViewSet(ViewSet):
     """
@@ -49,6 +50,7 @@ class DataProductViewSet(ViewSet):
     def __init__(self):
      self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
+    @team_org_membership_required 
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
@@ -101,6 +103,7 @@ class DataProductViewSet(ViewSet):
         }
         return Response(response_data, status=status.HTTP_200_OK)
 
+    @team_org_membership_required 
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
         try:
@@ -144,7 +147,7 @@ class DataProductViewSet(ViewSet):
 
             elif data_product.access_type == "teamonly":
                 # Team-only DataProduct - Accessible to the team and roles
-                if not (current_user["team"] == str(data_product.team_id)):
+                if not (str(data_product.team_id) in current_user["teams"]):
                     # Check for specific roles (viewer/editor)
                     has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
                     has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
@@ -160,7 +163,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
+    @team_org_membership_required 
     def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
@@ -185,10 +188,7 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             # Retrieve user information from Keycloak
-            owner_id = retrieve_current_user_id(request)
-            if owner_id is None:
-                return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
-
+            owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
 
             try:
@@ -202,9 +202,13 @@ class DataProductViewSet(ViewSet):
                 user_groups = keycloak_admin.get_user_groups(owner_id)
                 if user_groups is None:
                     return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
+                team_name = request.data.get("team", "")
+                team_id = request.data.get("team_id", "")
 
-                team_name = user_groups[0]['name']
-                team_id = user_groups[0]['id']
+                # Validate if the current user is member of team_id 
+                if not (team_id in current_user["teams"]):
+                    return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
+
                 organization = next(
                     (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
                     None
@@ -279,13 +283,13 @@ class DataProductViewSet(ViewSet):
             dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
             # Assigning realm roles :
-
+            
 
             # if the access type is public or teamonly roles are granted to the team
             if data_product.access_type == "teamonly" or data_product.access_type == "public":
-                keycloak_admin.assign_group_realm_roles(current_user["team"], [dp_viewer_role])
+                keycloak_admin.assign_group_realm_roles(team_id, [dp_viewer_role])
 
-                team_admins = get_team_admins(current_user["team"])
+                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
             # Assign the editor role to the current user (owner of the data product)
@@ -295,18 +299,19 @@ class DataProductViewSet(ViewSet):
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
+        team = data_product.team
         current_user = get_current_user(request)
         keycloak_admin = get_keycloak_admin()
-        team_name = keycloak_admin.get_group(current_user["team"])["name"]
+        team_name = keycloak_admin.get_group(team)["name"]
         if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+            if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
                 has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
                 if not has_editor_role:
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
@@ -315,16 +320,13 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save(
-                creation_date=date.today(),
                 last_update=date.today(),
-                owner_id = current_user["id"],
-                team=team_name,
-                team_id=current_user["team"]
             )
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @team_org_membership_required 
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO"""
         current_user = get_current_user(request)
@@ -335,7 +337,7 @@ class DataProductViewSet(ViewSet):
             object_name = data_product.name
 
             if str(current_user["id"]) != str(data_product.owner_id):
-                if  not ((current_user["team"] == str(data_product.team_id)) and ("team_admin" in current_user["roles"])):
+                if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
                     return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             # Delete all versions from MinIO
             try:
@@ -384,7 +386,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             else:
-                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user)
+                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user, data_product.team)
                 self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
         except DataProduct.DoesNotExist:
             return Response(
@@ -411,11 +413,11 @@ class DataProductViewSet(ViewSet):
             """
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
-    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user):
+    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user, product_team):
         access_request = AccessRequest.objects.create(
                 requester=current_user["id"],
                 resource=product_id,
-                resource_team=current_user['team'],
+                resource_team=product_team,
                 resource_type="DATA_PRODUCT",
                 status="Pending",
                 resource_name=product_name,

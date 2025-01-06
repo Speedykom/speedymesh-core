@@ -140,6 +140,7 @@ class AccessRequests(APIView):
     def patch(self, request):
         '''endpoint for updating'''
         current_user = get_current_user(request)
+        language = request.data.get("user_language", "EN")
         try:
             request_decision = request.data["request_decision"]
             request_id = request.data["request_id"]
@@ -163,12 +164,11 @@ class AccessRequests(APIView):
         keyclaok_admin = get_keycloak_admin()
 
         resource_name = request.resource_name
-        language = request.user_language
         if request_decision.upper() == STATUS_APPROVED:
             if request.access_scope.upper() == SINGLE_USER_SCOPE:
-                assign_role_to_user(request.requester, f"{request.requester}_consumer")
+                assign_role_to_user(request.requester, f"{request.resource}_consumer")
             if request.access_scope.upper() == TEAM_SCOPE:
-                assign_role_to_team(request.requester_team, f"{request.requester}_consumer")
+                assign_role_to_team(request.requester_team, f"{request.resource}_consumer")
 
         if language.upper() == ENGLISH:
             subject = "Access request status update"

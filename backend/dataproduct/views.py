@@ -582,15 +582,6 @@ class DataProductAssistantView(ViewSet):
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
             minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
             
-            k = {
-                'parquet': 1,
-                'csv': 1,
-                'yaml': 1,
-                'yml': 1,
-                'txt': 1,
-                'json': 1
-            }
-            
             minio_content = {}
             for file_path in minio_data:
                 file_obj = client.get_object(bucket_name, file_path)
@@ -600,19 +591,18 @@ class DataProductAssistantView(ViewSet):
                 
                 type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
                 
-                key = f"{type_file}_data_{k[type_file]}"
-                k[type_file] += 1
+                key = f"{type_file}_data"
                                 
                 if extension == 'parquet':
                     minio_content[key] = self.read_parquet(file_buffer)
-                elif extension == 'csv':
-                    minio_content[key] = self.read_csv(file_buffer)
+                # elif extension == 'csv':
+                #     minio_content[key] = self.read_csv(file_buffer)
                 elif extension in ['yaml', 'yml']:
                     minio_content[key] = self.read_yaml(file_buffer)
-                elif extension == 'txt':
-                    minio_content[key] = self.read_txt(file_buffer)
-                elif extension == 'json':
-                    minio_content[key] = self.read_json(file_buffer)
+                # elif extension == 'txt':
+                #     minio_content[key] = self.read_txt(file_buffer)
+                # elif extension == 'json':
+                #     minio_content[key] = self.read_json(file_buffer)
                 else:
                     pass
                 
@@ -623,13 +613,14 @@ class DataProductAssistantView(ViewSet):
         question = request.data.get("question")
         if not question:
             return JsonResponse({"error": "No question provided"}, status=400)
-
-        minio_content = json.dumps(minio_content)
-
+        
+        parquet_data = json.dumps(minio_content.get('parquet_data', {}))
+        yaml_data = json.dumps(minio_content.get('yaml_data', {}))
+        
         try:
             response = requests.post(
                 "http://model_api:1111/query",
-                json={"question": question, "context": minio_content},
+                json={"question": question, "parquet_data": parquet_data, "yaml_data": yaml_data},
                 timeout=10
             )
             response.raise_for_status()

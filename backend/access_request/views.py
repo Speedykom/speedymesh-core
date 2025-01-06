@@ -116,15 +116,24 @@ class AccessRequests(APIView):
             current_user_profile = get_current_user_profile(current_user["id"])            
 
             # Check if the access request already exists
-            if AccessRequest.objects.filter(
+            if access_scope == SINGLE_USER_SCOPE:
+                if AccessRequest.objects.filter(
                 requester=current_user["id"],
                 resource=pk,
-                access_scope=access_scope, 
-            ).exists():
-                return Response(
-                    {"status": "Fail", "message": "Access request already exists."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                ).exists():
+                    return Response(
+                        {"status": "Fail", "message": "Access request already exists."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            elif access_scope == TEAM_SCOPE:
+                if AccessRequest.objects.filter(
+                requester_team=selected_team,
+                resource=pk,
+                ).exists():
+                    return Response(
+                        {"status": "Fail", "message": "Access request already exists."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
             else:
                 self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])

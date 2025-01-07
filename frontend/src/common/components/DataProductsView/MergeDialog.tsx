@@ -1,5 +1,4 @@
-import { Button, Select, SelectItem, Card } from '@tremor/react';
-import { useState } from 'react';
+import { Button, Card } from '@tremor/react';
 import Modal from 'react-modal';
 import { FaArrowsAltH } from 'react-icons/fa';
 import { Slide, toast } from 'react-toastify';
@@ -8,31 +7,19 @@ import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
 interface MergeDataProductModalProps {
   isOpen: boolean;
   onClose: () => void;
-  harmonizedSchema: any;
-  transforms: any;
-  dataProducts: any[];
-  id: string;
-  name: string;
-  isLoading: boolean;
+  selectedDataProducts: any[];
 }
 
 export default function MergeDataProductModal({
   isOpen,
   onClose,
-  //harmonizedSchema,
-  //transforms,
-  dataProducts,
-  //id,
-  //name,
-  isLoading,
+  selectedDataProducts,
 }: MergeDataProductModalProps) {
-  const [source, setSource] = useState('');
-  const [target, setTarget] = useState('');
   const [mergePipeline, { isLoading: isMerging }] = useMergePipelineMutation();
 
   const handleMerge = async () => {
-    if (!source || !target) {
-      toast.error('Please select both source and target data products.', {
+    if (selectedDataProducts.length < 2) {
+      toast.error('Please select at least two data products to merge.', {
         position: 'bottom-right',
         autoClose: 2000,
         hideProgressBar: true,
@@ -46,48 +33,37 @@ export default function MergeDataProductModal({
       return;
     }
 
-    // Find the selected source and target products from the provided data
-    const selectedSource = dataProducts.find(
-      (product) => product.id === source
-    );
-    const selectedTarget = dataProducts.find(
-      (product) => product.id === target
+    // Merge schema and transformations
+    const mergedSchema = selectedDataProducts.reduce(
+      (acc, product) => {
+        acc.sourceSchema = { ...acc.sourceSchema, ...product.harmonizedSchema };
+        acc.targetSchema = { ...acc.targetSchema, ...product.harmonizedSchema };
+        return acc;
+      },
+      { sourceSchema: {}, targetSchema: {} }
     );
 
-    if (!selectedSource || !selectedTarget) {
-      toast.error('Invalid source or target data product.', {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-      return;
-    }
+    const mergedTransforms = selectedDataProducts.reduce(
+      (acc, product) => {
+        acc.sourceTransforms = [...acc.sourceTransforms, ...product.transforms];
+        acc.targetTransforms = [...acc.targetTransforms, ...product.transforms];
+        return acc;
+      },
+      { sourceTransforms: [], targetTransforms: [] }
+    );
 
-    const body = {
-      name: `${selectedSource.name} + ${selectedTarget.name}`, // Combine names of source and target
-      harmonizedSchema: {
-        sourceSchema: selectedSource.harmonizedSchema,
-        targetSchema: selectedTarget.harmonizedSchema,
-      },
-      transforms: {
-        sourceTransforms: selectedSource.transforms,
-        targetTransforms: selectedTarget.transforms,
-      },
-      dataProducts: {
-        source: selectedSource.dataProducts,
-        target: selectedTarget.dataProducts,
-      },
+    // New merged data product object
+    const newDataProduct = {
+      name: `Merged Data Product - ${selectedDataProducts
+        .map((product) => product.name)
+        .join(' + ')}`,
+      harmonizedSchema: mergedSchema,
+      transforms: mergedTransforms,
+      dataProducts: selectedDataProducts.map((product) => product.id),
     };
 
     try {
-      // Send the merge request with the constructed body
-      await mergePipeline(body).unwrap();
+      await mergePipeline(newDataProduct).unwrap();
 
       toast.success('Data products merged successfully!', {
         position: 'bottom-right',
@@ -133,51 +109,26 @@ export default function MergeDataProductModal({
             <div className="space-y-2">
               <h1 className="text-3xl font-bold">Merge Data Products</h1>
               <p className="text-sm">
-                Please select the source and target data products to merge.
+                You are about to merge the following data products.
               </p>
             </div>
 
             <div className="space-y-1">
               <div className="flex flex-row justify-between">
-                <p className="text-[#575757] text-sm">Source Data Product</p>
-                <p className="text-[#575757] text-sm">Required</p>
+                <p className="text-[#575757] text-sm">Selected Data Products</p>
               </div>
-              <Select
-                defaultValue=""
-                placeholder="Select Source Data Product"
-                onValueChange={(value) => setSource(value)}
-              >
-                {dataProducts.map((product) => (
-                  <SelectItem key={product.id} value={product.id}>
-                    {product.name}
-                  </SelectItem>
-                ))}
-              </Select>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex flex-row justify-between">
-                <p className="text-[#575757] text-sm">Target Data Product</p>
-                <p className="text-[#575757] text-sm">Required</p>
-              </div>
-              <Select
-                defaultValue=""
-                placeholder="Select Target Data Product"
-                onValueChange={(value) => setTarget(value)}
-              >
-                {dataProducts.map((product) => (
-                  <SelectItem key={product.id} value={product.id}>
-                    {product.name}
-                  </SelectItem>
-                ))}
-              </Select>
+              {selectedDataProducts.map((product) => (
+                <Card key={product.id} className="p-4">
+                  <p>{product.name}</p>
+                </Card>
+              ))}
             </div>
 
             <div className="space-y-1">
               <Card className="p-4">
                 <div className="flex items-center gap-3">
                   <FaArrowsAltH size={40} />
-                  <p>Merge the selected source and target data products.</p>
+                  <p>Merge the selected data products.</p>
                 </div>
               </Card>
             </div>
@@ -187,7 +138,7 @@ export default function MergeDataProductModal({
             <Button
               variant="primary"
               onClick={handleMerge}
-              disabled={isMerging || isLoading}
+              disabled={isMerging}
             >
               {isMerging ? 'Merging...' : 'Merge'}
             </Button>

@@ -218,7 +218,6 @@ export default function DataProductList() {
         name={selectedProduct?.name || ''}
         isLoading={isLoading}
       />
-
     </div>
   );
 }

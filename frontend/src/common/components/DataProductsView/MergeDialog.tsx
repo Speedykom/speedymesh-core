@@ -47,8 +47,12 @@ export default function MergeDataProductModal({
     }
 
     // Find the selected source and target products from the provided data
-    const selectedSource = dataProducts.find((product) => product.id === source);
-    const selectedTarget = dataProducts.find((product) => product.id === target);
+    const selectedSource = dataProducts.find(
+      (product) => product.id === source
+    );
+    const selectedTarget = dataProducts.find(
+      (product) => product.id === target
+    );
 
     if (!selectedSource || !selectedTarget) {
       toast.error('Invalid source or target data product.', {

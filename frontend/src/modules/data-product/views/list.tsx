@@ -8,7 +8,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
-import MergeDataProductModal from './merge';
+import MergeDataProduct from './merge';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 
@@ -22,7 +22,8 @@ export default function DataProductList() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
-  const [isMergeModalOpen, setMergeModalOpen] = useState(false);
+  const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const itemsPerPage = 6;
   const { t } = useTranslation();
@@ -68,8 +69,13 @@ export default function DataProductList() {
     setEditFormData({});
   };
 
-  const openMergeModal = () => setMergeModalOpen(true);
-  const closeMergeModal = () => setMergeModalOpen(false);
+  const toggleProductSelection = (product: any) => {
+    setSelectedProducts((prevSelected) =>
+      prevSelected.includes(product)
+        ? prevSelected.filter((item) => item.id !== product.id)
+        : [...prevSelected, product]
+    );
+  };
 
   const canEditProduct = (product: any) => {
     const isOwner = currentUser?.id === product.owner_id;
@@ -102,6 +108,11 @@ export default function DataProductList() {
     }
     return false;
   };
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedProducts([]);
+  };
+
   return (
     <div>
       <nav className="mb-5 flex justify-between items-center">
@@ -112,10 +123,14 @@ export default function DataProductList() {
         <Button className="bg-primary border-0" onClick={openSidebar}>
           {t('addDataProduct.title')}
         </Button>
-        <Button className="bg-primary border-0" onClick={openMergeModal}>
-          Merge Data Products
-        </Button>
       </nav>
+      <MergeDataProduct
+        selectedProducts={selectedProducts}
+        isMergeButtonDisabled={selectedProducts.length === 0}
+        handleOpenModal={() => setIsModalOpen(true)}
+        isModalOpen={isModalOpen}
+        handleCloseModal={handleCloseModal}
+      />
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
           <Tab value="1">{t('menu.All')}</Tab>
@@ -164,6 +179,7 @@ export default function DataProductList() {
                     : undefined
                 }
                 productId={product.id}
+                onSelect={() => toggleProductSelection(product)}
               />
             </Link>
           </li>
@@ -207,16 +223,6 @@ export default function DataProductList() {
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}
-      />
-      <MergeDataProductModal
-        isOpen={isMergeModalOpen}
-        onClose={closeMergeModal}
-        harmonizedSchema={selectedProduct?.harmonizedSchema || {}}
-        transforms={selectedProduct?.transforms || {}}
-        dataProducts={products}
-        id={selectedProduct?.id || ''}
-        name={selectedProduct?.name || ''}
-        isLoading={isLoading}
       />
     </div>
   );

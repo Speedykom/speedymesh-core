@@ -14,6 +14,9 @@ interface ProductCardProps {
   calloutTitle: string;
   edit?: () => void;
   productId: string;
+  selectable?: boolean;
+  isSelected?: boolean;
+  onSelect?: (productId: string) => void;
 }
 
 export default function ProductCard({
@@ -24,9 +27,26 @@ export default function ProductCard({
   team,
   calloutTitle,
   edit,
+  productId,
+  selectable = false,
+  isSelected = false,
+  onSelect,
 }: ProductCardProps) {
   return (
-    <Card className="p-4 border border-gray-300 rounded shadow-md bg-white">
+    <Card
+      className={`p-4 border rounded shadow-md bg-white relative ${
+        isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'
+      }`}
+    >
+      {selectable && (
+        <input
+          type="checkbox"
+          className="absolute top-4 right-4 w-5 h-5 cursor-pointer"
+          checked={isSelected}
+          onChange={() => onSelect && onSelect(productId)}
+          aria-label={`Select ${title}`}
+        />
+      )}
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-xl font-semibold text-black">{title}</h2>
         {edit != undefined ? (

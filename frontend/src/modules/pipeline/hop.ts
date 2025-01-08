@@ -1,25 +1,15 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import secureLocalStorage from 'react-secure-storage';
+import { baseQuery } from '@/common/redux/api';
+import { createApi } from '@reduxjs/toolkit/query/react';
 
-export const pipelineApi = createApi({
-  reducerPath: 'pipelineApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: process.env.NEXT_PUBLIC_BASE_URL,
-    prepareHeaders: (headers) => {
-      const tokens = secureLocalStorage.getItem('tokens') as {
-        accessToken: string;
-      };
-      if (tokens?.accessToken) {
-        headers.set('Authorization', `Bearer ${tokens.accessToken}`);
-      }
-      return headers;
-    },
-  }),
+export const hopApi = createApi({
+  reducerPath: 'hopApi',
+  baseQuery,
+  tagTypes: ['hop'],
   endpoints: (builder) => ({
-    getHopAvailability: builder.query<{ instance: string }, void>({
-      query: () => '/api/hop/',
+    getHopAvailability: builder.query<any, void>({
+      query: () => '/hop/',
     }),
   }),
 });
 
-export const { useGetHopAvailabilityQuery } = pipelineApi;
+export const { useGetHopAvailabilityQuery } = hopApi;

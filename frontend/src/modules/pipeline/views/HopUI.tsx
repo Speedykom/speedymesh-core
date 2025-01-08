@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@tremor/react';
 import { useRouter } from 'next/router';
@@ -18,7 +19,15 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [updatePipeline] = useUpdatePipelineMutation();
 
   const { data: hopData } = useGetHopAvailabilityQuery();
-  const hopInstance = hopData?.instance || null;
+
+  const [hopInstance, setHopInstance] = useState<string | null>(null);
+
+  useEffect(() => {
+    if(hopData)
+      setHopInstance(hopData.instance);
+    else
+      setHopInstance(null);
+  }, [hopData]);
 
   const savePipeline = async () => {
     try {

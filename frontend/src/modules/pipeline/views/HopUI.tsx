@@ -79,10 +79,10 @@ export const HopUI = ({ name }: HopUIProps) => {
       </nav>
       {hopInstance === null ? (
         <>
-          <p>Hop not available</p>
+          <p>Hop instance not available</p>
+          <p>Loading...</p>
           {/* Showing default hop for test usage only */}
-          <p>Showing default hop</p>
-          <iframe src={`/hop/ui`} className="w-full h-screen" />
+          {/* <iframe src={`/hop/ui`} className="w-full h-screen" /> */}
         </>
       ) : (
         <div>

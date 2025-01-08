@@ -23,10 +23,8 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [hopInstance, setHopInstance] = useState<string | null>(null);
 
   useEffect(() => {
-    if (hopData)
-      setHopInstance(hopData.instance);
-    else
-      setHopInstance(null);
+    if (hopData) setHopInstance(hopData.instance);
+    else setHopInstance(null);
   }, [hopData]);
 
   const savePipeline = async () => {

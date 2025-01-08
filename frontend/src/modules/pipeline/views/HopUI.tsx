@@ -5,7 +5,6 @@ import { toast } from 'react-toastify';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { useGetHopAvailabilityQuery } from '../hop';
 import { useTranslation } from 'react-i18next';
-import secureLocalStorage from 'react-secure-storage';
 
 interface HopUIProps {
   name: string;

@@ -3,10 +3,12 @@ import secureLocalStorage from 'react-secure-storage';
 
 export const pipelineApi = createApi({
   reducerPath: 'pipelineApi',
-  baseQuery: fetchBaseQuery({ 
+  baseQuery: fetchBaseQuery({
     baseUrl: process.env.NEXT_PUBLIC_BASE_URL,
     prepareHeaders: (headers) => {
-      const tokens = secureLocalStorage.getItem('tokens') as { accessToken: string };
+      const tokens = secureLocalStorage.getItem('tokens') as {
+        accessToken: string;
+      };
       if (tokens?.accessToken) {
         headers.set('Authorization', `Bearer ${tokens.accessToken}`);
       }
@@ -20,6 +22,4 @@ export const pipelineApi = createApi({
   }),
 });
 
-export const {
-  useGetHopAvailabilityQuery,
-} = pipelineApi;
+export const { useGetHopAvailabilityQuery } = pipelineApi;

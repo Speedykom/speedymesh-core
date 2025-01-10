@@ -1,6 +1,8 @@
 import os
 import re
+import time
 from typing import List
+from utils.keycloak_auth import retrieve_current_user_id, get_keycloak_admin
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -11,6 +13,10 @@ from django.http import HttpResponse
 from django.core.files.storage import FileSystemStorage
 from rest_framework.permissions import AllowAny
 from django.utils.datastructures import MultiValueDictKeyError
+import docker
+import threading
+import requests
+from django.shortcuts import redirect
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -26,7 +32,58 @@ def get_xml_content(content: str)-> any:
   with open(content) as f:
     contents = f.read()
   return BeautifulSoup(contents, "xml")
-     
+
+def get_organization_name(user_id: str) -> str:
+  # Retrieve team, roles, and organization from Keycloak
+  try:
+      keycloak_admin = get_keycloak_admin()
+      user_groups = keycloak_admin.get_user_groups(user_id)
+      if user_groups is None:
+          raise Exception("User has no associated groups.")
+      organization = next(
+          (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
+          None
+      )
+      if organization is None:
+          raise Exception("Organization not found.")
+
+  except Exception as e:
+      raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
+  return organization
+
+def start_docker_container(user_id, service_name, image, volumes, environment, user="0:1000"):
+    """Starts a new Docker container for the given user."""
+
+    client = docker.DockerClient(base_url='unix://var/run/docker.sock')
+    organization = get_organization_name(user_id)
+    # Check if a container is already running for the user's organization
+    try:
+        container = client.containers.get(f"{service_name}_{organization}")
+        raise Exception(f"Container {container.id} already exists.")
+    except docker.errors.NotFound:
+        pass
+    
+    container = client.containers.run(
+        image,
+        volumes=volumes,
+        environment=environment,
+        name=f"{service_name}_{organization}",
+        user=user,
+        detach=True,
+        network='hop_domain',
+    )
+    return container.id
+
+def stop_docker_container(container_id):
+  """Stops and removes a Docker container."""
+  client = docker.from_env()
+  try:
+      container = client.containers.get(container_id)
+      container.stop()
+      container.remove()
+  except docker.errors.NotFound:
+      raise Exception(f"Container {container_id} not found.")
+
 class GetSingleHopAPIView(APIView):
     """
     Returns a single hop data in xml format
@@ -143,5 +200,34 @@ class NewHopAPIView(APIView):
           return Response({'status': 'success', "message": "template file uploaded successfully"}, status=200)
     except MultiValueDictKeyError:
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
-         
-    
+
+
+user_instances = {}
+instances_lock = threading.Lock()
+nb_instances = int(os.getenv("NB_HOP_INSTANCES"))
+
+class HopProxyAPIView(APIView):
+    """
+    Proxies requests to the upstream HOP server based on organization.
+    """
+    def get_assigned_instance(self, identifier):
+        with instances_lock:
+            if identifier in user_instances:
+                return user_instances[identifier]
+            elif len(user_instances) < nb_instances:
+                assigned = f'hop{len(user_instances) + 1}'
+                user_instances[identifier] = assigned
+                return assigned
+            else:
+                return None
+
+    def get(self, request, *args, **kwargs):
+        # For the moment this function separates instances by user_id
+        # Later on, we can use organisation_id (group_id) or any other identifier to group users
+        user_id = retrieve_current_user_id(request)
+        
+        instance = self.get_assigned_instance(user_id)
+        if instance:
+            return Response({'status': 'success', 'message': 'Instance assigned.', 'instance': instance}, status=200)
+        else:
+            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)

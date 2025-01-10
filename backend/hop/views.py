@@ -204,7 +204,7 @@ class NewHopAPIView(APIView):
 
 user_instances = {}
 instances_lock = threading.Lock()
-nb_instances = int(os.getenv("NB_HOP_INSTANCES"))
+nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
 
 class HopProxyAPIView(APIView):
     """

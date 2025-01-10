@@ -135,8 +135,12 @@ class AccessRequests(APIView):
                         status=status.HTTP_400_BAD_REQUEST
                     )
             else:
-                self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
-                self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
+                return Response(
+                        {"status": "Bad Request", "message": "Specify a correct access_scope."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
+            self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
         except DataProduct.DoesNotExist:
             return Response(
                 {"status": "Fail", "message": f"DataProduct not found"},

@@ -205,7 +205,7 @@ class NewHopAPIView(APIView):
 user_instances = {} # this will be a dictionary of user_id:instance_id
 instances_lock = threading.Lock()
 nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "/mnt/c/users/azizb/Desktop/speedy/SpeedyMesh") # TODO : add this "~/Speedymesh")
+host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "home/speedymesh/Speedymesh")
 
 def get_assigned_instance(identifier):
   with instances_lock:

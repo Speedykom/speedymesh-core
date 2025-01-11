@@ -216,7 +216,7 @@ def get_assigned_instance(identifier):
       user_instances[identifier] = assigned_hop_id
       return assigned_hop_id
     else:
-      return None
+      raise Exception("No available instances. Please try again later.")
 
 class HopProxyAPIView(APIView):
     """

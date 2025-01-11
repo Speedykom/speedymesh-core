@@ -17,6 +17,7 @@ import docker
 import threading
 import requests
 from django.shortcuts import redirect
+import uuid
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -51,38 +52,37 @@ def get_organization_name(user_id: str) -> str:
       raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
   return organization
 
-def start_docker_container(user_id, service_name, image, volumes, environment, user="0:1000"):
-    """Starts a new Docker container for the given user."""
+def start_docker_container(container_identifier, service_name, image, volumes, environment, network, ports={}, user="0:1000"):
+    """Starts a new Docker container for the given identifier."""
 
     client = docker.DockerClient(base_url='unix://var/run/docker.sock')
-    organization = get_organization_name(user_id)
-    # Check if a container is already running for the user's organization
     try:
-        container = client.containers.get(f"{service_name}_{organization}")
-        raise Exception(f"Container {container.id} already exists.")
+        container = client.containers.get(f"{container_identifier}")
+        raise Exception(f"Container {container_identifier} already exists.")
     except docker.errors.NotFound:
         pass
     
     container = client.containers.run(
-        image,
-        volumes=volumes,
-        environment=environment,
-        name=f"{service_name}_{organization}",
-        user=user,
-        detach=True,
-        network='hop_domain',
+      image,
+      volumes=volumes,
+      environment=environment,
+      name=container_identifier,
+      user=user,
+      detach=True,
+      network=network,
+      ports=ports
     )
-    return container.id
+    return container.name
 
-def stop_docker_container(container_id):
+def stop_docker_container(container_identifier):
   """Stops and removes a Docker container."""
   client = docker.from_env()
   try:
-      container = client.containers.get(container_id)
+      container = client.containers.get(container_identifier)
       container.stop()
       container.remove()
   except docker.errors.NotFound:
-      raise Exception(f"Container {container_id} not found.")
+      raise Exception(f"Container {container_identifier} not found.")
 
 class GetSingleHopAPIView(APIView):
     """
@@ -202,32 +202,55 @@ class NewHopAPIView(APIView):
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
 
 
-user_instances = {}
+user_instances = {} # this will be a dictionary of user_id:instance_id
 instances_lock = threading.Lock()
 nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
+host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "/mnt/c/users/azizb/Desktop/speedy/SpeedyMesh") # TODO : add this "~/Speedymesh")
+
+def get_assigned_instance(identifier):
+  with instances_lock:
+    if identifier in user_instances:
+      return user_instances[identifier]
+    elif len(user_instances) < nb_instances:
+      assigned_hop_id = f'hop{uuid.uuid4().hex[:16]}'
+      user_instances[identifier] = assigned_hop_id
+      return assigned_hop_id
+    else:
+      return None
 
 class HopProxyAPIView(APIView):
     """
-    Proxies requests to the upstream HOP server based on organization.
+    Returns the id of the upstream HOP server based on user's organization id.
     """
-    def get_assigned_instance(self, identifier):
-        with instances_lock:
-            if identifier in user_instances:
-                return user_instances[identifier]
-            elif len(user_instances) < nb_instances:
-                assigned = f'hop{len(user_instances) + 1}'
-                user_instances[identifier] = assigned
-                return assigned
-            else:
-                return None
-
-    def get(self, request, *args, **kwargs):
+    def get(self, request):
         # For the moment this function separates instances by user_id
         # Later on, we can use organisation_id (group_id) or any other identifier to group users
         user_id = retrieve_current_user_id(request)
-        
-        instance = self.get_assigned_instance(user_id)
-        if instance:
-            return Response({'status': 'success', 'message': 'Instance assigned.', 'instance': instance}, status=200)
-        else:
-            return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
+
+        service_name = "hop"
+        image = "speedymesh_hop:latest"
+        network = 'hop_domain'
+        volumes = {
+            f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
+            f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
+            # The following file "data-orch.list" have to be placed in the directory of each user in /hop
+            f'{host_project_directory}/hop/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/', 'mode': 'rw'},
+        }
+        environment = {
+            'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
+            'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
+            'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
+            'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
+            'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
+            'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
+            'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
+            'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
+        }
+
+        try:
+          assigned_hop_id = get_assigned_instance(user_id)
+          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
+          return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
+        except Exception as e:
+          return Response({'status': 'error', 'message': str(e)}, status=500) # for testing, later on we'll have to log the error
+          return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)

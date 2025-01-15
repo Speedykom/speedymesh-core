@@ -252,5 +252,4 @@ class HopProxyAPIView(APIView):
           start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
           return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
         except Exception as e:
-          return Response({'status': 'error', 'message': str(e)}, status=500) # for testing, later on we'll have to log the error
-          return Response({'status': 'error', 'message': 'No available instances. Please try again later.'}, status=403)
+          return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

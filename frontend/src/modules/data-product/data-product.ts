@@ -57,12 +57,22 @@ export const dataProductApi: any = createApi({
     }),
     requestAccess: builder.mutation<
       void,
-      { id: string; purpose: string; selected_team: string }
+      {
+        id: string;
+        selected_team: string;
+        access_scope: string;
+        purpose: string;
+      }
     >({
-      query: ({ id, purpose, selected_team }) => ({
-        url: `/dataproduct/${id}/request-access/`,
-        method: 'PUT',
-        body: { purpose, selected_team },
+      query: ({ id, selected_team, access_scope, purpose }) => ({
+        url: `/access_requests/`,
+        method: 'POST',
+        body: {
+          dataproduct_id: id,
+          selected_team,
+          access_scope,
+          purpose,
+        },
       }),
       invalidatesTags: ['DataProduct'],
     }),

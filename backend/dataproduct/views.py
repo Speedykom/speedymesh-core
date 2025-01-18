@@ -24,7 +24,7 @@ import logging
 from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions,  list_users_with_roles_on_data_product
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from utils.keycloak_auth import retrieve_current_user_id
+from utils.keycloak_auth import retrieve_current_user_id, assign_role_to_team, assign_role_to_user
 from ruamel.yaml import YAML
 from yaml.parser import ParserError
 from yaml.scanner import ScannerError
@@ -112,8 +112,12 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
-            keycloak_admin = get_keycloak_admin()
-
+            # REMOVE THIS WHEN THERE IS A LOGIC FOR VIEWING ONLY PART OF THE DATA PRODUCT
+            # if not (f"{pk}_viewer" in current_user["roles"]):
+            #     return Response(
+            #     {"message": "Unauthorized"},
+            #     status=status.HTTP_401_UNAUTHORIZED
+            #     )
             # Fetch DataProduct
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -121,48 +125,7 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
             serializer = DataProductSerializer(data_product)
-
-            # Retrieve team, roles, and organization from Keycloak
-            try:
-                user_groups = keycloak_admin.get_user_groups(current_user["id"])
-                if user_groups is None:
-                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
-                organization = next(
-                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
-                    None
-                )
-                if organization is None:
-                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
-
-            except Exception as e:
-                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # Access control logic
-            if data_product.access_type == "public":
-                # Public DataProduct - Accessible to everyone (Edit and Delete actions only accessible to owner)
-                return Response(serializer.data, status=status.HTTP_200_OK)
-
-            elif data_product.access_type == "private":
-                # Private DataProduct - Accessible only to the owner
-                if str(data_product.owner_id) == str(current_user["id"]):
-                    return Response(serializer.data, status=status.HTTP_200_OK)
-                else:
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
-            elif data_product.access_type == "teamonly":
-                # Team-only DataProduct - Accessible to the team and roles
-                if not (str(data_product.team_id) in current_user["teams"]):
-                    # Check for specific roles (viewer/editor)
-                    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-                    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                    if not (has_viewer_role or has_editor_role):
-                        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-                return Response(serializer.data, status=status.HTTP_200_OK)
-
-            else:
-                # Unknown access type
-                return Response({"message": "Invalid access type for DataProduct"}, status=status.HTTP_400_BAD_REQUEST)
-
+            return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -194,7 +157,7 @@ class DataProductViewSet(ViewSet):
             # Retrieve user information from Keycloak
             owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
-
+            
             try:
                 # Get owner details
                 owner_info = keycloak_admin.get_user(owner_id)
@@ -271,34 +234,69 @@ class DataProductViewSet(ViewSet):
             except S3Error as e:
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            # Defining OWNER role
+            dp_owner_role = {
+                "name": f"{data_product.id}_owner",
+                "description": f"With this role, the user can have full access to : {data_product.name}"
+            }
+            keycloak_admin.create_realm_role(dp_owner_role)
+            dp_owner_role = keycloak_admin.get_realm_role(dp_owner_role["name"])
 
+            # Defining VIEWER role
             dp_viewer_role = {
                 "name": f"{data_product.id}_viewer",
                 "description": f"With this role, the user can view the data product: {data_product.name}"
             }
+            keycloak_admin.create_realm_role(dp_viewer_role)
+            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role["name"])
+            
+            # Defining EDITOR role
             dp_editor_role = {
                 "name": f"{data_product.id}_editor",
                 "description": f"With this role, the user can edit the data product: {data_product.name}"
             }
-
-            dp_viewer_role = keycloak_admin.create_realm_role(dp_viewer_role)
-            dp_editor_role = keycloak_admin.create_realm_role(dp_editor_role)
-
-            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role)
-            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role)
-            # Assigning realm roles :
+            keycloak_admin.create_realm_role(dp_editor_role)
+            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role["name"])
             
+            # Defining CONSUMER role
+            dp_consumer_role = {
+                "name": f"{data_product.id}_consumer",
+                "description": f"With this role, the user can consume the data product: {data_product.name}"
+            }
+            keycloak_admin.create_realm_role(dp_consumer_role)
+            dp_consumer_role = keycloak_admin.get_realm_role(dp_consumer_role["name"])
 
-            # if the access type is public or teamonly roles are granted to the team
-            if data_product.access_type == "teamonly" or data_product.access_type == "public":
-                keycloak_admin.assign_group_realm_roles(team_id, [dp_viewer_role])
 
+            # Defining the composite relationship between the role
+            # owner is composed of: editor - consumer - viewer
+            # editor is composed of: viewer - consumer
+            # consumer is composed of : viewer
+            keycloak_admin.add_composite_realm_roles_to_role(dp_owner_role["name"], [dp_editor_role, dp_consumer_role, dp_viewer_role])
+            keycloak_admin.add_composite_realm_roles_to_role(dp_editor_role["name"], [dp_consumer_role, dp_viewer_role])
+            keycloak_admin.add_composite_realm_roles_to_role(dp_consumer_role["name"], [dp_viewer_role])
+    
+            # Always assing the owner role to the current user
+            assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
+
+
+            if data_product.access_type == "public":
+                # Assing owner to admin:
                 team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
-                    keycloak_admin.assign_realm_roles(team_admin['id'], [dp_editor_role])
-            # Assign the editor role to the current user (owner of the data product)
-            # The owner will always have the edit role
-            keycloak_admin.assign_realm_roles(current_user["id"], [dp_editor_role])
+                    assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                # Assing consumer to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
+                # Assign the viewer role to all speedymesh users by adding 
+                # the viewer role as composing role of public_dataproducts role
+                keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
+
+            elif data_product.access_type == "teamonly":
+                # Assing owner to admin:
+                team_admins = get_team_admins(team_id)
+                for team_admin in team_admins:
+                    assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                # Assing consumer to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -306,19 +304,15 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
+        current_user = get_current_user(request)
+        if not (f"{pk}_editor" in current_user["roles"]):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-        team = data_product.team
-        current_user = get_current_user(request)
-        keycloak_admin = get_keycloak_admin()
-        team_name = keycloak_admin.get_group(team)["name"]
-        if str(current_user["id"]) != str(data_product.owner_id):
-            if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
-                has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-                if not has_editor_role:
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
 
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
@@ -349,8 +343,10 @@ class DataProductViewSet(ViewSet):
                 for version in versions:
                     client.remove_object(bucket_name, object_name, version_id=version.version_id)
                 keycloak_admin = get_keycloak_admin()
-                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
                 keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
+                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
                 return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -360,77 +356,7 @@ class DataProductViewSet(ViewSet):
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    @action(detail=True, methods=['put'], url_path='request-access')
-    def request_access(self, request, pk=None):
-        """
-        Handle access request for a DataProduct.
-        """
-        try:
-            data_product = DataProduct.objects.get(id=pk)
-            data_product_name = data_product.name
-            data_product_owner = get_keycloak_admin().get_user(data_product.owner_id)
-            current_user = get_current_user(request)
-            
-            purpose = request.data.get('purpose', '').strip()
-            selected_team = request.data.get('selected_team', '').strip()
-            
-            if (not purpose) or (not selected_team):
-                return Response(
-                    {"status": "Fail", "message": "purpose or selected team is required"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # Check if the access request already exists
-            if AccessRequest.objects.filter(
-                requester=current_user["id"],
-                resource=pk
-            ).exists():
-                return Response(
-                    {"status": "Fail", "message": "Access request already exists."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            else:
-                self.save_access_request(pk, data_product.name, purpose, selected_team, current_user, data_product.team)
-                self.send_access_request_email(data_product_name, data_product_owner, get_current_user_name(request))
-        except DataProduct.DoesNotExist:
-            return Response(
-                {"status": "Fail", "message": f"DataProduct {data_product.name} not found "},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-        except (ImproperlyConfigured, socket_error) as e:
-            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
-
-    def send_access_request_email(self, data_product_name, data_product_owner, username):
-        subject = f"Access Request for {data_product_name}"
-        message = f"User {username} has requested access to the data product {data_product_name}."
-        html_message = f"""
-            <html>
-                <body>
-                    <p>Dear <strong>{data_product_owner['firstName']}</strong> <strong>{data_product_owner['lastName']}</strong>,</p>
-                    <p>User <strong>{username}</strong> has requested access to the data product <strong>{data_product_name}</strong>.</p>
-                    <p>Please review the request and take the necessary actions.</p>
-                    <p>Kind regards,</p>
-                    <p>SpeedyMesh Team.</p>
-                </body>
-            </html>
-            """
-        send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
-
-    def save_access_request(self, product_id, product_name, purpose, selected_team, current_user, product_team):
-        access_request = AccessRequest.objects.create(
-                requester=current_user["id"],
-                resource=product_id,
-                resource_team=product_team,
-                resource_type="DATA_PRODUCT",
-                status="Pending",
-                resource_name=product_name,
-                access_type="editing",
-                purpose=purpose,
-                team_name=selected_team 
-            )
-        access_request.save()
-
+    
     def list_object_versions(self, request, object_name, pk=None):
         """
         List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.

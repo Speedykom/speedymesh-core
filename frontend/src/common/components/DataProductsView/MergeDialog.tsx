@@ -93,61 +93,55 @@ export default function MergeDataProductModal({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
-      <Modal
-        isOpen={isOpen}
-        onRequestClose={onClose}
-        contentLabel="Merge Data Products Modal"
-        className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
-        overlayClassName="fixed inset-0 bg-black bg-opacity-50"
-        closeTimeoutMS={300}
-        aria-labelledby="modal-title"
-        aria-describedby="modal-description"
-      >
-        <div className="bg-white p-6 relative top-7 rounded shadow-lg w-[950px]">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold">Merge Data Products</h1>
-              <p className="text-sm">
-                You are about to merge the following data products.
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex flex-row justify-between">
-                <p className="text-[#575757] text-sm">Selected Data Products</p>
-              </div>
-              {selectedDataProducts.map((product) => (
-                <Card key={product.id} className="p-4">
-                  <p>{product.name}</p>
-                </Card>
-              ))}
-            </div>
-
-            <div className="space-y-1">
-              <Card className="p-4">
-                <div className="flex items-center gap-3">
-                  <FaArrowsAltH size={40} />
-                  <p>Merge the selected data products.</p>
-                </div>
-              </Card>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onRequestClose={onClose}
+      contentLabel="Merge Data Products Modal"
+      className="fixed inset-0 flex items-center justify-center z-50 bg-transparent"
+      overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-40"
+      closeTimeoutMS={300}
+      aria-labelledby="modal-title"
+      aria-describedby="modal-description"
+    >
+      <div className="bg-white p-6 rounded shadow-lg w-[950px]">
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold">Merge Data Products</h1>
+            <p className="text-sm">
+              You are about to merge the following data products.
+            </p>
           </div>
 
-          <div className="py-2 flex justify-end space-x-1">
-            <Button
-              variant="primary"
-              onClick={handleMerge}
-              disabled={isMerging}
-            >
-              {isMerging ? 'Merging...' : 'Merge'}
-            </Button>
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
+          <div className="space-y-1">
+            <div className="flex flex-row justify-between">
+              <p className="text-[#575757] text-sm">Selected Data Products</p>
+            </div>
+            {selectedDataProducts.map((product) => (
+              <Card key={product.id} className="p-4">
+                <p>{product.name}</p>
+              </Card>
+            ))}
+          </div>
+
+          <div className="space-y-1">
+            <Card className="p-4">
+              <div className="flex items-center gap-3">
+                <FaArrowsAltH size={40} />
+                <p>Merge the selected data products.</p>
+              </div>
+            </Card>
           </div>
         </div>
-      </Modal>
-    </div>
+
+        <div className="py-2 flex justify-end space-x-1">
+          <Button variant="primary" onClick={handleMerge} disabled={isMerging}>
+            {isMerging ? 'Merging...' : 'Merge'}
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

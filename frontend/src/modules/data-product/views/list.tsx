@@ -8,6 +8,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
+import MergeDataProduct from './merge';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 
@@ -22,7 +23,8 @@ export default function DataProductList() {
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
-  const [isMergeMode, setIsMergeMode] = useState(false); // New state for merge mode
+  const [isMergeMode, setIsMergeMode] = useState(false);
+  const [isModalOpen, setModalOpen] = useState(false);
 
   const itemsPerPage = 6;
   const { t } = useTranslation();
@@ -67,6 +69,7 @@ export default function DataProductList() {
     setEditSidebarOpen(false);
     setEditFormData({});
   };
+
   const toggleMergeMode = () => {
     setIsMergeMode((prev) => !prev);
     setSelectedProducts([]);
@@ -115,11 +118,8 @@ export default function DataProductList() {
     return false;
   };
 
-  const handleMergeStart = () => {
-    // eslint-disable-next-line no-console
-    console.log('Merging products:', selectedProducts);
-    // Add logic to handle merging products here
-  };
+  const handleOpenModal = () => setModalOpen(true);
+  const handleCloseModal = () => setModalOpen(false);
 
   return (
     <div>
@@ -142,7 +142,7 @@ export default function DataProductList() {
         </Button>
         {isMergeMode && (
           <Button
-            onClick={handleMergeStart}
+            onClick={handleOpenModal}
             variant="secondary"
             disabled={selectedProducts.length < 2}
           >
@@ -246,6 +246,13 @@ export default function DataProductList() {
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}
+      />
+      <MergeDataProduct
+        selectedProducts={selectedProducts}
+        isMergeButtonDisabled={selectedProducts.length < 2}
+        handleOpenModal={handleOpenModal}
+        isModalOpen={isModalOpen}
+        handleCloseModal={handleCloseModal}
       />
     </div>
   );

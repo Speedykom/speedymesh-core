@@ -8,7 +8,6 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
-import MergeDataProduct from './merge';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 
@@ -23,7 +22,7 @@ export default function DataProductList() {
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isMergeMode, setIsMergeMode] = useState(false); // New state for merge mode
 
   const itemsPerPage = 6;
   const { t } = useTranslation();
@@ -68,13 +67,20 @@ export default function DataProductList() {
     setEditSidebarOpen(false);
     setEditFormData({});
   };
+  const toggleMergeMode = () => {
+    setIsMergeMode((prev) => !prev);
+    setSelectedProducts([]);
+  };
 
   const toggleProductSelection = (product: any) => {
-    setSelectedProducts((prevSelected) =>
-      prevSelected.includes(product)
-        ? prevSelected.filter((item) => item.id !== product.id)
-        : [...prevSelected, product]
-    );
+    if (isMergeMode) {
+      setSelectedProducts((prevSelected) => {
+        const isSelected = prevSelected.some((item) => item.id === product.id);
+        return isSelected
+          ? prevSelected.filter((item) => item.id !== product.id)
+          : [...prevSelected, product];
+      });
+    }
   };
 
   const canEditProduct = (product: any) => {
@@ -108,9 +114,11 @@ export default function DataProductList() {
     }
     return false;
   };
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setSelectedProducts([]);
+
+  const handleMergeStart = () => {
+    // eslint-disable-next-line no-console
+    console.log('Merging products:', selectedProducts);
+    // Add logic to handle merging products here
   };
 
   return (
@@ -124,13 +132,24 @@ export default function DataProductList() {
           {t('addDataProduct.title')}
         </Button>
       </nav>
-      <MergeDataProduct
-        selectedProducts={selectedProducts}
-        isMergeButtonDisabled={selectedProducts.length === 0}
-        handleOpenModal={() => setIsModalOpen(true)}
-        isModalOpen={isModalOpen}
-        handleCloseModal={handleCloseModal}
-      />
+      <div className="flex gap-4 mb-4">
+        <Button
+          onClick={toggleMergeMode}
+          variant="primary"
+          className="bg-primary"
+        >
+          {isMergeMode ? 'Cancel Merge' : 'Merge Data Products'}
+        </Button>
+        {isMergeMode && (
+          <Button
+            onClick={handleMergeStart}
+            variant="secondary"
+            disabled={selectedProducts.length < 2}
+          >
+            Start Merge
+          </Button>
+        )}
+      </div>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
           <Tab value="1">{t('menu.All')}</Tab>
@@ -179,6 +198,10 @@ export default function DataProductList() {
                     : undefined
                 }
                 productId={product.id}
+                selectable={isMergeMode}
+                isSelected={selectedProducts.some(
+                  (item) => item.id === product.id
+                )}
                 onSelect={() => toggleProductSelection(product)}
               />
             </Link>

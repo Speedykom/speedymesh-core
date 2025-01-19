@@ -1,97 +1,23 @@
+import React from 'react';
 import { Button, Card } from '@tremor/react';
-import Modal from 'react-modal';
 import { FaArrowsAltH } from 'react-icons/fa';
-import { Slide, toast } from 'react-toastify';
-import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
+import Modal from 'react-modal';
 
 interface MergeDataProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedDataProducts: any[];
+  handleMerge: () => void;
+  isMerging: boolean;
 }
 
-export default function MergeDataProductModal({
+const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
   isOpen,
   onClose,
   selectedDataProducts,
-}: MergeDataProductModalProps) {
-  const [mergePipeline, { isLoading: isMerging }] = useMergePipelineMutation();
-
-  const handleMerge = async () => {
-    if (selectedDataProducts.length < 2) {
-      toast.error('Please select at least two data products to merge.', {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-      return;
-    }
-
-    // Merge schema and transformations
-    const mergedSchema = selectedDataProducts.reduce(
-      (acc, product) => {
-        acc.sourceSchema = { ...acc.sourceSchema, ...product.harmonizedSchema };
-        acc.targetSchema = { ...acc.targetSchema, ...product.harmonizedSchema };
-        return acc;
-      },
-      { sourceSchema: {}, targetSchema: {} }
-    );
-
-    const mergedTransforms = selectedDataProducts.reduce(
-      (acc, product) => {
-        acc.sourceTransforms = [...acc.sourceTransforms, ...product.transforms];
-        acc.targetTransforms = [...acc.targetTransforms, ...product.transforms];
-        return acc;
-      },
-      { sourceTransforms: [], targetTransforms: [] }
-    );
-
-    // New merged data product object
-    const newDataProduct = {
-      name: `Merged Data Product - ${selectedDataProducts
-        .map((product) => product.name)
-        .join(' + ')}`,
-      harmonizedSchema: mergedSchema,
-      transforms: mergedTransforms,
-      dataProducts: selectedDataProducts.map((product) => product.id),
-    };
-
-    try {
-      await mergePipeline(newDataProduct).unwrap();
-
-      toast.success('Data products merged successfully!', {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-      onClose(); // Close modal after success
-    } catch (error) {
-      toast.error('Failed to merge data products. Please try again.', {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-    }
-  };
-
+  handleMerge,
+  isMerging,
+}) => {
   return (
     <Modal
       isOpen={isOpen}
@@ -144,4 +70,6 @@ export default function MergeDataProductModal({
       </div>
     </Modal>
   );
-}
+};
+
+export default MergeDataProductModal;

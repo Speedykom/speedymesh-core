@@ -24,12 +24,12 @@ def get_current_user_id(request=None) -> Union[str, None]:
         return get_current_user_id() or get_current_user_name()
 
 
-def get_current_user_name(request):
-    if request is not None:
-        cur_user = request.userinfo
-        return cur_user["preferred_username"]
-    else:
-        return get_current_user_name() or get_current_user_id()
+def get_current_user_profile(user_id):
+    keycloak_admin = get_keycloak_admin()
+    user = keycloak_admin.get_user(user_id)
+    return user 
+
+
 
 def get_keycloak_admin():
     config = settings.KEYCLOAK_CONFIG
@@ -225,3 +225,20 @@ def list_users_with_roles_on_data_product(data_product_id):
 
     
 
+def assign_role_to_user(user_id, role_name):
+    '''Assing a role to a user'''
+    keycloak_admin = get_keycloak_admin()
+    try:
+        role = keycloak_admin.get_realm_role(role_name)
+        keycloak_admin.assign_realm_roles(user_id, [role])
+    except Exception as e:
+        return e
+
+def assign_role_to_team(team_id, role_name):
+    '''Assing a role to a team'''
+    keycloak_admin = get_keycloak_admin()
+    try:
+        role = keycloak_admin.get_realm_role(role_name)
+        keycloak_admin.assign_group_realm_roles(team_id, [role])
+    except Exception as e:
+        return e

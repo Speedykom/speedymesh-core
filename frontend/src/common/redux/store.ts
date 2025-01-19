@@ -7,6 +7,7 @@ import {
 import { processApi } from '@/modules/process/process';
 import authReducer, { authApi, hopAuthApi } from '@/modules/auth/auth';
 import { pipelineApi } from '@/modules/pipeline/pipeline';
+import { hopApi } from '@/modules/pipeline/hop';
 import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
 import { dataApi } from '@/modules/data/data';
@@ -27,6 +28,7 @@ export const store = configureStore({
     [processApi.reducerPath]: processApi.reducer,
     [dataApi.reducerPath]: dataApi.reducer,
     [pipelineApi.reducerPath]: pipelineApi.reducer,
+    [hopApi.reducerPath]: hopApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
     [hopAuthApi.reducerPath]: hopAuthApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
@@ -49,6 +51,7 @@ export const store = configureStore({
       .concat(authApi.middleware)
       .concat(hopAuthApi.middleware)
       .concat(pipelineApi.middleware)
+      .concat(hopApi.middleware)
       .concat(userApi.middleware)
       .concat(roleApi.middleware)
       .concat(dataContractApi.middleware)

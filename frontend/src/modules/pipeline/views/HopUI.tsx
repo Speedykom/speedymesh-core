@@ -1,8 +1,10 @@
+import { useState, useEffect } from 'react';
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { toast } from 'react-toastify';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
+import { useGetHopAvailabilityQuery } from '../hop';
 import { useTranslation } from 'react-i18next';
 
 interface HopUIProps {
@@ -15,6 +17,15 @@ export const HopUI = ({ name }: HopUIProps) => {
     refetchOnMountOrArgChange: true,
   });
   const [updatePipeline] = useUpdatePipelineMutation();
+
+  const { data: hopData } = useGetHopAvailabilityQuery();
+
+  const [hopInstance, setHopInstance] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (hopData) setHopInstance(hopData.instance);
+    else setHopInstance(null);
+  }, [hopData]);
 
   const savePipeline = async () => {
     try {
@@ -66,9 +77,18 @@ export const HopUI = ({ name }: HopUIProps) => {
           </Button>
         </div>
       </nav>
-      <div>
-        <iframe src="/hop/ui" className="w-full h-screen" />
-      </div>
+      {hopInstance === null ? (
+        <>
+          <p>{t('hop.instanceNotAvailable')}</p>
+          <p>{t('hop.instanceLoading')}</p>
+          {/* Showing default hop for test usage only */}
+          {/* <iframe src={`/hop/ui`} className="w-full h-screen" /> */}
+        </>
+      ) : (
+        <div>
+          <iframe src={`/${hopInstance}/ui`} className="w-full h-screen" />
+        </div>
+      )}
     </div>
   );
 };

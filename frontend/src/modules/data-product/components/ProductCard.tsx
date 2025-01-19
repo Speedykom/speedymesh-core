@@ -32,21 +32,17 @@ export default function ProductCard({
   isSelected = false,
   onSelect,
 }: ProductCardProps) {
+  const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
+    event.stopPropagation();
+    if (onSelect) onSelect(productId);
+  };
+
   return (
     <Card
       className={`p-4 border rounded shadow-md bg-white relative ${
         isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'
       }`}
     >
-      {selectable && (
-        <input
-          type="checkbox"
-          className="absolute top-4 right-4 w-5 h-5 cursor-pointer"
-          checked={isSelected}
-          onChange={() => onSelect && onSelect(productId)}
-          aria-label={`Select ${title}`}
-        />
-      )}
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-xl font-semibold text-black">{title}</h2>
         {edit != undefined ? (
@@ -86,6 +82,15 @@ export default function ProductCard({
         />
         <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>
       </div>
+      {selectable && (
+        <input
+          type="checkbox"
+          className="absolute bottom-4 right-4 w-5 h-5 cursor-pointer"
+          checked={isSelected}
+          onClick={handleCheckboxClick}
+          aria-label={`Select ${title}`}
+        />
+      )}
     </Card>
   );
 }

@@ -81,7 +81,7 @@ const Footer: React.FC = () => {
         <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
           {isChatOpen && (
             <div
-              className={`mb-4 w-[33rem] rounded-lg bg-white shadow-md border border-gray-300
+              className={`mb-4 w-[33rem] rounded-sm bg-white shadow-md border border-gray-300
               transition-all duration-300 ease-in-out transform 
               ${isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-8 opacity-0 scale-95'}`}
             >

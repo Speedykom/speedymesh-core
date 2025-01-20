@@ -21,10 +21,44 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
-from binascii import unhexlify
-
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
+
+class KeycloakTokenAPI(APIView):
+    permission_classes = [AllowAny]
+    """
+    endpoint for generating bearer token based on username and password
+    """
+    def post(self, request):
+        
+        try:
+            username = request.data.get("username")
+            password = request.data.get("password")
+
+            if not username or not password:
+                return Response(
+                    {"error": "username/ password validation"}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            keycloak_openid = get_keycloak_openid(request)
+
+            token = keycloak_openid.token(
+                username=username,
+                password=password,
+                grant_type=["password"]
+            )
+
+            return Response({
+                "bearer_token": token["access_token"],
+                "refresh_token": token["refresh_token"]
+            }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response(
+                {"error": "authentication failed"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
 class LoginAPI(ObtainAuthToken):
     def post(self, request, *args, **kwargs):

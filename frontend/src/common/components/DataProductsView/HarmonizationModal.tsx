@@ -14,6 +14,11 @@ interface HarmonizationModalProps {
 
 const { publicRuntimeConfig } = getConfig();
 
+interface MergeConflict {
+  dimension: string;
+  conflict: string;
+}
+
 const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   isOpen,
   onClose,
@@ -22,6 +27,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
 }) => {
   const [datasourceInfos, setDatasourceInfos] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [mergeResult, setMergeResult] = useState<any>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -68,14 +74,63 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
 
         setDatasourceInfos(results);
         setLoading(false);
+        handleMergeLogic(results);
       };
 
       fetchDatasourceInfo();
     }
   }, [isOpen, selectedDataProducts]);
 
+  const handleMergeLogic = (datasourceInfos: any[]) => {
+    const dataProduct1 = datasourceInfos[0]?.data;
+    const dataProduct2 = datasourceInfos[1]?.data;
+
+    if (!dataProduct1 || !dataProduct2) return;
+    const dimensions1 = dataProduct1.last_segment?.dimensions || [];
+    const dimensions2 = dataProduct2.last_segment?.dimensions || [];
+
+    const mergeConflicts: MergeConflict[] = [];
+    const allDimensions = new Set([...dimensions1, ...dimensions2]);
+
+    allDimensions.forEach((dim) => {
+      if (!dimensions1.includes(dim)) {
+        mergeConflicts.push({
+          dimension: dim,
+          conflict: 'Missing in Product 1',
+        });
+      }
+      if (!dimensions2.includes(dim)) {
+        mergeConflicts.push({
+          dimension: dim,
+          conflict: 'Missing in Product 2',
+        });
+      }
+    });
+    if (mergeConflicts.length === 0) {
+      setMergeResult({
+        status: 'success',
+        message: 'Schemas are compatible, merging completed successfully!',
+      });
+    } else {
+      setMergeResult({
+        status: 'conflict',
+        conflicts: mergeConflicts,
+      });
+    }
+  };
+
   const handleSubmit = () => {
     onClose();
+  };
+
+  const handleConflictResolution = (
+    dimension: string,
+    action: 'delete' | 'transform'
+  ) => {
+    // Placeholder logic for handling conflict resolution
+    // You will integrate the transform logic here later
+    // eslint-disable-next-line no-console
+    console.log(`Resolving conflict for ${dimension}, action: ${action}`);
   };
 
   return (
@@ -116,6 +171,52 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
                 )}
               </Card>
             ))}
+          </div>
+        )}
+
+        {mergeResult && mergeResult.status === 'conflict' && (
+          <div className="mt-4">
+            <h3 className="text-xl font-bold">Merge Conflicts</h3>
+            <div className="space-y-2">
+              {mergeResult.conflicts.map(
+                (conflict: MergeConflict, index: number) => (
+                  <div
+                    key={index}
+                    className="flex justify-between items-center"
+                  >
+                    <span>{conflict.dimension}</span>
+                    <div>
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          handleConflictResolution(conflict.dimension, 'delete')
+                        }
+                      >
+                        Delete
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          handleConflictResolution(
+                            conflict.dimension,
+                            'transform'
+                          )
+                        }
+                      >
+                        Transform
+                      </Button>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        )}
+
+        {mergeResult && mergeResult.status === 'success' && (
+          <div className="mt-4">
+            <h3 className="text-xl font-bold">Merge Completed</h3>
+            <p>{mergeResult.message}</p>
           </div>
         )}
 

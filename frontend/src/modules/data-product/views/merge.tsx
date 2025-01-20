@@ -55,18 +55,6 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
 
   return (
     <div className="p-6 relative">
-      <h1 className="text-3xl font-bold">Merge Data Products</h1>
-      <p>Select data products to merge.</p>
-
-      <Button
-        onClick={handleMerge}
-        variant="primary"
-        className="mt-4"
-        disabled={isMergeButtonDisabled}
-      >
-        Merge Selected Data Products
-      </Button>
-
       <MergeDataProductModal
         isOpen={isModalOpen}
         onClose={handleCloseModal}

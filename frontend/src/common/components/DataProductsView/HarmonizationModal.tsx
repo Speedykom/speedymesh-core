@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Card } from '@tremor/react';
 import Modal from 'react-modal';
 
@@ -15,19 +15,40 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   selectedDataProducts,
   isMerging,
 }) => {
-  const [selectedDimensions] = useState<any[]>([]);
-  const [dimensionsData, setDimensionsData] = useState<any[]>([]);
+  const [datasourceInfos, setDatasourceInfos] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const allDimensions = selectedDataProducts.map((product) => {
-      const dimensions = product.dimensions || [];
-      return {
-        dataSourceName: product.name,
-        dimensions,
+    if (isOpen) {
+      const fetchDatasourceInfo = async () => {
+        setLoading(true);
+        const results = await Promise.all(
+          selectedDataProducts.map(async (product) => {
+            try {
+              const response = await fetch(
+                `/process/datasource/${product.name}/`
+              );
+              if (!response.ok) {
+                throw new Error('Failed to fetch data');
+              }
+              const data = await response.json();
+              return { name: product.name, data, error: null };
+            } catch (err) {
+              let errorMessage = 'An unknown error occurred';
+              if (err instanceof Error) {
+                errorMessage = err.message;
+              }
+              return { name: product.name, data: null, error: errorMessage };
+            }
+          })
+        );
+        setDatasourceInfos(results);
+        setLoading(false);
       };
-    });
-    setDimensionsData(allDimensions);
-  }, [selectedDataProducts]);
+
+      fetchDatasourceInfo();
+    }
+  }, [isOpen, selectedDataProducts]);
 
   const handleSubmit = () => {
     onClose();
@@ -48,26 +69,37 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
         <h1 className="text-3xl font-bold">Schema Harmonization</h1>
         <p>Select the dimensions to harmonize across data products.</p>
 
-        <div className="space-y-4">
-          {dimensionsData.map((product, index) => (
-            <Card key={index} className="p-4">
-              <h3 className="font-bold">{product.dataSourceName}</h3>
-              <div>
-                {product.dimensions.length > 0 ? (
-                  product.dimensions.join(', ')
+        {loading ? (
+          <p>Loading data sources...</p>
+        ) : (
+          <div className="space-y-4">
+            {datasourceInfos.map((info, index) => (
+              <Card key={index} className="p-4">
+                <h3 className="font-bold">{info.name}</h3>
+                {info.error ? (
+                  <div className="text-red-500">Error: {info.error}</div>
                 ) : (
-                  <span>No dimensions available</span>
+                  <div>
+                    {info.data.last_segment?.dimensions?.length > 0 ? (
+                      <span>
+                        Dimensions:{' '}
+                        {info.data.last_segment.dimensions.join(', ')}
+                      </span>
+                    ) : (
+                      <span>No dimensions available</span>
+                    )}
+                  </div>
                 )}
-              </div>
-            </Card>
-          ))}
-        </div>
+              </Card>
+            ))}
+          </div>
+        )}
 
         <div className="py-2 flex justify-end space-x-1">
           <Button
             variant="primary"
             onClick={handleSubmit}
-            disabled={isMerging || selectedDimensions.length === 0}
+            disabled={isMerging || loading}
           >
             {isMerging ? 'Merging...' : 'Proceed to Merged Result'}
           </Button>

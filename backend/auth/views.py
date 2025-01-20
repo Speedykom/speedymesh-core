@@ -29,8 +29,21 @@ class KeycloakTokenAPI(APIView):
     """
     endpoint for generating bearer token based on username and password
     """
-    def post(self, request):
-        
+    
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['username', 'password'],
+            properties={
+                'username': openapi.Schema(type=openapi.TYPE_STRING),
+                'password': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        )
+    )
+    def post(self, request, *args, **kwargs):
+        """
+            method used to get token based on valid username and password
+        """
         try:
             username = request.data.get("username")
             password = request.data.get("password")

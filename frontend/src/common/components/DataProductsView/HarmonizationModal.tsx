@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card } from '@tremor/react';
 import Modal from 'react-modal';
+import getConfig from 'next/config';
+import secureLocalStorage from 'react-secure-storage';
 
 interface HarmonizationModalProps {
   isOpen: boolean;
   onClose: () => void;
+
   selectedDataProducts: any[];
   isMerging: boolean;
 }
+
+const { publicRuntimeConfig } = getConfig();
 
 const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   isOpen,
@@ -22,15 +27,33 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
     if (isOpen) {
       const fetchDatasourceInfo = async () => {
         setLoading(true);
+        const tokens = secureLocalStorage.getItem('tokens') as {
+          accessToken: string;
+        };
+
+        if (!tokens || !tokens.accessToken) {
+          // eslint-disable-next-line no-console
+          console.error('No access token found!');
+          setLoading(false);
+          return;
+        }
+
         const results = await Promise.all(
           selectedDataProducts.map(async (product) => {
             try {
               const response = await fetch(
-                `/process/datasource/${product.name}/`
+                `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${product.name}/`,
+                {
+                  headers: {
+                    AUTHORIZATION: `Bearer ${tokens.accessToken}`,
+                  },
+                }
               );
+
               if (!response.ok) {
                 throw new Error('Failed to fetch data');
               }
+
               const data = await response.json();
               return { name: product.name, data, error: null };
             } catch (err) {
@@ -42,6 +65,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
             }
           })
         );
+
         setDatasourceInfos(results);
         setLoading(false);
       };

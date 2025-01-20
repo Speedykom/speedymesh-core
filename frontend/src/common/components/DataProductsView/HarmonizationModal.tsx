@@ -191,6 +191,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
                         onClick={() =>
                           handleConflictResolution(conflict.dimension, 'delete')
                         }
+                        className="bg-red-500 text-white hover:bg-red-700"
                       >
                         Delete
                       </Button>
@@ -202,6 +203,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
                             'transform'
                           )
                         }
+                        className="bg-green-500 text-white hover:bg-green-700"
                       >
                         Transform
                       </Button>

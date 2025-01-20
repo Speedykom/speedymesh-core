@@ -551,7 +551,7 @@ class DataProductAssistantView(ViewSet):
         try:
             response = requests.post(
                 "http://model_api:1111/query",
-                json={"question": question, "parquet_data": parquet_data, "yaml_data": yaml_data},
+                json={"question": question, "parquet_data": parquet_data, "yaml_data": yaml_data, "data_type": request.data.get("dataType")},
                 timeout=10
             )
             response.raise_for_status()

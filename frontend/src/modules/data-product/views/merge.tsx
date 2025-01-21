@@ -3,6 +3,7 @@ import React, { useState, useCallback } from 'react';
 import { Button } from '@tremor/react';
 import MergeDataProductModal from '../../../common/components/DataProductsView/MergeDialog';
 import HarmonizationModal from '../../../common/components/DataProductsView/HarmonizationModal';
+import TransformModal from '../../../common/components/DataProductsView/TransformModal';
 import { toast, Slide } from 'react-toastify';
 import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
 
@@ -23,7 +24,11 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
 }) => {
   const [isHarmonizationModalOpen, setIsHarmonizationModalOpen] =
     useState(false);
+  const [isTransformModalOpen, setIsTransformModalOpen] = useState(false);
   const [mergePipeline, { isLoading: isMerging }] = useMergePipelineMutation();
+  const [selectedDimension, setSelectedDimension] = useState<string | null>(
+    null
+  );
 
   const handleOpenHarmonizationModal = useCallback(() => {
     setIsHarmonizationModalOpen(true);
@@ -31,6 +36,16 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
 
   const handleCloseHarmonizationModal = useCallback(() => {
     setIsHarmonizationModalOpen(false);
+  }, []);
+
+  const handleOpenTransformModal = useCallback((dimension: string) => {
+    setSelectedDimension(dimension);
+    setIsTransformModalOpen(true);
+  }, []);
+
+  const handleCloseTransformModal = useCallback(() => {
+    setSelectedDimension(null);
+    setIsTransformModalOpen(false);
   }, []);
 
   const handleMerge = async () => {
@@ -52,6 +67,10 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     // Open the schema harmonization modal for step 1
     handleOpenHarmonizationModal();
   };
+  // Open the transform modal for step 1
+  const handleConflictResolution = (dimension: string) => {
+    handleOpenTransformModal(dimension);
+  };
 
   return (
     <div className="p-6 relative">
@@ -67,6 +86,12 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         onClose={handleCloseHarmonizationModal}
         selectedDataProducts={selectedProducts}
         isMerging={isMerging}
+        handleConflictResolution={handleConflictResolution}
+      />
+      <TransformModal
+        isOpen={isTransformModalOpen}
+        onClose={handleCloseTransformModal}
+        dimension={selectedDimension || ''}
       />
     </div>
   );

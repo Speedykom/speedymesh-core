@@ -16,6 +16,7 @@ from access_request import views as access_request_view
 urlpatterns = [
 
     ## ---------------------- Auth Endpoints -----------------------------------
+    path("auth/token", auth_view.KeycloakTokenAPI.as_view()),
     path("auth/login", auth_view.LoginAPI.as_view()),  # app login
     path(
         "auth/key-auth", auth_view.KeyCloakLoginAPI.as_view()

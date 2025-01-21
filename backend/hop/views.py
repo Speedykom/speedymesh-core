@@ -18,6 +18,7 @@ import threading
 import requests
 from django.shortcuts import redirect
 import uuid
+from collections import deque
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -202,10 +203,34 @@ class NewHopAPIView(APIView):
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
 
 
-user_instances = {} # this will be a dictionary of user_id:instance_id
+user_instances = {} # dictionary of user_id:instance_id
 instances_lock = threading.Lock()
 nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
 host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "/home/speedymesh/Speedymesh")
+waiting_queue = deque()  # queue to handle waiting users
+container_threads = {}  # dictionary of user_id:thread
+
+service_name = "hop"
+image = "speedymesh_hop:latest"
+network = 'hop_domain'
+volumes = {
+    f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
+    f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
+    # TODO : this needs to be verified because not each user has the same data-orch.list
+    # Idea : when creating data-orch.list with the name of the file, change the name of data-orch.list to data-orch-{userid}.list
+    # The following file "data-orch.list" have to be placed in the directory of each user in /hop
+    f'{host_project_directory}/hop/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/', 'mode': 'rw'},
+}
+environment = {
+    'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
+    'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
+    'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
+    'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
+    'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
+    'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
+    'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
+    'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
+}
 
 def get_assigned_instance(identifier):
   with instances_lock:
@@ -216,40 +241,50 @@ def get_assigned_instance(identifier):
       user_instances[identifier] = assigned_hop_id
       return assigned_hop_id
     else:
-      raise Exception("No available instances. Please try again later.")
+      waiting_queue.append(identifier)
+      raise Exception("No available instances. You have been added to the queue.")
+
+def stop_container_after_delay(container_identifier, delay):
+  time.sleep(delay)
+  user_id = next(key for key, value in user_instances.items() if value == container_identifier)
+
+  with instances_lock:
+    if len(user_instances) >= nb_instances:
+      if container_identifier in user_instances.values():
+        stop_docker_container(container_identifier)
+        
+        del user_instances[user_id]
+        del container_threads[user_id]
+        
+        if waiting_queue:
+          next_user_id = waiting_queue.popleft()
+          assigned_hop_id = get_assigned_instance(next_user_id)
+          
+          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
+          
+          container_threads[next_user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
+          container_threads[next_user_id].start()
+    else:
+      container_threads[user_id].stop()
+      container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
+      container_threads[user_id].start()
 
 class HopProxyAPIView(APIView):
-    """
-    Returns the id of the upstream HOP server based on user's organization id.
-    """
-    def get(self, request):
-        # For the moment this function separates instances by user_id
-        # Later on, we can use organisation_id (group_id) or any other identifier to group users
-        user_id = retrieve_current_user_id(request)
+  """
+  Returns the id of the upstream HOP server based on user's organization id.
+  """
+  def get(self, request):
+    # For the moment this function separates instances by user_id
+    # Later on, we can use organisation_id (group_id) or any other identifier to group users
+    user_id = retrieve_current_user_id(request)
 
-        service_name = "hop"
-        image = "speedymesh_hop:latest"
-        network = 'hop_domain'
-        volumes = {
-            f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
-            f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
-            # The following file "data-orch.list" have to be placed in the directory of each user in /hop
-            f'{host_project_directory}/hop/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/', 'mode': 'rw'},
-        }
-        environment = {
-            'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
-            'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
-            'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
-            'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
-            'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
-            'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
-            'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
-            'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
-        }
+    try:
+      assigned_hop_id = get_assigned_instance(user_id)
+      start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
 
-        try:
-          assigned_hop_id = get_assigned_instance(user_id)
-          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
-          return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
-        except Exception as e:
-          return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)
+      container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
+      container_threads[user_id].start()
+      
+      return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
+    except Exception as e:
+      return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

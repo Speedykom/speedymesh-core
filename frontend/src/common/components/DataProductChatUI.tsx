@@ -3,8 +3,6 @@ import { useAnalyzeDataProductMutation } from '@/modules/data-product/data-produ
 import { useRouter } from 'next/router';
 import { MdPersonSearch } from 'react-icons/md';
 import { TypeAnimation } from 'react-type-animation';
-import { Badge } from '@tremor/react';
-import { FiDatabase, FiFileText } from 'react-icons/fi';
 
 interface Message {
   id: string;
@@ -35,7 +33,7 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => (
       className={`flex items-start ${message.sender === 'user' ? 'ml-auto' : 'mr-auto'}`}
     >
       {message.sender === 'assistant' && (
-        <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-2">
+        <div className="min-w-[32px] w-[32px] h-8 rounded-full bg-blue-100 flex items-center justify-center mr-2">
           <span className="text-xs text-blue-500">AI</span>
         </div>
       )}
@@ -73,7 +71,8 @@ const ChatInput: React.FC<{
   value: string;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onSubmit: (e: React.FormEvent) => void;
-}> = ({ value, onChange, onSubmit }) => {
+  disabled?: boolean;
+}> = ({ value, onChange, onSubmit, disabled }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -94,7 +93,8 @@ const ChatInput: React.FC<{
           placeholder="Type a message..."
           rows={2}
           maxLength={100}
-          className="flex-1 px-3 py-2 text-sm bg-gray-50 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-300 transition-colors resize-none overflow-hidden break-words"
+          disabled={disabled}
+          className="flex-1 px-3 py-2 text-sm bg-gray-50 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-300 transition-colors resize-none overflow-hidden break-words disabled:opacity-50"
           style={{ maxHeight: '100px', width: '100%' }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -105,7 +105,8 @@ const ChatInput: React.FC<{
         />
         <button
           type="submit"
-          className="p-2 rounded-xl bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+          disabled={disabled}
+          className="p-2 rounded-xl bg-blue-500 text-white hover:bg-blue-600 transition-colors disabled:opacity-50"
         >
           <svg
             className="w-5 h-5"
@@ -126,40 +127,148 @@ const ChatInput: React.FC<{
   );
 };
 
-const InitialPrompt: React.FC<{
-  onSelect: (option: 'product' | 'contract') => void;
-}> = ({ onSelect }) => (
-  <div className="flex flex-col items-center justify-center space-y-6 h-[24rem]">
-    <div className="flex flex-col items-start">
-      <h2 className="text-base text-start my-1 text-gray-700">
-        Select the <i>data solution</i> you want to chat with
-      </h2>
-      <div className="flex space-x-2">
-        <button
-          onClick={() => onSelect('product')}
-          className="px-4 py-2 text-base rounded-sm font-medium bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none transition-all transform hover:scale-95 duration-300 ease-in-out"
-        >
-          Data Product
-        </button>
-        <button
-          onClick={() => onSelect('contract')}
-          className="px-4 py-2 text-base rounded-sm font-medium bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none transition-all transform hover:scale-95 duration-300 ease-in-out"
-        >
-          Data Contract
-        </button>
-      </div>
-    </div>
+const SuggestionSkeleton = () => (
+  <div className="flex flex-col items-center space-y-3 w-full max-w-md mx-auto my-8 animate-pulse">
+    {[1, 2, 3].map((i) => (
+      <div
+        key={i}
+        className="h-12 bg-gray-200 rounded-xl w-3/4 transform transition-all duration-300"
+        style={{ animationDelay: `${i * 150}ms` }}
+      />
+    ))}
   </div>
 );
 
+const SuggestionButton: React.FC<{
+  children: React.ReactNode;
+  onClick: () => void;
+  delay: number;
+  disabled?: boolean;
+}> = ({ children, onClick, delay, disabled }) => (
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className="px-6 py-3 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm 
+             hover:bg-blue-50 hover:border-blue-200 transition-all duration-300 w-3/4 text-gray-700
+             disabled:opacity-50 disabled:cursor-not-allowed"
+    style={{
+      transform: 'translateY(0)',
+      animationDelay: `${delay}ms`,
+      animation: `fadeIn 0.6s ease-out ${delay}ms forwards`,
+    }}
+  >
+    {children}
+  </button>
+);
+
+const ChatSuggestions: React.FC<{
+  onSuggestionClick: (suggestion: string) => void;
+  id: string | undefined;
+  disabled?: boolean;
+}> = ({ onSuggestionClick, id, disabled }) => {
+  const [loading, setLoading] = useState(true);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [queryModelAssistant] = useAnalyzeDataProductMutation();
+
+  useEffect(() => {
+    if (!id) return;
+
+    let isSubscribed = true;
+
+    const fetchSuggestions = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const result = await queryModelAssistant({
+          id,
+          dataType: 'contract',
+          suggestion: true,
+        }).unwrap();
+
+        if (isSubscribed) {
+          setSuggestions(
+            result.suggestions.filter(
+              (suggestion: string) => suggestion.trim() !== ''
+            )
+          );
+        }
+      } catch (error) {
+        if (isSubscribed) {
+          setError('Error retrieving suggestions.');
+        }
+      } finally {
+        if (isSubscribed) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchSuggestions();
+
+    return () => {
+      isSubscribed = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return <SuggestionSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <div className="text-center text-red-500">
+        {error}
+        <button
+          onClick={() => setLoading(true)}
+          className="block mx-auto mt-2 text-blue-500 hover:text-blue-600"
+        >
+          retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <style>
+        {`
+          @keyframes fadeIn {
+            from {
+              opacity: 0;
+              transform: translateY(10px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}
+      </style>
+      <div className="flex flex-col items-center space-y-3 my-8">
+        {suggestions.map((suggestion, index) => (
+          <SuggestionButton
+            key={index}
+            onClick={() => onSuggestionClick(suggestion)}
+            delay={index * 150}
+            disabled={disabled}
+          >
+            {suggestion}
+          </SuggestionButton>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const DataProductChatUI = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState('');
-  const [showPrompt, setShowPrompt] = useState(true);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const [dataType, setDataType] = useState<string>('product');
   const router = useRouter();
   const { id } = router.query;
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [queryModelAssistant] = useAnalyzeDataProductMutation();
 
@@ -167,16 +276,12 @@ const DataProductChatUI = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handlePromptClick = async (option: 'product' | 'contract') => {
-    setShowPrompt(false);
-    setDataType(option);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const userMessage = inputValue.trim();
-    if (!userMessage) return;
+    if (!userMessage || !id || isLoading) return;
 
+    setIsLoading(true);
     setInputValue('');
 
     setMessages((prev) => [
@@ -201,9 +306,9 @@ const DataProductChatUI = () => {
 
     try {
       const result = await queryModelAssistant({
-        id,
+        id: id,
         question: userMessage,
-        dataType: dataType as 'product' | 'contract',
+        dataType: 'contract',
       }).unwrap();
       const answer = result.answer || 'No answer found.';
 
@@ -222,11 +327,22 @@ const DataProductChatUI = () => {
           .filter((msg) => msg.id !== typingMessageId)
           .concat({
             id: Date.now().toString(),
-            content: 'Error retrieving answer.',
+            content: 'Error retrieving answer. Please try again.',
             sender: 'assistant',
           })
       );
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  const handleSuggestionClick = (suggestion: string) => {
+    setInputValue(suggestion);
+    const syntheticEvent = new Event('submit', {
+      bubbles: true,
+      cancelable: true,
+    }) as unknown as React.FormEvent;
+    handleSubmit(syntheticEvent);
   };
 
   return (
@@ -239,37 +355,16 @@ const DataProductChatUI = () => {
             </h1>
             <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
           </div>
-          <div>
-            {!showPrompt &&
-              (dataType === 'product' ? (
-                <Badge
-                  onClick={() => setDataType('contract')}
-                  className="cursor-pointer m-1 transition-all duration-300 ease-in-out 
-                        transform hover:scale-105 hover:shadow-md active:scale-95 
-                        hover:bg-blue-50 hover:text-blue-600 
-                        motion-safe:hover:-translate-y-0.5"
-                  icon={FiDatabase}
-                >
-                  Change to Data Contract
-                </Badge>
-              ) : (
-                <Badge
-                  onClick={() => setDataType('product')}
-                  className="cursor-pointer m-1 transition-all duration-300 ease-in-out 
-                        transform hover:scale-105 hover:shadow-md active:scale-95 
-                        hover:bg-blue-50 hover:text-blue-600 
-                        motion-safe:hover:-translate-y-0.5"
-                  icon={FiFileText}
-                >
-                  Change to Data Product
-                </Badge>
-              ))}
-          </div>
+          <div></div>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-4 max-w-3xl mx-auto w-full bg-gradient-to-b from-blue-50/30 to-blue-100/20">
-        {showPrompt ? (
-          <InitialPrompt onSelect={handlePromptClick} />
+        {messages.length === 0 ? (
+          <ChatSuggestions
+            onSuggestionClick={handleSuggestionClick}
+            id={id as string}
+            disabled={isLoading}
+          />
         ) : (
           <>
             {messages.map((message) => (
@@ -279,14 +374,12 @@ const DataProductChatUI = () => {
           </>
         )}
       </div>
-
-      {!showPrompt && (
-        <ChatInput
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onSubmit={handleSubmit}
-        />
-      )}
+      <ChatInput
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onSubmit={handleSubmit}
+        disabled={isLoading}
+      />
     </div>
   );
 };

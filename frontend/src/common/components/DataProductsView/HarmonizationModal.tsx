@@ -7,9 +7,9 @@ import secureLocalStorage from 'react-secure-storage';
 interface HarmonizationModalProps {
   isOpen: boolean;
   onClose: () => void;
-
   selectedDataProducts: any[];
   isMerging: boolean;
+  handleConflictResolution: (dimension: string) => void;
 }
 
 const { publicRuntimeConfig } = getConfig();
@@ -24,6 +24,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   onClose,
   selectedDataProducts,
   isMerging,
+  handleConflictResolution,
 }) => {
   const [datasourceInfos, setDatasourceInfos] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,11 +64,11 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
               const data = await response.json();
               return { name: product.name, data, error: null };
             } catch (err) {
-              let errorMessage = 'An unknown error occurred';
-              if (err instanceof Error) {
-                errorMessage = err.message;
-              }
-              return { name: product.name, data: null, error: errorMessage };
+              return {
+                name: product.name,
+                data: null,
+                error: err instanceof Error ? err.message : 'Unknown error',
+              };
             }
           })
         );
@@ -112,25 +113,8 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
         message: 'Schemas are compatible, merging completed successfully!',
       });
     } else {
-      setMergeResult({
-        status: 'conflict',
-        conflicts: mergeConflicts,
-      });
+      setMergeResult({ status: 'conflict', conflicts: mergeConflicts });
     }
-  };
-
-  const handleSubmit = () => {
-    onClose();
-  };
-
-  const handleConflictResolution = (
-    dimension: string,
-    action: 'delete' | 'transform'
-  ) => {
-    // Placeholder logic for handling conflict resolution
-    // You will integrate the transform logic here later
-    // eslint-disable-next-line no-console
-    console.log(`Resolving conflict for ${dimension}, action: ${action}`);
   };
 
   return (
@@ -174,7 +158,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
           </div>
         )}
 
-        {mergeResult && mergeResult.status === 'conflict' && (
+        {mergeResult?.status === 'conflict' && (
           <div className="mt-4">
             <h3 className="text-xl font-bold">Merge Conflicts</h3>
             <div className="space-y-2">
@@ -185,29 +169,15 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
                     className="flex justify-between items-center"
                   >
                     <span>{conflict.dimension}</span>
-                    <div>
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          handleConflictResolution(conflict.dimension, 'delete')
-                        }
-                        className="bg-red-500 text-white hover:bg-red-700"
-                      >
-                        Delete
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          handleConflictResolution(
-                            conflict.dimension,
-                            'transform'
-                          )
-                        }
-                        className="bg-green-500 text-white hover:bg-green-700"
-                      >
-                        Transform
-                      </Button>
-                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        handleConflictResolution(conflict.dimension)
+                      }
+                      className="bg-green-500 text-white hover:bg-green-700"
+                    >
+                      Transform
+                    </Button>
                   </div>
                 )
               )}
@@ -215,7 +185,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
           </div>
         )}
 
-        {mergeResult && mergeResult.status === 'success' && (
+        {mergeResult?.status === 'success' && (
           <div className="mt-4">
             <h3 className="text-xl font-bold">Merge Completed</h3>
             <p>{mergeResult.message}</p>
@@ -225,7 +195,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
         <div className="py-2 flex justify-end space-x-1">
           <Button
             variant="primary"
-            onClick={handleSubmit}
+            onClick={onClose}
             disabled={isMerging || loading}
           >
             {isMerging ? 'Merging...' : 'Proceed to Merged Result'}

@@ -543,7 +543,7 @@ class DataProductAssistantView(ViewSet):
             return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
         question = request.data.get("question")
         
-        parquet_data = json.dumps(minio_content.get('parquet_data', {}))
+        parquet_data = json.dumps(minio_content.get('parquet_data', {}), default=str)
         # yaml_data = json.dumps(minio_content.get('yaml_data', {}))
         
         try:
@@ -587,7 +587,9 @@ class DataProductAssistantView(ViewSet):
             return None
     def read_parquet(self, file_obj):
         table = pq.read_table(file_obj)
-        return table.to_pandas().to_dict()
+        df = table.to_pandas()
+        df = df.replace({pd.NaT: None})
+        return df.to_dict()
     def read_csv(self, file_obj):
         df = pd.read_csv(file_obj)
         return df.to_dict()

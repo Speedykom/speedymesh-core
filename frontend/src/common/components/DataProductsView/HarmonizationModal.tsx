@@ -87,6 +87,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
     const dataProduct2 = datasourceInfos[1]?.data;
 
     if (!dataProduct1 || !dataProduct2) return;
+
     const dimensions1 = dataProduct1.last_segment?.dimensions || [];
     const dimensions2 = dataProduct2.last_segment?.dimensions || [];
 
@@ -107,6 +108,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
         });
       }
     });
+
     if (mergeConflicts.length === 0) {
       setMergeResult({
         status: 'success',
@@ -169,15 +171,27 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
                     className="flex justify-between items-center"
                   >
                     <span>{conflict.dimension}</span>
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        handleConflictResolution(conflict.dimension)
-                      }
-                      className="bg-green-500 text-white hover:bg-green-700"
-                    >
-                      Transform
-                    </Button>
+                    <div>
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          handleConflictResolution(conflict.dimension)
+                        }
+                        className="bg-green-500 text-white hover:bg-green-700"
+                      >
+                        Transform
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          // eslint-disable-next-line no-console
+                          console.log(`Deleted: ${conflict.dimension}`);
+                        }}
+                        className="bg-red-500 text-white hover:bg-red-700"
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 )
               )}

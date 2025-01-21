@@ -327,7 +327,8 @@ const DataProductChatUI = () => {
           .filter((msg) => msg.id !== typingMessageId)
           .concat({
             id: Date.now().toString(),
-            content: 'Error retrieving answer. Please try again.',
+            content:
+              'Failed to retrieve the answer. Possible reasons: the required Parquet file is missing, empty, or the question is invalid. Please check the MinIO bucket content of this data product.',
             sender: 'assistant',
           })
       );

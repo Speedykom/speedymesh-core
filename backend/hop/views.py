@@ -52,7 +52,7 @@ def get_organization_name(user_id: str) -> str:
       raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
   return organization
 
-def start_docker_container(container_identifier, service_name, image, volumes, environment, network, ports={}, user="0:1000"):
+def start_docker_container(container_identifier, service_name, image, volumes, environment, docker_project_name, ports={}, user="0:1000"):
     """Starts a new Docker container for the given identifier."""
 
     client = docker.DockerClient(base_url='unix://var/run/docker.sock')
@@ -62,6 +62,8 @@ def start_docker_container(container_identifier, service_name, image, volumes, e
     except docker.errors.NotFound:
         pass
     
+    network = docker_project_name + '_default'
+    
     container = client.containers.run(
       image,
       volumes=volumes,
@@ -70,6 +72,10 @@ def start_docker_container(container_identifier, service_name, image, volumes, e
       user=user,
       detach=True,
       network=network,
+      labels = {
+        "com.docker.compose.project": docker_project_name,
+        "com.docker.compose.service": container_identifier,
+      },
       ports=ports
     )
     return container.name
@@ -229,7 +235,7 @@ class HopProxyAPIView(APIView):
 
         service_name = "hop"
         image = "speedymesh_hop:latest"
-        network = 'bridge'
+        docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
         volumes = {
             f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
             f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
@@ -249,7 +255,7 @@ class HopProxyAPIView(APIView):
 
         try:
           assigned_hop_id = get_assigned_instance(user_id)
-          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
+          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, docker_project_name)
           return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
         except Exception as e:
           return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

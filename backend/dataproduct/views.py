@@ -337,14 +337,9 @@ class DataProductViewSet(ViewSet):
 
             # Role and permission checks
             owner_role = f"{pk}_owner"
-            team_admin_role = "team_admin"
             is_owner = owner_role in current_user["roles"]
-            is_team_admin = (
-                str(data_product.team_id) in current_user["teams"] and
-                team_admin_role in current_user["roles"]
-            )
 
-            if not is_owner and not is_team_admin:
+            if not is_owner:
                 return Response(
                     {"message": "Unauthorized: You do not have permission to delete this DataProduct."},
                     status=status.HTTP_401_UNAUTHORIZED
@@ -358,7 +353,7 @@ class DataProductViewSet(ViewSet):
                 # List and delete all versions of the object
                 versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
                 for version in versions:
-                    client.remove_object(bucket_name, version.object_name, version_id=version.version_id) 
+                    client.remove_object(bucket_name, version.object_name, version_id=version.version_id)
                 # Delete associated Keycloak roles
                 keycloak_admin = get_keycloak_admin()
                 keycloak_admin.delete_realm_role(f"{data_product.id}_owner")

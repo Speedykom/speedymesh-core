@@ -53,12 +53,13 @@ class PipelineListView(APIView):
             object_name = object.object_name.removeprefix(
                         f"pipelines-created/{user_id}/"
                     ).removesuffix(".hpl")
+            description = unquote(object.metadata.get("X-Amz-Meta-Description", ""))
             if query:
                 if (re.search(query, object_name, re.IGNORECASE)):
                     pipelines.append(
                         {
                             "name": object_name,
-                            "description": unquote(object.metadata["X-Amz-Meta-Description"]),
+                            "description": description,
                             "check_status": object.metadata.get("X-Amz-Meta-Check_status", "Status not available"),
                             "check_text": object.metadata.get("X-Amz-Meta-Check_text", "Text not available"),
                         })
@@ -66,7 +67,7 @@ class PipelineListView(APIView):
                 pipelines.append(
                 {
                     "name": object_name,
-                    "description": unquote(object.metadata["X-Amz-Meta-Description"]),
+                    "description": description,
                     "check_status": object.metadata.get("X-Amz-Meta-Check_status", "Status not available"),
                     "check_text": object.metadata.get("X-Amz-Meta-Check_text", "Text not available"),
                 }
@@ -139,7 +140,7 @@ class PipelineDetailView(APIView):
             object = client.stat_object(
                 "pipelines", f"pipelines-created/{user_id}/{name}.hpl"
             )
-
+            description = unquote(object.metadata.get("X-Amz-Meta-Description", ""))
             # Download file from Minio to be available for HopUI
             client.fget_object(
                 "pipelines",
@@ -154,7 +155,7 @@ class PipelineDetailView(APIView):
             return Response(
                 {
                     "name": name,
-                    "description": unquote(object.metadata["X-Amz-Meta-Description"]),
+                    "description": description,
                     "check_status": object.metadata.get("X-Amz-Meta-Check_status", "Status not available"),
                     "check_text": object.metadata.get("X-Amz-Meta-Check_text", "Text not available"),
                 },
@@ -182,13 +183,14 @@ class PipelineDetailView(APIView):
             object = client.stat_object(
                 "pipelines", f"pipelines-created/{user_id}/{name}.hpl"
             )
+            description = unquote(object.metadata.get("X-Amz-Meta-Description", ""))
             # Update pipeline file in Minio
             client.fput_object(
                 "pipelines",
                 f"pipelines-created/{user_id}/{name}.hpl",
                 f"/hop/pipelines/{name}.hpl",
                 metadata={
-                    "description": unquote(object.metadata["X-Amz-Meta-Description"]),
+                    "description": description,
                     "updated": f"{datetime.utcnow()}",
                     "created": object.metadata["X-Amz-Meta-Created"],
                     "check_status": "success" if valid_pipeline else "failed",

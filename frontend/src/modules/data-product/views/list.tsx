@@ -41,7 +41,8 @@ export default function DataProductList() {
       if (filter === 'Private') return product.access_type === 'private';
       if (filter === 'Team Only') return product.access_type === 'teamonly';
       return false;
-    });
+    })
+    .filter((product: any) => canViewProduct(product));
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(

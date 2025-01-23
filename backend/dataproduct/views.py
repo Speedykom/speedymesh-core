@@ -551,13 +551,13 @@ class DataProductAssistantView(ViewSet):
                 response = requests.post(
                     "http://model_api:1111/query",
                     json={"parquet_data": parquet_data, "data_type": request.data.get("dataType"), "suggestion": request.data.get("suggestion")},
-                    timeout=20
+                    timeout=60
                 )
             else :
                 response = requests.post(
                     "http://model_api:1111/query",
                     json={"question": question, "parquet_data": parquet_data, "data_type": request.data.get("dataType")},
-                    timeout=20
+                    timeout=60
                 )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:

@@ -6,13 +6,11 @@ import { Button, Tab, TabGroup, TabList } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
-import { usePermission } from '../../../common/hooks/use-permission';
 import EditDataProduct from './edit';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 
 export default function DataProductList() {
-  const { hasPermission } = usePermission();
   const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
@@ -68,34 +66,34 @@ export default function DataProductList() {
     setEditFormData({});
   };
 
+  const hasRole = (role: string) =>
+    currentUser?.realm_access?.roles?.includes(role);
   const canEditProduct = (product: any) => {
-    const isOwner = currentUser?.id === product.owner_id;
-    const isTeamEditor = currentUser?.realm_access.roles?.includes(
-      `${product.id}_editor`
-    );
+    const isEditor = hasRole(`${product.id}_editor`);
+    const isOwner = hasRole(`${product.id}_owner`);
+    const isConsumer = hasRole(`${product.id}_consumer`);
 
     if (product.access_type === 'private') {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
-      return isOwner || isTeamEditor;
+      return isConsumer;
     } else if (product.access_type === 'public') {
-      return hasPermission('data-product:update'); //introduces permission based access (more granular)
+      return isEditor; // user acquires this role by applying for edit access
     }
     return false;
   };
 
   const canViewProduct = (product: any) => {
-    const isOwner = currentUser?.id === product.owner_id;
-    const isTeamViewer = currentUser?.realm_access.roles?.includes(
-      `${product.id}_viewer`
-    );
+    const isViewer = hasRole(`${product.id}_viewer`);
+    const isOwner = hasRole(`${product.id}_owner`);
+    const isConsumer = hasRole(`${product.id}_consumer`);
 
     if (product.access_type === 'private') {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
-      return isOwner || isTeamViewer;
+      return isConsumer;
     } else if (product.access_type === 'public') {
-      return true; // Public products are viewable by anyone
+      return isViewer;
     }
     return false;
   };
@@ -143,7 +141,9 @@ export default function DataProductList() {
           <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
             <Link
               href={`/data-products/${product.id}`}
-              className={`relative z-10 ${!canViewProduct(product) ? 'opacity-50 pointer-events-none' : ''}`}
+              className={`relative z-10 ${
+                !canViewProduct(product) ? 'opacity-50 pointer-events-none' : ''
+              }`}
             >
               <ProductCard
                 title={product.name}

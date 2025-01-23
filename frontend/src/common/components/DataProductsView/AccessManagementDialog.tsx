@@ -7,7 +7,7 @@ import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
-import { useListTeamsQuery } from '@/modules/admin/admin';
+import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
@@ -41,63 +41,61 @@ export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
 }: AccessManagementDataProductDialogProps) {
-  const [selectedPurpose, setSelectedPurpose] = useState<string>('');
   const [selectedTeam, setSelectedTeam] = useState<string>('');
+  const [selectedPurpose, setSelectedPurpose] = useState<string>('');
   function closeModalSuccess() {
     setIsAccessManagementDialogOpen(false);
   }
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();
-  const { data: teams } = useListTeamsQuery();
+  const { data: teamsList } = useGetCurrentUserTeamsQuery();
 
   const { id } = router.query;
 
+  type ToastType = 'success' | 'error' | 'info' | 'warn';
+  const showToast = (type: ToastType, message: string) => {
+    toast[type](message, {
+      position: 'bottom-right',
+      autoClose: 2000,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: false,
+      progress: undefined,
+      theme: 'colored',
+      transition: Slide,
+    });
+  };
+
   const handleRequestAccess = async () => {
     try {
-      if (!selectedPurpose || !selectedTeam) {
-        toast.error(t('accessManagement.missingFields'), {
-          position: 'bottom-right',
-          autoClose: 2000,
-          hideProgressBar: true,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: false,
-          progress: undefined,
-          theme: 'colored',
-          transition: Slide,
-        });
+      if (!selectedPurpose || (consumerChoice === 2 && !selectedTeam)) {
+        showToast('error', t('accessManagement.missingFields'));
         return;
       }
 
+      const access_scope =
+        consumerChoice === 2
+          ? 'TEAM'
+          : consumerChoice === 3
+            ? 'SINGLE_USER'
+            : '';
+
       await requestAccess({
         id: id as string,
-        purpose: selectedPurpose,
         selected_team: selectedTeam,
+        purpose: selectedPurpose,
+        access_scope,
       }).unwrap();
-      toast.info(t('accessManagement.successNotif'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
+
+      showToast('success', t('accessManagement.successNotif'));
       setIsAccessManagementDialogOpen(false);
-    } catch (error) {
-      toast.error('Failed to request access', {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
+    } catch (error: any) {
+      if (error?.message === 'Access request already exists.') {
+        showToast('warn', t('accessManagement.alreadyExists'));
+      } else {
+        showToast('error', 'Failed to request access');
+      }
     }
   };
 
@@ -112,6 +110,7 @@ export default function AccessManagementDataProductDialog({
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal
         isOpen={isAccessManagementDialogOpen}
+        appElement={document.getElementById('__next') || undefined}
         onRequestClose={closeModal}
         contentLabel="Access Management Modal"
         className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
@@ -204,8 +203,8 @@ export default function AccessManagementDataProductDialog({
                     placeholder={t('accessManagement.teamPlaceholder')}
                     onValueChange={(value) => setSelectedTeam(value)}
                   >
-                    {teams?.organizations.map((e, k) => (
-                      <SelectItem value={e?.name} key={k}>
+                    {teamsList?.teams.map((e, k) => (
+                      <SelectItem value={e?.id} key={k}>
                         {e?.name}
                       </SelectItem>
                     ))}

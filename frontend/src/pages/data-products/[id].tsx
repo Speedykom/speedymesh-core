@@ -69,14 +69,11 @@ export default function DataProductDetailsPage() {
     hideModal();
   };
   const userRoles = currentUser?.realm_access.roles || [];
-  const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
-  const isTeamAdmin = userRoles.includes(`team_admin`);
-
+  const isOwner = userRoles.includes(`${productId}_owner`);
+  const isViewer = userRoles.includes(`${productId}_viewer`);
+  const isConsumer = userRoles.includes(`${productId}_consumer`);
   const isPublic = dataProduct?.access_type === 'public';
-  const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
-  const myId = currentUser?.id || '';
-  const isOwner = myId === dataProduct?.owner_id;
   if (productLoading) {
     return (
       <Layout>
@@ -118,7 +115,7 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            {isPublic && (
+            {isViewer && (
               <p className="text-sm text-green-600 font-medium m-1">
                 {t('accessType.public')}
               </p>
@@ -132,24 +129,21 @@ export default function DataProductDetailsPage() {
               {t('accessManagement.requestAccessBtn')}
             </Button>
           </div>
-          {/* Show Delete Button only if the current user is the owner or the team_admin */}
-          {isOwner ||
-            (isTeamAdmin && (
-              <div className="mr-2 space-x-1">
-                <Button
-                  variant="secondary"
-                  className="hover:bg-transparent text-[#3B82F6]"
-                  size="md"
-                  onClick={() =>
-                    showDataProductDeleteConfirmModal(
-                      productId ? productId : ''
-                    )
-                  }
-                >
-                  {t('dataProductDetails.deleteButton')}
-                </Button>
-              </div>
-            ))}
+          {/* Show Delete Button only if the current user has owner role */}
+          {isOwner && (
+            <div className="mr-2 space-x-1">
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                size="md"
+                onClick={() =>
+                  showDataProductDeleteConfirmModal(productId ? productId : '')
+                }
+              >
+                {t('dataProductDetails.deleteButton')}
+              </Button>
+            </div>
+          )}
         </div>
         <nav>
           <div className="mx-auto space-y-12">
@@ -189,7 +183,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
+                {isOwner || (isViewer && isPublic) || isConsumer ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -270,7 +264,7 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
+                {isOwner || (isViewer && isPublic) || isConsumer ? (
                   <>
                     <Tab
                       onClick={() =>

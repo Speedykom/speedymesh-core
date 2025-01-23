@@ -229,7 +229,7 @@ class HopProxyAPIView(APIView):
 
         service_name = "hop"
         image = "speedymesh_hop:latest"
-        network = 'hop_domain'
+        network = 'bridge'
         volumes = {
             f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
             f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},

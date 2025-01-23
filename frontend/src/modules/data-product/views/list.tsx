@@ -137,26 +137,30 @@ export default function DataProductList() {
         </select>
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
-        {currentItems.map((product: any) => (
-          <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
-            <Link href={`/data-products/${product.id}`}>
-              <ProductCard
-                title={product.name}
-                country={product.metadata?.country || 'Unknown'}
-                noConsumer={product.consumers || '0'}
-                update={product.last_update || 'Unknown'}
-                team={product.team || 'Unknown'}
-                calloutTitle={product.name}
-                edit={
-                  canEditProduct(product)
-                    ? () => openEditSidebar(product)
-                    : undefined
-                }
-                productId={product.id}
-              />
-            </Link>
-          </li>
-        ))}
+        {currentItems.map((product: any) => {
+          if (!canViewProduct(product)) return null;
+
+          return (
+            <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+              <Link href={`/data-products/${product.id}`}>
+                <ProductCard
+                  title={product.name}
+                  country={product.metadata?.country || 'Unknown'}
+                  noConsumer={product.consumers || '0'}
+                  update={product.last_update || 'Unknown'}
+                  team={product.team || 'Unknown'}
+                  calloutTitle={product.name}
+                  edit={
+                    canEditProduct(product)
+                      ? () => openEditSidebar(product)
+                      : undefined
+                  }
+                  productId={product.id}
+                />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       <div className="flex justify-center items-center mt-4">
         <button

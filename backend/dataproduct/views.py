@@ -550,13 +550,13 @@ class DataProductAssistantView(ViewSet):
             if request.data.get("suggestion"):
                 response = requests.post(
                     "http://model_api:1111/query",
-                    json={"parquet_data": parquet_data, "data_type": request.data.get("dataType"), "suggestion": request.data.get("suggestion")},
+                    json={"parquet_data": parquet_data, "data_type": request.data.get("dataType"), "suggestion": request.data.get("suggestion"), "product_name": data_product.name},
                     timeout=60
                 )
             else :
                 response = requests.post(
                     "http://model_api:1111/query",
-                    json={"question": question, "parquet_data": parquet_data, "data_type": request.data.get("dataType")},
+                    json={"question": question, "parquet_data": parquet_data, "data_type": request.data.get("dataType"), "product_name": data_product.name},
                     timeout=60
                 )
             response.raise_for_status()

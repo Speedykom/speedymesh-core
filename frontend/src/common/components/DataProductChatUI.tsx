@@ -196,7 +196,7 @@ const ChatSuggestions: React.FC<{
         }
       } catch (error) {
         if (isSubscribed) {
-          setError('Error retrieving suggestions.');
+          setError('The Data Product may be empty or unavailable.');
         }
       } finally {
         if (isSubscribed) {
@@ -328,7 +328,7 @@ const DataProductChatUI = () => {
           .concat({
             id: Date.now().toString(),
             content:
-              'Failed to retrieve the answer. Possible reasons: the required Parquet file is missing, empty, or the question is invalid. Please check the MinIO bucket content of this data product.',
+              'Unable to retrieve the answer, The Data Product may be empty or unavailable.',
             sender: 'assistant',
           })
       );

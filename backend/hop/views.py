@@ -58,7 +58,7 @@ def start_docker_container(container_identifier, service_name, image, volumes, e
     client = docker.DockerClient(base_url='unix://var/run/docker.sock')
     try:
         container = client.containers.get(f"{container_identifier}")
-        raise Exception(f"Container {container_identifier} already exists.")
+        return container.name
     except docker.errors.NotFound:
         pass
     

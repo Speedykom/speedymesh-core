@@ -251,7 +251,7 @@ class UserDetailView(APIView):
     View class for listing, updating and deleting a single user
     """
     keycloak_scopes = {
-        'GET': 'user:delete',
+        'GET': 'user:read',
         'PUT': 'user:update',
         'DELETE': 'user:delete'
     }

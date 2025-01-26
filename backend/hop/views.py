@@ -218,7 +218,7 @@ def get_assigned_instance(identifier):
     if identifier in user_instances:
       return user_instances[identifier]
     elif len(user_instances) < nb_instances:
-      assigned_hop_id = f'hop{uuid.uuid4().hex[:16]}'
+      assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
       user_instances[identifier] = assigned_hop_id
       return assigned_hop_id
     else:
@@ -253,9 +253,34 @@ class HopProxyAPIView(APIView):
             'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
         }
 
+        assigned_hop_id = get_assigned_instance(user_id)
+        nginx_config_template = f"""
+  location /{assigned_hop_id}/ {{
+    proxy_set_header Host                    $host;
+    proxy_set_header X-Real-IP               $remote_addr;
+    proxy_set_header X-Scheme                $scheme;
+    proxy_set_header X-Forwarded-For $proxy_protocol_addr; # To forward the original client's IP address
+    proxy_set_header X-Forwarded-Proto $scheme; # to forward the  original protocol (HTTP or HTTPS)
+    proxy_pass http://{assigned_hop_id}:8080/;
+    error_log /var/log/hop_errors.log;
+  }}
+        """
+
+        with open(f"/hop/nginx-config/{assigned_hop_id}.conf", "w") as f:
+          f.write(nginx_config_template)
+        
+        # Cleaning up old hop instances config files
+        existing_files = set(user_instances.values())
+        config_dir = "/hop/nginx-config"
+        for filename in os.listdir(config_dir):
+          if filename.endswith(".conf") and filename[:-5] not in existing_files:
+            os.remove(os.path.join(config_dir, filename))
+
         try:
-          assigned_hop_id = get_assigned_instance(user_id)
           start_docker_container(assigned_hop_id, service_name, image, volumes, environment, docker_project_name)
+          client = docker.from_env()
+          nginx_container = client.containers.get('nginx')
+          exit_code, output = nginx_container.exec_run("nginx -s reload")
           return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
         except Exception as e:
           return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

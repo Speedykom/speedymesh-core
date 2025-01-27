@@ -150,16 +150,16 @@ class PipelineDetailView(APIView):
         "DELETE": "pipeline:delete",
     }
 
-    # dynamic dag output
-    file = "../hop/data-orch.list"
-
     def get(self, request, name=None):
         """
         Endpoint for getting details of pipeline
         """
         user_id = get_current_user_id(request)
+        # This is set to user_id folder since the hop instances are based on user_ids
+        # If the hop instances are shared in an organization, this should be changed to a organization id
+        user_file = f"../hop/{user_id}/data-orch.list"
         try:
-            # Automatically open file in visual editor when HopUI opens
+            # Automatically open user_file in visual editor when HopUI opens
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key=os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
@@ -170,10 +170,9 @@ class PipelineDetailView(APIView):
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
             url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"
             # url = client.get_presigned_url("GET","pipelines",f"pipelines-created/{user_id}/{name}.hpl", expires=timedelta(hours=2))
-            print(url)
             payload = {"names": [url]}
 
-            edit_hop = EditAccessProcess(file=self.file)
+            edit_hop = EditAccessProcess(file=user_file)
             edit_hop.request_edit(payload)         
             return Response(
                 {

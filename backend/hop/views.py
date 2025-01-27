@@ -184,14 +184,6 @@ service_name = "hop"
 image = "speedymesh_hop:latest"
 network = 'hop_domain'
 docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
-volumes = {
-    f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
-    f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
-    # TODO : this needs to be verified because not each user has the same data-orch.list
-    # Idea : when creating data-orch.list with the name of the file, change the name of data-orch.list to data-orch-{userid}.list
-    # The following file "data-orch.list" have to be placed in the directory of each user in /hop
-    f'{host_project_directory}/hop/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/', 'mode': 'rw'},
-}
 environment = {
     'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
     'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
@@ -202,7 +194,6 @@ environment = {
     'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
     'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
 }
-
 
 def get_assigned_instance(identifier):
   with instances_lock:
@@ -250,6 +241,11 @@ class HopProxyAPIView(APIView):
     # Later on, we can use organisation_id (group_id) or any other identifier to group users
     user_id = retrieve_current_user_id(request)
     assigned_hop_id = get_assigned_instance(user_id)
+    volumes = {
+      f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
+      f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
+      f'{host_project_directory}/hop/data-orch.list_folder/{user_id}': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default', 'mode': 'rw'},
+  }
 
     try:
       start_docker_container(

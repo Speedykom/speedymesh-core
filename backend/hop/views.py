@@ -3,6 +3,8 @@ import re
 import time
 from typing import List
 from utils.keycloak_auth import retrieve_current_user_id, get_keycloak_admin
+from utils.docker_container_manager import start_docker_container, stop_docker_container
+from utils.nginx_config_manager import configure_hop_domain
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -52,38 +54,6 @@ def get_organization_name(user_id: str) -> str:
   except Exception as e:
       raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
   return organization
-
-def start_docker_container(container_identifier, service_name, image, volumes, environment, network, ports={}, user="0:1000"):
-    """Starts a new Docker container for the given identifier."""
-
-    client = docker.DockerClient(base_url='unix://var/run/docker.sock')
-    try:
-        container = client.containers.get(f"{container_identifier}")
-        raise Exception(f"Container {container_identifier} already exists.")
-    except docker.errors.NotFound:
-        pass
-    
-    container = client.containers.run(
-      image,
-      volumes=volumes,
-      environment=environment,
-      name=container_identifier,
-      user=user,
-      detach=True,
-      network=network,
-      ports=ports
-    )
-    return container.name
-
-def stop_docker_container(container_identifier):
-  """Stops and removes a Docker container."""
-  client = docker.from_env()
-  try:
-      container = client.containers.get(container_identifier)
-      container.stop()
-      container.remove()
-  except docker.errors.NotFound:
-      raise Exception(f"Container {container_identifier} not found.")
 
 class GetSingleHopAPIView(APIView):
     """
@@ -213,6 +183,7 @@ container_threads = {}  # dictionary of user_id:thread
 service_name = "hop"
 image = "speedymesh_hop:latest"
 network = 'hop_domain'
+docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
 volumes = {
     f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
     f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
@@ -232,12 +203,13 @@ environment = {
     'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
 }
 
+
 def get_assigned_instance(identifier):
   with instances_lock:
     if identifier in user_instances:
       return user_instances[identifier]
     elif len(user_instances) < nb_instances:
-      assigned_hop_id = f'hop{uuid.uuid4().hex[:16]}'
+      assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
       user_instances[identifier] = assigned_hop_id
       return assigned_hop_id
     else:
@@ -277,14 +249,18 @@ class HopProxyAPIView(APIView):
     # For the moment this function separates instances by user_id
     # Later on, we can use organisation_id (group_id) or any other identifier to group users
     user_id = retrieve_current_user_id(request)
+    assigned_hop_id = get_assigned_instance(user_id)
 
     try:
-      assigned_hop_id = get_assigned_instance(user_id)
-      start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
+      start_docker_container(
+        assigned_hop_id, service_name, image, volumes, environment,docker_project_name,
+        labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
+        network=docker_project_name + '_default'
+      )
+      configure_hop_domain(assigned_hop_id, user_instances)
 
       container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
       container_threads[user_id].start()
-      
       return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
     except Exception as e:
       return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

@@ -71,13 +71,14 @@ export default function GeneralDataProducts({
           <div className="flex flex-wrap gap-x-1 my-1">
             {(dataProduct.tags?.length
               ? dataProduct.tags
-              : ['default-tag-1', 'default-tag-2']
+              : [{ id: 'default-id-1', name: 'Default Tag Name 1' }, { id: 'default-id-2', name: 'Default Tag Name 2' }]
+
             ).map((tag) => (
               <Badge
-                key={tag}
+                key={tag.id}
                 className="bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8] border-[1px]"
               >
-                {tag}
+                {tag.name}
               </Badge>
             ))}
           </div>
@@ -109,3 +110,4 @@ export default function GeneralDataProducts({
     </section>
   );
 }
+

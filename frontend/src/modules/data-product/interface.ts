@@ -1,3 +1,7 @@
+export interface Tag {
+  id: string;
+  name: string;
+}
 export interface DataProduct {
   id: string;
   name: string;
@@ -22,12 +26,9 @@ export interface DataProduct {
   scheduleInterval: string;
   nextExecution: Date;
   accessRole: string;
-  tags: string[];
+  tags: Tag[];
 }
-export interface Tag {
-  id: string;
-  name: string;
-}
+
 export interface TagCreateRequest {
   name: string;
 }

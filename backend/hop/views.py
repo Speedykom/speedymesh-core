@@ -172,7 +172,6 @@ class NewHopAPIView(APIView):
     except MultiValueDictKeyError:
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
 
-
 user_instances = {} # dictionary of user_id:instance_id
 instances_lock = threading.Lock()
 nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
@@ -185,14 +184,14 @@ image = "speedymesh_hop:latest"
 network = 'hop_domain'
 docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
 environment = {
-    'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
-    'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
-    'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
-    'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
-    'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
-    'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
-    'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
-    'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
+  'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
+  'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
+  'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
+  'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
+  'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
+  'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
+  'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
+  'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
 }
 
 def get_assigned_instance(identifier):
@@ -222,6 +221,11 @@ def stop_container_after_delay(container_identifier, delay):
         if waiting_queue:
           next_user_id = waiting_queue.popleft()
           assigned_hop_id = get_assigned_instance(next_user_id)
+          volumes = {
+            f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
+            f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
+            f'{host_project_directory}/hop/data-orch.list_folder/{next_user_id}': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default', 'mode': 'rw'},
+          }
           
           start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
           
@@ -245,7 +249,7 @@ class HopProxyAPIView(APIView):
       f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
       f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
       f'{host_project_directory}/hop/data-orch.list_folder/{user_id}': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default', 'mode': 'rw'},
-  }
+    }
 
     try:
       start_docker_container(

@@ -1,2 +1,4 @@
 pipelines/metadata/
 pipelines/external_files/
+nginx-config/*
+!nginx-config/.gitkeep

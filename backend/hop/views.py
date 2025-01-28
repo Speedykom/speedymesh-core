@@ -179,7 +179,6 @@ host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "/home/speedymesh/S
 waiting_queue = deque()  # queue to handle waiting users
 container_threads = {}  # dictionary of user_id:thread
 
-service_name = "hop"
 image = "speedymesh_hop:latest"
 network = 'hop_domain'
 docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
@@ -221,13 +220,21 @@ def stop_container_after_delay(container_identifier, delay):
         if waiting_queue:
           next_user_id = waiting_queue.popleft()
           assigned_hop_id = get_assigned_instance(next_user_id)
-          volumes = {
+          volumes = [f'{host_project_directory}/storage', f'{host_project_directory}/hop/data-orch.list_folder/{next_user_id}']
+          volume_bindings = {
             f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
-            f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
-            f'{host_project_directory}/hop/data-orch.list_folder/{next_user_id}': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default', 'mode': 'rw'},
+            f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
           }
+
+          host_config = client.create_host_config(
+            binds=volume_bindings
+          )
           
-          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
+          start_docker_container(
+            assigned_hop_id, image, volumes, host_config, environment,
+            labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
+            network=docker_project_name + '_default'
+          )
           
           container_threads[next_user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
           container_threads[next_user_id].start()
@@ -246,15 +253,19 @@ class HopProxyAPIView(APIView):
     # Later on, we can use organisation_id (group_id) or any other identifier to group users
     user_id = retrieve_current_user_id(request)
     assigned_hop_id = get_assigned_instance(user_id)
-    volumes = {
+    volumes = [f'{host_project_directory}/storage', f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list']
+    volume_bindings = {
       f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
-      f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
-      f'{host_project_directory}/hop/data-orch.list_folder/{user_id}': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default', 'mode': 'rw'},
+      f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
     }
+
+    host_config = client.create_host_config(
+      binds=volume_bindings
+    )
 
     try:
       start_docker_container(
-        assigned_hop_id, service_name, image, volumes, environment,docker_project_name,
+        assigned_hop_id, image, volumes, host_config, environment,
         labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
         network=docker_project_name + '_default'
       )

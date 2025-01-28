@@ -226,12 +226,8 @@ def stop_container_after_delay(container_identifier, delay):
             f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
           }
 
-          host_config = client.create_host_config(
-            binds=volume_bindings
-          )
-          
           start_docker_container(
-            assigned_hop_id, image, volumes, host_config, environment,
+            assigned_hop_id, image, volumes, volume_bindings, environment,
             labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
             network=docker_project_name + '_default'
           )
@@ -259,13 +255,9 @@ class HopProxyAPIView(APIView):
       f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
     }
 
-    host_config = client.create_host_config(
-      binds=volume_bindings
-    )
-
     try:
       start_docker_container(
-        assigned_hop_id, image, volumes, host_config, environment,
+        assigned_hop_id, image, volumes, volume_bindings, environment,
         labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
         network=docker_project_name + '_default'
       )

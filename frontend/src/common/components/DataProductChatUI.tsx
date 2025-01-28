@@ -3,6 +3,7 @@ import { useAnalyzeDataProductMutation } from '@/modules/data-product/data-produ
 import { useRouter } from 'next/router';
 import { MdPersonSearch } from 'react-icons/md';
 import { TypeAnimation } from 'react-type-animation';
+import { fira } from '@/lib/typography';
 
 interface Message {
   id: string;
@@ -38,11 +39,10 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => (
         </div>
       )}
       <div
-        className={`rounded-2xl px-4 py-2 text-sm ${
-          message.sender === 'user'
+        className={`rounded-2xl px-4 py-2 text-sm ${message.sender === 'user'
             ? 'bg-blue-500 text-white shadow-sm'
             : 'bg-white text-gray-800 shadow-sm border border-gray-100'
-        }`}
+          }`}
       >
         {message.isTyping ? (
           <TypingIndicator />
@@ -347,7 +347,7 @@ const DataProductChatUI = () => {
   };
 
   return (
-    <div className="flex flex-col h-[30rem] bg-white">
+    <div className={`flex flex-col h-[30rem] bg-white ${fira.className}`}>
       <div className="bg-gradient-to-r from-white to-blue-50 border-b border-gray-100 p-4 shadow-sm">
         <div className="flex flex-row items-center justify-between max-w-3xl mx-auto">
           <div className="flex items-center space-x-2">

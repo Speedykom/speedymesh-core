@@ -2,12 +2,13 @@ from datetime import datetime, date
 import requests
 import os
 import re
+import logging
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from typing import Tuple, Union
-from utils.keycloak_auth import get_current_user_id, get_current_user_name
+from utils.keycloak_auth import get_current_user_name, get_current_user, get_keycloak_admin
 
 
 class AirflowInstance:
@@ -222,10 +223,21 @@ class ProcessView(ViewSet):
         try:
             # Create DagDTO object
             # Object contains config that will be passed to the dag factory to create new dag from templates
+            current_user = get_current_user(request)
+            owner_id = current_user["id"]
+            keycloak_admin = get_keycloak_admin()
+            try:
+                # Get owner details
+                owner_info = keycloak_admin.get_user(owner_id)
+                owner_name = owner_info.get('username')
+                if owner_name is None:
+                    return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
+            except Exception as e:
+                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             new_dag_config = DagDTO(
-                owner=get_current_user_name(request),
+                owner=owner_name,
                 description=request.data["description"],
-                user_id=get_current_user_id(request),
+                user_id=owner_id,
                 dag_display_name=request.data["name"],
                 dag_id=request.data["id"],
                 pipeline_name=request.data["pipeline"],
@@ -281,11 +293,13 @@ class ProcessView(ViewSet):
             if airflow_response.ok:
                 return Response({"status": "success"}, status=status.HTTP_201_CREATED)
             else:
+                logging.error(f"Airflow API failed: {airflow_response.status_code} {airflow_response.text}")
                 return Response(
                     {"status": "failed", "message": "Internal Server Error"},
                     status=airflow_response.status_code,
                 )
-        except:
+        except Exception as e:
+            logging.error(f"Error occurred: {str(e)}")
             return Response(
                 {"status": "failed", "message": "Internal Server Error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -538,7 +552,7 @@ class ProcessRunView(ViewSet):
     }
 
     def list(self, request, dag_id=None):
-        """Listing the dag-runs of a specific dag""" 
+        """Listing the dag-runs of a specific dag"""
         dag_runs = []
 
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
@@ -600,7 +614,7 @@ class ProcessRunView(ViewSet):
             return Response({"tasks": tasks}, status=status.HTTP_200_OK)
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
-    
+
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a process chain"""
         try:

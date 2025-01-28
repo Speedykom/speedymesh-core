@@ -220,14 +220,13 @@ def stop_container_after_delay(container_identifier, delay):
         if waiting_queue:
           next_user_id = waiting_queue.popleft()
           assigned_hop_id = get_assigned_instance(next_user_id)
-          volumes = [f'{host_project_directory}/storage', f'{host_project_directory}/hop/data-orch.list_folder/{next_user_id}']
-          volume_bindings = {
+          volumes = {
             f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
             f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
           }
 
           start_docker_container(
-            assigned_hop_id, image, volumes, volume_bindings, environment,
+            assigned_hop_id, image, volumes, environment,
             labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
             network=docker_project_name + '_default'
           )
@@ -249,15 +248,14 @@ class HopProxyAPIView(APIView):
     # Later on, we can use organisation_id (group_id) or any other identifier to group users
     user_id = retrieve_current_user_id(request)
     assigned_hop_id = get_assigned_instance(user_id)
-    volumes = [f'{host_project_directory}/storage', f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list']
-    volume_bindings = {
+    volumes = {
       f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
       f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
     }
 
     try:
       start_docker_container(
-        assigned_hop_id, image, volumes, volume_bindings, environment,
+        assigned_hop_id, image, volumes, environment,
         labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
         network=docker_project_name + '_default'
       )

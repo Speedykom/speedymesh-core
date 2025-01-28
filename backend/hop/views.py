@@ -222,6 +222,7 @@ def stop_container_after_delay(container_identifier, delay):
           assigned_hop_id = get_assigned_instance(next_user_id)
           volumes = {
             f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
+            f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
             f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
           }
 
@@ -250,6 +251,7 @@ class HopProxyAPIView(APIView):
     assigned_hop_id = get_assigned_instance(user_id)
     volumes = {
       f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
+      f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
       f'{host_project_directory}/hop/data-orch.list_folder/{user_id}/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list', 'mode': 'rw'},
     }
 

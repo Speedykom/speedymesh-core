@@ -29,7 +29,7 @@ class EditAccessProcess:
         self.file = file
         self.max_retries = 5
         self.retry_interval = 1
-
+        os.makedirs(os.path.dirname(file), exist_ok=True)
 
     def request_edit(self, path):
         payload = json.dumps(path)
@@ -157,7 +157,7 @@ class PipelineDetailView(APIView):
         user_id = get_current_user_id(request)
         # This is set to user_id folder since the hop instances are based on user_ids
         # If the hop instances are shared in an organization, this should be changed to a organization id
-        user_file = f"../hop/{user_id}/data-orch.list"
+        user_file = f"../hop/data-orch.list_folder/{user_id}/data-orch.list"
         try:
             # Automatically open user_file in visual editor when HopUI opens
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")

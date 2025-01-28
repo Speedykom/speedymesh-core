@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from typing import Tuple, Union
-from utils.keycloak_auth import get_current_user_name, get_current_user, get_keycloak_admin
+from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_current_user_profile
 
 
 class AirflowInstance:
@@ -163,7 +163,9 @@ class ProcessView(ViewSet):
             taskId = request.GET.get("taskId")
 
             # Get username
-            user_name = get_current_user_name(request)
+            current_user = get_current_user(request)
+            current_user_profile = get_current_user_profile(current_user["id"])  
+            user_name = current_user_profile["username"]
 
             # Define processes array to store Airflow response
             processes = []

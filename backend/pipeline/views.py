@@ -1,3 +1,4 @@
+from io import BytesIO
 import os
 import json
 import re
@@ -29,7 +30,6 @@ class EditAccessProcess:
         self.file = file
         self.max_retries = 5
         self.retry_interval = 1
-        os.makedirs(os.path.dirname(file), exist_ok=True)
 
     def request_edit(self, path):
         payload = json.dumps(path)
@@ -48,6 +48,23 @@ class EditAccessProcess:
                     time.sleep(self.retry_interval)
                 else:
                     logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
+                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
+    
+    def remote_request_edit(self, payload):
+        for attempt in range(self.max_retries):
+            try:
+                data = BytesIO(json.dumps(payload).encode('utf-8'))
+                client.put_object(
+                    "pipelines",
+                    self.file,
+                    data=data,
+                    length=data.getbuffer().nbytes
+                )
+                break
+            except Exception as e:
+                if attempt < self.max_retries - 1:
+                    time.sleep(self.retry_interval)
+                else:
                     raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
 
 class PipelineListView(APIView):
@@ -158,6 +175,7 @@ class PipelineDetailView(APIView):
         # This is set to user_id folder since the hop instances are based on user_ids
         # If the hop instances are shared in an organization, this should be changed to a organization id
         user_file = f"../hop/data-orch.list_folder/{user_id}/data-orch.list"
+        remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
         try:
             # Automatically open user_file in visual editor when HopUI opens
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")
@@ -172,8 +190,11 @@ class PipelineDetailView(APIView):
             # url = client.get_presigned_url("GET","pipelines",f"pipelines-created/{user_id}/{name}.hpl", expires=timedelta(hours=2))
             payload = {"names": [url]}
 
-            edit_hop = EditAccessProcess(file=user_file)
-            edit_hop.request_edit(payload)         
+            # edit_hop = EditAccessProcess(file=user_file)
+            # edit_hop.request_edit(payload)  
+            edit_hop = EditAccessProcess(file=remote_file)
+            edit_hop.remote_request_edit(payload)       
+
             return Response(
                 {
                     "name": name,

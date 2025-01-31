@@ -35,6 +35,10 @@ from django.http import JsonResponse
 import pandas as pd
 from io import BytesIO
 from django.core.exceptions import ObjectDoesNotExist
+import json
+import pandas as pd
+import yaml
+import pyarrow.parquet as pq
 from utils.decorators import team_org_membership_required
 
 class DataProductViewSet(ViewSet):
@@ -521,36 +525,57 @@ class DataProductAssistantView(ViewSet):
 
     @action(detail=True, methods=['post'], url_path='query-model')
     def analyse_data(self, request, pk=None):
-        user = get_current_user(request)
         try:
             data_product = DataProduct.objects.get(id=pk)
-            name = data_product.name
-
-            df = self.read_parquet_from_minio(user["id"], name)
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+            minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
+            
+            minio_content = {}
+            for file_path in minio_data:
+                file_obj = client.get_object(bucket_name, file_path)
+                file_data = file_obj.read()
+                file_buffer = BytesIO(file_data)
+                extension = file_path.split('.')[-1].lower()
+                
+                type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
+                
+                key = f"{type_file}_data"
+                                
+                if extension == 'parquet':
+                    minio_content[key] = self.read_parquet(file_buffer)
+                # elif extension == 'csv':
+                #     minio_content[key] = self.read_csv(file_buffer)
+                elif extension in ['yaml', 'yml']:
+                    minio_content[key] = self.read_yaml(file_buffer)
+                # elif extension == 'txt':
+                #     minio_content[key] = self.read_txt(file_buffer)
+                # elif extension == 'json':
+                #     minio_content[key] = self.read_json(file_buffer)
+                else:
+                    pass
+                
         except ObjectDoesNotExist:
             return JsonResponse({"error": "Data product not found"}, status=404)
         except Exception as e:
             return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
-
-
-        df = df.applymap(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
-        df = df.fillna("null")
-        df = df.replace([float("inf"), float("-inf")], "null")
-
-        context = {
-            "columns": list(df.columns),
-            "data": df.to_dict(orient="records")
-        }
         question = request.data.get("question")
-        if not question:
-            return JsonResponse({"error": "No question provided"}, status=400)
-
+        
+        parquet_data = json.dumps(minio_content.get('parquet_data', {}), default=str)
+        # yaml_data = json.dumps(minio_content.get('yaml_data', {}))
+        
         try:
-            response = requests.post(
-                "http://model_api:1111/query",
-                json={"question": question, "context": context},
-                timeout=10
-            )
+            if request.data.get("suggestion"):
+                response = requests.post(
+                    "http://model_api:1111/query",
+                    json={"parquet_data": parquet_data, "data_type": request.data.get("dataType"), "suggestion": request.data.get("suggestion"), "product_name": data_product.name},
+                    timeout=60
+                )
+            else :
+                response = requests.post(
+                    "http://model_api:1111/query",
+                    json={"question": question, "parquet_data": parquet_data, "data_type": request.data.get("dataType"), "product_name": data_product.name},
+                    timeout=60
+                )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             return JsonResponse({"error": f"Failed to query model API: {str(e)}"}, status=500)
@@ -561,14 +586,36 @@ class DataProductAssistantView(ViewSet):
         except ValueError:
             return JsonResponse({"error": "Invalid response from model API"}, status=500)
 
-    def read_parquet_from_minio(self, user_id, dp_name):
+    def read_data_from_minio(self, user_id, dp_name):
         try:
-            data = client.get_object("data-products", f"{user_id}/{dp_name}/{dp_name}.parquet")
-            df = pd.read_parquet(BytesIO(data.read()))
-            return df
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+            files = []
+            extensions = ('.parquet', '.csv', '.yaml', '.yml', '.xlsx', '.xls', '.txt', '.json')
+            objects = client.list_objects(
+                bucket_name, 
+                prefix=f"{user_id}/{dp_name}/",
+            )
+            for obj in objects:
+                if not obj.object_name.endswith('/') and obj.object_name.lower().endswith(extensions):
+                    files.append(obj.object_name)
+            return files
         except S3Error as e:
             print(f"Error reading from MinIO: {e}")
             return None
+    def read_parquet(self, file_obj):
+        table = pq.read_table(file_obj)
+        df = table.to_pandas()
+        df = df.replace({pd.NaT: None})
+        return df.to_dict()
+    def read_csv(self, file_obj):
+        df = pd.read_csv(file_obj)
+        return df.to_dict()
+    def read_yaml(self, file_obj):
+        return yaml.safe_load(file_obj)
+    def read_txt(self, file_obj):
+        return file_obj.read().decode('utf-8')
+    def read_json(self, file_obj):
+        return json.load(file_obj)
 
 
 # Endpoint for listing data products that the user have access_to

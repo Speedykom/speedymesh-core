@@ -10,6 +10,7 @@ import {
 } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 
 interface DataProductRequestInstance {
   user: {
@@ -20,13 +21,24 @@ interface DataProductRequestInstance {
   visibility: string;
 }
 
-export default function AccessRequestsTable() {
+interface AccessRequestsTableProps {
+  setUserForbidden: (forbidden: boolean) => void;
+}
+export default function AccessRequestsTable({
+  setUserForbidden,
+}: AccessRequestsTableProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { data, isLoading, error } = useGetDataProductRequestsQuery(
     { dp_id: router.query.id },
     { skip: !router.query.id }
   );
+
+  useEffect(() => {
+    if (error?.status === 401 || error?.status === 403) {
+      setUserForbidden(true);
+    }
+  }, [error, setUserForbidden]);
 
   if (isLoading || error?.status === 401 || error?.status === 403) {
     return null;

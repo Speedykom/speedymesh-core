@@ -120,14 +120,16 @@ export default function DataProductDetailsPage() {
                 {t('accessType.public')}
               </p>
             )}
-            <Button
-              variant="light"
-              size="xs"
-              onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-            >
-              {t('accessManagement.requestAccessBtn')}
-            </Button>
+            {isPublic && !isOwner && !isConsumer && (
+              <Button
+                variant="light"
+                size="xs"
+                onClick={() => setIsAccessManagementDialogOpen(true)}
+                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+              >
+                {t('accessManagement.requestAccessBtn')}
+              </Button>
+            )}
           </div>
           {/* Show Delete Button only if the current user has owner role */}
           {isOwner && (

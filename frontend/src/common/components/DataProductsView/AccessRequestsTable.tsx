@@ -40,7 +40,12 @@ export default function AccessRequestsTable({
     }
   }, [error, setUserForbidden]);
 
-  if (isLoading || error?.status === 401 || error?.status === 403) {
+  if (
+    isLoading ||
+    error?.status === 401 ||
+    error?.status === 403 ||
+    !data?.access_requests?.length
+  ) {
     return null;
   }
   return (
@@ -62,7 +67,7 @@ export default function AccessRequestsTable({
         </TableHead>
 
         <TableBody>
-          {data?.access_requests?.map(
+          {data.access_requests.map(
             (e: DataProductRequestInstance, k: number) => (
               <TableRow key={k}>
                 <TableCell className="!py-0 my-0">

@@ -77,7 +77,9 @@ export default function GovernanceDataProductsTab() {
             {!userForbidden && (
               <div>
                 <p className="font-semibold">
-                  {t('dataProductsGovernance.accessManagementAccessRequestsLabel')}
+                  {t(
+                    'dataProductsGovernance.accessManagementAccessRequestsLabel'
+                  )}
                 </p>
                 <AccessRequestsTable setUserForbidden={setUserForbidden} />
               </div>

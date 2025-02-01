@@ -192,6 +192,9 @@ environment = {
   'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
   'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
 }
+minio_access_key=os.getenv("MINIO_ACCESS_KEY")
+minio_secret_key=os.getenv("MINIO_SECRET_KEY")
+minio_host = os.getenv("MINIO_HOST")
 
 def get_assigned_instance(identifier):
   with instances_lock:
@@ -221,6 +224,9 @@ def stop_container_after_delay(container_identifier, delay):
           next_user_id = waiting_queue.popleft()
           assigned_hop_id = get_assigned_instance(next_user_id)
           environment.update({'USER_ID': next_user_id})
+          environment.update({'MINIO_ACCESS_KEY': minio_access_key})
+          environment.update({'MINIO_SECRET_KEY': minio_secret_key})
+          environment.update({'MINIO_HOST': minio_host})
 
           start_docker_container(
             assigned_hop_id, image, environment,
@@ -246,6 +252,9 @@ class HopProxyAPIView(APIView):
     user_id = retrieve_current_user_id(request)
     assigned_hop_id = get_assigned_instance(user_id)
     environment.update({'USER_ID': user_id})
+    environment.update({'MINIO_ACCESS_KEY': minio_access_key})
+    environment.update({'MINIO_SECRET_KEY': minio_secret_key})
+    environment.update({'MINIO_HOST': minio_host})
 
     try:
       start_docker_container(

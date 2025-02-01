@@ -3,6 +3,11 @@
 # # Specify the directory to watch for changes
 WATCH_DIR="/home"
 
+# Verify if /files exists
+if [ ! -d "/files" ]; then
+  mkdir -p "/files"
+fi
+
 echo "Running watcher..."
 
 # -d -o /files/watchRuns.txt

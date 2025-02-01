@@ -53,10 +53,10 @@ class EditAccessProcess:
     def remote_request_edit(self, payload):
         for attempt in range(self.max_retries):
             try:
-                data = BytesIO(json.dumps(payload).encode('utf-8'))
+                data = BytesIO(json.dumps(payload).encode('utf-8'))                
                 client.put_object(
                     "pipelines",
-                    self.file,
+                    self.file.lstrip('/'),
                     data=data,
                     length=data.getbuffer().nbytes
                 )

@@ -89,8 +89,9 @@ class PipelineListView(APIView):
                 object_name = object.object_name.removeprefix(
                             f"pipelines-created/{user_id}/"
                         ).removesuffix(".hpl")
-                tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
-                if tags is None :
+                try:
+                    tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
+                except:
                     tags = {}
                 if query:
                     if (re.search(query, object_name, re.IGNORECASE)):
@@ -181,8 +182,9 @@ class PipelineDetailView(APIView):
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key=os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
-            if tags is None :
+            try:
+                tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
+            except:
                 tags = {}
             # url = f"http://storage:9000/pipelines/pipelines-created/{user_id}/{name}.hpl"
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"

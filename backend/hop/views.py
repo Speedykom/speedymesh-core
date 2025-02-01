@@ -175,7 +175,6 @@ class NewHopAPIView(APIView):
 user_instances = {} # dictionary of user_id:instance_id
 instances_lock = threading.Lock()
 nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "/home/speedymesh/Speedymesh")
 waiting_queue = deque()  # queue to handle waiting users
 container_threads = {}  # dictionary of user_id:thread
 

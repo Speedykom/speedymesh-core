@@ -3,6 +3,8 @@ import { useAnalyzeDataProductMutation } from '@/modules/data-product/data-produ
 import { useRouter } from 'next/router';
 import { MdPersonSearch } from 'react-icons/md';
 import { TypeAnimation } from 'react-type-animation';
+import { fira } from '@/lib/typography';
+import { useTranslation } from 'react-i18next';
 
 interface Message {
   id: string;
@@ -263,6 +265,7 @@ const ChatSuggestions: React.FC<{
 };
 
 const DataProductChatUI = () => {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = router.query;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -347,12 +350,12 @@ const DataProductChatUI = () => {
   };
 
   return (
-    <div className="flex flex-col h-[30rem] bg-white">
+    <div className={`flex flex-col h-[30rem] bg-white ${fira.className}`}>
       <div className="bg-gradient-to-r from-white to-blue-50 border-b border-gray-100 p-4 shadow-sm">
         <div className="flex flex-row items-center justify-between max-w-3xl mx-auto">
           <div className="flex items-center space-x-2">
             <h1 className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-blue-400">
-              Chat Assistant
+              SpeedyMesh: {t('chatbot.title')}
             </h1>
             <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
           </div>

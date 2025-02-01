@@ -92,7 +92,11 @@ class PipelineListView(APIView):
                 try:
                     tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
                 except:
-                    tags = {}
+                    tags = {
+                        "description": "",
+                        "check_status": "",
+                        "check_text": ""
+                    }
                 if query:
                     if (re.search(query, object_name, re.IGNORECASE)):
                         pipelines.append(
@@ -185,7 +189,11 @@ class PipelineDetailView(APIView):
             try:
                 tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
             except:
-                tags = {}
+                tags = {
+                    "description": "",
+                    "check_status": "",
+                    "check_text": ""
+                }
             # url = f"http://storage:9000/pipelines/pipelines-created/{user_id}/{name}.hpl"
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
             url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"

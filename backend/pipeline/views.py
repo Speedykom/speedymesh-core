@@ -92,6 +92,8 @@ class PipelineListView(APIView):
                 try:
                     tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
                 except:
+                    pass
+                if tags is None:
                     tags = {
                         "description": "",
                         "check_status": "",
@@ -189,6 +191,8 @@ class PipelineDetailView(APIView):
             try:
                 tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
             except:
+                pass
+            if tags is None:
                 tags = {
                     "description": "",
                     "check_status": "",

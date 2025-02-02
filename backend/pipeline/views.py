@@ -215,7 +215,7 @@ class PipelineDetailView(APIView):
             if user_id in user_instances:
                 client = docker.from_env()
                 user_hop_container = client.containers.get(user_instances[user_id])
-                user_hop_container.exec_run("curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list")
+                user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
 
             return Response(
                 {

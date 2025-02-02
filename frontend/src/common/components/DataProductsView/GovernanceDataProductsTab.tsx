@@ -50,6 +50,7 @@ export default function GovernanceDataProductsTab() {
 
   const [rulesEditable, setRulesEditable] = useState<boolean>(true);
   const [rulesTitle, setRulesTitle] = useState<string>('');
+  const [userForbidden, setUserForbidden] = useState<boolean>(false);
 
   return (
     <section className="my-2">
@@ -73,14 +74,16 @@ export default function GovernanceDataProductsTab() {
               </p>
               <UsersTable />
             </div>
-            <div>
-              <p className="font-semibold">
-                {t(
-                  'dataProductsGovernance.accessManagementAccessRequestsLabel'
-                )}
-              </p>
-              <AccessRequestsTable />
-            </div>
+            {!userForbidden && (
+              <div>
+                <p className="font-semibold">
+                  {t(
+                    'dataProductsGovernance.accessManagementAccessRequestsLabel'
+                  )}
+                </p>
+                <AccessRequestsTable setUserForbidden={setUserForbidden} />
+              </div>
+            )}
           </AccordionBody>
         </Accordion>
         <Accordion

@@ -10,6 +10,7 @@ import {
 } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 
 interface DataProductRequestInstance {
   user: {
@@ -20,15 +21,32 @@ interface DataProductRequestInstance {
   visibility: string;
 }
 
-export default function AccessRequestsTable() {
+interface AccessRequestsTableProps {
+  setUserForbidden: (forbidden: boolean) => void;
+}
+export default function AccessRequestsTable({
+  setUserForbidden,
+}: AccessRequestsTableProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { data, isLoading } = useGetDataProductRequestsQuery({
-    dp_id: router.query.id,
-  });
+  const { data, isLoading, error } = useGetDataProductRequestsQuery(
+    { dp_id: router.query.id },
+    { skip: !router.query.id }
+  );
 
-  if (isLoading) {
-    return <></>;
+  useEffect(() => {
+    if (error?.status === 401 || error?.status === 403) {
+      setUserForbidden(true);
+    }
+  }, [error, setUserForbidden]);
+
+  if (
+    isLoading ||
+    error?.status === 401 ||
+    error?.status === 403 ||
+    !data?.access_requests?.length
+  ) {
+    return null;
   }
   return (
     <div className="mx-auto max-w-full">
@@ -49,7 +67,7 @@ export default function AccessRequestsTable() {
         </TableHead>
 
         <TableBody>
-          {data?.access_requests?.map(
+          {data.access_requests.map(
             (e: DataProductRequestInstance, k: number) => (
               <TableRow key={k}>
                 <TableCell className="!py-0 my-0">
@@ -62,7 +80,7 @@ export default function AccessRequestsTable() {
                     <span className="!text-[9px]">Approve</span>
                   </Button>
                   <Button
-                    className="w-11 h-7 "
+                    className="w-11 h-7"
                     size="xs"
                     variant="primary"
                     color="red"

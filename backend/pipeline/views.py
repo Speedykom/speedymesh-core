@@ -2,6 +2,7 @@ from io import BytesIO
 import os
 import json
 import re
+import docker
 import requests
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -18,6 +19,7 @@ import pyclamd
 import time
 import logging
 from datetime import datetime, timedelta
+from hop.views import user_instances
 
 
 class AirflowInstance:
@@ -208,7 +210,12 @@ class PipelineDetailView(APIView):
             # edit_hop = EditAccessProcess(file=user_file)
             # edit_hop.request_edit(payload)  
             edit_hop = EditAccessProcess(file=remote_file)
-            edit_hop.remote_request_edit(payload)       
+            edit_hop.remote_request_edit(payload)
+
+            if user_id in user_instances:
+                client = docker.from_env()
+                nginx_container = client.containers.get(user_instances[user_id])
+                nginx_container.exec_run("curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list")
 
             return Response(
                 {

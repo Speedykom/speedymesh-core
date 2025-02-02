@@ -196,7 +196,8 @@ class PipelineDetailView(APIView):
                 tags = {
                     "description": "",
                     "check_status": "",
-                    "check_text": ""
+                    "check_text": "",
+                    "created": ""
                 }
             # url = f"http://storage:9000/pipelines/pipelines-created/{user_id}/{name}.hpl"
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"

@@ -94,7 +94,7 @@ class PipelineListView(APIView):
                 try:
                     tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
                 except:
-                    pass
+                    tags = None
                 if tags is None:
                     tags = {
                         "description": "",
@@ -193,7 +193,7 @@ class PipelineDetailView(APIView):
             try:
                 tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
             except:
-                pass
+                tags = None
             if tags is None:
                 tags = {
                     "description": "",
@@ -214,8 +214,8 @@ class PipelineDetailView(APIView):
 
             if user_id in user_instances:
                 client = docker.from_env()
-                nginx_container = client.containers.get(user_instances[user_id])
-                nginx_container.exec_run("curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list")
+                user_hop_container = client.containers.get(user_instances[user_id])
+                user_hop_container.exec_run("curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list")
 
             return Response(
                 {

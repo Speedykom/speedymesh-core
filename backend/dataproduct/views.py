@@ -359,11 +359,11 @@ class DataProductViewSet(ViewSet):
                 for version in versions:
                     client.remove_object(bucket_name, version.object_name, version_id=version.version_id)
                 # Delete associated Keycloak roles
-                keycloak_admin = get_keycloak_admin()
-                keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                #keycloak_admin = get_keycloak_admin()
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -529,18 +529,18 @@ class DataProductAssistantView(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
             minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
-            
+
             minio_content = {}
             for file_path in minio_data:
                 file_obj = client.get_object(bucket_name, file_path)
                 file_data = file_obj.read()
                 file_buffer = BytesIO(file_data)
                 extension = file_path.split('.')[-1].lower()
-                
+
                 type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
-                
+
                 key = f"{type_file}_data"
-                                
+
                 if extension == 'parquet':
                     minio_content[key] = self.read_parquet(file_buffer)
                 # elif extension == 'csv':
@@ -553,16 +553,16 @@ class DataProductAssistantView(ViewSet):
                 #     minio_content[key] = self.read_json(file_buffer)
                 else:
                     pass
-                
+
         except ObjectDoesNotExist:
             return JsonResponse({"error": "Data product not found"}, status=404)
         except Exception as e:
             return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
         question = request.data.get("question")
-        
+
         parquet_data = json.dumps(minio_content.get('parquet_data', {}), default=str)
         # yaml_data = json.dumps(minio_content.get('yaml_data', {}))
-        
+
         try:
             if request.data.get("suggestion"):
                 response = requests.post(
@@ -592,7 +592,7 @@ class DataProductAssistantView(ViewSet):
             files = []
             extensions = ('.parquet', '.csv', '.yaml', '.yml', '.xlsx', '.xls', '.txt', '.json')
             objects = client.list_objects(
-                bucket_name, 
+                bucket_name,
                 prefix=f"{user_id}/{dp_name}/",
             )
             for obj in objects:

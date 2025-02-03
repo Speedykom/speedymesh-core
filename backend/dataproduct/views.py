@@ -334,9 +334,8 @@ class DataProductViewSet(ViewSet):
             bucket_name = 'data-products'
             object_name = data_product.name
 
-            if str(current_user["id"]) != str(data_product.owner_id):
-                if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            if not (f"{data_product.id}_owner" in current_user["roles"]):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
             # Delete all versions from MinIO
             try:
                 versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)

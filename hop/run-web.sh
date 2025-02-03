@@ -16,6 +16,8 @@
 # limitations under the License.
 #
 
+mkdir -p "/files"
+
 envsubst </usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.template.json >/usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.json
 
 set -Euo pipefail
@@ -102,6 +104,21 @@ if [ -n "${HOP_PROJECT_FOLDER}" ]; then
 
 else
   log "Not creating a project or environment in the container"
+fi
+
+if [ -n "${USER_ID}" ]; then
+  echo "Downloading content for USER_ID: ${USER_ID}"
+  mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
+  curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"
+  if [ $? -eq 0 ]; then
+    echo "Content downloaded successfully and saved to /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list"
+  else
+    echo "Error: Failed to download content for USER_ID: ${USER_ID}"
+    exit 1
+  fi
+else
+  echo "Error: USER_ID environment variable is not set"
+  exit 1
 fi
 
 # if we have a /config/tomcat-users.xml file, copy it to the conf folder.

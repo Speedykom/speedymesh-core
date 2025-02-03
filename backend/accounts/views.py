@@ -65,8 +65,8 @@ class UserListView(APIView):
     View class for listing all, and creating a new user
     """
     keycloak_scopes = {
-        'GET': 'user:delete',
-        'POST': 'user:add'
+        'GET': 'user:read',
+        'POST': 'users:add'
     }
 
     def get(self, request, *args, **kwargs):
@@ -251,9 +251,9 @@ class UserDetailView(APIView):
     View class for listing, updating and deleting a single user
     """
     keycloak_scopes = {
-        'GET': 'user:delete',
+        'GET': 'user:read',
         'PUT': 'user:update',
-        'DELETE': 'user:delete'
+        'DELETE': 'users:delete'
     }
 
     def get(self, request, **kwargs):

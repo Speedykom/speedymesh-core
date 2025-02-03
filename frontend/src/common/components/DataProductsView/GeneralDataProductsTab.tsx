@@ -14,7 +14,6 @@ export default function GeneralDataProducts({
   const formattedNextExecution = new Date(
     dataProduct.nextExecution
   ).toLocaleString();
-
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
       <Card className=" row-span-2 col-span-1 space-y-1 m-0!">
@@ -69,20 +68,16 @@ export default function GeneralDataProducts({
             {t('dataProductDetails.secondCardTagsLabel')}
           </p>
           <div className="flex flex-wrap gap-x-1 my-1">
-            {(dataProduct.tags?.length
-              ? dataProduct.tags
-              : [
-                  { id: 'default-id-1', name: 'Default Tag Name 1' },
-                  { id: 'default-id-2', name: 'Default Tag Name 2' },
-                ]
-            ).map((tag) => (
-              <Badge
-                key={tag.id}
-                className="bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8] border-[1px]"
-              >
-                {tag.name}
-              </Badge>
-            ))}
+            {(dataProduct?.discovery_port?.metadata?.tags).map(
+              (tag, id: number) => (
+                <Badge
+                  key={id}
+                  className="bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8] border-[1px]"
+                >
+                  {tag}
+                </Badge>
+              )
+            )}
           </div>
         </div>
       </Card>

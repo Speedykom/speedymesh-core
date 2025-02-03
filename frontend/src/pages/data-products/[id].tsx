@@ -1,7 +1,7 @@
 import { Tab, TabGroup, TabList, Button } from '@tremor/react';
 import { HiUser } from 'react-icons/hi';
 import Layout from '@/common/components/Dashboard/Layout';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
@@ -73,6 +73,12 @@ export default function DataProductDetailsPage() {
   const isViewer = userRoles.includes(`${productId}_viewer`);
   const isConsumer = userRoles.includes(`${productId}_consumer`);
   const isPublic = dataProduct?.access_type === 'public';
+
+  useEffect(() => {
+    if (productError?.status === 404 || productError?.status === 401) {
+      router.push('/data-products');
+    }
+  }, [productError, router]);
 
   if (productLoading) {
     return (

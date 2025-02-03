@@ -15,7 +15,17 @@ export interface DataProduct {
   usage_guidelines: string;
   output_ports: any;
   input_ports: any;
-  discovery_port: any;
+  discovery_port: {
+    metadata: {
+      tags: string[];
+      schema: {
+        fields: { name: string; type: string }[];
+      };
+      description: string;
+    };
+    accessibility: string;
+    documentation: string;
+  };
   consumers: string;
   data_pipeline: string;
   audit_trail: string;

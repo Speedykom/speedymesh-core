@@ -13,6 +13,7 @@ class DataProduct(models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField()
     owner_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    owner_name = models.CharField(max_length=255)
     creation_date = models.DateField(auto_now_add=True)
     last_update = models.DateField(auto_now=True)
     data = JSONField()

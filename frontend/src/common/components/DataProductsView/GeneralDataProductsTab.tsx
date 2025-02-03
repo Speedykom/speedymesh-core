@@ -72,10 +72,10 @@ export default function GeneralDataProducts({
             {(dataProduct.tags?.length
               ? dataProduct.tags
               : [
-                { id: 'default-id-1', name: 'Default Tag Name 1' },
-                { id: 'default-id-2', name: 'Default Tag Name 2' }
-              ]
-        ).map((tag) => (
+                  { id: 'default-id-1', name: 'Default Tag Name 1' },
+                  { id: 'default-id-2', name: 'Default Tag Name 2' },
+                ]
+            ).map((tag) => (
               <Badge
                 key={tag.id}
                 className="bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8] border-[1px]"
@@ -112,4 +112,3 @@ export default function GeneralDataProducts({
     </section>
   );
 }
-

@@ -233,18 +233,10 @@ export const EditDataContract = ({
             </label>
             <TextInput
               value={formData.owner_name}
-              onChange={(e) => handleInputChange('owner_name', e.target.value)}
+              readOnly
               type="text"
-              className={`w-full h-12 ${
-                errors.owner_name ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractOwnerLabel'
-              )}
+              className="w-full h-12 bg-gray-100 cursor-not-allowed"
             />
-            {errors.owner_name && (
-              <span className="text-red-500 text-sm">{errors.owner_name}</span>
-            )}
           </div>
 
           {/* Status */}

@@ -89,6 +89,8 @@ class DataProductViewSet(ViewSet):
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
 
+        data_products = data_products.order_by('-creation_date')
+        
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)

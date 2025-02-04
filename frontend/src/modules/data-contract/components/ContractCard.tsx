@@ -154,15 +154,15 @@ export default function ContractCard({
                     cannot be undone.
                   </p>
                 </div>
-                <div className="mt-4">
+                <div className="space-x-2 p-2">
                   <Button
-                    className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
+                    className="bg-primary border-0 mt-4"
                     onClick={handleDelete}
                   >
                     Delete
                   </Button>
                   <Button
-                    className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+                    className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
                     onClick={() => setShowDeleteConfirmation(false)}
                   >
                     Cancel

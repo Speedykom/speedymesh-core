@@ -152,7 +152,7 @@ export const MyPipelines = () => {
         <div className="mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.data?.length}
         </div>
-        <div className="flex">
+        <div className="flex space-x-2 p-2">
           <Button
             variant="primary"
             size="xs"

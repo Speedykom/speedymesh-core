@@ -189,13 +189,13 @@ export const EditDataContract = ({
       footer={
         <div className="space-x-2 p-2">
           <Button
-            className="bg-slate-400 hover:bg-slate-600 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
             onClick={closePanel}
           >
             {t('dataContract.editDataContract.cancelButton')}
           </Button>
           <Button
-            className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            className="bg-primary border-0 mt-4"
             onClick={handleSubmit(handleSave)}
           >
             {t('dataContract.editDataContract.saveButton')}
@@ -450,7 +450,7 @@ export const EditDataContract = ({
                 ) : (
                   <Button
                     onClick={handleAddSchemaField}
-                    className="bg-green-500 text-white"
+                    className="bg-primary border-0 mt-4"
                   >
                     {t('dataContract.editDataContract.addNewFieldButton')}
                   </Button>

@@ -262,27 +262,6 @@ export const EditDataContract = ({
             )}
           </div>
 
-          {/* Version */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractVersionLabel')}
-            </label>
-            <TextInput
-              value={formData.version}
-              onChange={(e) => handleInputChange('version', e.target.value)}
-              type="text"
-              className={`w-full h-12 ${
-                errors.version ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractVersionLabel'
-              )}
-            />
-            {errors.version && (
-              <span className="text-red-500 text-sm">{errors.version}</span>
-            )}
-          </div>
-
           {/* Description */}
           <div className="flex flex-col space-y-1">
             <label>

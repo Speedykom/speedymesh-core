@@ -255,7 +255,11 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListOne === 3 && (
           <AuditTrail dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 4 && <GovernanceDataProductsTab />}
+        {selectedTabs.tabsListOne === 4 && (
+          <GovernanceDataProductsTab
+            schema={dataProduct.discovery_port?.metadata?.schema}
+          />
+        )}
         <section className="my-7">
           <div className="space-y-2">
             <TabGroup

@@ -10,16 +10,26 @@ import EditDataProduct from './edit';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetUserRolesQuery } from '@modules/user/user';
+import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 
 export default function DataProductList() {
-  const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
+  const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
+  const {
+    data: DataProduct,
+    isLoading,
+    isError,
+  } = useListDataProductsQuery({
+    page: currentPageIndex,
+  });
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   // const itemsPerPage = 6;
   // const { data } = useGetAllPipelinesQuery(searchInput);
   // const listPIP = data?.data.map((pip) => pip.name);
@@ -55,15 +65,10 @@ export default function DataProductList() {
       return false;
     });
 
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const currentItems = filteredProducts.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
-
-  const handlePageChange = (pageNumber: number) => {
-    setCurrentPage(pageNumber);
-  };
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
@@ -172,7 +177,14 @@ export default function DataProductList() {
           );
         })}
       </ul>
-      <div className="flex justify-center items-center mt-4">
+      <div className="flex justify-center">
+        <PaginatedDataContracts
+          page={DataProduct?.page}
+          totalPages={DataProduct?.total_pages}
+          setCurrentPageIndex={setCurrentPageIndex}
+        />
+      </div>
+      {/* <div className="flex justify-center items-center mt-4">
         <button
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage === 1}
@@ -184,11 +196,10 @@ export default function DataProductList() {
           <button
             key={index}
             onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${
-              currentPage === index + 1
+            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
                 ? 'bg-blue-500 text-white rounded-md'
                 : 'text-blue-500'
-            }`}
+              }`}
           >
             {index + 1}
           </button>
@@ -200,7 +211,7 @@ export default function DataProductList() {
         >
           {t('addDataProduct.nextButton')}
         </button>
-      </div>
+      </div> */}
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}

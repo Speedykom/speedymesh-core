@@ -89,6 +89,8 @@ class DataProductViewSet(ViewSet):
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
 
+        data_products = data_products.order_by('-creation_date')
+        
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -160,10 +162,9 @@ class DataProductViewSet(ViewSet):
             try:
                 # Get owner details
                 owner_info = keycloak_admin.get_user(owner_id)
-                owner_name = owner_info.get('username')
-                if owner_name is None:
-                    return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
-
+                owner_name = f"{owner_info.get('firstName')} {owner_info.get('lastName')}"
+                if not owner_name:
+                    owner_name = 'Unknown User'
                 # Get team and organization information
                 user_groups = keycloak_admin.get_user_groups(owner_id)
                 if user_groups is None:
@@ -204,6 +205,7 @@ class DataProductViewSet(ViewSet):
                 creation_date=date.today(),
                 last_update=date.today(),
                 owner_id = owner_id,
+                owner_name = owner_name,
                 team=team_name,
                 team_id=team_id,
                 organization=organization,

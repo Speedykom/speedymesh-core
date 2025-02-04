@@ -67,7 +67,7 @@ class DataProductViewSet(ViewSet):
             # Include public and authorized "teamonly" DataProducts
             data_products = DataProduct.objects.filter(
                 access_type="public"
-            ) | DataProduct.objects.filter(id__in=authorized_ids)
+            ) | DataProduct.objects.filter(id__in=authorized_ids).order_by('-creation_date')
 
         elif listing_filter == "private":
             # Include only private DataProducts owned by the user

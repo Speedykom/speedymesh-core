@@ -73,7 +73,7 @@ export default function DataProductList() {
     setEditSidebarOpen(false);
     setEditFormData({});
   };
-  const hasRole = (role: string) => rolesData?.includes(role);
+  const hasRole = (role: string) => rolesData?.roles?.includes(role);
   const canEditProduct = (product: any) => {
     const isEditor = hasRole(`${product.id}_editor`);
     const isOwner = hasRole(`${product.id}_owner`);

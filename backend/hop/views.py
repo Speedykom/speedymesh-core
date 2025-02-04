@@ -241,10 +241,10 @@ def stop_container_after_delay(container_identifier, delay):
 
           start_hop_container(next_user_id, assigned_hop_id)
     # In case we want to add additional time for users to interact with the instance
-    else:
-      container_threads[user_id].stop()
-      container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
-      container_threads[user_id].start()
+    # else:
+    #   container_threads[user_id].stop()
+    #   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
+    #   container_threads[user_id].start()
 
 class HopProxyAPIView(APIView):
   """

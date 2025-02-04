@@ -3,7 +3,6 @@ import { HiUser } from 'react-icons/hi';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { useSelector } from 'react-redux';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -16,8 +15,8 @@ import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
+import { useGetUserRolesQuery } from '@modules/user/user';
 import { DagDetails } from '@/modules/process/interface';
-import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 
@@ -34,7 +33,6 @@ export default function DataProductDetailsPage() {
     tabsListOne: 0,
     tabsListTwo: 0,
   });
-  const currentUser = useSelector(selectCurrentUser);
   const { t, i18n } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
@@ -68,10 +66,15 @@ export default function DataProductDetailsPage() {
   const handleCancel = () => {
     hideModal();
   };
-  const userRoles = currentUser?.realm_access.roles || [];
-  const isOwner = userRoles.includes(`${productId}_owner`);
-  const isViewer = userRoles.includes(`${productId}_viewer`);
-  const isConsumer = userRoles.includes(`${productId}_consumer`);
+  const {
+    data: userRoles,
+    isLoading: rolesLoading,
+    isError: rolesError,
+  } = useGetUserRolesQuery();
+
+  const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
+  const isViewer = () => userRoles?.roles?.includes(`${productId}_viewer`);
+  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
   const isPublic = dataProduct?.access_type === 'public';
 
   useEffect(() => {
@@ -107,6 +110,8 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+  if (rolesLoading) return <p>Loading roles...</p>;
+  if (rolesError) return <p>Error loading roles.</p>;
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -121,7 +126,7 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            {isViewer && (
+            {isViewer() && (
               <p className="text-sm text-green-600 font-medium m-1">
                 {t('accessType.public')}
               </p>
@@ -138,7 +143,7 @@ export default function DataProductDetailsPage() {
             )}
           </div>
           {/* Show Delete Button only if the current user has owner role */}
-          {isOwner && (
+          {isOwner() && (
             <div className="mr-2 space-x-1">
               <Button
                 variant="secondary"
@@ -191,7 +196,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || (isViewer && isPublic) || isConsumer ? (
+                {isOwner() || (isViewer() && isPublic) || isConsumer() ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -276,7 +281,7 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                {isOwner || (isViewer && isPublic) || isConsumer ? (
+                {isOwner() || (isViewer() && isPublic) || isConsumer() ? (
                   <>
                     <Tab
                       onClick={() =>

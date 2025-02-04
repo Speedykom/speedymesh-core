@@ -9,6 +9,7 @@ import Link from 'next/link';
 import EditDataProduct from './edit';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
+import { useGetUserRolesQuery } from '@modules/user/user';
 
 export default function DataProductList() {
   const { data: DataProduct, isLoading, isError } = useListDataProductsQuery();
@@ -25,10 +26,17 @@ export default function DataProductList() {
   const itemsPerPage = 6;
   const { t } = useTranslation();
 
-  const currentUser = useSelector(selectCurrentUser);
+  //const currentUser = useSelector(selectCurrentUser);
+  const {
+    data: rolesData,
+    isLoading: rolesLoading,
+    isError: rolesError,
+  } = useGetUserRolesQuery();
 
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
+  if (rolesLoading) return <p>Loading roles...</p>;
+  if (rolesError) return <p>Error loading roles.</p>;
 
   const products = DataProduct.resources || []; // Ensure products is an array
   const filteredProducts = products
@@ -65,9 +73,7 @@ export default function DataProductList() {
     setEditSidebarOpen(false);
     setEditFormData({});
   };
-
-  const hasRole = (role: string) =>
-    currentUser?.realm_access?.roles?.includes(role);
+  const hasRole = (role: string) => rolesData?.includes(role);
   const canEditProduct = (product: any) => {
     const isEditor = hasRole(`${product.id}_editor`);
     const isOwner = hasRole(`${product.id}_owner`);

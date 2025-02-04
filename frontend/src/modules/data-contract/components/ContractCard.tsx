@@ -58,7 +58,7 @@ export default function ContractCard({
   };
 
   return (
-    <Card className="w-96 h-80 p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
+    <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold">{title}</h2>
@@ -154,15 +154,15 @@ export default function ContractCard({
                     cannot be undone.
                   </p>
                 </div>
-                <div className="mt-4">
+                <div className="space-x-2 p-2">
                   <Button
-                    className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
+                    className="bg-primary border-0 mt-4"
                     onClick={handleDelete}
                   >
                     Delete
                   </Button>
                   <Button
-                    className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+                    className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
                     onClick={() => setShowDeleteConfirmation(false)}
                   >
                     Cancel

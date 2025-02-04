@@ -152,7 +152,7 @@ export const MyPipelines = () => {
         <div className="mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.data?.length}
         </div>
-        <div className="flex">
+        <div className="flex space-x-2 p-2">
           <Button
             variant="primary"
             size="xs"
@@ -301,7 +301,10 @@ export const MyPipelines = () => {
     <div className="">
       <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-2xl">{t('myPipelines')}</h2>
+          <h2 className="text-3xl">{t('dataPipelines.title')} </h2>
+          <p className="mt-2 text-gray-600">
+            {t('dataPipelines.titleDescription')}
+          </p>
         </div>
         <div className="flex gap-x-1">
           {hasPermission('pipeline:add') && (

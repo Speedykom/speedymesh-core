@@ -65,14 +65,14 @@ export const UploadPipeline = ({
         disabled={
           !!errors.name || !!errors.description || acceptedFiles.length === 0
         }
-        className="bg-primary text-white border-0"
+        className="bg-primary text-white border-0 mt-4"
         onClick={handleSubmit((values: any) => onFinish(values))}
       >
         {t('upload')}
       </Button>
       <Button
         onClick={cancel}
-        className="bg-blue-100 px-4 py-2 text-sm text-blue-900 hover:bg-blue-200 border-0"
+        className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
       >
         {t('cancel')}
       </Button>

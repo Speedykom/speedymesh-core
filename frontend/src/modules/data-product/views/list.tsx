@@ -114,8 +114,10 @@ export default function DataProductList() {
     <div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('menu.dataProducts')}</h2>
-          <p className="mt-2 text-gray-600">{t('menu.dataProducts')}</p>
+          <h2 className="text-3xl">{t('dataProduct.title')}</h2>
+          <p className="mt-2 text-gray-600">
+            {t('dataProduct.titleDescription')}
+          </p>
         </div>
         <Button className="bg-primary border-0" onClick={openSidebar}>
           {t('addDataProduct.title')}
@@ -131,7 +133,7 @@ export default function DataProductList() {
       <div className="mt-4 flex items-center justify-between gap-4">
         <input
           type="text"
-          placeholder="Search"
+          placeholder={t('dataProduct.searchPlaceholder')}
           className="border border-gray-300 rounded-md p-2"
           style={{ width: '360px', height: '36px' }}
           value={searchInput}

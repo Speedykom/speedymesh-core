@@ -113,13 +113,22 @@ export const AddDataContract = ({
       footer={
         <div className="space-x-2 p-2">
           <Button
-            className="bg-slate-400 hover:bg-slate-600 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
             onClick={closePanel}
           >
             {t('dataContract.addDataContract.cancelButton')}
           </Button>
           <Button
-            className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            className="bg-primary border-0 mt-4"
+            disabled={
+              !formData.name ||
+              !formData.description ||
+              !formData.status ||
+              !formData.terms_conditions ||
+              !formData.schema ||
+              !formData.service_level_objectives ||
+              !formData.quality_attributes
+            }
             onClick={handleSubmit(handleSave)}
           >
             {t('dataContract.addDataContract.saveButton')}
@@ -296,8 +305,8 @@ export const AddDataContract = ({
                 />
               </div>
               <Button
+                className="bg-primary border-0 mt-4"
                 onClick={handleAddSchemaField}
-                className="bg-green-500 text-white mt-4"
               >
                 {t('dataContract.addDataContract.addNewFieldButton')}
               </Button>

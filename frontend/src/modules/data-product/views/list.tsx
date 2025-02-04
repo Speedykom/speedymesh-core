@@ -7,8 +7,6 @@ import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import EditDataProduct from './edit';
-import { useSelector } from 'react-redux';
-import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 

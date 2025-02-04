@@ -122,7 +122,7 @@ export default function DataProductList() {
       <div className="mt-4 flex items-center justify-between gap-4">
         <input
           type="text"
-          placeholder={t('dataProduct.searchPlaceholderDC')}
+          placeholder={t('dataProduct.searchPlaceholder')}
           className="border border-gray-300 rounded-md p-2"
           style={{ width: '360px', height: '36px' }}
           value={searchInput}

@@ -27,13 +27,18 @@ from socket import error as socket_error
 
 # Create your views here.
 class AccessRequests(APIView):
+    keycloak_scopes = {
+        "GET": "team:read",
+        "POST": "team:add",
+        "PUT": "team:update",
+        "DELETE": "team:delete"
+    }
+    
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)
         team = current_user['teams'][0]
 
-        if not("team_admin" in current_user["roles"]):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
 
         keycloak_admin = get_keycloak_admin()
 

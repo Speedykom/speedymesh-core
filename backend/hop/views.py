@@ -261,7 +261,7 @@ class HopProxyAPIView(APIView):
         labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
         network=docker_project_name + '_default'
       )
-      configure_hop_domain(assigned_hop_id, user_instances)
+      configure_hop_domain(assigned_hop_id)
 
       container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
       container_threads[user_id].start()

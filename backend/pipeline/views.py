@@ -78,52 +78,61 @@ class PipelineListView(APIView):
     def __init__(self):
         self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
-    def get(self, request , query = None):
+    def get(self, request, query=None):
         """Endpoint for getting pipelines created by a user"""
         user_id = get_current_user_id(request)
         pipelines: list[str] = []
 
-        objects = client.list_objects(
-            "pipelines", prefix=f"pipelines-created/{user_id}/", include_user_meta=True
-        )
-        for object in objects:
-            if object.object_name.endswith(".hpl"):
-                object_name = object.object_name.removeprefix(
-                            f"pipelines-created/{user_id}/"
-                        ).removesuffix(".hpl")
+        try:
+            objects = client.list_objects(
+                "pipelines", prefix=f"pipelines-created/{user_id}/", include_user_meta=True
+            )
+            objects = list(objects)
+        except Exception as e:
+            return Response(
+                {"status": "error", "message": f"Failed to retrieve pipelines. Details: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        for obj in objects:
+            if obj.object_name.endswith(".hpl"):
                 try:
-                    tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
-                except:
-                    tags = None
-                if tags is None:
-                    tags = {
-                        "description": "",
-                        "check_status": "",
-                        "check_text": ""
-                    }
+                    object_name = obj.object_name.removeprefix(
+                        f"pipelines-created/{user_id}/"
+                    ).removesuffix(".hpl")
+
+                    tags = client.get_object_tags(bucket_name="pipelines", object_name=obj.object_name)
+
+                    if tags is None:
+                        tags = {}
+
+                except Exception as e:
+                    continue
+
                 if query:
-                    if (re.search(query, object_name, re.IGNORECASE)):
+                    if re.search(query, object_name, re.IGNORECASE):
                         pipelines.append(
                             {
                                 "name": object_name,
                                 "description": tags.get("description", ""),
                                 "check_status": tags.get("check_status", ""),
-                                "check_text": tags.get("check_text", ""),    
-                            })
+                                "check_text": tags.get("check_text", ""),
+                            }
+                        )
                 else:
                     pipelines.append(
-                    {
-                        "name": object_name,
-                        "description": tags.get("description", ""),
-                        "check_status": tags.get("check_status", ""),
-                        "check_text": tags.get("check_text", ""),
-                    }
-                )
+                        {
+                            "name": object_name,
+                            "description": tags.get("description", ""),
+                            "check_status": tags.get("check_status", ""),
+                            "check_text": tags.get("check_text", ""),
+                        }
+                    )
 
         return Response(
             {"status": "success", "data": pipelines}, status=status.HTTP_200_OK
         )
-
+        
     def post(self, request):
         """Create a pipeline from a chosen template for a specific user"""
         user_id = get_current_user_id(request)
@@ -190,25 +199,15 @@ class PipelineDetailView(APIView):
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key=os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            try:
-                tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
-            except:
-                tags = None
-            if tags is None:
-                tags = {
-                    "description": "",
-                    "check_status": "",
-                    "check_text": "",
-                    "created": ""
-                }
+            tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
+            if tags is None :
+                tags = {}
             # url = f"http://storage:9000/pipelines/pipelines-created/{user_id}/{name}.hpl"
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
             url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"
             # url = client.get_presigned_url("GET","pipelines",f"pipelines-created/{user_id}/{name}.hpl", expires=timedelta(hours=2))
             payload = {"names": [url]}
 
-            # edit_hop = EditAccessProcess(file=user_file)
-            # edit_hop.request_edit(payload)  
             edit_hop = EditAccessProcess(file=remote_file)
             edit_hop.remote_request_edit(payload)
 
@@ -254,7 +253,7 @@ class PipelineDetailView(APIView):
                 },
                 status=status.HTTP_200_OK,
             )
-
+    
     def delete(self, request, name=None):
         """
         Endpoint for deleting a pipeline from local file system after downloading it from Minio
@@ -272,7 +271,7 @@ class PipelineDetailView(APIView):
                 return Response({"status": "error", "message": f"Error deleting file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response({"status": "fail", "message": f"Pipeline file {name}.hpl not found."}, status=status.HTTP_404_NOT_FOUND)
-       
+
 class PipelineDownloadView(APIView):
     keycloak_scopes = {
         "GET": "pipeline:read",

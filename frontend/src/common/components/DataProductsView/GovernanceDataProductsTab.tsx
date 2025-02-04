@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import SchemaTable from './SchemaTable';
 import UsersTable from './UsersTable';
 import AccessRequestsTable from './AccessRequestsTable';
+import { DataProduct } from '@/modules/data-product/interface';
 
 interface AccordionState {
   accessManagementOpen: boolean;
@@ -24,7 +25,11 @@ const defaultAccordionState: AccordionState = {
   rulesOpen: false,
 };
 
-export default function GovernanceDataProductsTab() {
+export default function GovernanceDataProductsTab({
+  schema,
+}: {
+  schema: DataProduct['discovery_port']['metadata']['schema'];
+}) {
   const { t } = useTranslation();
   const [accordionState, setAccordionState] = useState<AccordionState>(
     defaultAccordionState
@@ -84,7 +89,7 @@ export default function GovernanceDataProductsTab() {
             {t('dataProductsGovernance.schema')}
           </AccordionHeader>
           <AccordionBody>
-            <SchemaTable />
+            <SchemaTable fields={schema.fields} />
           </AccordionBody>
         </Accordion>
       </AccordionList>

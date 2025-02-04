@@ -1,5 +1,4 @@
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -8,8 +7,13 @@ import {
   TableRow,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
+import { DataProduct } from '@/modules/data-product/interface';
 
-export default function SchemaTable() {
+export default function SchemaTable({
+  fields,
+}: {
+  fields: DataProduct['discovery_port']['metadata']['schema']['fields'];
+}) {
   const { t } = useTranslation();
   return (
     <div className="mx-auto max-w-full">
@@ -22,103 +26,18 @@ export default function SchemaTable() {
             <TableHeaderCell className="text-xs text-black font-semibold">
               {t('dataProductsGovernance.schemaTypeFeature')}
             </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductsGovernance.schemaMandatoryFeature')}
-            </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductsGovernance.schemaActionFeature')}
-            </TableHeaderCell>
           </TableRow>
         </TableHead>
 
         <TableBody>
-          <TableRow>
-            <TableCell className="text-xs">Data</TableCell>
-            <TableCell className="text-xs">String</TableCell>
-            <TableCell className="text-xs relative left-4">
-              <input type="checkbox" />
-            </TableCell>
-            <TableCell className="text-xs space-x-1">
-              <Button className="w-11 h-7 bg-[#3B82F6]" size="xs">
-                <span className="!text-[9px]">Approve</span>
-              </Button>
-              <Button
-                className="w-11 h-7 "
-                size="xs"
-                variant="primary"
-                color="red"
-              >
-                <span className="!text-[9px]">Deny</span>
-              </Button>
-            </TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell className="text-xs">Data</TableCell>
-            <TableCell className="text-xs">Integer</TableCell>
-            <TableCell className="text-xs relative left-4">
-              <input type="checkbox" />
-            </TableCell>
-            <TableCell className="text-xs space-x-1">
-              <Button className="w-11 h-7 bg-[#3B82F6]" size="xs">
-                <span className="!text-[9px]">Approve</span>
-              </Button>
-              <Button
-                className="w-11 h-7 "
-                size="xs"
-                variant="primary"
-                color="red"
-              >
-                <span className="!text-[9px]">Deny</span>
-              </Button>
-            </TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell className="text-xs">Data</TableCell>
-            <TableCell className="text-xs">Data</TableCell>
-            <TableCell className="text-xs relative left-4">
-              <input type="checkbox" />
-            </TableCell>
-            <TableCell className="text-xs space-x-1">
-              <Button className="w-11 h-7 bg-[#3B82F6]" size="xs">
-                <span className="!text-[9px]">Approve</span>
-              </Button>
-              <Button
-                className="w-11 h-7 "
-                size="xs"
-                variant="primary"
-                color="red"
-              >
-                <span className="!text-[9px]">Deny</span>
-              </Button>
-            </TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell className="text-xs">Data</TableCell>
-            <TableCell className="text-xs">Media</TableCell>
-            <TableCell className="text-xs relative left-4">
-              <input type="checkbox" />
-            </TableCell>
-            <TableCell className="text-xs space-x-1">
-              <Button className="w-11 h-7 bg-[#3B82F6]" size="xs">
-                <span className="!text-[9px]">Approve</span>
-              </Button>
-              <Button
-                className="w-11 h-7 "
-                size="xs"
-                variant="primary"
-                color="red"
-              >
-                <span className="!text-[9px]">Deny</span>
-              </Button>
-            </TableCell>
-          </TableRow>
+          {fields.map((field: any) => (
+            <TableRow key={field.name}>
+              <TableCell className="text-xs">{field.name}</TableCell>
+              <TableCell className="text-xs">{field.type}</TableCell>
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
-      <div className="flex justify-end max-w-[52.5rem]">
-        <Button size="xs" className="w-13 h-8 bg-[#3B82F6]">
-          <span className="text-xs">Add a new Input</span>
-        </Button>
-      </div>
     </div>
   );
 }

@@ -38,8 +38,12 @@ export default function DataProductList() {
   if (rolesLoading) return <p>Loading roles...</p>;
   if (rolesError) return <p>Error loading roles.</p>;
 
-  const products = DataProduct.resources || []; // Ensure products is an array
-  const filteredProducts = products
+  const sortedProducts = [...(DataProduct.resources || [])].sort(
+    (a, b) =>
+      new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
+  );
+
+  const filteredProducts = sortedProducts
     .filter((product: any) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
     )

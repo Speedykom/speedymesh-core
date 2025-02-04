@@ -207,6 +207,18 @@ def get_assigned_instance(identifier):
       waiting_queue.append(identifier)
       raise Exception("No available instances. You have been added to the queue.")
 
+
+def start_hop_container(user_id, assigned_hop_id):
+  start_docker_container(
+    assigned_hop_id, image, environment,
+    labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
+    network=docker_project_name + '_default'
+  )
+  configure_hop_domain(user_instances, assigned_hop_id)
+
+  container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
+  container_threads[user_id].start()
+
 def stop_container_after_delay(container_identifier, delay):
   time.sleep(delay)
   user_id = next(key for key, value in user_instances.items() if value == container_identifier)
@@ -214,10 +226,10 @@ def stop_container_after_delay(container_identifier, delay):
   with instances_lock:
     if len(user_instances) >= nb_instances:
       if container_identifier in user_instances.values():
-        stop_docker_container(container_identifier)
-        
         del user_instances[user_id]
         del container_threads[user_id]
+        
+        stop_docker_container(user_instances, container_identifier)
         
         if waiting_queue:
           next_user_id = waiting_queue.popleft()
@@ -227,19 +239,12 @@ def stop_container_after_delay(container_identifier, delay):
           environment.update({'MINIO_SECRET_KEY': minio_secret_key})
           environment.update({'MINIO_HOST': minio_host})
 
-          start_docker_container(
-            assigned_hop_id, image, environment,
-            labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
-            network=docker_project_name + '_default'
-          )
-          
-          container_threads[next_user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
-          container_threads[next_user_id].start()
+          start_hop_container(next_user_id, assigned_hop_id)
     # In case we want to add additional time for users to interact with the instance
-    # else:
-    #   container_threads[user_id].stop()
-    #   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
-    #   container_threads[user_id].start()
+    else:
+      container_threads[user_id].stop()
+      container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
+      container_threads[user_id].start()
 
 class HopProxyAPIView(APIView):
   """
@@ -256,15 +261,7 @@ class HopProxyAPIView(APIView):
     environment.update({'MINIO_HOST': minio_host})
 
     try:
-      start_docker_container(
-        assigned_hop_id, image, environment,
-        labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
-        network=docker_project_name + '_default'
-      )
-      configure_hop_domain(assigned_hop_id)
-
-      container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
-      container_threads[user_id].start()
+      start_hop_container(user_id, assigned_hop_id)
       return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
     except Exception as e:
       return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

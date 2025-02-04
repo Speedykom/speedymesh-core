@@ -58,7 +58,7 @@ export default function ContractCard({
   };
 
   return (
-    <Card className="w-96 h-80 p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative">
+    <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold">{title}</h2>

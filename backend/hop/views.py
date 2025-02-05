@@ -174,8 +174,13 @@ class NewHopAPIView(APIView):
 
 user_instances = {} # dictionary of user_id:instance_id
 instances_lock = threading.Lock()
-nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-waiting_queue = deque()  # queue to handle waiting users
+nb_instances = 0 # int(os.getenv("NB_HOP_INSTANCES", "2"))
+class UniqueDeque(deque):
+  def append(self, item):
+    if item not in self:
+      super().append(item)
+
+waiting_queue = UniqueDeque()  # queue to handle waiting users
 container_threads = {}  # dictionary of user_id:thread
 
 image = "speedymesh_hop:latest"
@@ -205,6 +210,8 @@ def get_assigned_instance(identifier):
       return assigned_hop_id
     else:
       waiting_queue.append(identifier)
+      print(f"User {identifier} has been added to the waiting queue.")
+      print(f"Waiting queue: {waiting_queue}")
       raise Exception("No available instances. You have been added to the queue.")
 
 
@@ -233,7 +240,10 @@ def stop_container_after_delay(container_identifier, delay):
         
         if waiting_queue:
           next_user_id = waiting_queue.popleft()
-          assigned_hop_id = get_assigned_instance(next_user_id)
+          try:
+            assigned_hop_id = get_assigned_instance(next_user_id)
+          except:
+            return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
           environment.update({'USER_ID': next_user_id})
           environment.update({'MINIO_ACCESS_KEY': minio_access_key})
           environment.update({'MINIO_SECRET_KEY': minio_secret_key})
@@ -254,7 +264,10 @@ class HopProxyAPIView(APIView):
     # For the moment this function separates instances by user_id
     # Later on, we can use organisation_id (group_id) or any other identifier to group users
     user_id = retrieve_current_user_id(request)
-    assigned_hop_id = get_assigned_instance(user_id)
+    try:
+      assigned_hop_id = get_assigned_instance(user_id)
+    except:
+      return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
     environment.update({'USER_ID': user_id})
     environment.update({'MINIO_ACCESS_KEY': minio_access_key})
     environment.update({'MINIO_SECRET_KEY': minio_secret_key})

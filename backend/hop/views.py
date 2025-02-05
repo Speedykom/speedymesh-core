@@ -174,7 +174,7 @@ class NewHopAPIView(APIView):
 
 user_instances = {} # dictionary of user_id:instance_id
 instances_lock = threading.Lock()
-nb_instances = 0 # int(os.getenv("NB_HOP_INSTANCES", "2"))
+nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
 class UniqueDeque(deque):
   def append(self, item):
     if item not in self:

@@ -18,11 +18,15 @@ export const HopUI = ({ name }: HopUIProps) => {
     refetchOnMountOrArgChange: true,
   });
   const [updatePipeline] = useUpdatePipelineMutation();
-  const { data: hopData, error: hopError } = useGetHopAvailabilityQuery(undefined, {
-    skip: !data,
-  });
+  const { data: hopData, error: hopError } = useGetHopAvailabilityQuery(
+    undefined,
+    {
+      skip: !data,
+    }
+  );
   const [hopInstance, setHopInstance] = useState<string | null>(null);
-  const [isHopInstanceAvailable, setIsHopInstanceAvailable] = useState<boolean>(false);
+  const [isHopInstanceAvailable, setIsHopInstanceAvailable] =
+    useState<boolean>(false);
   const [statusCode, setStatusCode] = useState<number | null>(null);
 
   useEffect(() => {
@@ -54,15 +58,16 @@ export const HopUI = ({ name }: HopUIProps) => {
     }
   }, [data]);
 
-  useEffect( () => {
+  useEffect(() => {
     const checkError = async () => {
-    if (hopError) {
-      if(hopError && hopError.message == "NOT_AVAILABLE") {
-        setStatusCode(503);
-        setIsHopInstanceAvailable(false);
-        window.onbeforeunload = () => 'leavingQueueAlert';
-      };
-    }};
+      if (hopError) {
+        if (hopError && hopError.message == 'NOT_AVAILABLE') {
+          setStatusCode(503);
+          setIsHopInstanceAvailable(false);
+          window.onbeforeunload = () => 'leavingQueueAlert';
+        }
+      }
+    };
 
     checkError();
 
@@ -128,18 +133,18 @@ export const HopUI = ({ name }: HopUIProps) => {
       {hopInstance === null || !isHopInstanceAvailable ? (
         <>
           <div className="flex flex-col items-center justify-center">
-              {(statusCode == 503) ? (
-                <>
-                  <span>{t('waitingInQueueMessage')}</span>
-                  <div className="w-24 h-24">
-                    <Loader />
-                  </div>
-                </>
-              ) : (
-                <p>
-                  <span>{t('hop.instanceNotAvailable')}</span>
-                </p>
-              )}
+            {statusCode == 503 ? (
+              <>
+                <span>{t('waitingInQueueMessage')}</span>
+                <div className="w-24 h-24">
+                  <Loader />
+                </div>
+              </>
+            ) : (
+              <p>
+                <span>{t('hop.instanceNotAvailable')}</span>
+              </p>
+            )}
           </div>
           {/* Showing default hop for test usage only */}
           {/* <iframe src={`/hop/ui`} className="w-full h-screen" /> */}

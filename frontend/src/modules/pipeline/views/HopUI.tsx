@@ -56,7 +56,7 @@ export const HopUI = ({ name }: HopUIProps) => {
     if (data) {
       checkHopInstance();
     }
-  }, [data]);
+  }, [data, hopData]);
 
   useEffect(() => {
     const checkError = async () => {

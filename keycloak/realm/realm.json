@@ -1961,7 +1961,7 @@
             "config": {
               "defaultResourceType": "",
               "applyPolicies": "[\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
-              "scopes": "[\"user:add\",\"user:update\",\"user:read\",\"user:delete\"]"
+              "scopes": "[\"user:add\",\"user:update\",\"user:read\",\"users:delete\"]"
             }
           },
           {
@@ -2112,7 +2112,7 @@
             "displayName": "Update User"
           },
           {
-            "name": "user:delete",
+            "name": "users:delete",
             "iconUri": "",
             "displayName": "Delete User"
           },

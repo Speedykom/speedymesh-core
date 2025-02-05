@@ -24,7 +24,7 @@ export default function TeamPageIndex() {
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('user:delete') ? (
+      {hasPermission('users:delete') ? (
         <>
           <div className="font-semibold text-2xl my-10">
             {t('teamDetails.teamDetails')}

@@ -75,7 +75,7 @@ export const MenuData = [
         title: 'accounts',
         href: '/users',
         icon: FiUsers,
-        scope: 'user:delete',
+        scope: 'users:delete',
       },
     ],
   },
@@ -101,7 +101,7 @@ const ManagementLinks: Array<IManagementLinks> = [
   {
     href: '/organizations/users',
     text: 'managementSidebarMenu.usersBtn',
-    scope: 'user:delete', // since this is the difference between "User Management & Account Management" permissions
+    scope: 'users:delete', // since this is the difference between "User Management & Account Management" permissions
   },
 ];
 
@@ -142,7 +142,7 @@ export const SideNavLinks = (prop: MenuProps) => {
             ))}
         </div>
       ))}
-      {hasPermission('user:delete') ? (
+      {hasPermission('users:delete') ? (
         <div className="relative bottom-5">
           <a
             className="text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300"

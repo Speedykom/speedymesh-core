@@ -61,7 +61,7 @@ export const HopUI = ({ name }: HopUIProps) => {
   useEffect(() => {
     const checkError = async () => {
       if (hopError) {
-        if (hopError && hopError.message == 'NOT_AVAILABLE') {
+        if (hopError && 'message' in hopError && hopError.message == 'NOT_AVAILABLE') {
           setStatusCode(503);
           setIsHopInstanceAvailable(false);
           window.onbeforeunload = () => 'leavingQueueAlert';

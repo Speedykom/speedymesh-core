@@ -54,7 +54,7 @@ class DataProductViewSet(ViewSet):
     def __init__(self):
      self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
@@ -89,6 +89,8 @@ class DataProductViewSet(ViewSet):
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
 
+        data_products = data_products.order_by('-creation_date')
+        
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -107,17 +109,16 @@ class DataProductViewSet(ViewSet):
         }
         return Response(response_data, status=status.HTTP_200_OK)
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
-            # REMOVE THIS WHEN THERE IS A LOGIC FOR VIEWING ONLY PART OF THE DATA PRODUCT
-            # if not (f"{pk}_viewer" in current_user["roles"]):
-            #     return Response(
-            #     {"message": "Unauthorized"},
-            #     status=status.HTTP_401_UNAUTHORIZED
-            #     )
+            if not (f"{pk}_viewer" in current_user["roles"]):
+               return Response(
+                {"message": "Unauthorized"},
+                status=status.HTTP_401_UNAUTHORIZED
+               )
             # Fetch DataProduct
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -130,7 +131,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
@@ -158,14 +159,13 @@ class DataProductViewSet(ViewSet):
             # Retrieve user information from Keycloak
             owner_id = current_user["id"]
             keycloak_admin = get_keycloak_admin()
-            
+
             try:
                 # Get owner details
                 owner_info = keycloak_admin.get_user(owner_id)
-                owner_name = owner_info.get('username')
-                if owner_name is None:
-                    return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
-
+                owner_name = f"{owner_info.get('firstName')} {owner_info.get('lastName')}"
+                if not owner_name:
+                    owner_name = 'Unknown User'
                 # Get team and organization information
                 user_groups = keycloak_admin.get_user_groups(owner_id)
                 if user_groups is None:
@@ -173,7 +173,7 @@ class DataProductViewSet(ViewSet):
                 team_name = request.data.get("team", "")
                 team_id = request.data.get("team_id", "")
 
-                # Validate if the current user is member of team_id 
+                # Validate if the current user is member of team_id
                 if not (team_id in current_user["teams"]):
                     return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -193,7 +193,7 @@ class DataProductViewSet(ViewSet):
             for tag_id in tags_data:
                 try:
                     # Fetch existing tag by UUID
-                    tag = Tag.objects.get(id=tag_id)  
+                    tag = Tag.objects.get(id=tag_id)
                     tag_objects.append(tag)
                 except Tag.DoesNotExist:
                     return Response(
@@ -206,6 +206,7 @@ class DataProductViewSet(ViewSet):
                 creation_date=date.today(),
                 last_update=date.today(),
                 owner_id = owner_id,
+                owner_name = owner_name,
                 team=team_name,
                 team_id=team_id,
                 organization=organization,
@@ -250,7 +251,7 @@ class DataProductViewSet(ViewSet):
             }
             keycloak_admin.create_realm_role(dp_viewer_role)
             dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role["name"])
-            
+
             # Defining EDITOR role
             dp_editor_role = {
                 "name": f"{data_product.id}_editor",
@@ -258,7 +259,7 @@ class DataProductViewSet(ViewSet):
             }
             keycloak_admin.create_realm_role(dp_editor_role)
             dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role["name"])
-            
+
             # Defining CONSUMER role
             dp_consumer_role = {
                 "name": f"{data_product.id}_consumer",
@@ -275,7 +276,7 @@ class DataProductViewSet(ViewSet):
             keycloak_admin.add_composite_realm_roles_to_role(dp_owner_role["name"], [dp_editor_role, dp_consumer_role, dp_viewer_role])
             keycloak_admin.add_composite_realm_roles_to_role(dp_editor_role["name"], [dp_consumer_role, dp_viewer_role])
             keycloak_admin.add_composite_realm_roles_to_role(dp_consumer_role["name"], [dp_viewer_role])
-    
+
             # Always assing the owner role to the current user
             assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
 
@@ -287,7 +288,7 @@ class DataProductViewSet(ViewSet):
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
                 # Assing consumer to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
-                # Assign the viewer role to all speedymesh users by adding 
+                # Assign the viewer role to all speedymesh users by adding
                 # the viewer role as composing role of public_dataproducts role
                 keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
 
@@ -302,13 +303,19 @@ class DataProductViewSet(ViewSet):
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
         current_user = get_current_user(request)
-        if not (f"{pk}_editor" in current_user["roles"]):
-            return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-        
+        editor_role = f"{pk}_editor"
+        owner_role = f"{pk}_owner"
+
+        if not any(role in current_user["roles"] for role in [editor_role, owner_role]):
+            return Response(
+                {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
         try:
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
@@ -325,39 +332,51 @@ class DataProductViewSet(ViewSet):
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def destroy(self, request, pk=None):
-        """Delete a DataProduct and all its versions from MinIO"""
-        current_user = get_current_user(request)
-
+        """Delete a DataProduct and all its versions from MinIO with role-based access control"""
         try:
-            data_product = DataProduct.objects.get(id=pk)
-            bucket_name = 'data-products'
-            object_name = data_product.name
-
-            if str(current_user["id"]) != str(data_product.owner_id):
-                if  not ((str(data_product.team_id) in current_user["teams"]) and ("team_admin" in current_user["roles"])):
-                    return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-            # Delete all versions from MinIO
+            current_user = get_current_user(request)
             try:
+                data_product = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            # Role and permission checks
+            owner_role = f"{pk}_owner"
+            is_owner = owner_role in current_user["roles"]
+
+            if not is_owner:
+                return Response(
+                    {"message": "Unauthorized: You do not have permission to delete this DataProduct."},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            # Delete all versions of the DataProduct from MinIO
+            try:
+                bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+                object_name = data_product.name
+
+                # List and delete all versions of the object
                 versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
                 for version in versions:
-                    client.remove_object(bucket_name, object_name, version_id=version.version_id)
-                keycloak_admin = get_keycloak_admin()
-                keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
-                keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                    client.remove_object(bucket_name, version.object_name, version_id=version.version_id)
+                # Delete associated Keycloak roles
+                #keycloak_admin = get_keycloak_admin()
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
+                #keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
-                return Response({"error": f"Failed to delete versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # Delete DataProduct from the DB
+            # Delete the DataProduct from the database
             data_product.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
-        except DataProduct.DoesNotExist:
-            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    
+        except Exception as e:
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
     def list_object_versions(self, request, object_name, pk=None):
         """
         List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.
@@ -513,18 +532,18 @@ class DataProductAssistantView(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
             minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
-            
+
             minio_content = {}
             for file_path in minio_data:
                 file_obj = client.get_object(bucket_name, file_path)
                 file_data = file_obj.read()
                 file_buffer = BytesIO(file_data)
                 extension = file_path.split('.')[-1].lower()
-                
+
                 type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
-                
+
                 key = f"{type_file}_data"
-                                
+
                 if extension == 'parquet':
                     minio_content[key] = self.read_parquet(file_buffer)
                 # elif extension == 'csv':
@@ -537,16 +556,16 @@ class DataProductAssistantView(ViewSet):
                 #     minio_content[key] = self.read_json(file_buffer)
                 else:
                     pass
-                
+
         except ObjectDoesNotExist:
             return JsonResponse({"error": "Data product not found"}, status=404)
         except Exception as e:
             return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
         question = request.data.get("question")
-        
+
         parquet_data = json.dumps(minio_content.get('parquet_data', {}), default=str)
         # yaml_data = json.dumps(minio_content.get('yaml_data', {}))
-        
+
         try:
             if request.data.get("suggestion"):
                 response = requests.post(
@@ -568,7 +587,7 @@ class DataProductAssistantView(ViewSet):
             model_response = response.json()
             return JsonResponse(model_response)
         except ValueError:
-            return JsonResponse({"error": "Invalid response from model API"}, status=500)    
+            return JsonResponse({"error": "Invalid response from model API"}, status=500)
 
     def read_data_from_minio(self, user_id, dp_name):
         try:
@@ -576,7 +595,7 @@ class DataProductAssistantView(ViewSet):
             files = []
             extensions = ('.parquet', '.csv', '.yaml', '.yml', '.xlsx', '.xls', '.txt', '.json')
             objects = client.list_objects(
-                bucket_name, 
+                bucket_name,
                 prefix=f"{user_id}/{dp_name}/",
             )
             for obj in objects:
@@ -661,7 +680,7 @@ def lists_merge(view, edit):
             element["access_type"] = ["edit"]
             final_list.append(element)
     return final_list
- 
+
 class UsersAccessOnDataProductView(APIView):
     def get(self, request, pk=None):
         """

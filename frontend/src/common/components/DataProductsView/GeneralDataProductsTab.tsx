@@ -39,7 +39,7 @@ export default function GeneralDataProducts({
           <p className="text-lg">
             {t('dataProductDetails.firstCardOwnerLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">{dataProduct.owner_id}</p>
+          <p className="text-[#6B7280] text-sm">{dataProduct?.owner_name}</p>
         </div>
       </Card>
       <Card className=" row-span-2 col-span-1 flex flex-col justify-center gap-y-3">

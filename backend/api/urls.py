@@ -29,6 +29,7 @@ urlpatterns = [
     ),  # Reset password and verify reset password token
     path("auth/me", auth_view.Authorization.as_view()),  # get my details
     path("auth/logout", auth_view.Logout.as_view()),  # logout
+
     # ---------------------- User Management Endpoints --------------------------
     path("account/user", views.UserListView.as_view()),  # Create User
     path("account/users", views.UserListView.as_view()),  # get users
@@ -41,6 +42,7 @@ urlpatterns = [
     path("account/user/<str:id>/roles", views.UserRolesView.as_view()),  # assign user
     path("account/user/<str:id>/avatar", views.UserAvatarView.as_view()),  # get or update avatar
     ## delete my access request: User access request view 
+
     # ---------------------- API Role Endpoints --------------------------
     path("role/", role_view.RoleApiView.as_view()),  # create role
     path("role/<str:name>/update", role_view.RoleApiView.as_view()),  # get role
@@ -71,32 +73,34 @@ urlpatterns = [
     path(
         "superset/dashboard/remove-favorite", superset_view.RemoveFavorite.as_view()
     ),  # remove dashboard from favorites
-    # ---------------------- Piepline  Endpoints ------------------------------------------
+
+    # ---------------------- Pipeline  Endpoints ------------------------------------
     path("pipeline", include("pipeline.urls")),
-    # ---------------------- Process Chain  Endpoints ------------------------------------------
+
+    # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),
-    # ---------------------- Data upload Endpoints ------------------------------------------
+
+    # ---------------------- Data upload Endpoints ----------------------------------
     # endpoint for uploading data
     path("data/upload/", DataUploadAPIView.as_view()),
+    
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
-    # ---------------------- Data Product Endpoints --------------------------
+    # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("dataproduct.urls")),
-    # ---------------------- Tags Endpoints --------------------------
+
+    # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")), 
-    
-    # ---------------------- Data Contract Endpoints --------------------------
+
+    # ---------------------- Data Contract Endpoints --------------------------------
     path("datacontract/", include("datacontract.urls")),
 
-
-    
-        # ---------------------- Data Contract Endpoints --------------------------
-    path("datacontract/", include("datacontract.urls")),
-    # endpoint for Organization
+    # ---------------------- Organization/Team Management Endpoints -----------------
+    # endpoint for Organizations
     path("organizations/", organizations_view.OrganizationsView.as_view()),
     path("organizations/<str:id>/", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
@@ -108,7 +112,7 @@ urlpatterns = [
     path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:id>", team_view.TeamsView.as_view()),
     path("current-user-teams/", team_view.CurrentUserTeamsView.as_view(), name="current_user_teams"),
-    path("datacontract/", include("datacontract.urls")),
+
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),

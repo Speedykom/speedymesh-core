@@ -7,6 +7,7 @@ export interface DataProduct {
   name: string;
   description: string;
   owner_id: string;
+  owner_name: string;
   creation_date: string;
   last_update: string;
   data: any;

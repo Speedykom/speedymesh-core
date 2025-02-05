@@ -208,7 +208,7 @@ class PipelineDetailView(APIView):
             payload = {"names": [url]}
 
             # edit_hop = EditAccessProcess(file=user_file)
-            # edit_hop.request_edit(payload)  
+            # edit_hop.request_edit(payload)
             edit_hop = EditAccessProcess(file=remote_file)
             edit_hop.remote_request_edit(payload)
 
@@ -254,7 +254,7 @@ class PipelineDetailView(APIView):
                 },
                 status=status.HTTP_200_OK,
             )
-
+    
     def delete(self, request, name=None):
         """
         Endpoint for deleting a pipeline from local file system after downloading it from Minio
@@ -272,7 +272,7 @@ class PipelineDetailView(APIView):
                 return Response({"status": "error", "message": f"Error deleting file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response({"status": "fail", "message": f"Pipeline file {name}.hpl not found."}, status=status.HTTP_404_NOT_FOUND)
-       
+
 class PipelineDownloadView(APIView):
     keycloak_scopes = {
         "GET": "pipeline:read",

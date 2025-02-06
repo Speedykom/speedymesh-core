@@ -9,13 +9,11 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from utils.minio import client
-from minio.commonconfig import CopySource, REPLACE, Tags
+from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
 from utils.keycloak_auth import get_current_user_id
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
-from urllib.parse import quote, unquote
-from minio import Minio
 import pyclamd
 import time
 import logging
@@ -351,16 +349,6 @@ class PipelineUploadView(APIView):
                     status=409,
                 )
             except:
-                # Upload new pipeline
-                valid_pipeline, check_text = check_pipeline_validity(name, user_id)
-                metadata = {
-                    "description": description, # no need to quote the description as it is now saved in a json files
-                    "created": f"{datetime.utcnow()}",
-                    "check_status": "success" if valid_pipeline else "failed",
-                    "check_text": check_text
-                    }
-                print('##########################')
-                print(metadata)
                 with open(f"/hop/pipelines/{name}.hpl", 'rb') as f:
                     
                     client_result = client.put_object(
@@ -369,6 +357,14 @@ class PipelineUploadView(APIView):
                     data=f,
                     length=os.path.getsize(f.name)
                     )
+                # Upload new pipeline
+                valid_pipeline, check_text = check_pipeline_validity(name, user_id)
+                metadata = {
+                    "description": description, # no need to quote the description as it is now saved in a json files
+                    "created": f"{datetime.utcnow()}",
+                    "check_status": "success" if valid_pipeline else "failed",
+                    "check_text": check_text
+                    }
                 save_pipeline_metadata(client, user_id, name, metadata)
                 local_file_path = f"/hop/pipelines/{name}.hpl"
 

@@ -2,6 +2,7 @@ export interface DataContract {
   team: string;
   id: string;
   name: string;
+  owner_id: string;
   owner_name: string;
   owner_email: string;
   description: string;

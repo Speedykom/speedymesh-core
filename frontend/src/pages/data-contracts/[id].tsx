@@ -90,6 +90,23 @@ export default function ContractDetailsPage() {
     }
   };
 
+  // function to remove non-editable fields from the yaml editor
+  const filterRestrictedFields = (contract: DataContract) => {
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    const {
+      id,
+      team,
+      creation_date,
+      owner_id,
+      owner_name,
+      owner_email,
+      last_update,
+      version,
+      ...editableFields
+    } = contract;
+    return editableFields;
+  };
+
   // Helper function to preserve protected fields
   const preserveRestrictedFields = (
     originalContract: DataContract, // Explicitly type the original contract
@@ -97,8 +114,14 @@ export default function ContractDetailsPage() {
   ): Partial<DataContract> => {
     return {
       ...updatedContract,
-      id: originalContract.id, // Preserve ID
-      creation_date: originalContract.creation_date, // Preserve creation date
+      id: originalContract.id,
+      team: originalContract.team,
+      creation_date: originalContract.creation_date,
+      owner_id: originalContract.owner_id,
+      owner_name: originalContract.owner_name,
+      owner_email: originalContract.owner_email,
+      last_update: new Date().toISOString().split('T')[0],
+      version: originalContract.version,
     };
   };
 
@@ -119,8 +142,9 @@ export default function ContractDetailsPage() {
 
   // Toggle the YAML editor and set the initial YAML content
   const handleYamlEditClick = () => {
-    if (!yamlContent) {
-      setYamlContent(yaml.dump(contract)); // Load current contract data into the YAML editor
+    if (!yamlContent && contract) {
+      const filteredContract = filterRestrictedFields(contract);
+      setYamlContent(yaml.dump(filteredContract)); // Load current contract data into the YAML editor
     }
     setShowYamlEditor(true);
   };

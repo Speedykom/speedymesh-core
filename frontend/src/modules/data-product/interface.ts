@@ -1,3 +1,7 @@
+export interface Tag {
+  id: string;
+  name: string;
+}
 export interface DataProduct {
   id: string;
   name: string;
@@ -14,13 +18,14 @@ export interface DataProduct {
   input_ports: any;
   discovery_port: {
     metadata: {
+      tags: string[];
       schema: {
-        fields: Array<{
-          name?: string;
-          type?: string;
-        }>;
+        fields: { name: string; type: string }[];
       };
+      description: string;
     };
+    accessibility: string;
+    documentation: string;
   };
   consumers: string;
   data_pipeline: string;
@@ -32,12 +37,9 @@ export interface DataProduct {
   scheduleInterval: string;
   nextExecution: Date;
   accessRole: string;
-  tags: string[];
+  tags: Tag[];
 }
-export interface Tag {
-  id: string;
-  name: string;
-}
+
 export interface TagCreateRequest {
   name: string;
 }

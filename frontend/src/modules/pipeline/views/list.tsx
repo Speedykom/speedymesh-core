@@ -183,7 +183,7 @@ export const MyPipelines = () => {
 
     return visiblePipelines?.map((item, index) => {
       return (
-        <Card key={index} className="w-[360px] space-y-1">
+        <Card key={index} className="w-[360px] space-y-1 p-4">
           <div className="flex flex-row">
             <div className="basis-5/6">
               <p
@@ -196,7 +196,7 @@ export const MyPipelines = () => {
               </p>
               <p className="text-gray-500 text-sm">{'location'}</p>
             </div>
-            <div className="basis-1/6">
+            <div className="absolute top-2 right-2">
               <Image
                 src={'/data-pipeline-icon.png'}
                 width="30"
@@ -232,45 +232,47 @@ export const MyPipelines = () => {
             }
             className="!p-[0.5rem] !my-2"
           />
-          <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0">
+          <div className="flex flex-row flex-wrap gap-3 mx-3 justify-center !mt-3 !mb-0">
             <Button
-              className="basis-6/12 bg-primary"
+              className="flex-shrink-0 min-w-[120px] bg-primary px-4 py-2"
               onClick={() => saveAsTemplate(item?.name)}
               disabled={item?.check_status === 'failed'}
             >
               {t('dataPipelines.saveBtn')}
             </Button>
-            <Button
-              variant="light"
-              className="basis-2/12 border rounded-md"
-              onClick={() => {
-                setUploadModal(true);
-              }}
-              data-tooltip-id="upload-btn-pipeline"
-              data-tooltip-content={t('tooltipUploadPipeline')}
-            >
-              <LuUploadCloud className="text-2xl text-green-600" />
-            </Button>
-            <Button
-              variant="light"
-              className="basis-2/12 border rounded-md"
-              onClick={() => downloadPipeline(item?.name)}
-              data-tooltip-id="download-btn-pipeline"
-              data-tooltip-content={t('tooltipDownloadPipeline')}
-            >
-              <CiSaveDown2 className="text-3xl text-green-600" />
-              {/* TO CHECK CSS */}
-            </Button>
-            <Button
-              variant="light"
-              className="basis-2/12 border rounded-md"
-              onClick={() => showPipelineDeleteConfirmModal(item?.name)}
-              data-tooltip-id="delete-btn-pipeline"
-              data-tooltip-content={t('tooltipDeletePipeline')}
-            >
-              <RiDeleteBin6Line className="text-2xl text-green-600" />
-              {/* TO CHECK CSS */}
-            </Button>
+            <div className="flex flex-shrink-0 flex-row gap-1">
+              <Button
+                variant="light"
+                className="border rounded-md px-2 py-1"
+                onClick={() => {
+                  setUploadModal(true);
+                }}
+                data-tooltip-id="upload-btn-pipeline"
+                data-tooltip-content={t('tooltipUploadPipeline')}
+              >
+                <LuUploadCloud className="text-2xl text-green-600" />
+              </Button>
+              <Button
+                variant="light"
+                className="border rounded-md px-2 py-1"
+                onClick={() => downloadPipeline(item?.name)}
+                data-tooltip-id="download-btn-pipeline"
+                data-tooltip-content={t('tooltipDownloadPipeline')}
+              >
+                <CiSaveDown2 className="text-3xl text-green-600" />
+                {/* TO CHECK CSS */}
+              </Button>
+              <Button
+                variant="light"
+                className="border rounded-md px-2 py-1"
+                onClick={() => showPipelineDeleteConfirmModal(item?.name)}
+                data-tooltip-id="delete-btn-pipeline"
+                data-tooltip-content={t('tooltipDeletePipeline')}
+              >
+                <RiDeleteBin6Line className="text-2xl text-green-600" />
+                {/* TO CHECK CSS */}
+              </Button>
+            </div>
           </div>
           <Tooltip id="delete-btn-pipeline" />
           <Tooltip id="download-btn-pipeline" />

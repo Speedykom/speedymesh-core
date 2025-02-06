@@ -46,7 +46,7 @@ export const MyPipelines = () => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
 
-  const defaultPageSize = 5;
+  const defaultPageSize = 6;
 
   const close = () => {
     setDrawer(false);

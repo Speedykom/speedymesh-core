@@ -1,6 +1,6 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { IoMdClose } from 'react-icons/io';
+import { IoMdClose, IoMdCheckmark } from 'react-icons/io';
 import { DataProduct } from '@/modules/data-product/interface';
 import { useGetDagByIdQuery } from '@/modules/process/process';
 interface GeneralDataProductsProps {
@@ -94,14 +94,14 @@ export default function GeneralDataProducts({
       <Card className=" row-span-1 col-span-1 flex items-center">
         <div className="space-y-1">
           <p className="text-lg py-1">Data Contract</p>
-          <Badge className=" bg-[#ffd5e0] border-[#be123d4b] border-[1px] !rounded-[7px] h-7">
-            <span className="text-lg text-[#BE123C]">
+          <Badge className=" bg-[#D1FAE5] border-[#10B981] border-[1px] !rounded-[7px] h-7">
+            <span className="text-lg text-[#10B981]">
               {' '}
-              <IoMdClose
-                color="#BE123C"
+              <IoMdCheckmark
+                color="#10B981"
                 className="inline-block relative bottom-[.1rem]"
               />{' '}
-              2 Checks Failed
+              2 Checks Passed
             </span>
           </Badge>
         </div>

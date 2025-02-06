@@ -61,7 +61,9 @@ export default function ContractDetailsPage() {
   const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
 
   const { data: versionsData, isLoading: isLoadingVersions } =
-    useListDataContractVersionsQuery(contract?.name || '');
+    useListDataContractVersionsQuery(contract?.name || '', {
+      skip: !contract?.name, // Skip the query if contract?.name is not available
+    });
 
   const {
     data: yamlVersionData,

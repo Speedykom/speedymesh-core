@@ -211,11 +211,11 @@ export default function DataProductList() {
                   }
                   productId={product.id}
                   selectable={isMergeMode}
-                isSelected={selectedProducts.some(
-                  (item) => item.id === product.id
-                )}
-                onSelect={() => toggleProductSelection(product)}
-              />
+                  isSelected={selectedProducts.some(
+                    (item) => item.id === product.id
+                  )}
+                  onSelect={() => toggleProductSelection(product)}
+                />
               </Link>
             </li>
           );

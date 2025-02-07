@@ -21,6 +21,14 @@ urlpatterns = [
         ),
     ),
     path(
+        "/<str:dag_id>/tasks",
+        ProcessView.as_view(
+            {"get": "retrieve_tasks"}
+        ),
+    ),
+
+
+    path(
         "/<str:dag_id>/dagRuns",
         ProcessRunView.as_view({"get": "list", "post": "create"}),
     ),

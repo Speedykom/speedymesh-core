@@ -131,6 +131,31 @@ class DagRun:
         self.state = state
 
 
+class ProcessTaskView(ViewSet):
+    keycloak_scopes = {
+        "GET": "process:read",
+    }
+
+    def retrieve_tasks(self, request, dag_id=None):
+        """Get process pipeline"""
+        route = f"{AirflowInstance.url}/dags/{dag_id}/tasks"
+        airflow_response = requests.get(
+            route,
+            auth=(AirflowInstance.username, AirflowInstance.password),
+        )
+
+        if airflow_response.ok:
+            airflow_json = airflow_response.json()["tasks"]
+            for task in airflow_json:
+                if task["operator_name"] == "HopPipelineOperator":
+                    return Response(
+                        {"pipeline": task["task_id"]},
+                        status=status.HTTP_200_OK,
+                    )
+        else:
+            return Response({"status": "failed"}, status=airflow_response.status_code)
+
+
 class ProcessView(ViewSet):
     """
     This view handles Dag logic
@@ -308,22 +333,21 @@ class ProcessView(ViewSet):
             )
 
     # Dag Pipeline
+    
+
     def retrieve(self, request, dag_id=None):
-        """Get process pipeline"""
-        route = f"{AirflowInstance.url}/dags/{dag_id}/tasks"
+        """Get a dag"""
+        route = f"{AirflowInstance.url}/dags/{dag_id}"
         airflow_response = requests.get(
             route,
             auth=(AirflowInstance.username, AirflowInstance.password),
         )
-
         if airflow_response.ok:
-            airflow_json = airflow_response.json()["tasks"]
-            for task in airflow_json:
-                if task["operator_name"] == "HopPipelineOperator":
-                    return Response(
-                        {"pipeline": task["task_id"]},
-                        status=status.HTTP_200_OK,
-                    )
+            airflow_json = airflow_response.json()
+            return Response(
+                {"dag": airflow_json},
+                status=status.HTTP_200_OK,
+            )
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 

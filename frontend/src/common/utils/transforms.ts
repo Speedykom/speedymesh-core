@@ -100,4 +100,15 @@ export const transforms: Transform[] = [
       },
     },
   },
+  {
+    name: 'delete',
+    description: 'Delete specific fields from the dataset.',
+    parameters: {
+      fields: {
+        type: 'array',
+        required: true,
+        description: 'List of field names to be deleted.',
+      },
+    },
+  },
 ];

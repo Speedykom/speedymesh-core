@@ -7,12 +7,14 @@ interface TransformModalProps {
   isOpen: boolean;
   onClose: () => void;
   dimension: string;
+  onApply: (dimension: string, transform: any) => void;
 }
 
 const TransformModal: React.FC<TransformModalProps> = ({
   isOpen,
   onClose,
   dimension,
+  onApply,
 }) => {
   const [selectedTransform, setSelectedTransform] = useState<string | null>(
     null
@@ -63,12 +65,7 @@ const TransformModal: React.FC<TransformModalProps> = ({
       setError(`Missing required parameters: ${missingParameters.join(', ')}`);
       return;
     }
-    // eslint-disable-next-line no-console
-    console.log('Applying transform:', {
-      transform: selectedTransform,
-      parameters,
-      dimension,
-    });
+    onApply(dimension, { transform: selectedTransform, parameters });
 
     onClose();
   };
@@ -84,7 +81,7 @@ const TransformModal: React.FC<TransformModalProps> = ({
       aria-labelledby="modal-title"
       aria-describedby="modal-description"
     >
-      <div className="bg-white p-6 rounded shadow-lg w-[650px]">
+      <div className="bg-white p-6 rounded shadow-lg w-[650px] max-h-[80vh] overflow-hidden">
         <h1 className="text-3xl font-bold">Transform Field</h1>
         <p className="mb-4">
           Select and configure a transformation for the field{' '}

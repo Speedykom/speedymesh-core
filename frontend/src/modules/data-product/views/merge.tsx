@@ -1,5 +1,6 @@
+/* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Button } from '@tremor/react';
 import MergeDataProductModal from '../../../common/components/DataProductsView/MergeDialog';
 import HarmonizationModal from '../../../common/components/DataProductsView/HarmonizationModal';
@@ -29,6 +30,20 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
   const [selectedDimension, setSelectedDimension] = useState<string | null>(
     null
   );
+  const [storedTransforms, setStoredTransforms] = useState<Record<string, any>>(
+    {}
+  );
+
+  useEffect(() => {
+    const updatedProducts = selectedProducts.map((product) => {
+      return {
+        ...product,
+        conflicts: product.conflicts?.filter(
+          (conflict: string) => !storedTransforms[conflict]
+        ),
+      };
+    });
+  }, [storedTransforms, selectedProducts]);
 
   const handleOpenHarmonizationModal = useCallback(() => {
     setIsHarmonizationModalOpen(true);
@@ -67,9 +82,22 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     // Open the schema harmonization modal for step 1
     handleOpenHarmonizationModal();
   };
-  // Open the transform modal for step 1
-  const handleConflictResolution = (dimension: string) => {
-    handleOpenTransformModal(dimension);
+
+  const handleTransformApply = (dimension: string, transform: any) => {
+    console.log(`Applying transform to ${dimension}:`, transform);
+
+    setStoredTransforms((prev) => {
+      const updatedTransforms = { ...prev, [dimension]: transform };
+      console.log('Updated Stored Transforms:', updatedTransforms);
+
+      return updatedTransforms;
+    });
+  };
+
+  const storedTransformsSet = new Set<string>(Object.keys(storedTransforms));
+
+  const handleTransformAppliedWrapper = (dimension: string) => {
+    handleTransformApply(dimension, storedTransforms[dimension]);
   };
 
   return (
@@ -86,12 +114,15 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         onClose={handleCloseHarmonizationModal}
         selectedDataProducts={selectedProducts}
         isMerging={isMerging}
-        handleConflictResolution={handleConflictResolution}
+        handleConflictResolution={handleOpenTransformModal}
+        storedTransforms={storedTransformsSet}
+        onTransformApplied={handleTransformAppliedWrapper}
       />
       <TransformModal
         isOpen={isTransformModalOpen}
         onClose={handleCloseTransformModal}
         dimension={selectedDimension || ''}
+        onApply={handleTransformApply}
       />
     </div>
   );

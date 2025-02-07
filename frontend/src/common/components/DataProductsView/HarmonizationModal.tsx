@@ -10,6 +10,8 @@ interface HarmonizationModalProps {
   selectedDataProducts: any[];
   isMerging: boolean;
   handleConflictResolution: (dimension: string) => void;
+  storedTransforms: Set<string>;
+  onTransformApplied: (dimension: string) => void;
 }
 
 const { publicRuntimeConfig } = getConfig();
@@ -25,6 +27,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   selectedDataProducts,
   isMerging,
   handleConflictResolution,
+  storedTransforms,
 }) => {
   const [datasourceInfos, setDatasourceInfos] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -80,7 +83,8 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
 
       fetchDatasourceInfo();
     }
-  }, [isOpen, selectedDataProducts]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, selectedDataProducts, storedTransforms]);
 
   const handleMergeLogic = (datasourceInfos: any[]) => {
     const dataProduct1 = datasourceInfos[0]?.data;
@@ -95,13 +99,13 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
     const allDimensions = new Set([...dimensions1, ...dimensions2]);
 
     allDimensions.forEach((dim) => {
-      if (!dimensions1.includes(dim)) {
+      if (!dimensions1.includes(dim) && !storedTransforms.has(dim)) {
         mergeConflicts.push({
           dimension: dim,
           conflict: 'Missing in Product 1',
         });
       }
-      if (!dimensions2.includes(dim)) {
+      if (!dimensions2.includes(dim) && !storedTransforms.has(dim)) {
         mergeConflicts.push({
           dimension: dim,
           conflict: 'Missing in Product 2',
@@ -133,79 +137,79 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
       <div className="bg-white p-6 rounded shadow-lg w-[950px] max-h-[80vh] overflow-hidden">
         <h1 className="text-3xl font-bold">Schema Harmonization</h1>
         <p>Select the dimensions to harmonize across data products.</p>
-        <div className="overflow-y-auto max-h-[60vh] pr-2">
-          {loading ? (
-            <p>Loading data sources...</p>
-          ) : (
-            <div className="space-y-4">
-              {datasourceInfos.map((info, index) => (
-                <Card key={index} className="p-4">
-                  <h3 className="font-bold">{info.name}</h3>
-                  {info.error ? (
-                    <div className="text-red-500">Error: {info.error}</div>
-                  ) : (
-                    <div>
-                      {info.data.last_segment?.dimensions?.length > 0 ? (
-                        <span>
-                          Dimensions:{' '}
-                          {info.data.last_segment.dimensions.join(', ')}
-                        </span>
-                      ) : (
-                        <span>No dimensions available</span>
-                      )}
-                    </div>
-                  )}
-                </Card>
-              ))}
-            </div>
-          )}
 
-          {mergeResult?.status === 'conflict' && (
-            <div className="mt-4">
-              <h3 className="text-xl font-bold">Merge Conflicts</h3>
-              <div className="space-y-2">
-                {mergeResult.conflicts.map(
-                  (conflict: MergeConflict, index: number) => (
-                    <div
-                      key={index}
-                      className="flex justify-between items-center"
-                    >
-                      <span>{conflict.dimension}</span>
-                      <div>
-                        <Button
-                          variant="secondary"
-                          onClick={() =>
-                            handleConflictResolution(conflict.dimension)
-                          }
-                          className="bg-green-500 text-white hover:bg-green-700"
-                        >
-                          Transform
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          onClick={() =>
-                            // eslint-disable-next-line no-console
-                            console.log(`Deleted: ${conflict.dimension}`)
-                          }
-                          className="bg-red-500 text-white hover:bg-red-700"
-                        >
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  )
+        {loading ? (
+          <p>Loading data sources...</p>
+        ) : (
+          <div className="space-y-4">
+            {datasourceInfos.map((info, index) => (
+              <Card key={index} className="p-4">
+                <h3 className="font-bold">{info.name}</h3>
+                {info.error ? (
+                  <div className="text-red-500">Error: {info.error}</div>
+                ) : (
+                  <div>
+                    {info.data.last_segment?.dimensions?.length > 0 ? (
+                      <span>
+                        Dimensions:{' '}
+                        {info.data.last_segment.dimensions.join(', ')}
+                      </span>
+                    ) : (
+                      <span>No dimensions available</span>
+                    )}
+                  </div>
                 )}
-              </div>
-            </div>
-          )}
+              </Card>
+            ))}
+          </div>
+        )}
 
-          {mergeResult?.status === 'success' && (
-            <div className="mt-4">
-              <h3 className="text-xl font-bold">Merge Completed</h3>
-              <p>{mergeResult.message}</p>
+        {mergeResult?.status === 'conflict' && (
+          <div className="mt-4">
+            <h3 className="text-xl font-bold">Merge Conflicts</h3>
+            <div className="space-y-2">
+              {mergeResult.conflicts.map(
+                (conflict: MergeConflict, index: number) => (
+                  <div
+                    key={index}
+                    className="flex justify-between items-center"
+                  >
+                    <span>{conflict.dimension}</span>
+                    <div>
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          handleConflictResolution(conflict.dimension)
+                        }
+                        className="bg-green-500 text-white hover:bg-green-700"
+                      >
+                        Transform
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          // eslint-disable-next-line no-console
+                          console.log(`Deleted: ${conflict.dimension}`);
+                        }}
+                        className="bg-red-500 text-white hover:bg-red-700"
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                )
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
+
+        {mergeResult?.status === 'success' && (
+          <div className="mt-4">
+            <h3 className="text-xl font-bold">Merge Completed</h3>
+            <p>{mergeResult.message}</p>
+          </div>
+        )}
+
         <div className="py-2 flex justify-end space-x-1">
           <Button
             variant="primary"

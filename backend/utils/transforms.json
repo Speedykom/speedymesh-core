@@ -106,6 +106,20 @@
           "field": "Must exist in the input schema.",
           "operation": "Must be a valid aggregation operation."
         }
-      }
+      },
+      {
+        "name": "delete",
+        "description": "Delete specific fields from the dataset.",
+        "parameters": {
+            "fields": {
+                "type": "array",
+                "required": true,
+                "description": "List of field names to be deleted."
+            }
+        },
+        "constraints": {
+            "fields": "Each field must exist in the input schema."
+        }
+    }
     ]
   }

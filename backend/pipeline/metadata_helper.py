@@ -22,18 +22,27 @@ def get_pipeline_metadata(minio_client, user_id: str, pipeline_name: str):
     """Retrieves metadata JSON file from MinIO."""
     json_object_name = f"pipelines-created/{user_id}/{pipeline_name}.json"
     try:
+        ## optimize this by using stat_object instead of get_object to check if the file exists
+        ## as get_objects tries to download the file first
+        minio_client.stat_object("pipelines", json_object_name)
         response = minio_client.get_object("pipelines", json_object_name)
         metadata = json.loads(response.read().decode("utf-8"))
         response.close()
         response.release_conn()
         return metadata
+
     except S3Error as e:
-        print(f"Error retrieving metadata: {e}")
-        return None
+        # If the metadata file does not exist, return an empty dictionary
+        metadata = {
+                    "description": "",
+                    "check_status": "failed",
+                    "check_text": "",
+                    "created": ""
+                }
+        return metadata
 
 def update_pipeline_metadata(client, user_id, pipeline_name: str, new_metadata: dict):
     """Updates the metadata JSON file in MinIO."""
     existing_metadata = get_pipeline_metadata(client, user_id, pipeline_name) or {}
     existing_metadata.update(new_metadata)
     save_pipeline_metadata(client, user_id, pipeline_name, existing_metadata)
-    print(f"Metadata updated for {pipeline_name}")

@@ -92,20 +92,13 @@ class PipelineListView(APIView):
                         ).removesuffix(".hpl")
                 
                 metadata = get_pipeline_metadata(client, user_id, object_name)
-                if metadata is None:
-                    metadata = {
-                        "description": "",
-                        "check_status": "",
-                        "check_text": "",
-                        "created": ""
-                    }
                 if query:
                     if (re.search(query, object_name, re.IGNORECASE)):
                         pipelines.append(
                             {
                                 "name": object_name,
                                 "description": metadata.get("description", ""),
-                                "check_status": metadata.get("check_status", ""),
+                                "check_status": metadata.get("check_status", "failed"),
                                 "check_text": metadata.get("check_text", ""),    
                             })
                 else:
@@ -113,7 +106,7 @@ class PipelineListView(APIView):
                     {
                         "name": object_name,
                         "description": metadata.get("description", ""),
-                        "check_status": metadata.get("check_status", ""),
+                        "check_status": metadata.get("check_status", "failed"),
                         "check_text": metadata.get("check_text", ""),
                     }
                 )
@@ -166,8 +159,8 @@ class PipelineListView(APIView):
 
 class PipelineDetailView(APIView):
     keycloak_scopes = {
-        "PUT": "pipeline:update",
         "GET": "pipeline:read",
+        "PUT": "pipeline:update",
         "DELETE": "pipeline:delete",
     }
 
@@ -185,25 +178,10 @@ class PipelineDetailView(APIView):
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key=os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            try:
-                metadata = get_pipeline_metadata(client, user_id, name)
-            except:
-                metadata = None
-            if metadata is None:
-                metadata = {
-                    "description": "",
-                    "check_status": "",
-                    "check_text": "",
-                    "created": ""
-                }
-            # url = f"http://storage:9000/pipelines/pipelines-created/{user_id}/{name}.hpl"
+            metadata = get_pipeline_metadata(client, user_id, name)
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
             url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"
-            # url = client.get_presigned_url("GET","pipelines",f"pipelines-created/{user_id}/{name}.hpl", expires=timedelta(hours=2))
             payload = {"names": [url]}
-
-            # edit_hop = EditAccessProcess(file=user_file)
-            # edit_hop.request_edit(payload)
             edit_hop = EditAccessProcess(file=remote_file)
             edit_hop.remote_request_edit(payload)
 
@@ -216,7 +194,7 @@ class PipelineDetailView(APIView):
                 {
                     "name": name,
                     "description": metadata.get("description", ""),
-                    "check_status": metadata.get("check_status", ""),
+                    "check_status": metadata.get("check_status", "failed"),
                     "check_text": metadata.get("check_text", ""),
                     "created": metadata.get("created", "")
                 },

@@ -1,8 +1,5 @@
 import { Card, Callout } from '@tremor/react';
-import {
-  UserGroupIcon,
-  ExclamationTriangleIcon,
-} from '@heroicons/react/24/outline';
+import { UserGroupIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 
 interface ProductCardProps {
@@ -59,9 +56,9 @@ export default function ProductCard({
       </h3>
       <div className="w-full mb-4">
         <Callout
-          icon={ExclamationTriangleIcon}
+          icon={CheckCircleIcon}
           title={calloutTitle}
-          color="red"
+          color="green"
           className="w-full"
         />
         <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>

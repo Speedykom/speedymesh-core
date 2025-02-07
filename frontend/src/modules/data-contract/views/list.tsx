@@ -52,7 +52,10 @@ export default function DataContractsList() {
 
     return filteredContracts.map((response: DataContract, index: number) => {
       return (
-        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+        <li
+          key={index}
+          className="w-full sm:w-full md:w-1/2 lg:w-1/3 px-2 mb-4"
+        >
           <ContractCard
             id={response?.id}
             title={response?.name}
@@ -109,7 +112,7 @@ export default function DataContractsList() {
           </Select>
         </div> */}
       </div>
-      <ul role="list" className="flex list-none flex-wrap -mx-2">
+      <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {isLoading ? (
           renderSkeletons()
         ) : filteredContracts ? (

@@ -21,15 +21,43 @@ export const HopUI = ({ name }: HopUIProps) => {
   const { data: hopData } = useGetHopAvailabilityQuery();
 
   const [hopInstance, setHopInstance] = useState<string | null>(null);
+  const [isHopInstanceAvailable, setIsHopInstanceAvailable] =
+    useState<boolean>(false);
 
   useEffect(() => {
-    if (hopData) setHopInstance(hopData.instance);
-    else setHopInstance(null);
+    const checkHopInstance = async () => {
+      if (hopData) {
+        try {
+          let response;
+          do {
+            response = await fetch(`/${hopData.instance}/ui`);
+            if (response.status == 200) {
+              setIsHopInstanceAvailable(true);
+              setHopInstance(hopData.instance);
+              break;
+            } else {
+              setIsHopInstanceAvailable(false);
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+            }
+          } while (response.status != 200);
+        } catch (error) {
+          setIsHopInstanceAvailable(false);
+        }
+      } else {
+        setHopInstance(null);
+      }
+    };
+
+    checkHopInstance();
   }, [hopData]);
 
   const savePipeline = async () => {
     try {
-      const response = await updatePipeline(name);
+      const response = await updatePipeline({
+        name: data?.name ?? 'Pipeline Name',
+        created: data?.created ?? 'Creation Time',
+        description: data?.description ?? 'Description',
+      });
       if ('data' in response && response.data.status === 'success') {
         await navigateToPipelines();
         toast.success('Pipeline updated successfully', {
@@ -73,11 +101,11 @@ export const HopUI = ({ name }: HopUIProps) => {
             onClick={savePipeline}
             className="bg-primary border-0 mx-1"
           >
-            {t('save')}
+            {t('validate_pipeline')}
           </Button>
         </div>
       </nav>
-      {hopInstance === null ? (
+      {hopInstance === null || !isHopInstanceAvailable ? (
         <>
           <p>{t('hop.instanceNotAvailable')}</p>
           <p>{t('hop.instanceLoading')}</p>

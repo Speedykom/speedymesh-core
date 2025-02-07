@@ -1,2 +1,6 @@
 pipelines/metadata/
 pipelines/external_files/
+nginx-config/*
+!nginx-config/.gitkeep
+data-orch.list_folder/*
+!data-orch.list_folder/.gitkeep

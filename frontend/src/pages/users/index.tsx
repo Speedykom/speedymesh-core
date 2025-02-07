@@ -7,7 +7,7 @@ export const LoadUsers = () => {
   const { hasPermission } = usePermission();
   return (
     <Layout>
-      {hasPermission('user:delete') ? <UserList /> : <Unauthorized />}
+      {hasPermission('users:delete') ? <UserList /> : <Unauthorized />}
     </Layout>
   );
 };

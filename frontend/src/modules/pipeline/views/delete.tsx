@@ -145,14 +145,14 @@ export const DeletePipeline = ({ hideModal, taskId }: DeletePipelineProps) => {
       <div className="mt-8 flex justify-end space-x-2">
         <Button
           type="button"
-          className=" bg-blue-100 px-4 py-2 text-sm text-blue-900 hover:bg-blue-200 border-0"
+          className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
           onClick={handleCancel}
         >
           {t('deletePipeline.cancelButton')}
         </Button>
         <Button
           onClick={() => handleOk()}
-          className="bg-primary text-white border-0 text-sm"
+          className="bg-primary text-white border-0 mt-4"
           disabled={confirmationText !== t('deletePipeline.deleteCommand')}
         >
           {t('deletePipeline.deleteButton')}

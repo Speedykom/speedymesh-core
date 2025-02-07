@@ -3,6 +3,8 @@ import re
 import time
 from typing import List
 from utils.keycloak_auth import retrieve_current_user_id, get_keycloak_admin
+from utils.docker_container_manager import start_docker_container, stop_docker_container
+from utils.nginx_config_manager import configure_hop_domain
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -18,6 +20,7 @@ import threading
 import requests
 from django.shortcuts import redirect
 import uuid
+from collections import deque
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -51,38 +54,6 @@ def get_organization_name(user_id: str) -> str:
   except Exception as e:
       raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
   return organization
-
-def start_docker_container(container_identifier, service_name, image, volumes, environment, network, ports={}, user="0:1000"):
-    """Starts a new Docker container for the given identifier."""
-
-    client = docker.DockerClient(base_url='unix://var/run/docker.sock')
-    try:
-        container = client.containers.get(f"{container_identifier}")
-        raise Exception(f"Container {container_identifier} already exists.")
-    except docker.errors.NotFound:
-        pass
-    
-    container = client.containers.run(
-      image,
-      volumes=volumes,
-      environment=environment,
-      name=container_identifier,
-      user=user,
-      detach=True,
-      network=network,
-      ports=ports
-    )
-    return container.name
-
-def stop_docker_container(container_identifier):
-  """Stops and removes a Docker container."""
-  client = docker.from_env()
-  try:
-      container = client.containers.get(container_identifier)
-      container.stop()
-      container.remove()
-  except docker.errors.NotFound:
-      raise Exception(f"Container {container_identifier} not found.")
 
 class GetSingleHopAPIView(APIView):
     """
@@ -201,55 +172,96 @@ class NewHopAPIView(APIView):
     except MultiValueDictKeyError:
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
 
-
-user_instances = {} # this will be a dictionary of user_id:instance_id
+user_instances = {} # dictionary of user_id:instance_id
 instances_lock = threading.Lock()
 nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-host_project_directory = os.getenv("HOST_PROJECT_DIRECTORY", "/home/speedymesh/Speedymesh")
+waiting_queue = deque()  # queue to handle waiting users
+container_threads = {}  # dictionary of user_id:thread
+
+image = "speedymesh_hop:latest"
+network = 'hop_domain'
+docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
+environment = {
+  'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
+  'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
+  'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
+  'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
+  'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
+  'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
+  'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
+  'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
+}
+minio_access_key=os.getenv("MINIO_ACCESS_KEY")
+minio_secret_key=os.getenv("MINIO_SECRET_KEY")
+minio_host = os.getenv("MINIO_HOST")
 
 def get_assigned_instance(identifier):
   with instances_lock:
     if identifier in user_instances:
       return user_instances[identifier]
     elif len(user_instances) < nb_instances:
-      assigned_hop_id = f'hop{uuid.uuid4().hex[:16]}'
+      assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
       user_instances[identifier] = assigned_hop_id
       return assigned_hop_id
     else:
-      raise Exception("No available instances. Please try again later.")
+      waiting_queue.append(identifier)
+      raise Exception("No available instances. You have been added to the queue.")
+
+
+def start_hop_container(user_id, assigned_hop_id):
+  start_docker_container(
+    assigned_hop_id, image, environment,
+    labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
+    network=docker_project_name + '_default'
+  )
+  configure_hop_domain(user_instances, assigned_hop_id)
+
+  container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
+  container_threads[user_id].start()
+
+def stop_container_after_delay(container_identifier, delay):
+  time.sleep(delay)
+  user_id = next(key for key, value in user_instances.items() if value == container_identifier)
+
+  with instances_lock:
+    if len(user_instances) >= nb_instances:
+      if container_identifier in user_instances.values():
+        del user_instances[user_id]
+        del container_threads[user_id]
+        
+        stop_docker_container(user_instances, container_identifier)
+        
+        if waiting_queue:
+          next_user_id = waiting_queue.popleft()
+          assigned_hop_id = get_assigned_instance(next_user_id)
+          environment.update({'USER_ID': next_user_id})
+          environment.update({'MINIO_ACCESS_KEY': minio_access_key})
+          environment.update({'MINIO_SECRET_KEY': minio_secret_key})
+          environment.update({'MINIO_HOST': minio_host})
+
+          start_hop_container(next_user_id, assigned_hop_id)
+    # In case we want to add additional time for users to interact with the instance
+    # else:
+    #   container_threads[user_id].stop()
+    #   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600))
+    #   container_threads[user_id].start()
 
 class HopProxyAPIView(APIView):
-    """
-    Returns the id of the upstream HOP server based on user's organization id.
-    """
-    def get(self, request):
-        # For the moment this function separates instances by user_id
-        # Later on, we can use organisation_id (group_id) or any other identifier to group users
-        user_id = retrieve_current_user_id(request)
+  """
+  Returns the id of the upstream HOP server based on user's organization id.
+  """
+  def get(self, request):
+    # For the moment this function separates instances by user_id
+    # Later on, we can use organisation_id (group_id) or any other identifier to group users
+    user_id = retrieve_current_user_id(request)
+    assigned_hop_id = get_assigned_instance(user_id)
+    environment.update({'USER_ID': user_id})
+    environment.update({'MINIO_ACCESS_KEY': minio_access_key})
+    environment.update({'MINIO_SECRET_KEY': minio_secret_key})
+    environment.update({'MINIO_HOST': minio_host})
 
-        service_name = "hop"
-        image = "speedymesh_hop:latest"
-        network = 'hop_domain'
-        volumes = {
-            f'{host_project_directory}/storage': {'bind': '/home', 'mode': 'rw'},
-            f'{host_project_directory}/hop/pipelines': {'bind': '/files', 'mode': 'rw'},
-            # The following file "data-orch.list" have to be placed in the directory of each user in /hop
-            f'{host_project_directory}/hop/data-orch.list': {'bind': '/usr/local/tomcat/webapps/ROOT/audit/default/', 'mode': 'rw'},
-        }
-        environment = {
-            'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
-            'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
-            'HOP_KEYCLOAK_CLIENT_SECRET': os.getenv('HOP_KEYCLOAK_CLIENT_SECRET'),
-            'HOP_KEYCLOAK_REALM': os.getenv('HOP_KEYCLOAK_REALM'),
-            'HOP_KEYCLOAK_SERVER_URL': os.getenv('HOP_KEYCLOAK_SERVER_URL'),
-            'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
-            'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
-            'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
-        }
-
-        try:
-          assigned_hop_id = get_assigned_instance(user_id)
-          start_docker_container(assigned_hop_id, service_name, image, volumes, environment, network)
-          return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
-        except Exception as e:
-          return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)
+    try:
+      start_hop_container(user_id, assigned_hop_id)
+      return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
+    except Exception as e:
+      return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)

@@ -189,13 +189,13 @@ export const EditDataContract = ({
       footer={
         <div className="space-x-2 p-2">
           <Button
-            className="bg-slate-400 hover:bg-slate-600 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
             onClick={closePanel}
           >
             {t('dataContract.editDataContract.cancelButton')}
           </Button>
           <Button
-            className="bg-green-500 hover:bg-green-800 border-0 text-white py-2 px-4 rounded-md disabled:opacity-50"
+            className="bg-primary border-0 mt-4"
             onClick={handleSubmit(handleSave)}
           >
             {t('dataContract.editDataContract.saveButton')}
@@ -233,18 +233,10 @@ export const EditDataContract = ({
             </label>
             <TextInput
               value={formData.owner_name}
-              onChange={(e) => handleInputChange('owner_name', e.target.value)}
+              readOnly
               type="text"
-              className={`w-full h-12 ${
-                errors.owner_name ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractOwnerLabel'
-              )}
+              className="w-full h-12 bg-gray-100 cursor-not-allowed"
             />
-            {errors.owner_name && (
-              <span className="text-red-500 text-sm">{errors.owner_name}</span>
-            )}
           </div>
 
           {/* Status */}
@@ -267,27 +259,6 @@ export const EditDataContract = ({
             </Select>
             {errors.status && (
               <span className="text-red-500 text-sm">{errors.status}</span>
-            )}
-          </div>
-
-          {/* Version */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractVersionLabel')}
-            </label>
-            <TextInput
-              value={formData.version}
-              onChange={(e) => handleInputChange('version', e.target.value)}
-              type="text"
-              className={`w-full h-12 ${
-                errors.version ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractVersionLabel'
-              )}
-            />
-            {errors.version && (
-              <span className="text-red-500 text-sm">{errors.version}</span>
             )}
           </div>
 
@@ -450,7 +421,7 @@ export const EditDataContract = ({
                 ) : (
                   <Button
                     onClick={handleAddSchemaField}
-                    className="bg-green-500 text-white"
+                    className="bg-primary border-0 mt-4"
                   >
                     {t('dataContract.editDataContract.addNewFieldButton')}
                   </Button>

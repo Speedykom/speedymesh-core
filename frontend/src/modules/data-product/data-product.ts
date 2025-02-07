@@ -14,8 +14,11 @@ export const dataProductApi: any = createApi({
   baseQuery,
   tagTypes: ['DataProduct', 'Tag'],
   endpoints: (builder) => ({
-    listDataProducts: builder.query<DataProduct[], void>({
-      query: () => '/dataproduct',
+    listDataProducts: builder.query<DataProduct[], { page: number }>({
+      query: ({ page = 1 }) => ({
+        url: '/dataproduct',
+        params: { page },
+      }),
       providesTags: ['DataProduct'],
     }),
     getDataProduct: builder.query<DataProduct, string>({
@@ -112,10 +115,10 @@ export const dataProductApi: any = createApi({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
     }),
     analyzeDataProduct: builder.mutation<any, any>({
-      query: ({ id, question }) => ({
+      query: ({ id, question, dataType, suggestion }) => ({
         url: `/dataproduct/${id}/query-model/`,
         method: 'POST',
-        body: { question },
+        body: { question, dataType, suggestion },
       }),
     }),
   }),

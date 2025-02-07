@@ -231,17 +231,15 @@ export default function ContractDetailsPage() {
             </h1>
             <div className="space-x-2 flex items-center">
               <Button
-                variant="secondary"
                 size="md"
-                className="text-blue-600"
+                className="bg-primary border-0 mt-4"
                 onClick={handleEditClick}
               >
                 {t('dataContract.dataProductDetails.editButton')}
               </Button>
               <Button
-                variant="secondary"
                 size="md"
-                className="text-blue-600"
+                className="bg-primary border-0 mt-4"
                 onClick={handleYamlEditClick}
               >
                 Edit YAML
@@ -250,7 +248,7 @@ export default function ContractDetailsPage() {
                 onClick={triggerDeleteConfirmation}
                 className="focus:outline-none"
               >
-                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer mt-4" />
               </button>
             </div>
           </div>

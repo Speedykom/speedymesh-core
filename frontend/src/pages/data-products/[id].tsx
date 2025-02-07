@@ -1,9 +1,8 @@
 import { Tab, TabGroup, TabList, Button } from '@tremor/react';
 import { HiUser } from 'react-icons/hi';
 import Layout from '@/common/components/Dashboard/Layout';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { useSelector } from 'react-redux';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
@@ -16,8 +15,8 @@ import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
+import { useGetUserRolesQuery } from '@modules/user/user';
 import { DagDetails } from '@/modules/process/interface';
-import { selectCurrentUser } from '@/modules/auth/auth';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 
@@ -34,7 +33,6 @@ export default function DataProductDetailsPage() {
     tabsListOne: 0,
     tabsListTwo: 0,
   });
-  const currentUser = useSelector(selectCurrentUser);
   const { t, i18n } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
@@ -68,15 +66,23 @@ export default function DataProductDetailsPage() {
   const handleCancel = () => {
     hideModal();
   };
-  const userRoles = currentUser?.realm_access.roles || [];
-  const isTeamEditor = userRoles.includes(`${dataProduct?.id}_editor`);
-  const isTeamAdmin = userRoles.includes(`team_admin`);
+  const {
+    data: userRoles,
+    isLoading: rolesLoading,
+    isError: rolesError,
+  } = useGetUserRolesQuery();
 
+  const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
+  const isViewer = () => userRoles?.roles?.includes(`${productId}_viewer`);
+  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
   const isPublic = dataProduct?.access_type === 'public';
-  const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
-  const myId = currentUser?.id || '';
-  const isOwner = myId === dataProduct?.owner_id;
+  useEffect(() => {
+    if (productError?.status === 404 || productError?.status === 401) {
+      router.push('/data-products');
+    }
+  }, [productError, router]);
+
   if (productLoading) {
     return (
       <Layout>
@@ -104,6 +110,8 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+  if (rolesLoading) return <p>Loading roles...</p>;
+  if (rolesError) return <p>Error loading roles.</p>;
   return (
     <Layout>
       <div className="shadow-inner shadow-black">
@@ -118,38 +126,37 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            {isPublic && (
+            {isViewer() && (
               <p className="text-sm text-green-600 font-medium m-1">
                 {t('accessType.public')}
               </p>
             )}
-            <Button
-              variant="light"
-              size="xs"
-              onClick={() => setIsAccessManagementDialogOpen(true)}
-              className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
-            >
-              {t('accessManagement.requestAccessBtn')}
-            </Button>
+            {isPublic && !isOwner && !isConsumer && (
+              <Button
+                variant="light"
+                size="xs"
+                onClick={() => setIsAccessManagementDialogOpen(true)}
+                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+              >
+                {t('accessManagement.requestAccessBtn')}
+              </Button>
+            )}
           </div>
-          {/* Show Delete Button only if the current user is the owner or the team_admin */}
-          {isOwner ||
-            (isTeamAdmin && (
-              <div className="mr-2 space-x-1">
-                <Button
-                  variant="secondary"
-                  className="hover:bg-transparent text-[#3B82F6]"
-                  size="md"
-                  onClick={() =>
-                    showDataProductDeleteConfirmModal(
-                      productId ? productId : ''
-                    )
-                  }
-                >
-                  {t('dataProductDetails.deleteButton')}
-                </Button>
-              </div>
-            ))}
+          {/* Show Delete Button only if the current user has owner role */}
+          {isOwner() && (
+            <div className="mr-2 space-x-1">
+              <Button
+                variant="secondary"
+                className="hover:bg-transparent text-[#3B82F6]"
+                size="md"
+                onClick={() =>
+                  showDataProductDeleteConfirmModal(productId ? productId : '')
+                }
+              >
+                {t('dataProductDetails.deleteButton')}
+              </Button>
+            </div>
+          )}
         </div>
         <nav>
           <div className="mx-auto space-y-12">
@@ -189,7 +196,7 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
+                {isOwner() || (isViewer() && isPublic) || isConsumer() ? (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -253,7 +260,11 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListOne === 3 && (
           <AuditTrail dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 4 && <GovernanceDataProductsTab />}
+        {selectedTabs.tabsListOne === 4 && (
+          <GovernanceDataProductsTab
+            schema={dataProduct.discovery_port?.metadata?.schema}
+          />
+        )}
         <section className="my-7">
           <div className="space-y-2">
             <TabGroup
@@ -270,7 +281,7 @@ export default function DataProductDetailsPage() {
                 >
                   {t('dataProductDetails.secondTabMap')}
                 </Tab>
-                {isOwner || isPublic || (isTeamOnly && isTeamEditor) ? (
+                {isOwner() || (isViewer() && isPublic) || isConsumer() ? (
                   <>
                     <Tab
                       onClick={() =>

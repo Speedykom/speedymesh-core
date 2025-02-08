@@ -32,3 +32,8 @@ export interface UsersWithRoles {
     username: string;
   };
 }
+
+export interface Organization {
+  organization_name: string;
+  organization_admin: string;
+}

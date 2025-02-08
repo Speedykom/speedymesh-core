@@ -15,7 +15,7 @@ class OrganizationsView(APIView):
         "GET": "organization:read",
         "POST": "organization:add",
         "PUT": "organization:update",
-        "DELETE": "organization:delete"
+        "DELETE": "organization:update"
     }
     
     def get(self, request, id=None):
@@ -100,9 +100,7 @@ class OrganizationsView(APIView):
         
         current_user_id = retrieve_current_user_id(request)
         if current_user_id is None:
-            return JsonResponse({"message": "unauthorized to delete organization"}, status=404)
-        
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+            return JsonResponse({"message": "unauthorized to delete organization"}, status=400)
         
         try:
             members = keycloak_admin.get_group_members(id)
@@ -136,7 +134,6 @@ class OrganizationUsers(APIView):
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                print(roles)
                 if UserRole.SUPER_ADMIN.value in roles or UserRole.ORG_ADMIN.value in roles:
                     users_with_org_roles.append(user)
             return JsonResponse({"users": users_with_org_roles})

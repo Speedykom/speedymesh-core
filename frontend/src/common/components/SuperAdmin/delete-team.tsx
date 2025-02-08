@@ -57,6 +57,7 @@ export default function DeleteTeamModal({
               <div className="pb-2">
                 <IoClose
                   className="absolute right-2 top-2 cursor-pointer"
+                  onClick={() => setIsOpen(false)}
                   size={25}
                 />
               </div>

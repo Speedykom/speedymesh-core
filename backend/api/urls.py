@@ -102,6 +102,7 @@ urlpatterns = [
     # ---------------------- Organization/Team Management Endpoints -----------------
     # endpoint for Organizations
     path("organizations/", organizations_view.OrganizationsView.as_view()),
+    path("organizations/users/", organizations_view.OrganizationUsers.as_view()),
     path("organizations/<str:id>/", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),

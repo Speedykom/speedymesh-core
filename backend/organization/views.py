@@ -7,6 +7,7 @@ from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, ge
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 import json
+from enum import Enum
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -56,36 +57,36 @@ class OrganizationsView(APIView):
                 name : string : name of the organization
                 admin_id : uuid : id of the user that will be the manager of the organization 
         '''
-        ### CHECK THE ROLE, ONLY IF THE CURRENT USER IS SUPER ADMIN ( FROM SPEEDYKOM TEAM )
         current_user = request.current_user
         keycloak_admin = get_keycloak_admin()
-        
+
         try:
             data = json.loads(request.body)
-            name = data["body"].get("name")
-            admin_id = data["body"].get("admin_id")
+            org_name = data["body"].get("name")
+            user_id = data["body"].get("admin_id")
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
 
-        if name is None or admin_id is None:
-            return JsonResponse({"error": "Missing Parameters"}, status=400)
+        if org_name is None or user_id is None:
+            return JsonResponse({"error": "Missing Parameters: 'org_name' and 'user_id' are required."}, status=400)
 
-        organization = {"name": name}
-        keycloak_admin = get_keycloak_admin()
+        group_payload = {"name": org_name}
         try:
-            group_id = keycloak_admin.create_group(organization)
+            group_id = keycloak_admin.create_group(payload=group_payload)
         except KeycloakPostError as e:
             if e.response_code == 409:
-                error_message = f"Organization '{name}' already exists."
+                error_message = f"organizaiton '{org_name}' already exists."
                 return JsonResponse({"error": error_message}, status=409)
-            return JsonResponse({"error": "An unexpected error occurred while creating the organization."}, status=500)
+            return JsonResponse({"error": "An unexpected error occurred while creating the organizaiton"}, status=500)
 
-        org_admin_realm_role = keycloak_admin.get_realm_role("organization_admin")
-        keycloak_admin.assign_realm_roles(admin_id, [org_admin_realm_role])
-        keycloak_admin.group_user_add(admin_id, group_id)
+        try:
+            keycloak_admin.group_user_add(user_id=user_id, group_id=group_id)
+        except KeycloakPostError as e:
+            error_message = f"Failed to assign user to organizaiton, error: {e}"
+            return JsonResponse({"error": error_message}, status=500)
 
-        return Response({"message": "organization created successfully"})
-
+        return Response({"message": "organization created successfully and user assigned."}, status=201)
+    
     def delete(self, request, id):
         '''
         endpoint for deleting an organization
@@ -116,3 +117,28 @@ class OrganizationsView(APIView):
             
         except Exception as e:
             return JsonResponse({"error": "organization not found/ cannot be deleted"}, status=404)
+
+class UserRole(Enum):
+    ORG_ADMIN = "organization_admin"
+    SUPER_ADMIN = "super_admin"
+
+class OrganizationUsers(APIView):
+    keycloak_scopes = {
+        "GET": "organization:read",
+    }
+    
+    def get(self, request):
+        try:
+            admin = get_keycloak_admin()
+            users = admin.get_users()
+            users_with_org_roles = []
+            for user in users:
+                user_id = user["id"]
+                realm_roles = admin.get_realm_roles_of_user(user_id)
+                roles = [role["name"] for role in realm_roles]
+                print(roles)
+                if UserRole.SUPER_ADMIN.value in roles or UserRole.ORG_ADMIN.value in roles:
+                    users_with_org_roles.append(user)
+            return JsonResponse({"users": users_with_org_roles})
+        except Exception:
+            return JsonResponse({"error": "error when listing users with organization or super admin roles"}, status=500)

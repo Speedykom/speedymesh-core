@@ -26,7 +26,6 @@ class OrganizationsView(APIView):
             current_user_id = current_user["id"]
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
-            current_user_roles = current_user["roles"]
             groups = keycloak_admin.get_groups()
             for group in groups:
                 members = keycloak_admin.get_group_members(group["id"])
@@ -35,20 +34,15 @@ class OrganizationsView(APIView):
             return Response(data)
         else:
             keycloak_admin = get_keycloak_admin()
-            current_user_id = current_user["id"]
-            if current_user_id is None:
-                return JsonResponse({"message": "Unauthorized"}, status=404)
-            
-            current_user_roles = current_user["roles"]
-            
-            try: 
-                group = keycloak_admin.get_group(id)
-                members = keycloak_admin.get_group_members(group["id"])
-                group["organization_admin"] = members[0] if members else None
-                data = {"organization": group}
-                return Response(data)
-            except Exception:
-                return JsonResponse({"message": "Orgnization not found"}, status=404)
+            org = keycloak_admin.get_group(id)
+            admin = keycloak_admin.get_group_members(id)
+            if org is None:
+                return JsonResponse({"error": "organization not found"}, status=404)
+            if admin[0]:
+                username = admin[0]["username"]
+            else:
+                return JsonResponse({"error": "organization admin not found"}, status=404)
+            return  JsonResponse({"organization_name": org["name"], "organization_admin": username})
 
     def post(self, request):
         '''

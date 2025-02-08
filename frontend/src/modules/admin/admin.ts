@@ -1,6 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { AccessRequests, ListTeamsResponse } from './interface';
+import { AccessRequests, ListTeamsResponse, UsersWithRoles } from './interface';
 
 export const adminApi = createApi({
   reducerPath: 'adminApi',
@@ -113,6 +113,10 @@ export const adminApi = createApi({
       query: () => '/access_requests',
       providesTags: ['admin'],
     }),
+    listUsersWithRoles: builder.query<UsersWithRoles, void>({
+      query: () => '/organizations/users/',
+      providesTags: ['admin'],
+    }),
   }),
 });
 
@@ -124,6 +128,7 @@ export const {
   useListMembersQuery,
   useListMemberQuery,
   useListRequestsQuery,
+  useListUsersWithRolesQuery,
   useCreateMemberMutation,
   useCreateOrganizationMutation,
   useCreateTeamMutation,

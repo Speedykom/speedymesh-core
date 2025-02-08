@@ -25,3 +25,10 @@ export interface Team {
 export interface ListTeamsResponse {
   organizations: Team[];
 }
+
+export interface UsersWithRoles {
+  users: {
+    id: string;
+    username: string;
+  };
+}

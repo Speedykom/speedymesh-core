@@ -153,7 +153,8 @@ export default function DataProductList() {
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product: any) => {
-          if (!canViewProduct(product)) return null;
+          const canEdit = canEditProduct(product);
+          const canView = canViewProduct(product);
 
           return (
             <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
@@ -165,12 +166,9 @@ export default function DataProductList() {
                   update={product.last_update || 'Unknown'}
                   team={product.team || 'Unknown'}
                   calloutTitle={product.name}
-                  edit={
-                    canEditProduct(product)
-                      ? () => openEditSidebar(product)
-                      : undefined
-                  }
+                  edit={canEdit ? () => openEditSidebar(product) : undefined}
                   productId={product.id}
+                  disabled={!canView}
                 />
               </Link>
             </li>
@@ -184,34 +182,6 @@ export default function DataProductList() {
           setCurrentPageIndex={setCurrentPageIndex}
         />
       </div>
-      {/* <div className="flex justify-center items-center mt-4">
-        <button
-          onClick={() => handlePageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
-        >
-          {t('addDataProduct.previousButton')}
-        </button>
-        {[...Array(totalPages)].map((_, index) => (
-          <button
-            key={index}
-            onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
-                ? 'bg-blue-500 text-white rounded-md'
-                : 'text-blue-500'
-              }`}
-          >
-            {index + 1}
-          </button>
-        ))}
-        <button
-          onClick={() => handlePageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
-        >
-          {t('addDataProduct.nextButton')}
-        </button>
-      </div> */}
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}

@@ -21,6 +21,8 @@ import requests
 from django.shortcuts import redirect
 import uuid
 from collections import deque
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -214,6 +216,15 @@ def get_assigned_instance(identifier):
       print(f"Waiting queue: {waiting_queue}")
       raise Exception("No available instances. You have been added to the queue.")
 
+def notify_user_waiting(user_id):
+  channel_layer = get_channel_layer()
+  async_to_sync(channel_layer.group_send)(
+    f'hop_queue_{user_id}',
+    {
+      'type': 'hop_message',
+      'message': 'AVAILABLE'
+    }
+  )
 
 def start_hop_container(user_id, assigned_hop_id):
   start_docker_container(
@@ -225,6 +236,23 @@ def start_hop_container(user_id, assigned_hop_id):
 
   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
   container_threads[user_id].start()
+
+def trigger_start_hop_next_user(notify = False):
+  if waiting_queue:
+    next_user_id = waiting_queue.popleft()
+    try:
+      assigned_hop_id = get_assigned_instance(next_user_id)
+    except:
+      return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
+    environment.update({'USER_ID': next_user_id})
+    environment.update({'MINIO_ACCESS_KEY': minio_access_key})
+    environment.update({'MINIO_SECRET_KEY': minio_secret_key})
+    environment.update({'MINIO_HOST': minio_host})
+
+    start_hop_container(next_user_id, assigned_hop_id)
+    if(notify):
+      notify_user_waiting(next_user_id)
+    return next_user_id, assigned_hop_id
 
 def stop_container_after_delay(container_identifier, delay):
   time.sleep(delay)
@@ -238,18 +266,7 @@ def stop_container_after_delay(container_identifier, delay):
         
         stop_docker_container(user_instances, container_identifier)
         
-        if waiting_queue:
-          next_user_id = waiting_queue.popleft()
-          try:
-            assigned_hop_id = get_assigned_instance(next_user_id)
-          except:
-            return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
-          environment.update({'USER_ID': next_user_id})
-          environment.update({'MINIO_ACCESS_KEY': minio_access_key})
-          environment.update({'MINIO_SECRET_KEY': minio_secret_key})
-          environment.update({'MINIO_HOST': minio_host})
-
-          start_hop_container(next_user_id, assigned_hop_id)
+        trigger_start_hop_next_user(notify=True)
     # In case we want to add additional time for users to interact with the instance
     # else:
     #   container_threads[user_id].stop()

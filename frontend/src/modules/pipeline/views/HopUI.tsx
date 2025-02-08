@@ -7,6 +7,8 @@ import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { useGetHopAvailabilityQuery } from '../hop';
 import { useTranslation } from 'react-i18next';
 import { Loader } from '../../../common/components/Loader';
+import { useSelector } from 'react-redux';
+import { selectCurrentUserId } from '../../auth/auth';
 
 interface HopUIProps {
   name: string;
@@ -28,6 +30,8 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [isHopInstanceAvailable, setIsHopInstanceAvailable] =
     useState<boolean>(false);
   const [statusCode, setStatusCode] = useState<number | null>(null);
+  const [isWaiting, setIsWaiting] = useState<boolean>(false);
+  const userId = useSelector(selectCurrentUserId);
 
   useEffect(() => {
     const checkHopInstance = async () => {
@@ -68,17 +72,70 @@ export const HopUI = ({ name }: HopUIProps) => {
         ) {
           setStatusCode(503);
           setIsHopInstanceAvailable(false);
-          window.onbeforeunload = () => 'leavingQueueAlert';
+          setIsWaiting(true);
         }
       }
     };
 
     checkError();
+  }, [hopError]);
+
+  useEffect(() => {
+    if (isWaiting) {
+      const ws = new WebSocket(
+        `${process.env.NEXT_PUBLIC_BASE_URL}/ws/hop/queue/${userId}/`
+      );
+
+      ws.onmessage = (event) => {
+        const ws_data = JSON.parse(event.data);
+        if (ws_data.message === 'AVAILABLE') {
+          window.location.reload();
+          ws.close();
+        }
+      };
+    }
+  }, [isWaiting, userId]);
+
+  useEffect(() => {
+    if (isHopInstanceAvailable) {
+      const instance_ws = new WebSocket(
+        `${process.env.NEXT_PUBLIC_BASE_URL}/ws/hop/instance/${userId}/`
+      );
+
+      instance_ws.onclose = () => {
+        instance_ws.send(JSON.stringify({ message: 'USER_LEFT', userId }));
+        instance_ws.close();
+      };
+    }
+  }, [isHopInstanceAvailable]);
+
+  useEffect(() => {
+    window.addEventListener('beforeunload', () => t('leavingHopInstanceAlert'));
 
     return () => {
-      window.onbeforeunload = null;
+      window.removeEventListener('beforeunload', () =>
+        t('leavingHopInstanceAlert')
+      );
     };
-  }, [hopError]);
+  }, [t, userId]);
+
+  useEffect(() => {
+    const handleUnload = () => {
+      if (isHopInstanceAvailable) {
+        const instance_ws = new WebSocket(
+          `${process.env.NEXT_PUBLIC_BASE_URL}/ws/hop/instance/${userId}/`
+        );
+        instance_ws.send(JSON.stringify({ message: 'USER_LEFT', userId }));
+        instance_ws.close();
+      }
+    };
+
+    window.addEventListener('onunload', handleUnload);
+
+    return () => {
+      window.removeEventListener('onunload', handleUnload);
+    };
+  }, [isHopInstanceAvailable, userId]);
 
   const savePipeline = async () => {
     try {

@@ -5,6 +5,7 @@ import {
   ListTeamsResponse,
   Organization,
   UsersWithRoles,
+  OrganizationUpdateApiResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -75,7 +76,10 @@ export const adminApi = createApi({
       query: ({ id }) => `/organizations/${id}`,
       providesTags: ['admin'],
     }),
-    updateOrganization: builder.mutation<any, { id: string; body: any }>({
+    updateOrganization: builder.mutation<
+      OrganizationUpdateApiResponse,
+      { id: string; body: Organization }
+    >({
       query: ({ id, body }) => ({
         url: `/organizations/${id}/`,
         method: 'PUT',

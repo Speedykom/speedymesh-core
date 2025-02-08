@@ -37,3 +37,23 @@ export interface Organization {
   organization_name: string;
   organization_admin: string;
 }
+
+export interface OrganizationUpdateApiResponse {
+  message: {
+    id: string;
+    name: string;
+    path: string;
+    subGroupCount: number;
+    subGroups: any[];
+    attributes: Record<string, unknown>;
+    realmRoles: any[];
+    clientRoles: Record<string, unknown>;
+    access: {
+      view: boolean;
+      viewMembers: boolean;
+      manageMembers: boolean;
+      manage: boolean;
+      manageMembership: boolean;
+    };
+  };
+}

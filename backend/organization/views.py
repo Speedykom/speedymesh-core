@@ -81,6 +81,31 @@ class OrganizationsView(APIView):
 
         return Response({"message": "organization created successfully and user assigned."}, status=201)
     
+    def put(self, request, id):
+        try:
+            admin = get_keycloak_admin()
+            group = admin.get_group(id)
+            body = json.loads(request.body)
+            organization_name = body.get("organization_name")
+            organization_admin = body.get("organization_admin")
+            if not organization_admin or not organization_name:
+                return JsonResponse({"error": "organization_name and organization_admin are required"}, status=400)
+            
+            old_admin = admin.get_group_members(id)
+            if not old_admin[0]["id"]:
+                return JsonResponse({"error": "failed to get the organization admin"}, status=400)
+            
+            admin.group_user_remove(user_id=old_admin[0]["id"], group_id=id)
+            admin.group_user_add(user_id=organization_admin, group_id=id)
+            
+            group["name"] = organization_name
+            group["path"] = f"/{organization_name}"
+            
+            admin.update_group(payload=group, group_id=id)
+        except Exception:
+            return JsonResponse({"error": "error when updating group"}, status=500)
+        return JsonResponse({"message": group})
+    
     def delete(self, request, id):
         '''
         endpoint for deleting an organization

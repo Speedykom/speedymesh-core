@@ -22,7 +22,7 @@ urlpatterns = [
     ),
     path(
         "/<str:dag_id>/tasks",
-        ProcessView.as_view(
+        ProcessTaskView.as_view(
             {"get": "retrieve_tasks"}
         ),
     ),

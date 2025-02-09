@@ -1,6 +1,8 @@
+from io import BytesIO
 import os
 import json
 import re
+import docker
 import requests
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -17,6 +19,7 @@ import pyclamd
 import time
 import logging
 from datetime import datetime, timedelta
+from hop.views import user_instances
 
 
 class AirflowInstance:
@@ -29,7 +32,6 @@ class EditAccessProcess:
         self.file = file
         self.max_retries = 5
         self.retry_interval = 1
-
 
     def request_edit(self, path):
         payload = json.dumps(path)
@@ -48,6 +50,23 @@ class EditAccessProcess:
                     time.sleep(self.retry_interval)
                 else:
                     logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
+                    raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
+    
+    def remote_request_edit(self, payload):
+        for attempt in range(self.max_retries):
+            try:
+                data = BytesIO(json.dumps(payload).encode('utf-8'))                
+                client.put_object(
+                    "pipelines",
+                    self.file.lstrip('/'),
+                    data=data,
+                    length=data.getbuffer().nbytes
+                )
+                break
+            except Exception as e:
+                if attempt < self.max_retries - 1:
+                    time.sleep(self.retry_interval)
+                else:
                     raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
 
 class PipelineListView(APIView):
@@ -72,9 +91,16 @@ class PipelineListView(APIView):
                 object_name = object.object_name.removeprefix(
                             f"pipelines-created/{user_id}/"
                         ).removesuffix(".hpl")
-                tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
-                if tags is None :
-                    tags = {}
+                try:
+                    tags = client.get_object_tags(bucket_name="pipelines", object_name=object.object_name)
+                except:
+                    tags = None
+                if tags is None:
+                    tags = {
+                        "description": "",
+                        "check_status": "",
+                        "check_text": ""
+                    }
                 if query:
                     if (re.search(query, object_name, re.IGNORECASE)):
                         pipelines.append(
@@ -150,31 +176,47 @@ class PipelineDetailView(APIView):
         "DELETE": "pipeline:delete",
     }
 
-    # dynamic dag output
-    file = "../hop/data-orch.list"
-
     def get(self, request, name=None):
         """
         Endpoint for getting details of pipeline
         """
         user_id = get_current_user_id(request)
+        # This is set to user_id folder since the hop instances are based on user_ids
+        # If the hop instances are shared in an organization, this should be changed to a organization id
+        user_file = f"../hop/data-orch.list_folder/{user_id}/data-orch.list"
+        remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
         try:
-            # Automatically open file in visual editor when HopUI opens
+            # Automatically open user_file in visual editor when HopUI opens
             minio_access_key=os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key=os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
-            if tags is None :
-                tags = {}
+            try:
+                tags = client.get_object_tags(bucket_name="pipelines", object_name=f"pipelines-created/{user_id}/{name}.hpl")
+            except:
+                tags = None
+            if tags is None:
+                tags = {
+                    "description": "",
+                    "check_status": "",
+                    "check_text": "",
+                    "created": ""
+                }
             # url = f"http://storage:9000/pipelines/pipelines-created/{user_id}/{name}.hpl"
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
             url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"
             # url = client.get_presigned_url("GET","pipelines",f"pipelines-created/{user_id}/{name}.hpl", expires=timedelta(hours=2))
-            print(url)
             payload = {"names": [url]}
 
-            edit_hop = EditAccessProcess(file=self.file)
-            edit_hop.request_edit(payload)         
+            # edit_hop = EditAccessProcess(file=user_file)
+            # edit_hop.request_edit(payload)
+            edit_hop = EditAccessProcess(file=remote_file)
+            edit_hop.remote_request_edit(payload)
+
+            if user_id in user_instances:
+                client = docker.from_env()
+                user_hop_container = client.containers.get(user_instances[user_id])
+                user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
+
             return Response(
                 {
                     "name": name,
@@ -212,7 +254,7 @@ class PipelineDetailView(APIView):
                 },
                 status=status.HTTP_200_OK,
             )
-
+    
     def delete(self, request, name=None):
         """
         Endpoint for deleting a pipeline from local file system after downloading it from Minio
@@ -230,7 +272,7 @@ class PipelineDetailView(APIView):
                 return Response({"status": "error", "message": f"Error deleting file: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         else:
             return Response({"status": "fail", "message": f"Pipeline file {name}.hpl not found."}, status=status.HTTP_404_NOT_FOUND)
-       
+
 class PipelineDownloadView(APIView):
     keycloak_scopes = {
         "GET": "pipeline:read",

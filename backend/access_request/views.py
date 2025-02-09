@@ -27,16 +27,21 @@ from socket import error as socket_error
 
 # Create your views here.
 class AccessRequests(APIView):
+    keycloak_scopes = {
+        "GET": "team:read",
+        "POST": "team:add",
+        "PUT": "team:update",
+        "DELETE": "team:delete"
+    }
+    
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)
         team = current_user['teams'][0]
 
-        if not("team_admin" in current_user["roles"]):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
 
         keycloak_admin = get_keycloak_admin()
-        
+
         try:
             team_uuid = UUID(str(team))
         except ValueError:
@@ -45,7 +50,7 @@ class AccessRequests(APIView):
         access_requests = AccessRequest.objects.filter(resource_team=team_uuid).all()
 
         result = []
-        
+
         for i, access_request in enumerate(access_requests):
             try:
                 user = keycloak_admin.get_user(access_request.requester)
@@ -68,7 +73,7 @@ class AccessRequests(APIView):
                         "data_product": data_product.name
                     }
                     result.append(e)
-                
+
                 except ObjectDoesNotExist:
                     print(f"data product does not exist")
                     continue
@@ -93,7 +98,7 @@ class AccessRequests(APIView):
                     {"status": "Fail", "message": "access_scope can be SINGLE_USER or TEAM"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            
+
             purpose = request.data.get('purpose', '').strip()
             selected_team = request.data.get('selected_team', '').strip()
 
@@ -108,12 +113,12 @@ class AccessRequests(APIView):
                     {"status": "Fail", "message": "purpose is required"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            
+
             data_product = DataProduct.objects.get(id=pk)
             data_product_name = data_product.name
             data_product_owner = get_current_user_profile(data_product.owner_id)
             current_user = get_current_user(request)
-            current_user_profile = get_current_user_profile(current_user["id"])            
+            current_user_profile = get_current_user_profile(current_user["id"])
 
             # Check if the access request already exists
             if access_scope == SINGLE_USER_SCOPE:
@@ -159,11 +164,11 @@ class AccessRequests(APIView):
             request_id = request.data["request_id"]
         except Exception:
             return JsonResponse({"message":"Missing params"}, status=400)
-       
+
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
-            
+
         if not (f"{request.resource}_owner" in current_user["roles"]):
             return JsonResponse({"message": "Unauthorized"}, status=401)
         request.status = request_decision
@@ -172,7 +177,7 @@ class AccessRequests(APIView):
         #
         #   SEND EMAIL TO THE CONCERNED USER TO TELL IF THE REQUEST IS DENIED / ACCEPTED
         #
-            
+
         # The resource name should be queried from that database
         keyclaok_admin = get_keycloak_admin()
 
@@ -194,12 +199,12 @@ class AccessRequests(APIView):
                 resource_status ="refusée"
         user = keyclaok_admin.get_user(request.requester)
         requester_email, requester_name = user["email"], user["firstName"]
-        template_file_name = f"access_request_status_{language.upper()}.jinja.html"    
+        template_file_name = f"access_request_status_{language.upper()}.jinja.html"
         with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)            
+            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)
         sender = os.getenv("MAIL_USER")
         # querie the user email from keycloak
-        
+
         recipients = [f"{requester_email}"]
         password = os.getenv("MAIL_PASSWORD")
 
@@ -211,7 +216,7 @@ class AccessRequests(APIView):
             smtp_server.login(sender, password)
             smtp_server.sendmail(sender, recipients, msg.as_string())
         return JsonResponse({"message": "request updated successfully"})
-    
+
     def send_access_request_email(self, data_product_name, data_product_owner, username):
         subject = f"Access Request for {data_product_name}"
         message = f"User {username} has requested access to the data product {data_product_name}."
@@ -243,7 +248,7 @@ class AccessRequests(APIView):
                 access_scope=access_scope
             )
         access_request.save()
-        
+
 
 class AccessRequestsDataProducts(APIView):
     def get(self, request):
@@ -256,11 +261,11 @@ class AccessRequestsDataProducts(APIView):
 
         if not dp_id:
             raise ValidationError("data product id param is required")
-        
-        if not(f"{dp_id}_owner" in current_user["roles"]):
-            return Response({
-                    "status": "Unauthorized"},
-                    status=status.HTTP_401_UNAUTHORIZED)
+        if not (f"{dp_id}_owner" in current_user["roles"]):
+            return Response(
+                {"status": "Forbidden", "message": "You are not the owner of this data product."},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         access_requests = AccessRequest.objects.filter(resource=dp_id).all()
 
@@ -279,11 +284,11 @@ class AccessRequestsDataProducts(APIView):
                     data_product = DataProduct.objects.get(id=access_request.resource)
                     e = {
                         "user": user_data,
-                        "visibility": access_request.access_scope,  
+                        "visibility": access_request.access_scope,
                         "scope": access_request.access_scope
                     }
                     result.append(e)
-                
+
                 except ObjectDoesNotExist:
                     print(f"data product does not exist")
                     continue
@@ -291,8 +296,8 @@ class AccessRequestsDataProducts(APIView):
             except KeycloakError as e:
                 print(f"keycloak error in access requests get method")
                 continue
-            
+
         return JsonResponse({"access_requests": result}, safe=False)
 
 
-    
+

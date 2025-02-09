@@ -36,6 +36,7 @@ export default function AddAdminSidebar({
   const toggleDropdown = () => setIsOpen(!isOpen);
 
   const handleUserSelect = (user: { id?: string; username?: string }) => {
+    if (!user.id || !user.username) return;
     setSelectedUser(user.username ?? 'Select a User');
     setUserId(user.id ?? '');
     setIsOpen(false);
@@ -51,6 +52,10 @@ export default function AddAdminSidebar({
 
   const onSubmit = async (data: any) => {
     try {
+      if (!userId) {
+        alert(t('addOrgSidebar.userRequired'));
+        return;
+      }
       const orgData = {
         name: data.org,
         admin_id: userId,
@@ -65,37 +70,46 @@ export default function AddAdminSidebar({
 
   return (
     <div className="mx-3 space-y-2 mt-3">
-      <div className="font-semibold">
-        {t('adminModalsSidebars.addAdminLabel')}
-      </div>
+      <div className="font-semibold">{t('addOrgSidebar.addAdminLabel')}</div>
       <p className="text-accent opacity-70">
-        {t('adminModalsSidebars.addAdminText')}
+        {t('addOrgSidebar.addAdminText')}
       </p>
       <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
           <label htmlFor="">Organization Name</label>
           <TextInput
-            placeholder="Org 1"
+            placeholder={t('addOrgSidebar.orgNamePlaceholder') as string}
             id="org"
             {...register('org', {
-              required: t('managementValidationFields.orgName'),
+              required: t('addOrgSidebar.orgName') as string,
+              minLength: {
+                value: 3,
+                message: t('addOrgSidebar.orgNameMinLength') as string,
+              },
             })}
           />
           {errors.org && (
             <span className="text-red-500 text-sm">
-              {errors.org.message as string}
+              {errors.org?.message as string}
             </span>
           )}
         </div>
         <div className="relative w-full max-w-md mx-auto">
           <label htmlFor="" className="mt-2">
-            Organization Admin
+            {t('addOrgSidebar.orgAdminLabel')}
           </label>
           <button
-            onClick={toggleDropdown}
+            onClick={(e) => {
+              e.preventDefault();
+              toggleDropdown();
+            }}
             className="flex justify-between items-center w-full px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-left focus:outline-none focus:ring-2 focus:ring-tremor-brand-primary"
           >
-            <span>{selectedUser}</span>
+            <span>
+              {selectedUser === 'Select a User'
+                ? t('addOrgSidebar.selectUser')
+                : selectedUser}
+            </span>
             <svg
               className="ml-2 h-5 w-5 text-gray-500"
               xmlns="http://www.w3.org/2000/svg"
@@ -138,9 +152,18 @@ export default function AddAdminSidebar({
               </ul>
             </div>
           )}
+          {selectedUser === 'Select a User' && (
+            <span className="text-red-500 text-sm mt-1">
+              {t('addOrgSidebar.userRequired')}
+            </span>
+          )}
         </div>
-        <Button className="mb-2" type="submit" disabled={isLoadingOrg}>
-          {t('adminModalsSidebars.createBtn')}
+        <Button
+          className="mb-2"
+          type="submit"
+          disabled={isLoadingOrg || selectedUser === 'Select a User'}
+        >
+          {t('addOrgSidebar.createBtn')}
         </Button>
       </form>
     </div>

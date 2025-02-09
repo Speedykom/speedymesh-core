@@ -186,8 +186,8 @@ class PipelineDetailView(APIView):
             edit_hop.remote_request_edit(payload)
 
             if user_id in user_instances:
-                client = docker.from_env()
-                user_hop_container = client.containers.get(user_instances[user_id])
+                hop_client = docker.from_env()
+                user_hop_container = hop_client.containers.get(user_instances[user_id])
                 user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
 
             return Response(
@@ -200,13 +200,19 @@ class PipelineDetailView(APIView):
                 },
                 status=status.HTTP_200_OK,
             )
-        except:
+        except NameError as ne:
             return Response(
                 {
                     "status": "error",
-                    "message": "Something went wrong while attempting to fetch pipeline {}".format(
-                        name
-                    ),
+                    "message": f"NameError: {ne}",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        except Exception as e:
+            return Response(
+                {
+                    "status": "error",
+                    "message": f"An unexpected error occurred: {e}",
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

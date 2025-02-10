@@ -61,10 +61,10 @@ export default function ContractCard({
     <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">{title}</h2>
+          <h2 className="text-xl font-semibold pr-10">{title}</h2>
           <button
             onClick={triggerDeleteConfirmation}
-            className="focus:outline-none"
+            className="absolute top-6 right-6 focus:outline-none"
           >
             <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
           </button>

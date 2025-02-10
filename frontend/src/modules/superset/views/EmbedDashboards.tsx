@@ -167,7 +167,7 @@ export const NoEmbeddedDashboards = () => {
       <Card className="w-full">
         <Text>{t('home.favorite_dashboard')}</Text>
         <Callout
-          className="h-12 mt-4"
+          className="mt-4 h-auto"
           title={t('home.no_fav_dashboards_msg')}
           icon={PlusCircleIcon}
           color="yellow"

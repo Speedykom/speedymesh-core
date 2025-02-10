@@ -115,7 +115,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         selectedDataProducts={selectedProducts}
         isMerging={isMerging}
         handleConflictResolution={handleOpenTransformModal}
-        storedTransforms={storedTransformsSet}
+        storedTransforms={storedTransforms}
         onTransformApplied={handleTransformAppliedWrapper}
       />
       <TransformModal

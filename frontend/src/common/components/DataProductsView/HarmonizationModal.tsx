@@ -10,7 +10,7 @@ interface HarmonizationModalProps {
   selectedDataProducts: any[];
   isMerging: boolean;
   handleConflictResolution: (dimension: string) => void;
-  storedTransforms: Set<string>;
+  storedTransforms: Record<string, string>;
   onTransformApplied: (dimension: string) => void;
 }
 
@@ -99,13 +99,20 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
     const allDimensions = new Set([...dimensions1, ...dimensions2]);
 
     allDimensions.forEach((dim) => {
-      if (!dimensions1.includes(dim) && !storedTransforms.has(dim)) {
+      const transformedDim = storedTransforms[dim] || dim;
+
+      const inProduct1 =
+        dimensions1.includes(dim) || dimensions1.includes(transformedDim);
+      const inProduct2 =
+        dimensions2.includes(dim) || dimensions2.includes(transformedDim);
+
+      if (!inProduct1 && !storedTransforms[dim]) {
         mergeConflicts.push({
           dimension: dim,
           conflict: 'Missing in Product 1',
         });
       }
-      if (!dimensions2.includes(dim) && !storedTransforms.has(dim)) {
+      if (!inProduct2 && !storedTransforms[dim]) {
         mergeConflicts.push({
           dimension: dim,
           conflict: 'Missing in Product 2',

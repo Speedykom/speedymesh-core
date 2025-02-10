@@ -81,54 +81,59 @@ const TransformModal: React.FC<TransformModalProps> = ({
       aria-labelledby="modal-title"
       aria-describedby="modal-description"
     >
-      <div className="bg-white p-6 rounded shadow-lg w-[650px] max-h-[80vh] overflow-hidden">
+      <div className="bg-white p-6 rounded shadow-lg w-[650px] max-h-[80vh] flex flex-col">
         <h1 className="text-3xl font-bold">Transform Field</h1>
         <p className="mb-4">
           Select and configure a transformation for the field{' '}
           <strong>{dimension}</strong>.
         </p>
 
-        <div className="space-y-4">
-          {transforms.map((transform) => (
-            <Card
-              key={transform.name}
-              className={`p-4 cursor-pointer ${
-                selectedTransform === transform.name
-                  ? 'bg-blue-100 border border-blue-400'
-                  : 'hover:bg-gray-100'
-              }`}
-              onClick={() => handleTransformChange(transform.name)}
-            >
-              <h3 className="font-bold">{transform.name}</h3>
-              <p>{transform.description}</p>
-            </Card>
-          ))}
-        </div>
-
-        {selectedTransform && (
-          <div className="mt-4 space-y-4">
-            <h3 className="text-xl font-bold">Parameters</h3>
-            {transforms.find((t) => t.name === selectedTransform)?.parameters &&
-              Object.entries(
-                transforms.find((t) => t.name === selectedTransform)
-                  ?.parameters || {}
-              ).map(([key, param]) => (
-                <div key={key}>
-                  <label className="block font-bold mb-1" htmlFor={key}>
-                    {key} {param.required && '*'}
-                  </label>
-                  <input
-                    type="text"
-                    id={key}
-                    value={parameters[key] || ''}
-                    onChange={(e) => handleParameterChange(key, e.target.value)}
-                    placeholder={param.description}
-                    className="w-full p-2 border rounded"
-                  />
-                </div>
-              ))}
+        <div className="overflow-y-auto max-h-[60vh] pr-2">
+          <div className="space-y-4">
+            {transforms.map((transform) => (
+              <Card
+                key={transform.name}
+                className={`p-4 cursor-pointer ${
+                  selectedTransform === transform.name
+                    ? 'bg-blue-100 border border-blue-400'
+                    : 'hover:bg-gray-100'
+                }`}
+                onClick={() => handleTransformChange(transform.name)}
+              >
+                <h3 className="font-bold">{transform.name}</h3>
+                <p>{transform.description}</p>
+              </Card>
+            ))}
           </div>
-        )}
+
+          {selectedTransform && (
+            <div className="mt-4 space-y-4">
+              <h3 className="text-xl font-bold">Parameters</h3>
+              {transforms.find((t) => t.name === selectedTransform)
+                ?.parameters &&
+                Object.entries(
+                  transforms.find((t) => t.name === selectedTransform)
+                    ?.parameters || {}
+                ).map(([key, param]) => (
+                  <div key={key}>
+                    <label className="block font-bold mb-1" htmlFor={key}>
+                      {key} {param.required && '*'}
+                    </label>
+                    <input
+                      type="text"
+                      id={key}
+                      value={parameters[key] || ''}
+                      onChange={(e) =>
+                        handleParameterChange(key, e.target.value)
+                      }
+                      placeholder={param.description}
+                      className="w-full p-2 border rounded"
+                    />
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
 
         {error && <p className="text-red-500 mt-4">{error}</p>}
 

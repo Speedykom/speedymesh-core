@@ -102,12 +102,12 @@ export const transforms: Transform[] = [
   },
   {
     name: 'delete',
-    description: 'Delete specific fields from the dataset.',
+    description: 'Delete specific field from the dataset.',
     parameters: {
       fields: {
-        type: 'array',
+        type: 'string',
         required: true,
-        description: 'List of field names to be deleted.',
+        description: 'field name to be deleted.',
       },
     },
   },

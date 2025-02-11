@@ -135,7 +135,6 @@ class DataProductViewSet(ViewSet):
     def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-        """Create a new DataProduct (or a new version if it exists)"""
         name = request.data.get('name', '')
         if not self.permitted_characters_regex.match(name):
             return Response(
@@ -143,10 +142,12 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         serializer = DataProductSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         if DataProduct.objects.filter(name=request.data.get('name')).exists():
             return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
-
         if serializer.is_valid():
             try:
                 # Ensure bucket exists

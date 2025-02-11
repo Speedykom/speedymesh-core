@@ -149,18 +149,45 @@ class TeamMemberManagement(APIView):
         "POST": "users:delete",
         "DELETE": "users:delete"
     }
-    
-    def get(self, request):
-        keycloak_admin = get_keycloak_admin()
-        current_user_id = retrieve_current_user_id(request)
-        current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-        if current_user_id is None:
-            return JsonResponse({"message": "unauthorized"}, status=403)
-        team = keycloak_admin.get_user_groups(current_user_id)[0]["id"]
 
-        members = keycloak_admin.get_group_members(team)
-        return JsonResponse({'members': members})
-    
+    def get(self, request, id):
+        
+        try:
+            if not id:
+                return JsonResponse({"error": "team id is required"}, status=400)
+                
+            admin = get_keycloak_admin()
+            
+            allowed_role_names = {role.value for role in UserRole}
+            
+            members = admin.get_group_members(id)
+            
+            members_with_roles = []
+            for member in members:
+                user_id = member['id']
+                realm_roles = admin.get_realm_roles_of_user(user_id)
+                
+                filtered_roles = [
+                    {
+                        'name': role['name']
+                    }
+                    for role in realm_roles
+                    if role['name'] in allowed_role_names
+                ]
+                
+                member_info = {
+                    **member,
+                    'realm_roles': filtered_roles
+                }
+                members_with_roles.append(member_info)
+            
+            return Response({
+                'members': members_with_roles
+            })
+            
+        except Exception as e:
+            return JsonResponse({"error": f"internal server error while retreiving users with realm roles, {e}"}, status=500)
+        
     def post(self, request, id):
         '''completely create user with roles and realm roles and assign it to the current team (as a member)'''
         try:

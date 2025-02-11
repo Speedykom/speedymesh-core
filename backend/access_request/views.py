@@ -153,6 +153,8 @@ class AccessRequests(APIView):
     def patch(self, request):
         '''endpoint for updating'''
         current_user = get_current_user(request)
+        if not (f"{request.resource}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
         language = request.data.get("user_language", "EN")
         try:
             request_decision = request.data["request_decision"]
@@ -164,8 +166,6 @@ class AccessRequests(APIView):
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
 
-        if not (f"{request.resource}_owner" in current_user["roles"]):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
         request.status = request_decision
         request.save()
 

@@ -138,6 +138,7 @@ class OrganizationsView(APIView):
 class UserRole(Enum):
     ORG_ADMIN = "organization_admin"
     SUPER_ADMIN = "super_admin"
+    TEAM_ADMIN = "team_admin"
 
 class OrganizationUsers(APIView):
     keycloak_scopes = {

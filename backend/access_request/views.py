@@ -259,7 +259,7 @@ class AccessRequestsDataProducts(APIView):
         if not (f"{dp_id}_owner" in current_user["roles"]):
             return Response(
                 {"status": "Forbidden", "message": "You are not the owner of this data product."},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_401_UNAUTHORIZED
             )
 
         access_requests = AccessRequest.objects.filter(resource=dp_id).all()

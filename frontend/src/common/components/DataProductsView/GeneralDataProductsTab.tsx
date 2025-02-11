@@ -12,9 +12,10 @@ export default function GeneralDataProducts({
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
   const { data } = useGetDagByIdQuery(dataProduct.name);
-  const formattedNextExecution = data?.next_dagrun
-    ? new Date(data.next_dagrun).toLocaleDateString()
-    : 'Undefined Date';
+  const formattedNextExecution =
+    data?.next_dagrun === null || data?.next_dagrun === undefined
+      ? 'Executed Once'
+      : new Date(data.next_dagrun).toLocaleDateString();
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
       <Card className=" row-span-2 col-span-1 space-y-1 m-0!">

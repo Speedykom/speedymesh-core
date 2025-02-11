@@ -161,9 +161,13 @@ class TeamMemberManagement(APIView):
         members = keycloak_admin.get_group_members(team)
         return JsonResponse({'members': members})
     
-    def post(self, request):
+    def post(self, request, id):
         '''completely create user with roles and realm roles and assign it to the current team (as a member)'''
         try:
+            
+            if not id:
+                return JsonResponse({"error": "team id is required"}, status=400)
+            
             required_fields = ["username", "firstName", "lastName", "email", "password", "realm_role"]
             if not all(field in request.data for field in required_fields):
                 return JsonResponse({"error": "missing required fields"}, status=400)
@@ -200,9 +204,11 @@ class TeamMemberManagement(APIView):
             if request.data['realm_role'] in realm_roles:
                 admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']]])
             
-            return JsonResponse({"user_id": user_id})
-        except Exception:
-            return JsonResponse({"error": "internal server error while creating user"}, status=500)
+            admin.group_user_add(user_id, id)
+            
+            return JsonResponse({"user_id": id})
+        except Exception as e:
+            return JsonResponse({"error": f"internal server error while creating user, {e}"}, status=500)
 
     def delete(self, request, id=None):
 

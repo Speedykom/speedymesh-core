@@ -137,6 +137,11 @@ class TeamsView(APIView):
             print(traceback.format_exc())
             return JsonResponse({"error": "An unexpected error occurred"}, status=500)
     
+class UserRole(Enum):
+    SUPER_ADMIN = "super_admin"
+    ORGANIZATION_ADMIN = "organization_admin"
+    TEAM_ADMIN = "team_admin"
+    STANDARD_USER = "standard_user"
 
 class TeamMemberManagement(APIView):
     keycloak_scopes = {
@@ -157,72 +162,47 @@ class TeamMemberManagement(APIView):
         return JsonResponse({'members': members})
     
     def post(self, request):
-        '''Create a user and add it to the team'''
-        ### VERIFY IF THE USER HAS ROLE _team_admin
-        keycloak_admin = get_keycloak_admin()
-        current_user = get_current_user(request)
-        is_team_admin = "team_admin" in current_user["roles"]
-        if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=403)  
-        team = current_user['teams'][0]
-        
-        current_language = request.data.get("currentLanguage", "EN")
-
-        generate_password = get_random_secret(10)
-
-        form_data = {
-            "firstName": request.data.get("firstName", None),
-            "lastName": request.data.get("lastName", None),
-            "username": request.data.get("username", None),
-            "email": request.data.get("email", None),
-            "enabled": request.data.get("enabled", None),
-            "emailVerified": request.data.get("emailVerified", None),
-            "attributes": {
-                "code": request.data.get("code", None),
-                "phone": request.data.get("phone", None),
-                "gender": request.data.get("gender", None),
-                "country": request.data.get("country", None),
-            },
-            "credentials": [
-                {
-                    "type": "password",
-                    "value": generate_password,
-                    "temporary": True
-                }
-            ]
-        }
-        keycloak_admin = get_keycloak_admin()
+        '''completely create user with roles and realm roles and assign it to the current team (as a member)'''
         try:
-            keycloak_admin.create_user(form_data)
+            required_fields = ["username", "firstName", "lastName", "email", "password", "realm_role"]
+            if not all(field in request.data for field in required_fields):
+                return JsonResponse({"error": "missing required fields"}, status=400)
+            
+            admin = get_keycloak_admin()
+            realm_roles = {role['name']: role for role in admin.get_realm_roles()}  
+            valid_roles = {UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value, 
+                           UserRole.TEAM_ADMIN.value, UserRole.STANDARD_USER.value}
+            
+            clients = {client['clientId']: client['id'] for client in admin.get_clients()}
+            client_roles = {cid: {role['name']: role for role in admin.get_client_roles(client_id=cid)} 
+                            for cid in clients.values()}
+            
+            user_id = admin.create_user({
+                "username": request.data['username'],
+                "firstName": request.data['firstName'],
+                "lastName": request.data['lastName'],
+                "email": request.data['email'],
+                "enabled": True,
+                "credentials": [{"type": "password", "value": request.data['password'], "temporary": False}]
+            })
+            
+            role_mappings = {
+                'realm-management': "realm-admin",
+                'minio': "consoleAdmin",
+                'superset': "superset_admin",
+                'airflow': "airflow_admin"
+            }
+            
+            for client_id, role_name in role_mappings.items():
+                if role_name in client_roles.get(clients.get(client_id), {}):
+                    admin.assign_client_role(user_id, clients[client_id], [client_roles[clients[client_id]][role_name]])
+            
+            if request.data['realm_role'] in realm_roles:
+                admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']]])
+            
+            return JsonResponse({"user_id": user_id})
         except Exception:
-            return JsonResponse({"message": "cannot create the user"}, status=400)
-        user_id = keycloak_admin.get_user_id(form_data["username"])
-        keycloak_admin.group_user_add(user_id, team)
-        # Send email to notify to the new created user
-        if current_language.upper() == 'EN':
-            subject = "Action Required - New account in Speedymesh"
-        elif current_language.upper() == 'FR':
-            subject = "Action requise - Nouveau compte dans Speedymesh"
-        template_file_name = f"new_account_{current_language.upper()}.jinja.html"    
-        frontend_url = os.getenv("KEYCLOAK_REDIRECT_URI")
-        with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(name=form_data["firstName"], username=form_data["username"], password=form_data["credentials"][0]["value"], frontend_url=frontend_url)
-        
-        sender = os.getenv("MAIL_USER")
-        recipients = [f"{form_data['email']}"]
-        password = os.getenv("MAIL_PASSWORD")
-
-        msg = MIMEText(body, 'html')
-        msg['Subject'] = subject
-        msg['From'] = sender
-        msg['To'] = ', '.join(recipients)
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
-            smtp_server.login(sender, password)
-            smtp_server.sendmail(sender, recipients, msg.as_string()) 
-
-
-        return JsonResponse({"message":"user added successfully"})
-
+            return JsonResponse({"error": "internal server error while creating user"}, status=500)
 
     def delete(self, request, id=None):
 

@@ -237,33 +237,23 @@ class TeamMemberManagement(APIView):
         except Exception as e:
             return JsonResponse({"error": f"internal server error while creating user, {e}"}, status=500)
 
-    def delete(self, request, id=None):
-
-        keycloak_admin = get_keycloak_admin()
-
-        current_user = get_current_user(request)
-       
-        ### VERIFY IF THE USER HAS ROLE _team_admin
-        is_team_admin = "team_admin" in current_user["roles"]
-
-        
-        if not is_team_admin:
-            return JsonResponse({"message": "unauthorized"}, status=404)  
-        team = current_user['teams'][0]
-        # Check if the user that will be deleted is in the same team as the team_admin who made the request
+    def delete(self, request, id):
         try:
-            deleted_user_team = keycloak_admin.get_user_groups(id)[0]["id"]
-            deleted_user_in_same_team = (team == deleted_user_team)
-            if not deleted_user_in_same_team: 
-                return JsonResponse({"message": "unauthorized"}, status=404)
+            admin = get_keycloak_admin()
+            user_id = request.data.get('user_id')
+            super_admin_permission = request.data.get('super_admin_permission', False)
             
-            keycloak_admin.delete_user(id)
-            return JsonResponse({"message": "User deleted"}, status=202)
-        except Exception as e :
-            if e.response_code == 404:
-                return JsonResponse({"message": "User not found"}, status=400)
+            if not user_id:
+                return JsonResponse({'error': 'user id is required'}, status=400)
+            
+            if super_admin_permission :
+                admin.delete_user(user_id)
+                return JsonResponse({'success': f'user {user_id} removed from team and deleted forever :( '}, status=200)
             else:
-                return JsonResponse({"message": "Bad request"}, status=400)
+                admin.group_user_remove(user_id=user_id, group_id=id)
+                return JsonResponse({'success': f'user {user_id} removed from team'}, status=200)
+        except Exception as e:
+            return JsonResponse({'error': f'{str(e)}'}, status=500)
 
 
 class CurrentUserTeamsView(APIView):

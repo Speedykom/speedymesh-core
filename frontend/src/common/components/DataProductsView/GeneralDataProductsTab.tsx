@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { IoMdClose } from 'react-icons/io';
 import { DataProduct } from '@/modules/data-product/interface';
 import { useGetDagByIdQuery } from '@/modules/process/process';
-import { DagDetails } from '@/modules/process/interface';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
 }
@@ -12,13 +11,9 @@ export default function GeneralDataProducts({
   dataProduct,
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
-  // console.log(dataProduct.name);
-  const { data, refetch } = useGetDagByIdQuery(dataProduct.name);
-  console.log(data);
-  console.log(data?.dag.next_dagrun);
-
+  const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution = new Date(
-    data?.dag.next_dagrun
+    data?.next_dagrun
   ).toLocaleDateString();
 
   return (

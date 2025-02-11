@@ -345,7 +345,7 @@ class ProcessView(ViewSet):
         if airflow_response.ok:
             airflow_json = airflow_response.json()
             return Response(
-                {"dag": airflow_json},
+                airflow_json,
                 status=status.HTTP_200_OK,
             )
         else:

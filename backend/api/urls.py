@@ -106,13 +106,13 @@ urlpatterns = [
     path("organizations/<str:id>/", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
     path("teams/", team_view.TeamsView.as_view()),
-    path("teams/users/", team_view.TeamUsers()),
+    path("teams/users/", team_view.TeamUsers.as_view()),
     path("teams/members/<str:id>/", team_view.TeamMemberManagement.as_view()),
     path("teams/members/", team_view.TeamMemberManagement.as_view()),
+    path("teams/<str:id>/delete", team_view.TeamsView.as_view()),
     path("teams/<str:id>/", team_view.TeamsView.as_view()),
     path("teams/<str:team_id>/members", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
-    path("teams/<str:id>", team_view.TeamsView.as_view()),
     path("current-user-teams/", team_view.CurrentUserTeamsView.as_view(), name="current_user_teams"),
 
     # endpoint for access requests

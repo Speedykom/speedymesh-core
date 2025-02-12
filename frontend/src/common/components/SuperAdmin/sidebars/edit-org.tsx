@@ -36,7 +36,7 @@ export default function EditOrgSidebar({
 
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(
-    data?.organization_admin ?? ''
+    data?.organization_admin?.[0]?.username ?? ''
   );
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [organizationName, setOrganizationName] = useState<string>(
@@ -55,7 +55,7 @@ export default function EditOrgSidebar({
       setOrganizationName(data.organization_name);
     }
     if (data?.organization_admin) {
-      setSearchQuery(data.organization_admin);
+      setSearchQuery(data?.organization_admin?.[0]?.username);
     }
   }, [data]);
 

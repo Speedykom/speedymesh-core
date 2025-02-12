@@ -38,6 +38,22 @@ export interface Organization {
   organization_admin: string;
 }
 
+export interface OrganizationResponse {
+  organization_name: string;
+  organization_admin: {
+    id: string;
+    username: string;
+    firstName?: string;
+    lastName?: string;
+    email: string;
+  }[];
+  teams_count: number;
+  teams: {
+    id: string;
+    name: string;
+  }[];
+}
+
 export interface OrganizationUpdateApiResponse {
   message: {
     id: string;

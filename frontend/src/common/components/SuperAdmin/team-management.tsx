@@ -14,6 +14,7 @@ import DeleteTeamModal from './delete-team';
 import { useState } from 'react';
 import AddTeam from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
+import Link from 'next/link';
 
 export default function TeamManagement({
   teams,
@@ -103,7 +104,9 @@ export default function TeamManagement({
                       {t('organizationDetails.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
-                      {t('organizationDetails.viewBtn')}
+                      <Link href={`/organizations/users/${item.id}/`}>
+                        {t('organizationDetails.viewBtn')}
+                      </Link>
                     </button>
                     <button
                       onClick={() => {

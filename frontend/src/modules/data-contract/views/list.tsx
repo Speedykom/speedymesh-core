@@ -11,6 +11,9 @@ export default function DataContractsList() {
 
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
+  const [currentPage, setCurrentPage] = useState(1);
+  const defaultPageSize = 6;
+
   const closePanel = () => {
     setAddComponent(false);
   };
@@ -38,13 +41,48 @@ export default function DataContractsList() {
     searchName,
   });
 
-  // @ts-ignore
-  const filteredContracts = data;
+  const renderPagination = () => {
+    if (!defaultPageSize || !data || data?.length == 0) return null;
+
+    const totalPages = Math.ceil(data.length / defaultPageSize);
+    const startItem = (currentPage - 1) * defaultPageSize + 1;
+    const endItem = Math.min(currentPage * defaultPageSize, data.length);
+
+    return (
+      <div className="flex justify-end items-center mt-4">
+        <div className="mr-4">
+          {t('showing')} {startItem} – {endItem} {t('of')} {data?.length}
+        </div>
+        <div className="flex space-x-2 p-2">
+          <Button
+            variant="primary"
+            size="xs"
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage(currentPage - 1)}
+          >
+            &larr; {t('prev')}
+          </Button>
+          <Button
+            variant="primary"
+            size="xs"
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage(currentPage + 1)}
+          >
+            {t('next')} &rarr;
+          </Button>
+        </div>
+      </div>
+    );
+  };
 
   const renderContracts = () => {
-    if (!filteredContracts || !Array.isArray(filteredContracts)) {
+    if (!data || !Array.isArray(data)) {
       return <p>{t('dataContract.noContractsAvailableMessage')}</p>;
     }
+
+    const startIndex = (currentPage - 1) * defaultPageSize;
+    const endIndex = startIndex + defaultPageSize;
+    const filteredContracts = data.slice(startIndex, endIndex);
 
     if (filteredContracts.length === 0) {
       return <p>{t('dataContract.noContractsFoundMessage')}</p>;
@@ -52,7 +90,10 @@ export default function DataContractsList() {
 
     return filteredContracts.map((response: DataContract, index: number) => {
       return (
-        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+        <li
+          key={index}
+          className="w-full sm:w-full md:w-1/2 lg:w-1/3 px-2 mb-4"
+        >
           <ContractCard
             id={response?.id}
             title={response?.name}
@@ -109,11 +150,11 @@ export default function DataContractsList() {
           </Select>
         </div> */}
       </div>
-      <ul role="list" className="flex list-none flex-wrap -mx-2">
+      <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {isLoading ? (
           renderSkeletons()
-        ) : filteredContracts ? (
-          filteredContracts.length > 0 ? (
+        ) : data ? (
+          data.length > 0 ? (
             renderContracts()
           ) : (
             <p>{t('dataContract.noContractsFoundMessage')}</p>
@@ -122,13 +163,7 @@ export default function DataContractsList() {
           <p>{t('dataContract.noContractsAvailableMessage')}</p>
         )}
       </ul>
-      {/* <div className="flex justify-center">
-        <PaginatedDataContracts
-          page={currentPageIndex}
-          totalPages={totalPages}
-          setCurrentPageIndex={setCurrentPageIndex}
-        />
-      </div> */}
+      {renderPagination()}
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />
       )}

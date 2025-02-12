@@ -187,22 +187,24 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           </Card>
 
           <div className="flex justify-end items-center mt-4">
-            <Button
-              onClick={prevPage}
-              variant="primary"
-              size="xs"
-              disabled={currentPage === 1}
-            >
-              ← {t('prev')}
-            </Button>
-            <Button
-              onClick={nextPage}
-              variant="primary"
-              size="xs"
-              disabled={currentPage === totalPages}
-            >
-              {t('next')} →
-            </Button>
+            <div className="space-x-2 p-2">
+              <Button
+                onClick={prevPage}
+                variant="primary"
+                size="xs"
+                disabled={currentPage === 1}
+              >
+                ← {t('prev')}
+              </Button>
+              <Button
+                onClick={nextPage}
+                variant="primary"
+                size="xs"
+                disabled={currentPage === totalPages}
+              >
+                {t('next')} →
+              </Button>
+            </div>
           </div>
         </>
       )}

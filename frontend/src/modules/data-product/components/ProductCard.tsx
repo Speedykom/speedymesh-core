@@ -1,9 +1,11 @@
 import { Card, Callout } from '@tremor/react';
 import {
   UserGroupIcon,
+  CheckCircleIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
+import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
 
 interface ProductCardProps {
   title: string;
@@ -25,6 +27,10 @@ export default function ProductCard({
   calloutTitle,
   edit,
 }: ProductCardProps) {
+  const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
+  const status =
+    isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
+
   return (
     <Card className="p-4 border border-gray-300 rounded shadow-md bg-white">
       <div className="flex items-center justify-between mb-2">
@@ -58,12 +64,22 @@ export default function ProductCard({
         Team: {team}
       </h3>
       <div className="w-full mb-4">
-        <Callout
-          icon={ExclamationTriangleIcon}
-          title={calloutTitle}
-          color="red"
-          className="w-full"
-        />
+        {status === 'running' && (
+          <Callout
+            icon={CheckCircleIcon}
+            title={calloutTitle}
+            color="green"
+            className="w-full"
+          />
+        )}
+        {status !== 'running' && (
+          <Callout
+            icon={ExclamationTriangleIcon}
+            title={calloutTitle}
+            color="red"
+            className="w-full"
+          />
+        )}
         <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>
       </div>
     </Card>

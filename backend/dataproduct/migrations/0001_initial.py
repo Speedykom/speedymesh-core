@@ -18,6 +18,7 @@ class Migration(migrations.Migration):
                 ('name', models.CharField(max_length=255)),
                 ('description', models.TextField()),
                 ('owner_id', models.UUIDField()),
+                ('owner_name', models.CharField(max_length=255)),
                 ('creation_date', models.DateField()),
                 ('last_update', models.DateField()),
                 ('data', models.JSONField()),

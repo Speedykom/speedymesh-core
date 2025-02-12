@@ -52,6 +52,10 @@ export const HopUI = ({ name }: HopUIProps) => {
   }, [hopData]);
 
   const savePipeline = async () => {
+    // Update pipeline should not be possible if data is not valid
+    if (!data) {
+      return;
+    }
     try {
       const response = await updatePipeline({
         name: data?.name ?? 'Pipeline Name',
@@ -98,6 +102,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           </Button>
           <Button
             icon={CheckCircleIcon}
+            disabled={!data || isHopInstanceAvailable === false}
             onClick={savePipeline}
             className="bg-primary border-0 mx-1"
           >

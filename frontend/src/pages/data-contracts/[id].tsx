@@ -61,7 +61,9 @@ export default function ContractDetailsPage() {
   const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
 
   const { data: versionsData, isLoading: isLoadingVersions } =
-    useListDataContractVersionsQuery(contract?.name || '');
+    useListDataContractVersionsQuery(contract?.name || '', {
+      skip: !contract?.name, // Skip the query if contract?.name is not available
+    });
 
   const {
     data: yamlVersionData,
@@ -90,6 +92,23 @@ export default function ContractDetailsPage() {
     }
   };
 
+  // function to remove non-editable fields from the yaml editor
+  const filterRestrictedFields = (contract: DataContract) => {
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    const {
+      id,
+      team,
+      creation_date,
+      owner_id,
+      owner_name,
+      owner_email,
+      last_update,
+      version,
+      ...editableFields
+    } = contract;
+    return editableFields;
+  };
+
   // Helper function to preserve protected fields
   const preserveRestrictedFields = (
     originalContract: DataContract, // Explicitly type the original contract
@@ -97,8 +116,14 @@ export default function ContractDetailsPage() {
   ): Partial<DataContract> => {
     return {
       ...updatedContract,
-      id: originalContract.id, // Preserve ID
-      creation_date: originalContract.creation_date, // Preserve creation date
+      id: originalContract.id,
+      team: originalContract.team,
+      creation_date: originalContract.creation_date,
+      owner_id: originalContract.owner_id,
+      owner_name: originalContract.owner_name,
+      owner_email: originalContract.owner_email,
+      last_update: new Date().toISOString().split('T')[0],
+      version: originalContract.version,
     };
   };
 
@@ -119,8 +144,9 @@ export default function ContractDetailsPage() {
 
   // Toggle the YAML editor and set the initial YAML content
   const handleYamlEditClick = () => {
-    if (!yamlContent) {
-      setYamlContent(yaml.dump(contract)); // Load current contract data into the YAML editor
+    if (!yamlContent && contract) {
+      const filteredContract = filterRestrictedFields(contract);
+      setYamlContent(yaml.dump(filteredContract)); // Load current contract data into the YAML editor
     }
     setShowYamlEditor(true);
   };
@@ -231,17 +257,15 @@ export default function ContractDetailsPage() {
             </h1>
             <div className="space-x-2 flex items-center">
               <Button
-                variant="secondary"
                 size="md"
-                className="text-blue-600"
+                className="bg-primary border-0 mt-4"
                 onClick={handleEditClick}
               >
                 {t('dataContract.dataProductDetails.editButton')}
               </Button>
               <Button
-                variant="secondary"
                 size="md"
-                className="text-blue-600"
+                className="bg-primary border-0 mt-4"
                 onClick={handleYamlEditClick}
               >
                 Edit YAML
@@ -250,7 +274,7 @@ export default function ContractDetailsPage() {
                 onClick={triggerDeleteConfirmation}
                 className="focus:outline-none"
               >
-                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer mt-4" />
               </button>
             </div>
           </div>

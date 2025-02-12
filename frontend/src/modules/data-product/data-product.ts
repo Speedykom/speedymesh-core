@@ -14,9 +14,12 @@ export const dataProductApi: any = createApi({
   baseQuery,
   tagTypes: ['DataProduct', 'Tag'],
   endpoints: (builder) => ({
-    listDataProducts: builder.query<DataProduct[], void>({
-      query: () => '/dataproduct',
-      providesTags: ['DataProduct'],
+    listDataProducts: builder.query<DataProduct[], { page: number }>({
+      query: ({ page = 1 }) => ({
+        url: '/dataproduct',
+        params: { page },
+      }),
+      providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
     getDataProduct: builder.query<DataProduct, string>({
       query: (id) => `/dataproduct/${id}/`,
@@ -28,7 +31,7 @@ export const dataProductApi: any = createApi({
         method: 'POST',
         body: dataProduct,
       }),
-      invalidatesTags: ['DataProduct'],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
     updateDataProduct: builder.mutation<
       void,
@@ -39,14 +42,14 @@ export const dataProductApi: any = createApi({
         method: 'PUT',
         body: data,
       }),
-      invalidatesTags: ['DataProduct'],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
     deleteDataProduct: builder.mutation<void, string>({
       query: (id) => ({
         url: `/dataproduct/${id}/`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['DataProduct'],
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
     listObjectVersions: builder.query<
       { status: string; versions: DataProductVersion[] },

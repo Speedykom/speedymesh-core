@@ -120,7 +120,10 @@ def get_organization_admin(organization_id):
 
 
 def list_data_products_permissions(current_user):
-    user_realm_roles = current_user["roles"]
+    # user_realm_roles = current_user["roles"]
+    keycloak_admin = get_keycloak_admin()
+    user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(current_user["id"])
+    user_realm_roles = [role["name"] for role in user_realm_roles] if user_realm_roles else []
     viewer_role_pattern = r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}_viewer\b"
     editor_role_pattern = r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}_editor\b"
     external_dp_viewer = []

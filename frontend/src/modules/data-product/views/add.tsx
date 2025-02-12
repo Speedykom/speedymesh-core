@@ -24,7 +24,7 @@ import { useDispatch } from 'react-redux';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
-import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
+import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
 import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 import TagDialog from './TagDialog';
 
@@ -340,7 +340,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentPage(pageNumber);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     try {
       const formattedScheduleDate = formData.scheduleDate || undefined;
 
@@ -402,47 +402,32 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         schedule_interval: formData.scheduleInterval,
         description: formData.description,
       };
-      Promise.all([
+      const [dataProductResponse, processResponse] = await Promise.all([
         createDataProduct(newDataProduct),
         createProcess(newProcess),
-      ])
-        .then(([dataProductResponse, processResponse]) => {
-          if (dataProductResponse.data && processResponse) {
-            toast.success(t('addDataProduct.success'), {
-              position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: 'light',
-            });
-            handleOnClose();
-            dispatch(
-              dataProductApi.util.updateQueryData(
-                'listDataProducts',
-                undefined,
-                (draft: any) => {
-                  Object.assign(draft, dataProductResponse);
-                }
-              )
-            );
-          } else {
-            toast.error(dataProductResponse.error.message, {
-              position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: 'light',
-            });
-          }
-        })
-        .catch((error: any) => {
-          toast.error(error.message, {
+      ]);
+      if (dataProductResponse.data && processResponse) {
+        toast.success(t('addDataProduct.success'), {
+          position: 'top-right',
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: 'light',
+        });
+        handleOnClose();
+        await dispatch(
+          dataProductApi.endpoints.listDataProducts.initiate()
+        ).unwrap();
+        await (dispatch as any)(
+          userApi.endpoints.getUserRoles.initiate()
+        ).unwrap();
+      } else {
+        toast.error(
+          dataProductResponse.error?.message || 'Error creating data product',
+          {
             position: 'top-right',
             autoClose: 5000,
             hideProgressBar: false,
@@ -451,10 +436,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             draggable: true,
             progress: undefined,
             theme: 'light',
-          });
-        });
-    } catch (err) {
-      toast.error('Error', {
+          }
+        );
+      }
+    } catch (error: any) {
+      toast.error(error.message || 'Error', {
         position: 'top-right',
         autoClose: 5000,
         hideProgressBar: false,

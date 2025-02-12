@@ -1,13 +1,55 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
+import { useCreateMemberMutation } from '@/modules/admin/admin';
 import { Button, Select, SelectItem, TextInput } from '@tremor/react';
-import React, { useState } from 'react';
+import React from 'react';
+import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { CountrySelector, PhoneInput } from 'react-international-phone';
 
-export default function AddTeamMember() {
+interface AddTeamMemberProps {
+  id: string;
+  closeSidebar: () => void;
+}
+
+interface FormInputs {
+  firstName: string;
+  lastName: string;
+  username: string;
+  email: string;
+  password: string;
+  realm_role: string;
+}
+
+export default function AddTeamMember({
+  id,
+  closeSidebar,
+}: AddTeamMemberProps) {
   const { t } = useTranslation();
-  const [phone, setPhone] = useState('');
-  const [country, setCountry] = useState('TN');
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormInputs>({
+    defaultValues: {
+      realm_role: 'standard_user',
+    },
+  });
+  const [createMember] = useCreateMemberMutation();
+
+  const onSubmit = (data: FormInputs) => {
+    createMember({
+      id: id,
+      body: {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        username: data.username,
+        email: data.email,
+        password: data.password,
+        realm_role: data.realm_role,
+      },
+    });
+    closeSidebar();
+  };
+
   return (
     <div className="mx-3 space-y-2 mt-3">
       <div className="font-semibold">
@@ -16,61 +58,140 @@ export default function AddTeamMember() {
       <p className="text-accent opacity-70">
         {t('adminModalsSidebars.addTeamMemberContent')}
       </p>
-      <div className="flex justify-center">
-        <div className="border-[2px] border-primary rounded-full w-28 h-28 bg-gray-400 flex items-center text-center text-xs">
-          <div className="mx-2 text-blue-700 font-semibold">
-            {t('adminModalsSidebars.dropImgText')}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col gap-y-3">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-y-3">
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.firstNLabel')}</label>
-          <TextInput placeholder="John" />
-        </div>
-        <div>
-          <label htmlFor="">{t('adminModalsSidebars.lastNLabel')}</label>
-          <TextInput placeholder="Doe" />
-        </div>
-        <div>
-          <label htmlFor="">{t('adminModalsSidebars.userLabel')}</label>
-          <TextInput placeholder="john_doe" />
-        </div>
-        <div>
-          <label htmlFor="">{t('adminModalsSidebars.emailLabel')}</label>
-          <TextInput placeholder="hello@speedykom.de" />
-        </div>
-        <div>
-          <label htmlFor="">{t('adminModalsSidebars.numberLabel')}</label>
-          <PhoneInput
-            inputProps={{
-              style: { width: '90%' },
-            }}
-            defaultCountry="tn"
-            value={phone}
-            onChange={(phone) => setPhone(phone)}
+          <label htmlFor="firstName">
+            {t('adminModalsSidebars.firstNLabel')}
+          </label>
+          <TextInput
+            id="firstName"
+            {...register('firstName', {
+              required: t('validation.required'),
+              minLength: {
+                value: 2,
+                message: t('validation.minLength', { count: 2 }),
+              },
+            })}
+            placeholder="Jane"
           />
+          {errors.firstName?.message && (
+            <p className="text-red-500 text-xs">
+              {String(errors.firstName.message)}
+            </p>
+          )}
         </div>
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.countryLabel')}</label>
-          <div>
-            <CountrySelector
-              className="my-1"
-              selectedCountry="tn"
-              onSelect={({ iso2 }) => setCountry(iso2)}
-            />
-          </div>
+          <label htmlFor="lastName">
+            {t('adminModalsSidebars.lastNLabel')}
+          </label>
+          <TextInput
+            id="lastName"
+            {...register('lastName', {
+              required: t('validation.required'),
+              minLength: {
+                value: 2,
+                message: t('validation.minLength', { count: 2 }),
+              },
+            })}
+            placeholder="Doe"
+          />
+          {errors.lastName?.message && (
+            <p className="text-red-500 text-xs">
+              {String(errors.lastName.message)}
+            </p>
+          )}
         </div>
         <div>
-          <label htmlFor="">{t('adminModalsSidebars.roleL')}</label>
-          <Select defaultValue="">
-            <SelectItem value="1">Organization Admin</SelectItem>
-            <SelectItem value="2">Team Admin</SelectItem>
-            <SelectItem value="3">Super User</SelectItem>
-          </Select>
+          <label htmlFor="username">{t('adminModalsSidebars.userLabel')}</label>
+          <TextInput
+            id="username"
+            {...register('username', {
+              required: t('validation.required'),
+              minLength: {
+                value: 3,
+                message: t('validation.minLength', { count: 3 }),
+              },
+            })}
+            placeholder="jane.doe"
+          />
+          {errors.username?.message && (
+            <p className="text-red-500 text-xs">
+              {String(errors.username.message)}
+            </p>
+          )}
         </div>
-        <Button className="mb-5">{t('adminModalsSidebars.createBtn')}</Button>
-      </div>
+        <div>
+          <label htmlFor="email">{t('adminModalsSidebars.emailLabel')}</label>
+          <TextInput
+            id="email"
+            {...register('email', {
+              required: t('validation.required'),
+              pattern: {
+                value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                message: t('validation.invalidEmail'),
+              },
+            })}
+            placeholder="hello@speedykom.de"
+          />
+          {errors.email?.message && (
+            <p className="text-red-500 text-xs">
+              {String(errors.email.message)}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="password">
+            {t('adminModalsSidebars.passwordLabel')}
+          </label>
+          <TextInput
+            id="password"
+            type="password"
+            {...register('password', {
+              required: t('validation.required'),
+              minLength: {
+                value: 6,
+                message: t('validation.minLength', { count: 6 }),
+              },
+            })}
+            placeholder="Enter password"
+          />
+          {errors.password?.message && (
+            <p className="text-red-500 text-xs">
+              {String(errors.password.message)}
+            </p>
+          )}
+        </div>
+        <div>
+          <label htmlFor="realm_role">{t('adminModalsSidebars.roleL')}</label>
+          <Controller
+            name="realm_role"
+            control={control}
+            rules={{ required: t('validation.required') }}
+            render={({ field }) => (
+              <Select
+                id="realm_role"
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <SelectItem value="super_admin">Super Admin</SelectItem>
+                <SelectItem value="organization_admin">
+                  Organization Admin
+                </SelectItem>
+                <SelectItem value="team_admin">Team Admin</SelectItem>
+                <SelectItem value="standard_user">Standard User</SelectItem>
+              </Select>
+            )}
+          />
+          {errors.realm_role?.message && (
+            <p className="text-red-500 text-xs">
+              {String(errors.realm_role.message)}
+            </p>
+          )}
+        </div>
+        <Button type="submit" className="mb-5">
+          {t('adminModalsSidebars.createBtn')}
+        </Button>
+      </form>
     </div>
   );
 }

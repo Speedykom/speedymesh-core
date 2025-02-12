@@ -1,22 +1,24 @@
 import Layout from '@/common/components/Dashboard/Layout';
 import AddTeamMember from '@/common/components/SuperAdmin/sidebars/add-team-member';
-import EditTeam from '@/common/components/SuperAdmin/sidebars/edit-team';
 import EditTeamMember from '@/common/components/SuperAdmin/sidebars/edit-team-member';
 import TeamMemberManagement from '@/common/components/SuperAdmin/team-member-management';
 import { Card } from '@tremor/react';
-import Image from 'next/image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'next/router';
+import { useListMemberQuery } from '@/modules/admin/admin';
 
 function TeamDetailsPage() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { id } = router.query;
+  const { data } = useListMemberQuery(typeof id === 'string' ? id : '');
+
   const [sidebar, setSidebar] = useState<{
-    editTeam: boolean;
     addMember: boolean;
     deleteMember: boolean;
     editTeamMember: boolean;
   }>({
-    editTeam: false,
     editTeamMember: false,
     addMember: false,
     deleteMember: false,
@@ -34,13 +36,11 @@ function TeamDetailsPage() {
         <EditTeamMember />
       </div>
       <div
-        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.editTeam ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
+        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.addMember ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
       >
-        <EditTeam />
+        <AddTeamMember />
       </div>
-      {(sidebar.addMember === true ||
-        sidebar.editTeam === true ||
-        sidebar.editTeamMember === true) && (
+      {(sidebar.addMember === true || sidebar.editTeamMember === true) && (
         <div
           onClick={() =>
             setSidebar(() => ({
@@ -62,15 +62,6 @@ function TeamDetailsPage() {
         </div>
         <div className="space-x-2">
           <button
-            className="text-primary font-medium underline"
-            onClick={() => {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              setSidebar((e) => ({ ...e, editTeam: true }));
-            }}
-          >
-            {t('teamDetails.editTeamBtn')}
-          </button>
-          <button
             onClick={() => {
               window.scrollTo({ top: 0, behavior: 'smooth' });
               setSidebar((e) => ({ ...e, addMember: true }));
@@ -81,16 +72,13 @@ function TeamDetailsPage() {
           </button>
         </div>
       </div>
-      <div className="flex flex-row gap-x-2 my-7 max-w-[750px]">
-        <Card className="py-1 flex flex-row my-auto h-28 border-dashed border-gray-300 border-[2px] items-center gap-x-2">
-          <Image src="/dummy-prp/p1.png" alt="" height={50} width={50} />
-          <div className="flex flex-col">
-            <div className="text-gray-500 font-light text-center text-base">
-              {t('teamDetails.teamAdminLabel')}
-            </div>
-            <div className="font-bold text-xl text-accent text-center whitespace-nowrap">
-              Foulen Fouleni
-            </div>
+      <div className="flex flex-row gap-x-2 my-7 max-w-[900px]">
+        <Card className="py-1 flex flex-col my-auto h-28 border-dashed border-gray-300 border-[2px] items-center justify-center gap-x-2">
+          <div className="text-gray-500 font-light text-center text-lg">
+            {t('teamDetails.teamAdminLabel')}
+          </div>
+          <div className="font-bold text-xl text-accent text-center whitespace-nowrap">
+            {data?.team?.attributes.team_admin[0]}
           </div>
         </Card>
         <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
@@ -98,17 +86,19 @@ function TeamDetailsPage() {
             {t('teamDetails.teamNameLabel')}
           </div>
           <div className="font-bold text-2xl text-accent text-center">
-            Team XY
+            {data?.team.name}
           </div>
         </Card>
         <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
           <div className="text-gray-500 font-light text-center text-lg">
             {t('teamDetails.activeMembersLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">200</div>
+          <div className="font-bold text-2xl text-accent text-center">
+            {data?.members.length}
+          </div>
         </Card>
       </div>
-      <TeamMemberManagement setSidebar={setSidebar} />
+      <TeamMemberManagement setSidebar={setSidebar} data={data} />
     </Layout>
   );
 }

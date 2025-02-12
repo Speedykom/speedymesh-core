@@ -42,15 +42,20 @@ class TeamsView(APIView):
 
             return Response(data)
         else :
-            keycloak_admin = get_keycloak_admin()
-            current_user_id = retrieve_current_user_id(request)
-            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            
-            current_user_roles = [role['name'] for role in current_user_roles]
+            try:
+                admin = get_keycloak_admin()
+                team = admin.get_group(id)
+                
+                if not team:
+                    JsonResponse({"error": "team not found"}, status=404)
+                
+                data = {"team": team}
+                
+                return Response(data)
+            except Exception as e:
+                return JsonResponse({"error": str(e)}, status=500)
 
-            group = keycloak_admin.get_group(id)
-            data = {"team": group}
-            return Response(data)
+                
 
     def post(self, request):
         try:

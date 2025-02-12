@@ -33,16 +33,25 @@ class OrganizationsView(APIView):
             data = {"organizations": groups}
             return Response(data)
         else:
-            keycloak_admin = get_keycloak_admin()
-            org = keycloak_admin.get_group(id)
-            admin = keycloak_admin.get_group_members(id)
-            if org is None:
-                return JsonResponse({"error": "organization not found"}, status=404)
-            if admin[0]:
-                username = admin[0]["username"]
-            else:
-                return JsonResponse({"error": "organization admin not found"}, status=404)
-            return  JsonResponse({"organization_name": org["name"], "organization_admin": username})
+            admin = get_keycloak_admin()
+            teams = admin.get_group(id)
+            if not teams:
+                return JsonResponse({"message": "organization not found"}, status=404)
+
+            organization_admin = admin.get_group_members(id)
+            if organization_admin is None:
+                organization_admin = []
+
+            teams_count = teams.get("subGroupCount", 0)
+            teams_list = teams.get("subGroups", [])
+
+            data = {
+                "organization_admin": organization_admin,
+                "teams_count": teams_count,
+                "teams": teams_list
+            }
+            
+            return Response(data)
 
     def post(self, request):
         '''

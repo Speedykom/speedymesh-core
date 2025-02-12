@@ -20,8 +20,11 @@ class DataContract(models.Model):
         help_text="Team members and roles"
     ) # Team & Roles 
     schema = models.JSONField(
-        default=list,
+        null=False,
+        blank=False,
         help_text="ODCS schema objects and properties"
     ) # The schema of the data contract 
     servers = models.JSONField(default=list, blank=True)
     contractCreatedTs = models.DateTimeField()
+
+    

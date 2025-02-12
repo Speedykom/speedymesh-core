@@ -19,7 +19,7 @@ class HopQueueConsumer(AsyncWebsocketConsumer):
         print(f"WebSocket connection established for user: {self.user_id}")
 
     async def disconnect(self, close_code):
-        await self.remove_user_from_queue(self.user_id)
+        self.remove_user_from_queue(self.user_id)
         print(f"WebSocket connection closed for user: {self.user_id} with close code: {close_code}")
 
         await self.channel_layer.group_discard(

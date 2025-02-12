@@ -202,7 +202,7 @@ export const HopUI = ({ name }: HopUIProps) => {
                 </div>
               </>
             ) : (
-              <p>
+              <p className="text-xl">
                 <span>{t('hop.instanceNotAvailable')}</span>
               </p>
             )}

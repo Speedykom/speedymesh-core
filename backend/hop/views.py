@@ -238,21 +238,24 @@ def start_hop_container(user_id, assigned_hop_id):
   container_threads[user_id].start()
 
 def trigger_start_hop_next_user(notify = False):
-  if waiting_queue:
-    next_user_id = waiting_queue.popleft()
-    try:
-      assigned_hop_id = get_assigned_instance(next_user_id)
-    except:
-      return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
-    environment.update({'USER_ID': next_user_id})
-    environment.update({'MINIO_ACCESS_KEY': minio_access_key})
-    environment.update({'MINIO_SECRET_KEY': minio_secret_key})
-    environment.update({'MINIO_HOST': minio_host})
+  if not waiting_queue:
+    return None, None
+    
+  next_user_id = waiting_queue.popleft()
+  try:
+    assigned_hop_id = get_assigned_instance(next_user_id)
+  except:
+    return None, None
+    
+  environment.update({'USER_ID': next_user_id})
+  environment.update({'MINIO_ACCESS_KEY': minio_access_key})
+  environment.update({'MINIO_SECRET_KEY': minio_secret_key})
+  environment.update({'MINIO_HOST': minio_host})
 
-    start_hop_container(next_user_id, assigned_hop_id)
-    if(notify):
-      notify_user_waiting(next_user_id)
-    return next_user_id, assigned_hop_id
+  start_hop_container(next_user_id, assigned_hop_id)
+  if(notify):
+    notify_user_waiting(next_user_id)
+  return next_user_id, assigned_hop_id
 
 def stop_container_after_delay(container_identifier, delay):
   time.sleep(delay)

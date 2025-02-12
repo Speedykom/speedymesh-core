@@ -21,12 +21,12 @@ class TeamsView(APIView):
     keycloak_scopes = {
         "GET": "team:read",
         "POST": "team:add",
-        "DELETE": "team:delete"
+        "PUT": "team:add",
+        "DELETE": "team:remove"
     }
     
     def get(self, request, id=None):
         if id is None:
-            '''Endpoint for listing all the Teams in Organization or teams the user is a member of'''
             keycloak_admin = get_keycloak_admin()
             current_user_id = retrieve_current_user_id(request)
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
@@ -105,32 +105,74 @@ class TeamsView(APIView):
             id : id of team
         '''
         try:
-            keycloak_admin = get_keycloak_admin()
-            current_user = request.current_user
+            admin = get_keycloak_admin()
             
-            try:
-                team = keycloak_admin.get_group(id)
-            except Exception as e:
-                return JsonResponse({"error": "team not found"}, status=404)
+            if not id:
+                return JsonResponse({"error": "team id is required"}, status=400)
             
-            current_user_id = retrieve_current_user_id(request)
-            user_groups = keycloak_admin.get_user_groups(current_user_id)
+            admin.delete_group(id)
             
-            if not user_groups:
-                return JsonResponse({"error": "no asscicated groups"}, status=400)
+            return JsonResponse({"success": "team deleted succesffuly"}, status=200)
             
-            try:
-                keycloak_admin.delete_group(id)
-                return JsonResponse({"message": "Team deleted successfully"})
-            except Exception as e:
-                return JsonResponse({"error": f"can't delete team"}, status=500)
-                
         except Exception as e:
-            import traceback
-            print(f"Error deleting team: {str(e)}")
-            print(traceback.format_exc())
-            return JsonResponse({"error": "An unexpected error occurred"}, status=500)
+            return JsonResponse({"error": f"internal server error while deleting a team, {e}"}, status=500)
     
+    def put(self, request, id=None):
+        """
+            update the team using id (team id) as param, new_team_name and new_admin_id in the body
+        """
+        try:
+            if id is None:
+                return JsonResponse({"error": "team id  is required for update"}, status=400)
+
+            new_team_name = request.data.get('new_team_name')
+            new_admin_id = request.data.get('new_admin_id')
+
+            if not new_team_name or len(new_team_name) < 3:
+                return JsonResponse({"error": "new team name not given or too short"}, status=400)
+            if not new_admin_id:
+                return JsonResponse({"error": "new admin id is required"}, status=400)
+
+            admin = get_keycloak_admin()
+
+            try:
+                group = admin.get_group(id)
+            except Exception:
+                return JsonResponse({"error": "team not found"}, status=404)
+
+            try:
+                new_admin_user = admin.get_user(new_admin_id)
+            except Exception:
+                return JsonResponse({"error": "invalid new team admin id or user not found."}, status=400)
+
+            payload = {
+                "name": new_team_name
+            }
+            admin.update_group(group_id=id, payload=payload)
+
+            group_details = admin.get_group(id)
+            if 'attributes' not in group_details:
+                group_details['attributes'] = {}
+            group_details['attributes']['team_admin'] = [
+                f"{new_admin_user['firstName']} {new_admin_user['lastName']}",
+                new_admin_user['username'],
+                new_admin_user['email'],
+                new_admin_user['id']
+            ]
+            admin.update_group(group_id=id, payload=group_details)
+
+            current_admins = admin.get_group_members(id)
+            for admin_user in current_admins:
+                admin.group_user_remove(user_id=admin_user['id'], group_id=id)
+            admin.group_user_add(user_id=new_admin_id, group_id=id)
+
+            updated_group = admin.get_group(id)
+            return JsonResponse({"updated_group": updated_group}, status=200)
+
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)
+   
+         
 class UserRole(Enum):
     SUPER_ADMIN = "super_admin"
     ORGANIZATION_ADMIN = "organization_admin"
@@ -263,11 +305,11 @@ class TeamUsers(APIView):
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                if UserRole.SUPER_ADMIN.value in roles or UserRole.ORG_ADMIN.value or UserRole.TEAM_ADMIN.value in roles:
+                if UserRole.SUPER_ADMIN.value in roles or UserRole.ORGANIZATION_ADMIN.value or UserRole.TEAM_ADMIN.value in roles:
                     users_with_team_roles.append(user)
             return JsonResponse({"users": users_with_team_roles})
-        except Exception:
-            return JsonResponse({"error": "error when listing users with organization, super admin and team admin roles"}, status=500)
+        except Exception as e:
+            return JsonResponse({"error": f"error when listing users with organization, super admin and team admin roles/ {e}"}, status=500)
 
 class CurrentUserTeamsView(APIView):
     def get(self, request):

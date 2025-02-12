@@ -101,3 +101,46 @@ export interface TeamResponse {
     };
   };
 }
+
+export interface TeamMemberResponse {
+  team: {
+    id: string;
+    name: string;
+    path: string;
+    parentId: string;
+    subGroupCount: number;
+    subGroups: any[];
+    attributes: {
+      team_admin: string[];
+    };
+    realmRoles: string[];
+    clientRoles: Record<string, any>;
+    access: {
+      view: boolean;
+      viewMembers: boolean;
+      manageMembers: boolean;
+      manage: boolean;
+      manageMembership: boolean;
+    };
+  };
+  members: {
+    id: string;
+    username: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    emailVerified: boolean;
+    attributes: {
+      locale: string[];
+    };
+    createdTimestamp: number;
+    enabled: boolean;
+    totp: boolean;
+    disableableCredentialTypes: string[];
+    requiredActions: string[];
+    notBefore: number;
+    realm_roles: {
+      name: string;
+    }[];
+  }[];
+}

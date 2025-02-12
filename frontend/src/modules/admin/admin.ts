@@ -9,6 +9,7 @@ import {
   OrganizationResponse,
   CreateTeamRequest,
   TeamResponse,
+  TeamMemberResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -43,8 +44,8 @@ export const adminApi = createApi({
       query: () => '/teams/members',
       providesTags: ['admin'],
     }),
-    listMember: builder.query<any[], string>({
-      query: (id) => `/team/members/${id}`,
+    listMember: builder.query<TeamMemberResponse, string>({
+      query: (id) => `/teams/members/${id}/`,
       providesTags: ['admin'],
     }),
     createMember: builder.mutation<any, { id: string; body: any }>({

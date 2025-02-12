@@ -44,11 +44,13 @@ class OrganizationsView(APIView):
 
             teams_count = teams.get("subGroupCount", 0)
             teams_list = teams.get("subGroups", [])
+            organization_name = teams.get("name", '')
 
             data = {
                 "organization_admin": organization_admin,
                 "teams_count": teams_count,
-                "teams": teams_list
+                "teams": teams_list,
+                "organization_name": organization_name
             }
             
             return Response(data)

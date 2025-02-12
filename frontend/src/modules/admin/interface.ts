@@ -73,3 +73,8 @@ export interface OrganizationUpdateApiResponse {
     };
   };
 }
+
+export interface CreateTeamRequest {
+  team_name: string;
+  team_admin_id: string;
+}

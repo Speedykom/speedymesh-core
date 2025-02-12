@@ -144,3 +144,12 @@ export interface TeamMemberResponse {
     }[];
   }[];
 }
+
+export interface createMemberBody {
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  realm_role: string;
+}

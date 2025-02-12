@@ -10,6 +10,7 @@ import {
   CreateTeamRequest,
   TeamResponse,
   TeamMemberResponse,
+  createMemberBody,
 } from './interface';
 
 export const adminApi = createApi({
@@ -48,14 +49,16 @@ export const adminApi = createApi({
       query: (id) => `/teams/members/${id}/`,
       providesTags: ['admin'],
     }),
-    createMember: builder.mutation<any, { id: string; body: any }>({
-      query: (body) => ({
-        url: `/team/members`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['admin'],
-    }),
+    createMember: builder.mutation<any, { id: string; body: createMemberBody }>(
+      {
+        query: ({ id, body }) => ({
+          url: `/teams/members/${id}/`,
+          method: 'POST',
+          body,
+        }),
+        invalidatesTags: ['admin'],
+      }
+    ),
     updateMember: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => ({
         url: `/team/members/${id}`,

@@ -1,4 +1,4 @@
-import { useListMemberQuery } from '@/modules/admin/admin';
+import { TeamMemberResponse } from '@/modules/admin/interface';
 import {
   Table,
   Badge,
@@ -9,7 +9,6 @@ import {
   TableCell,
   TableBody,
 } from '@tremor/react';
-import { useRouter } from 'next/router';
 import React, { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
@@ -20,20 +19,18 @@ import { TbPointFilled } from 'react-icons/tb';
 
 export default function TeamMemberManagement({
   setSidebar,
+  data,
 }: {
   setSidebar: Dispatch<
     SetStateAction<{
-      editTeam: boolean;
       addMember: boolean;
       deleteMember: boolean;
       editTeamMember: boolean;
     }>
   >;
+  data: TeamMemberResponse | undefined;
 }) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const { id } = router.query;
-  const { data } = useListMemberQuery(typeof id === 'string' ? id : '');
 
   return (
     <div>

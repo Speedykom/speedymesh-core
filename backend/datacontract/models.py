@@ -14,9 +14,6 @@ class DataContract(models.Model):
         ("active", "Active"),
         ("deprecated", "Deprecated")
     ], default="draft")
-    #tenant = models.CharField(max_length=255, blank=True) # not used for now
-    domain = models.CharField(max_length=20)  
-    data_product = models.ForeignKey(DataProduct, on_delete=models.CASCADE, null=True, blank=True) # Allow null  
     description = models.JSONField(default=dict)  # purpose/limitations/usage
     team = models.JSONField(
         default=list,
@@ -26,15 +23,5 @@ class DataContract(models.Model):
         default=list,
         help_text="ODCS schema objects and properties"
     ) # The schema of the data contract 
-    quality = models.JSONField(
-        default=list,
-        help_text="Data quality metrics"
-    )  # Data Quality rules & parameters tightly linked to the schema section
-    slaProperties = models.JSONField(
-        default=dict,
-        help_text="Availability, support hours, response time"
-    ) # Service-Level Agreement (SLA)
     servers = models.JSONField(default=list, blank=True)
     contractCreatedTs = models.DateTimeField()
-    #pricing = models.JSONField(default=dict, blank=True) # not used for now
-    contractUpdatedTs = models.DateTimeField() #not part of the ODCS fields but added for tracking purposes

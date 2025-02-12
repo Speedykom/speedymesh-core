@@ -199,6 +199,8 @@ class TeamMemberManagement(APIView):
                 
             admin = get_keycloak_admin()
             
+            team = admin.get_group(id)
+            
             allowed_role_names = {role.value for role in UserRole}
             
             members = admin.get_group_members(id)
@@ -223,6 +225,7 @@ class TeamMemberManagement(APIView):
                 members_with_roles.append(member_info)
             
             return Response({
+                'team': team,
                 'members': members_with_roles
             })
             

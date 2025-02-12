@@ -7,6 +7,8 @@ import {
   UsersWithRoles,
   OrganizationUpdateApiResponse,
   OrganizationResponse,
+  CreateTeamRequest,
+  TeamResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -18,13 +20,13 @@ export const adminApi = createApi({
       query: () => '/teams',
       providesTags: ['admin'],
     }),
-    listTeam: builder.query<any[], string>({
-      query: (id) => `/teams/${id}`,
+    listTeam: builder.query<TeamResponse, string>({
+      query: (id) => `/teams/${id}/`,
       providesTags: ['admin'],
     }),
     updateTeam: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => ({
-        url: `/teams/${id}`,
+        url: `/teams/${id}/`,
         method: 'PUT',
         body,
       }),
@@ -103,7 +105,7 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createTeam: builder.mutation<any, any>({
+    createTeam: builder.mutation<any, CreateTeamRequest>({
       query: (body) => ({
         url: `/teams/`,
         method: 'POST',
@@ -131,6 +133,10 @@ export const adminApi = createApi({
       query: () => '/organizations/users/',
       providesTags: ['admin'],
     }),
+    listUsersWithTeamRoles: builder.query<UsersWithRoles, void>({
+      query: () => '/teams/users/',
+      providesTags: ['admin'],
+    }),
   }),
 });
 
@@ -154,4 +160,5 @@ export const {
   useUpdateOrganizationMutation,
   useUpdateTeamMutation,
   useCreateUserMutation,
+  useListUsersWithTeamRolesQuery,
 } = adminApi;

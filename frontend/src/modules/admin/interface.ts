@@ -78,3 +78,26 @@ export interface CreateTeamRequest {
   team_name: string;
   team_admin_id: string;
 }
+
+export interface TeamResponse {
+  team: {
+    id: string;
+    name: string;
+    path: string;
+    parentId: string;
+    subGroupCount: number;
+    subGroups: any[];
+    attributes: {
+      team_admin: string[];
+    };
+    realmRoles: string[];
+    clientRoles: Record<string, any>;
+    access: {
+      view: boolean;
+      viewMembers: boolean;
+      manageMembers: boolean;
+      manage: boolean;
+      manageMembership: boolean;
+    };
+  };
+}

@@ -6,6 +6,7 @@ import {
   Organization,
   UsersWithRoles,
   OrganizationUpdateApiResponse,
+  OrganizationResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -31,7 +32,7 @@ export const adminApi = createApi({
     }),
     deleteTeam: builder.mutation<any, { id: string }>({
       query: ({ id }) => ({
-        url: `/teams/${id}`,
+        url: `/teams/${id}/`,
         method: 'DELETE',
       }),
       invalidatesTags: ['admin'],
@@ -72,8 +73,8 @@ export const adminApi = createApi({
       query: () => '/organizations',
       providesTags: ['admin'],
     }),
-    getOrganization: builder.query<Organization, { id: string }>({
-      query: ({ id }) => `/organizations/${id}`,
+    getOrganization: builder.query<OrganizationResponse, { id: string }>({
+      query: ({ id }) => `/organizations/${id}/`,
       providesTags: ['admin'],
     }),
     updateOrganization: builder.mutation<

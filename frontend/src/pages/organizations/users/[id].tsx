@@ -23,28 +23,32 @@ function TeamDetailsPage() {
     addMember: false,
     deleteMember: false,
   });
+  const closeSidebar = () => {
+    setSidebar((prevState) => ({
+      ...prevState,
+      addMember: false,
+    }));
+  };
+
   return (
     <Layout>
       <div
         className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.addMember ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
       >
-        <AddTeamMember />
+        <AddTeamMember
+          id={typeof id === 'string' ? id : ''}
+          closeSidebar={closeSidebar}
+        />
       </div>
       <div
         className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.editTeamMember ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
       >
         <EditTeamMember />
       </div>
-      <div
-        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.addMember ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
-      >
-        <AddTeamMember />
-      </div>
       {(sidebar.addMember === true || sidebar.editTeamMember === true) && (
         <div
           onClick={() =>
             setSidebar(() => ({
-              editTeam: false,
               addMember: false,
               deleteMember: false,
               editTeamMember: false,

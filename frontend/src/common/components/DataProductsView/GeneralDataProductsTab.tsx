@@ -14,7 +14,7 @@ export default function GeneralDataProducts({
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
     data?.next_dagrun === null || data?.next_dagrun === undefined
-      ? t('dataProductDetails.NextExecutionOnceText')
+      ? t('dataProductDetails.nextExecutionOnceText')
       : new Date(data.next_dagrun).toLocaleDateString();
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">

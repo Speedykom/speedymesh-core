@@ -154,3 +154,53 @@ export interface createMemberBody {
   password: string;
   realm_role: string;
 }
+
+export interface TeamsOfOrganizationAdminResponse {
+  user: {
+    id: string;
+    username: string;
+    full_name: string;
+  };
+  teams: {
+    id: string;
+    name: string;
+    path: string;
+    subGroupCount: number;
+    subGroups: Array<{
+      id: string;
+      name: string;
+      path: string;
+      parentId: string;
+      subGroupCount: number;
+      subGroups: Array<{}>;
+      attributes: {
+        [key: string]: string[];
+      };
+      realmRoles: string[];
+      clientRoles: {
+        [key: string]: string[];
+      };
+      access: {
+        view: boolean;
+        viewMembers: boolean;
+        manageMembers: boolean;
+        manage: boolean;
+        manageMembership: boolean;
+      };
+    }>;
+    attributes: {
+      [key: string]: string[];
+    };
+    realmRoles: string[];
+    clientRoles: {
+      [key: string]: string[];
+    };
+    access: {
+      view: boolean;
+      viewMembers: boolean;
+      manageMembers: boolean;
+      manage: boolean;
+      manageMembership: boolean;
+    };
+  };
+}

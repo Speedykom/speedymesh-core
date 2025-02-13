@@ -11,6 +11,7 @@ import {
   TeamResponse,
   TeamMemberResponse,
   createMemberBody,
+  TeamsOfOrganizationAdminResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -19,7 +20,7 @@ export const adminApi = createApi({
   tagTypes: ['admin'],
   endpoints: (builder) => ({
     listTeams: builder.query<ListTeamsResponse, void>({
-      query: () => '/teams',
+      query: () => '/teams/',
       providesTags: ['admin'],
     }),
     listTeam: builder.query<TeamResponse, string>({
@@ -77,6 +78,13 @@ export const adminApi = createApi({
     }),
     listOrganizations: builder.query<any[], void>({
       query: () => '/organizations',
+      providesTags: ['admin'],
+    }),
+    getTeamsOfOrganizationAdmin: builder.query<
+      TeamsOfOrganizationAdminResponse,
+      any
+    >({
+      query: () => '/teams/',
       providesTags: ['admin'],
     }),
     getOrganization: builder.query<OrganizationResponse, { id: string }>({
@@ -165,4 +173,5 @@ export const {
   useUpdateTeamMutation,
   useCreateUserMutation,
   useListUsersWithTeamRolesQuery,
+  useGetTeamsOfOrganizationAdminQuery,
 } = adminApi;

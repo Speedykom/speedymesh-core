@@ -81,6 +81,9 @@ export default function TeamManagement({
                   </div>
                 </div>
               </TableHeaderCell>
+              <TableHeaderCell className="text-black">
+                Team Admin
+              </TableHeaderCell>
               <TableHeaderCell></TableHeaderCell>
             </TableRow>
           </TableHead>
@@ -93,6 +96,11 @@ export default function TeamManagement({
                       {item.name}
                     </div>
                   </TableCell>
+                  <TableHeaderCell>
+                    <p className="text-black">
+                      {item.attributes.team_admin[0]}
+                    </p>
+                  </TableHeaderCell>
                   <TableCell>
                     <button
                       onClick={() => {

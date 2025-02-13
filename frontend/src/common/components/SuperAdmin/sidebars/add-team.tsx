@@ -50,7 +50,7 @@ export default function AddTeam({
   async function onSubmit(data: any) {
     try {
       if (!userId) {
-        alert(t('adminModalsSidebars.userRequired'));
+        alert(t('User is required'));
         return;
       }
 
@@ -109,7 +109,7 @@ export default function AddTeam({
           >
             <span>
               {selectedUser === 'Select a User'
-                ? t('adminModalsSidebars.selectUser')
+                ? t('Select a user')
                 : selectedUser}
             </span>
             <svg
@@ -131,7 +131,7 @@ export default function AddTeam({
             <div className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg">
               <input
                 type="text"
-                placeholder={t('common.searchUsers')}
+                placeholder={'Search for users'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="rounded-md w-full px-4 py-2 border-b border-gray-300 outline-none focus:ring-2 focus:ring-tremor-brand-primary"
@@ -162,7 +162,7 @@ export default function AddTeam({
 
           {selectedUser === 'Select a User' && (
             <span className="text-red-500 text-sm mt-1">
-              {t('adminModalsSidebars.userRequired')}
+              {'User is Required'}
             </span>
           )}
         </div>

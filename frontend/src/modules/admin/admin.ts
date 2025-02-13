@@ -75,9 +75,12 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    deleteMember: builder.mutation<any, { id: string; body: any }>({
+    deleteMember: builder.mutation<
+      any,
+      { id: string; body: { user_id: string } }
+    >({
       query: ({ id, body }) => ({
-        url: `/team/members/${id}`,
+        url: `/teams/${id}/members`,
         method: 'DELETE',
         body,
       }),

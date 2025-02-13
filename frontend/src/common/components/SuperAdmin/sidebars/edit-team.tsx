@@ -154,7 +154,7 @@ export default function EditTeamSidebar({
             <div className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg">
               <input
                 type="text"
-                placeholder={t('common.searchUsers') as string}
+                placeholder={t('Search for users...') as string}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="rounded-md w-full px-4 py-2 border-b border-gray-300 outline-none focus:ring-2 focus:ring-tremor-brand-primary"
@@ -171,9 +171,7 @@ export default function EditTeamSidebar({
                     </li>
                   ))
                 ) : searchQuery ? (
-                  <li className="px-4 py-2 text-gray-500">
-                    {t('common.noUsersFound')}
-                  </li>
+                  <li className="px-4 py-2 text-gray-500">No users found.</li>
                 ) : (
                   <li className="px-4 py-2 text-gray-500">
                     {t('adminModalsSidebars.selectUser')}
@@ -194,7 +192,7 @@ export default function EditTeamSidebar({
           disabled={isLoading || selectedUser === 'Select a User'}
           type="submit"
         >
-          {t('adminModalsSidebars.updateBtn')}
+          Update Team
         </Button>
       </form>
     </div>

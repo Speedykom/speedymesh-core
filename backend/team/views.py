@@ -309,17 +309,6 @@ class TeamMemberManagement(APIView):
                 "credentials": [{"type": "password", "value": request.data['password'], "temporary": False}]
             })
             
-            role_mappings = {
-                'realm-management': "realm-admin",
-                'minio': "consoleAdmin",
-                'superset': "superset_admin",
-                'airflow': "airflow_admin"
-            }
-            
-            for client_id, role_name in role_mappings.items():
-                if role_name in client_roles.get(clients.get(client_id), {}):
-                    admin.assign_client_role(user_id, clients[client_id], [client_roles[clients[client_id]][role_name]])
-            
             if request.data['realm_role'] in realm_roles:
                 admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']]])
             
@@ -329,21 +318,16 @@ class TeamMemberManagement(APIView):
         except Exception as e:
             return JsonResponse({"error": f"internal server error while creating user, {e}"}, status=500)
 
-    def delete(self, request, id):
+    def delete(self, request, team_id=None):
         try:
             admin = get_keycloak_admin()
             user_id = request.data.get('user_id')
-            super_admin_permission = request.data.get('super_admin_permission', False)
             
             if not user_id:
                 return JsonResponse({'error': 'user id is required'}, status=400)
             
-            if super_admin_permission :
-                admin.delete_user(user_id)
-                return JsonResponse({'success': f'user {user_id} removed from team and deleted forever :( '}, status=200)
-            else:
-                admin.group_user_remove(user_id=user_id, group_id=id)
-                return JsonResponse({'success': f'user {user_id} removed from team'}, status=200)
+            admin.delete_user(user_id)
+            return JsonResponse({'success': f'user {user_id} removed from team and deleted forever :( '}, status=200)
         except Exception as e:
             return JsonResponse({'error': f'{str(e)}'}, status=500)
 

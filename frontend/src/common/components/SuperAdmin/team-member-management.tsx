@@ -1,4 +1,7 @@
-import { TeamMemberResponse } from '@/modules/admin/interface';
+import {
+  TeamMemberOfTeamAdminResponse,
+  TeamMemberResponse,
+} from '@/modules/admin/interface';
 import {
   Table,
   Badge,
@@ -9,16 +12,17 @@ import {
   TableCell,
   TableBody,
 } from '@tremor/react';
-import React, { Dispatch, SetStateAction } from 'react';
+import React, { Dispatch, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
-import { HiOutlinePencil } from 'react-icons/hi';
 import { IoArrowDown } from 'react-icons/io5';
 import { RiDeleteBin6Line } from 'react-icons/ri';
 import { TbPointFilled } from 'react-icons/tb';
+import DeleteUserDialog from './delete-user';
 
 export default function TeamMemberManagement({
   setSidebar,
+  sidebar,
   data,
 }: {
   setSidebar: Dispatch<
@@ -28,12 +32,23 @@ export default function TeamMemberManagement({
       editTeamMember: boolean;
     }>
   >;
-  data: TeamMemberResponse | undefined;
+  data: TeamMemberResponse | TeamMemberOfTeamAdminResponse;
+  sidebar: {
+    addMember: boolean;
+    deleteMember: boolean;
+    editTeamMember: boolean;
+  };
 }) {
   const { t } = useTranslation();
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
 
   return (
     <div>
+      <DeleteUserDialog
+        isOpen={sidebar.deleteMember}
+        setSidebar={setSidebar}
+        userId={selectedUserId}
+      />
       <Card className="px-0 py-6">
         <div className="flex gap-x-2 px-4">
           <h1 className="font-semibold text-xl text-accent">
@@ -129,16 +144,15 @@ export default function TeamMemberManagement({
                   </TableCell>
                   <TableCell className="space-x-2 flex flex-row">
                     <RiDeleteBin6Line
-                      size={27}
-                      className="text-gray-500 cursor-pointer"
-                    />
-                    <HiOutlinePencil
-                      size={27}
-                      className="text-gray-500 cursor-pointer"
                       onClick={() => {
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                        setSidebar((e) => ({ ...e, editTeamMember: true }));
+                        setSelectedUserId(item.id);
+                        setSidebar((prevState) => ({
+                          ...prevState,
+                          deleteMember: true,
+                        }));
                       }}
+                      size={27}
+                      className="text-gray-500 cursor-pointer"
                     />
                   </TableCell>
                 </TableRow>

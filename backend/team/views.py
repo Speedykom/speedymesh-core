@@ -26,20 +26,27 @@ class TeamsView(APIView):
     }
     
     def get(self, request, id=None):
+        # very complex logic, well this view will take over the
+        # response of organization admin listing all teams (with org admin information)
         if id is None:
-            keycloak_admin = get_keycloak_admin()
-            current_user_id = retrieve_current_user_id(request)
-            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            groups = keycloak_admin.get_user_groups(current_user_id)
-            if len(groups) == 0:
-                data = {"teams": []}
-                return Response(data)
-
-            parent_group = groups[0]["path"].split("/")[1]
+            admin = get_keycloak_admin()
+            user_id = retrieve_current_user_id(request)
+            teams = admin.get_user_groups(user_id)
+            user = admin.get_user(user_id)
+            teamsOfAdmin = admin.get_group(teams[0]["id"])
+            print(teamsOfAdmin)
             
-            teams = [group for group in groups if group["path"] != f"/{parent_group}"]
-            data = {"teams": teams}
-
+            if user:
+                user_info = {
+                    "id": user["id"],
+                    "username": user["username"],
+                    "full_name": f"{user['firstName']} {user['lastName']}"
+                }
+                       
+            data={
+                "user": user_info,
+                "teams": teamsOfAdmin,
+            }
             return Response(data)
         else :
             try:

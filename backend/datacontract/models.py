@@ -2,6 +2,7 @@ import uuid
 from django.db import models
 from dataproduct.models import DataProduct
 from django.db.models import JSONField
+from django.utils import timezone
 
 class DataContract(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -9,12 +10,12 @@ class DataContract(models.Model):
     kind = models.CharField(max_length=20, default="DataContract")
     name = models.CharField(max_length=255)
     version = models.CharField(max_length=20)  # Format: major.minor.patch
+    description = models.JSONField(default=dict)  # purpose/limitations/usage
     status = models.CharField(max_length=20, choices=[
         ("draft", "Draft"),
         ("active", "Active"),
         ("deprecated", "Deprecated")
     ], default="draft")
-    description = models.JSONField(default=dict)  # purpose/limitations/usage
     team = models.JSONField(
         default=list,
         help_text="Team members and roles"
@@ -26,5 +27,3 @@ class DataContract(models.Model):
     ) # The schema of the data contract 
     servers = models.JSONField(default=list, blank=True)
     contractCreatedTs = models.DateTimeField()
-
-    

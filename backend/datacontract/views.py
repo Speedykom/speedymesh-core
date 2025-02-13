@@ -11,6 +11,7 @@ from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.decorators import team_org_membership_required
+import logging
 import os
 import json
 import yaml
@@ -182,76 +183,74 @@ class DataContractViewSet(ViewSet):
     @team_org_membership_required 
     def create(self, request):
         """
-           A method used to create a new data contract i postgres database and 
-           store its equivalent YAML file in minio bucket
+           A method used to create a new ODCS-compliant data contract in 
+           PostgreSQL Database and stores its YAML in MinIO
         """
         bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         keycloak_admin = get_keycloak_admin()
-        owner_id = retrieve_current_user_id(request)
 
-        if owner_id is None:
-            return Response({"error": "Failed to retrieve authenticated user ID"}, status=status.HTTP_401_UNAUTHORIZED)
-
-        owner_name = None
-        team = None
         try:
+            owner_id = retrieve_current_user_id(request)
             owner_info = keycloak_admin.get_user(owner_id)
-            owner_name = owner_info.get('username', None)
-            if not owner_name:
-                return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
-
-            groups = keycloak_admin.get_user_groups(owner_id)
-            if groups:
-                team = groups[0]['name']
-            else:
-                team = None
-
+            owner_name = owner_info.get('username')
         except Exception as e:
-            return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
 
+        # user-provided fields
         data = request.data.copy()
-        data['owner_id'] = owner_id
-        data['owner_name'] = owner_name
-        data['team'] = team
-        data['version'] = '1.0.0'
-        current_date = timezone.now().date()
-        data['creation_date'] = current_date
-        data['last_update'] = current_date
+
+        # backend-controlled fields 
+        current_time = timezone.now()
+        data.update({
+            'api_version': 'v3.0.1',
+            'kind': 'DataContract',
+            'version': '1.0.0',  # Initial version set by the backend
+            'team': json.dumps({      # Add data-contract creator as a team member (role: owner)
+                'username': owner_name,
+                'role': 'Data Owner',
+            }),
+            'contractCreatedTs': current_time,
+        })
 
         serializer = DataContractSerializer(data=data)
-        if serializer.is_valid():
-            try:
-                if not client.bucket_exists(bucket_name):
-                    client.make_bucket(bucket_name)
-            except S3Error as e:
-                return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        name = serializer.validated_data['name']
+        if DataContract.objects.filter(name=name).exists():
+            return Response(
+                {"error": "Data contract with this name already exists"},
+                status=status.HTTP_409_CONFLICT  
+            )
+        try:
+            if not client.bucket_exists(bucket_name):
+                client.make_bucket(bucket_name)
+        except S3Error as e:
+            return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        try:
+            # Save the new DataContract object to the postgreSQL database
             new_data_contract = serializer.save()
+
+            # Generate and upload YAML ion MinIO 
             yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml_generator.generateDataContractYaml(new_data_contract, owner_name=owner_name)
-
-            yaml_content = yaml_string.encode('utf-8')
-            yaml_file = io.BytesIO(yaml_content)
-            length = len(yaml_content)
+            yaml_string = yaml_generator.generateODCSDataContractYaml(new_data_contract)
+            print("yaml string", yaml_string)
+            yaml_bytes = yaml_string.encode('utf-8')
+            length = len(yaml_bytes)
             object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
-            yaml_file.seek(0)
+            client.put_object(
+                bucket_name=bucket_name,
+                object_name=object_name,
+                data=io.BytesIO(yaml_bytes),
+                length=length,
+                content_type="application/x-yaml",
+                metadata={"uploaded": f"{timezone.now()}"}
+            )
 
-            try:
-                client.put_object(
-                    bucket_name=bucket_name,
-                    object_name=object_name,
-                    data=yaml_file,
-                    length=length,
-                    content_type="application/x-yaml",
-                    metadata={"uploaded": f"{timezone.now()}"}
-                )
-            except S3Error as e:
-                logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
-                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(DataContractSerializer(new_data_contract).data,status=status.HTTP_201_CREATED)
+        except S3Error as e:
+            logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
+            return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            return Response(DataContractSerializer(new_data_contract).data, status=status.HTTP_201_CREATED)
-
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
     def list_versions(self, request, object_name):
         """

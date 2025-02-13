@@ -96,7 +96,13 @@ function TeamViewOfTeamAdmin() {
           </div>
         </Card>
       </div>
-      {data && <TeamMemberManagement setSidebar={setSidebar} data={data} />}
+      {data && (
+        <TeamMemberManagement
+          sidebar={sidebar}
+          setSidebar={setSidebar}
+          data={data}
+        />
+      )}
     </Layout>
   );
 }

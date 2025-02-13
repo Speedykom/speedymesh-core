@@ -173,11 +173,6 @@ export default function AddTeamMember({
                 value={field.value}
                 onValueChange={field.onChange}
               >
-                <SelectItem value="super_admin">Super Admin</SelectItem>
-                <SelectItem value="organization_admin">
-                  Organization Admin
-                </SelectItem>
-                <SelectItem value="team_admin">Team Admin</SelectItem>
                 <SelectItem value="standard_user">Standard User</SelectItem>
               </Select>
             )}

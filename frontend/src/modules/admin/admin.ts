@@ -12,6 +12,7 @@ import {
   TeamMemberResponse,
   createMemberBody,
   TeamsOfOrganizationAdminResponse,
+  TeamMemberOfTeamAdminResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -46,6 +47,12 @@ export const adminApi = createApi({
       query: () => '/teams/members',
       providesTags: ['admin'],
     }),
+    getTeamMemberOfTeamAdmin: builder.query<TeamMemberOfTeamAdminResponse, any>(
+      {
+        query: () => `/teams/members/`,
+        providesTags: ['admin'],
+      }
+    ),
     listMember: builder.query<TeamMemberResponse, string>({
       query: (id) => `/teams/members/${id}/`,
       providesTags: ['admin'],
@@ -174,4 +181,5 @@ export const {
   useCreateUserMutation,
   useListUsersWithTeamRolesQuery,
   useGetTeamsOfOrganizationAdminQuery,
+  useGetTeamMemberOfTeamAdminQuery,
 } = adminApi;

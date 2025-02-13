@@ -520,20 +520,18 @@ class PipelineDeleteView(APIView):
         )
 
         try:
-            # Check if files exist
             hpl_meta_data = client.stat_object("pipelines", hpl_object_name)
             json_meta_data = client.stat_object("pipelines", json_object_name)
         except Exception:
             return Response(
                 {
                     "status": "error",
-                    "message": f"Files {name}.hpl and/or {name}.json not found.",
+                    "message": f"Files {name}.hpl and/or {name}.json not found",
                 },
                 status=status.HTTP_404_NOT_FOUND,
             )
 
         try:
-            # back up pipeline files
             client.copy_object(
                 "pipelines",
                 backup_hpl_object_name,
@@ -544,15 +542,24 @@ class PipelineDeleteView(APIView):
                 backup_json_object_name,
                 CopySource("pipelines", json_object_name),
             )
-            # delete pipeline files from Minio
-            client.remove_object("pipelines", hpl_object_name)
-            client.remove_object("pipelines", json_object_name)
-            return Response({"status": "success"}, status=status.HTTP_200_OK)
-        except:
+        except Exception:
             return Response(
                 {
                     "status": "error",
-                    "message": "Unable to delete the pipeline {}".format(name),
+                    "message": f"Unable to backup files",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        try:
+            client.remove_object("pipelines", hpl_object_name)
+            client.remove_object("pipelines", json_object_name)
+            return Response({"status": "success"}, status=status.HTTP_200_OK)
+        except Exception:
+            return Response(
+                {
+                    "status": "error",
+                    "message": "Unable to delete the pipeline",
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

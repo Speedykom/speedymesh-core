@@ -131,7 +131,7 @@ export default function DataProductDetailsPage() {
                 {t('accessType.public')}
               </p>
             )}
-            {isPublic && !isOwner && !isConsumer && (
+            {isPublic && !isOwner() && !isConsumer() && (
               <Button
                 variant="light"
                 size="xs"

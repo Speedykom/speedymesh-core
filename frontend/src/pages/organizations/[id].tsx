@@ -1,5 +1,4 @@
 import Layout from '@/common/components/Dashboard/Layout';
-// import AddTeam from '@/common/components/SuperAdmin/sidebars/add-team';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
 import { useGetOrganizationQuery } from '@/modules/admin/admin';
 import { Card } from '@tremor/react';

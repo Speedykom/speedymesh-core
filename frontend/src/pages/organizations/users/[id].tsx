@@ -102,7 +102,7 @@ function TeamDetailsPage() {
           </div>
         </Card>
       </div>
-      <TeamMemberManagement setSidebar={setSidebar} data={data} />
+      {data && <TeamMemberManagement setSidebar={setSidebar} data={data} />}
     </Layout>
   );
 }

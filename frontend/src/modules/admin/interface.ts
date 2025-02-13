@@ -49,6 +49,7 @@ export interface OrganizationResponse {
   }[];
   teams_count: number;
   teams: {
+    attributes: any;
     id: string;
     name: string;
   }[];

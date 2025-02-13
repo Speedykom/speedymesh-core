@@ -197,45 +197,86 @@ class TeamMemberManagement(APIView):
         "POST": "users:delete",
         "DELETE": "users:delete"
     }
-
-    def get(self, request, id):
-        
+    def get(self, request, id=None):
         try:
-            if not id:
-                return JsonResponse({"error": "team id is required"}, status=400)
-                
             admin = get_keycloak_admin()
-            
-            team = admin.get_group(id)
-            
-            allowed_role_names = {role.value for role in UserRole}
-            
-            members = admin.get_group_members(id)
-            
-            members_with_roles = []
-            for member in members:
-                user_id = member['id']
-                realm_roles = admin.get_realm_roles_of_user(user_id)
-                
-                filtered_roles = [
-                    {
-                        'name': role['name']
+
+            if id:
+                team = admin.get_group(id)
+                allowed_role_names = {role.value for role in UserRole}
+                members = admin.get_group_members(id)
+
+                members_with_roles = []
+                for member in members:
+                    user_id = member['id']
+                    realm_roles = admin.get_realm_roles_of_user(user_id)
+
+                    filtered_roles = [
+                        {
+                            'name': role['name']
+                        }
+                        for role in realm_roles
+                        if role['name'] in allowed_role_names
+                    ]
+
+                    member_info = {
+                        **member,
+                        'realm_roles': filtered_roles
                     }
-                    for role in realm_roles
-                    if role['name'] in allowed_role_names
-                ]
+                    members_with_roles.append(member_info)
+
+                return Response({
+                    'team': team,
+                    'members': members_with_roles
+                })
+
+            else:
+                user_id = retrieve_current_user_id(request)
+                orgs = admin.get_groups()
+                teams_ids = []
+                for org in orgs:
+                    teams_ids.append(org['id'])
+
+                all_teams = []
+                for org in orgs:
+                    if org.get('subGroups'):
+                        for subgroup in org['subGroups']:
+                            all_teams.append(subgroup)
+
+                true_team = None
+                for team in all_teams:
+                    team_admin = team.get("attributes", {}).get("team_admin", [])
+                    if len(team_admin) > 3 and team_admin[3] == user_id:
+                        true_team = team
+                        break
+
+                if true_team is None:
+                    return Response({"error": "User is not a team admin"}, status=403)
+
+                allowed_role_names = {role.value for role in UserRole}
+                members = admin.get_group_members(true_team['id'])
+                members_with_roles = []
+                for member in members:
+                    user_id = member['id']
+                    realm_roles = admin.get_realm_roles_of_user(user_id)
+                    filtered_roles = [
+                        {
+                            'name': role['name']
+                        }
+                        for role in realm_roles
+                        if role['name'] in allowed_role_names
+                    ]
+                    member_info = {
+                        **member,
+                        'realm_roles': filtered_roles
+                    }
+                    members_with_roles.append(member_info)
+
+                return Response({
+                    'team': true_team,
+                    'members': members_with_roles
+                })                
                 
-                member_info = {
-                    **member,
-                    'realm_roles': filtered_roles
-                }
-                members_with_roles.append(member_info)
-            
-            return Response({
-                'team': team,
-                'members': members_with_roles
-            })
-            
         except Exception as e:
             return JsonResponse({"error": f"internal server error while retreiving users with realm roles, {e}"}, status=500)
         

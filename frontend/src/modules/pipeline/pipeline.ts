@@ -52,13 +52,13 @@ export const pipelineApi = createApi({
       invalidatesTags: ['pipelines'],
     }),
     updatePipeline: builder.mutation<
-      { status: string; message?: string }, // Response type
-      { name: string; created: string; description: string } // Argument type (parameters)
+      { status: string; message?: string },
+      { name: string; created: string; description: string }
     >({
       query: ({ name, created, description }) => ({
-        url: `/pipeline/tags`, // API endpoint
-        method: 'PUT', // HTTP method
-        body: { name, created, description }, // Body parameters
+        url: `/pipeline/${name}`,
+        method: 'PUT',
+        body: { name, created, description },
       }),
       invalidatesTags: ['pipelines'],
     }),

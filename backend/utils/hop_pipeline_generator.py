@@ -140,6 +140,15 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
                 field_elem.text = str(value)
         step_id += 1
 
+    # Final Output step (e.g., writing merged data to MinIO)
+    step = SubElement(pipeline, "step")
+    SubElement(step, "name").text = "Write Merged Data"
+    SubElement(step, "type").text = "ParquetOutput"
+    SubElement(step, "description").text = "Save merged data to MinIO"
+    SubElement(step, "path").text = f"data-products/merge/data.parquet" #static path to be updated 
+    SubElement(step, "id").text = str(step_id)
+    step_id += 1
+
     # Save the pipeline XML to a temporary file
     tree = ElementTree(pipeline)
     local_pipeline_path = "/tmp/merged_pipeline.hpl"
@@ -168,6 +177,12 @@ def validate_harmonized_schema(harmonized_schema):
     if "fields" not in harmonized_schema or not isinstance(harmonized_schema["fields"], list):
         errors.append("The 'fields' key is missing or not a list in the harmonized schema.")
         return errors
+    existing_fields = {field["name"] for field in harmonized_schema["fields"]}
+
+    for transform in transforms:
+        if transform["action"] == "rename":
+            if transform["old_name"] not in existing_fields:
+                errors.append(f"Field '{transform['old_name']}' does not exist for renaming.")
 
     for field in harmonized_schema["fields"]:
         if "name" not in field or "type" not in field:

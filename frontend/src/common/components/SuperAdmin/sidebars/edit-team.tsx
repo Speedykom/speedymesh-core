@@ -34,7 +34,9 @@ export default function EditTeamSidebar({
 
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState('Select a User');
+  const [selectedUser, setSelectedUser] = useState(
+    t('EditTeamSidebar.selectUser')
+  );
   const [userId, setUserId] = useState('');
 
   const toggleDropdown = () => setIsOpen(!isOpen);
@@ -60,18 +62,19 @@ export default function EditTeamSidebar({
 
       setValue('teamName', name);
 
-      const adminUsername = attributes?.team_admin?.[1] || 'Select a User';
+      const adminUsername =
+        attributes?.team_admin?.[1] || t('EditTeamSidebar.selectUser');
       const adminId = attributes?.team_admin?.[3] || '';
 
       setSelectedUser(adminUsername);
       setUserId(adminId);
     }
-  }, [teamData, setValue]);
+  }, [teamData, setValue, t]);
 
   async function onSubmit(data: any) {
     try {
       if (!userId) {
-        alert(t('adminModalsSidebars.userRequired'));
+        alert(t('EditTeamSidebar.userRequired'));
         return;
       }
 
@@ -84,7 +87,7 @@ export default function EditTeamSidebar({
       }).unwrap();
 
       reset();
-      setSelectedUser('Select a User');
+      setSelectedUser(t('EditTeamSidebar.selectUser'));
       setUserId('');
       setEditSidebar(false);
     } catch (err) {}
@@ -92,23 +95,21 @@ export default function EditTeamSidebar({
 
   return (
     <div className="mx-3 space-y-2 mt-3 h-screen">
-      <div className="font-semibold">{t('adminModalsSidebars.editTeam')}</div>
+      <div className="font-semibold">{t('EditTeamSidebar.editTeam')}</div>
       <p className="text-accent opacity-70">
-        {t('adminModalsSidebars.editTeamContent')}
+        {t('EditTeamSidebar.editTeamContent')}
       </p>
       <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label htmlFor="teamName">
-            {t('adminModalsSidebars.teamNLabel')}
-          </label>
+          <label htmlFor="teamName">{t('EditTeamSidebar.teamNLabel')}</label>
           <TextInput
-            placeholder={t('adminModalsSidebars.teamPlaceholder') as string}
+            placeholder={t('EditTeamSidebar.teamPlaceholder') as string}
             id="teamName"
             {...register('teamName', {
-              required: t('managementValidationFields.teamName'),
+              required: t('EditTeamSidebar.teamNameRequired'),
               minLength: {
                 value: 3,
-                message: t('adminModalsSidebars.teamNameMinLength'),
+                message: t('EditTeamSidebar.teamNameMinLength'),
               },
             })}
           />
@@ -121,7 +122,7 @@ export default function EditTeamSidebar({
 
         <div className="relative w-full max-w-md mx-auto">
           <label htmlFor="userSelect" className="mt-2">
-            {t('adminModalsSidebars.teamAdminLabel')}
+            {t('EditTeamSidebar.teamAdminLabel')}
           </label>
           <button
             id="userSelect"
@@ -132,8 +133,8 @@ export default function EditTeamSidebar({
             className="flex justify-between items-center w-full px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-left focus:outline-none focus:ring-2 focus:ring-tremor-brand-primary"
           >
             <span>
-              {selectedUser === 'Select a User'
-                ? t('adminModalsSidebars.selectUser')
+              {selectedUser === t('EditTeamSidebar.selectUser')
+                ? t('EditTeamSidebar.selectUser')
                 : selectedUser}
             </span>
             <svg
@@ -154,7 +155,7 @@ export default function EditTeamSidebar({
             <div className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg">
               <input
                 type="text"
-                placeholder={t('Search for users...') as string}
+                placeholder={t('EditTeamSidebar.searchForUsers') as string}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="rounded-md w-full px-4 py-2 border-b border-gray-300 outline-none focus:ring-2 focus:ring-tremor-brand-primary"
@@ -171,28 +172,32 @@ export default function EditTeamSidebar({
                     </li>
                   ))
                 ) : searchQuery ? (
-                  <li className="px-4 py-2 text-gray-500">No users found.</li>
+                  <li className="px-4 py-2 text-gray-500">
+                    {t('EditTeamSidebar.noUsersFound')}
+                  </li>
                 ) : (
                   <li className="px-4 py-2 text-gray-500">
-                    {t('adminModalsSidebars.selectUser')}
+                    {t('EditTeamSidebar.selectUser')}
                   </li>
                 )}
               </ul>
             </div>
           )}
-          {selectedUser === 'Select a User' && (
+          {selectedUser === t('EditTeamSidebar.selectUser') && (
             <span className="text-red-500 text-sm mt-1">
-              {t('adminModalsSidebars.userRequired')}
+              {t('EditTeamSidebar.userRequired')}
             </span>
           )}
         </div>
 
         <Button
           className="mb-5"
-          disabled={isLoading || selectedUser === 'Select a User'}
+          disabled={
+            isLoading || selectedUser === t('EditTeamSidebar.selectUser')
+          }
           type="submit"
         >
-          Update Team
+          {t('EditTeamSidebar.updateTeam')}
         </Button>
       </form>
     </div>

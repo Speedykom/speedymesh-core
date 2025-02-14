@@ -52,27 +52,25 @@ export default function AddTeamMember({
 
   return (
     <div className="mx-3 space-y-2 mt-3">
-      <div className="font-semibold">
-        {t('adminModalsSidebars.addTeamMember')}
-      </div>
+      <div className="font-semibold">{t('addMemberSidebar.addTeamMember')}</div>
       <p className="text-accent opacity-70">
-        {t('adminModalsSidebars.addTeamMemberContent')}
+        {t('addMemberSidebar.addTeamMemberContent')}
       </p>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-y-3">
         <div>
-          <label htmlFor="firstName">
-            {t('adminModalsSidebars.firstNLabel')}
-          </label>
+          <label htmlFor="firstName">{t('addMemberSidebar.firstNLabel')}</label>
           <TextInput
             id="firstName"
             {...register('firstName', {
-              required: t('validation.required'),
+              required: t('addMemberSidebar.validation.required'),
               minLength: {
                 value: 2,
-                message: t('validation.minLength', { count: 2 }),
+                message: t('addMemberSidebar.validation.minLength', {
+                  count: 2,
+                }),
               },
             })}
-            placeholder="Jane"
+            placeholder={t('addMemberSidebar.firstNPlaceholder')}
           />
           {errors.firstName?.message && (
             <p className="text-red-500 text-xs">
@@ -81,19 +79,19 @@ export default function AddTeamMember({
           )}
         </div>
         <div>
-          <label htmlFor="lastName">
-            {t('adminModalsSidebars.lastNLabel')}
-          </label>
+          <label htmlFor="lastName">{t('addMemberSidebar.lastNLabel')}</label>
           <TextInput
             id="lastName"
             {...register('lastName', {
-              required: t('validation.required'),
+              required: t('addMemberSidebar.validation.required'),
               minLength: {
                 value: 2,
-                message: t('validation.minLength', { count: 2 }),
+                message: t('addMemberSidebar.validation.minLength', {
+                  count: 2,
+                }),
               },
             })}
-            placeholder="Doe"
+            placeholder={t('addMemberSidebar.lastNPlaceholder')}
           />
           {errors.lastName?.message && (
             <p className="text-red-500 text-xs">
@@ -102,17 +100,19 @@ export default function AddTeamMember({
           )}
         </div>
         <div>
-          <label htmlFor="username">{t('adminModalsSidebars.userLabel')}</label>
+          <label htmlFor="username">{t('addMemberSidebar.userLabel')}</label>
           <TextInput
             id="username"
             {...register('username', {
-              required: t('validation.required'),
+              required: t('addMemberSidebar.validation.required'),
               minLength: {
                 value: 3,
-                message: t('validation.minLength', { count: 3 }),
+                message: t('addMemberSidebar.validation.minLength', {
+                  count: 3,
+                }),
               },
             })}
-            placeholder="jane.doe"
+            placeholder={t('addMemberSidebar.userPlaceholder')}
           />
           {errors.username?.message && (
             <p className="text-red-500 text-xs">
@@ -121,17 +121,17 @@ export default function AddTeamMember({
           )}
         </div>
         <div>
-          <label htmlFor="email">{t('adminModalsSidebars.emailLabel')}</label>
+          <label htmlFor="email">{t('addMemberSidebar.emailLabel')}</label>
           <TextInput
             id="email"
             {...register('email', {
-              required: t('validation.required'),
+              required: t('addMemberSidebar.validation.required'),
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: t('validation.invalidEmail'),
+                message: t('addMemberSidebar.validation.invalidEmail'),
               },
             })}
-            placeholder="hello@speedykom.de"
+            placeholder={t('addMemberSidebar.emailPlaceholder')}
           />
           {errors.email?.message && (
             <p className="text-red-500 text-xs">
@@ -141,19 +141,21 @@ export default function AddTeamMember({
         </div>
         <div>
           <label htmlFor="password">
-            {t('adminModalsSidebars.passwordLabel')}
+            {t('addMemberSidebar.passwordLabel')}
           </label>
           <TextInput
             id="password"
             type="password"
             {...register('password', {
-              required: t('validation.required'),
+              required: t('addMemberSidebar.validation.required'),
               minLength: {
                 value: 6,
-                message: t('validation.minLength', { count: 6 }),
+                message: t('addMemberSidebar.validation.minLength', {
+                  count: 6,
+                }),
               },
             })}
-            placeholder="Enter password"
+            placeholder={t('addMemberSidebar.passwordPlaceholder')}
           />
           {errors.password?.message && (
             <p className="text-red-500 text-xs">
@@ -162,18 +164,20 @@ export default function AddTeamMember({
           )}
         </div>
         <div>
-          <label htmlFor="realm_role">{t('adminModalsSidebars.roleL')}</label>
+          <label htmlFor="realm_role">{t('addMemberSidebar.roleL')}</label>
           <Controller
             name="realm_role"
             control={control}
-            rules={{ required: t('validation.required') }}
+            rules={{ required: t('addMemberSidebar.validation.required') }}
             render={({ field }) => (
               <Select
                 id="realm_role"
                 value={field.value}
                 onValueChange={field.onChange}
               >
-                <SelectItem value="standard_user">Standard User</SelectItem>
+                <SelectItem value="standard_user">
+                  {t('addMemberSidebar.standardUser')}
+                </SelectItem>
               </Select>
             )}
           />
@@ -184,7 +188,7 @@ export default function AddTeamMember({
           )}
         </div>
         <Button type="submit" className="mb-5">
-          {t('adminModalsSidebars.createBtn')}
+          {t('addMemberSidebar.createBtn')}
         </Button>
       </form>
     </div>

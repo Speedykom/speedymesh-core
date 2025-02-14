@@ -155,7 +155,7 @@ export default function OrganizationList() {
                       }}
                       className="px-2 py-1 font-semibold text-accent"
                     >
-                      {'Edit'}
+                      {t('adminsManagement.editBtn')}
                     </button>
                   </TableCell>
                 </TableRow>

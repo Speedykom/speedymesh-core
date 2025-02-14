@@ -30,14 +30,16 @@ export default function AddAdminSidebar({
 
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState('Select a User');
+  const [selectedUser, setSelectedUser] = useState(
+    t('addOrgSidebar.selectUser')
+  );
   const [userId, setUserId] = useState('');
 
   const toggleDropdown = () => setIsOpen(!isOpen);
 
   const handleUserSelect = (user: { id?: string; username?: string }) => {
     if (!user.id || !user.username) return;
-    setSelectedUser(user.username ?? 'Select a User');
+    setSelectedUser(user.username ?? t('addOrgSidebar.selectUser'));
     setUserId(user.id ?? '');
     setIsOpen(false);
     setSearchQuery('');
@@ -76,7 +78,7 @@ export default function AddAdminSidebar({
       </p>
       <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label htmlFor="">Organization Name</label>
+          <label htmlFor="">{t('organizationDetails.orgNameLabel')}</label>
           <TextInput
             placeholder={t('addOrgSidebar.orgNamePlaceholder') as string}
             id="org"
@@ -106,8 +108,8 @@ export default function AddAdminSidebar({
             className="flex justify-between items-center w-full px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-left focus:outline-none focus:ring-2 focus:ring-tremor-brand-primary"
           >
             <span>
-              {selectedUser === 'Select a User'
-                ? t('addOrgSidebar.selectUser')
+              {selectedUser === t('addOrgSidebar.selectUser')
+                ? t('editOrgSidebar.selectUser')
                 : selectedUser}
             </span>
             <svg
@@ -128,7 +130,7 @@ export default function AddAdminSidebar({
             <div className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg">
               <input
                 type="text"
-                placeholder="Search users..."
+                placeholder={t('editOrgSidebar.searchUsers')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="rounded-md w-full px-4 py-2 border-b border-gray-300 outline-none focus:ring-2 focus:ring-tremor-brand-primary"
@@ -145,14 +147,18 @@ export default function AddAdminSidebar({
                     </li>
                   ))
                 ) : searchQuery ? (
-                  <li className="px-4 py-2 text-gray-500">No users found</li>
+                  <li className="px-4 py-2 text-gray-500">
+                    {t('addOrgSidebar.noUsersFound')}
+                  </li>
                 ) : (
-                  <li className="px-4 py-2 text-gray-500">Select a user</li>
+                  <li className="px-4 py-2 text-gray-500">
+                    {t('editOrgSidebar.selectUser')}
+                  </li>
                 )}
               </ul>
             </div>
           )}
-          {selectedUser === 'Select a User' && (
+          {selectedUser === t('editOrgSidebar.selectUser') && (
             <span className="text-red-500 text-sm mt-1">
               {t('addOrgSidebar.userRequired')}
             </span>
@@ -161,7 +167,9 @@ export default function AddAdminSidebar({
         <Button
           className="mb-2"
           type="submit"
-          disabled={isLoadingOrg || selectedUser === 'Select a User'}
+          disabled={
+            isLoadingOrg || selectedUser === t('editOrgSidebar.selectUser')
+          }
         >
           {t('addOrgSidebar.createBtn')}
         </Button>

@@ -50,7 +50,7 @@ export default function AddTeam({
   async function onSubmit(data: any) {
     try {
       if (!userId) {
-        alert(t('User is required'));
+        alert(t('addTeamSidebar.errors.nameRequired'));
         return;
       }
 
@@ -60,7 +60,7 @@ export default function AddTeam({
       }).unwrap();
 
       reset();
-      setSelectedUser('Select a User');
+      setSelectedUser(t('addTeamSidebar.selectAUser')); // Adjusted for translation hook
       setUserId('');
       setSidebar(false);
     } catch (err) {}
@@ -68,23 +68,21 @@ export default function AddTeam({
 
   return (
     <div className="mx-3 space-y-2 mt-3 h-screen">
-      <div className="font-semibold">{t('adminModalsSidebars.addTeam')}</div>
+      <div className="font-semibold">{t('addTeamSidebar.addTeam')}</div>
       <p className="text-accent opacity-70">
-        {t('adminModalsSidebars.addTeamContent')}
+        {t('addTeamSidebar.addTeamContent')}
       </p>
       <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label htmlFor="teamName">
-            {t('adminModalsSidebars.teamNLabel')}
-          </label>
+          <label htmlFor="teamName">{t('addTeamSidebar.teamNLabel')}</label>
           <TextInput
             placeholder="Team 1"
             id="teamName"
             {...register('teamName', {
-              required: t('managementValidationFields.teamName'),
+              required: t('addTeamSidebar.managementValidationFields.teamName'),
               minLength: {
                 value: 3,
-                message: t('adminModalsSidebars.teamNameMinLength'),
+                message: t('addTeamSidebar.teamNameMinLength'),
               },
             })}
           />
@@ -97,7 +95,7 @@ export default function AddTeam({
 
         <div className="relative w-full max-w-md mx-auto">
           <label htmlFor="userSelect" className="mt-2">
-            {t('adminModalsSidebars.teamAdminLabel')}
+            {t('addTeamSidebar.teamAdminLabel')}
           </label>
           <button
             id="userSelect"
@@ -108,8 +106,8 @@ export default function AddTeam({
             className="flex justify-between items-center w-full px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-left focus:outline-none focus:ring-2 focus:ring-tremor-brand-primary"
           >
             <span>
-              {selectedUser === 'Select a User'
-                ? t('Select a user')
+              {selectedUser === t('addTeamSidebar.selectAUser')
+                ? t('addTeamSidebar.selectAUser')
                 : selectedUser}
             </span>
             <svg
@@ -131,7 +129,7 @@ export default function AddTeam({
             <div className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg">
               <input
                 type="text"
-                placeholder={'Search for users'}
+                placeholder={t('addTeamSidebar.searchForUsers')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="rounded-md w-full px-4 py-2 border-b border-gray-300 outline-none focus:ring-2 focus:ring-tremor-brand-primary"
@@ -149,30 +147,32 @@ export default function AddTeam({
                   ))
                 ) : searchQuery ? (
                   <li className="px-4 py-2 text-gray-500">
-                    {t('common.noUsersFound')}
+                    {t('addTeamSidebar.noUsersFound')}
                   </li>
                 ) : (
                   <li className="px-4 py-2 text-gray-500">
-                    {t('adminModalsSidebars.selectUser')}
+                    {t('addTeamSidebar.selectUser')}
                   </li>
                 )}
               </ul>
             </div>
           )}
 
-          {selectedUser === 'Select a User' && (
+          {selectedUser === t('addTeamSidebar.selectAUser') && (
             <span className="text-red-500 text-sm mt-1">
-              {'User is Required'}
+              {t('addTeamSidebar.errors.nameRequired')}
             </span>
           )}
         </div>
 
         <Button
           className="mb-5"
-          disabled={isLoading || selectedUser === 'Select a User'}
+          disabled={
+            isLoading || selectedUser === t('addTeamSidebar.selectAUser')
+          }
           type="submit"
         >
-          {t('adminModalsSidebars.createBtn')}
+          {t('addTeamSidebar.createBtn')}
         </Button>
       </form>
     </div>

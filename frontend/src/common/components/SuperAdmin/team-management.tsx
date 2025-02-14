@@ -82,7 +82,7 @@ export default function TeamManagement({
                 </div>
               </TableHeaderCell>
               <TableHeaderCell className="text-black">
-                Team Admin
+                {t('teamDetails.teamAdminLabel')}
               </TableHeaderCell>
               <TableHeaderCell></TableHeaderCell>
             </TableRow>

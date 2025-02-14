@@ -110,7 +110,7 @@ export default function TeamMemberManagement({
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-secondary" />
                           <span className="font-normal text-accent">
-                            Active
+                            {t('adminsManagement.activeLabel')}
                           </span>
                         </div>
                       </Badge>
@@ -119,7 +119,7 @@ export default function TeamMemberManagement({
                         <div className="flex flex-row items-center gap-x-1">
                           <TbPointFilled size={15} className="text-red-500" />
                           <span className="font-normal text-accent">
-                            Inactive
+                            {t('adminsManagement.inactiveLabel')}
                           </span>
                         </div>
                       </Badge>

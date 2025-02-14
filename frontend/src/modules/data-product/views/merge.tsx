@@ -33,6 +33,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
   const [storedTransforms, setStoredTransforms] = useState<Record<string, any>>(
     {}
   );
+  const [harmonizedSchema, setHarmonizedSchema] = useState<any>(null);
 
   useEffect(() => {
     const updatedProducts = selectedProducts.map((product) => {
@@ -83,6 +84,34 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     handleOpenHarmonizationModal();
   };
 
+  const finalizeMerge = async () => {
+    if (!harmonizedSchema) {
+      toast.error('No harmonized schema found.', {
+        position: 'bottom-right',
+        autoClose: 2000,
+      });
+      return;
+    }
+
+    try {
+      await mergePipeline({
+        name: 'Merged_Pipeline',
+        harmonizedSchema: harmonizedSchema,
+        transforms: Object.values(storedTransforms),
+        dataProducts: selectedProducts.map((p) => ({ name: p.name })),
+      });
+
+      toast.success('Merge pipeline created successfully!', {
+        position: 'bottom-right',
+        autoClose: 2000,
+      });
+    } catch (error) {
+      toast.error('Failed to create merge pipeline.', {
+        position: 'bottom-right',
+      });
+    }
+  };
+
   const handleTransformApply = (dimension: string, transform: any) => {
     console.log(`Applying transform to ${dimension}:`, transform);
 
@@ -100,14 +129,20 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     handleTransformApply(dimension, storedTransforms[dimension]);
   };
 
+  const handleHarmonizationComplete = (harmonizedSchema: any) => {
+    setHarmonizedSchema(harmonizedSchema);
+    setIsHarmonizationModalOpen(false);
+  };
+
   return (
     <div className="p-6 relative">
       <MergeDataProductModal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         selectedDataProducts={selectedProducts}
-        handleMerge={handleMerge}
+        handleMerge={finalizeMerge}
         isMerging={isMerging}
+        harmonizedSchema={harmonizedSchema}
       />
       <HarmonizationModal
         isOpen={isHarmonizationModalOpen}
@@ -117,6 +152,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         handleConflictResolution={handleOpenTransformModal}
         storedTransforms={storedTransforms}
         onTransformApplied={handleTransformAppliedWrapper}
+        onHarmonizationComplete={handleHarmonizationComplete}
       />
       <TransformModal
         isOpen={isTransformModalOpen}

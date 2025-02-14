@@ -7,6 +7,7 @@ import secureLocalStorage from 'react-secure-storage';
 interface HarmonizationModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onHarmonizationComplete: (harmonizedSchema: any) => void;
   selectedDataProducts: any[];
   isMerging: boolean;
   handleConflictResolution: (dimension: string) => void;
@@ -24,6 +25,7 @@ interface MergeConflict {
 const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   isOpen,
   onClose,
+  onHarmonizationComplete,
   selectedDataProducts,
   isMerging,
   handleConflictResolution,
@@ -32,6 +34,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
   const [datasourceInfos, setDatasourceInfos] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [mergeResult, setMergeResult] = useState<any>(null);
+  const [resolvedConflicts] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (isOpen) {
@@ -130,10 +133,37 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
     }
   };
 
+  const generateHarmonizedSchema = () => {
+    const dataProduct1 = datasourceInfos[0]?.data;
+    const dataProduct2 = datasourceInfos[1]?.data;
+
+    if (!dataProduct1 || !dataProduct2) return null;
+
+    const dimensions1 = dataProduct1.last_segment?.dimensions || [];
+    const dimensions2 = dataProduct2.last_segment?.dimensions || [];
+
+    const allDimensions = new Set([...dimensions1, ...dimensions2]);
+
+    const harmonizedSchema = {
+      fields: Array.from(allDimensions).map((dim) => ({
+        name: resolvedConflicts[dim] || storedTransforms[dim] || dim,
+        type: 'string',
+      })),
+    };
+
+    return harmonizedSchema;
+  };
+
+  const handleClose = () => {
+    const harmonizedSchema = generateHarmonizedSchema();
+    onHarmonizationComplete(harmonizedSchema);
+    onClose();
+  };
+
   return (
     <Modal
       isOpen={isOpen}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
       contentLabel="Schema Harmonization"
       className="fixed inset-0 flex items-center justify-center z-50 bg-transparent"
       overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-40"
@@ -210,7 +240,7 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
         <div className="py-2 flex justify-end space-x-1">
           <Button
             variant="primary"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isMerging || loading}
           >
             {isMerging ? 'Merging...' : 'Proceed to Merged Result'}

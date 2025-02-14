@@ -9,6 +9,7 @@ interface MergeDataProductModalProps {
   selectedDataProducts: any[];
   handleMerge: () => void;
   isMerging: boolean;
+  harmonizedSchema: any;
 }
 
 const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
@@ -17,6 +18,7 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
   selectedDataProducts,
   handleMerge,
   isMerging,
+  harmonizedSchema,
 }) => {
   return (
     <Modal
@@ -57,6 +59,14 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
               </div>
             </Card>
           </div>
+          {harmonizedSchema && (
+            <div className="space-y-2 mt-4">
+              <h3 className="text-lg font-bold">Harmonized Schema</h3>
+              <pre className="bg-gray-100 p-4 text-sm rounded">
+                {JSON.stringify(harmonizedSchema, null, 2)}
+              </pre>
+            </div>
+          )}
         </div>
 
         <div className="py-2 flex justify-end space-x-1">

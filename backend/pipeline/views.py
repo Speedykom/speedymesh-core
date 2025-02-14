@@ -513,10 +513,10 @@ class PipelineDeleteView(APIView):
         hpl_object_name = f"pipelines-created/{user_id}/{name}.hpl"
         json_object_name = f"pipelines-created/{user_id}/{name}.json"
         backup_hpl_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{datetime.utcnow()}.hpl"
+            f"pipelines-deleted/{user_id}/{name}.hpl"
         )
         backup_json_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{datetime.utcnow()}.json"
+            f"pipelines-deleted/{user_id}/{name}.json"
         )
 
         try:

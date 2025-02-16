@@ -388,12 +388,6 @@ class UserRolesView(APIView):
             return Response({'errorMessage': 'Unable to retrieve the user roles'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
-
-
-
-
-
 class UserAvatarView(APIView):
     """
     API view to read/upload Keycloak user avatar to the backend.

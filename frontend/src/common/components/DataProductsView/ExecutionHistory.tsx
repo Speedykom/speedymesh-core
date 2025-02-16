@@ -128,7 +128,7 @@ function ExecutionHistory({ dagId }: { dagId: string }) {
   return (
     <div>
       <div className="text-[#4B4B4B] text-xl font-medium py-2">
-        {t('processChainDialog.lastExec')}
+        {t('dataProductExecution.history')}
       </div>
       <div className="flex flex-row gap-x-4">
         <div className="flex flex-col gap-y-2">

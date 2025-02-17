@@ -335,22 +335,16 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
+        current_user = get_current_user(request)
         try:
-            current_user = get_current_user(request)
             try:
                 data_product = DataProduct.objects.get(id=pk)
             except DataProduct.DoesNotExist:
                 return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
             # Role and permission checks
-            owner_role = f"{pk}_owner"
-            is_owner = owner_role in current_user["roles"]
-
-            if not is_owner:
-                return Response(
-                    {"message": "Unauthorized: You do not have permission to delete this DataProduct."},
-                    status=status.HTTP_401_UNAUTHORIZED
-                )
+            if not (f"{data_product.id}_owner" in current_user["roles"]):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
 
             # Delete all versions of the DataProduct from MinIO
             try:

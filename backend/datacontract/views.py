@@ -118,57 +118,59 @@ class DataContractViewSet(ViewSet):
     @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataContract and update its YAML file in MinIO."""
+        # Define the MinIO bucket name
+        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         try:
             data_contract = DataContract.objects.get(id=pk)
         except DataContract.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+        
+        # updated user-provided fields 
+        updated_data = request.data.copy()
 
-        # Partially update the fields from the request data
-        serializer = DataContractSerializer(data_contract, data=request.data, partial=True)
+        # updated backend-controlled fields
+        major, minor, patch = self.parse_version(data_contract.version)
+        new_version = f"{major}.{minor}.{patch + 1}"
+        updated_data.update({
+            'version': new_version,
+        })
 
-        if serializer.is_valid():
-            # Update the 'last_update' field
-            data_contract.last_update = timezone.now().date()
+        # Partially update the fields
+        serializer = DataContractSerializer(data_contract, data=updated_data, partial=True)
 
-            # Save the changes via the serializer
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            if not client.bucket_exists(bucket_name):
+                client.make_bucket(bucket_name)
+        except S3Error as e:
+            return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        try:
+            # Save the updated DataContract object to the PostgreSQL database
             updated_contract = serializer.save()
 
-            # Generate new YAML content
+            # Generate and upload the updated YAML to MinIO
             yaml_generator = DataContractYamlGenerator()
-            yaml_string = yaml_generator.generateDataContractYaml(updated_contract, owner_name=updated_contract.owner_name)
-
-            # Prepare the YAML file for MinIO
-            yaml_content = yaml_string.encode('utf-8')
-            yaml_file = io.BytesIO(yaml_content)
-            length = len(yaml_content)
+            yaml_string = yaml_generator.generateODCSDataContractYaml(updated_contract)
+            yaml_bytes = yaml_string.encode('utf-8')
+            length = len(yaml_bytes)
             object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
-            yaml_file.seek(0)
+            client.put_object(
+                bucket_name=bucket_name,
+                object_name=object_name,
+                data=io.BytesIO(yaml_bytes),
+                length=length,
+                content_type="application/x-yaml",
+                metadata={"uploaded": f"{timezone.now()}"}
+            )
+            # Return the updated contract data with success message and status code
+            return Response({"message": "DataContract updated successfully", "data": DataContractSerializer(updated_contract).data}, status=status.HTTP_200_OK)
 
-            # Define the MinIO bucket name
-            bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
-
-            try:
-                # Ensure the bucket exists, or create it
-                if not client.bucket_exists(bucket_name):
-                    client.make_bucket(bucket_name)
-
-                # Upload the updated YAML to MinIO
-                client.put_object(
-                    bucket_name=bucket_name,
-                    object_name=object_name,
-                    data=yaml_file,
-                    length=length,
-                    content_type="application/x-yaml",
-                    metadata={"uploaded": f"{timezone.now()}"}
-                )
-            except S3Error as e:
-                logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
-                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # Return the updated contract data
-            return Response(serializer.data, status=status.HTTP_200_OK)
-
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except S3Error as e:
+            logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
+            return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @team_org_membership_required 
     def destroy(self, request, pk=None):
@@ -358,3 +360,9 @@ class DataContractViewSet(ViewSet):
                 {"status": "error", "message": f"An unexpected error occurred: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+    def parse_version(self, version_str):
+        #Extract semantic version components
+        try:
+            return tuple(map(int, version_str.split('.')[:3]))
+        except (ValueError, AttributeError):
+            return (1, 0, 0) 

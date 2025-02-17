@@ -72,7 +72,7 @@ export const pipelineApi = createApi({
       }
     >({
       query: (body) => ({
-        url: '/pipeline/merge/',
+        url: '/pipeline/merge-pipeline/',
         method: 'POST',
         body,
       }),

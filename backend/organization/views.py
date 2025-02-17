@@ -15,7 +15,7 @@ class OrganizationsView(APIView):
         "GET": "organization:read",
         "POST": "organization:add",
         "PUT": "organization:update",
-        "DELETE": "organization:update"
+        "DELETE": "organization:remove"
     }
     
     def get(self, request, id=None):

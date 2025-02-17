@@ -193,8 +193,8 @@ class UserRole(Enum):
 
 class TeamMemberManagement(APIView):
     keycloak_scopes = {
-        "GET": "users:delete",
-        "POST": "users:delete",
+        "GET": "user:read",
+        "POST": "user:add",
         "DELETE": "users:delete"
     }
     def get(self, request, id=None):

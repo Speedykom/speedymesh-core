@@ -247,8 +247,8 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
-
-            return Response(DataContractSerializer(new_data_contract).data,status=status.HTTP_201_CREATED)
+            # Return the new created data-contract with success message and status code
+            return Response({"message": "DataContract created successfully", "data": DataContractSerializer(new_data_contract).data},status=status.HTTP_201_CREATED)
         except S3Error as e:
             logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
             return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

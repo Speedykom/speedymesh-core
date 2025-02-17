@@ -92,7 +92,7 @@ class DataContractViewSet(ViewSet):
             keycloak_admin = get_keycloak_admin()
             
             # Fetch user information from Keycloak using the owner_id from the DataContract
-            owner_id = data_contract.owner_id
+            owner_id = data_contract.team[0]['userID']
             owner_email = None  # Default to None if user not found
 
             try:
@@ -205,10 +205,11 @@ class DataContractViewSet(ViewSet):
             'api_version': 'v3.0.1',
             'kind': 'DataContract',
             'version': '1.0.0',  # Initial version set by the backend
-            'team': json.dumps({      # Add data-contract creator as a team member (role: owner)
+            'team': json.dumps([{      # Add data-contract creator as a team member (role: owner)
+                'userID': owner_id,
                 'username': owner_name,
                 'role': 'Data Owner',
-            }),
+            }]),
             'contractCreatedTs': current_time,
         })
 

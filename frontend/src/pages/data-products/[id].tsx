@@ -10,6 +10,7 @@ import AccessManagementDataProductDialog from '@/common/components/DataProductsV
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
+import ExecutionHistory from '@/common/components/DataProductsView/ExecutionHistory';
 import AnalyticsDataModel from '@/modules/process/components/StepperElements/AnalyticsDataModel';
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
@@ -311,8 +312,11 @@ export default function DataProductDetailsPage() {
                       {t('dataProductDetails.secondTabChart')}
                     </Tab>
                     <Tab
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 4 }))
+                      }
                       className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                      value="3"
+                      value="5"
                     >
                       {t('dataProductDetails.secondTabHistory')}
                     </Tab>
@@ -341,6 +345,9 @@ export default function DataProductDetailsPage() {
             createChartUrl={process?.dataset_url ?? null}
             dagId={dataProduct.name}
           />
+        )}
+        {selectedTabs.tabsListTwo === 4 && (
+          <ExecutionHistory dagId={dataProduct.name} />
         )}
       </div>
     </Layout>

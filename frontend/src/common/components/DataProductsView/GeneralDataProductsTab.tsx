@@ -2,7 +2,7 @@ import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { IoMdClose } from 'react-icons/io';
 import { DataProduct } from '@/modules/data-product/interface';
-
+import { useGetDagByIdQuery } from '@/modules/process/process';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
 }
@@ -11,9 +11,11 @@ export default function GeneralDataProducts({
   dataProduct,
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
-  const formattedNextExecution = new Date(
-    dataProduct.nextExecution
-  ).toLocaleString();
+  const { data } = useGetDagByIdQuery(dataProduct.name);
+  const formattedNextExecution =
+    data?.next_dagrun === null || data?.next_dagrun === undefined
+      ? t('dataProductDetails.nextExecutionOnceText')
+      : new Date(data.next_dagrun).toLocaleDateString();
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
       <Card className=" row-span-2 col-span-1 space-y-1 m-0!">

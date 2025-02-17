@@ -1,0 +1,92 @@
+import getConfig from 'next/config';
+
+export type WebSocketEventType =
+  | 'HOP_INSTANCE_AVAILABLE'
+  | 'HOP_USER_LEFT'
+  | 'HOP_JOIN_QUEUE'
+  | 'HOP_QUEUE_POSITION'
+  | 'HOP_ERROR';
+
+export interface WebSocketMessage {
+  type: WebSocketEventType;
+  payload: {
+    userId?: string;
+    instance?: string;
+    position?: number;
+    error?: string;
+    [key: string]: any; // Allow for additional payload properties
+  };
+}
+
+class WebSocketClient {
+  private socket: WebSocket | null = null;
+  private eventHandlers: Map<WebSocketEventType, Set<Function>> = new Map();
+  private baseUrl: string;
+  private userId: string | null = null;
+
+  constructor() {
+    const { publicRuntimeConfig } = getConfig();
+    this.baseUrl = publicRuntimeConfig.NEXT_PUBLIC_BASE_URL || '';
+
+    if (!this.baseUrl) {
+      // console.error('WebSocket base URL is not set. Cannot connect.');
+    }
+  }
+
+  connect(userId: string) {
+    if (!this.baseUrl || this.socket) return;
+
+    this.userId = userId;
+    const wsUrl = `${this.baseUrl}/ws/${userId}/`;
+    this.socket = new WebSocket(wsUrl);
+
+    this.socket.onopen = () => {
+      // console.log('WebSocket connected');
+    };
+
+    this.socket.onmessage = (event) => {
+      const message: WebSocketMessage = JSON.parse(event.data);
+      const handlers = this.eventHandlers.get(message.type);
+      handlers?.forEach((handler) => handler(message.payload));
+    };
+
+    this.socket.onclose = () => {
+      // console.log('WebSocket disconnected');
+      this.socket = null;
+      if (this.userId) {
+        setTimeout(() => this.connect(this.userId!), 5000);
+      }
+    };
+  }
+
+  subscribe(event: WebSocketEventType, handler: Function) {
+    if (!this.eventHandlers.has(event)) {
+      this.eventHandlers.set(event, new Set());
+    }
+    this.eventHandlers.get(event)?.add(handler);
+  }
+
+  unsubscribe(event: WebSocketEventType, handler: Function) {
+    this.eventHandlers.get(event)?.delete(handler);
+  }
+
+  send(message: WebSocketMessage) {
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify(message));
+    }
+  }
+
+  disconnect() {
+    if (this.userId && this.socket) {
+      this.send({
+        type: 'HOP_USER_LEFT',
+        payload: { userId: this.userId },
+      });
+    }
+    this.socket?.close();
+    this.socket = null;
+    this.userId = null;
+  }
+}
+
+export const websocketClient = new WebSocketClient();

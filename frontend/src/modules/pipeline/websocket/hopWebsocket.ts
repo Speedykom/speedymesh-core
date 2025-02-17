@@ -37,12 +37,12 @@ class HopWebSocketClient {
     if (!this.baseUrl || this.socket) return;
 
     this.userId = userId;
-    const wsUrl = `${this.baseUrl}/ws/hop/${userId}/`;
+    const wsUrl = `${this.baseUrl}/ws/${userId}/`;
     this.socket = new WebSocket(wsUrl);
 
     this.socket.onopen = () => {
       /* eslint-disable no-console */
-      console.log('HOP WebSocket connected');
+      // console.log('HOP WebSocket connected');
     };
 
     this.socket.onmessage = (event) => {
@@ -53,7 +53,7 @@ class HopWebSocketClient {
 
     this.socket.onclose = () => {
       /* eslint-disable no-console */
-      console.log('HOP WebSocket disconnected');
+      // console.log('HOP WebSocket disconnected');
       this.socket = null;
       if (this.userId) {
         setTimeout(() => this.connect(this.userId!), 5000);

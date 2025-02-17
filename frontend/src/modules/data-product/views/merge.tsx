@@ -140,7 +140,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         selectedDataProducts={selectedProducts}
-        handleMerge={finalizeMerge}
+        handleMerge={harmonizedSchema ? finalizeMerge : handleMerge}
         isMerging={isMerging}
         harmonizedSchema={harmonizedSchema}
       />

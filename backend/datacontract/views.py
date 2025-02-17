@@ -165,7 +165,7 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
-            # Return the updated contract data with success message and status code
+            # Return the updated data-contract with success message and status code
             return Response({"message": "DataContract updated successfully", "data": DataContractSerializer(updated_contract).data}, status=status.HTTP_200_OK)
 
         except S3Error as e:
@@ -174,14 +174,45 @@ class DataContractViewSet(ViewSet):
 
     @team_org_membership_required 
     def destroy(self, request, pk=None):
-        """Delete a DataContract from the database"""
+        """Delete a DataContract and all its versions from MinIO"""
         try:
-            data_contract = DataContract.objects.get(id=pk)
+            current_user_id = retrieve_current_user_id(request)
+            try:
+                data_contract = DataContract.objects.get(id=pk)
+            except DataContract.DoesNotExist:
+                return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            # Role and permission checks
+            try:
+                owner_id = data_contract.team[0]['userID']
+            except (IndexError, KeyError, TypeError):
+                return Response({"error": "DataContract owner information is missing or invalid."},
+                                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            if current_user_id != owner_id:
+                return Response(
+                    {"message": "Unauthorized: You do not have permission to delete this DataContract."},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            # Delete all versions of the DataContract from MinIO
+            try:
+                bucket_name = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
+                object_name = f"{data_contract.name}/{data_contract.name}.yaml"
+
+               # List and delete all versions of the object
+                versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
+                for version in versions:
+                    client.remove_object(bucket_name, version.object_name, version_id=version.version_id)
+            except S3Error as e:
+                return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Delete the DataContract from the database
             data_contract.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
-        except DataContract.DoesNotExist:
-            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
-    
+
+        except Exception as e:
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
     @team_org_membership_required 
     def create(self, request):
         """

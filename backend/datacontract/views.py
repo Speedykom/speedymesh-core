@@ -230,10 +230,9 @@ class DataContractViewSet(ViewSet):
             # Save the new DataContract object to the postgreSQL database
             new_data_contract = serializer.save()
 
-            # Generate and upload YAML ion MinIO 
+            # Generate and upload YAML on MinIO 
             yaml_generator = DataContractYamlGenerator()
             yaml_string = yaml_generator.generateODCSDataContractYaml(new_data_contract)
-            print("yaml string", yaml_string)
             yaml_bytes = yaml_string.encode('utf-8')
             length = len(yaml_bytes)
             object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"

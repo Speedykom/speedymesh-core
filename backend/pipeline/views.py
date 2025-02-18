@@ -559,8 +559,10 @@ class PipelineDeleteView(APIView):
             )
 
         try:
-            client.remove_object("pipelines", hpl_object_name)
-            client.remove_object("pipelines", json_object_name)
+            objects = client.list_objects("pipelines", prefix=f"pipelines-created/{user_id}/{name}/", include_version=True)
+            print(objects)
+            for obj in objects:
+                client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             return Response(

@@ -198,10 +198,10 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner() ||
-                (isViewer() && isPublic) ||
-                isConsumer() ||
-                isEditor() ? (
+                {(isOwner() ||
+                  (isViewer() && isPublic) ||
+                  isConsumer() ||
+                  isEditor()) && (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -230,27 +230,27 @@ export default function DataProductDetailsPage() {
                         {t('dataProductDetails.firstTabAuditTrail')}
                       </p>
                     </Tab>
-                    <Tab
-                      value="general"
-                      className="flex flex-col items-center cursor-pointer"
-                      onClick={() =>
-                        setSelectedTabs((prevState) => ({
-                          ...prevState,
-                          tabsListOne: 4,
-                        }))
-                      }
-                    >
-                      <HiUser
-                        size={17}
-                        className="inline-block relative bottom-[0.1rem] mr-2"
-                      />
-                      <p className="inline-block">
-                        {t('dataProductDetails.firstTabGovernance')}
-                      </p>
-                    </Tab>
+                    {(isOwner() || isEditor()) && (
+                      <Tab
+                        value="general"
+                        className="flex flex-col items-center cursor-pointer"
+                        onClick={() =>
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 4,
+                          }))
+                        }
+                      >
+                        <HiUser
+                          size={17}
+                          className="inline-block relative bottom-[0.1rem] mr-2"
+                        />
+                        <p className="inline-block">
+                          {t('dataProductDetails.firstTabGovernance')}
+                        </p>
+                      </Tab>
+                    )}
                   </>
-                ) : (
-                  <></>
                 )}
               </TabList>
             </TabGroup>

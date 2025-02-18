@@ -448,7 +448,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}/{name}{file_extension}"
+        local_save_path = f"/hop/pipelines/external_files/{name}{file_extension}"
 
         # Scan the file for viruses
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
@@ -479,7 +479,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{name}/{name}{file_extension}"
+            object_name = f"external_files/{name}{file_extension}"
             client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,

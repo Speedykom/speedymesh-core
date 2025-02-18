@@ -274,7 +274,7 @@ class PipelineDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_file_path = f"/hop/pipelines/{name}/{name}.hpl"
+        local_file_path = f"/hop/pipelines/{name}.hpl"
 
         if os.path.exists(local_file_path):
             try:
@@ -393,7 +393,7 @@ class PipelineUploadView(APIView):
                     status=409,
                 )
             except:
-                with open(f"/hop/pipelines/{name}/{name}.hpl", "rb") as f:
+                with open(f"/hop/pipelines/{name}.hpl", "rb") as f:
 
                     client_result = client.put_object(
                         bucket_name="pipelines",
@@ -410,7 +410,7 @@ class PipelineUploadView(APIView):
                     "check_text": check_text,
                 }
                 save_pipeline_metadata(client, user_id, name, metadata)
-                local_file_path = f"/hop/pipelines/{name}/{name}.hpl"
+                local_file_path = f"/hop/pipelines/{name}.hpl"
 
                 if os.path.exists(local_file_path):
                     os.remove(local_file_path)

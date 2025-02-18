@@ -26,28 +26,56 @@ class TeamsView(APIView):
     }
     
     def get(self, request, id=None):
-        # very complex logic, well this view will take over the
-        # response of organization admin listing all teams (with org admin information)
+        def list_subgroups(group_id):
+            """recursively list all subgroups of a given group"""
+            group = keycloak_admin.get_group(group_id)
+            subgroups = []
+
+            def traverse_subgroups(current_group):
+                if 'subGroups' in current_group and current_group['subGroups']:
+                    for subgroup in current_group['subGroups']:
+                        subgroups.append(subgroup)
+                        traverse_subgroups(subgroup)
+
+            traverse_subgroups(group)
+            return subgroups
+
         if id is None:
-            admin = get_keycloak_admin()
-            user_id = retrieve_current_user_id(request)
-            teams = admin.get_user_groups(user_id)
-            user = admin.get_user(user_id)
-            teamsOfAdmin = admin.get_group(teams[0]["id"])
-            
-            if user:
+            try:
+                keycloak_admin = get_keycloak_admin()
+                user_id = retrieve_current_user_id(request)
+                user_groups = keycloak_admin.get_user_groups(user_id=user_id)
+                user = keycloak_admin.get_user(user_id)
+
+                most_parent_group = None
+                for group in user_groups:
+                    if 'path' in group and group['path'].count('/') == 1:  # organization group
+                        most_parent_group = group
+                        break
+
+                if not most_parent_group:
+                    return JsonResponse({"error": "No organization group found for the user."}, status=404)
+
+                subgroups = list_subgroups(most_parent_group['id'])
+
                 user_info = {
                     "id": user["id"],
                     "username": user["username"],
                     "full_name": f"{user['firstName']} {user['lastName']}"
                 }
-                       
-            data={
-                "user": user_info,
-                "teams": teamsOfAdmin,
-            }
-            return Response(data)
-        else :
+
+                data = {
+                    "organization_name": most_parent_group["name"],
+                    "user": user_info,
+                    "teams_count": len(subgroups),
+                    "teams": subgroups,
+                }
+                return Response(data)
+
+            except Exception as e:
+                return JsonResponse({"error": str(e)}, status=500)
+
+        else:
             try:
                 admin = get_keycloak_admin()
                 team = admin.get_group(id)

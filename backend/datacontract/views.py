@@ -18,6 +18,9 @@ import yaml
 import io
 import re
 
+# Define the MinIO bucket name as a global constant 
+BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
+
 def preprocess_yaml(yaml_content: str) -> str:
     """
     Fix common YAML structural issues like improper sequence indentation and invalid inline mappings.
@@ -118,8 +121,7 @@ class DataContractViewSet(ViewSet):
     @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataContract and update its YAML file in MinIO."""
-        # Define the MinIO bucket name
-        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
+
         try:
             data_contract = DataContract.objects.get(id=pk)
         except DataContract.DoesNotExist:
@@ -142,8 +144,8 @@ class DataContractViewSet(ViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            if not client.bucket_exists(bucket_name):
-                client.make_bucket(bucket_name)
+            if not client.bucket_exists(BUCKET_NAME):
+                client.make_bucket(BUCKET_NAME)
         except S3Error as e:
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -158,7 +160,7 @@ class DataContractViewSet(ViewSet):
             length = len(yaml_bytes)
             object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
             client.put_object(
-                bucket_name=bucket_name,
+                bucket_name=BUCKET_NAME,
                 object_name=object_name,
                 data=io.BytesIO(yaml_bytes),
                 length=length,
@@ -196,13 +198,12 @@ class DataContractViewSet(ViewSet):
 
             # Delete all versions of the DataContract from MinIO
             try:
-                bucket_name = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
                 object_name = f"{data_contract.name}/{data_contract.name}.yaml"
 
                # List and delete all versions of the object
-                versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
+                versions = client.list_objects(BUCKET_NAME, prefix=object_name, include_version=True)
                 for version in versions:
-                    client.remove_object(bucket_name, version.object_name, version_id=version.version_id)
+                    client.remove_object(BUCKET_NAME, version.object_name, version_id=version.version_id)
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -219,7 +220,6 @@ class DataContractViewSet(ViewSet):
            A method used to create a new ODCS-compliant data contract in 
            PostgreSQL Database and stores its YAML in MinIO
         """
-        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
         keycloak_admin = get_keycloak_admin()
 
         try:
@@ -256,8 +256,8 @@ class DataContractViewSet(ViewSet):
                 status=status.HTTP_409_CONFLICT  
             )
         try:
-            if not client.bucket_exists(bucket_name):
-                client.make_bucket(bucket_name)
+            if not client.bucket_exists(BUCKET_NAME):
+                client.make_bucket(BUCKET_NAME)
         except S3Error as e:
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         try:
@@ -271,7 +271,7 @@ class DataContractViewSet(ViewSet):
             length = len(yaml_bytes)
             object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
             client.put_object(
-                bucket_name=bucket_name,
+                bucket_name=BUCKET_NAME,
                 object_name=object_name,
                 data=io.BytesIO(yaml_bytes),
                 length=length,
@@ -290,13 +290,12 @@ class DataContractViewSet(ViewSet):
         List all versions of a specific DataContract YAML file in the MinIO bucket.
         The object name is passed directly as part of the URL.
         """
-        bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
 
         prefix = f"{object_name}/"
 
         try:
             versions = client.list_objects(
-                bucket_name,
+                BUCKET_NAME,
                 prefix=prefix,
                 include_version=True
             )
@@ -336,10 +335,9 @@ class DataContractViewSet(ViewSet):
 
             # Construct the full object path
             object_path = f"{data_contract.name}/{object_name}"
-            bucket_name = os.getenv("DATA_CONTRACTS_BUCKET")
 
             # Ensure the bucket name is set
-            if not bucket_name:
+            if not BUCKET_NAME:
                 return Response(
                     {"status": "error", "message": "Bucket name is not configured."},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -354,7 +352,7 @@ class DataContractViewSet(ViewSet):
 
             # Fetch the YAML content for the given version ID
             try:
-                obj = client.get_object(bucket_name, object_path, version_id=version_id)
+                obj = client.get_object(BUCKET_NAME, object_path, version_id=version_id)
                 raw_yaml_content = obj.data.decode("utf-8")
 
                 # Preprocess the YAML to fix structural issues

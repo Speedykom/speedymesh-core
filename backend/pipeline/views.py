@@ -11,7 +11,7 @@ from rest_framework import status
 from utils.minio import client
 from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
-from utils.keycloak_auth import get_current_user_id
+from utils.keycloak_auth import retrieve_current_user_id
 from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
@@ -51,11 +51,11 @@ class EditAccessProcess:
                 else:
                     logging.error(f"Failed to write to {self.file} after {self.max_retries} attempts.")
                     raise Exception(f"Failed to edit file {self.file} after {self.max_retries} attempts.")
-    
+
     def remote_request_edit(self, payload):
         for attempt in range(self.max_retries):
             try:
-                data = BytesIO(json.dumps(payload).encode('utf-8'))                
+                data = BytesIO(json.dumps(payload).encode('utf-8'))
                 client.put_object(
                     "pipelines",
                     self.file.lstrip('/'),
@@ -91,7 +91,7 @@ class PipelineListView(APIView):
                 object_name = object.object_name.removeprefix(
                             f"pipelines-created/{user_id}/"
                         ).removesuffix(".hpl")
-                
+
                 metadata = get_pipeline_metadata(client, user_id, object_name)
                 if query:
                     if (re.search(query, object_name, re.IGNORECASE)):
@@ -100,7 +100,7 @@ class PipelineListView(APIView):
                                 "name": object_name,
                                 "description": metadata.get("description", ""),
                                 "check_status": metadata.get("check_status", "failed"),
-                                "check_text": metadata.get("check_text", ""),    
+                                "check_text": metadata.get("check_text", ""),
                             })
                 else:
                     pipelines.append(
@@ -163,13 +163,13 @@ class MergePipelineCreateView(APIView):
         """
         Endpoint for creating a merge pipeline based on user input.
         """
-        user_id = get_current_user_id(request)
-        name = request.data.get("name")
+        user_id = retrieve_current_user_id
+        #name = request.data.get("name")
         harmonized_schema = request.data.get("harmonized_schema")
         user_transforms = request.data.get("transforms")
         data_products = request.data.get("data_products")
 
-        if not name or not harmonized_schema or not user_transforms or not data_products:
+        if  not harmonized_schema or not user_transforms or not data_products:
             return Response(
                 {"status": "Fail", "message": "Missing required fields."},
                 status=status.HTTP_400_BAD_REQUEST
@@ -187,11 +187,12 @@ class MergePipelineCreateView(APIView):
             dag_id = dag_display_name = data_product["name"]
             data_product_path = f"data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
             minio_paths[dag_id] = data_product_path
+            print(data_product_path)
 
         try:
             return generate_hop_pipeline(
                 user_id=user_id,
-                name=name,
+                name='testmerge',
                 harmonized_schema=harmonized_schema,
                 transforms=user_transforms,
                 minio_paths=minio_paths,
@@ -273,14 +274,14 @@ class PipelineDetailView(APIView):
                 "check_status": "success" if valid_pipeline else "failed",
                 "check_text": check_text
         }
-        update_pipeline_metadata(client, user_id, name, metadata)          
+        update_pipeline_metadata(client, user_id, name, metadata)
         return Response(
                 {
                     "status": "success",
                 },
                 status=status.HTTP_200_OK,
             )
-    
+
     def delete(self, request, name=None):
         """
         Endpoint for deleting a pipeline from local file system after downloading it from Minio
@@ -350,7 +351,7 @@ class PipelineUploadView(APIView):
         if scan_result is not None:
             logging.error(f"Malicious Pipeline uploaded : {scan_result}")
             return Response({'errorMessage': f'Malicious File Upload: {scan_result}'}, status=status.HTTP_400_BAD_REQUEST)
-        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer 
+        # seeking to 0 in the uploaded_file because scan_stream does not release the pointer
         uploaded_file.seek(0)
 
         if not self.permitted_characters_regex.search(name):
@@ -380,7 +381,7 @@ class PipelineUploadView(APIView):
                 )
             except:
                 with open(f"/hop/pipelines/{name}.hpl", 'rb') as f:
-                    
+
                     client_result = client.put_object(
                     bucket_name='pipelines',
                     object_name=f"pipelines-created/{user_id}/{name}.hpl",
@@ -427,7 +428,7 @@ class PipelineUploadExternalFilesView(APIView):
                 {"status": "Fail", "message": "Uploaded file does not have a valid extension"},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         local_save_path = f"/hop/pipelines/external_files/{name}{file_extension}"
 
         # Scan the file for viruses
@@ -452,7 +453,7 @@ class PipelineUploadExternalFilesView(APIView):
             with open(local_save_path, "wb") as local_file:
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
-           
+
             object_name = f"external_files/{name}{file_extension}"
             client.put_object(
                 bucket_name="pipelines",

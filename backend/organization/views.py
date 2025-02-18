@@ -33,12 +33,12 @@ class OrganizationsView(APIView):
             data = {"organizations": groups}
             return Response(data)
         else:
-            admin = get_keycloak_admin()
-            teams = admin.get_group(id)
+            keycloak_admin = get_keycloak_admin()
+            teams = keycloak_admin.get_group(id)
             if not teams:
                 return JsonResponse({"message": "organization not found"}, status=404)
 
-            organization_admin = admin.get_group_members(id)
+            organization_admin = keycloak_admin.get_group_members(id)
             if organization_admin is None:
                 organization_admin = []
 
@@ -68,26 +68,26 @@ class OrganizationsView(APIView):
         try:
             data = json.loads(request.body)
             org_name = data["body"].get("name")
-            user_id = data["body"].get("admin_id")
+            admin_id = data["body"].get("admin_id")
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
 
-        if org_name is None or user_id is None:
-            return JsonResponse({"error": "Missing Parameters: 'org_name' and 'user_id' are required."}, status=400)
+        if org_name is None or admin_id is None:
+            return JsonResponse({"error": "Missing Parameters: 'org_name' and 'admin_id' are required."}, status=400)
 
         group_payload = {"name": org_name}
         try:
             group_id = keycloak_admin.create_group(payload=group_payload)
         except KeycloakPostError as e:
             if e.response_code == 409:
-                error_message = f"organizaiton '{org_name}' already exists."
+                error_message = f"organization '{org_name}' already exists."
                 return JsonResponse({"error": error_message}, status=409)
-            return JsonResponse({"error": "An unexpected error occurred while creating the organizaiton"}, status=500)
+            return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
         try:
-            keycloak_admin.group_user_add(user_id=user_id, group_id=group_id)
+            keycloak_admin.group_user_add(user_id=admin_id, group_id=group_id)
         except KeycloakPostError as e:
-            error_message = f"Failed to assign user to organizaiton, error: {e}"
+            error_message = f"Failed to assign user to organization, error: {e}"
             return JsonResponse({"error": error_message}, status=500)
 
         return Response({"message": "organization created successfully and user assigned."}, status=201)
@@ -150,6 +150,7 @@ class UserRole(Enum):
     ORG_ADMIN = "organization_admin"
     SUPER_ADMIN = "super_admin"
     TEAM_ADMIN = "team_admin"
+    STANDARD_USER = "standard_user"
 
 class OrganizationUsers(APIView):
     keycloak_scopes = {

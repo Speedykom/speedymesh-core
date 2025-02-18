@@ -34,17 +34,17 @@ class OrganizationsView(APIView):
             return Response(data)
         else:
             keycloak_admin = get_keycloak_admin()
-            teams = keycloak_admin.get_group(id)
-            if not teams:
+            groups = keycloak_admin.get_group(id)
+            if not groups:
                 return JsonResponse({"message": "organization not found"}, status=404)
 
             organization_admin = keycloak_admin.get_group_members(id)
             if organization_admin is None:
                 organization_admin = []
 
-            teams_count = teams.get("subGroupCount", 0)
-            teams_list = teams.get("subGroups", [])
-            organization_name = teams.get("name", '')
+            teams_count = groups.get("subGroupCount", 0)
+            teams_list = groups.get("subGroups", [])
+            organization_name = groups.get("name", '')
 
             data = {
                 "organization_admin": organization_admin,

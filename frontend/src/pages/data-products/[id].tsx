@@ -212,24 +212,26 @@ export default function DataProductDetailsPage() {
                         {t('dataProductDetails.firstTabOutputPorts')}
                       </p>
                     </Tab>
-                    <Tab
-                      value="general"
-                      onClick={() =>
-                        setSelectedTabs((prevState) => ({
-                          ...prevState,
-                          tabsListOne: 3,
-                        }))
-                      }
-                      className="flex flex-col items-center"
-                    >
-                      <HiUser
-                        size={17}
-                        className="inline-block relative bottom-[0.1rem] mr-2"
-                      />
-                      <p className="inline-block">
-                        {t('dataProductDetails.firstTabAuditTrail')}
-                      </p>
-                    </Tab>
+                    {(isOwner() || isEditor()) && (
+                      <Tab
+                        value="general"
+                        onClick={() =>
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 3,
+                          }))
+                        }
+                        className="flex flex-col items-center"
+                      >
+                        <HiUser
+                          size={17}
+                          className="inline-block relative bottom-[0.1rem] mr-2"
+                        />
+                        <p className="inline-block">
+                          {t('dataProductDetails.firstTabAuditTrail')}
+                        </p>
+                      </Tab>
+                    )}
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"

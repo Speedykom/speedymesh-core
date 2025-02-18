@@ -34,7 +34,6 @@ class TeamsView(APIView):
             teams = admin.get_user_groups(user_id)
             user = admin.get_user(user_id)
             teamsOfAdmin = admin.get_group(teams[0]["id"])
-            print(teamsOfAdmin)
             
             if user:
                 user_info = {

@@ -90,7 +90,7 @@ class DataProductViewSet(ViewSet):
             data_products = data_products.filter(name__icontains=search_query)
 
         data_products = data_products.order_by('-creation_date')
-        
+
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -142,7 +142,7 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         serializer = DataProductSerializer(data=request.data)
-        
+
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -286,8 +286,8 @@ class DataProductViewSet(ViewSet):
                 team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                # Assing consumer to the team
-                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
+                # Assing editor to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
                 # the viewer role as composing role of public_dataproducts role
                 keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
@@ -297,8 +297,8 @@ class DataProductViewSet(ViewSet):
                 team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                # Assing consumer to the team
-                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
+                # Assing editor to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

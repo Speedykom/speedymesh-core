@@ -91,7 +91,7 @@ export const adminApi = createApi({
       providesTags: ['admin'],
     }),
     getTeamsOfOrganizationAdmin: builder.query<
-      TeamsOfOrganizationAdminResponse,
+      TeamsOfOrganizationAdminResponse | any,
       any
     >({
       query: () => '/teams/',

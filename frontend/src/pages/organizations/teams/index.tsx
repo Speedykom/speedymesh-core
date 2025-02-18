@@ -28,7 +28,7 @@ export default function OrganizationDetails() {
             {t('organizationDetails.orgNameLabel')}
           </div>
           <div className="font-bold text-2xl text-accent text-center">
-            {data?.teams.name}
+            {data?.organization_name}
           </div>
         </Card>
         <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
@@ -36,11 +36,11 @@ export default function OrganizationDetails() {
             {t('organizationDetails.activeTeamsLabel')}
           </div>
           <div className="font-bold text-2xl text-accent text-center">
-            {data?.teams.subGroups.length}
+            {data?.teams_count}
           </div>
         </Card>
       </div>
-      <TeamManagement teams={data?.teams.subGroups || []} />
+      <TeamManagement teams={data?.teams || []} />
     </Layout>
   );
 }

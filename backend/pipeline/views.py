@@ -96,15 +96,19 @@ class PipelineListView(APIView):
     def get(self, request, query=None):
         """Endpoint for getting pipelines created by a user"""
         user_id = get_current_user_id(request)
-        pipelines: list[str] = []
-
+        pipelines: list[dict] = []
         objects = client.list_objects(
-            "pipelines", prefix=f"pipelines-created/{user_id}/", include_user_meta=True
+            "pipelines",
+            prefix=f"pipelines-created/{user_id}/",
+            include_user_meta=True,
+            recursive=True,
         )
-        for object in objects:
-            if object.object_name.endswith(".hpl"):
-                object_name = object.object_name.removeprefix(
-                    f"pipelines-created/{user_id}/"
+        for obj in objects:
+            parts = obj.object_name.split("/")
+            pipeline_name = parts[2]
+            if obj.object_name.endswith(".hpl"):
+                object_name = obj.object_name.removeprefix(
+                    f"pipelines-created/{user_id}/{pipeline_name}/"
                 ).removesuffix(".hpl")
 
                 metadata = get_pipeline_metadata(client, user_id, object_name)
@@ -146,36 +150,38 @@ class PipelineListView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        try:
-            # Checks if an object with the same name exits
-            client_response = client.get_object(
-                "pipelines", f"pipelines-created/{user_id}/{name}"
-            )
-            client_response.close()
-            client_response.release_conn()
+        pipeline_folder = f"pipelines-created/{user_id}/{name}/"
+        hpl_file_path = f"{pipeline_folder}{name}.hpl"
+
+        # Check if the folder already exists by listing its contents
+        existing_objects = list(
+            client.list_objects("pipelines", prefix=pipeline_folder)
+        )
+        if existing_objects:
             return Response(
                 {
                     "status": "Fail",
-                    "message": f"file already exists with the name {name}",
+                    "message": f"A pipeline with the name '{name}' already exists.",
                 },
                 status=409,
             )
-        except:
-            metadata = {
-                "description": description,
-                "created": datetime.utcnow().isoformat(),
-                "check_status": "success",
-                "check_text": "ValidPipeline",
-            }
-            client_result = client.copy_object(
-                "pipelines",
-                f"pipelines-created/{user_id}/{name}.hpl",
-                CopySource("pipelines", f"templates/{template}"),
-                metadata_directive=REPLACE,
-            )
-            # Metadata for the pipeline should be saved in a separate json file
-            save_pipeline_metadata(client, user_id, name, metadata)
-            return Response({"status": "success"}, status=status.HTTP_200_OK)
+
+        metadata = {
+            "description": description,
+            "created": datetime.utcnow().isoformat(),
+            "check_status": "success",
+            "check_text": "ValidPipeline",
+        }
+        client_result = client.copy_object(
+            "pipelines",
+            hpl_file_path,
+            CopySource("pipelines", f"templates/{template}"),
+            metadata_directive=REPLACE,
+        )
+        # Metadata for the pipeline should be saved in a separate json file
+        save_pipeline_metadata(client, user_id, name, metadata)
+        return Response({"status": "success"}, status=status.HTTP_200_OK)
+
 
 
 class PipelineDetailView(APIView):
@@ -201,7 +207,7 @@ class PipelineDetailView(APIView):
             minio_host = os.getenv("MINIO_HOST")
             metadata = get_pipeline_metadata(client, user_id, name)
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
-            url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"
+            url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
             payload = {"names": [url]}
             edit_hop = EditAccessProcess(file=remote_file)
             edit_hop.remote_request_edit(payload)
@@ -268,7 +274,7 @@ class PipelineDetailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_file_path = f"/hop/pipelines/{name}.hpl"
+        local_file_path = f"/hop/pipelines/{name}/{name}.hpl"
 
         if os.path.exists(local_file_path):
             try:
@@ -303,7 +309,7 @@ class PipelineDownloadView(APIView):
         try:
             # Check if the pipeline exists
             client_response = client.get_object(
-                "pipelines", f"pipelines-created/{user_id}/{name}.hpl"
+                "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
             )
 
             # Read the data from the response
@@ -375,7 +381,7 @@ class PipelineUploadView(APIView):
             try:
                 # Checks if an object with the same name exists
                 client_response = client.get_object(
-                    "pipelines", f"pipelines-created/{user_id}/{name}.hpl"
+                    "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
                 )
                 client_response.close()
                 client_response.release_conn()
@@ -387,11 +393,11 @@ class PipelineUploadView(APIView):
                     status=409,
                 )
             except:
-                with open(f"/hop/pipelines/{name}.hpl", "rb") as f:
+                with open(f"/hop/pipelines/{name}/{name}.hpl", "rb") as f:
 
                     client_result = client.put_object(
                         bucket_name="pipelines",
-                        object_name=f"pipelines-created/{user_id}/{name}.hpl",
+                        object_name=f"pipelines-created/{user_id}/{name}/{name}.hpl",
                         data=f,
                         length=os.path.getsize(f.name),
                     )
@@ -404,7 +410,7 @@ class PipelineUploadView(APIView):
                     "check_text": check_text,
                 }
                 save_pipeline_metadata(client, user_id, name, metadata)
-                local_file_path = f"/hop/pipelines/{name}.hpl"
+                local_file_path = f"/hop/pipelines/{name}/{name}.hpl"
 
                 if os.path.exists(local_file_path):
                     os.remove(local_file_path)
@@ -442,7 +448,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}{file_extension}"
+        local_save_path = f"/hop/pipelines/external_files/{name}/{name}{file_extension}"
 
         # Scan the file for viruses
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
@@ -473,7 +479,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{name}{file_extension}"
+            object_name = f"external_files/{name}/{name}{file_extension}"
             client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
@@ -510,14 +516,14 @@ class PipelineDeleteView(APIView):
 
         # Back up and then delete the pipeline
         user_id = get_current_user_id(request)
-        hpl_object_name = f"pipelines-created/{user_id}/{name}.hpl"
-        json_object_name = f"pipelines-created/{user_id}/{name}.json"
+        hpl_object_name = f"pipelines-created/{user_id}/{name}/{name}.hpl"
+        json_object_name = f"pipelines-created/{user_id}/{name}/{name}.json"
         timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
         backup_hpl_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{timestamp}.hpl"
+            f"pipelines-deleted/{user_id}/{name}_{timestamp}/{name}.hpl"
         )
         backup_json_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{timestamp}.json"
+            f"pipelines-deleted/{user_id}/{name}_{timestamp}/{name}.json"
         )
 
         try:
@@ -681,7 +687,9 @@ class TemplateView(APIView):
             client.copy_object(
                 "pipelines",
                 f"templates/{user_id}/{name}.hpl",
-                CopySource("pipelines", f"pipelines-created/{user_id}/{name}.hpl"),
+                CopySource(
+                    "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
+                ),
             )
 
             return Response({"status": "success"}, status=status.HTTP_200_OK)

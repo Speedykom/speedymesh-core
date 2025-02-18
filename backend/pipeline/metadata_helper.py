@@ -8,7 +8,7 @@ def save_pipeline_metadata(minio_client, user_id, pipeline_name: str, metadata: 
     json_data = json.dumps(metadata, indent=4)
     json_bytes = json_data.encode("utf-8")
     json_buffer = BytesIO(json_bytes)
-    json_object_name = f"pipelines-created/{user_id}/{pipeline_name}.json"
+    json_object_name = f"pipelines-created/{user_id}/{pipeline_name}/{pipeline_name}.json"
     
     try:
         minio_client.put_object(
@@ -20,7 +20,7 @@ def save_pipeline_metadata(minio_client, user_id, pipeline_name: str, metadata: 
 
 def get_pipeline_metadata(minio_client, user_id: str, pipeline_name: str):
     """Retrieves metadata JSON file from MinIO."""
-    json_object_name = f"pipelines-created/{user_id}/{pipeline_name}.json"
+    json_object_name = f"pipelines-created/{user_id}/{pipeline_name}/{pipeline_name}.json"
     try:
         ## optimize this by using stat_object instead of get_object to check if the file exists
         ## as get_objects tries to download the file first

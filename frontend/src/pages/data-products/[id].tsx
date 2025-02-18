@@ -265,16 +265,14 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListOne === 1 && (
           <InputPorts dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 3 &&
-          (isOwner() || isEditor()) && (
+        {selectedTabs.tabsListOne === 3 && (isOwner() || isEditor()) && (
           <AuditTrail dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 4 &&
-          (isOwner() || isEditor()) && (
-            <GovernanceDataProductsTab
-              schema={dataProduct.discovery_port?.metadata?.schema}
-            />
-          )}
+        {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
+          <GovernanceDataProductsTab
+            schema={dataProduct.discovery_port?.metadata?.schema}
+          />
+        )}
 
         <TabGroup defaultIndex={selectedTabs.tabsListTwo}>
           <TabList>

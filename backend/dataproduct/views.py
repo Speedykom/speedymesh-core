@@ -336,7 +336,7 @@ class DataProductViewSet(ViewSet):
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
         current_user = get_current_user(request)
-        owner_id = current_user["id"]
+    
         try:
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -346,7 +346,7 @@ class DataProductViewSet(ViewSet):
             # Role and permission checks
             if not (f"{data_product.id}_owner" in current_user["roles"]):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
+            owner_id = current_user["id"]
             # Delete all versions of the DataProduct from MinIO
             try:
                 bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")

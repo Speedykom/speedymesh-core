@@ -96,20 +96,19 @@ class DataContractViewSet(ViewSet):
             
             # Retrieve the owner id from the data contract team property
             owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'Owner'))
-            owner_email = None  # Default to None if user not found
-
-            try:
-                # Attempt to get user info from Keycloak
-                owner_info = keycloak_admin.get_user(owner_id)
-                owner_email = owner_info.get('email', None)  # Handle if email is not present
-            except Exception:
-                # If Keycloak lookup fails, we just return None for the email
+            if owner_id:
+                try:
+                    # Fetch the owner's email from Keycloak
+                    owner_info = keycloak_admin.get_user(owner_id)
+                    owner_email = owner_info.get('email', None) 
+                except Exception:
+                    # If Keycloak lookup fails, set the owner email to None
+                    owner_email = None
+            else:
                 owner_email = None
-            
             # Serialize the DataContract
             serializer = DataContractSerializer(data_contract)
             data = serializer.data
-            
             # Add the owner's email to the response
             data['owner_email'] = owner_email
             
@@ -137,7 +136,7 @@ class DataContractViewSet(ViewSet):
             'version': new_version,
         })
 
-        # Partially update the fields
+        # Partially update the data-contract fields
         serializer = DataContractSerializer(data_contract, data=updated_data, partial=True)
 
         if not serializer.is_valid():

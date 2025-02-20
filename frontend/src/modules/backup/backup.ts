@@ -14,7 +14,7 @@ export const backupApi = createApi({
   tagTypes: ['backup'],
   endpoints: (builder) => ({
     // List of all backups (DAGs)
-    getBackups: builder.query<DagDetailsResponse[], string>({
+    getBackups: builder.query<DagDetailsResponse, string>({
       query: (query) => `/backup${query ? `?query=${query}` : ''}`,
       providesTags: ['backup'],
     }),

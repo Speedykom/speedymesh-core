@@ -1,4 +1,4 @@
-FROM apache/hop-web:2.11.0
+FROM oussamask/hop-web-custom
 
 # add installation of inotify tools
 USER root

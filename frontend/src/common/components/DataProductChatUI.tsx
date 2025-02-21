@@ -352,20 +352,15 @@ const DataProductChatUI = () => {
         dataType: 'contract',
       }).unwrap();
 
-      const responseQuestion = result.question || '';
       const label = result.label || '';
       const imageData = result.image || null;
-
-      const isQuestionDuplicate =
-        responseQuestion.toLowerCase().trim() ===
-        userMessage.toLowerCase().trim();
 
       setMessages((prev) =>
         prev
           .filter((msg) => msg.id !== typingMessageId)
           .concat({
             id: Date.now().toString(),
-            content: isQuestionDuplicate ? '' : responseQuestion,
+            content: result.answer ? result.answer : '',
             sender: 'assistant',
             label: label,
             imageData: imageData,

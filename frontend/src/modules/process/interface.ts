@@ -17,7 +17,7 @@ export interface DagDetails {
   dag_display_name: string;
   data_source_name: string;
   start_date: any;
-  schedule_interval: ScheduleInterval;
+  schedule_interval: ScheduleInterval | string;
   status: boolean;
   description: string;
   last_parsed_time: string;

@@ -18,6 +18,7 @@ export default function GeneralDataProducts({
     data?.next_dagrun === null || data?.next_dagrun === undefined
       ? t('dataProductDetails.nextExecutionOnceText')
       : new Date(data.next_dagrun).toLocaleDateString();
+  const scheduleInterval = data?.schedule_interval?.value;
   const { data: tagsData } = useGetTagsQuery();
   const availableTags: Tag[] =
     tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
@@ -63,9 +64,7 @@ export default function GeneralDataProducts({
           <p className="text-lg">
             {t('dataProductDetails.secondCardScheduleIntervalLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">
-            {dataProduct.scheduleInterval}
-          </p>
+          <p className="text-[#6B7280] text-sm">{scheduleInterval}</p>
         </div>
         <div>
           <p className="text-lg">

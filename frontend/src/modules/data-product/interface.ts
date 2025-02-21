@@ -38,6 +38,7 @@ export interface DataProduct {
   nextExecution: Date;
   accessRole: string;
   tags: string[];
+  access_type: string;
 }
 
 export interface TagCreateRequest {

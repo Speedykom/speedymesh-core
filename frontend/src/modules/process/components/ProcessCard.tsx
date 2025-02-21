@@ -19,7 +19,6 @@ interface ProcessCardProps {
   showDisabled: boolean;
   latest_dag_run_status: string | null;
 }
-console.log('process.schedule_interval', process.schedule_interval);
 export default function ProcessCard({
   process,
   pipelineList,

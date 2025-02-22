@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader } from '../../../common/components/Loader';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '../../auth/auth';
-import { hopWebsocketClient } from '../websocket/hopWebsocket';
+import { websocketClient } from '../../../common/websocket/WebSocketClient';
 
 interface HopUIProps {
   name: string;
@@ -23,9 +23,7 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [updatePipeline] = useUpdatePipelineMutation();
   const { data: hopData, error: hopError } = useGetHopAvailabilityQuery(
     undefined,
-    {
-      skip: !data,
-    }
+    { skip: !data }
   );
   const [hopInstance, setHopInstance] = useState<string | null>(null);
   const [isHopInstanceAvailable, setIsHopInstanceAvailable] =
@@ -64,16 +62,6 @@ export const HopUI = ({ name }: HopUIProps) => {
   }, [data, hopData]);
 
   useEffect(() => {
-    if (userId) {
-      hopWebsocketClient.connect(userId);
-    }
-
-    return () => {
-      hopWebsocketClient.disconnect();
-    };
-  }, [userId]);
-
-  useEffect(() => {
     if (hopError) {
       if ('message' in hopError && hopError.message === 'NOT_AVAILABLE') {
         setStatusCode(503);
@@ -81,7 +69,7 @@ export const HopUI = ({ name }: HopUIProps) => {
         setIsWaiting(true);
 
         if (userId) {
-          hopWebsocketClient.send({
+          websocketClient.send({
             type: 'HOP_JOIN_QUEUE',
             payload: { userId },
           });
@@ -93,19 +81,17 @@ export const HopUI = ({ name }: HopUIProps) => {
   useEffect(() => {
     if (isWaiting && userId) {
       const handleHopAvailable = (payload: { instance?: string }) => {
-        if (payload.instance) {
-          setHopInstance(payload.instance);
-          setIsHopInstanceAvailable(true);
-          setIsWaiting(false);
-        }
+        window.location.reload();
+        // if (payload.instance) {
+        //   setHopInstance(payload.instance);
+        //   setIsHopInstanceAvailable(true);
+        //   setIsWaiting(false);
+        // }
       };
 
-      hopWebsocketClient.subscribe(
-        'HOP_INSTANCE_AVAILABLE',
-        handleHopAvailable
-      );
+      websocketClient.subscribe('HOP_INSTANCE_AVAILABLE', handleHopAvailable);
       return () => {
-        hopWebsocketClient.unsubscribe(
+        websocketClient.unsubscribe(
           'HOP_INSTANCE_AVAILABLE',
           handleHopAvailable
         );
@@ -116,7 +102,7 @@ export const HopUI = ({ name }: HopUIProps) => {
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (isHopInstanceAvailable && userId) {
-        hopWebsocketClient.send({
+        websocketClient.send({
           type: 'HOP_USER_LEFT',
           payload: { userId },
         });
@@ -161,7 +147,7 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const router = useRouter();
   return (
-    <div className="">
+    <div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">Pipeline : {data?.name}</h2>

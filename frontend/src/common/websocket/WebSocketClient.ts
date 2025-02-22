@@ -21,6 +21,10 @@ export interface WebSocketMessage {
 class WebSocketClient {
   private socket: WebSocket | null = null;
   private eventHandlers: Map<WebSocketEventType, Set<Function>> = new Map();
+  private connectionHandlers: { open: Set<Function>; close: Set<Function> } = {
+    open: new Set(),
+    close: new Set(),
+  };
   private baseUrl: string;
   private userId: string | null = null;
 
@@ -41,7 +45,7 @@ class WebSocketClient {
     this.socket = new WebSocket(wsUrl);
 
     this.socket.onopen = () => {
-      // console.log('WebSocket connected');
+      this.connectionHandlers.open.forEach((handler) => handler());
     };
 
     this.socket.onmessage = (event) => {
@@ -51,7 +55,7 @@ class WebSocketClient {
     };
 
     this.socket.onclose = () => {
-      // console.log('WebSocket disconnected');
+      this.connectionHandlers.close.forEach((handler) => handler());
       this.socket = null;
       if (this.userId) {
         setTimeout(() => this.connect(this.userId!), 5000);
@@ -68,6 +72,22 @@ class WebSocketClient {
 
   unsubscribe(event: WebSocketEventType, handler: Function) {
     this.eventHandlers.get(event)?.delete(handler);
+  }
+
+  onOpen(handler: Function) {
+    this.connectionHandlers.open.add(handler);
+  }
+
+  offOpen(handler: Function) {
+    this.connectionHandlers.open.delete(handler);
+  }
+
+  onClose(handler: Function) {
+    this.connectionHandlers.close.add(handler);
+  }
+
+  offClose(handler: Function) {
+    this.connectionHandlers.close.delete(handler);
   }
 
   send(message: WebSocketMessage) {

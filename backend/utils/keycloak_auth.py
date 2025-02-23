@@ -248,16 +248,17 @@ def assign_role_to_team(team_id, role_name):
 
 def get_number_of_logged_in_users():
     """
-    Fetches the number of active sessions (logged-in users) for a given client in Keycloak.
+    Fetches the number of active sessions (logged-in users) for the frontend client in Keycloak.
 
     Returns:
-        number: A number of active sessions for the client.
+        number: A number of active sessions for the frontend client.
     """
     keycloak_admin = get_keycloak_admin()
     client_id = get_client_id()
     try:
         sessions = keycloak_admin.get_client_all_sessions(client_id)
-        return len(sessions)
+        unique_user_ids = {session['userId'] for session in sessions}
+        return len(unique_user_ids)
     except Exception as e:
         print(f"Error fetching sessions from Keycloak: {e}")
-        return []
+        return 0

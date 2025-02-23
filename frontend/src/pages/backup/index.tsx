@@ -11,7 +11,7 @@ export default function BackupDags() {
   if (isLoading) return <p>{t('loading')}</p>;
 
   // Check if the user is a super-admin
-  const isSuperAdmin = rolesData?.roles?.includes('super-admin');
+  const isSuperAdmin = rolesData?.roles?.includes('super_admin');
 
   return (
     <Layout>

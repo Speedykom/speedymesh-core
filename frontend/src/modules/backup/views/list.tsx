@@ -101,6 +101,10 @@ export default function BackupList() {
     toggleBackupStatus(dagId);
   };
 
+  const handleViewReport = (dagId: string) => {
+    handleViewReport(dagId);
+  };
+
   return (
     <div>
       <div className="flex justify-between items-center">
@@ -162,6 +166,7 @@ export default function BackupList() {
                     t={t}
                     handleRunBackup={handleRunBackup}
                     handleToggleBackupStatus={handleToggleBackupStatus}
+                    handleViewReport={handleViewReport}
                   />
                 </TableBody>
               </Table>

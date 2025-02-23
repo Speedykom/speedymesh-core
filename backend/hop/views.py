@@ -23,6 +23,7 @@ import uuid
 from collections import deque
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
+from .instances import user_instances, instances_lock, nb_instances, waiting_queue, container_threads, available_instances
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -38,24 +39,6 @@ def get_xml_content(content: str)-> any:
   with open(content) as f:
     contents = f.read()
   return BeautifulSoup(contents, "xml")
-
-def get_organization_name(user_id: str) -> str:
-  # Retrieve team, roles, and organization from Keycloak
-  try:
-      keycloak_admin = get_keycloak_admin()
-      user_groups = keycloak_admin.get_user_groups(user_id)
-      if user_groups is None:
-          raise Exception("User has no associated groups.")
-      organization = next(
-          (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
-          None
-      )
-      if organization is None:
-          raise Exception("Organization not found.")
-
-  except Exception as e:
-      raise Exception(f"Failed to fetch user details from Keycloak: {str(e)}")
-  return organization
 
 class GetSingleHopAPIView(APIView):
     """
@@ -174,17 +157,6 @@ class NewHopAPIView(APIView):
     except MultiValueDictKeyError:
       return Response({'status': 'error', "message": "Please provide a file to upload"}, status=500)
 
-user_instances = {} # dictionary of user_id:instance_id
-instances_lock = threading.Lock()
-nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-class UniqueDeque(deque):
-  def append(self, item):
-    if item not in self:
-      super().append(item)
-
-waiting_queue = UniqueDeque()  # queue to handle waiting users
-container_threads = {}  # dictionary of user_id:thread
-
 image = "speedymesh_hop:latest"
 network = 'hop_domain'
 docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
@@ -207,9 +179,15 @@ def get_assigned_instance(identifier):
     if identifier in user_instances:
       return user_instances[identifier]
     elif len(user_instances) < nb_instances:
-      assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
-      user_instances[identifier] = assigned_hop_id
-      return assigned_hop_id
+      # if there are available instances
+      if (len(available_instances) > 0):
+        assigned_hop_id = available_instances.pop()
+        user_instances[identifier] = assigned_hop_id
+        return assigned_hop_id
+      else:
+        assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
+        user_instances[identifier] = assigned_hop_id
+        return assigned_hop_id
     else:
       waiting_queue.append(identifier)
       print(f"User {identifier} has been added to the waiting queue.")
@@ -232,7 +210,7 @@ def start_hop_container(user_id, assigned_hop_id):
     labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
     network=docker_project_name + '_default'
   )
-  configure_hop_domain(user_instances, assigned_hop_id)
+  configure_hop_domain(assigned_hop_id)
 
   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
   container_threads[user_id].start()
@@ -267,7 +245,7 @@ def stop_container_after_delay(container_identifier, delay):
         del user_instances[user_id]
         del container_threads[user_id]
         
-        stop_docker_container(user_instances, container_identifier)
+        stop_docker_container(container_identifier)
         
         trigger_start_hop_next_user(notify=True)
     # In case we want to add additional time for users to interact with the instance

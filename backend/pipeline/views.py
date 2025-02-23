@@ -19,7 +19,7 @@ import pyclamd
 import time
 import logging
 from datetime import datetime, timedelta
-from hop.views import user_instances
+from hop.instances import user_instances
 
 
 class AirflowInstance:

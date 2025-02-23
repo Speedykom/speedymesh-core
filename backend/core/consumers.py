@@ -2,7 +2,7 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from .handlers.hop_handler import HopHandler
 from .handlers.notification_handler import NotificationHandler
-from hop.views import waiting_queue, user_instances
+from hop.instances import waiting_queue, user_instances
 
 class Consumer(AsyncWebsocketConsumer):
     async def connect(self):

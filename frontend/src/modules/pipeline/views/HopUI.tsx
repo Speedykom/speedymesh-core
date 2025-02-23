@@ -80,13 +80,8 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   useEffect(() => {
     if (isWaiting && userId) {
-      const handleHopAvailable = (payload: { instance?: string }) => {
+      const handleHopAvailable = () => {
         window.location.reload();
-        // if (payload.instance) {
-        //   setHopInstance(payload.instance);
-        //   setIsHopInstanceAvailable(true);
-        //   setIsWaiting(false);
-        // }
       };
 
       websocketClient.subscribe('HOP_INSTANCE_AVAILABLE', handleHopAvailable);

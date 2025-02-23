@@ -1,5 +1,6 @@
 from .base import BaseHandler
-from hop.views import trigger_start_hop_next_user, waiting_queue, user_instances
+from hop.views import trigger_start_hop_next_user
+from hop.instances import waiting_queue, user_instances, container_threads
 from utils.docker_container_manager import stop_docker_container
 
 class HopHandler(BaseHandler):
@@ -14,7 +15,8 @@ class HopHandler(BaseHandler):
         if self.user_id in user_instances:
             container_identifier = user_instances[self.user_id]
             del user_instances[self.user_id]
-            stop_docker_container(user_instances, container_identifier)
+            del container_threads[self.user_id]
+            stop_docker_container(container_identifier)
             
             print(f"User removed from user instances: {self.user_id}")
             
@@ -26,7 +28,6 @@ class HopHandler(BaseHandler):
                         'type': 'hop_message',
                         'message': {
                             'type': 'HOP_INSTANCE_AVAILABLE',
-                            'payload': {'instance': assigned_hop_id}
                         }
                     }
                 )

@@ -1,5 +1,3 @@
-import { Divider } from '@tremor/react';
-import History from './History';
 import { useTranslation } from 'react-i18next';
 
 interface OrchestrationProps {
@@ -10,7 +8,6 @@ interface OrchestrationProps {
 }
 
 export default function Orchestration({
-  dagId,
   description,
   lastParsedTime,
   nextDagRun,
@@ -74,13 +71,6 @@ export default function Orchestration({
             )}
           </tbody>
         </table>
-      </div>
-
-      <div>
-        <Divider />
-      </div>
-      <div>
-        <History dagId={dagId} />
       </div>
     </div>
   );

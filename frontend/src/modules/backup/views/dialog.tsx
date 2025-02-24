@@ -1,41 +1,47 @@
 import { Dialog, Transition } from '@headlessui/react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
-import { DagDetails } from '../interface';
-import { FaPlay } from 'react-icons/fa';
-import { AiOutlineStop } from 'react-icons/ai';
-import { Button } from '@tremor/react';
 import Orchestration from '../components/StepperElements/Orchestration';
+import History from '../components/StepperElements/History';
+import { DagDetails } from '../interface';
 
 export default function BackupDialog({
   isOpen,
   setIsOpen,
-  tab,
   backupData,
-  reportTabIsActive,
-  setReportTabIsActive,
   handleRunBackup,
-  handleToggleBackupStatus,
-  handleViewReport,
 }: {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  tab: number;
-  setTab: React.Dispatch<React.SetStateAction<number>>;
   backupData: DagDetails;
-  reportTabIsActive: boolean;
-  setReportTabIsActive: React.Dispatch<React.SetStateAction<boolean>>;
   handleRunBackup: (dagId: string) => void;
-  handleToggleBackupStatus: (dagId: string) => void;
-  handleViewReport: (dagId: string) => void;
 }) {
+  const [activeTab, setActiveTab] = useState('orchestration');
   const backupName = punycode.toUnicode(backupData?.dag_id ?? '');
+  const { t } = useTranslation();
+
   function closeModal() {
     setIsOpen(false);
-    setReportTabIsActive(false);
   }
-  const { t } = useTranslation();
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'orchestration':
+        return (
+          <Orchestration
+            dagId={backupData?.dag_id}
+            description={backupData?.description ?? ''}
+            lastParsedTime={backupData?.last_parsed_time ?? ''}
+            nextDagRun={backupData?.next_dagrun ?? ''}
+          />
+        );
+      case 'history':
+        return <History dagId={backupData?.dag_id} />;
+      default:
+        return null;
+    }
+  };
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
@@ -67,41 +73,21 @@ export default function BackupDialog({
                 <h1 className="text-4xl text-center my-4 text-[#4B4B4B] font-semibold">
                   {t('backupDialog.backupChainText')} {backupName}
                 </h1>
-
-                <div className="py-4">
-                  <Button
-                    title={t('backupDialog.startBackup')}
-                    onClick={() => handleRunBackup(backupData?.dag_id)}
-                    className="p-2 bg-green-600 text-white rounded-md"
+                <div className="flex space-x-4 py-4">
+                  <button
+                    className={`p-2 rounded-md ${activeTab === 'orchestration' ? 'bg-gray-200' : ''}`}
+                    onClick={() => setActiveTab('orchestration')}
                   >
-                    <FaPlay size="24" className="mr-2" />
-                    {t('backupDialog.startBackup')}
-                  </Button>
-                  <Button
-                    title={t('backupDialog.disableBackup')}
-                    onClick={() => handleToggleBackupStatus(backupData?.dag_id)}
-                    className="p-2 bg-red-600 text-white rounded-md ml-4"
+                    {t('backupDialog.orchestration')}
+                  </button>
+                  <button
+                    className={`p-2 rounded-md ${activeTab === 'history' ? 'bg-gray-200' : ''}`}
+                    onClick={() => setActiveTab('history')}
                   >
-                    <AiOutlineStop size="24" className="mr-2" />
-                    {t('backupDialog.disableBackup')}
-                  </Button>
-                  <Button
-                    title={t('backupDialog.viewReport')}
-                    onClick={() => handleViewReport(backupData?.dag_id)}
-                    className="p-2 bg-blue-600 text-white rounded-md ml-4"
-                  >
-                    {t('backupDialog.viewReport')}
-                  </Button>
+                    {t('backupDialog.history')}
+                  </button>
                 </div>
-
-                {reportTabIsActive && tab === 0 && (
-                  <Orchestration
-                    dagId={backupData?.dag_id}
-                    description={backupData?.description ?? ''}
-                    lastParsedTime={backupData?.last_parsed_time ?? ''}
-                    nextDagRun={backupData?.next_dagrun ?? ''}
-                  />
-                )}
+                <div className="pt-4">{renderTabContent()}</div>
               </Dialog.Panel>
             </Transition.Child>
           </div>

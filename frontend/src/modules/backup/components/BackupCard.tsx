@@ -21,7 +21,6 @@ const BackupCard: React.FC<BackupCardProps> = ({
   t,
   handleRunBackup,
   handleToggleBackupStatus,
-  handleViewReport,
 }) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedBackup, setSelectedBackup] = useState<DagDetails | null>(null);
@@ -144,8 +143,6 @@ const BackupCard: React.FC<BackupCardProps> = ({
           setIsOpen={setIsDialogOpen}
           backupData={selectedBackup}
           handleRunBackup={handleRunBackup}
-          handleToggleBackupStatus={handleToggleBackupStatus}
-          handleViewReport={handleViewReport}
         />
       )}
     </>

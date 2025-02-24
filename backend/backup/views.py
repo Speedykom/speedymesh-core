@@ -23,30 +23,22 @@ class Dag:
         name,
         dag_id,
         dag_display_name,
-        data_source_name,
         start_date,
         schedule_interval,
         status,
         description,
         last_parsed_time,
-        next_dagrun,
-        dataset_success,
-        dataset_id,
-        dataset_url
+        next_dagrun
     ):
         self.name = name
         self.dag_id = dag_id
         self.dag_display_name = dag_display_name
-        self.data_source_name = data_source_name
         self.start_date = (start_date,)
         self.schedule_interval = schedule_interval
         self.status = status
         self.description = description
         self.last_parsed_time = last_parsed_time
         self.next_dagrun = next_dagrun
-        self.dataset_success = dataset_success
-        self.dataset_id = dataset_id
-        self.dataset_url = dataset_url
 
 
 class DagRun:
@@ -67,46 +59,8 @@ class BackupView(ViewSet):
             *** This method returns details of a specific dag ***
     """
     def list(self, request):
-            """List all backup DAGs (only accessible to super_admins)"""
-            try:
-                current_user = get_current_user(request)
-                if "super_admin" not in current_user["roles"]:
-                    return Response(
-                        {"status": "failed", "message": "Forbidden"},
-                        status=status.HTTP_403_FORBIDDEN
-                    )
-
-                query = request.GET.get("query")
-                taskId = request.GET.get("taskId")
-
-                backups = []
-                url = f"{AirflowInstance.url}/dags"
-                params = {"dag_id_pattern": query} if query else {}
-
-                airflow_dags_response = requests.get(url, auth=(AirflowInstance.username, AirflowInstance.password), params=params)
-
-                if airflow_dags_response.ok:
-                    airflow_json = airflow_dags_response.json()["dags"]
-                    for dag in airflow_json:
-                        if taskId:
-                            airflow_dag_tasks_response, dag_has_task = self._dag_has_task(dag, taskId)
-                            if airflow_dag_tasks_response.ok and not dag_has_task:
-                                continue
-
-                        latest_dag_run_status = self._get_latest_dag_run_status(dag["dag_id"])
-                        augmentedDag = self._augment_dag(dag)
-                        augmentedDag["latest_dag_run_status"] = latest_dag_run_status
-                        backups.append(augmentedDag)
-
-                    return Response({"dags": backups}, status=status.HTTP_200_OK)
-                else:
-                    return Response({"status": "failed", "message": "Internal Server Error"}, status=airflow_dags_response.status_code)
-
-            except Exception as e:
-                return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    def retrieve(self, request, dag_id=None):
-            """Get a DAG (only for super_admins)"""
+        """List all backup DAGs (only accessible to super_admins)"""
+        try:
             current_user = get_current_user(request)
             if "super_admin" not in current_user["roles"]:
                 return Response(
@@ -114,77 +68,92 @@ class BackupView(ViewSet):
                     status=status.HTTP_403_FORBIDDEN
                 )
 
-            route = f"{AirflowInstance.url}/dags/{dag_id}"
-            airflow_response = requests.get(route, auth=(AirflowInstance.username, AirflowInstance.password))
+            query = request.GET.get("query")
+            taskId = request.GET.get("taskId")
 
-            if airflow_response.ok:
-                return Response(airflow_response.json(), status=status.HTTP_200_OK)
+            backups = []
+            url = f"{AirflowInstance.url}/dags"
+            params = {"dag_id_pattern": query} if query else {}
+
+            airflow_dags_response = requests.get(url, auth=(AirflowInstance.username, AirflowInstance.password), params=params)
+
+            if airflow_dags_response.ok:
+                airflow_json = airflow_dags_response.json().get("dags", [])
+                for dag in airflow_json:
+                    if taskId:
+                        airflow_dag_tasks_response, dag_has_task = self._dag_has_task(dag, taskId)
+                        if airflow_dag_tasks_response.ok and not dag_has_task:
+                            continue
+
+                    latest_dag_run_status = self._get_latest_dag_run_status(dag["dag_id"])
+                    augmentedDag = self._augment_dag(dag)
+                    if augmentedDag is None:
+                        continue
+                    augmentedDag["latest_dag_run_status"] = latest_dag_run_status
+                    backups.append(augmentedDag)
+
+                return Response({"dags": backups}, status=status.HTTP_200_OK)
             else:
-                return Response({"status": "failed"}, status=airflow_response.status_code)
+                return Response({"status": "failed", "message": "Internal Server Error"}, status=airflow_dags_response.status_code)
 
-    def partial_update(self, request, dag_id=None):
-            """Enable/disable a DAG (only for super_admins)"""
-            current_user = get_current_user(request)
-
-            if "super_admin" not in current_user["roles"]:
-                return Response(
-                    {"status": "failed", "message": "Forbidden"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-
-            route = f"{AirflowInstance.url}/dags/{dag_id}"
-            airflow_response = requests.get(route, auth=(AirflowInstance.username, AirflowInstance.password))
-
-            if airflow_response.ok:
-                is_paused = airflow_response.json().get("is_paused", True)
-                update_response = requests.patch(route, auth=(AirflowInstance.username, AirflowInstance.password), json={"is_paused": not is_paused})
-
-                if update_response.ok:
-                    return Response({"status": "success"})
-            return Response({"status": "failed"}, status=update_response.status_code)
-
+        except Exception as e:
+            return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def _augment_dag(self, dag):
-        airflow_start_date_response = requests.get(
-                            f"{AirflowInstance.url}/dags/{dag['dag_id']}/details",
-                            auth=(AirflowInstance.username, AirflowInstance.password),
-                        )
-        dataset_info_success, dataset_info = self._get_dataset_info_internal(dag['dag_id'])
-        augmentedDag= Dag(
-                                dag["dag_id"],
-                                dag["dag_id"],
-                                dag["dag_id"],
-                                dag["dag_display_name"],
-                                airflow_start_date_response.json()["start_date"],
-                                dag["schedule_interval"]["value"],
-                                dag["is_paused"],
-                                dag["description"],
-                                dag["last_parsed_time"],
-                                dag["next_dagrun"],
-                                dataset_info_success,
-                                dataset_info[0] if dataset_info != None else None,
-                                dataset_info[1] if dataset_info != None else None
-                            ).__dict__
+        # Get the start date from Airflow details endpoint
+        try:
+            airflow_start_date_response = requests.get(
+                f"{AirflowInstance.url}/dags/{dag['dag_id']}/details",
+                auth=(AirflowInstance.username, AirflowInstance.password),
+            )
 
-        return augmentedDag
+            # Check if the response is valid
+            if not airflow_start_date_response.ok:
+                return None
+
+            start_date = airflow_start_date_response.json().get("start_date", None)
+            schedule_interval = dag.get("schedule_interval", {}).get("value", "@once")
+            status = not dag.get("is_paused", True)
+            next_dagrun = dag.get("next_dagrun", None)
+
+            augmentedDag = {
+                "name": dag.get("dag_id", ""),
+                "dag_id": dag.get("dag_id", ""),
+                "dag_display_name": dag.get("dag_display_name", dag.get("dag_id", "")),
+                "start_date": [start_date] if start_date else [None],
+                "schedule_interval": schedule_interval,
+                "status": status,
+                "description": dag.get("description", ""),
+                "last_parsed_time": dag.get("last_parsed_time", ""),
+                "next_dagrun": next_dagrun,
+            }
+
+            return augmentedDag
+
+        except Exception as e:
+            # Handle unexpected errors in augmenting the DAG
+            return None
 
     def _get_latest_dag_run_status(self, dag_id):
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
-        airflow_response = requests.get(
-            route,
-            auth=(AirflowInstance.username, AirflowInstance.password),
-        )
+        try:
+            airflow_response = requests.get(
+                route,
+                auth=(AirflowInstance.username, AirflowInstance.password),
+            )
 
-        if not airflow_response.ok:
+            if not airflow_response.ok:
+                return None
+
+            dag_runs = airflow_response.json().get("dag_runs", [])
+            if not dag_runs:
+                return None
+
+            # Sort dagRuns by execution date
+            dag_runs = sorted(dag_runs, key=lambda x: x['execution_date'], reverse=True)
+            return dag_runs[0].get('state') if dag_runs else None
+        except Exception as e:
             return None
-
-        dag_runs = airflow_response.json().get("dag_runs", [])
-        if not dag_runs:
-            return None
-
-        # Sort dagRuns by execution date
-        dag_runs = sorted(dag_runs, key=lambda x: x['execution_date'], reverse=True)
-        return dag_runs[0].get('state') if dag_runs else None
 
 class BackupRunView(ViewSet):
     """

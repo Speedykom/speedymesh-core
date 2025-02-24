@@ -135,13 +135,14 @@ export default function OrganizationList() {
                   </TableCell>
                   <TableCell className="space-x-4">
                     <button
+                      disabled={true}
                       onClick={() => {
                         setIsOpen(true);
                         setSelectedOrg(item?.id);
                       }}
-                      className="px-2 py-1 font-semibold text-accent"
+                      className="px-2 py-1 font-semibold text-accent "
                     >
-                      {t('adminsManagement.deleteBtn')}
+                      {1 && !t('adminsManagement.deleteBtn')}
                     </button>
                     <button className="px-2 py-1 font-semibold text-primary">
                       <Link href={`/organizations/${item?.id}`}>

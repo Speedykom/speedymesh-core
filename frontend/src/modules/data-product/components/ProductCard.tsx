@@ -15,7 +15,6 @@ interface ProductCardProps {
   productId: string;
   disabled?: boolean;
 }
-
 export default function ProductCard({
   title,
   country,
@@ -27,6 +26,8 @@ export default function ProductCard({
   productId,
   disabled = false,
 }: ProductCardProps) {
+  const disabledContent = 'XXX';
+
   return (
     <Card
       className={`p-4 border border-gray-300 rounded shadow-md bg-white ${
@@ -42,7 +43,9 @@ export default function ProductCard({
         style={{ pointerEvents: disabled ? 'none' : 'auto' }}
       >
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-xl font-semibold text-black">{title}</h2>
+          <h2 className="text-xl font-semibold text-black">
+            {disabled ? disabledContent : title}
+          </h2>
           {edit != undefined && !disabled && (
             <button
               className="relative p-2 z-20"
@@ -68,22 +71,31 @@ export default function ProductCard({
             </button>
           )}
         </div>
-        <h3 className="mt-2 text-gray-600">Country: {country}</h3>
-        <h3 className="mt-2 text-gray-600">No of Consumers: {noConsumer}</h3>
-        <h3 className="mt-2 text-gray-600">Update: {update}</h3>
+
+        <h3 className="mt-2 text-gray-600">
+          Country: {disabled ? disabledContent : country}
+        </h3>
+        <h3 className="mt-2 text-gray-600">
+          No of Consumers: {disabled ? disabledContent : noConsumer}
+        </h3>
+        <h3 className="mt-2 text-gray-600">
+          Update: {disabled ? disabledContent : update}
+        </h3>
         <h3 className="mt-2 text-gray-600 mb-4 flex items-center">
           <UserGroupIcon className="w-4 h-4 mr-1" />
-          Team: {team}
+          Team: {disabled ? disabledContent : team}
         </h3>
-        <div className="w-full mb-4">
-          <Callout
-            icon={ExclamationTriangleIcon}
-            title={calloutTitle}
-            color="red"
-            className="w-full"
-          />
-          <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>
-        </div>
+
+        {calloutTitle && !disabled && (
+          <div className="w-full mb-4">
+            <Callout
+              icon={ExclamationTriangleIcon}
+              title={calloutTitle}
+              color="red"
+              className="w-full"
+            />
+          </div>
+        )}
       </div>
     </Card>
   );

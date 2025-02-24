@@ -1,5 +1,5 @@
 from django.urls import path, re_path
-from .views import ProcessView, ProcessRunView
+from .views import ProcessView, ProcessRunView, ProcessTaskView
 
 urlpatterns = [
     #this gave me an error : list() got an unexpected keyword argument 'query'
@@ -20,6 +20,14 @@ urlpatterns = [
             {"get": "retrieve", "post": "update", "put": "partial_update"}
         ),
     ),
+    path(
+        "/<str:dag_id>/tasks",
+        ProcessTaskView.as_view(
+            {"get": "retrieve_tasks"}
+        ),
+    ),
+
+
     path(
         "/<str:dag_id>/dagRuns",
         ProcessRunView.as_view({"get": "list", "post": "create"}),

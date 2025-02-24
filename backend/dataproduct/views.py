@@ -90,7 +90,7 @@ class DataProductViewSet(ViewSet):
             data_products = data_products.filter(name__icontains=search_query)
 
         data_products = data_products.order_by('-creation_date')
-        
+
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -142,7 +142,7 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         serializer = DataProductSerializer(data=request.data)
-        
+
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -286,8 +286,8 @@ class DataProductViewSet(ViewSet):
                 team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                # Assing consumer to the team
-                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
+                # Assing editor to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
                 # the viewer role as composing role of public_dataproducts role
                 keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
@@ -297,8 +297,8 @@ class DataProductViewSet(ViewSet):
                 team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                # Assing consumer to the team
-                assign_role_to_team(team_id=data_product.team_id, role_name=dp_consumer_role["name"])
+                # Assing editor to the team
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -335,27 +335,22 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
+        current_user = get_current_user(request)
+    
         try:
-            current_user = get_current_user(request)
             try:
                 data_product = DataProduct.objects.get(id=pk)
             except DataProduct.DoesNotExist:
                 return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
             # Role and permission checks
-            owner_role = f"{pk}_owner"
-            is_owner = owner_role in current_user["roles"]
-
-            if not is_owner:
-                return Response(
-                    {"message": "Unauthorized: You do not have permission to delete this DataProduct."},
-                    status=status.HTTP_401_UNAUTHORIZED
-                )
-
+            if not (f"{data_product.id}_owner" in current_user["roles"]):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+            owner_id = current_user["id"]
             # Delete all versions of the DataProduct from MinIO
             try:
                 bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
-                object_name = data_product.name
+                object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
 
                 # List and delete all versions of the object
                 versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)

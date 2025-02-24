@@ -1,7 +1,5 @@
 from . import views
-from rest_framework import permissions
 from django.urls import re_path, path, include
-from data.views import DataUploadAPIView
 from accounts import views
 
 from hop.views import GetSingleHopAPIView, HopProxyAPIView, NewHopAPIView
@@ -79,10 +77,6 @@ urlpatterns = [
 
     # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),
-
-    # ---------------------- Data upload Endpoints ----------------------------------
-    # endpoint for uploading data
-    path("data/upload/", DataUploadAPIView.as_view()),
     
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data

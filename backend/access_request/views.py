@@ -158,6 +158,8 @@ class AccessRequests(APIView):
     def patch(self, request):
         '''endpoint for updating'''
         current_user = get_current_user(request)
+        if not (f"{request.resource}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
         language = request.data.get("user_language", "EN")
         try:
             request_decision = request.data["request_decision"]
@@ -169,8 +171,6 @@ class AccessRequests(APIView):
         if request is None:
             return JsonResponse({"message":"No request with this id"}, status=400)
 
-        if not (f"{request.resource}_owner" in current_user["roles"]):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
         request.status = request_decision
         request.save()
 
@@ -260,17 +260,27 @@ class AccessRequestsDataProducts(APIView):
         dp_id = request.query_params.get('dp_id')
 
         if not dp_id:
-            raise ValidationError("data product id param is required")
+            return Response(
+                {"message": "Missing param: dp_id"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         if not (f"{dp_id}_owner" in current_user["roles"]):
             return Response(
                 {"status": "Forbidden", "message": "You are not the owner of this data product."},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_401_UNAUTHORIZED
             )
+
+        if not DataProduct.objects.get(id=dp_id).exists() :
+            return Response(
+                {"status": "Fail", "message": "There is no Data Product with this id"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
 
         access_requests = AccessRequest.objects.filter(resource=dp_id).all()
 
         result = []
-        for i, access_request in enumerate(access_requests):
+        for access_request in access_requests:
             try:
                 user = keycloak_admin.get_user(access_request.requester)
                 user_data = {
@@ -279,24 +289,14 @@ class AccessRequestsDataProducts(APIView):
                     "last_name": user.get('lastName', ''),
                     "team": access_request.requester_team
                 }
-
-                try:
-                    data_product = DataProduct.objects.get(id=access_request.resource)
-                    e = {
-                        "user": user_data,
-                        "visibility": access_request.access_scope,
-                        "scope": access_request.access_scope
-                    }
-                    result.append(e)
-
-                except ObjectDoesNotExist:
-                    print(f"data product does not exist")
-                    continue
-
+                request_details = {
+                    "user": user_data,
+                    "visibility": access_request.access_scope,
+                    "scope": access_request.access_scope
+                }
+                result.append(request_details)
             except KeycloakError as e:
-                print(f"keycloak error in access requests get method")
                 continue
-
         return JsonResponse({"access_requests": result}, safe=False)
 
 

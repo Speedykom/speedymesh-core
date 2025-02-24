@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FaPlay } from 'react-icons/fa';
 import { AiOutlineStop } from 'react-icons/ai';
 import { Button, TableCell, TableRow } from '@tremor/react';
 import { toast } from 'react-toastify';
 import { DagDetails } from '../interface';
+import BackupDialog from '../views/dialog';
 
 interface BackupCardProps {
   paginatedBackups: DagDetails[];
@@ -22,7 +23,15 @@ const BackupCard: React.FC<BackupCardProps> = ({
   handleToggleBackupStatus,
   handleViewReport,
 }) => {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedBackup, setSelectedBackup] = useState<DagDetails | null>(null);
+
   if (!paginatedBackups) return null;
+
+  const handleOpenDialog = (backup: DagDetails) => {
+    setSelectedBackup(backup);
+    setIsDialogOpen(true);
+  };
 
   return (
     <>
@@ -120,7 +129,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
                 )}
                 <Button
                   title={t('backupDialog.viewReport')}
-                  onClick={() => handleViewReport(e?.dag_id)}
+                  onClick={() => handleOpenDialog(e)}
                   className="bg-blue-500 text-white hover:bg-blue-700"
                 >
                   {t('backupDialog.viewReport')}
@@ -129,6 +138,16 @@ const BackupCard: React.FC<BackupCardProps> = ({
             </TableCell>
           </TableRow>
         ))}
+      {selectedBackup && (
+        <BackupDialog
+          isOpen={isDialogOpen}
+          setIsOpen={setIsDialogOpen}
+          backupData={selectedBackup}
+          handleRunBackup={handleRunBackup}
+          handleToggleBackupStatus={handleToggleBackupStatus}
+          handleViewReport={handleViewReport}
+        />
+      )}
     </>
   );
 };

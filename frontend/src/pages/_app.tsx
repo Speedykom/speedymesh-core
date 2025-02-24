@@ -12,6 +12,7 @@ import i18n from '../i18n';
 import 'react-quill/dist/quill.snow.css';
 import '@xyflow/react/dist/style.css';
 import { inter } from '@/lib/typography';
+import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 
 function CsrApp({ Component, pageProps }: AppProps) {
   return (
@@ -19,9 +20,11 @@ function CsrApp({ Component, pageProps }: AppProps) {
       <ModalProvider>
         <AuthProvider>
           <I18nextProvider i18n={i18n}>
-            <div className={inter.className}>
-              <Component {...pageProps} />
-            </div>
+            <WebSocketProvider>
+              <div className={inter.className}>
+                <Component {...pageProps} />
+              </div>
+            </WebSocketProvider>
           </I18nextProvider>
           <ToastContainer />
         </AuthProvider>

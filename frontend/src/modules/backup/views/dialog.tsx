@@ -8,7 +8,7 @@ import { AiOutlineStop } from 'react-icons/ai';
 import { Button } from '@tremor/react';
 import Orchestration from '../components/StepperElements/Orchestration';
 
-export default function ProcessChainDialog({
+export default function BackupDialog({
   isOpen,
   setIsOpen,
   tab,
@@ -65,7 +65,7 @@ export default function ProcessChainDialog({
             >
               <Dialog.Panel className="w-full max-w-7xl transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all">
                 <h1 className="text-4xl text-center my-4 text-[#4B4B4B] font-semibold">
-                  {t('processChainDialog.backupChainText')} {backupName}
+                  {t('backupDialog.backupChainText')} {backupName}
                 </h1>
 
                 <div className="py-4">

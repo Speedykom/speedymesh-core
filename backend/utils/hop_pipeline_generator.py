@@ -21,7 +21,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
     Returns:
         Response: API response indicating success or failure.
     """
-    validation_errors = validate_harmonized_schema(harmonized_schema)
+    validation_errors = validate_harmonized_schema(harmonized_schema, transforms)
     if validation_errors:
         return Response({"status": "Fail", "message": validation_errors}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -44,7 +44,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
     except Exception:
         pass
 
-    schema_errors = validate_harmonized_schema(harmonized_schema)
+    schema_errors = validate_harmonized_schema(harmonized_schema, transforms)
     if schema_errors:
         return Response(
             {"status": "Fail", "message": "Invalid harmonized schema.", "errors": schema_errors},
@@ -71,6 +71,39 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
             {"status": "Fail", "message": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+def validate_harmonized_schema(harmonized_schema, transforms):
+    """
+    Validates the harmonized schema and extracts transformation operations.
+
+    Args:
+        harmonized_schema (dict): The harmonized schema with fields and potential transformations.
+        transforms (list): List of transformations provided separately.
+
+    Returns:
+        list: A list of validation errors, if any.
+    """
+    errors = []
+    if not isinstance(harmonized_schema, dict) or "fields" not in harmonized_schema:
+        return ["Invalid harmonized schema format."]
+
+    existing_fields = set()
+    for field in harmonized_schema["fields"]:
+        if isinstance(field["name"], dict) and "transform" in field["name"]:
+            transform = field["name"]
+            if transform["transform"] == "rename":
+                source_field = transform["parameters"]["source_field"]
+                target_field = transform["parameters"]["target_field"]
+                if source_field in existing_fields:
+                    errors.append(f"Conflicting rename: '{source_field}' is already defined.")
+                existing_fields.add(target_field)
+            else:
+                errors.append(f"Unsupported transformation in schema: {transform['transform']}")
+        else:
+            existing_fields.add(field["name"])
+
+    return errors
 
 
 def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_paths):
@@ -121,23 +154,23 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     # Define the fields that the merged schema should conform to
     for field in harmonized_schema["fields"]:
         field_elem = SubElement(fields, "field")
-        SubElement(field_elem, "name").text = field["name"]
-        SubElement(field_elem, "type").text = field["type"]
-
+        if isinstance(field["name"], dict):
+            field_elem.text = field["name"]["parameters"]["target_field"]
+        else:
+            field_elem.text = field["name"]
     SubElement(step, "id").text = str(step_id)
     step_id += 1
 
     # Transformation steps after merging the schemas
     for idx, transform in enumerate(transforms):
         step = SubElement(pipeline, "step")
-        SubElement(step, "name").text = f"Step {idx + 1}: {transform['action']}"
+        SubElement(step, "name").text = f"Step {idx + 1}: {transform['transform']}"
         SubElement(step, "type").text = "SelectValues"
         fields = SubElement(step, "fields")
 
-        for key, value in transform.items():
-            if key != "action":
-                field_elem = SubElement(fields, key)
-                field_elem.text = str(value)
+        for key, value in transform["parameters"].items():
+            field_elem = SubElement(fields, key)
+            field_elem.text = str(value)
         step_id += 1
 
     # Final Output step (e.g., writing merged data to MinIO)
@@ -145,7 +178,7 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     SubElement(step, "name").text = "Write Merged Data"
     SubElement(step, "type").text = "ParquetOutput"
     SubElement(step, "description").text = "Save merged data to MinIO"
-    SubElement(step, "path").text = f"data-products/merge/data.parquet" #static path to be updated 
+    SubElement(step, "path").text = f"data-products/merge/data.parquet"  # static path to be updated
     SubElement(step, "id").text = str(step_id)
     step_id += 1
 
@@ -181,8 +214,9 @@ def validate_harmonized_schema(harmonized_schema):
 
     for transform in transforms:
         if transform["action"] == "rename":
-            if transform["old_name"] not in existing_fields:
-                errors.append(f"Field '{transform['old_name']}' does not exist for renaming.")
+            if transform["parameters"]["source_field"] not in existing_fields:
+                errors.append(f"Field '{transform['parameters']['source_field']}' does not exist for renaming.")
+
 
     for field in harmonized_schema["fields"]:
         if "name" not in field or "type" not in field:
@@ -205,9 +239,9 @@ def validate_transforms(user_transforms):
         errors = []
 
         for idx, transform in enumerate(user_transforms):
-            transform_name = transform.get("action")
+            transform_name = transform.get("transform")
             if not transform_name or transform_name not in predefined_transform_names:
-                errors.append({"index": idx, "error": "Invalid or missing action."})
+                errors.append({"index": idx, "error": "Invalid or missing transform."})
                 continue
 
             predefined_transform = predefined_transform_names[transform_name]
@@ -216,7 +250,7 @@ def validate_transforms(user_transforms):
                     errors.append(
                         {
                             "index": idx,
-                            "error": f"Missing required parameter '{param_name}' for action '{transform_name}'.",
+                            "error": f"Missing required parameter '{param_name}' for transform '{transform_name}'.",
                         }
                     )
                 elif param_name in transform:

@@ -30,6 +30,7 @@ CORS_ORIGIN_WHITELIST = os.getenv(
 # Application definition
 
 INSTALLED_APPS = [
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -88,7 +89,8 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "core.wsgi.application"
+# WSGI_APPLICATION = "core.wsgi.application"
+ASGI_APPLICATION = "core.asgi.application"
 
 DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "True").lower() in ("true", "1", "t")
 
@@ -222,3 +224,9 @@ AWS_S3_SECURE_URLS = False
 AWS_S3_VERIFY = False
 DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
 FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    },
+}

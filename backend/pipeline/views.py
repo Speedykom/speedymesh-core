@@ -100,7 +100,7 @@ class PipelineListView(APIView):
 
     def get(self, request, query=None):
         """Endpoint for getting pipelines created by a user"""
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         pipelines: list[str] = []
 
         objects = client.list_objects(
@@ -111,10 +111,6 @@ class PipelineListView(APIView):
                 object_name = object.object_name.removeprefix(
                             f"pipelines-created/{user_id}/"
                         ).removesuffix(".hpl")
-
-                    f"pipelines-created/{user_id}/"
-                ).removesuffix(".hpl")
-
                 metadata = get_pipeline_metadata(client, user_id, object_name)
                 if query:
                     if re.search(query, object_name, re.IGNORECASE):
@@ -125,9 +121,6 @@ class PipelineListView(APIView):
                                 "check_status": metadata.get("check_status", "failed"),
                                 "check_text": metadata.get("check_text", ""),
                             })
-                                "check_text": metadata.get("check_text", ""),
-                            }
-                        )
                 else:
                     pipelines.append(
                         {
@@ -144,7 +137,7 @@ class PipelineListView(APIView):
 
     def post(self, request):
         """Create a pipeline from a chosen template for a specific user"""
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
         description = request.data.get("description")
         template = request.data.get("template")
@@ -244,7 +237,7 @@ class PipelineDetailView(APIView):
         """
         Endpoint for getting details of pipeline
         """
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         # This is set to user_id folder since the hop instances are based on user_ids
         # If the hop instances are shared in an organization, this should be changed to a organization id
         user_file = f"../hop/data-orch.list_folder/{user_id}/data-orch.list"
@@ -296,7 +289,7 @@ class PipelineDetailView(APIView):
             )
 
     def put(self, request, name=None):
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
         valid_pipeline, check_text = check_pipeline_validity(name, user_id)
         metadata = {
@@ -312,12 +305,6 @@ class PipelineDetailView(APIView):
                 },
                 status=status.HTTP_200_OK,
             )
-
-            {
-                "status": "success",
-            },
-            status=status.HTTP_200_OK,
-        )
 
     def delete(self, request, name=None):
         """
@@ -360,7 +347,7 @@ class PipelineDownloadView(APIView):
 
     def get(self, request, name=None):
         """Download a specific pipeline."""
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         try:
             # Check if the pipeline exists
             client_response = client.get_object(
@@ -403,7 +390,7 @@ class PipelineUploadView(APIView):
         """
         Endpoint for uploading a pipeline
         """
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
         description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
@@ -450,8 +437,6 @@ class PipelineUploadView(APIView):
                     status=409,
                 )
             except:
-                with open(f"/hop/pipelines/{name}.hpl", 'rb') as f:
-
                 with open(f"/hop/pipelines/{name}.hpl", "rb") as f:
 
                     client_result = client.put_object(
@@ -574,7 +559,7 @@ class PipelineDeleteView(APIView):
             )
 
         # Back up and then delete the pipeline
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         hpl_object_name = f"pipelines-created/{user_id}/{name}.hpl"
         json_object_name = f"pipelines-created/{user_id}/{name}.json"
         timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
@@ -691,7 +676,7 @@ class TemplateView(APIView):
 
     def get(self, request, query: str = None):
         """Return hop templates from minio bucket"""
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         pipelines_templates = []
 
         try:
@@ -739,7 +724,7 @@ class TemplateView(APIView):
             )
 
     def post(self, request):
-        user_id = get_current_user_id(request)
+        user_id = retrieve_current_user_id(request)
         name = request.data.get("name", None)
         try:
             # save pipeline file as Template in Minio

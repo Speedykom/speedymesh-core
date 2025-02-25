@@ -245,23 +245,31 @@ def validate_transforms(user_transforms):
                 continue
 
             predefined_transform = predefined_transform_names[transform_name]
-            for param_name, param_details in predefined_transform["parameters"].items():
-                if param_details["required"] and param_name not in transform:
-                    errors.append(
-                        {
-                            "index": idx,
-                            "error": f"Missing required parameter '{param_name}' for transform '{transform_name}'.",
-                        }
-                    )
-                elif param_name in transform:
-                    value = transform[param_name]
-                    if "allowed_values" in param_details and value not in param_details["allowed_values"]:
+            if "parameters" in transform:
+                for param_name, param_details in predefined_transform["parameters"].items():
+                    if param_details["required"] and param_name not in transform["parameters"]:
                         errors.append(
                             {
                                 "index": idx,
-                                "error": f"Invalid value '{value}' for parameter '{param_name}'. Allowed values: {param_details['allowed_values']}.",
+                                "error": f"Missing required parameter '{param_name}' for transform '{transform_name}'.",
                             }
                         )
+                    elif param_name in transform["parameters"]:
+                        value = transform["parameters"][param_name]
+                        if "allowed_values" in param_details and value not in param_details["allowed_values"]:
+                            errors.append(
+                                {
+                                    "index": idx,
+                                    "error": f"Invalid value '{value}' for parameter '{param_name}'. Allowed values: {param_details['allowed_values']}.",
+                                }
+                            )
+            else:
+                errors.append(
+                    {
+                        "index": idx,
+                        "error": f"Missing 'parameters' for transform '{transform_name}'.",
+                    }
+                )
 
         return errors
     except Exception as e:

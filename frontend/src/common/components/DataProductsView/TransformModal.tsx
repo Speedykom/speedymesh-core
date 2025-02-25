@@ -33,7 +33,7 @@ const TransformModal: React.FC<TransformModalProps> = ({
         }),
         {}
       );
-      setParameters((prev) => ({ ...prev, ...defaultParameters }));
+      setParameters(defaultParameters);
       setError(null);
     }
   };
@@ -106,7 +106,7 @@ const TransformModal: React.FC<TransformModalProps> = ({
             ))}
           </div>
 
-          {selectedTransform && (
+          {selectedTransform && selectedTransform !== 'delete' && (
             <div className="mt-4 space-y-4">
               <h3 className="text-xl font-bold">Parameters</h3>
               {transforms.find((t) => t.name === selectedTransform)

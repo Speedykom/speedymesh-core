@@ -145,10 +145,14 @@ const HarmonizationModal: React.FC<HarmonizationModalProps> = ({
     const allDimensions = new Set([...dimensions1, ...dimensions2]);
 
     const harmonizedSchema = {
-      fields: Array.from(allDimensions).map((dim) => ({
-        name: resolvedConflicts[dim] || storedTransforms[dim] || dim,
-        type: 'string',
-      })),
+      fields: Array.from(allDimensions).map((dim) => {
+        const resolvedDim =
+          resolvedConflicts[dim] || storedTransforms[dim] || dim;
+        return {
+          name: resolvedDim,
+          type: 'string',
+        };
+      }),
     };
 
     return harmonizedSchema;

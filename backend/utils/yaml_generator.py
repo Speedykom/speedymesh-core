@@ -2,29 +2,30 @@ import yaml
 from ruamel.yaml import YAML
 import io
 
+class IndentedDumper(yaml.Dumper):
+    def increase_indent(self, flow=False, indentless=False):
+        # Force indenting list items by setting indentless to False
+        return super(IndentedDumper, self).increase_indent(flow, False)
 class DataContractYamlGenerator:
-    def generateDataContractYaml(self, data_contract, owner_name=None):
-        terms_conditions = data_contract.terms_conditions.replace('\n', '\n  ')  # Indent multiline text
-
-        return f"""id: {data_contract.id}
-name: {data_contract.name}
-description: {data_contract.description}
-owner_id: {data_contract.owner_id}
-owner_name: {owner_name if owner_name else 'null'}
-data_product: {data_contract.data_product.name if data_contract.data_product else 'null'}
-terms_conditions: |
-  {terms_conditions}
-creation_date: {data_contract.creation_date}
-last_update: {data_contract.last_update}
-schema: {self.format_json_field(data_contract.schema)}
-version: {data_contract.version}
-service_level_objectives: {self.format_json_field(data_contract.service_level_objectives)}
-quality_attributes: {self.format_json_field(data_contract.quality_attributes)}
-"""
-
-    def format_json_field(self, json_field):
-        return yaml.dump(json_field, default_flow_style=False).replace('\n', '\n  ').strip()
-
+    def generateODCSDataContractYaml(self, contract):
+    #Generates ODCS-compliant YAML
+        team = contract.team if isinstance(contract.team, list) else [contract.team]
+        schema = contract.schema if isinstance(contract.schema, list) else [contract.schema]
+        servers = contract.servers if isinstance(contract.servers, list) else [contract.servers]
+        return yaml.dump({
+            'apiVersion': contract.api_version,
+            'kind': contract.kind,
+            'id': str(contract.id),
+            'name': contract.name,
+            'version': contract.version,
+            'description': contract.description,
+            'status': contract.status,
+            'team': team,
+            'schema': schema,
+            'servers': servers,
+            'contractCreatedTs': contract.contractCreatedTs.isoformat(),
+        }, sort_keys=False, Dumper=IndentedDumper, default_flow_style=False, allow_unicode=True)
+    
 class DataProductYamlGenerator:
     def __init__(self):
         self.yaml = YAML()

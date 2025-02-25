@@ -185,18 +185,20 @@ class MergePipelineCreateView(APIView):
         """
         Endpoint for creating a merge pipeline based on user input.
         """
-        user_id = retrieve_current_user_id
+        user_id = retrieve_current_user_id(request)
         #name = request.data.get("name")
         harmonized_schema = request.data.get("harmonizedSchema")
         user_transforms = request.data.get("transforms")
         data_products = request.data.get("dataProducts")
 
-
-        if  not harmonized_schema or not user_transforms or not data_products:
-            return Response(
-                {"status": "Fail", "message": "Missing required fields."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        if isinstance(harmonized_schema, str):
+            try:
+                harmonized_schema = json.loads(harmonized_schema)
+            except json.JSONDecodeError:
+                return Response(
+                    {"status": "Fail", "message": "Invalid JSON format for harmonizedSchema."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
         validation_errors = validate_transforms(user_transforms)
         if validation_errors:

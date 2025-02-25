@@ -184,10 +184,10 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
 
     # Save the pipeline XML to a temporary file
     tree = ElementTree(pipeline)
-    local_pipeline_path = "/tmp/merged_pipeline.hpl"
+    local_pipeline_path = "./merged_pipeline.hpl"
     tree.write(local_pipeline_path, encoding="utf-8", xml_declaration=True)
     client.fput_object("pipelines", pipeline_path, local_pipeline_path)
-    os.remove(local_pipeline_path)
+    #os.remove(local_pipeline_path)
 
 def validate_transforms(user_transforms):
     """

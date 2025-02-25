@@ -29,11 +29,11 @@ const TransformModal: React.FC<TransformModalProps> = ({
       const defaultParameters = Object.keys(transform.parameters).reduce(
         (acc, paramKey) => ({
           ...acc,
-          [paramKey]: '',
+          [paramKey]: paramKey === 'source_field' ? dimension : '',
         }),
         {}
       );
-      setParameters(defaultParameters);
+      setParameters((prev) => ({ ...prev, ...defaultParameters }));
       setError(null);
     }
   };
@@ -65,8 +65,8 @@ const TransformModal: React.FC<TransformModalProps> = ({
       setError(`Missing required parameters: ${missingParameters.join(', ')}`);
       return;
     }
-    onApply(dimension, { transform: selectedTransform, parameters });
 
+    onApply(dimension, { transform: selectedTransform, parameters });
     onClose();
   };
 

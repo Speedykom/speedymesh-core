@@ -161,3 +161,5 @@ export const selectIsAuthenticated = (state: UserAuthState) =>
   !!state.auth.user;
 export const selectCurrentUserPermissions = (state: UserAuthState) =>
   state.auth.permissions;
+export const selectCurrentUserId = (state: UserAuthState) =>
+  state.auth.user?.id || null;

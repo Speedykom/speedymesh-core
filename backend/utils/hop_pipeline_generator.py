@@ -189,43 +189,6 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     client.fput_object("pipelines", pipeline_path, local_pipeline_path)
     os.remove(local_pipeline_path)
 
-
-
-def validate_harmonized_schema(harmonized_schema):
-    """
-    Validates the user-defined harmonized schema to ensure it has the required structure.
-
-    Args:
-        harmonized_schema (dict): The harmonized schema defined by the user.
-
-    Returns:
-        list: A list of errors, if any.
-    """
-    errors = []
-
-    if not isinstance(harmonized_schema, dict):
-        errors.append("The harmonized schema must be a dictionary.")
-        return errors
-
-    if "fields" not in harmonized_schema or not isinstance(harmonized_schema["fields"], list):
-        errors.append("The 'fields' key is missing or not a list in the harmonized schema.")
-        return errors
-    existing_fields = {field["name"] for field in harmonized_schema["fields"]}
-
-    for transform in transforms:
-        if transform["action"] == "rename":
-            if transform["parameters"]["source_field"] not in existing_fields:
-                errors.append(f"Field '{transform['parameters']['source_field']}' does not exist for renaming.")
-
-
-    for field in harmonized_schema["fields"]:
-        if "name" not in field or "type" not in field:
-            errors.append("Each field must have a 'name' and 'type'.")
-        if not isinstance(field.get("name"), str) or not isinstance(field.get("type"), str):
-            errors.append(f"Invalid field definition: {field}")
-
-    return errors
-
 def validate_transforms(user_transforms):
     """
     Validate user-provided transforms against predefined transforms.

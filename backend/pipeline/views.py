@@ -187,9 +187,10 @@ class MergePipelineCreateView(APIView):
         """
         user_id = retrieve_current_user_id
         #name = request.data.get("name")
-        harmonized_schema = request.data.get("harmonized_schema")
+        harmonized_schema = request.data.get("harmonizedSchema")
         user_transforms = request.data.get("transforms")
-        data_products = request.data.get("data_products")
+        data_products = request.data.get("dataProducts")
+
 
         if  not harmonized_schema or not user_transforms or not data_products:
             return Response(

@@ -169,7 +169,12 @@ export const SideNavLinks = (prop: MenuProps) => {
               {ManagementLinks.map((e: IManagementLinks, i: number) => (
                 <Link
                   key={i}
-                  className={`${hasPermission(e.scope) ? 'text-gray-500 hover:text-blue-500 cursor-pointer' : 'hidden'}`}
+                  style={{ paddingLeft: `${(i + 1) * 8}px` }}
+                  className={`${
+                    hasPermission(e.scope)
+                      ? 'text-gray-500 hover:text-blue-500 cursor-pointer'
+                      : 'hidden'
+                  }`}
                   href={e.href}
                 >
                   {t(e.text)}

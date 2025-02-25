@@ -1,11 +1,8 @@
 import { Card, Callout } from '@tremor/react';
 import {
   UserGroupIcon,
-  CheckCircleIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import Link from 'next/link';
-import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
 
 interface ProductCardProps {
   title: string;
@@ -16,8 +13,8 @@ interface ProductCardProps {
   calloutTitle: string;
   edit?: () => void;
   productId: string;
+  disabled?: boolean;
 }
-
 export default function ProductCard({
   title,
   country,
@@ -26,61 +23,79 @@ export default function ProductCard({
   team,
   calloutTitle,
   edit,
+  productId,
+  disabled = false,
 }: ProductCardProps) {
-  const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
-  const status =
-    isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
+  const disabledContent = 'XXX';
 
   return (
-    <Card className="p-4 border border-gray-300 rounded shadow-md bg-white">
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="text-xl font-semibold text-black">{title}</h2>
-        {edit != undefined ? (
-          <Link className="relative p-2 z-20" onClick={edit} href={''}>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1}
-              stroke="gray"
-              width={25}
+    <Card
+      className={`p-4 border border-gray-300 rounded shadow-md bg-white ${
+        disabled ? 'opacity-60 cursor-not-allowed' : ''
+      }`}
+    >
+      <div
+        onClick={() => {
+          if (!disabled) {
+            window.location.href = `/data-products/${productId}`;
+          }
+        }}
+        style={{ pointerEvents: disabled ? 'none' : 'auto' }}
+      >
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-xl font-semibold text-black">
+            {disabled ? disabledContent : title}
+          </h2>
+          {edit != undefined && !disabled && (
+            <button
+              className="relative p-2 z-20"
+              onClick={(e) => {
+                e.stopPropagation();
+                edit();
+              }}
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
-              />
-            </svg>
-          </Link>
-        ) : (
-          <></>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1}
+                stroke="gray"
+                width={25}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"
+                />
+              </svg>
+            </button>
+          )}
+        </div>
+
+        <h3 className="mt-2 text-gray-600">
+          Country: {disabled ? disabledContent : country}
+        </h3>
+        <h3 className="mt-2 text-gray-600">
+          No of Consumers: {disabled ? disabledContent : noConsumer}
+        </h3>
+        <h3 className="mt-2 text-gray-600">
+          Update: {disabled ? disabledContent : update}
+        </h3>
+        <h3 className="mt-2 text-gray-600 mb-4 flex items-center">
+          <UserGroupIcon className="w-4 h-4 mr-1" />
+          Team: {disabled ? disabledContent : team}
+        </h3>
+
+        {calloutTitle && !disabled && (
+          <div className="w-full mb-4">
+            <Callout
+              icon={ExclamationTriangleIcon}
+              title={calloutTitle}
+              color="red"
+              className="w-full"
+            />
+          </div>
         )}
-      </div>
-      <h3 className="mt-2 text-gray-600">Country: {country}</h3>
-      <h3 className="mt-2 text-gray-600">No of Consumers: {noConsumer}</h3>
-      <h3 className="mt-2 text-gray-600">Update: {update}</h3>
-      <h3 className="mt-2 text-gray-600 mb-4 flex items-center">
-        <UserGroupIcon className="w-4 h-4 mr-1" />
-        Team: {team}
-      </h3>
-      <div className="w-full mb-4">
-        {status === 'running' && (
-          <Callout
-            icon={CheckCircleIcon}
-            title={calloutTitle}
-            color="green"
-            className="w-full"
-          />
-        )}
-        {status !== 'running' && (
-          <Callout
-            icon={ExclamationTriangleIcon}
-            title={calloutTitle}
-            color="red"
-            className="w-full"
-          />
-        )}
-        <div className="flex flex-row space-x-1 mx-3 justify-center !mt-3 !mb-0"></div>
       </div>
     </Card>
   );

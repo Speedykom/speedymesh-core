@@ -93,11 +93,12 @@ class TeamsView(APIView):
 
     def post(self, request):
         try:
-            if 'team_admin_id' not in request.data and 'team_name' not in request.data:
-                return JsonResponse({"error": "missing required fields (team admin id & team name)"}, status=400)
+            if 'team_admin_id' not in request.data and 'team_name' not in request.data and 'organization_name' not in request.data:
+                return JsonResponse({"error": "missing required fields (team admin id or team name or organization name)"}, status=400)
             
             team_admin_id = request.data['team_admin_id']
             team_name = request.data['team_name']
+            organization_name = request.data['organization_name']
             
             if not team_name or len(team_name) < 3:
                 return JsonResponse({"error": "team name not given or too short"}, status=400)
@@ -108,11 +109,8 @@ class TeamsView(APIView):
             except Exception:
                 return JsonResponse({"error": "invalid team_admin_id, user not found."}, status=400)
             
-            current_group_id = None
-            for org in admin.get_user_groups(user_id=retrieve_current_user_id(request)):
-                if org["path"].count("/") == 1:
-                    current_group_id = org["id"]
-
+            organization = admin.get_group_by_path(f"/{organization_name}")
+            
             extra_attributes = {
                 "team_admin": [f"{user['firstName']} {user['lastName']}", user['username'], user['email'], user['id']],
             }
@@ -121,7 +119,7 @@ class TeamsView(APIView):
                 "name": team_name
             }
 
-            new_group_id = admin.create_group(payload=payload, parent=current_group_id)
+            new_group_id = admin.create_group(payload=payload, parent=organization['id'])
 
             new_group_details = admin.get_group(new_group_id)
 

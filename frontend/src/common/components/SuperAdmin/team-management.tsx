@@ -18,8 +18,10 @@ import Link from 'next/link';
 
 export default function TeamManagement({
   teams,
+  organization_name,
 }: {
   teams: OrganizationResponse['teams'];
+  organization_name: OrganizationResponse['organization_name'];
 }) {
   const { t } = useTranslation();
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -33,7 +35,10 @@ export default function TeamManagement({
         <div
           className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${addTeamSidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
         >
-          <AddTeam setSidebar={setAddTeamSidebar} />
+          <AddTeam
+            setSidebar={setAddTeamSidebar}
+            organization_name={organization_name}
+          />
         </div>
         <div
           className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${editSidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}

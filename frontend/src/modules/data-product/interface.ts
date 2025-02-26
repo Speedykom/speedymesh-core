@@ -37,7 +37,8 @@ export interface DataProduct {
   scheduleInterval: string;
   nextExecution: Date;
   accessRole: string;
-  tags: Tag[];
+  tags: string[];
+  access_type: string;
 }
 
 export interface TagCreateRequest {

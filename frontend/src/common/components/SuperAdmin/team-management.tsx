@@ -59,9 +59,6 @@ export default function TeamManagement({
         >
           {t('organizationDetails.addTeamBtn')}
         </button>
-        <button className="text-primary font-medium underline text-sm">
-          {t('adminsManagement.exportCsvBtn')}
-        </button>
       </div>
       <DeleteTeamModal
         isOpen={isOpen}

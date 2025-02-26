@@ -238,11 +238,11 @@ class DataContractViewSet(ViewSet):
             'api_version': 'v3.0.1',
             'kind': 'DataContract',
             'version': '1.0.0',        # Initial version set by the backend
-            'team': json.dumps([{      # Add data-contract creator as a team member (role: owner)
+            'team': [{                 # Add data-contract creator as a team member (role: owner)
                 'userID': owner_id,
                 'username': owner_name,
                 'role': 'Owner',
-            }]),
+            }],
             'contractCreatedTs': current_time,
         })
 

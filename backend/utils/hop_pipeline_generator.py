@@ -1,11 +1,12 @@
 import os
 import re
 import json
+import xml
 from rest_framework import status
 from rest_framework.response import Response
 from minio import Minio
 from utils.minio import client
-from xml.etree.ElementTree import Element, SubElement, ElementTree
+from xml.etree.ElementTree import Element, SubElement, ElementTree, tostring
 
 def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_paths):
     """
@@ -119,75 +120,135 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     """
     pipeline = Element("pipeline")
 
+    # ----- Pipeline Metadata -----
     info = SubElement(pipeline, "info")
-    SubElement(info, "name").text = "Merged Pipeline"
-    SubElement(info, "description").text = "Pipeline to merge data products"
-    SubElement(info, "extended_description").text = "Generated dynamically based on user input"
-    SubElement(info, "pipeline_version").text = "1"
-    SubElement(info, "status").text = "Production"
+    SubElement(info, "name").text = "Generated-Pipeline"
+    SubElement(info, "name_sync_with_filename").text = "Y"
+    SubElement(info, "description")
+    SubElement(info, "extended_description")
+    SubElement(info, "pipeline_version")
+    SubElement(info, "pipeline_type").text = "Normal"
+    SubElement(info, "parameters")
+    SubElement(info, "capture_transform_performance").text = "N"
+    SubElement(info, "transform_performance_capturing_delay").text = "1000"
+    SubElement(info, "transform_performance_capturing_size_limit").text = "100"
+    SubElement(info, "created_user").text = "-"
+    SubElement(info, "created_date").text = "2025/02/26 12:00:00"
+    SubElement(info, "modified_user").text = "-"
+    SubElement(info, "modified_date").text = "2025/02/26 12:00:00"
 
-    # Step ID counter
+    # ----- Notepad (Mandatory Notes) -----
+    notepads = SubElement(pipeline, "notepads")
+    notepad = SubElement(notepads, "notepad")
+    SubElement(notepad, "backgroundcolorblue").text = "90"
+    SubElement(notepad, "backgroundcolorgreen").text = "98"
+    SubElement(notepad, "backgroundcolorred").text = "188"
+    SubElement(notepad, "bordercolorblue").text = "90"
+    SubElement(notepad, "bordercolorgreen").text = "58"
+    SubElement(notepad, "bordercolorred").text = "14"
+    SubElement(notepad, "fontbold").text = "N"
+    SubElement(notepad, "fontcolorblue").text = "90"
+    SubElement(notepad, "fontcolorgreen").text = "58"
+    SubElement(notepad, "fontcolorred").text = "14"
+    SubElement(notepad, "fontitalic").text = "N"
+    SubElement(notepad, "fontname").text = ".AppleSystemUIFont"
+    SubElement(notepad, "fontsize").text = "13"
+    SubElement(notepad, "height").text = "138"
+    SubElement(notepad, "xloc").text = "944"
+    SubElement(notepad, "yloc").text = "256"
+    SubElement(notepad, "width").text = "333"
+
+    # ----- Transforms -----
+    transform_steps = []
     step_id = 0
+    x_position = 100
+    y_position = 100
 
-    # Parquet Input steps for each source file
+    # 1. Read Parquet Files
     for source, path in minio_paths.items():
-        step = SubElement(pipeline, "step")
+        step = SubElement(pipeline, "transform")
         SubElement(step, "name").text = f"Read {source}"
         SubElement(step, "type").text = "ParquetInput"
-        SubElement(step, "description").text = f"Read Parquet data from {source}"
+        SubElement(step, "description").text = f"Read data from {source}"
+        SubElement(step, "distribute").text = "Y"
+
+        # Define fields from schema
         fields = SubElement(step, "fields")
         for field in harmonized_schema["fields"]:
             field_elem = SubElement(fields, "field")
             SubElement(field_elem, "name").text = field["name"]
             SubElement(field_elem, "type").text = field["type"]
-        SubElement(step, "path").text = path
-        SubElement(step, "id").text = str(step_id)
+
+        SubElement(step, "filename").text = path
+        gui = SubElement(step, "GUI")
+        SubElement(gui, "xloc").text = str(x_position)
+        SubElement(gui, "yloc").text = str(y_position)
+        transform_steps.append(step)
         step_id += 1
+        x_position += 200
 
-    # Stream Schema Merge transform step
-    step = SubElement(pipeline, "step")
-    SubElement(step, "name").text = "Merge Schemas"
-    SubElement(step, "type").text = "StreamSchemaMerge"
-    SubElement(step, "description").text = "Merge schemas of incoming data streams into the harmonized schema"
-    fields = SubElement(step, "fields")
-
-    # Define the fields that the merged schema should conform to
-    for field in harmonized_schema["fields"]:
-        field_elem = SubElement(fields, "field")
-        if isinstance(field["name"], dict):
-            field_elem.text = field["name"]["parameters"]["target_field"]
-        else:
-            field_elem.text = field["name"]
-    SubElement(step, "id").text = str(step_id)
+    # 2. Merge Schemas Step
+    merge_step = SubElement(pipeline, "transform")
+    SubElement(merge_step, "name").text = "Merge Schemas"
+    SubElement(merge_step, "type").text = "StreamSchemaMerge"
+    SubElement(merge_step, "description").text = "Merging schemas from all inputs"
+    gui = SubElement(merge_step, "GUI")
+    SubElement(gui, "xloc").text = str(x_position)
+    SubElement(gui, "yloc").text = str(y_position)
+    transform_steps.append(merge_step)
     step_id += 1
+    x_position += 200
 
-    # Transformation steps after merging the schemas
+    # 3. User-defined Transforms
     for idx, transform in enumerate(transforms):
-        step = SubElement(pipeline, "step")
-        SubElement(step, "name").text = f"Step {idx + 1}: {transform['transform']}"
+        step = SubElement(pipeline, "transform")
+        SubElement(step, "name").text = transform["transform"]
         SubElement(step, "type").text = "SelectValues"
+
         fields = SubElement(step, "fields")
-
         for key, value in transform["parameters"].items():
-            field_elem = SubElement(fields, key)
-            field_elem.text = str(value)
+            field_elem = SubElement(fields, "field")
+            SubElement(field_elem, "name").text = key
+            SubElement(field_elem, "value").text = str(value)
+
+        gui = SubElement(step, "GUI")
+        SubElement(gui, "xloc").text = str(x_position)
+        SubElement(gui, "yloc").text = str(y_position)
+        transform_steps.append(step)
         step_id += 1
+        x_position += 200
 
-    # Final Output step (e.g., writing merged data to MinIO)
-    step = SubElement(pipeline, "step")
-    SubElement(step, "name").text = "Write Merged Data"
-    SubElement(step, "type").text = "ParquetOutput"
-    SubElement(step, "description").text = "Save merged data to MinIO"
-    SubElement(step, "path").text = f"data-products/merge/data.parquet"  # static path to be updated
-    SubElement(step, "id").text = str(step_id)
-    step_id += 1
+    # 4. Write Output
+    output_step = SubElement(pipeline, "transform")
+    SubElement(output_step, "name").text = "Parquet File Output"
+    SubElement(output_step, "type").text = "ParquetFileOutput"
+    SubElement(output_step, "description").text = "Write merged data to Parquet"
+    SubElement(output_step, "filename_base").text = "merged_output"
+    SubElement(output_step, "filename_ext").text = "parquet"
+    gui = SubElement(output_step, "GUI")
+    SubElement(gui, "xloc").text = str(x_position)
+    SubElement(gui, "yloc").text = str(y_position)
+    transform_steps.append(output_step)
 
-    # Save the pipeline XML to a temporary file
-    tree = ElementTree(pipeline)
-    local_pipeline_path = "./merged_pipeline.hpl"
-    tree.write(local_pipeline_path, encoding="utf-8", xml_declaration=True)
-    client.fput_object("pipelines", pipeline_path, local_pipeline_path)
-    #os.remove(local_pipeline_path)
+    # ----- Hops -----
+    order = SubElement(pipeline, "order")
+    for i in range(len(transform_steps) - 1):
+        hop = SubElement(order, "hop")
+        SubElement(hop, "from").text = transform_steps[i].find("name").text
+        SubElement(hop, "to").text = transform_steps[i + 1].find("name").text
+        SubElement(hop, "enabled").text = "Y"
+
+    # ----- Error Handling & Attributes -----
+    SubElement(pipeline, "transform_error_handling")
+    SubElement(pipeline, "attributes")
+
+    # Format XML with indentation
+    xml_str = xml.dom.minidom.parseString(tostring(pipeline)).toprettyxml(indent="  ")
+    local_pipeline_path = "./generated_pipeline.hpl"
+    with open(local_pipeline_path, "w", encoding="utf-8") as f:
+        f.write(xml_str)
+    client.put_object("pipelines", pipeline_path, local_pipeline_path)
+    os.remove(local_pipeline_path)
 
 def validate_transforms(user_transforms):
     """

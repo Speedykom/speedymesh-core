@@ -66,10 +66,18 @@ export default function AddAdminSidebar({
       const response = await createOrganization({
         body: orgData,
       }).unwrap();
-      if (response.validation == 'user already own an organization') {
+
+      if (
+        response.validation === 'user already own an organization' ||
+        response.validation === 'user already owns an organization'
+      ) {
         reset();
         toast.error(t('organizationDetails.userAlreadyOwnsAnOrganization'));
-      } else if (response.error == "organization 'Tunisia' already exists.") {
+      } else if (
+        response.error &&
+        response.error.includes('organization') &&
+        response.error.includes('already exists')
+      ) {
         reset();
         toast.error(t('organizationDetails.organizationNameAlreadyExists'));
       } else {

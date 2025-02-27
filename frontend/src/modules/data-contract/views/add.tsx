@@ -15,6 +15,17 @@ import { useTranslation } from 'react-i18next';
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
 import { Property } from '../interface';
 
+const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
+const DATA_OBJECT_TYPES: string[] = ['Table'];
+const LOGICAL_TYPES: string[] = [
+  'STRING',
+  'INTEGER',
+  'TIMESTAMP',
+  'DATETIME',
+  'BOOLEAN',
+];
+const AVAILABLE_CONSTRAINTS: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
+
 interface AddDataContractProps {
   panelState: boolean;
   closePanel: () => void;
@@ -71,17 +82,6 @@ export const AddDataContract = ({
     logicalType: '',
     constraints: [] as string[],
   });
-
-  const status: string[] = ['Draft', 'Active', 'Deprecated'];
-  const dataObjectTypes: string[] = ['Table'];
-  const logicalTypes: string[] = [
-    'STRING',
-    'INTEGER',
-    'TIMESTAMP',
-    'DATETIME',
-    'BOOLEAN',
-  ];
-  const availableConstraints: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -144,18 +144,21 @@ export const AddDataContract = ({
     closePanel();
   };
 
+  const isFormValid = () => {
+    return (
+      formData.name &&
+      (formData.description.purpose ||
+        formData.description.limitations ||
+        formData.description.usage) &&
+      formData.status &&
+      formData.schema.name &&
+      formData.schema.physicalType &&
+      formData.schema.properties.length > 0
+    );
+  };
+
   const handleSave = async () => {
-    if (
-      !formData ||
-      !formData.name ||
-      (!formData.description.purpose &&
-        !formData.description.limitations &&
-        !formData.description.usage) ||
-      !formData.status ||
-      !formData.schema.name ||
-      !formData.schema.physicalType ||
-      formData.schema.properties.length === 0
-    ) {
+    if (!isFormValid()) {
       toast.error(t('dataContract.addDataContract.validationError'));
       return;
     }
@@ -194,16 +197,7 @@ export const AddDataContract = ({
           </Button>
           <Button
             className="bg-primary border-0 mt-4"
-            disabled={
-              !formData.name ||
-              (!formData.description.purpose &&
-                !formData.description.limitations &&
-                !formData.description.usage) ||
-              !formData.status ||
-              !formData.schema.name ||
-              !formData.schema.physicalType ||
-              formData.schema.properties.length === 0
-            }
+            disabled={!isFormValid()}
             onClick={handleSubmit(handleSave)}
           >
             {t('dataContract.addDataContract.saveButton')}
@@ -313,7 +307,7 @@ export const AddDataContract = ({
               onValueChange={(value) => handleInputChange('status', value)}
               className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
             >
-              {status.map((status) => (
+              {STATUS_OPTIONS.map((status) => (
                 <SelectItem key={status} value={status.toLowerCase()}>
                   {status}
                 </SelectItem>
@@ -367,7 +361,7 @@ export const AddDataContract = ({
                   }
                   className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
                 >
-                  {dataObjectTypes.map((type) => (
+                  {DATA_OBJECT_TYPES.map((type) => (
                     <SelectItem key={type} value={type.toLowerCase()}>
                       {type}
                     </SelectItem>
@@ -438,7 +432,7 @@ export const AddDataContract = ({
                   }
                   className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
                 >
-                  {logicalTypes.map((type) => (
+                  {LOGICAL_TYPES.map((type) => (
                     <SelectItem key={type} value={type.toLowerCase()}>
                       {type}
                     </SelectItem>
@@ -454,7 +448,7 @@ export const AddDataContract = ({
                   }}
                   className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
                 >
-                  {availableConstraints.map((constraint) => (
+                  {AVAILABLE_CONSTRAINTS.map((constraint) => (
                     <MultiSelectItem key={constraint} value={constraint}>
                       {constraint}
                     </MultiSelectItem>

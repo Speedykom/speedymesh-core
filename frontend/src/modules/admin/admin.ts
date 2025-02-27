@@ -164,6 +164,14 @@ export const adminApi = createApi({
       query: () => '/users/',
       providesTags: ['admin'],
     }),
+    createAccount: builder.mutation<void, { body: createMemberBody }>({
+      query: ({ body }) => ({
+        url: '/users/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
   }),
 });
 
@@ -191,4 +199,5 @@ export const {
   useGetTeamsOfOrganizationAdminQuery,
   useGetTeamMemberOfTeamAdminQuery,
   useListAccountsQuery,
+  useCreateAccountMutation,
 } = adminApi;

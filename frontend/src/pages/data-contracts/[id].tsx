@@ -22,7 +22,6 @@ import {
 import {
   HiOutlineDocumentText,
   HiOutlineCog,
-  HiOutlineCalendar,
   HiOutlineClipboardList,
 } from 'react-icons/hi';
 import { useTranslation } from 'react-i18next';

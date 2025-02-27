@@ -174,8 +174,18 @@ minio_access_key=os.getenv("MINIO_ACCESS_KEY")
 minio_secret_key=os.getenv("MINIO_SECRET_KEY")
 minio_host = os.getenv("MINIO_HOST")
 
-def get_assigned_instance(identifier):
+def assign_random_instance_name(instance_name = 'hop'):
+  return f'{instance_name}{uuid.uuid4().int % 10**16:016d}'
+
+def get_assigned_instance(identifier = ''):  
   with instances_lock:
+    if identifier == '':
+      assigned_hop_id = assign_random_instance_name()
+      if len(user_instances) < nb_instances:
+        available_instances.append(assigned_hop_id)
+        return assigned_hop_id
+      raise Exception("No available instances.")
+    
     if identifier in user_instances:
       return user_instances[identifier]
     elif len(user_instances) < nb_instances:
@@ -185,7 +195,7 @@ def get_assigned_instance(identifier):
         user_instances[identifier] = assigned_hop_id
         return assigned_hop_id
       else:
-        assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
+        assigned_hop_id = assign_random_instance_name()
         user_instances[identifier] = assigned_hop_id
         return assigned_hop_id
     else:
@@ -204,7 +214,7 @@ def notify_user_waiting(user_id):
     }
   )
 
-def start_hop_container(user_id, assigned_hop_id):
+def start_hop_container(user_id = '', assigned_hop_id = ''):
   start_docker_container(
     assigned_hop_id, image, environment,
     labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
@@ -212,8 +222,9 @@ def start_hop_container(user_id, assigned_hop_id):
   )
   configure_hop_domain(assigned_hop_id)
 
-  container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
-  container_threads[user_id].start()
+  if(user_id != ''):
+    container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
+    container_threads[user_id].start()
 
 def trigger_start_hop_next_user(notify = False):
   if not waiting_queue:

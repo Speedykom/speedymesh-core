@@ -1,69 +1,21 @@
 import {
   Card,
-  Text,
-  Badge,
   Table,
   Button,
   TableBody,
-  TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
+  TableCell,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import {
-  CheckIcon,
-  SignalSlashIcon,
-  WifiIcon,
-  XMarkIcon,
-} from '@heroicons/react/24/outline';
 import { useRouter } from 'next/router';
-import MediaQuery from 'react-responsive';
-import { FiXCircle, FiEye, FiCheckCircle } from 'react-icons/fi';
-import { toast } from 'react-toastify';
-import Popconfirm from '@/common/components/common/popconfirm';
-import {
-  useDisableUserMutation,
-  useEnableUserMutation,
-  useGetUsersQuery,
-} from '../user';
+import { useListAccountsQuery } from '@/modules/admin/admin';
 
 export const UserList = () => {
-  const { data, refetch } = useGetUsersQuery();
-  const [disableUser, { isLoading }] = useDisableUserMutation();
-  const [enableUser, { isLoading: isEnabling }] = useEnableUserMutation();
   const router = useRouter();
   const { t } = useTranslation();
-
-  const onDelete = (id: string) => {
-    disableUser(id).then((res: any) => {
-      if (res.error) {
-        toast.error(res?.response?.data?.message, {
-          position: 'top-right',
-        });
-      } else {
-        toast.success(res?.data?.message, {
-          position: 'top-right',
-        });
-        refetch();
-      }
-    });
-  };
-
-  const onEnable = (id: string) => {
-    enableUser(id).then((res: any) => {
-      if (res.error) {
-        toast.error(res?.response?.data?.message, {
-          position: 'top-right',
-        });
-      } else {
-        toast.success(res?.data?.message, {
-          position: 'top-right',
-        });
-        refetch();
-      }
-    });
-  };
+  const { data } = useListAccountsQuery();
 
   return (
     <div className="">
@@ -85,154 +37,57 @@ export const UserList = () => {
             <TableHead>
               <TableRow>
                 <TableHeaderCell>{t('fullName')}</TableHeaderCell>
-                <MediaQuery minWidth={768}>
-                  <TableHeaderCell className="">
-                    {t('username')}
-                  </TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1090}>
-                  <TableHeaderCell className="">{t('email')}</TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1220}>
-                  <TableHeaderCell className="">{t('phone')}</TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1350}>
-                  <TableHeaderCell className="">{t('gender')}</TableHeaderCell>
-                  <TableHeaderCell className="">{t('country')}</TableHeaderCell>
-                </MediaQuery>
-                <MediaQuery minWidth={1624}>
-                  <TableHeaderCell className="">
-                    {' '}
-                    {t('emailVerified')}
-                  </TableHeaderCell>
-                  <TableHeaderCell className="">{t('status')}</TableHeaderCell>
-                </MediaQuery>
-                <TableHeaderCell />
+                <TableHeaderCell>{t('username')}</TableHeaderCell>
+                <TableHeaderCell>{t('email')}</TableHeaderCell>
+                <TableHeaderCell>{t('status')}</TableHeaderCell>
+                <TableHeaderCell>{t('user.userRole')}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {(data || []).map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell>
-                    <div className="flex items-center pr-1">
-                      <Text className="font-sans">
-                        {item.firstName} {item?.lastName}
-                      </Text>
-                    </div>
+              {data?.users?.map((user) => (
+                <TableRow key={user.id} className="hover:bg-gray-50">
+                  <TableCell className="whitespace-nowrap text-sm font-medium text-gray-900">
+                    {user.firstName} {user.lastName}
                   </TableCell>
-                  <MediaQuery minWidth={768}>
-                    <TableCell className="">
-                      <Text>{item.username}</Text>
-                    </TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1090}>
-                    <TableCell className="">
-                      <Text>{item.email}</Text>
-                    </TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1220}>
-                    <TableCell className="">
-                      <Text>
-                        {item.attributes?.phone
-                          ? item.attributes?.phone[0]
-                          : ''}
-                      </Text>
-                    </TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1350}>
-                    <TableCell className="">
-                      <Text>
-                        {item.attributes?.gender
-                          ? item.attributes?.gender[0]
-                          : 'None'}
-                      </Text>
-                    </TableCell>
-                    <TableCell className="">
-                      <Text>
-                        {item.attributes?.country
-                          ? item.attributes?.country[0]
-                          : 'None'}
-                      </Text>
-                    </TableCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1624}>
-                    <TableCell className="">
-                      {item.emailVerified ? (
-                        <Badge
-                          className="flex items-center space-x-1"
-                          icon={CheckIcon}
-                          color="indigo"
+                  <TableCell className="whitespace-nowrap text-sm text-gray-500">
+                    {user.username}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-gray-500">
+                    {user.email}
+                    {user.emailVerified ? (
+                      <span className="ml-2 text-green-600 text-xs">✓</span>
+                    ) : (
+                      <span className="ml-2 text-red-600 text-xs">✗</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {user.enabled ? (
+                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                        Active
+                      </span>
+                    ) : (
+                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                        Disabled
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-gray-500">
+                    {user.realm_role &&
+                      user.realm_role.map((role, index) => (
+                        <span
+                          key={index}
+                          className="px-2 py-1 mr-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800"
                         >
-                          {t('verified')}
-                        </Badge>
-                      ) : (
-                        <Badge icon={XMarkIcon} color="red">
-                          {t('unverified')}
-                        </Badge>
-                      )}{' '}
-                    </TableCell>
-                    <TableCell className="">
-                      {item.enabled ? (
-                        <Badge
-                          className="flex items-center space-x-1"
-                          color="green"
-                          icon={WifiIcon}
-                        >
-                          {t('active')}
-                        </Badge>
-                      ) : (
-                        <Badge color="red" icon={SignalSlashIcon}>
-                          {t('disabled')}
-                        </Badge>
-                      )}{' '}
-                    </TableCell>
-                  </MediaQuery>
-                  <TableCell>
-                    <div className="flex space-x-2 justify-end">
-                      <Button
-                        title={t('viewDetails')}
-                        variant="primary"
-                        onClick={() => router.push(`users/${item.id}/details`)}
-                      >
-                        <FiEye />
-                      </Button>
-
-                      <Popconfirm
-                        title={t('Thisuserwillbedeniedaccess')}
-                        cancelText="Cancel"
-                        okText="Confirm"
-                        onConfirm={() => onDelete(item.id)}
-                      >
-                        <Button
-                          title={t('disableUser')}
-                          loading={isLoading}
-                          className="text-white bg-red-500 border-0"
-                        >
-                          <FiXCircle />
-                        </Button>
-                      </Popconfirm>
-                      <Popconfirm
-                        title={t('Thisuserwillbeenabled')}
-                        cancelText="Cancel"
-                        okText="Confirm"
-                        onConfirm={() => onEnable(item.id)}
-                      >
-                        <Button
-                          title={t('enableUser')}
-                          loading={isEnabling}
-                          className="text-white bg-green-500 border-0"
-                        >
-                          <FiCheckCircle />
-                        </Button>
-                      </Popconfirm>
-                    </div>
+                          {role}
+                        </span>
+                      ))}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </Card>
-      </div>
+      </div>{' '}
     </div>
   );
 };

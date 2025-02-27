@@ -161,7 +161,7 @@ export const adminApi = createApi({
       providesTags: ['admin'],
     }),
     listAccounts: builder.query<UserResponse, void>({
-      query: () => '/account/users/',
+      query: () => '/users/',
       providesTags: ['admin'],
     }),
   }),

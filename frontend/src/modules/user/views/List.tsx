@@ -9,16 +9,31 @@ import {
   TableCell,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'next/router';
 import { useListAccountsQuery } from '@/modules/admin/admin';
+import { useState } from 'react';
+import { CreateUserSidebar } from './addUserSidebar';
 
 export const UserList = () => {
-  const router = useRouter();
   const { t } = useTranslation();
   const { data } = useListAccountsQuery();
-
+  const [sidebar, setSidebar] = useState(false);
   return (
     <div className="">
+      {sidebar && (
+        <div
+          onClick={() => setSidebar(false)}
+          className="fixed inset-0 bg-black bg-opacity-30 z-30"
+        ></div>
+      )}
+      <div
+        className={`overflow-y-auto bg-white fixed top-16 right-0 bottom-0 z-40 transform transition-all duration-300 ease-in-out ${
+          sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'
+        }`}
+      >
+        <div className="h-full">
+          <CreateUserSidebar setSidebar={setSidebar} />
+        </div>
+      </div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('appAccounts')}</h2>
@@ -26,7 +41,9 @@ export const UserList = () => {
         </div>
         <Button
           className="bg-primary text-white border-0"
-          onClick={() => router.push('/users/add')}
+          onClick={() => {
+            setSidebar(true);
+          }}
         >
           {t('newUser')}
         </Button>

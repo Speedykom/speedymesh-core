@@ -7,6 +7,7 @@ import {
   useCreateOrganizationMutation,
   useListUsersWithRolesQuery,
 } from '@/modules/admin/admin';
+import { toast } from 'react-toastify';
 
 export default function AddAdminSidebar({
   setSidebar,
@@ -62,11 +63,19 @@ export default function AddAdminSidebar({
         name: data.org,
         admin_id: userId,
       };
-      await createOrganization({
+      const response = await createOrganization({
         body: orgData,
       }).unwrap();
-      reset();
-      setSidebar(false);
+      if (response.validation == 'user already own an organization') {
+        reset();
+        toast.error(t('organizationDetails.userAlreadyOwnsAnOrganization'));
+      } else if (response.error == "organization 'Tunisia' already exists.") {
+        reset();
+        toast.error(t('organizationDetails.organizationNameAlreadyExists'));
+      } else {
+        reset();
+        setSidebar(false);
+      }
     } catch (err) {}
   };
 

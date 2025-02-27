@@ -72,6 +72,13 @@ class OrganizationsView(APIView):
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
 
+        user_groups = keycloak_admin.get_user_groups(admin_id)
+
+        number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+        
+        if number_of_owned_orgs >= 1:
+            return JsonResponse({"validation": "user already owns an organization"})
+        
         if org_name is None or admin_id is None:
             return JsonResponse({"error": "Missing Parameters: 'org_name' and 'admin_id' are required."}, status=400)
 
@@ -81,7 +88,7 @@ class OrganizationsView(APIView):
         except KeycloakPostError as e:
             if e.response_code == 409:
                 error_message = f"organization '{org_name}' already exists."
-                return JsonResponse({"error": error_message}, status=409)
+                return JsonResponse({"error": error_message})
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
         try:

@@ -122,3 +122,13 @@ body {
   border-radius: 10px;
   background: #31713b;
 }
+
+/* Change Background to Green When Checked */
+#rememberMe:checked + .toggle {
+  background: green !important;
+}
+
+/* Move the Dot When Checked */
+#rememberMe:checked + .toggle .dot {
+  transform: translateX(30px);
+}

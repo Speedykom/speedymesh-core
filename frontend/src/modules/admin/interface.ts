@@ -241,3 +241,30 @@ export interface TeamMemberOfTeamAdminResponse {
     realm_roles: Array<{ name: string }>;
   }>;
 }
+
+export interface UserResponse {
+  id?: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  emailVerified?: boolean;
+  attributes?: {
+    locale?: string[];
+  };
+  createdTimestamp?: number;
+  enabled?: boolean;
+  totp?: boolean;
+  disableableCredentialTypes?: string[];
+  requiredActions?: string[];
+  notBefore?: number;
+  access?: {
+    manageGroupMembership?: boolean;
+    view?: boolean;
+    mapRoles?: boolean;
+    impersonate?: boolean;
+    manage?: boolean;
+  };
+  realm_role?: string[];
+  users?: User[];
+}

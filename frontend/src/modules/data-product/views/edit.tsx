@@ -111,7 +111,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
-
+  const dataProductAccessType = formDataInput.access_type;
   useEffect(() => {
     if (formDataInput) {
       setFormData((prevFormData: typeof formData) => ({
@@ -537,35 +537,37 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                   )}
                 </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.accessType')}
-                    <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')}
-                    </span>
-                  </h3>
-                  <Select
-                    value={formData.access_type}
-                    onValueChange={(values) =>
-                      handleInputChange('access_type', values)
-                    }
-                  >
-                    <SelectItem value="public">
-                      {t('accessType.public')}
-                    </SelectItem>
-                    <SelectItem value="private">
-                      {t('accessType.private')}
-                    </SelectItem>
-                    <SelectItem value="teamonly">
-                      {t('accessType.teamOnly')}
-                    </SelectItem>
-                  </Select>
-                  {errors.access_type && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.access_type}
-                    </p>
-                  )}
-                </div>
+                {dataProductAccessType !== 'public' && (
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-gray-600">
+                      {t('addDataProduct.accessType')}
+                      <span className="text-red-500">
+                        {t('addDataProduct.starIndicator')}
+                      </span>
+                    </h3>
+                    <Select
+                      value={formData.access_type}
+                      onValueChange={(values) =>
+                        handleInputChange('access_type', values)
+                      }
+                    >
+                      <SelectItem value="public">
+                        {t('accessType.public')}
+                      </SelectItem>
+                      <SelectItem value="private">
+                        {t('accessType.private')}
+                      </SelectItem>
+                      <SelectItem value="teamonly">
+                        {t('accessType.teamOnly')}
+                      </SelectItem>
+                    </Select>
+                    {errors.access_type && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.access_type}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600 flex items-center justify-between">
                     {t('addDataProduct.tags')}

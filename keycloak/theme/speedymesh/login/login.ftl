@@ -24,12 +24,12 @@
                             <#if realm.rememberMe && !usernameEditDisabled??>
                                 <div class="checkbox">
                                     <label>
+                                        <#if login.rememberMe??>
+                                            <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked>
+                                        <#else>
+                                            <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox">
+                                        </#if>
                                         <div class="toggle">
-                                            <#if login.rememberMe??>
-                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked>
-                                            <#else>
-                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox">
-                                            </#if>
                                             <div class="dot"></div>
                                         </div>
                                         <div class="label-text">${msg("rememberMe")}</div>

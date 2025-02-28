@@ -125,6 +125,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         dataFields: formDataInput.data || [
           { name: 'Field 1', type: 'String', valid: false },
         ],
+        access_type: formDataInput.access_type || '',
         tags: formDataInput.metadata || [],
       }));
     }
@@ -338,7 +339,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const handleSubmit = () => {
     try {
       const newDataProduct: Partial<DataProductCreateUpdateRequest> = {
-        access_type: formData.access_type,
+        access_type:
+          dataProductAccessType !== 'public'
+            ? formData.access_type
+            : formDataInput.access_type,
         description: formData.description,
         input_ports: [
           {

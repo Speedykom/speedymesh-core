@@ -6,7 +6,7 @@ import {
 
 interface ProductCardProps {
   title: string;
-  country: string;
+  organization: string;
   noConsumer: string;
   update: string;
   team: string;
@@ -17,7 +17,7 @@ interface ProductCardProps {
 }
 export default function ProductCard({
   title,
-  country,
+  organization,
   noConsumer,
   update,
   team,
@@ -73,7 +73,7 @@ export default function ProductCard({
         </div>
 
         <h3 className="mt-2 text-gray-600">
-          Country: {disabled ? disabledContent : country}
+          Organization: {disabled ? disabledContent : organization}
         </h3>
         <h3 className="mt-2 text-gray-600">
           No of Consumers: {disabled ? disabledContent : noConsumer}

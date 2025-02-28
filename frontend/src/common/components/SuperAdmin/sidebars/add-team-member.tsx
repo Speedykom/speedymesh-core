@@ -1,5 +1,5 @@
 import { useCreateMemberMutation } from '@/modules/admin/admin';
-import { Button, Select, SelectItem, TextInput } from '@tremor/react';
+import { Button, TextInput } from '@tremor/react';
 import React from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -163,29 +163,22 @@ export default function AddTeamMember({
             </p>
           )}
         </div>
-        <div>
-          <label htmlFor="realm_role">{t('addMemberSidebar.roleL')}</label>
+        <div className="border-t pt-3">
           <Controller
             name="realm_role"
             control={control}
-            rules={{ required: t('addMemberSidebar.validation.required') }}
             render={({ field }) => (
-              <Select
-                id="realm_role"
-                value={field.value}
-                onValueChange={field.onChange}
-              >
-                <SelectItem value="standard_user">
+              <div className="flex gap-2 items-center">
+                <label className="text-sm font-medium">
+                  {t('addMemberSidebar.roleL')}:
+                </label>
+                <span className="italic text-blue-600">
                   {t('addMemberSidebar.standardUser')}
-                </SelectItem>
-              </Select>
+                </span>
+                <input type="hidden" {...field} value="standard_user" />
+              </div>
             )}
           />
-          {errors.realm_role?.message && (
-            <p className="text-red-500 text-xs">
-              {String(errors.realm_role.message)}
-            </p>
-          )}
         </div>
         <Button type="submit" className="mb-5">
           {t('addMemberSidebar.createBtn')}

@@ -95,7 +95,7 @@ class DataContractViewSet(ViewSet):
             keycloak_admin = get_keycloak_admin()
             
             # Retrieve the owner id from the data contract team property
-            owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'Owner'))
+            owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
             if owner_id:
                 try:
                     # Fetch the owner's email from Keycloak
@@ -186,7 +186,7 @@ class DataContractViewSet(ViewSet):
             # Role and permission checks
             try:
                 # Retrieve the owner id from the data contract team property
-                owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'Owner'))      
+                owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))      
             except (StopIteration, TypeError):
                 return Response({"error": "DataContract owner information is missing or invalid."},
                                 status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -238,11 +238,11 @@ class DataContractViewSet(ViewSet):
             'api_version': 'v3.0.1',
             'kind': 'DataContract',
             'version': '1.0.0',        # Initial version set by the backend
-            'team': json.dumps([{      # Add data-contract creator as a team member (role: owner)
+            'team': [{                 # Add data-contract creator as a team member (role: owner)
                 'userID': owner_id,
                 'username': owner_name,
-                'role': 'Owner',
-            }]),
+                'role': 'owner',
+            }],
             'contractCreatedTs': current_time,
         })
 

@@ -1,14 +1,25 @@
+import { useState } from 'react';
 import Drawer from '@/common/components/common/Drawer';
-import { Button, TextInput } from '@tremor/react';
+import { Button, TextInput, Select, SelectItem } from '@tremor/react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { useCreatePipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
+import { orgUnits, periods } from '@/common/utils/dhis2';
+
+interface Template {
+  name: string;
+}
+
+interface Selection {
+  value: string;
+  label: string;
+}
 
 interface AddPipelineProps {
   state: boolean;
   onClose: () => void;
-  template: any;
+  template: Template;
   refetch: () => void;
 }
 
@@ -18,17 +29,87 @@ export const AddPipeline = ({
   template,
   refetch,
 }: AddPipelineProps) => {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({ mode: 'onChange' });
+  const { reset, handleSubmit } = useForm({
+    mode: 'onChange',
+  });
+  const initialState = {
+    name: '',
+    description: '',
+    urlName: '',
+    userName: '',
+    password: '',
+    orgUnitLevel: '',
+    period: '',
+  };
+  const [formData, setFormData] = useState(initialState);
+  const [errors, setErrors] = useState({ ...initialState });
+  let condition = false;
+  if (template) {
+    condition = template.name.includes('DHIS2');
+  }
+  const handleInputChange = (key: keyof typeof formData, value: any) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      [key]: value,
+    }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      [key]: value ? '' : prevErrors[key],
+    }));
+  };
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
   const { t } = useTranslation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+  const validateForm = () => {
+    let valid = true;
+    const newErrors: typeof errors = { ...initialState };
+    if (!formData.name) {
+      newErrors.name = t('pipelineNameRequired');
+      valid = false;
+    } else if (!permittedCharactersRegex.test(formData.name)) {
+      newErrors.name = t('pipelineInvalidName');
+      valid = false;
+    }
+    if (!formData.description) {
+      newErrors.description = t('descriptionRequired');
+      valid = false;
+    }
+    if (condition) {
+      if (!formData.urlName) {
+        newErrors.urlName = t('urlRequired');
+        valid = false;
+      }
+      if (!formData.userName) {
+        newErrors.userName = t('username_Required');
+        valid = false;
+      } else if (!permittedCharactersRegex.test(formData.userName)) {
+        newErrors.userName = t('unvalidUserName');
+        valid = false;
+      }
+      if (!formData.password) {
+        newErrors.password = t('passwordRequired');
+        valid = false;
+      } else if (!permittedCharactersRegex.test(formData.password)) {
+        newErrors.password = t('InvalidPassword');
+        valid = false;
+      }
+
+      if (!formData.orgUnitLevel) {
+        newErrors.orgUnitLevel = t('orgUnitLevelRequired');
+        valid = false;
+      }
+      if (!formData.period) {
+        newErrors.period = t('periodRequired');
+        valid = false;
+      }
+    }
+    setErrors(newErrors);
+    return valid;
+  };
 
   const onFinish = (value: any) => {
+    const validResponse = validateForm();
+    if (!validResponse) return;
     addPipeline({ ...value, template: template.name }).then((res: any) => {
       if (res.error) {
         if (
@@ -55,6 +136,8 @@ export const AddPipeline = ({
   };
 
   const cancel = () => {
+    setFormData(initialState);
+    setErrors(initialState);
     reset();
     onClose();
   };
@@ -64,7 +147,7 @@ export const AddPipeline = ({
       <Button
         type="submit"
         loading={isLoading}
-        disabled={!!errors.name || !!errors.description}
+        disabled={isLoading}
         className="bg-primary border-0 mt-4"
         onClick={handleSubmit((values: any) => onFinish(values))}
       >
@@ -89,64 +172,167 @@ export const AddPipeline = ({
       footer={footer}
     >
       <div className="w-96 px-3">
-        <form name="add-pipeline">
-          <div className="relative w-full mb-3">
-            <label
-              className="block text-blueGray-600 text-xs font-bold mb-2"
-              htmlFor="descriptiond"
-            >
-              {t('name')}*
-            </label>
-            <TextInput
-              {...register('name', {
-                required: {
-                  value: true,
-                  message: t('addPipelineMessage'),
-                },
-                pattern: {
-                  value: permittedCharactersRegex,
-                  message: t('pipelineInvalidName'),
-                },
-              })}
-              error={!!errors.name}
-              errorMessage={errors?.name?.message?.toString()}
-              type="text"
-              className="w-full h-12"
-              placeholder={t('enterName')}
-            />
-          </div>
-          <div className="relative w-full mb-3">
-            <label
-              className="block text-blueGray-600 text-xs font-bold mb-2"
-              htmlFor="path"
-            >
-              {t('template')}*
-            </label>
-            <TextInput
-              disabled
-              placeholder={template?.name}
-              className="w-full"
-            />
-          </div>
-          <div className="relative w-full mb-3">
-            <label
-              className="block text-blueGray-600 text-xs font-bold mb-2"
-              htmlFor="descriptiond"
-            >
-              Description*
-            </label>
-            <TextInput
-              {...register('description', {
-                required: true,
-              })}
-              error={!!errors.description}
-              errorMessage={errors.description ? t('descMessage') : ''}
-              type="text"
-              className="w-full h-12"
-              placeholder={t('descPlaceholder')}
-            />
-          </div>
-        </form>
+        <div className="relative w-full mb-3">
+          <label
+            className="block text-blueGray-600 text-xs font-bold mb-2"
+            htmlFor="name"
+          >
+            {t('name')}*
+          </label>
+          <TextInput
+            type="text"
+            className="w-full h-12"
+            value={formData.name}
+            placeholder={t('enterName')}
+            onChange={(e) => handleInputChange('name', e.target.value)}
+          />
+          {errors.name && (
+            <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+          )}
+        </div>
+        <div className="relative w-full mb-3">
+          <label
+            className="block text-blueGray-600 text-xs font-bold mb-2"
+            htmlFor="template"
+          >
+            {t('template')}*
+          </label>
+          <TextInput
+            id="template"
+            disabled
+            placeholder={template?.name}
+            className="w-full"
+          />
+        </div>
+        <div className="relative w-full mb-3">
+          <label
+            className="block text-blueGray-600 text-xs font-bold mb-2"
+            htmlFor="descriptiond"
+          >
+            Description*
+          </label>
+          <TextInput
+            type="text"
+            className="w-full h-12"
+            value={formData.description}
+            placeholder={t('descPlaceholder')}
+            onChange={(e) => handleInputChange('description', e.target.value)}
+          />
+          {errors.description && (
+            <p className="text-red-500 text-xs mt-1">{errors.description}</p>
+          )}
+        </div>
+        {condition && (
+          <>
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="urlName"
+              >
+                {t('urlName')}*
+              </label>
+              <TextInput
+                type="text"
+                className="w-full h-12"
+                value={formData.urlName}
+                placeholder={t('enterURL')}
+                onChange={(e) => handleInputChange('urlName', e.target.value)}
+              />
+              {errors.urlName && (
+                <p className="text-red-500 text-xs mt-1">{errors.urlName}</p>
+              )}
+            </div>
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="userName"
+              >
+                {t('user.username')}*
+              </label>
+              <TextInput
+                type="text"
+                className="w-full h-12"
+                value={formData.userName}
+                placeholder={t('enterUserName')}
+                onChange={(e) => handleInputChange('userName', e.target.value)}
+              />
+              {errors.userName && (
+                <p className="text-red-500 text-xs mt-1">{errors.userName}</p>
+              )}
+            </div>
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="password"
+              >
+                {t('password')}*
+              </label>
+              <TextInput
+                type="password"
+                className="w-full h-12"
+                value={formData.password}
+                placeholder={t('enterPassword')}
+                onChange={(e) => handleInputChange('password', e.target.value)}
+              />
+              {errors.password && (
+                <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+              )}
+            </div>
+            <div>
+              {' '}
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="orgUnitLevel"
+              >
+                {t('orgUnitLevel')}*
+              </label>
+              <Select
+                placeholder={t('selectOrgUnit')}
+                value={formData.orgUnitLevel}
+                onValueChange={(value) =>
+                  handleInputChange('orgUnitLevel', value)
+                }
+              >
+                {orgUnits.map((unit: Selection) => (
+                  <SelectItem key={unit.value} value={unit.value}>
+                    {t(unit.label)}{' '}
+                  </SelectItem>
+                ))}
+              </Select>
+              {errors.orgUnitLevel && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.orgUnitLevel}
+                </p>
+              )}
+            </div>
+            <div>
+              {' '}
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
+                htmlFor="period"
+              >
+                {t('period')}*
+              </label>
+              <Select
+                className="mb-3"
+                placeholder={t('selectPeriod')}
+                value={formData.period}
+                onValueChange={(value) => handleInputChange('period', value)}
+              >
+                {periods.map((period: Selection) => (
+                  <SelectItem key={period.value} value={period.value}>
+                    {t(period.label)}
+                  </SelectItem>
+                ))}
+              </Select>
+              {errors.period && (
+                <p className="text-red-500 text-xs mt-1 mb-4">
+                  {errors.period}
+                </p>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </Drawer>
   );

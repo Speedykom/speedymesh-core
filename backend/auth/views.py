@@ -11,7 +11,9 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
 from mailer.sender import SendMail
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
+from hop.views import get_assigned_instance, start_hop_container
+from hop.instances import user_instances, available_instances
 from rest_framework.views import APIView
 from rest_framework import status
 from binascii import unhexlify
@@ -170,6 +172,16 @@ class KeyCloakLoginAPI(APIView):
                 keycloak.authorization.load_config(client_authz_settings)
                 user_permissions = keycloak.get_permissions(credentials['access_token'])
                 credentials["permissions"] = map(lambda p: {'name': p.name, 'scopes': p.scopes}, user_permissions)
+
+                active_sessions = get_number_of_logged_in_users()
+                total_instances = len(user_instances) + len(available_instances)
+                if active_sessions > (total_instances / 2):
+                    try:
+                        assigned_id = get_assigned_instance()
+                        start_hop_container(assigned_hop_id=assigned_id)
+                    except Exception:
+                        pass
+                
                 return Response(credentials, status=status.HTTP_200_OK)
 
             return Response({"result": "Login Failed"}, status=status.HTTP_401_UNAUTHORIZED)

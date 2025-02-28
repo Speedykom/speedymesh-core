@@ -114,11 +114,9 @@ if [ -n "${USER_ID}" ]; then
     echo "Content downloaded successfully and saved to /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list"
   else
     echo "Error: Failed to download content for USER_ID: ${USER_ID}"
-    exit 1
   fi
 else
   echo "Error: USER_ID environment variable is not set"
-  exit 1
 fi
 
 # if we have a /config/tomcat-users.xml file, copy it to the conf folder.

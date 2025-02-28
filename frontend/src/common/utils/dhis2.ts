@@ -4,12 +4,12 @@ interface Unit {
 }
 
 export const orgUnits: Unit[] = [
-  { value: 'level1', label: 'National' },
-  { value: 'level2', label: 'Province / State / Region' },
-  { value: 'level3', label: 'District / Municipality' },
-  { value: 'level4', label: 'Sub-District / Health Facility Catchment Area' },
-  { value: 'level5', label: 'Health Facility / Clinic' },
-  { value: 'level6', label: 'Community / Village' },
+  { value: 'level1', label: 'orgUnits.level1' },
+  { value: 'level2', label: 'orgUnits.level2' },
+  { value: 'level3', label: 'orgUnits.level3' },
+  { value: 'level4', label: 'orgUnits.level4' },
+  { value: 'level5', label: 'orgUnits.level5' },
+  { value: 'level6', label: 'orgUnits.level6' },
 ];
 
 export const periods: Unit[] = [

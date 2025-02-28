@@ -165,6 +165,8 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     y_position = 100
 
     # 1. Read Parquet Files
+    input_steps = []
+    all_fields = set()
     for source, path in minio_paths.items():
         step = SubElement(pipeline, "transform")
         SubElement(step, "name").text = f"Read {source}"
@@ -177,23 +179,26 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         fields = SubElement(step, "fields")
         for field in harmonized_schema["fields"]:
             field_elem = SubElement(fields, "field")
-            SubElement(field_elem, "name").text = field["name"]
-            SubElement(field_elem, "type").text = field["type"]
+            SubElement(field_elem, "source_field").text = field["name"]
+            SubElement(field_elem, "target_field").text = field["name"]
+            SubElement(field_elem, "target_type").text = field["type"]
+            all_fields.add(field["name"])
 
-        SubElement(step, "filename").text = path
+        SubElement(step, "filename_field").text = path
         gui = SubElement(step, "GUI")
         SubElement(gui, "xloc").text = str(x_position)
         SubElement(gui, "yloc").text = str(y_position)
+        input_steps.append(step)
         transform_steps.append(step)
         step_id += 1
         x_position += 200
 
-    # 2. Merge Schemas Step
+    # 2. Merge Schemas Step (Using all fields as keys)
     merge_step = SubElement(pipeline, "transform")
     SubElement(merge_step, "name").text = "Merge Schemas"
     SubElement(merge_step, "type").text = "MergeJoin"
     SubElement(merge_step, "description").text = "Merging schemas from all inputs"
-    SubElement(output_step, "copies").text = "1"
+    SubElement(merge_step, "copies").text = "1"
     gui = SubElement(merge_step, "GUI")
     SubElement(gui, "xloc").text = str(x_position)
     SubElement(gui, "yloc").text = str(y_position)
@@ -201,26 +206,26 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     step_id += 1
     x_position += 200
 
-    # 3. User-defined Transforms
-    for idx, transform in enumerate(transforms):
-        step = SubElement(pipeline, "transform")
-        SubElement(step, "name").text = transform["transform"]
-        SubElement(step, "type").text = "SelectValues"
+    keys_1 = SubElement(merge_step, "keys_1")
+    keys_2 = SubElement(merge_step, "keys_2")
 
-        fields = SubElement(step, "fields")
-        for key, value in transform["parameters"].items():
-            field_elem = SubElement(fields, "field")
-            SubElement(field_elem, "name").text = key
-            SubElement(field_elem, "value").text = str(value)
+    for field_name in all_fields:
+        key_1 = SubElement(keys_1, "key")
+        key_1.text = field_name
+        key_2 = SubElement(keys_2, "key")
+        key_2.text = field_name
 
-        gui = SubElement(step, "GUI")
-        SubElement(gui, "xloc").text = str(x_position)
-        SubElement(gui, "yloc").text = str(y_position)
-        transform_steps.append(step)
-        step_id += 1
-        x_position += 200
+    # Define input transforms for merging
+    SubElement(merge_step, "transform1").text = input_steps[0].find("name").text
+    SubElement(merge_step, "transform2").text = input_steps[1].find("name").text if len(input_steps) > 1 else input_steps[0].find("name").text
 
-    # 4. Write Output
+    gui = SubElement(merge_step, "GUI")
+    SubElement(gui, "xloc").text = str(x_position)
+    SubElement(gui, "yloc").text = str(y_position)
+    transform_steps.append(merge_step)
+    x_position += 200
+
+    # 3. Write Output
     output_step = SubElement(pipeline, "transform")
     SubElement(output_step, "name").text = "Parquet File Output"
     SubElement(output_step, "type").text = "ParquetFileOutput"
@@ -235,11 +240,19 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
 
     # ----- Hops -----
     order = SubElement(pipeline, "order")
-    for i in range(len(transform_steps) - 1):
+
+    # Connect Reads -> Merge
+    for step in input_steps:
         hop = SubElement(order, "hop")
-        SubElement(hop, "from").text = transform_steps[i].find("name").text
-        SubElement(hop, "to").text = transform_steps[i + 1].find("name").text
+        SubElement(hop, "from").text = step.find("name").text
+        SubElement(hop, "to").text = merge_step.find("name").text
         SubElement(hop, "enabled").text = "Y"
+
+    # Merge -> Output
+    hop = SubElement(order, "hop")
+    SubElement(hop, "from").text = merge_step.find("name").text
+    SubElement(hop, "to").text = output_step.find("name").text
+    SubElement(hop, "enabled").text = "Y"
 
     # ----- Error Handling & Attributes -----
     SubElement(pipeline, "transform_error_handling")

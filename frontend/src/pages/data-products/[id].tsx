@@ -78,6 +78,8 @@ export default function DataProductDetailsPage() {
   const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`); //Role Given to Team Members
   const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`); //Role Given to externals by Access Request Approval
   const isPublic = dataProduct?.access_type === 'public';
+  const isPrivate = dataProduct?.access_type === 'private';
+  const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
@@ -128,9 +130,19 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            {isViewer() && (
+            {isViewer() && isPublic && (
               <p className="text-sm text-green-600 font-medium m-1">
                 {t('accessType.public')}
+              </p>
+            )}
+            {isViewer() && isPrivate && (
+              <p className="text-sm text-red-600 font-medium m-1">
+                {t('accessType.private')}
+              </p>
+            )}
+            {isViewer() && isTeamOnly && (
+              <p className="text-sm text-blue-600 font-medium m-1">
+                {t('accessType.teamOnly')}
               </p>
             )}
             {isPublic && !isOwner() && !isEditor() && !isConsumer() && (

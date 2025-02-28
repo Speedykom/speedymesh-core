@@ -175,7 +175,7 @@ class KeyCloakLoginAPI(APIView):
 
                 active_sessions = get_number_of_logged_in_users()
                 total_instances = len(user_instances) + len(available_instances)
-                if active_sessions > (total_instances / 2):
+                if active_sessions > total_instances:
                     try:
                         assigned_id = get_assigned_instance()
                         start_hop_container(assigned_hop_id=assigned_id)

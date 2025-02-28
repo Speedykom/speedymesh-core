@@ -23,7 +23,10 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [updatePipeline] = useUpdatePipelineMutation();
   const { data: hopData, error: hopError } = useGetHopAvailabilityQuery(
     undefined,
-    { skip: !data }
+    { 
+      skip: !data,
+      refetchOnMountOrArgChange: true
+    }
   );
   const [hopInstance, setHopInstance] = useState<string | null>(null);
   const [isHopInstanceAvailable, setIsHopInstanceAvailable] =

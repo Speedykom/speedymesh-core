@@ -28,32 +28,44 @@ export default function ProductCard({
 }: ProductCardProps) {
   const disabledContent = 'XXX';
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Prevent navigation if we're clicking the edit button or its container
+    if (
+      e.target instanceof Element &&
+      (e.target.closest('button') ||
+        e.target.closest('svg') ||
+        e.target.closest('path'))
+    ) {
+      return;
+    }
+
+    if (!disabled) {
+      window.location.href = `/data-products/${productId}`;
+    }
+  };
+
+  const handleEditClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (edit) {
+      edit();
+    }
+  };
+
   return (
     <Card
       className={`p-4 border border-gray-300 rounded shadow-md bg-white ${
         disabled ? 'opacity-60 cursor-not-allowed' : ''
       }`}
+      onClick={handleCardClick}
     >
-      <div
-        onClick={() => {
-          if (!disabled) {
-            window.location.href = `/data-products/${productId}`;
-          }
-        }}
-        style={{ pointerEvents: disabled ? 'none' : 'auto' }}
-      >
+      <div style={{ pointerEvents: disabled ? 'none' : 'auto' }}>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-xl font-semibold text-black">
             {disabled ? disabledContent : title}
           </h2>
           {edit != undefined && !disabled && (
-            <button
-              className="relative p-2 z-20"
-              onClick={(e) => {
-                e.stopPropagation();
-                edit();
-              }}
-            >
+            <button className="relative p-2 z-20" onClick={handleEditClick}>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"

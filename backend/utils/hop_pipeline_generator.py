@@ -168,9 +168,10 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     for source, path in minio_paths.items():
         step = SubElement(pipeline, "transform")
         SubElement(step, "name").text = f"Read {source}"
-        SubElement(step, "type").text = "ParquetInput"
+        SubElement(step, "type").text = "ParquetFileInput"
         SubElement(step, "description").text = f"Read data from {source}"
         SubElement(step, "distribute").text = "Y"
+        SubElement(step, "copies").text = "1"
 
         # Define fields from schema
         fields = SubElement(step, "fields")
@@ -190,8 +191,9 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     # 2. Merge Schemas Step
     merge_step = SubElement(pipeline, "transform")
     SubElement(merge_step, "name").text = "Merge Schemas"
-    SubElement(merge_step, "type").text = "StreamSchemaMerge"
+    SubElement(merge_step, "type").text = "MergeJoin"
     SubElement(merge_step, "description").text = "Merging schemas from all inputs"
+    SubElement(output_step, "copies").text = "1"
     gui = SubElement(merge_step, "GUI")
     SubElement(gui, "xloc").text = str(x_position)
     SubElement(gui, "yloc").text = str(y_position)
@@ -224,6 +226,7 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     SubElement(output_step, "type").text = "ParquetFileOutput"
     SubElement(output_step, "description").text = "Write merged data to Parquet"
     SubElement(output_step, "filename_base").text = "merged_output"
+    SubElement(output_step, "copies").text = "1"
     SubElement(output_step, "filename_ext").text = "parquet"
     gui = SubElement(output_step, "GUI")
     SubElement(gui, "xloc").text = str(x_position)

@@ -3,7 +3,7 @@ interface Unit {
   label: string;
 }
 
-const orgUnits: Unit[] = [
+export const orgUnits: Unit[] = [
   { value: 'level1', label: 'National' },
   { value: 'level2', label: 'Province / State / Region' },
   { value: 'level3', label: 'District / Municipality' },
@@ -12,7 +12,7 @@ const orgUnits: Unit[] = [
   { value: 'level6', label: 'Community / Village' },
 ];
 
-const periods: Unit[] = [
+export const periods: Unit[] = [
   { value: 'TODAY', label: 'periods.TODAY' },
   { value: 'YESTERDAY', label: 'periods.YESTERDAY' },
   { value: 'LAST_3_DAYS', label: 'periods.LAST_3_DAYS' },

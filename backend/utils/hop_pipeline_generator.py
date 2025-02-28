@@ -243,12 +243,13 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     SubElement(pipeline, "attributes")
 
     # Format XML with indentation
-    xml_str = xml.dom.minidom.parseString(tostring(pipeline)).toprettyxml(indent="  ")
+    xml_str = xml.dom.minidom.parseString(tostring(pipeline, encoding="utf-8")).toprettyxml(indent="  ")
     local_pipeline_path = "./generated_pipeline.hpl"
     with open(local_pipeline_path, "w", encoding="utf-8") as f:
         f.write(xml_str)
-    client.put_object("pipelines", pipeline_path, local_pipeline_path)
-    os.remove(local_pipeline_path)
+    file_size = os.stat(local_pipeline_path).st_size
+    with open(local_pipeline_path, "rb") as file_data:
+        client.put_object("pipelines", pipeline_path, file_data, file_size, content_type="application/xml")
 
 def validate_transforms(user_transforms):
     """

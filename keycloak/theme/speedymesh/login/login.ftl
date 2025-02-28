@@ -27,7 +27,7 @@
                                         <#if login.rememberMe??>
                                             <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked>
                                         <#else>
-                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox">
+                                            <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox">
                                         </#if>
                                         <div class="toggle">
                                             <div class="dot"></div>

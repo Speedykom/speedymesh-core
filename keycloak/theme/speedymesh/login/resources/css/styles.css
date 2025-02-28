@@ -124,11 +124,11 @@ body {
 }
 
 /* Change Background to Green When Checked */
-#rememberMe:checked + .toggle {
-  background: green !important;
+#kc-form-options input:checked + .toggle {
+  background: green;
 }
 
 /* Move the Dot When Checked */
-#rememberMe:checked + .toggle .dot {
+#kc-form-options input:checked + .toggle .dot {
   transform: translateX(30px);
 }

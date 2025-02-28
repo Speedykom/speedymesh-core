@@ -2,9 +2,8 @@ import os
 import re
 import time
 from typing import List
-from utils.keycloak_auth import retrieve_current_user_id, get_keycloak_admin
+from utils.keycloak_auth import retrieve_current_user_id
 from utils.docker_container_manager import start_docker_container, stop_docker_container
-from utils.nginx_config_manager import configure_hop_domain
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -224,7 +223,6 @@ def start_hop_container(user_id = '', assigned_hop_id = ''):
     labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
     network=docker_project_name + '_default'
   )
-  configure_hop_domain(assigned_hop_id)
 
   if(user_id != ''):
     container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function

@@ -169,10 +169,11 @@ environment = {
   'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
   'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
   'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
+  'MINIO_ACCESS_KEY': os.getenv("MINIO_ACCESS_KEY"),
+  'MINIO_SECRET_KEY': os.getenv("MINIO_SECRET_KEY"),
+  'MINIO_HOST': os.getenv("MINIO_HOST"),
+  'USER_ID': 'default'
 }
-minio_access_key=os.getenv("MINIO_ACCESS_KEY")
-minio_secret_key=os.getenv("MINIO_SECRET_KEY")
-minio_host = os.getenv("MINIO_HOST")
 
 def assign_random_instance_name(instance_name = 'hop'):
   return f'{instance_name}{uuid.uuid4().int % 10**16:016d}'
@@ -215,8 +216,11 @@ def notify_user_waiting(user_id):
   )
 
 def start_hop_container(user_id = '', assigned_hop_id = ''):
+  new_environment = environment.copy()
+  new_environment['USER_ID'] = user_id
+  
   start_docker_container(
-    assigned_hop_id, image, environment,
+    assigned_hop_id, image, new_environment,
     labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
     network=docker_project_name + '_default'
   )
@@ -235,11 +239,6 @@ def trigger_start_hop_next_user(notify = False):
     assigned_hop_id = get_assigned_instance(next_user_id)
   except:
     return None, None
-    
-  environment.update({'USER_ID': next_user_id})
-  environment.update({'MINIO_ACCESS_KEY': minio_access_key})
-  environment.update({'MINIO_SECRET_KEY': minio_secret_key})
-  environment.update({'MINIO_HOST': minio_host})
 
   start_hop_container(next_user_id, assigned_hop_id)
   if(notify):
@@ -277,10 +276,6 @@ class HopProxyAPIView(APIView):
       assigned_hop_id = get_assigned_instance(user_id)
     except:
       return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
-    environment.update({'USER_ID': user_id})
-    environment.update({'MINIO_ACCESS_KEY': minio_access_key})
-    environment.update({'MINIO_SECRET_KEY': minio_secret_key})
-    environment.update({'MINIO_HOST': minio_host})
 
     try:
       start_hop_container(user_id, assigned_hop_id)

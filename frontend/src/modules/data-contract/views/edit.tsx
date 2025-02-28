@@ -18,6 +18,17 @@ import {
   useUpdateDataContractMutation,
 } from '@/modules/data-contract/data-contract';
 
+const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
+const DATA_OBJECT_TYPES: string[] = ['Table'];
+const LOGICAL_TYPES: string[] = [
+  'STRING',
+  'INTEGER',
+  'TIMESTAMP',
+  'DATETIME',
+  'BOOLEAN',
+];
+const AVAILABLE_CONSTRAINTS: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
+
 interface EditDataContractProps {
   panelState: boolean;
   closePanel: () => void;
@@ -41,66 +52,84 @@ export const EditDataContract = ({
 
   const [formData, setFormData] = useState({
     name: '',
-    owner_name: '',
-    description: '',
-    status: '',
-    terms_conditions: '',
-    schema: contractData?.schema || [],
-    version: '',
-    service_level_objectives: {
-      availability: '',
-      retention: '',
-      latency: '',
-      freshness: '',
-      frequency: '',
-      backup: '',
+    description: {
+      purpose: '',
+      limitations: '',
+      usage: '',
     },
-    quality_attributes: { accuracy: '' },
-    consumers: [] as string[],
-    data_product: { id: '', name: '', description: '' },
+    status: '',
+    schema: {
+      name: '',
+      physicalType: '',
+      properties: [] as {
+        name: string;
+        logicalType: string;
+        constraints: string[];
+      }[],
+    },
   });
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
-  const [newColumn, setNewColumn] = useState({
-    columnName: '',
-    dataType: 'STRING',
-    constraints: '',
+
+  const [newProperty, setNewProperty] = useState({
+    name: '',
+    logicalType: '',
+    constraints: [] as string[],
   });
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  const statuses: string[] = ['Active', 'Inactive', 'Pending'];
-  const consumersList: string[] = ['Consumer1', 'Consumer2', 'Consumer3'];
-  const [newQualityAttributeKey, setNewQualityAttributeKey] = useState('');
-  const [newQualityAttributeValue, setNewQualityAttributeValue] = useState('');
+  const [editingPropertyIndex, setEditingPropertyIndex] = useState<
+    number | null
+  >(null);
 
-  // Load existing contract data
-  useEffect(() => {
-    if (contractData) {
-      setFormData({
-        name: contractData.name,
-        owner_name: contractData.owner_name,
-        description: contractData.description,
-        status: contractData.status,
-        terms_conditions: contractData.terms_conditions,
-        schema: contractData.schema ? contractData.schema : [],
-        version: contractData.version,
-        service_level_objectives: contractData.service_level_objectives || {
-          availability: '',
-          retention: '',
-          latency: '',
-          freshness: '',
-          frequency: '',
-          backup: '',
-        },
-        quality_attributes: contractData.quality_attributes || { accuracy: '' },
-        consumers: contractData.consumers || [],
-        data_product: contractData.data_product || {
-          id: '',
-          name: '',
-          description: '',
-        },
-      });
+  const handleEditProperty = (index: number) => {
+    setEditingPropertyIndex(index);
+    setNewProperty(formData.schema.properties[index]);
+  };
+
+  const handleDeleteProperty = (index: number) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      schema: {
+        ...prevData.schema,
+        properties: prevData.schema.properties.filter((_, i) => i !== index),
+      },
+    }));
+  };
+
+  const handleSaveProperty = () => {
+    if (!newProperty.name || !newProperty.logicalType) {
+      toast.error(t('dataContract.editDataContract.propertyValidationError'));
+      return;
     }
-  }, [contractData]);
+
+    const updatedProperties = [...formData.schema.properties];
+    if (editingPropertyIndex !== null) {
+      updatedProperties[editingPropertyIndex] = { ...newProperty };
+    } else {
+      updatedProperties.push({ ...newProperty });
+    }
+
+    setFormData((prevData) => ({
+      ...prevData,
+      schema: {
+        ...prevData.schema,
+        properties: updatedProperties,
+      },
+    }));
+
+    setNewProperty({ name: '', logicalType: '', constraints: [] });
+    setEditingPropertyIndex(null);
+  };
+
+  const handleAddProperty = () => {
+    setFormData((prevData) => ({
+      ...prevData,
+      schema: {
+        ...prevData.schema,
+        properties: [...prevData.schema.properties, { ...newProperty }],
+      },
+    }));
+
+    setNewProperty({ name: '', logicalType: '', constraints: [] });
+  };
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -109,16 +138,73 @@ export const EditDataContract = ({
     }));
   };
 
+  const handleDescriptionChange = (
+    key: keyof typeof formData.description,
+    value: string
+  ) => {
+    setFormData((prevData) => ({
+      ...prevData,
+      description: {
+        ...prevData.description,
+        [key]: value,
+      },
+    }));
+  };
+
+  const transformConstraints = (properties: any[]) => {
+    return properties.map((property) => {
+      const constraintsObject = property.constraints.reduce(
+        (acc: { [key: string]: boolean }, constraint: string) => {
+          const formattedConstraint = constraint
+            .toLowerCase()
+            .replace(/\s+(\w)/g, (_: any, letter: any) => letter.toUpperCase()) // Convert spaces to camelCase
+            .replace(/\s+/g, '');
+
+          acc[formattedConstraint] = true;
+          return acc;
+        },
+        {} as { [key: string]: boolean }
+      );
+
+      return {
+        ...property,
+        ...constraintsObject,
+        constraints: undefined, // Remove the constraints array
+      };
+    });
+  };
+
+  const isFormValid = () => {
+    return (
+      formData.name &&
+      (formData.description.purpose ||
+        formData.description.limitations ||
+        formData.description.usage) &&
+      formData.status &&
+      formData.schema.name &&
+      formData.schema.physicalType &&
+      formData.schema.properties.length > 0
+    );
+  };
+
   const handleSave = async () => {
-    if (!formData.name || !formData.owner_name || !formData.version) {
+    if (!isFormValid()) {
       toast.error(t('dataContract.editDataContract.validationError'));
       return;
     }
 
     try {
+      const transformedFormData = {
+        ...formData,
+        schema: {
+          ...formData.schema,
+          properties: transformConstraints(formData.schema.properties),
+        },
+      };
+
       await updateDataContract({
         id: id as string,
-        body: formData,
+        body: transformedFormData,
       }).unwrap();
       toast.success(t('dataContract.editDataContract.successMessage'));
       closePanel();
@@ -127,49 +213,44 @@ export const EditDataContract = ({
     }
   };
 
-  const handleAddSchemaField = () => {
-    if (!newColumn.columnName) {
-      setErrors((prevErrors: { [key: string]: string }) => ({
-        ...prevErrors,
-        columnName: `${t(
-          'dataContract.editDataContract.schemaColumnNameLabel'
-        )} ${t('dataContract.editDataContract.isRequired')}`,
-      }));
-      return;
+  // Load existing contract data
+  useEffect(() => {
+    if (contractData) {
+      setFormData({
+        name: contractData.name,
+        description: {
+          purpose: contractData.description?.purpose || '',
+          limitations: contractData.description?.limitations || '',
+          usage: contractData.description?.usage || '',
+        },
+        status: contractData.status,
+        schema: contractData.schema
+          ? {
+              name: contractData.schema.name || '',
+              physicalType: contractData.schema.physicalType || '',
+              properties:
+                contractData.schema.properties?.map((property) => ({
+                  name: property.name,
+                  logicalType: property.logicalType,
+                  constraints: Object.keys(property)
+                    .filter((k) => k !== 'name' && k !== 'logicalType')
+                    .map((constraint) => {
+                      // Transform camelCase to uppercase with spaces
+                      return constraint
+                        .replace(/([A-Z])/g, ' $1')
+                        .toUpperCase()
+                        .trim(); //
+                    }),
+                })) || [],
+            }
+          : {
+              name: '',
+              physicalType: '',
+              properties: [],
+            },
+      });
     }
-
-    if (editingIndex !== null) {
-      // Update existing schema field
-      const updatedSchema = [...formData.schema];
-      updatedSchema[editingIndex] = { ...newColumn };
-      setFormData((prevData) => ({
-        ...prevData,
-        schema: updatedSchema,
-      }));
-      setEditingIndex(null);
-    } else {
-      // Add new schema field
-      setFormData((prevData) => ({
-        ...prevData,
-        schema: [...prevData.schema, { ...newColumn }],
-      }));
-    }
-
-    setNewColumn({ columnName: '', dataType: 'STRING', constraints: '' });
-    setErrors({});
-  };
-
-  const handleEditSchemaField = (index: number) => {
-    setEditingIndex(index);
-    setNewColumn(formData.schema[index]);
-  };
-
-  const handleDeleteSchemaField = (index: number) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      schema: prevData.schema.filter((_: any, i: number) => i !== index),
-    }));
-  };
+  }, [contractData]);
 
   if (isLoading) {
     return <p>{t('dataContract.loading')}</p>;
@@ -196,6 +277,7 @@ export const EditDataContract = ({
           </Button>
           <Button
             className="bg-primary border-0 mt-4"
+            disabled={!isFormValid()}
             onClick={handleSubmit(handleSave)}
           >
             {t('dataContract.editDataContract.saveButton')}
@@ -206,153 +288,219 @@ export const EditDataContract = ({
       <div className="w-96 px-3">
         <div className="flex flex-col space-y-5">
           {/* Name */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractNameLabel')}
+          <div className="flex flex-col space-y-2">
+            <label className="text-sm font-medium text-gray-700">
+              {t('dataContract.addDataContract.dataContractNameLabel')}{' '}
+              <span className="text-red-500">
+                {t('dataContract.starIndicator')}
+              </span>
             </label>
             <TextInput
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               type="text"
-              className={`w-full h-12 ${
-                errors.name ? 'border border-red-600' : ''
-              }`}
+              className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary bg-gray-100 cursor-not-allowed"
               placeholder={t(
-                'dataContract.editDataContract.dataContractNameLabel'
+                'dataContract.addDataContract.dataContractNameLabel'
               )}
+              readOnly
             />
-            {errors.name && (
-              <span className="text-red-500 text-sm">{errors.name}</span>
-            )}
           </div>
 
-          {/* Owner Name */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractOwnerLabel')}
+          {/* Description Group */}
+          <div className="flex flex-col space-y-4">
+            <label className="text-sm font-medium text-gray-700">
+              {t('dataContract.addDataContract.dataContractDescriptionLabel')}{' '}
+              <span className="text-red-500">
+                {t('dataContract.starIndicator')}
+              </span>
             </label>
-            <TextInput
-              value={formData.owner_name}
-              readOnly
-              type="text"
-              className="w-full h-12 bg-gray-100 cursor-not-allowed"
-            />
+
+            <div className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white space-y-6">
+              {/* Purpose */}
+              <div className="flex flex-col space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  {t('dataContract.addDataContract.descriptionPurposeLabel')}
+                </label>
+                <Textarea
+                  value={formData.description.purpose}
+                  onChange={(e) =>
+                    handleDescriptionChange('purpose', e.target.value)
+                  }
+                  maxLength={300}
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
+                  placeholder={t(
+                    'dataContract.addDataContract.descriptionPurposePlaceholder'
+                  )}
+                />
+              </div>
+
+              {/* Limitations */}
+              <div className="flex flex-col space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  {t(
+                    'dataContract.addDataContract.descriptionLimitationsLabel'
+                  )}
+                </label>
+                <Textarea
+                  value={formData.description.limitations}
+                  onChange={(e) =>
+                    handleDescriptionChange('limitations', e.target.value)
+                  }
+                  maxLength={300}
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
+                  placeholder={t(
+                    'dataContract.addDataContract.descriptionLimitationsPlaceholder'
+                  )}
+                />
+              </div>
+
+              {/* Usage */}
+              <div className="flex flex-col space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  {t('dataContract.addDataContract.descriptionUsageLabel')}
+                </label>
+                <Textarea
+                  value={formData.description.usage}
+                  onChange={(e) =>
+                    handleDescriptionChange('usage', e.target.value)
+                  }
+                  maxLength={300}
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
+                  placeholder={t(
+                    'dataContract.addDataContract.descriptionUsagePlaceholder'
+                  )}
+                />
+              </div>
+            </div>
           </div>
 
           {/* Status */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractStatusLabel')}
+          <div className="flex flex-col space-y-2">
+            <label className="text-sm font-medium text-gray-700">
+              {t('dataContract.addDataContract.dataContractStatusLabel')}{' '}
+              <span className="text-red-500">
+                {t('dataContract.starIndicator')}
+              </span>
             </label>
             <Select
               value={formData.status}
               onValueChange={(value) => handleInputChange('status', value)}
-              className={`w-full ${
-                errors.status ? 'border border-red-600' : ''
-              }`}
+              className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
             >
-              {statuses.map((status) => (
-                <SelectItem key={status} value={status}>
+              {STATUS_OPTIONS.map((status) => (
+                <SelectItem key={status} value={status.toLowerCase()}>
                   {status}
                 </SelectItem>
               ))}
             </Select>
-            {errors.status && (
-              <span className="text-red-500 text-sm">{errors.status}</span>
-            )}
-          </div>
-
-          {/* Description */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractDescriptionLabel')}
-            </label>
-            <Textarea
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              maxLength={300}
-              className={`w-full h-12 resize-none ${
-                errors.description ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractDescriptionLabel'
-              )}
-            />
-            {errors.description && (
-              <span className="text-red-500 text-sm">{errors.description}</span>
-            )}
-          </div>
-          {/* Terms & Conditions */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractTermsLabel')}
-            </label>
-            <Textarea
-              value={formData.terms_conditions}
-              onChange={(e) =>
-                handleInputChange('terms_conditions', e.target.value)
-              }
-              maxLength={300}
-              className={`w-full h-12 resize-none ${
-                errors.terms_conditions ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractTermsLabel'
-              )}
-            />
-            {errors.terms_conditions && (
-              <span className="text-red-500 text-sm">
-                {errors.terms_conditions}
-              </span>
-            )}
           </div>
 
           {/* Schema */}
-          <div className="flex flex-col space-y-1">
-            <label>{t('dataContract.editDataContract.schemaLabel')}</label>
-            {/* Schema Fields */}
-            <div className="mt-4 p-4 border border-gray-300 rounded-md shadow-md">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="text-xs">
-                    <th className="p-1 border-b text-center">
-                      {t('dataContract.editDataContract.schemaColumnNameLabel')}
-                    </th>
-                    <th className="p-1 border-b text-center">
-                      {t('dataContract.editDataContract.schemaDataTypeLabel')}
-                    </th>
-                    <th className="p-1 border-b text-center">
-                      {t(
-                        'dataContract.editDataContract.schemaConstraintsLabel'
-                      )}
-                    </th>
-                    <th className="p-1 border-b text-center">
-                      {t('dataContract.editDataContract.actionsLabel')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.isArray(formData.schema) &&
-                    formData.schema.map((field, index) => (
-                      <tr key={index} className="text-sm">
-                        <td className="p-1 border-b text-center">
-                          {field.columnName}
+          {/* Schema */}
+          <div className="flex flex-col space-y-4">
+            <label className="text-sm font-medium text-gray-700">
+              {t('dataContract.addDataContract.schemaLabel')}{' '}
+              <span className="text-red-500">
+                {t('dataContract.starIndicator')}
+              </span>
+            </label>
+
+            <div className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white">
+              {/* Data Object Name */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('dataContract.addDataContract.ObjectNameLabel')}
+                </label>
+                <TextInput
+                  value={formData.schema.name}
+                  onChange={(e) =>
+                    handleInputChange('schema', {
+                      ...formData.schema,
+                      name: e.target.value,
+                    })
+                  }
+                  type="text"
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                  placeholder={t(
+                    'dataContract.addDataContract.objectNamePlaceholder'
+                  )}
+                />
+              </div>
+
+              {/* Data Object Physical Type */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('dataContract.addDataContract.physicalTypeLabel')}
+                </label>
+                <Select
+                  value={formData.schema.physicalType}
+                  onValueChange={(value) =>
+                    handleInputChange('schema', {
+                      ...formData.schema,
+                      physicalType: value,
+                    })
+                  }
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                >
+                  {DATA_OBJECT_TYPES.map((type) => (
+                    <SelectItem key={type} value={type.toLowerCase()}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </Select>
+              </div>
+
+              {/* Properties Table */}
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('dataContract.addDataContract.propertiesLabel')}
+                </label>
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-gray-50">
+                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
+                        {t('dataContract.addDataContract.propertyNameLabel')}
+                      </th>
+                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
+                        {t(
+                          'dataContract.addDataContract.propertyLogicalTypeLabel'
+                        )}
+                      </th>
+                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
+                        {t(
+                          'dataContract.addDataContract.propertyConstraintsLabel'
+                        )}
+                      </th>
+                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
+                        {t('dataContract.editDataContract.actionsLabel')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {formData.schema.properties.map((property, index) => (
+                      <tr
+                        key={index}
+                        className="hover:bg-gray-50 transition-colors"
+                      >
+                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
+                          {property.name}
                         </td>
-                        <td className="p-1 border-b text-center">
-                          {field.dataType}
+                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
+                          {property.logicalType}
                         </td>
-                        <td className="p-1 border-b text-center">
-                          {field.constraints}
+                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
+                          {property.constraints?.join(', ')}
                         </td>
-                        <td className="p-1 border-b text-center space-x-2">
+                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center space-x-2">
                           <button
-                            onClick={() => handleEditSchemaField(index)}
+                            onClick={() => handleEditProperty(index)}
                             className="text-blue-500 hover:text-blue-700"
                           >
                             {t('dataContract.editDataContract.editButton')}
                           </button>
                           <button
-                            onClick={() => handleDeleteSchemaField(index)}
+                            onClick={() => handleDeleteProperty(index)}
                             className="text-red-500 hover:text-red-700"
                           >
                             {t('dataContract.editDataContract.deleteButton')}
@@ -360,354 +508,67 @@ export const EditDataContract = ({
                         </td>
                       </tr>
                     ))}
-                </tbody>
-              </table>
-              <div className="mt-4">
-                {/* New Column Name */}
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('dataContract.editDataContract.schemaColumnNameLabel')}
-                </h3>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Add/Edit Property Form */}
+              <div className="space-y-4">
                 <TextInput
-                  value={newColumn.columnName}
+                  value={newProperty.name}
                   onChange={(e) =>
-                    setNewColumn({ ...newColumn, columnName: e.target.value })
+                    setNewProperty({ ...newProperty, name: e.target.value })
                   }
-                  className="mt-2"
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
                   placeholder={t(
-                    'dataContract.editDataContract.schemaColumnNameLabel'
+                    'dataContract.addDataContract.propertyNameLabel'
                   )}
                 />
-                {errors.columnName && (
-                  <p className="text-red-500 text-sm">{errors.columnName}</p>
-                )}
-                {/* New Data Type */}
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('dataContract.editDataContract.schemaDataTypeLabel')}
-                </h3>
                 <Select
-                  value={newColumn.dataType}
+                  value={newProperty.logicalType}
                   onValueChange={(value) =>
-                    setNewColumn({ ...newColumn, dataType: value })
+                    setNewProperty({ ...newProperty, logicalType: value })
                   }
-                  className="mt-2"
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
                 >
-                  <SelectItem value="STRING">{t('STRING')}</SelectItem>
-                  <SelectItem value="INTEGER">{t('INTEGER')}</SelectItem>
-                  <SelectItem value="TIMESTAMP">{t('TIMESTAMP')}</SelectItem>
+                  {LOGICAL_TYPES.map((type) => (
+                    <SelectItem key={type} value={type.toLowerCase()}>
+                      {type}
+                    </SelectItem>
+                  ))}
                 </Select>
-                {/* New Constraints */}
-                <h3 className="block text-blueGray-600 text-xs font-bold mb-2">
-                  {t('dataContract.editDataContract.schemaConstraintsLabel')}
-                </h3>
-                <TextInput
-                  value={newColumn.constraints}
-                  onChange={(e) =>
-                    setNewColumn({ ...newColumn, constraints: e.target.value })
-                  }
-                  className="mt-2"
-                  placeholder={t(
-                    'dataContract.editDataContract.schemaConstraintsLabel'
-                  )}
-                />
+                <MultiSelect
+                  value={newProperty.constraints}
+                  onValueChange={(values: any) => {
+                    setNewProperty({
+                      ...newProperty,
+                      constraints: values,
+                    });
+                  }}
+                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                >
+                  {AVAILABLE_CONSTRAINTS.map((constraint) => (
+                    <MultiSelectItem key={constraint} value={constraint}>
+                      {constraint}
+                    </MultiSelectItem>
+                  ))}
+                </MultiSelect>
               </div>
-              <div className="mt-4">
-                {editingIndex !== null ? (
-                  <Button
-                    onClick={handleAddSchemaField}
-                    className="bg-blue-500 text-white"
-                  >
-                    {t('dataContract.editDataContract.editButton')}
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={handleAddSchemaField}
-                    className="bg-primary border-0 mt-4"
-                  >
-                    {t('dataContract.editDataContract.addNewFieldButton')}
-                  </Button>
-                )}
-              </div>
+
+              {/* Add/Edit Property Button */}
+              <Button
+                className="w-full mt-4 bg-primary hover:bg-primary-dark text-white font-medium py-2 rounded-md transition-colors"
+                onClick={
+                  editingPropertyIndex !== null
+                    ? handleSaveProperty
+                    : handleAddProperty
+                }
+              >
+                {editingPropertyIndex !== null
+                  ? t('dataContract.editDataContract.savePropertyButton')
+                  : t('dataContract.editDataContract.addNewPropertyButton')}
+              </Button>
             </div>
-          </div>
-
-          {/* Service Level Objectives */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t(
-                'dataContract.editDataContract.dataContractServiceLevelObjectivesLabel'
-              )}
-            </label>
-            <div className="flex flex-col space-y-1">
-              {/* Availability */}
-              <label>
-                {t('dataContract.editDataContract.availabilityLabel')}
-              </label>
-              <Select
-                value={formData.service_level_objectives.availability}
-                onValueChange={(value) =>
-                  handleInputChange('service_level_objectives', {
-                    ...formData.service_level_objectives,
-                    availability: value,
-                  })
-                }
-                className="w-full"
-              >
-                <SelectItem value="99.9%">
-                  {t('dataContract.editDataContract.availability99_9')}
-                </SelectItem>
-                <SelectItem value="99.99%">
-                  {t('dataContract.editDataContract.availability99_99')}
-                </SelectItem>
-                <SelectItem value="99.999%">
-                  {t('dataContract.editDataContract.availability99_999')}
-                </SelectItem>
-              </Select>
-
-              {/* Retention */}
-              <label>{t('dataContract.editDataContract.retentionLabel')}</label>
-              <Select
-                value={formData.service_level_objectives.retention}
-                onValueChange={(value) =>
-                  handleInputChange('service_level_objectives', {
-                    ...formData.service_level_objectives,
-                    retention: value,
-                  })
-                }
-                className="w-full"
-              >
-                <SelectItem value="7 Days">
-                  {t('dataContract.editDataContract.retention7Days')}
-                </SelectItem>
-                <SelectItem value="30 Days">
-                  {t('dataContract.editDataContract.retention30Days')}
-                </SelectItem>
-                <SelectItem value="1 Year">
-                  {t('dataContract.editDataContract.retention1Year')}
-                </SelectItem>
-                <SelectItem value="3 Years">
-                  {t('dataContract.editDataContract.retention3Years')}
-                </SelectItem>
-              </Select>
-
-              {/* Latency */}
-              <label>{t('dataContract.editDataContract.latencyLabel')}</label>
-              <Select
-                value={formData.service_level_objectives.latency}
-                onValueChange={(value) =>
-                  handleInputChange('service_level_objectives', {
-                    ...formData.service_level_objectives,
-                    latency: value,
-                  })
-                }
-                className="w-full"
-              >
-                <SelectItem value="Real-Time">
-                  {t('dataContract.editDataContract.latencyRealTime')}
-                </SelectItem>
-                <SelectItem value="1 Day">
-                  {t('dataContract.editDataContract.latency1Day')}
-                </SelectItem>
-                <SelectItem value="3 Days">
-                  {t('dataContract.editDataContract.latency3Days')}
-                </SelectItem>
-              </Select>
-
-              {/* Freshness */}
-              <label>{t('dataContract.editDataContract.freshnessLabel')}</label>
-              <Select
-                value={formData.service_level_objectives.freshness}
-                onValueChange={(value) =>
-                  handleInputChange('service_level_objectives', {
-                    ...formData.service_level_objectives,
-                    freshness: value,
-                  })
-                }
-                className="w-full"
-              >
-                <SelectItem value="Real-Time">
-                  {t('dataContract.editDataContract.freshnessRealTime')}
-                </SelectItem>
-                <SelectItem value="Daily">
-                  {t('dataContract.editDataContract.freshnessDaily')}
-                </SelectItem>
-                <SelectItem value="Weekly">
-                  {t('dataContract.editDataContract.freshnessWeekly')}
-                </SelectItem>
-              </Select>
-
-              {/* Frequency */}
-              <label>{t('dataContract.editDataContract.frequencyLabel')}</label>
-              <Select
-                value={formData.service_level_objectives.frequency}
-                onValueChange={(value) =>
-                  handleInputChange('service_level_objectives', {
-                    ...formData.service_level_objectives,
-                    frequency: value,
-                  })
-                }
-                className="w-full"
-              >
-                <SelectItem value="Daily">
-                  {t('dataContract.editDataContract.frequencyDaily')}
-                </SelectItem>
-                <SelectItem value="Weekly">
-                  {t('dataContract.editDataContract.frequencyWeekly')}
-                </SelectItem>
-                <SelectItem value="Monthly">
-                  {t('dataContract.editDataContract.frequencyMonthly')}
-                </SelectItem>
-              </Select>
-
-              {/* Backup */}
-              <label>{t('dataContract.editDataContract.backupLabel')}</label>
-              <Select
-                value={formData.service_level_objectives.backup}
-                onValueChange={(value) =>
-                  handleInputChange('service_level_objectives', {
-                    ...formData.service_level_objectives,
-                    backup: value,
-                  })
-                }
-                className="w-full"
-              >
-                <SelectItem value="Daily">
-                  {t('dataContract.editDataContract.backupDaily')}
-                </SelectItem>
-                <SelectItem value="Weekly">
-                  {t('dataContract.editDataContract.backupWeekly')}
-                </SelectItem>
-                <SelectItem value="Monthly">
-                  {t('dataContract.editDataContract.backupMonthly')}
-                </SelectItem>
-              </Select>
-            </div>
-          </div>
-
-          {/* Quality Attributes */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t(
-                'dataContract.editDataContract.dataContractQualityAttributesLabel'
-              )}
-            </label>
-
-            {/* Render each quality attribute dynamically */}
-            {Object.entries(formData.quality_attributes).map(
-              ([key, value], index) => (
-                <div key={index} className="flex flex-col space-y-1">
-                  <label>
-                    {t(`dataContract.editDataContract.${key}Label`, key)}
-                  </label>
-                  <Select
-                    value={value}
-                    onValueChange={(selectedValue) =>
-                      handleInputChange('quality_attributes', {
-                        ...formData.quality_attributes,
-                        [key]: selectedValue,
-                      })
-                    }
-                    className="w-full"
-                  >
-                    <SelectItem value="High">
-                      {t('dataContract.editDataContract.qualityHigh')}
-                    </SelectItem>
-                    <SelectItem value="Medium">
-                      {t('dataContract.editDataContract.qualityMedium')}
-                    </SelectItem>
-                    <SelectItem value="Low">
-                      {t('dataContract.editDataContract.qualityLow')}
-                    </SelectItem>
-                  </Select>
-                </div>
-              )
-            )}
-
-            {/* New Attribute Inputs */}
-            <div className="flex flex-col space-y-1 mt-4">
-              {/* New Quality Attribute Key */}
-              <label>
-                {t('dataContract.editDataContract.newAttributeKeyLabel')}
-              </label>
-              <TextInput
-                value={newQualityAttributeKey}
-                onChange={(e) => setNewQualityAttributeKey(e.target.value)}
-                placeholder={t(
-                  'dataContract.editDataContract.newAttributeKeyLabel'
-                )}
-              />
-
-              {/* New Quality Attribute Value */}
-              <label>
-                {t('dataContract.editDataContract.newAttributeValueLabel')}
-              </label>
-              <TextInput
-                value={newQualityAttributeValue}
-                onChange={(e) => setNewQualityAttributeValue(e.target.value)}
-                placeholder={t(
-                  'dataContract.editDataContract.newAttributeValueLabel'
-                )}
-              />
-            </div>
-
-            {/* Button to Add New Quality Attribute */}
-            <Button
-              className="bg-blue-500 text-white mt-4"
-              onClick={() => {
-                // Prevent adding an empty key or duplicate key
-                if (
-                  newQualityAttributeKey.trim() === '' ||
-                  formData.quality_attributes.hasOwnProperty(
-                    newQualityAttributeKey
-                  )
-                ) {
-                  toast.error(
-                    t('dataContract.editDataContract.attributeError')
-                  );
-                  return;
-                }
-
-                // Add the new attribute to formData
-                setFormData((prevData) => ({
-                  ...prevData,
-                  quality_attributes: {
-                    ...prevData.quality_attributes,
-                    [newQualityAttributeKey]: newQualityAttributeValue,
-                  },
-                }));
-
-                // Clear inputs after adding the new attribute
-                setNewQualityAttributeKey('');
-                setNewQualityAttributeValue('');
-              }}
-            >
-              {t('dataContract.editDataContract.addNewAttributeButton')}
-            </Button>
-          </div>
-
-          {/* Consumers */}
-          <div className="flex flex-col space-y-1">
-            <label>
-              {t('dataContract.editDataContract.dataContractConsumersLabel')}
-            </label>
-            <MultiSelect
-              value={formData.consumers}
-              onValueChange={(values) => handleInputChange('consumers', values)}
-              className={`mt-2 ${
-                errors.consumers ? 'border border-red-600' : ''
-              }`}
-              placeholder={t(
-                'dataContract.editDataContract.dataContractConsumersLabel'
-              )}
-            >
-              {consumersList.map((consumer) => (
-                <MultiSelectItem key={consumer} value={consumer}>
-                  {consumer}
-                </MultiSelectItem>
-              ))}
-            </MultiSelect>
-            {errors.consumers && (
-              <span className="text-red-500 text-sm">{errors.consumers}</span>
-            )}
           </div>
         </div>
       </div>

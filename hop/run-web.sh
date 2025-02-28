@@ -106,7 +106,7 @@ else
   log "Not creating a project or environment in the container"
 fi
 
-if [ -n "${USER_ID}" ]; then
+if [ -n "$USER_ID" ]; then
   echo "Downloading content for USER_ID: ${USER_ID}"
   mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
   curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"

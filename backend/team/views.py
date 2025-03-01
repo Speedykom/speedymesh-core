@@ -348,14 +348,18 @@ class TeamMemberManagement(APIView):
 
     def delete(self, request, team_id=None):
         try:
-            admin = get_keycloak_admin()
+            
+            keycloak_admin = get_keycloak_admin()
+            
             user_id = request.data.get('user_id')
             
             if not user_id:
                 return JsonResponse({'error': 'user id is required'}, status=400)
             
-            admin.delete_user(user_id)
-            return JsonResponse({'success': f'user {user_id} removed from team and deleted forever :( '}, status=200)
+            keycloak_admin.group_user_remove(user_id=user_id, group_id=team_id)
+            
+            return JsonResponse({'success': f'user {user_id} left the team'}, status=200)
+        
         except Exception as e:
             return JsonResponse({'error': f'{str(e)}'}, status=500)
 

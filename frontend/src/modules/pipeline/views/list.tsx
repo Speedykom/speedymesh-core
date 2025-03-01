@@ -234,11 +234,11 @@ export const MyPipelines = () => {
           />
           <div className="flex flex-row flex-wrap gap-3 mx-3 justify-center !mt-3 !mb-0">
             <Button
-              className="flex-shrink-0 min-w-[120px] bg-primary px-4 py-2"
+              className="flex-shrink-0 w-[150px] flex-grow bg-primary px-4 py-2"
               onClick={() => saveAsTemplate(item?.name)}
               disabled={item?.check_status === 'failed'}
             >
-              {t('dataPipelines.saveBtn')}
+              <span className="text-[0.8em]">{t('dataPipelines.saveBtn')}</span>
             </Button>
             <div className="flex flex-shrink-0 flex-row gap-1">
               <Button

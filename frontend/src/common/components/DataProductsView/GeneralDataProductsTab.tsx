@@ -4,6 +4,9 @@ import { DataProduct } from '@/modules/data-product/interface';
 import { useGetDagByIdQuery } from '@/modules/process/process';
 import { useGetTagsQuery } from '@/modules/data-product/data-product';
 import { Tag } from '@/modules/data-product/interface';
+import { useSelector } from 'react-redux';
+import { useGetUserQuery } from '@/modules/user/user';
+import { selectCurrentUser } from '@/modules/auth/auth';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
 }
@@ -24,6 +27,9 @@ export default function GeneralDataProducts({
   const dataProductTags = availableTags.filter((availableTag) =>
     dataProduct.tags.includes(availableTag.id)
   );
+  const currentUser = useSelector(selectCurrentUser);
+  const myId = currentUser?.id || '';
+  const { data: userData } = useGetUserQuery(myId);
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
       <Card className=" row-span-2 col-span-1 space-y-1 m-0!">
@@ -49,7 +55,7 @@ export default function GeneralDataProducts({
           <p className="text-lg">
             {t('dataProductDetails.firstCardOwnerLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">{dataProduct?.owner_name}</p>
+          <p className="text-[#6B7280] text-sm">{userData?.username}</p>
         </div>
       </Card>
       <Card className=" row-span-2 col-span-1 flex flex-col justify-center gap-y-3">

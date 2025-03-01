@@ -178,3 +178,28 @@ class OrganizationUsers(APIView):
             return JsonResponse({"users": users_with_org_roles})
         except Exception:
             return JsonResponse({"error": "error when listing users with organization or super admin roles"}, status=500)
+
+class UserRealmRole(APIView):
+    keycloak_scopes = {
+        "GET": "user:read",
+    }
+
+    def get(self, request):
+        keycloak_admin = get_keycloak_admin()
+        try:
+            id = retrieve_current_user_id(request)
+            
+            if not id:
+                return JsonResponse({"error": "user ID is missing"}, status=400)
+            
+            realm_roles = keycloak_admin.get_realm_roles_of_user(id)
+            
+            if not realm_roles:
+                return JsonResponse({"error": "no roles found for the user"}, status=404)
+            
+            role_names = {role["name"] for role in realm_roles}
+            current_role = [role for role in UserRole if role.value in role_names][0].value
+            return JsonResponse({"realm_role": current_role}, status=200)
+        
+        except Exception as e:
+            return JsonResponse({"error": f"{str(e)}"}, status=500)

@@ -159,6 +159,10 @@ export const adminApi = createApi({
       query: () => '/teams/users/',
       providesTags: ['admin'],
     }),
+    getRealmRoleOfUser: builder.query<{ realm_role: string }, void>({
+      query: () => '/myrealmrole/',
+      providesTags: ['admin'],
+    }),
   }),
 });
 
@@ -185,4 +189,5 @@ export const {
   useListUsersWithTeamRolesQuery,
   useGetTeamsOfOrganizationAdminQuery,
   useGetTeamMemberOfTeamAdminQuery,
+  useGetRealmRoleOfUserQuery,
 } = adminApi;

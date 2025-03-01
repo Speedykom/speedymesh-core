@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Card } from '@tremor/react';
+import { Button, Card, TextInput } from '@tremor/react';
 import { FaArrowsAltH } from 'react-icons/fa';
 import Modal from 'react-modal';
 
@@ -10,6 +10,9 @@ interface MergeDataProductModalProps {
   handleMerge: () => void;
   isMerging: boolean;
   harmonizedSchema: any;
+  pipelineName: string;
+  setPipelineName: (name: string) => void;
+  isPipelineNameValid: boolean;
 }
 
 const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
@@ -19,6 +22,9 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
   handleMerge,
   isMerging,
   harmonizedSchema,
+  pipelineName,
+  setPipelineName,
+  isPipelineNameValid,
 }) => {
   return (
     <Modal
@@ -63,6 +69,21 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
 
             {harmonizedSchema && (
               <div className="space-y-2 mt-4">
+                <label className="block text-sm font-bold text-gray-700">
+                  Merge Pipeline Name
+                </label>
+                <TextInput
+                  value={pipelineName}
+                  onChange={(e) => setPipelineName(e.target.value)}
+                  placeholder="Enter pipeline name"
+                  className={`mt-1 p-2 border ${isPipelineNameValid ? 'border-green-500' : 'border-red-500'} rounded w-full`}
+                />
+                {!isPipelineNameValid && pipelineName.length > 0 && (
+                  <p className="text-red-500 text-sm mt-1">
+                    Invalid characters. Pipeline Name must consist exclusively
+                    of alphanumeric characters, dashes, dots and underscores.
+                  </p>
+                )}
                 <h3 className="text-lg font-bold">Harmonized Schema</h3>
                 <pre className="bg-gray-100 p-4 text-sm rounded overflow-x-auto max-h-[50vh]">
                   {JSON.stringify(harmonizedSchema, null, 2)}

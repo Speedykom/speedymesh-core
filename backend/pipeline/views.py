@@ -186,7 +186,7 @@ class MergePipelineCreateView(APIView):
         Endpoint for creating a merge pipeline based on user input.
         """
         user_id = retrieve_current_user_id(request)
-        #name = request.data.get("name")
+        name = request.data.get("name")
         harmonized_schema = request.data.get("harmonizedSchema")
         user_transforms = request.data.get("transforms")
         data_products = request.data.get("dataProducts")
@@ -217,7 +217,7 @@ class MergePipelineCreateView(APIView):
         try:
             return generate_hop_pipeline(
                 user_id=user_id,
-                name='testmerge',
+                name=name,
                 harmonized_schema=harmonized_schema,
                 transforms=user_transforms,
                 minio_paths=minio_paths,

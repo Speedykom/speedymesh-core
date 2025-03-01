@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Button } from '@tremor/react';
 import MergeDataProductModal from '../../../common/components/DataProductsView/MergeDialog';
 import HarmonizationModal from '../../../common/components/DataProductsView/HarmonizationModal';
@@ -15,6 +15,8 @@ interface MergeDataProductProps {
   isModalOpen: boolean;
   handleCloseModal: () => void;
 }
+
+const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
 const MergeDataProduct: React.FC<MergeDataProductProps> = ({
   selectedProducts,
@@ -34,17 +36,25 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     {}
   );
   const [harmonizedSchema, setHarmonizedSchema] = useState<any>(null);
+  const [pipelineName, setPipelineName] = useState('');
+  const [pipelineNameError, setPipelineNameError] = useState<string | null>(
+    null
+  );
 
-  useEffect(() => {
-    const updatedProducts = selectedProducts.map((product) => {
-      return {
-        ...product,
-        conflicts: product.conflicts?.filter(
-          (conflict: string) => !storedTransforms[conflict]
-        ),
-      };
-    });
-  }, [storedTransforms, selectedProducts]);
+  const validatePipelineName = (name: string) => {
+    if (!name.trim()) {
+      return 'Pipeline name is required';
+    }
+    if (!permittedCharactersRegex.test(name)) {
+      return 'Pipeline name contains invalid characters';
+    }
+    return null;
+  };
+
+  const handlePipelineNameChange = (newName: string) => {
+    setPipelineName(newName);
+    setPipelineNameError(validatePipelineName(newName));
+  };
 
   const handleOpenHarmonizationModal = useCallback(() => {
     setIsHarmonizationModalOpen(true);
@@ -93,9 +103,16 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
       return;
     }
 
+    const nameError = validatePipelineName(pipelineName);
+    if (nameError) {
+      setPipelineNameError(nameError);
+      toast.error(nameError, { position: 'bottom-right', autoClose: 2000 });
+      return;
+    }
+
     try {
       await mergePipeline({
-        name: 'Merged_Pipeline',
+        name: pipelineName,
         harmonizedSchema: harmonizedSchema,
         transforms: Object.values(storedTransforms),
         dataProducts: selectedProducts.map((p) => ({ name: p.name })),
@@ -143,6 +160,9 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         handleMerge={harmonizedSchema ? finalizeMerge : handleMerge}
         isMerging={isMerging}
         harmonizedSchema={harmonizedSchema}
+        pipelineName={pipelineName}
+        setPipelineName={handlePipelineNameChange}
+        isPipelineNameValid={!pipelineNameError}
       />
       <HarmonizationModal
         isOpen={isHarmonizationModalOpen}

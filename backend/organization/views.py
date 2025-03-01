@@ -173,7 +173,7 @@ class OrganizationUsers(APIView):
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                if UserRole.SUPER_ADMIN.value in roles or UserRole.ORG_ADMIN.value in roles:
+                if UserRole.ORG_ADMIN.value in roles:
                     users_with_org_roles.append(user)
             return JsonResponse({"users": users_with_org_roles})
         except Exception:

@@ -373,7 +373,7 @@ class TeamUsers(APIView):
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                if (UserRole.SUPER_ADMIN.value) in roles or (UserRole.ORGANIZATION_ADMIN.value in roles) or (UserRole.TEAM_ADMIN.value in roles):
+                if UserRole.TEAM_ADMIN.value in roles:
                     users_with_team_roles.append(user)
             return JsonResponse({"users": users_with_team_roles})
         except Exception as e:

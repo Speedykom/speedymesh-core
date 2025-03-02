@@ -13,6 +13,7 @@ import {
   createMemberBody,
   TeamsOfOrganizationAdminResponse,
   TeamMemberOfTeamAdminResponse,
+  UserWithNoTeams,
 } from './interface';
 
 export const adminApi = createApi({
@@ -163,6 +164,14 @@ export const adminApi = createApi({
       query: () => '/myrealmrole/',
       providesTags: ['admin'],
     }),
+    getUsersWithNoTeams: builder.mutation<UserWithNoTeams, { search: string }>({
+      query: (body) => ({
+        url: '/teams/add',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
   }),
 });
 
@@ -190,4 +199,5 @@ export const {
   useGetTeamsOfOrganizationAdminQuery,
   useGetTeamMemberOfTeamAdminQuery,
   useGetRealmRoleOfUserQuery,
+  useGetUsersWithNoTeamsMutation,
 } = adminApi;

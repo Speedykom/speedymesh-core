@@ -242,3 +242,12 @@ export interface TeamMemberOfTeamAdminResponse {
     realm_roles: Array<{ name: string }>;
   }>;
 }
+
+export interface UserWithNoTeams {
+  users: never[];
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}

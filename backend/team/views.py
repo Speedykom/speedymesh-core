@@ -185,6 +185,17 @@ class TeamsView(APIView):
 
             admin = get_keycloak_admin()
 
+
+            user_teams = admin.get_user_groups(user_id=new_admin_id)
+            
+            for user_team in user_teams:
+                team = admin.get_group(group_id=user_team["id"])
+                if team["attributes"]:
+                    if team["attributes"]["team_admin"][3] == new_admin_id:
+                        return JsonResponse({"error": "user has already a team"}, status=400)
+                    else:
+                        continue
+            
             try:
                 group = admin.get_group(id)
             except Exception:

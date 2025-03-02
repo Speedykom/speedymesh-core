@@ -288,7 +288,7 @@ export default function AddTeamMember({
           <div className="space-y-1 max-h-60 overflow-y-auto">
             {isLoading ? (
               <div className="text-center py-4 text-gray-500 text-sm">
-                {t('addMemberSidebar.loading') || 'Loading...'}
+                {'...'}
               </div>
             ) : users.length > 0 ? (
               users.map((user) => (

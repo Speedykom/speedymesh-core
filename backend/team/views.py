@@ -421,7 +421,7 @@ class CurrentUserTeamsView(APIView):
 
 class AddTeamMembers(APIView):
     keycloak_scopes = {
-        "GET": "user:read"
+        "POST": "user:read"
     }
     
     def post(self, request):

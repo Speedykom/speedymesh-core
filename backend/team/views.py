@@ -109,6 +109,16 @@ class TeamsView(APIView):
             except Exception:
                 return JsonResponse({"error": "invalid team_admin_id, user not found."}, status=400)
             
+            user_teams = admin.get_user_groups(user_id=team_admin_id)
+            
+            for user_team in user_teams:
+                team = admin.get_group(group_id=user_team["id"])
+                if team["attributes"]:
+                    if team["attributes"]["team_admin"][3] == team_admin_id:
+                        return JsonResponse({"error": "user has already a team"}, status=400)
+                    else:
+                        continue
+
             organization = admin.get_group_by_path(f"/{organization_name}")
             
             extra_attributes = {

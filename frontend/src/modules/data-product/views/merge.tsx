@@ -122,6 +122,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         position: 'bottom-right',
         autoClose: 2000,
       });
+      window.location.href = `/pipelines/${pipelineName}`;
     } catch (error) {
       toast.error('Failed to create merge pipeline.', {
         position: 'bottom-right',

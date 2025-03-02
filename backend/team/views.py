@@ -418,3 +418,35 @@ class CurrentUserTeamsView(APIView):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
+class AddTeamMembers(APIView):
+    keycloak_scopes = {
+        "GET": "user:read"
+    }
+    
+    def post(self, request):
+        try:
+            search_query = request.data.get("search", "").strip().lower()
+            valid_users = []
+            keycloak_admin = get_keycloak_admin()
+            users = keycloak_admin.get_users()
+            
+            for user in users:
+                user_id = user["id"]
+                groups = keycloak_admin.get_user_groups(user_id=user_id)
+                
+                if any(group.get('path', '').count('/') > 1 for group in groups):
+                    continue  
+                
+                username = user.get("username", "").lower()
+                email = user.get("email", "").lower()
+
+                if search_query:
+                    if search_query in username or search_query in email:
+                        valid_users.append(user)
+                else:
+                    valid_users.append(user)
+
+            return JsonResponse({"users": valid_users})
+        except Exception as e:
+            return JsonResponse({"error": f"{e}"}, status=500)

@@ -109,6 +109,13 @@ class OrganizationsView(APIView):
             if not organization_admin or not organization_name:
                 return JsonResponse({"error": "organization_name and organization_admin are required"}, status=400)
             
+            user_groups = admin.get_user_groups(organization_admin)
+            
+            number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+            
+            if number_of_owned_orgs >= 1:
+                return JsonResponse({"validation": "user already owns an organization"})
+            
             old_admin = admin.get_group_members(id)
             if not old_admin[0]["id"]:
                 return JsonResponse({"error": "failed to get the organization admin"}, status=400)

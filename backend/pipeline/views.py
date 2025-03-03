@@ -23,6 +23,7 @@ import time
 import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
+from urllib.parse import urljoin
 
 
 class AirflowInstance:
@@ -705,3 +706,56 @@ class TemplateView(APIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+class DHIS2View(APIView):
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
+
+    def _make_request(self, base_url, endpoint, username, password): # helper function to make http requests
+        url = urljoin(base_url, endpoint)
+        try:
+            response = requests.get(url, auth=(username, password))
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            return {"status": "error", "message": str(e)}
+
+    def get_resources(self, base_url, username, password):
+        endpoint = "api/resources.json"
+        return self._make_request(base_url, endpoint, username, password)
+
+    def get_data_elements(self, base_url, username, password):
+        endpoint = "api/dataElements?paging=false"
+        return self._make_request(base_url, endpoint, username, password)
+
+    def get_organisation_units(self, base_url, username, password):
+        endpoint = "api/organisationUnits?paging=false"
+        return self._make_request(base_url, endpoint, username, password)
+
+    def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
+        base_url = request.query_params.get("base_url")
+        username = request.query_params.get("username")
+        password = request.query_params.get("password")
+
+        if not base_url or not username or not password:
+            return Response(
+                {"status": "error", "message": "base_url, username, and password are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if resource == "resources":
+            data = self.get_resources(base_url, username, password)
+        elif resource == "dataElements":
+            data = self.get_data_elements(base_url, username, password)
+        elif resource == "organisationUnits":
+            data = self.get_organisation_units(base_url, username, password)
+        else:
+            return Response(
+                {"status": "error", "message": "Invalid resource specified"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if "status" in data and data["status"] == "error":
+            return Response(data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        return Response(data, status=status.HTTP_200_OK)

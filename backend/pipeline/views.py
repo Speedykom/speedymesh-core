@@ -24,6 +24,7 @@ import time
 import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
+from urllib.parse import urljoin
 
 
 class AirflowInstance:
@@ -100,17 +101,22 @@ class PipelineListView(APIView):
 
     def get(self, request, query=None):
         """Endpoint for getting pipelines created by a user"""
-        user_id = retrieve_current_user_id(request)
-        pipelines: list[str] = []
-
+        user_id = get_current_user_id(request)
+        pipelines: list[dict] = []
         objects = client.list_objects(
-            "pipelines", prefix=f"pipelines-created/{user_id}/", include_user_meta=True
+            "pipelines",
+            prefix=f"pipelines-created/{user_id}/",
+            include_user_meta=True,
+            recursive=True,
         )
-        for object in objects:
-            if object.object_name.endswith(".hpl"):
-                object_name = object.object_name.removeprefix(
-                            f"pipelines-created/{user_id}/"
-                        ).removesuffix(".hpl")
+        for obj in objects:
+            parts = obj.object_name.split("/")
+            pipeline_name = parts[2]
+            if obj.object_name.endswith(".hpl"):
+                object_name = obj.object_name.removeprefix(
+                    f"pipelines-created/{user_id}/{pipeline_name}/"
+                ).removesuffix(".hpl")
+
                 metadata = get_pipeline_metadata(client, user_id, object_name)
                 if query:
                     if re.search(query, object_name, re.IGNORECASE):
@@ -149,36 +155,37 @@ class PipelineListView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        try:
-            # Checks if an object with the same name exits
-            client_response = client.get_object(
-                "pipelines", f"pipelines-created/{user_id}/{name}"
-            )
-            client_response.close()
-            client_response.release_conn()
+        pipeline_folder = f"pipelines-created/{user_id}/{name}/"
+        hpl_file_path = f"{pipeline_folder}{name}.hpl"
+
+        # Check if the folder already exists by listing its contents
+        existing_objects = list(
+            client.list_objects("pipelines", prefix=pipeline_folder)
+        )
+        if existing_objects:
             return Response(
                 {
                     "status": "Fail",
-                    "message": f"file already exists with the name {name}",
+                    "message": f"A pipeline with the name '{name}' already exists.",
                 },
                 status=409,
             )
-        except:
-            metadata = {
-                "description": description,
-                "created": datetime.utcnow().isoformat(),
-                "check_status": "success",
-                "check_text": "ValidPipeline",
-            }
-            client_result = client.copy_object(
-                "pipelines",
-                f"pipelines-created/{user_id}/{name}.hpl",
-                CopySource("pipelines", f"templates/{template}"),
-                metadata_directive=REPLACE,
-            )
-            # Metadata for the pipeline should be saved in a separate json file
-            save_pipeline_metadata(client, user_id, name, metadata)
-            return Response({"status": "success"}, status=status.HTTP_200_OK)
+
+        metadata = {
+            "description": description,
+            "created": datetime.utcnow().isoformat(),
+            "check_status": "success",
+            "check_text": "ValidPipeline",
+        }
+        client_result = client.copy_object(
+            "pipelines",
+            hpl_file_path,
+            CopySource("pipelines", f"templates/{template}"),
+            metadata_directive=REPLACE,
+        )
+        # Metadata for the pipeline should be saved in a separate json file
+        save_pipeline_metadata(client, user_id, name, metadata)
+        return Response({"status": "success"}, status=status.HTTP_200_OK)
 
 class MergePipelineCreateView(APIView):
     def post(self, request):
@@ -252,7 +259,7 @@ class PipelineDetailView(APIView):
             minio_host = os.getenv("MINIO_HOST")
             metadata = get_pipeline_metadata(client, user_id, name)
             minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
-            url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}.hpl"
+            url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
             payload = {"names": [url]}
             edit_hop = EditAccessProcess(file=remote_file)
             edit_hop.remote_request_edit(payload)
@@ -354,7 +361,7 @@ class PipelineDownloadView(APIView):
         try:
             # Check if the pipeline exists
             client_response = client.get_object(
-                "pipelines", f"pipelines-created/{user_id}/{name}.hpl"
+                "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
             )
 
             # Read the data from the response
@@ -428,7 +435,7 @@ class PipelineUploadView(APIView):
             try:
                 # Checks if an object with the same name exists
                 client_response = client.get_object(
-                    "pipelines", f"pipelines-created/{user_id}/{name}.hpl"
+                    "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
                 )
                 client_response.close()
                 client_response.release_conn()
@@ -444,7 +451,7 @@ class PipelineUploadView(APIView):
 
                     client_result = client.put_object(
                         bucket_name="pipelines",
-                        object_name=f"pipelines-created/{user_id}/{name}.hpl",
+                        object_name=f"pipelines-created/{user_id}/{name}/{name}.hpl",
                         data=f,
                         length=os.path.getsize(f.name),
                     )
@@ -562,15 +569,15 @@ class PipelineDeleteView(APIView):
             )
 
         # Back up and then delete the pipeline
-        user_id = retrieve_current_user_id(request)
-        hpl_object_name = f"pipelines-created/{user_id}/{name}.hpl"
-        json_object_name = f"pipelines-created/{user_id}/{name}.json"
+        user_id = get_current_user_id(request)
+        hpl_object_name = f"pipelines-created/{user_id}/{name}/{name}.hpl"
+        json_object_name = f"pipelines-created/{user_id}/{name}/{name}.json"
         timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
         backup_hpl_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{timestamp}.hpl"
+            f"pipelines-deleted/{user_id}/{name}_{timestamp}/{name}.hpl"
         )
         backup_json_object_name = (
-            f"pipelines-deleted/{user_id}/{name}_{timestamp}.json"
+            f"pipelines-deleted/{user_id}/{name}_{timestamp}/{name}.json"
         )
 
         try:
@@ -606,8 +613,10 @@ class PipelineDeleteView(APIView):
             )
 
         try:
-            client.remove_object("pipelines", hpl_object_name)
-            client.remove_object("pipelines", json_object_name)
+            objects = client.list_objects("pipelines", prefix=f"pipelines-created/{user_id}/{name}/", include_version=True)
+            print(objects)
+            for obj in objects:
+                client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             return Response(
@@ -734,7 +743,9 @@ class TemplateView(APIView):
             client.copy_object(
                 "pipelines",
                 f"templates/{user_id}/{name}.hpl",
-                CopySource("pipelines", f"pipelines-created/{user_id}/{name}.hpl"),
+                CopySource(
+                    "pipelines", f"pipelines-created/{user_id}/{name}/{name}.hpl"
+                ),
             )
 
             return Response({"status": "success"}, status=status.HTTP_200_OK)
@@ -748,3 +759,56 @@ class TemplateView(APIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+class DHIS2View(APIView):
+    keycloak_scopes = {
+        "GET": "pipeline:read",
+    }
+
+    def _make_request(self, base_url, endpoint, username, password): # helper function to make http requests
+        url = urljoin(base_url, endpoint)
+        try:
+            response = requests.get(url, auth=(username, password))
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            return {"status": "error", "message": str(e)}
+
+    def get_resources(self, base_url, username, password):
+        endpoint = "api/resources.json"
+        return self._make_request(base_url, endpoint, username, password)
+
+    def get_data_elements(self, base_url, username, password):
+        endpoint = "api/dataElements?paging=false"
+        return self._make_request(base_url, endpoint, username, password)
+
+    def get_organisation_units(self, base_url, username, password):
+        endpoint = "api/organisationUnits?paging=false"
+        return self._make_request(base_url, endpoint, username, password)
+
+    def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
+        base_url = request.query_params.get("base_url")
+        username = request.query_params.get("username")
+        password = request.query_params.get("password")
+
+        if not base_url or not username or not password:
+            return Response(
+                {"status": "error", "message": "base_url, username, and password are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if resource == "resources":
+            data = self.get_resources(base_url, username, password)
+        elif resource == "dataElements":
+            data = self.get_data_elements(base_url, username, password)
+        elif resource == "organisationUnits":
+            data = self.get_organisation_units(base_url, username, password)
+        else:
+            return Response(
+                {"status": "error", "message": "Invalid resource specified"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if "status" in data and data["status"] == "error":
+            return Response(data, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        return Response(data, status=status.HTTP_200_OK)

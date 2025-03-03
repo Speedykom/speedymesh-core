@@ -241,7 +241,7 @@ export default function DataProductList() {
               <Link href={`/data-products/${product.id}`}>
                 <ProductCard
                   title={product.name}
-                  country={product.organization || 'Unknown'}
+                  organization={product.organization || 'Unknown'}
                   noConsumer={product.consumers || '0'}
                   update={product.last_update || 'Unknown'}
                   team={product.team || 'Unknown'}

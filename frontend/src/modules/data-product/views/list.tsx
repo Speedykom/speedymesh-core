@@ -73,9 +73,9 @@ export default function DataProductList() {
     if (activeTab === '2') {
       return currentUser ? product.owner_id === currentUser.id : false;
     }
-    // if (activeTab === '3') {
-    //   return currentUser && currentUser.team ? product.team === currentUser.team : false;
-    // }
+    if (activeTab === '3') {
+      if (product.access_type === 'private') return false;
+    }
     return true;
   });
 

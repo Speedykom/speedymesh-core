@@ -107,7 +107,7 @@ export const AddPipeline = ({
     return valid;
   };
 
-  const onFinish = (value: any) => {
+  const onFinish = () => {
     const validResponse = validateForm();
     if (!validResponse) return;
     const payload: any = {
@@ -163,7 +163,7 @@ export const AddPipeline = ({
         loading={isLoading}
         disabled={isLoading}
         className="bg-primary border-0 mt-4"
-        onClick={handleSubmit((values: any) => onFinish(values))}
+        onClick={handleSubmit(onFinish)}
       >
         {t('submit')}
       </Button>

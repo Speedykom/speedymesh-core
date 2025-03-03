@@ -28,17 +28,7 @@ export default function ProductCard({
 }: ProductCardProps) {
   const disabledContent = 'XXX';
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    // Prevent navigation if we're clicking the edit button or its container
-    if (
-      e.target instanceof Element &&
-      (e.target.closest('button') ||
-        e.target.closest('svg') ||
-        e.target.closest('path'))
-    ) {
-      return;
-    }
-
+  const handleCardClick = () => {
     if (!disabled) {
       window.location.href = `/data-products/${productId}`;
     }

@@ -72,6 +72,13 @@ class OrganizationsView(APIView):
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
 
+        user_groups = keycloak_admin.get_user_groups(admin_id)
+
+        number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+        
+        if number_of_owned_orgs >= 1:
+            return JsonResponse({"validation": "user already owns an organization"})
+        
         if org_name is None or admin_id is None:
             return JsonResponse({"error": "Missing Parameters: 'org_name' and 'admin_id' are required."}, status=400)
 
@@ -81,7 +88,7 @@ class OrganizationsView(APIView):
         except KeycloakPostError as e:
             if e.response_code == 409:
                 error_message = f"organization '{org_name}' already exists."
-                return JsonResponse({"error": error_message}, status=409)
+                return JsonResponse({"error": error_message})
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
         try:
@@ -101,6 +108,13 @@ class OrganizationsView(APIView):
             organization_admin = body.get("organization_admin")
             if not organization_admin or not organization_name:
                 return JsonResponse({"error": "organization_name and organization_admin are required"}, status=400)
+            
+            user_groups = admin.get_user_groups(organization_admin)
+            
+            number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+            
+            if number_of_owned_orgs >= 1:
+                return JsonResponse({"validation": "user already owns an organization"})
             
             old_admin = admin.get_group_members(id)
             if not old_admin[0]["id"]:
@@ -166,8 +180,33 @@ class OrganizationUsers(APIView):
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                if UserRole.SUPER_ADMIN.value in roles or UserRole.ORG_ADMIN.value in roles:
+                if UserRole.ORG_ADMIN.value in roles:
                     users_with_org_roles.append(user)
             return JsonResponse({"users": users_with_org_roles})
         except Exception:
             return JsonResponse({"error": "error when listing users with organization or super admin roles"}, status=500)
+
+class UserRealmRole(APIView):
+    keycloak_scopes = {
+        "GET": "user:read",
+    }
+
+    def get(self, request):
+        keycloak_admin = get_keycloak_admin()
+        try:
+            id = retrieve_current_user_id(request)
+            
+            if not id:
+                return JsonResponse({"error": "user ID is missing"}, status=400)
+            
+            realm_roles = keycloak_admin.get_realm_roles_of_user(id)
+            
+            if not realm_roles:
+                return JsonResponse({"error": "no roles found for the user"}, status=404)
+            
+            role_names = {role["name"] for role in realm_roles}
+            current_role = [role for role in UserRole if role.value in role_names][0].value
+            return JsonResponse({"realm_role": current_role}, status=200)
+        
+        except Exception as e:
+            return JsonResponse({"error": f"{str(e)}"}, status=500)

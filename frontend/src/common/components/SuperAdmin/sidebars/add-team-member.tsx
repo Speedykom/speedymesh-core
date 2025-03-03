@@ -1,4 +1,5 @@
 import {
+  useAddUsersToTeamMutation,
   useCreateMemberMutation,
   useGetUsersWithNoTeamsMutation,
 } from '@/modules/admin/admin';
@@ -33,6 +34,8 @@ export default function AddTeamMember({
   id,
   closeSidebar,
 }: AddTeamMemberProps) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [addUserToTeam] = useAddUsersToTeamMutation();
   const [getUsersWithNoTeams] = useGetUsersWithNoTeamsMutation();
   const { t } = useTranslation();
   const [viewMode, setViewMode] = useState<'create' | 'existing'>('create');
@@ -97,7 +100,15 @@ export default function AddTeamMember({
   };
 
   function addExistingUsers() {
-    closeSidebar();
+    addUserToTeam({
+      user_ids: selectedUsers,
+      team_id: id,
+    })
+      .unwrap()
+      .then(() => {
+        closeSidebar();
+        window.location.reload();
+      });
   }
 
   const getUserDisplayName = (user: UserWithNoTeam) => {

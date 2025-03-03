@@ -421,7 +421,8 @@ class CurrentUserTeamsView(APIView):
 
 class AddTeamMembers(APIView):
     keycloak_scopes = {
-        "POST": "user:read"
+        "POST": "user:read",
+        "PUT": "user:add",
     }
     
     def post(self, request):
@@ -448,5 +449,18 @@ class AddTeamMembers(APIView):
                     valid_users.append(user)
 
             return JsonResponse({"users": valid_users})
+        except Exception as e:
+            return JsonResponse({"error": f"{e}"}, status=500)
+    
+    def put(self, request):
+        keycloak_admin = get_keycloak_admin()
+        try:
+            user_ids = request.data.get("user_ids", [])
+            team_id = request.data.get("team_id", '')
+            
+            for user_id in user_ids:
+                keycloak_admin.group_user_add(user_id=user_id, group_id=team_id)
+            
+            return JsonResponse({"success": "users added to the team"}, status=200)
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)

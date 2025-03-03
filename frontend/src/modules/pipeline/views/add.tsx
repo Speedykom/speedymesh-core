@@ -110,7 +110,21 @@ export const AddPipeline = ({
   const onFinish = (value: any) => {
     const validResponse = validateForm();
     if (!validResponse) return;
-    addPipeline({ ...value, template: template.name }).then((res: any) => {
+    const payload: any = {
+      name: formData.name,
+      description: formData.description,
+      template: template.name,
+    };
+    if (condition) {
+      Object.assign(payload, {
+        urlName: formData.urlName,
+        userName: formData.userName,
+        password: formData.password,
+        orgUnitLevel: formData.orgUnitLevel,
+        period: formData.period,
+      });
+    }
+    addPipeline(payload).then((res: any) => {
       if (res.error) {
         if (
           res.error.message &&

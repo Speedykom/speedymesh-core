@@ -184,18 +184,27 @@ def get_assigned_instance(identifier = ''):
   with instances_lock:
     if identifier == '':
       assigned_hop_id = assign_random_instance_name()
-      if len(user_instances) < nb_instances:
+      if (len(user_instances) + len(available_instances)) < nb_instances:
         available_instances.append(assigned_hop_id)
         return assigned_hop_id
       raise Exception("No available instances.")
     
     if identifier in user_instances:
+      client = docker.from_env()
+      hop_container = client.containers.get(user_instances[identifier])
+      hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
+      
       return user_instances[identifier]
+    
     elif len(user_instances) < nb_instances:
-      # if there are available instances
-      if (len(available_instances) > 0):
+      if (len(available_instances) > 0): # if there are available instances
         assigned_hop_id = available_instances.pop()
         user_instances[identifier] = assigned_hop_id
+        
+        client = docker.from_env()
+        hop_container = client.containers.get(assigned_hop_id)
+        hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
+        
         return assigned_hop_id
       else:
         assigned_hop_id = assign_random_instance_name()
@@ -227,11 +236,7 @@ def start_hop_container(user_id = '', assigned_hop_id = ''):
     network=docker_project_name + '_default'
   )
 
-  if(user_id != ''):
-    client = docker.from_env()
-    hop_container = client.containers.get(assigned_hop_id)
-    hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
-
+  # if(user_id != ''):
   #   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
   #   container_threads[user_id].start()
 

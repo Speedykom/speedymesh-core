@@ -37,20 +37,36 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   useEffect(() => {
     const checkHopInstance = async () => {
-      if (hopData) {
+      if (data && 'instance' in data && data.instance) {
+        try {
+          const response = await fetch(`/${data.instance}/ui`);
+          if (response.status === 200) {
+            setIsHopInstanceAvailable(true);
+            setHopInstance(data.instance);
+          } else {
+            setIsHopInstanceAvailable(false);
+          }
+        } catch (error) {
+          setIsHopInstanceAvailable(false);
+        }
+      } else if (hopData) {
         try {
           let response;
+          let retryCount = 0;
+          const maxRetries = 30;
+
           do {
             response = await fetch(`/${hopData.instance}/ui`);
-            if (response.status == 200) {
+            if (response.status === 200) {
               setIsHopInstanceAvailable(true);
               setHopInstance(hopData.instance);
               break;
             } else {
               setIsHopInstanceAvailable(false);
               await new Promise((resolve) => setTimeout(resolve, 1000));
+              retryCount++;
             }
-          } while (response.status != 200);
+          } while (response.status !== 200 && retryCount < maxRetries);
         } catch (error) {
           setIsHopInstanceAvailable(false);
         }

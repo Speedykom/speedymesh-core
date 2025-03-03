@@ -31,13 +31,21 @@ export const AddPipeline = ({
   const onFinish = (value: any) => {
     addPipeline({ ...value, template: template.name }).then((res: any) => {
       if (res.error) {
-        const { data } = res.error;
-        const { message } = data;
-
-        toast.error(message, { position: 'top-right' });
+        if (
+          res.error.message &&
+          res.error.message.startsWith('A pipeline with the name') &&
+          res.error.message.endsWith('already exists.')
+        ) {
+          toast.error('Pipeline with the same name exists', {
+            position: 'top-right',
+          });
+        } else {
+          toast.error(res.error.message || 'An unexpected error occurred', {
+            position: 'top-right',
+          });
+        }
         return;
       }
-
       toast.success(t('pipelineCreatedSuccessfully'), {
         position: 'top-right',
       });

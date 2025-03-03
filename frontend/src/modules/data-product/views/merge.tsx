@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@tremor/react';
 import MergeDataProductModal from '../../../common/components/DataProductsView/MergeDialog';
 import HarmonizationModal from '../../../common/components/DataProductsView/HarmonizationModal';
@@ -25,6 +26,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
   isModalOpen,
   handleCloseModal,
 }) => {
+  const { t } = useTranslation();
   const [isHarmonizationModalOpen, setIsHarmonizationModalOpen] =
     useState(false);
   const [isTransformModalOpen, setIsTransformModalOpen] = useState(false);
@@ -43,10 +45,10 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
 
   const validatePipelineName = (name: string) => {
     if (!name.trim()) {
-      return 'Pipeline name is required';
+      return t('dataProductMerge.errors.pipelineRequired');
     }
     if (!permittedCharactersRegex.test(name)) {
-      return 'Pipeline name contains invalid characters';
+      return t('dataProductMerge.errors.invalidCharacters');
     }
     return null;
   };
@@ -76,7 +78,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
 
   const handleMerge = async () => {
     if (selectedProducts.length < 2) {
-      toast.error('Please select at least two data products to merge.', {
+      toast.error(t('dataProductMerge.errors.selectAtLeastTwo'), {
         position: 'bottom-right',
         autoClose: 2000,
         hideProgressBar: true,
@@ -90,13 +92,12 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
       return;
     }
 
-    // Open the schema harmonization modal for step 1
     handleOpenHarmonizationModal();
   };
 
   const finalizeMerge = async () => {
     if (!harmonizedSchema) {
-      toast.error('No harmonized schema found.', {
+      toast.error(t('dataProductMerge.errors.noHarmonizedSchema'), {
         position: 'bottom-right',
         autoClose: 2000,
       });
@@ -118,13 +119,13 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         dataProducts: selectedProducts.map((p) => ({ name: p.name })),
       });
 
-      toast.success('Merge pipeline created successfully!', {
+      toast.success(t('dataProductMerge.success.pipelineCreated'), {
         position: 'bottom-right',
         autoClose: 2000,
       });
       window.location.href = `/pipelines/${pipelineName}`;
     } catch (error) {
-      toast.error('Failed to create merge pipeline.', {
+      toast.error(t('dataProductMerge.errors.mergeFailed'), {
         position: 'bottom-right',
       });
     }

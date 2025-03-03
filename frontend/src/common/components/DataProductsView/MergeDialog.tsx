@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Card, TextInput } from '@tremor/react';
 import { FaArrowsAltH } from 'react-icons/fa';
 import Modal from 'react-modal';
+import { useTranslation } from 'react-i18next';
 
 interface MergeDataProductModalProps {
   isOpen: boolean;
@@ -26,11 +27,13 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
   setPipelineName,
   isPipelineNameValid,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <Modal
       isOpen={isOpen}
       onRequestClose={onClose}
-      contentLabel="Merge Data Products Modal"
+      contentLabel={t('mergeDataProductModal.title')}
       className="fixed inset-0 flex items-center justify-center z-50 bg-transparent"
       overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-40"
       closeTimeoutMS={300}
@@ -41,15 +44,19 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
         <div className="overflow-y-auto max-h-[70vh] pr-2">
           <div className="space-y-4">
             <div className="space-y-2">
-              <h1 className="text-3xl font-bold">Merge Data Products</h1>
+              <h1 className="text-3xl font-bold">
+                {t('mergeDataProductModal.title')}
+              </h1>
               <p className="text-sm">
-                You are about to merge the following data products.
+                {t('mergeDataProductModal.description')}
               </p>
             </div>
 
             <div className="space-y-1">
               <div className="flex flex-row justify-between">
-                <p className="text-[#575757] text-sm">Selected Data Products</p>
+                <p className="text-[#575757] text-sm">
+                  {t('mergeDataProductModal.selectedDataProducts')}
+                </p>
               </div>
               {selectedDataProducts.map((product) => (
                 <Card key={product.id} className="p-4">
@@ -62,7 +69,7 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
               <Card className="p-4">
                 <div className="flex items-center gap-3">
                   <FaArrowsAltH size={40} />
-                  <p>Merge the selected data products.</p>
+                  <p>{t('mergeDataProductModal.mergeAction')}</p>
                 </div>
               </Card>
             </div>
@@ -70,21 +77,24 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
             {harmonizedSchema && (
               <div className="space-y-2 mt-4">
                 <label className="block text-sm font-bold text-gray-700">
-                  Merge Pipeline Name
+                  {t('mergeDataProductModal.mergePipelineName')}
                 </label>
                 <TextInput
                   value={pipelineName}
                   onChange={(e) => setPipelineName(e.target.value)}
-                  placeholder="Enter pipeline name"
-                  className={`mt-1 p-2 border ${isPipelineNameValid ? 'border-green-500' : 'border-red-500'} rounded w-full`}
+                  placeholder={t('mergeDataProductModal.enterPipelineName')}
+                  className={`mt-1 p-2 border ${
+                    isPipelineNameValid ? 'border-green-500' : 'border-red-500'
+                  } rounded w-full`}
                 />
                 {!isPipelineNameValid && pipelineName.length > 0 && (
                   <p className="text-red-500 text-sm mt-1">
-                    Invalid characters. Pipeline Name must consist exclusively
-                    of alphanumeric characters, dashes, dots and underscores.
+                    {t('mergeDataProductModal.invalidPipelineName')}
                   </p>
                 )}
-                <h3 className="text-lg font-bold">Harmonized Schema</h3>
+                <h3 className="text-lg font-bold">
+                  {t('mergeDataProductModal.harmonizedSchema')}
+                </h3>
                 <pre className="bg-gray-100 p-4 text-sm rounded overflow-x-auto max-h-[50vh]">
                   {JSON.stringify(harmonizedSchema, null, 2)}
                 </pre>
@@ -95,10 +105,12 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
 
         <div className="py-2 flex justify-end space-x-1">
           <Button variant="primary" onClick={handleMerge} disabled={isMerging}>
-            {isMerging ? 'Merging...' : 'Merge'}
+            {isMerging
+              ? t('mergeDataProductModal.merging')
+              : t('mergeDataProductModal.merge')}
           </Button>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('mergeDataProductModal.cancel')}
           </Button>
         </div>
       </div>

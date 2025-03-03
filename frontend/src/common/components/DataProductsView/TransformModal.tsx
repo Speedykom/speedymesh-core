@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Card } from '@tremor/react';
 import Modal from 'react-modal';
 import { transforms } from '../../utils/transforms';
+import { useTranslation } from 'react-i18next';
 
 interface TransformModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ const TransformModal: React.FC<TransformModalProps> = ({
   dimension,
   onApply,
 }) => {
+  const { t } = useTranslation();
   const [selectedTransform, setSelectedTransform] = useState<string | null>(
     null
   );
@@ -47,13 +49,13 @@ const TransformModal: React.FC<TransformModalProps> = ({
 
   const handleApply = () => {
     if (!selectedTransform) {
-      setError('Please select a transform.');
+      setError(t('transformModal.selectTransformError'));
       return;
     }
 
     const transform = transforms.find((t) => t.name === selectedTransform);
     if (!transform) {
-      setError('Invalid transform selected.');
+      setError(t('transformModal.invalidTransformError'));
       return;
     }
 
@@ -62,7 +64,11 @@ const TransformModal: React.FC<TransformModalProps> = ({
     );
 
     if (missingParameters.length > 0) {
-      setError(`Missing required parameters: ${missingParameters.join(', ')}`);
+      setError(
+        t('transformModal.missingParametersError', {
+          missingParameters: missingParameters.join(', '),
+        })
+      );
       return;
     }
 
@@ -74,7 +80,7 @@ const TransformModal: React.FC<TransformModalProps> = ({
     <Modal
       isOpen={isOpen}
       onRequestClose={onClose}
-      contentLabel="Transform Field"
+      contentLabel={t('transformModal.title')}
       className="fixed inset-0 flex items-center justify-center z-50 bg-transparent"
       overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-40"
       closeTimeoutMS={300}
@@ -82,11 +88,8 @@ const TransformModal: React.FC<TransformModalProps> = ({
       aria-describedby="modal-description"
     >
       <div className="bg-white p-6 rounded shadow-lg w-[650px] max-h-[80vh] flex flex-col">
-        <h1 className="text-3xl font-bold">Transform Field</h1>
-        <p className="mb-4">
-          Select and configure a transformation for the field{' '}
-          <strong>{dimension}</strong>.
-        </p>
+        <h1 className="text-3xl font-bold">{t('transformModal.title')}</h1>
+        <p className="mb-4">{t('transformModal.description', { dimension })}</p>
 
         <div className="overflow-y-auto max-h-[60vh] pr-2">
           <div className="space-y-4">
@@ -108,7 +111,9 @@ const TransformModal: React.FC<TransformModalProps> = ({
 
           {selectedTransform && selectedTransform !== 'delete' && (
             <div className="mt-4 space-y-4">
-              <h3 className="text-xl font-bold">Parameters</h3>
+              <h3 className="text-xl font-bold">
+                {t('transformModal.parametersTitle')}
+              </h3>
               {transforms.find((t) => t.name === selectedTransform)
                 ?.parameters &&
                 Object.entries(
@@ -139,14 +144,14 @@ const TransformModal: React.FC<TransformModalProps> = ({
 
         <div className="py-4 flex justify-end space-x-2">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('transformModal.cancel')}
           </Button>
           <Button
             variant="primary"
             onClick={handleApply}
             disabled={!selectedTransform}
           >
-            Apply
+            {t('transformModal.apply')}
           </Button>
         </div>
       </div>

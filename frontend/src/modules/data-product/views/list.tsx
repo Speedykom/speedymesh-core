@@ -47,10 +47,10 @@ export default function DataProductList() {
 
   const [activeTab, setActiveTab] = useState('1');
 
-  if (isLoading) return <p>Loading...</p>;
-  if (isError) return <p>Error loading data.</p>;
-  if (rolesLoading) return <p>Loading roles...</p>;
-  if (rolesError) return <p>Error loading roles.</p>;
+  if (isLoading) return <p>{t('loading.data')}</p>;
+  if (isError) return <p>{t('error.data')}</p>;
+  if (rolesLoading) return <p>{t('loading.roles')}</p>;
+  if (rolesError) return <p>{t('error.roles')}</p>;
 
   const sortedProducts = [...(DataProduct.resources || [])].sort(
     (a, b) =>
@@ -163,18 +163,17 @@ export default function DataProductList() {
       <div className="flex gap-4 mb-4">
         <Button
           onClick={toggleMergeMode}
-          variant="primary"
-          className="bg-primary"
+          className="bg-primary border-0 mt-4"
         >
-          {isMergeMode ? 'Cancel Merge' : 'Merge Data Products'}
+          {isMergeMode ? t('dataProductMerge.cancel') : t('dataProductMerge.start')}
         </Button>
         {isMergeMode && (
           <Button
             onClick={handleOpenModal}
-            variant="secondary"
+            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
             disabled={selectedProducts.length < 2}
           >
-            Start Merge
+            {t('dataProductMerge.begin')}
           </Button>
         )}
       </div>

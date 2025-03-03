@@ -6,7 +6,7 @@ import {
 
 interface ProductCardProps {
   title: string;
-  country: string;
+  organization: string;
   noConsumer: string;
   update: string;
   team: string;
@@ -17,7 +17,7 @@ interface ProductCardProps {
 }
 export default function ProductCard({
   title,
-  country,
+  organization,
   noConsumer,
   update,
   team,
@@ -28,34 +28,33 @@ export default function ProductCard({
 }: ProductCardProps) {
   const disabledContent = 'XXX';
 
-  const handleCardClick = () => {
-    if (!disabled) {
-      window.location.href = `/data-products/${productId}`;
-    }
-  };
-
-  const handleEditClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    if (edit) {
-      edit();
-    }
-  };
-
   return (
     <Card
       className={`p-4 border border-gray-300 rounded shadow-md bg-white ${
         disabled ? 'opacity-60 cursor-not-allowed' : ''
       }`}
-      onClick={handleCardClick}
     >
-      <div style={{ pointerEvents: disabled ? 'none' : 'auto' }}>
+      <div
+        onClick={() => {
+          if (!disabled) {
+            window.location.href = `/data-products/${productId}`;
+          }
+        }}
+        style={{ pointerEvents: disabled ? 'none' : 'auto' }}
+      >
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-xl font-semibold text-black">
             {disabled ? disabledContent : title}
           </h2>
           {edit != undefined && !disabled && (
-            <button className="relative p-2 z-20" onClick={handleEditClick}>
+            <button
+              className="relative p-2 z-20"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                edit();
+              }}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -75,7 +74,7 @@ export default function ProductCard({
         </div>
 
         <h3 className="mt-2 text-gray-600">
-          Country: {disabled ? disabledContent : country}
+          Organization: {disabled ? disabledContent : organization}
         </h3>
         <h3 className="mt-2 text-gray-600">
           No of Consumers: {disabled ? disabledContent : noConsumer}

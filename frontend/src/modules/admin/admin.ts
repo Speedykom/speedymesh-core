@@ -172,6 +172,16 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
+    addUsersToTeam: builder.mutation<
+      void,
+      { user_ids: Array<string>; team_id: string }
+    >({
+      query: (body) => ({
+        url: '/teams/add',
+        method: 'PUT',
+        body,
+      }),
+    }),
   }),
 });
 
@@ -200,4 +210,5 @@ export const {
   useGetTeamMemberOfTeamAdminQuery,
   useGetRealmRoleOfUserQuery,
   useGetUsersWithNoTeamsMutation,
+  useAddUsersToTeamMutation,
 } = adminApi;

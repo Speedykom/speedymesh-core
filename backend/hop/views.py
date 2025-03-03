@@ -181,10 +181,11 @@ def assign_random_instance_name(instance_name = 'hop'):
   return f'{instance_name}{uuid.uuid4().int % 10**16:016d}'
 
 def get_assigned_instance(identifier = ''):  
+  total_instances = len(user_instances) + len(available_instances)
   with instances_lock:
     if identifier == '':
       assigned_hop_id = assign_random_instance_name()
-      if (len(user_instances) + len(available_instances)) < nb_instances:
+      if total_instances < nb_instances:
         available_instances.append(assigned_hop_id)
         return assigned_hop_id
       raise Exception("No available instances.")
@@ -196,7 +197,7 @@ def get_assigned_instance(identifier = ''):
       
       return user_instances[identifier]
     
-    elif len(user_instances) < nb_instances:
+    elif total_instances < nb_instances:
       if (len(available_instances) > 0): # if there are available instances
         assigned_hop_id = available_instances.pop()
         user_instances[identifier] = assigned_hop_id
@@ -263,7 +264,8 @@ def stop_container_after_delay(container_identifier, delay):
     if len(user_instances) >= nb_instances:
       if container_identifier in user_instances.values():
         del user_instances[user_id]
-        del container_threads[user_id]
+        if user_id in container_threads:
+          del container_threads[user_id]
         
         stop_docker_container(container_identifier)
         

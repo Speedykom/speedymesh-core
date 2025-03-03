@@ -6,10 +6,6 @@ from utils.docker_container_manager import stop_docker_container
 class HopHandler(BaseHandler):
     async def handle_user_left(self, payload):
         await self.cleanup_user_instance()
-        
-    async def handle_join_queue(self, payload):
-        if self.user_id not in waiting_queue:
-            waiting_queue.append(self.user_id)
 
     async def cleanup_user_instance(self):
         if self.user_id in user_instances:

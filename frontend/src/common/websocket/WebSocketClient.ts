@@ -5,7 +5,8 @@ export type WebSocketEventType =
   | 'HOP_USER_LEFT'
   | 'HOP_JOIN_QUEUE'
   | 'HOP_QUEUE_POSITION'
-  | 'HOP_ERROR';
+  | 'HOP_ERROR'
+  | 'NOTIFICATION';
 
 export interface WebSocketMessage {
   type: WebSocketEventType;
@@ -27,6 +28,7 @@ class WebSocketClient {
   };
   private baseUrl: string;
   private userId: string | null = null;
+  private messageHandlers: { [key: string]: ((data: any) => void)[] } = {};
 
   constructor() {
     const { publicRuntimeConfig } = getConfig();
@@ -49,6 +51,18 @@ class WebSocketClient {
     };
 
     this.socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+
+        const handlers = this.messageHandlers[data.type];
+        if (handlers) {
+          handlers.forEach((handler) => handler(data));
+        }
+      } catch (error) {
+        /* eslint-disable no-console */
+        console.error('Error parsing WebSocket message:', error);
+      }
+
       const message: WebSocketMessage = JSON.parse(event.data);
       const handlers = this.eventHandlers.get(message.type);
       handlers?.forEach((handler) => handler(message.payload));
@@ -63,11 +77,11 @@ class WebSocketClient {
     };
   }
 
-  subscribe(event: WebSocketEventType, handler: Function) {
-    if (!this.eventHandlers.has(event)) {
-      this.eventHandlers.set(event, new Set());
+  subscribe(type: string, handler: (data: any) => void) {
+    if (!this.messageHandlers[type]) {
+      this.messageHandlers[type] = [];
     }
-    this.eventHandlers.get(event)?.add(handler);
+    this.messageHandlers[type].push(handler);
   }
 
   unsubscribe(event: WebSocketEventType, handler: Function) {

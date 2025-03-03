@@ -65,8 +65,15 @@ export default function ProductCard({
           <h2 className="text-xl font-semibold text-black">
             {disabled ? disabledContent : title}
           </h2>
-          {edit && !disabled && (
-            <Link className="relative p-2 z-20" href="" onClick={edit}>
+          {edit != undefined && !disabled && (
+            <button
+              className="relative p-2 z-20"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                edit();
+              }}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"

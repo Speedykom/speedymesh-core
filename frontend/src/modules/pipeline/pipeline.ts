@@ -115,4 +115,5 @@ export const {
   useUploadTemplateMutation,
   useDeletePipelineMutation,
   useGetRessourcesQuery,
+  useLazyGetRessourcesQuery,
 } = pipelineApi;

@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import Drawer from '@/common/components/common/Drawer';
-import { Button, TextInput, Select, SelectItem } from '@tremor/react';
+import {
+  Button,
+  TextInput,
+  Select,
+  SelectItem,
+  MultiSelect,
+  MultiSelectItem,
+} from '@tremor/react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import {
@@ -9,7 +16,7 @@ import {
 } from '../pipeline';
 import { useTranslation } from 'react-i18next';
 import { periods } from '@/common/utils/dhis2';
-import { Template, Period, OrganisationUnit } from '../interface';
+import { Template, Period, Unit } from '../interface';
 
 interface AddPipelineProps {
   state: boolean;
@@ -39,9 +46,26 @@ export const AddPipeline = ({
     password: '',
     orgUnitLevel: '',
     period: '',
+    dataElements: [],
   };
+  const [allResourcesData, setAllResourcesData] = useState<{
+    organisationUnitLevels: Unit[];
+    dataElements: Unit[];
+  }>({
+    organisationUnitLevels: [],
+    dataElements: [],
+  });
   const [formData, setFormData] = useState(initialState);
-  const [errors, setErrors] = useState({ ...initialState });
+  const [errors, setErrors] = useState({
+    name: '',
+    description: '',
+    urlName: '',
+    userName: '',
+    password: '',
+    orgUnitLevel: '',
+    period: '',
+    dataElements: '',
+  });
   const [connexionErrors, setConnexionErrors] = useState({
     userName: '',
     password: '',
@@ -73,7 +97,11 @@ export const AddPipeline = ({
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const validateConnexion = () => {
     let validConnexion = true;
-    const newConnexionErrors: typeof errors = { ...initialState };
+    const newConnexionErrors = {
+      userName: '',
+      password: '',
+      urlName: '',
+    };
     if (!formData.urlName) {
       newConnexionErrors.urlName = t('urlRequiredConnexion');
       validConnexion = false;
@@ -97,7 +125,16 @@ export const AddPipeline = ({
   };
   const validateForm = () => {
     let valid = true;
-    const newErrors: typeof errors = { ...initialState };
+    const newErrors: typeof errors = {
+      name: '',
+      description: '',
+      urlName: '',
+      userName: '',
+      password: '',
+      orgUnitLevel: '',
+      period: '',
+      dataElements: '',
+    };
     if (!formData.name) {
       newErrors.name = t('pipelineNameRequired');
       valid = false;
@@ -137,6 +174,10 @@ export const AddPipeline = ({
         newErrors.period = t('periodRequired');
         valid = false;
       }
+      if (!formData.dataElements || formData.dataElements.length === 0) {
+        newErrors.dataElements = t('dataElementsRequired');
+        valid = false;
+      }
     }
     setErrors(newErrors);
     return valid;
@@ -146,16 +187,32 @@ export const AddPipeline = ({
     const validResponse = validateConnexion();
     if (!validResponse) return;
     try {
-      const response = await getRessources({
+      const responseOrgUnitsLevels = await getRessources({
         resource: 'organisationUnitLevels',
         base_url: formData.urlName,
         username: formData.userName,
         password: formData.password,
       }).unwrap();
-      if (response) {
+      const responseDataElements = await getRessources({
+        resource: 'dataElements',
+        base_url: formData.urlName,
+        username: formData.userName,
+        password: formData.password,
+      }).unwrap();
+      console.log(responseDataElements.dataElements.length);
+      if (responseOrgUnitsLevels && responseDataElements) {
         toast.success('Connexion established', { position: 'top-right' });
+        setAllResourcesData({
+          organisationUnitLevels: responseOrgUnitsLevels.organisationUnitLevels,
+          dataElements: responseDataElements.dataElements,
+        });
+        console.log(allResourcesData);
         setDisabledFields(false);
-        setConnexionErrors({ userName: '', password: '', urlName: '' });
+        setConnexionErrors({
+          userName: '',
+          password: '',
+          urlName: '',
+        });
       }
     } catch (error) {
       toast.error('Connexion failed', { position: 'top-right' });
@@ -206,8 +263,21 @@ export const AddPipeline = ({
 
   const cancel = () => {
     setFormData(initialState);
-    setErrors(initialState);
-    setConnexionErrors({ userName: '', password: '', urlName: '' });
+    setErrors({
+      name: '',
+      description: '',
+      urlName: '',
+      userName: '',
+      password: '',
+      orgUnitLevel: '',
+      period: '',
+      dataElements: '',
+    });
+    setConnexionErrors({
+      userName: '',
+      password: '',
+      urlName: '',
+    });
     setDisabledFields(true);
     reset();
     onClose();
@@ -382,13 +452,11 @@ export const AddPipeline = ({
                   handleInputChange('orgUnitLevel', value)
                 }
               >
-                {resourcesData?.organisationUnitLevels?.map(
-                  (unit: OrganisationUnit) => (
-                    <SelectItem key={unit.id} value={unit.id}>
-                      {t(unit.displayName)}
-                    </SelectItem>
-                  )
-                )}
+                {allResourcesData?.organisationUnitLevels?.map((unit: Unit) => (
+                  <SelectItem key={unit.id} value={unit.id}>
+                    {t(unit.displayName)}
+                  </SelectItem>
+                ))}
               </Select>
               {errors.orgUnitLevel && (
                 <p className="text-red-500 text-xs mt-1">
@@ -420,6 +488,34 @@ export const AddPipeline = ({
               {errors.period && (
                 <p className="text-red-500 text-xs mt-1 mb-4">
                   {errors.period}
+                </p>
+              )}
+            </div>
+            <div>
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
+                htmlFor="dataElements"
+              >
+                {t('dataElements')}*
+              </label>
+              <MultiSelect
+                disabled={disabledFields}
+                placeholder={t('selectDataElements')}
+                value={formData.dataElements}
+                onValueChange={(value) =>
+                  handleInputChange('dataElements', value)
+                }
+                className="mb-2"
+              >
+                {allResourcesData?.dataElements?.map((unit: Unit) => (
+                  <MultiSelectItem key={unit.id} value={unit.id}>
+                    {t(unit.displayName)}
+                  </MultiSelectItem>
+                ))}
+              </MultiSelect>
+              {errors.dataElements && (
+                <p className="text-red-500 text-xs mt-1 mb-4">
+                  {errors.dataElements}
                 </p>
               )}
             </div>

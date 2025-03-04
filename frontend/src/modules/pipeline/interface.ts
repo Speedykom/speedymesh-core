@@ -38,7 +38,7 @@ export interface Period {
   value: string;
   label: string;
 }
-export type OrganisationUnit = {
+export type Unit = {
   displayName: string;
   id: string;
 };

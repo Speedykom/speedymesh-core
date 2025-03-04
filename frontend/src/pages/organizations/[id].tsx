@@ -45,7 +45,10 @@ export default function OrganizationDetails() {
           </div>
         </Card>
       </div>
-      <TeamManagement teams={teams?.teams || []} />
+      <TeamManagement
+        teams={teams?.teams || []}
+        organization_name={teams?.organization_name || ''}
+      />
     </Layout>
   );
 }

@@ -232,6 +232,7 @@ export const AddPipeline = ({
         password: formData.password,
         orgUnitLevel: formData.orgUnitLevel,
         period: formData.period,
+        dataElement: formData.dataElements,
       });
     }
     addPipeline(payload).then((res: any) => {

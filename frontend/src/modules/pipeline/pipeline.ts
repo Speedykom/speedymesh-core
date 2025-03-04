@@ -91,6 +91,15 @@ export const pipelineApi = createApi({
         dispatch(processApi.util.invalidateTags(['process']));
       },
     }),
+    getRessources: builder.query<
+      any,
+      { resource: string; base_url: string; username: string; password: string }
+    >({
+      query: ({ resource, base_url, username, password }) => ({
+        url: `/pipeline/dhis2/${resource}`,
+        params: { base_url, username, password },
+      }),
+    }),
   }),
 });
 
@@ -105,4 +114,5 @@ export const {
   useGetAllTemplatesQuery,
   useUploadTemplateMutation,
   useDeletePipelineMutation,
+  useGetRessourcesQuery,
 } = pipelineApi;

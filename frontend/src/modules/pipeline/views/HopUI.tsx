@@ -17,17 +17,18 @@ interface HopUIProps {
 
 export const HopUI = ({ name }: HopUIProps) => {
   const { t } = useTranslation();
-  const { data } = useGetPipelineQuery(name, {
+  const { data, refetch: pipelineQueryRefetch } = useGetPipelineQuery(name, {
     refetchOnMountOrArgChange: true,
   });
   const [updatePipeline] = useUpdatePipelineMutation();
-  const { data: hopData, error: hopError } = useGetHopAvailabilityQuery(
-    undefined,
-    {
-      skip: !data,
-      refetchOnMountOrArgChange: true,
-    }
-  );
+  const {
+    data: hopData,
+    error: hopError,
+    refetch: hopRefetch,
+  } = useGetHopAvailabilityQuery(undefined, {
+    skip: !data,
+    refetchOnMountOrArgChange: true,
+  });
   const [hopInstance, setHopInstance] = useState<string | null>(null);
   const [isHopInstanceAvailable, setIsHopInstanceAvailable] =
     useState<boolean>(false);
@@ -36,8 +37,25 @@ export const HopUI = ({ name }: HopUIProps) => {
   const userId = useSelector(selectCurrentUserId);
 
   useEffect(() => {
+    let pollInterval: NodeJS.Timeout;
+
     const checkHopInstance = async () => {
-      if (data && 'instance' in data && data.instance) {
+      if (data) {
+        if ('instance' in data) hopRefetch();
+        setHopInstance(null);
+        pipelineQueryRefetch();
+      }
+    };
+
+    const startPolling = () => {
+      checkHopInstance();
+      pollInterval = setInterval(() => {
+        checkHopInstance();
+      }, 5000);
+    };
+
+    const applyHopInstance = async () => {
+      if (hopData && data && data.instance) {
         try {
           const response = await fetch(`/${data.instance}/ui`);
           if (response.status === 200) {
@@ -49,36 +67,23 @@ export const HopUI = ({ name }: HopUIProps) => {
         } catch (error) {
           setIsHopInstanceAvailable(false);
         }
-      } else if (hopData) {
-        try {
-          let response;
-          let retryCount = 0;
-          const maxRetries = 30;
-
-          do {
-            response = await fetch(`/${hopData.instance}/ui`);
-            if (response.status === 200) {
-              setIsHopInstanceAvailable(true);
-              setHopInstance(hopData.instance);
-              break;
-            } else {
-              setIsHopInstanceAvailable(false);
-              await new Promise((resolve) => setTimeout(resolve, 1000));
-              retryCount++;
-            }
-          } while (response.status !== 200 && retryCount < maxRetries);
-        } catch (error) {
-          setIsHopInstanceAvailable(false);
-        }
-      } else {
-        setHopInstance(null);
       }
     };
 
-    if (data) {
-      checkHopInstance();
+    if (data && !isHopInstanceAvailable) {
+      startPolling();
     }
-  }, [data, hopData]);
+
+    if (hopData) {
+      applyHopInstance();
+    }
+
+    return () => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+      }
+    };
+  }, [data, hopData, isHopInstanceAvailable]);
 
   useEffect(() => {
     if (hopError) {

@@ -191,13 +191,8 @@ def get_assigned_instance(identifier = ''):
       raise Exception("No available instances.")
     
     if identifier in user_instances:
-      client = docker.from_env()
-      hop_container = client.containers.get(user_instances[identifier])
-      hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
-      
       return user_instances[identifier]
-    
-    elif total_instances < nb_instances:
+    else:
       if (len(available_instances) > 0): # if there are available instances
         assigned_hop_id = available_instances.pop()
         user_instances[identifier] = assigned_hop_id
@@ -207,15 +202,16 @@ def get_assigned_instance(identifier = ''):
         hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
         
         return assigned_hop_id
-      else:
+      elif total_instances < nb_instances:
         assigned_hop_id = assign_random_instance_name()
         user_instances[identifier] = assigned_hop_id
         return assigned_hop_id
-    else:
-      waiting_queue.append(identifier)
-      print(f"User {identifier} has been added to the waiting queue.")
-      print(f"Waiting queue: {waiting_queue}")
-      raise Exception("No available instances. You have been added to the queue.")
+      else:
+        waiting_queue.append(identifier)
+        print(f"User {identifier} has been added to the waiting queue.")
+        print(f"Waiting queue: {waiting_queue}")
+        
+        raise Exception("No available instances. You have been added to the queue.")
 
 def notify_user_waiting(user_id):
   channel_layer = get_channel_layer()

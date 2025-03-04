@@ -3,18 +3,13 @@ import Drawer from '@/common/components/common/Drawer';
 import { Button, TextInput, Select, SelectItem } from '@tremor/react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
-import { useCreatePipelineMutation } from '../pipeline';
+import {
+  useCreatePipelineMutation,
+  useLazyGetRessourcesQuery,
+} from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { orgUnits, periods } from '@/common/utils/dhis2';
-
-interface Template {
-  name: string;
-}
-
-interface Selection {
-  value: string;
-  label: string;
-}
+import { periods } from '@/common/utils/dhis2';
+import { Template, Period, OrganisationUnit } from '../interface';
 
 interface AddPipelineProps {
   state: boolean;
@@ -29,6 +24,10 @@ export const AddPipeline = ({
   template,
   refetch,
 }: AddPipelineProps) => {
+  const [
+    getRessources,
+    { data: resourcesData, isLoading: resourcesIsLoading },
+  ] = useLazyGetRessourcesQuery();
   const { reset, handleSubmit } = useForm({
     mode: 'onChange',
   });
@@ -43,6 +42,12 @@ export const AddPipeline = ({
   };
   const [formData, setFormData] = useState(initialState);
   const [errors, setErrors] = useState({ ...initialState });
+  const [connexionErrors, setConnexionErrors] = useState({
+    userName: '',
+    password: '',
+    urlName: '',
+  });
+  const [disabledFields, setDisabledFields] = useState(true);
   let condition = false;
   if (template) {
     condition = template.name.includes('DHIS2');
@@ -60,6 +65,30 @@ export const AddPipeline = ({
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
   const { t } = useTranslation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+  const validateConnexion = () => {
+    let validConnexion = true;
+    const newConnexionErrors: typeof errors = { ...initialState };
+    if (!formData.urlName) {
+      newConnexionErrors.urlName = t('urlRequiredConnexion');
+      validConnexion = false;
+    }
+    if (!formData.userName) {
+      newConnexionErrors.userName = t('userNameRequiredConnexion');
+      validConnexion = false;
+    } else if (!permittedCharactersRegex.test(formData.userName)) {
+      newConnexionErrors.userName = t('unvalidUserName');
+      validConnexion = false;
+    }
+    if (!formData.password) {
+      newConnexionErrors.password = t('passwordRequiredConnexion');
+      validConnexion = false;
+    } else if (!permittedCharactersRegex.test(formData.password)) {
+      newConnexionErrors.password = t('InvalidPassword');
+      validConnexion = false;
+    }
+    setConnexionErrors(newConnexionErrors);
+    return validConnexion;
+  };
   const validateForm = () => {
     let valid = true;
     const newErrors: typeof errors = { ...initialState };
@@ -80,7 +109,7 @@ export const AddPipeline = ({
         valid = false;
       }
       if (!formData.userName) {
-        newErrors.userName = t('username_Required');
+        newErrors.userName = t('usernameRequired');
         valid = false;
       } else if (!permittedCharactersRegex.test(formData.userName)) {
         newErrors.userName = t('unvalidUserName');
@@ -107,6 +136,26 @@ export const AddPipeline = ({
     return valid;
   };
 
+  const onConnexion = async () => {
+    const validResponse = validateConnexion();
+    if (!validResponse) return;
+    try {
+      const response = await getRessources({
+        resource: 'organisationUnitLevels',
+        base_url: formData.urlName,
+        username: formData.userName,
+        password: formData.password,
+      }).unwrap();
+      if (response) {
+        toast.success('Connexion established', { position: 'top-right' });
+        setDisabledFields(false);
+        setConnexionErrors({ userName: '', password: '', urlName: '' });
+      }
+    } catch (error) {
+      toast.error('Connexion failed', { position: 'top-right' });
+      setDisabledFields(true);
+    }
+  };
   const onFinish = () => {
     const validResponse = validateForm();
     if (!validResponse) return;
@@ -252,8 +301,10 @@ export const AddPipeline = ({
                 placeholder={t('enterURL')}
                 onChange={(e) => handleInputChange('urlName', e.target.value)}
               />
-              {errors.urlName && (
-                <p className="text-red-500 text-xs mt-1">{errors.urlName}</p>
+              {(errors.urlName || connexionErrors.urlName) && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.urlName || connexionErrors.urlName}
+                </p>
               )}
             </div>
             <div className="relative w-full mb-3">
@@ -270,8 +321,10 @@ export const AddPipeline = ({
                 placeholder={t('enterUserName')}
                 onChange={(e) => handleInputChange('userName', e.target.value)}
               />
-              {errors.userName && (
-                <p className="text-red-500 text-xs mt-1">{errors.userName}</p>
+              {(errors.userName || connexionErrors.userName) && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.userName || connexionErrors.userName}
+                </p>
               )}
             </div>
             <div className="relative w-full mb-3">
@@ -288,9 +341,22 @@ export const AddPipeline = ({
                 placeholder={t('enterPassword')}
                 onChange={(e) => handleInputChange('password', e.target.value)}
               />
-              {errors.password && (
-                <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+              {(errors.password || connexionErrors.password) && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.password || connexionErrors.password}
+                </p>
               )}
+            </div>
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                loading={resourcesIsLoading}
+                disabled={resourcesIsLoading}
+                className="bg-primary border-0 mb-2"
+                onClick={onConnexion}
+              >
+                Connexion
+              </Button>
             </div>
             <div>
               {' '}
@@ -301,17 +367,20 @@ export const AddPipeline = ({
                 {t('orgUnitLevel')}*
               </label>
               <Select
+                disabled={disabledFields}
                 placeholder={t('selectOrgUnit')}
                 value={formData.orgUnitLevel}
                 onValueChange={(value) =>
                   handleInputChange('orgUnitLevel', value)
                 }
               >
-                {orgUnits.map((unit: Selection) => (
-                  <SelectItem key={unit.value} value={unit.value}>
-                    {t(unit.label)}{' '}
-                  </SelectItem>
-                ))}
+                {resourcesData?.organisationUnitLevels?.map(
+                  (unit: OrganisationUnit) => (
+                    <SelectItem key={unit.id} value={unit.id}>
+                      {t(unit.displayName)}
+                    </SelectItem>
+                  )
+                )}
               </Select>
               {errors.orgUnitLevel && (
                 <p className="text-red-500 text-xs mt-1">
@@ -328,12 +397,13 @@ export const AddPipeline = ({
                 {t('period')}*
               </label>
               <Select
+                disabled={disabledFields}
                 className="mb-3"
                 placeholder={t('selectPeriod')}
                 value={formData.period}
                 onValueChange={(value) => handleInputChange('period', value)}
               >
-                {periods.map((period: Selection) => (
+                {periods.map((period: Period) => (
                   <SelectItem key={period.value} value={period.value}>
                     {t(period.label)}
                   </SelectItem>

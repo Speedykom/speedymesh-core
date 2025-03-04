@@ -1,27 +1,38 @@
 export interface DataContract {
-  team: string;
   id: string;
+  apiVersion: string;
+  kind: string;
   name: string;
-  owner_id: string;
-  owner_name: string;
-  owner_email: string;
-  description: string;
-  status: string;
-  terms_conditions: string;
-  creation_date: string;
-  last_update: string;
-  schema: any;
   version: string;
-  service_level_objectives: any;
-  quality_attributes: any;
-  consumers: any[];
-  data_product?: {
-    id: string;
-    name: string;
-    description: string;
-  };
+  description: Description;
+  status: string;
+  team: TeamMember[];
+  schema: Schema;
+  servers: Array<{ [key: string]: any }>;
+  contractCreatedTs: string;
+}
+export interface TeamMember {
+  userID: string;
+  username: string;
+  role: string;
+}
+export interface Description {
+  purpose: string;
+  limitations: string;
+  usage: string;
 }
 
+export interface Schema {
+  name: string;
+  physicalType: string;
+  properties: Property[];
+}
+
+export interface Property {
+  name: string;
+  logicalType: string;
+  [key: string]: any;
+}
 export interface Version {
   object_name: string;
   version_id: string | null;

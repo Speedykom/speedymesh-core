@@ -78,6 +78,7 @@ export interface OrganizationUpdateApiResponse {
 export interface CreateTeamRequest {
   team_name: string;
   team_admin_id: string;
+  organization_name: string;
 }
 
 export interface TeamResponse {
@@ -269,4 +270,12 @@ export interface UserResponse {
     };
     realm_role: string[];
   }>;
+}
+export interface UserWithNoTeams {
+  users: never[];
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
 }

@@ -100,6 +100,7 @@ urlpatterns = [
     path("organizations/users/", organizations_view.OrganizationUsers.as_view()),
     path("organizations/<str:id>/", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
+    path("teams/add", team_view.AddTeamMembers.as_view()),
     path("teams/", team_view.TeamsView.as_view()),
     path("teams/users/", team_view.TeamUsers.as_view()),
     path("teams/members/<str:id>/", team_view.TeamMemberManagement.as_view()),
@@ -114,5 +115,7 @@ urlpatterns = [
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
-    path("auth/roles", auth_view.Roles.as_view())
+    path("auth/roles", auth_view.Roles.as_view()),    
+    path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
+
 ]

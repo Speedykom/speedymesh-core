@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import Link from 'next/link';
 import { useMeQuery } from '@modules/auth/auth';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 
 interface MenuProps {
   controlstextopacity?: AnimationControls;
@@ -85,6 +86,7 @@ interface IManagementLinks {
   href: string;
   text: string;
   scope: string;
+  allowedRole?: string[];
 }
 
 const ManagementLinks: Array<IManagementLinks> = [
@@ -92,16 +94,19 @@ const ManagementLinks: Array<IManagementLinks> = [
     href: '/organizations',
     text: 'managementSidebarMenu.orgBtn',
     scope: 'organization:read',
+    allowedRole: ['super_admin'],
   },
   {
     href: '/organizations/teams',
     text: 'managementSidebarMenu.teamsBtn',
     scope: 'team:read',
+    allowedRole: ['organization_admin'],
   },
   {
     href: '/organizations/users',
     text: 'managementSidebarMenu.usersBtn',
-    scope: 'users:delete', // since this is the difference between "User Management & Account Management" permissions
+    scope: 'users:delete',
+    allowedRole: ['team_admin'],
   },
 ];
 
@@ -110,9 +115,18 @@ export const SideNavLinks = (prop: MenuProps) => {
   const { t } = useTranslation();
   const [subMenu, setSubMenu] = useState<boolean>(false);
 
-  // Fetch team/org membership status
   const { data: userData } = useMeQuery('');
   const isUserInTeamOrOrg = userData?.team_org_membership;
+
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const userRealmRole = roleData?.realm_role;
+  const filteredManagementLinks = ManagementLinks.filter(
+    (link) =>
+      hasPermission(link.scope) &&
+      (!link.allowedRole || link.allowedRole.includes(userRealmRole || ''))
+  );
+
+  const showManagementSection = filteredManagementLinks.length > 0;
 
   return (
     <>
@@ -142,7 +156,7 @@ export const SideNavLinks = (prop: MenuProps) => {
             ))}
         </div>
       ))}
-      {hasPermission('users:delete') ? (
+      {showManagementSection ? (
         <div className="relative bottom-5">
           <a
             className="text-gray-500 hover:text-blue-500 px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300"
@@ -166,15 +180,10 @@ export const SideNavLinks = (prop: MenuProps) => {
           </a>
           {prop.isOpen && subMenu && (
             <div className="ok pl-12 mt-[3.5px] space-y-2 flex flex-col text-sm">
-              {ManagementLinks.map((e: IManagementLinks, i: number) => (
+              {filteredManagementLinks.map((e: IManagementLinks, i: number) => (
                 <Link
                   key={i}
-                  style={{ paddingLeft: `${(i + 1) * 8}px` }}
-                  className={`${
-                    hasPermission(e.scope)
-                      ? 'text-gray-500 hover:text-blue-500 cursor-pointer'
-                      : 'hidden'
-                  }`}
+                  className="text-gray-500 hover:text-blue-500 cursor-pointer"
                   href={e.href}
                 >
                   {t(e.text)}

@@ -93,11 +93,12 @@ class TeamsView(APIView):
 
     def post(self, request):
         try:
-            if 'team_admin_id' not in request.data and 'team_name' not in request.data:
-                return JsonResponse({"error": "missing required fields (team admin id & team name)"}, status=400)
+            if 'team_admin_id' not in request.data and 'team_name' not in request.data and 'organization_name' not in request.data:
+                return JsonResponse({"error": "missing required fields (team admin id or team name or organization name)"}, status=400)
             
             team_admin_id = request.data['team_admin_id']
             team_name = request.data['team_name']
+            organization_name = request.data['organization_name']
             
             if not team_name or len(team_name) < 3:
                 return JsonResponse({"error": "team name not given or too short"}, status=400)
@@ -108,11 +109,18 @@ class TeamsView(APIView):
             except Exception:
                 return JsonResponse({"error": "invalid team_admin_id, user not found."}, status=400)
             
-            current_group_id = None
-            for org in admin.get_user_groups(user_id=retrieve_current_user_id(request)):
-                if org["path"].count("/") == 1:
-                    current_group_id = org["id"]
+            user_teams = admin.get_user_groups(user_id=team_admin_id)
+            
+            for user_team in user_teams:
+                team = admin.get_group(group_id=user_team["id"])
+                if team["attributes"]:
+                    if team["attributes"]["team_admin"][3] == team_admin_id:
+                        return JsonResponse({"error": "user has already a team"}, status=400)
+                    else:
+                        continue
 
+            organization = admin.get_group_by_path(f"/{organization_name}")
+            
             extra_attributes = {
                 "team_admin": [f"{user['firstName']} {user['lastName']}", user['username'], user['email'], user['id']],
             }
@@ -121,7 +129,7 @@ class TeamsView(APIView):
                 "name": team_name
             }
 
-            new_group_id = admin.create_group(payload=payload, parent=current_group_id)
+            new_group_id = admin.create_group(payload=payload, parent=organization['id'])
 
             new_group_details = admin.get_group(new_group_id)
 
@@ -177,6 +185,17 @@ class TeamsView(APIView):
 
             admin = get_keycloak_admin()
 
+
+            user_teams = admin.get_user_groups(user_id=new_admin_id)
+            
+            for user_team in user_teams:
+                team = admin.get_group(group_id=user_team["id"])
+                if team["attributes"]:
+                    if team["attributes"]["team_admin"][3] == new_admin_id:
+                        return JsonResponse({"error": "user has already a team"}, status=400)
+                    else:
+                        continue
+            
             try:
                 group = admin.get_group(id)
             except Exception:
@@ -350,14 +369,18 @@ class TeamMemberManagement(APIView):
 
     def delete(self, request, team_id=None):
         try:
-            admin = get_keycloak_admin()
+            
+            keycloak_admin = get_keycloak_admin()
+            
             user_id = request.data.get('user_id')
             
             if not user_id:
                 return JsonResponse({'error': 'user id is required'}, status=400)
             
-            admin.delete_user(user_id)
-            return JsonResponse({'success': f'user {user_id} removed from team and deleted forever :( '}, status=200)
+            keycloak_admin.group_user_remove(user_id=user_id, group_id=team_id)
+            
+            return JsonResponse({'success': f'user {user_id} left the team'}, status=200)
+        
         except Exception as e:
             return JsonResponse({'error': f'{str(e)}'}, status=500)
 
@@ -375,7 +398,7 @@ class TeamUsers(APIView):
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
-                if (UserRole.SUPER_ADMIN.value) in roles or (UserRole.ORGANIZATION_ADMIN.value in roles) or (UserRole.TEAM_ADMIN.value in roles):
+                if UserRole.TEAM_ADMIN.value in roles:
                     users_with_team_roles.append(user)
             return JsonResponse({"users": users_with_team_roles})
         except Exception as e:
@@ -395,3 +418,49 @@ class CurrentUserTeamsView(APIView):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
+class AddTeamMembers(APIView):
+    keycloak_scopes = {
+        "POST": "user:read",
+        "PUT": "user:add",
+    }
+    
+    def post(self, request):
+        try:
+            search_query = request.data.get("search", "").strip().lower()
+            valid_users = []
+            keycloak_admin = get_keycloak_admin()
+            users = keycloak_admin.get_users()
+            
+            for user in users:
+                user_id = user["id"]
+                groups = keycloak_admin.get_user_groups(user_id=user_id)
+                
+                if any(group.get('path', '').count('/') > 1 for group in groups):
+                    continue  
+                
+                username = user.get("username", "").lower()
+                email = user.get("email", "").lower()
+
+                if search_query:
+                    if search_query in username or search_query in email:
+                        valid_users.append(user)
+                else:
+                    valid_users.append(user)
+
+            return JsonResponse({"users": valid_users})
+        except Exception as e:
+            return JsonResponse({"error": f"{e}"}, status=500)
+    
+    def put(self, request):
+        keycloak_admin = get_keycloak_admin()
+        try:
+            user_ids = request.data.get("user_ids", [])
+            team_id = request.data.get("team_id", '')
+            
+            for user_id in user_ids:
+                keycloak_admin.group_user_add(user_id=user_id, group_id=team_id)
+            
+            return JsonResponse({"success": "users added to the team"}, status=200)
+        except Exception as e:
+            return JsonResponse({"error": f"{e}"}, status=500)

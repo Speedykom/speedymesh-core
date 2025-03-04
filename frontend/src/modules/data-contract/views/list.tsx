@@ -97,13 +97,10 @@ export default function DataContractsList() {
           <ContractCard
             id={response?.id}
             title={response?.name}
-            owner={response?.team}
-            description={response?.description}
             version={response?.version}
-            last_update={response?.last_update}
-            noConsumer={response?.consumers?.length}
+            description={response?.description}
             status={response?.status}
-            validation="Valid"
+            team={response?.team}
           />
         </li>
       );

@@ -9,8 +9,10 @@ import {
 
 export default function AddTeam({
   setSidebar,
+  organization_name,
 }: {
   setSidebar: Dispatch<SetStateAction<boolean>>;
+  organization_name: string;
 }) {
   const { t } = useTranslation();
   const [createTeam, { isLoading }] = useCreateTeamMutation();
@@ -57,6 +59,7 @@ export default function AddTeam({
       await createTeam({
         team_name: data.teamName,
         team_admin_id: userId,
+        organization_name: organization_name,
       }).unwrap();
 
       reset();

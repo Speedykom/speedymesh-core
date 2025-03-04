@@ -243,6 +243,34 @@ export interface TeamMemberOfTeamAdminResponse {
   }>;
 }
 
+export interface UserResponse {
+  users: Array<{
+    id: string;
+    username: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    emailVerified: boolean;
+    attributes: {
+      locale: string[];
+      [key: string]: any;
+    };
+    createdTimestamp: number;
+    enabled: boolean;
+    totp: boolean;
+    disableableCredentialTypes: string[];
+    requiredActions: string[];
+    notBefore: number;
+    access: {
+      manageGroupMembership: boolean;
+      view: boolean;
+      mapRoles: boolean;
+      impersonate: boolean;
+      manage: boolean;
+    };
+    realm_role: string[];
+  }>;
+}
 export interface UserWithNoTeams {
   users: never[];
   id: string;

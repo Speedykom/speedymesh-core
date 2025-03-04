@@ -10,6 +10,7 @@ from supersets import views as superset_view
 from organization import views as organizations_view
 from team import views as team_view
 from access_request import views as access_request_view
+from users import views as users_view
 
 urlpatterns = [
 
@@ -109,6 +110,7 @@ urlpatterns = [
     path("teams/<str:team_id>/members", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
     path("current-user-teams/", team_view.CurrentUserTeamsView.as_view(), name="current_user_teams"),
+    path("users/", users_view.UsersView.as_view()),
 
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),

@@ -201,6 +201,7 @@ export const AddPipeline = ({
   const cancel = () => {
     setFormData(initialState);
     setErrors(initialState);
+    setConnexionErrors({ userName: '', password: '', urlName: '' });
     setDisabledFields(true);
     reset();
     onClose();

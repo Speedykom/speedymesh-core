@@ -46,7 +46,7 @@ export const AddPipeline = ({
     password: '',
     orgUnitLevel: '',
     period: '',
-    dataElements: [],
+    dataElements: [] as string[],
   };
   const [allResourcesData, setAllResourcesData] = useState<{
     organisationUnitLevels: Unit[];
@@ -500,10 +500,10 @@ export const AddPipeline = ({
                 disabled={disabledFields}
                 placeholder={t('selectDataElements')}
                 value={formData.dataElements}
-                onValueChange={(value) =>
+                onValueChange={(value: any) =>
                   handleInputChange('dataElements', value)
                 }
-                className="mb-2"
+                className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary mb-2"
               >
                 {allResourcesData?.dataElements?.map((unit: Unit) => (
                   <MultiSelectItem key={unit.id} value={unit.id}>
@@ -511,6 +511,7 @@ export const AddPipeline = ({
                   </MultiSelectItem>
                 ))}
               </MultiSelect>
+
               {errors.dataElements && (
                 <p className="text-red-500 text-xs mt-1 mb-4">
                   {errors.dataElements}

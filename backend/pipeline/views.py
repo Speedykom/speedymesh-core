@@ -737,8 +737,8 @@ class DHIS2View(APIView):
         endpoint = "api/dataElements?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
-    def get_organisation_units(self, base_url, username, password):
-        endpoint = "api/organisationUnits?paging=false"
+    def get_organisation_units_levels(self, base_url, username, password):
+        endpoint = "api/organisationUnitLevels?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
@@ -756,8 +756,8 @@ class DHIS2View(APIView):
             data = self.get_resources(base_url, username, password)
         elif resource == "dataElements":
             data = self.get_data_elements(base_url, username, password)
-        elif resource == "organisationUnits":
-            data = self.get_organisation_units(base_url, username, password)
+        elif resource == "organisationUnitLevels":
+            data = self.get_organisation_units_levels(base_url, username, password)
         else:
             return Response(
                 {"status": "error", "message": "Invalid resource specified"},

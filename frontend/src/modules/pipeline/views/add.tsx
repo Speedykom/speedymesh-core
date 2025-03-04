@@ -199,14 +199,12 @@ export const AddPipeline = ({
         username: formData.userName,
         password: formData.password,
       }).unwrap();
-      console.log(responseDataElements.dataElements.length);
       if (responseOrgUnitsLevels && responseDataElements) {
         toast.success('Connexion established', { position: 'top-right' });
         setAllResourcesData({
           organisationUnitLevels: responseOrgUnitsLevels.organisationUnitLevels,
           dataElements: responseDataElements.dataElements,
         });
-        console.log(allResourcesData);
         setDisabledFields(false);
         setConnexionErrors({
           userName: '',

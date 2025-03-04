@@ -452,7 +452,7 @@ export const AddPipeline = ({
                 }
               >
                 {allResourcesData?.organisationUnitLevels?.map((unit: Unit) => (
-                  <SelectItem key={unit.id} value={unit.id}>
+                  <SelectItem key={unit.id} value={unit.displayName}>
                     {t(unit.displayName)}
                   </SelectItem>
                 ))}
@@ -507,7 +507,7 @@ export const AddPipeline = ({
                 className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary mb-2"
               >
                 {allResourcesData?.dataElements?.map((unit: Unit) => (
-                  <MultiSelectItem key={unit.id} value={unit.id}>
+                  <MultiSelectItem key={unit.id} value={unit.displayName}>
                     {t(unit.displayName)}
                   </MultiSelectItem>
                 ))}

@@ -10,6 +10,7 @@ export default function BackupDialog({
   isOpen,
   setIsOpen,
   backupData,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   handleRunBackup,
 }: {
   isOpen: boolean;

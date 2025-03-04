@@ -30,7 +30,6 @@ class UsersView(APIView):
     
     def post(self, request):
         keycloak_admin = get_keycloak_admin()
-        
         try:
             required_fields = ["username", "firstName", "lastName", "email", "password", "realm_role"]
             if not all(field in request.data for field in required_fields):
@@ -48,7 +47,7 @@ class UsersView(APIView):
             })
             
             if request.data['realm_role'] in realm_roles:
-                keycloak_admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']]])
+                keycloak_admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']], realm_roles["public_dataproducts"]])
             
             return JsonResponse({"user_id": user_id})
         except Exception as e:

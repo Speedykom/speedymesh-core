@@ -201,6 +201,7 @@ export const AddPipeline = ({
   const cancel = () => {
     setFormData(initialState);
     setErrors(initialState);
+    setDisabledFields(true);
     reset();
     onClose();
   };

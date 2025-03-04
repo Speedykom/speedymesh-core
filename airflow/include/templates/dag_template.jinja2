@@ -61,8 +61,7 @@ def update_parquet_filename_in_content(xml_content, new_filename):
 def download_pipeline_minio():
     task_logger.debug('Beginning download of pipeline from MinIO…')
     client = Minio(minio_url, access_key=minio_access_key , secret_key=minio_secret_key, secure=False)
-    pipeline_name = pipeline_display_name.removesuffix(".hpl")
-    client.fget_object("pipelines","pipelines-created/{{user_id}}/{{pipeline_name}}/{{pipeline_display_name}}","/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}")
+    client.fget_object("pipelines","pipelines-created/{{user_id}}/{{pipeline_display_name | replace('.hpl', '')}}/{{pipeline_display_name}}","/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}")
     task_logger.info('Download of pipeline from MinIO completed')
 
     # Open the file in read-write mode to modify in place

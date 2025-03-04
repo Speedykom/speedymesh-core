@@ -10,7 +10,6 @@ import { pipelineApi } from '@/modules/pipeline/pipeline';
 import { hopApi } from '@/modules/pipeline/hop';
 import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
-import { dataApi } from '@/modules/data/data';
 import sidebarSlice from '../components/Dashboard/SidebarSlice';
 import { dataContractApi } from '../../modules/data-contract/data-contract';
 import { dataProductApi } from '../../modules/data-product/data-product';
@@ -26,7 +25,6 @@ export const store = configureStore({
     [thumbnailApi.reducerPath]: thumbnailApi.reducer,
     [chartApi.reducerPath]: chartApi.reducer,
     [processApi.reducerPath]: processApi.reducer,
-    [dataApi.reducerPath]: dataApi.reducer,
     [pipelineApi.reducerPath]: pipelineApi.reducer,
     [hopApi.reducerPath]: hopApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
@@ -47,7 +45,6 @@ export const store = configureStore({
       .concat(dataProductApi.middleware)
       .concat(chartApi.middleware)
       .concat(processApi.middleware)
-      .concat(dataApi.middleware)
       .concat(authApi.middleware)
       .concat(hopAuthApi.middleware)
       .concat(pipelineApi.middleware)

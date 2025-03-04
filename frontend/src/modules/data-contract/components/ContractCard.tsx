@@ -11,33 +11,29 @@ import {
 } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { useDeleteDataContractMutation } from '../data-contract';
+import { Description, TeamMember } from '../interface';
 
 interface ContractCardProps {
   id: string;
   title: string;
-  owner: string;
-  description: string;
   version: string;
-  last_update: string;
+  description: Description;
   status: string;
-  noConsumer: any;
-  validation: string;
+  team: TeamMember[];
 }
 
 export default function ContractCard({
   id,
   title,
-  owner,
-  description,
   version,
-  last_update,
+  description,
   status,
-  noConsumer,
-  validation,
+  team,
 }: ContractCardProps) {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleteDataContract] = useDeleteDataContractMutation();
   const router = useRouter();
+  const owner = team.find((member: TeamMember) => member.role === 'owner');
 
   const triggerDeleteConfirmation = (
     e: React.MouseEvent<HTMLButtonElement>
@@ -61,10 +57,10 @@ export default function ContractCard({
     <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">{title}</h2>
+          <h2 className="text-xl font-semibold pr-10">{title}</h2>
           <button
             onClick={triggerDeleteConfirmation}
-            className="focus:outline-none"
+            className="absolute top-6 right-6 focus:outline-none"
           >
             <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
           </button>
@@ -72,13 +68,18 @@ export default function ContractCard({
 
         <div className="flex items-center text-gray-600 mb-2">
           <UserGroupIcon className="w-5 h-5 mr-2 text-gray-400" />
-          <span>{owner}</span>
+          <span>{owner?.username}</span>
         </div>
 
         <div className="flex items-center text-gray-600 mb-2">
           <Badge
-            color={validation === 'Valid' ? 'green' : 'red'}
-            {...(status === 'Valid' && { icon: ShieldCheckIcon })}
+            color={
+              status === 'active'
+                ? 'green'
+                : status === 'draft'
+                  ? 'blue'
+                  : 'gray'
+            }
           >
             {status}
           </Badge>
@@ -86,9 +87,7 @@ export default function ContractCard({
 
         <div className="flex items-center text-gray-600 mb-2">
           <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
-          <span className="font-medium text-blue-500">
-            {noConsumer} consumers
-          </span>
+          <span className="font-medium text-blue-500"> No consumers</span>
         </div>
       </div>
 
@@ -97,13 +96,8 @@ export default function ContractCard({
         <span>{version}</span>
       </div>
 
-      <div className="flex items-center text-gray-600 mb-2">
-        <IoMdTime className="w-5 h-5 mr-2 text-gray-400" />
-        <span>{last_update}</span>
-      </div>
-
       <Callout
-        title={description}
+        title={description.purpose}
         color="blue"
         className="bg-blue-50 border-l-4 border-blue-400 text-black-700 p-4 rounded"
       />

@@ -1,5 +1,4 @@
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
-from django.http import JsonResponse
 
 class CurrentUserMiddleware:
     def __init__(self, get_response):

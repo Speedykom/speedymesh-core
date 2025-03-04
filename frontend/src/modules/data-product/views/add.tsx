@@ -555,6 +555,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     minDate={new Date()}
                     value={formData.scheduleDate}
                     onValueChange={handleScheduleDateChange}
+                    placeholder={t('createProduct.placeholderAddDate')}
                   />
                   {errors.scheduleDate && (
                     <p className="text-red-500 text-xs mt-1">
@@ -663,6 +664,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     onValueChange={(value) =>
                       handleInputChange('access_type', value)
                     }
+                    placeholder={t('createProduct.placeholderSelect')}
                   >
                     <SelectItem value="public">
                       {t('accessType.public')}
@@ -776,6 +778,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     onValueChange={(values) =>
                       handleInputChange('tags', values)
                     }
+                    placeholder={t('createProduct.placeholderSelect')}
                   >
                     {tags.map((tag: Tag) => (
                       <MultiSelectItem key={tag.id} value={tag.id}>

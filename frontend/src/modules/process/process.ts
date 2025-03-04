@@ -1,6 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import {
   DagForm,
+  DagDetails,
   DagDetailsResponse,
   DagRunsResponse,
   DagPipelineResponse,
@@ -41,9 +42,16 @@ export const processApi = createApi({
     }),
     getProcessPipelineById: builder.query<DagPipelineResponse, string>({
       query: (dag_id) => ({
-        url: `/process/${dag_id}`,
+        url: `/process/${dag_id}/tasks`,
       }),
     }),
+    getDagById: builder.query<DagDetails, string>({
+      query: (dag_id) => ({
+        url: `/process/${dag_id}`,
+        method: 'GET',
+      }),
+    }),
+
     updateProcessPipelineById: builder.mutation<void, DagPipelineRequest>({
       query: ({ old_pipeline, new_pipeline, dag_id }) => ({
         url: `/process/${dag_id}`,
@@ -94,6 +102,7 @@ export const {
   useCreateProcessMutation,
   useGetDatasetInfoQuery,
   useGetProcessPipelineByIdQuery,
+  useGetDagByIdQuery,
   useUpdateProcessPipelineByIdMutation,
   useToggleProcessStatusMutation,
   useGetProcessHistoryByIdQuery,

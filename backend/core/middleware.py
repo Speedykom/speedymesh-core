@@ -21,7 +21,6 @@ import logging
 from django.conf import settings
 from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
-from keycloak.exceptions import KeycloakInvalidTokenError
 from rest_framework.exceptions import PermissionDenied, AuthenticationFailed, NotAuthenticated
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
 

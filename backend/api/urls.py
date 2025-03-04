@@ -1,7 +1,5 @@
 from . import views
-from rest_framework import permissions
 from django.urls import re_path, path, include
-from data.views import DataUploadAPIView
 from accounts import views
 
 from hop.views import GetSingleHopAPIView, HopProxyAPIView, NewHopAPIView
@@ -79,10 +77,6 @@ urlpatterns = [
 
     # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),
-
-    # ---------------------- Data upload Endpoints ----------------------------------
-    # endpoint for uploading data
-    path("data/upload/", DataUploadAPIView.as_view()),
     
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
@@ -102,19 +96,24 @@ urlpatterns = [
     # ---------------------- Organization/Team Management Endpoints -----------------
     # endpoint for Organizations
     path("organizations/", organizations_view.OrganizationsView.as_view()),
+    path("organizations/users/", organizations_view.OrganizationUsers.as_view()),
     path("organizations/<str:id>/", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
+    path("teams/add", team_view.AddTeamMembers.as_view()),
     path("teams/", team_view.TeamsView.as_view()),
-    path("teams/members/<str:id>", team_view.TeamMemberManagement.as_view()),
-    path("teams/members", team_view.TeamMemberManagement.as_view()),
+    path("teams/users/", team_view.TeamUsers.as_view()),
+    path("teams/members/<str:id>/", team_view.TeamMemberManagement.as_view()),
+    path("teams/members/", team_view.TeamMemberManagement.as_view()),
+    path("teams/<str:id>/delete", team_view.TeamsView.as_view()),
     path("teams/<str:id>/", team_view.TeamsView.as_view()),
     path("teams/<str:team_id>/members", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
-    path("teams/<str:id>", team_view.TeamsView.as_view()),
     path("current-user-teams/", team_view.CurrentUserTeamsView.as_view(), name="current_user_teams"),
 
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
-    path("auth/roles", auth_view.Roles.as_view())
+    path("auth/roles", auth_view.Roles.as_view()),    
+    path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
+
 ]

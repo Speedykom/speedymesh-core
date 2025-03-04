@@ -1,8 +1,12 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { IoMdClose } from 'react-icons/io';
 import { DataProduct } from '@/modules/data-product/interface';
-
+import { useGetDagByIdQuery } from '@/modules/process/process';
+import { useGetTagsQuery } from '@/modules/data-product/data-product';
+import { Tag } from '@/modules/data-product/interface';
+import { useSelector } from 'react-redux';
+import { useGetUserQuery } from '@/modules/user/user';
+import { selectCurrentUser } from '@/modules/auth/auth';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
 }
@@ -11,10 +15,21 @@ export default function GeneralDataProducts({
   dataProduct,
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
-  const formattedNextExecution = new Date(
-    dataProduct.nextExecution
-  ).toLocaleString();
-
+  const { data } = useGetDagByIdQuery(dataProduct.name);
+  const formattedNextExecution =
+    data?.next_dagrun === null || data?.next_dagrun === undefined
+      ? t('dataProductDetails.nextExecutionOnceText')
+      : new Date(data.next_dagrun).toLocaleDateString();
+  const scheduleInterval = data?.schedule_interval?.value;
+  const { data: tagsData } = useGetTagsQuery();
+  const availableTags: Tag[] =
+    tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
+  const dataProductTags = availableTags.filter((availableTag) =>
+    dataProduct.tags.includes(availableTag.id)
+  );
+  const currentUser = useSelector(selectCurrentUser);
+  const myId = currentUser?.id || '';
+  const { data: userData } = useGetUserQuery(myId);
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
       <Card className=" row-span-2 col-span-1 space-y-1 m-0!">
@@ -34,13 +49,13 @@ export default function GeneralDataProducts({
           <p className="text-lg">
             {t('dataProductDetails.firstCardAccessTypeLabel')}
           </p>
-          {/* <p className="text-[#6B7280] text-sm">{dataProduct.access_type}</p> */}
+          <p className="text-[#6B7280] text-sm">{dataProduct.access_type}</p>
         </div>
         <div>
           <p className="text-lg">
             {t('dataProductDetails.firstCardOwnerLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">{dataProduct?.owner_name}</p>
+          <p className="text-[#6B7280] text-sm">{userData?.username}</p>
         </div>
       </Card>
       <Card className=" row-span-2 col-span-1 flex flex-col justify-center gap-y-3">
@@ -54,9 +69,7 @@ export default function GeneralDataProducts({
           <p className="text-lg">
             {t('dataProductDetails.secondCardScheduleIntervalLabel')}
           </p>
-          <p className="text-[#6B7280] text-sm">
-            {dataProduct.scheduleInterval}
-          </p>
+          <p className="text-[#6B7280] text-sm">{scheduleInterval}</p>
         </div>
         <div>
           <p className="text-lg">
@@ -69,15 +82,12 @@ export default function GeneralDataProducts({
             {t('dataProductDetails.secondCardTagsLabel')}
           </p>
           <div className="flex flex-wrap gap-x-1 my-1">
-            {(dataProduct.tags?.length
-              ? dataProduct.tags
-              : ['default-tag-1', 'default-tag-2']
-            ).map((tag) => (
+            {dataProductTags.map((tag) => (
               <Badge
-                key={tag}
+                key={tag.id}
                 className="bg-[#EFF6FF] text-[#1D4ED8] border-[#1D4ED8] border-[1px]"
               >
-                {tag}
+                {tag.name}
               </Badge>
             ))}
           </div>
@@ -91,17 +101,12 @@ export default function GeneralDataProducts({
           <p className="text-[#6B7280] text-sm">{dataProduct.consumers}</p>
         </div>
       </Card>
-      <Card className=" row-span-1 col-span-1 flex items-center">
+      <Card className="row-span-1 col-span-1 flex items-center">
         <div className="space-y-1">
           <p className="text-lg py-1">Data Contract</p>
-          <Badge className=" bg-[#ffd5e0] border-[#be123d4b] border-[1px] !rounded-[7px] h-7">
-            <span className="text-lg text-[#BE123C]">
-              {' '}
-              <IoMdClose
-                color="#BE123C"
-                className="inline-block relative bottom-[.1rem]"
-              />{' '}
-              2 Checks Failed
+          <Badge className="bg-[#D1D5DB] border-[#6B7280] border-[1px] !rounded-[7px] h-7">
+            <span className="text-sm text-[#6B7280]">
+              {t('dataProductDetails.noValidation')}
             </span>
           </Badge>
         </div>

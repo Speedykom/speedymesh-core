@@ -10,6 +10,7 @@ import AccessManagementDataProductDialog from '@/common/components/DataProductsV
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
+import ExecutionHistory from '@/common/components/DataProductsView/ExecutionHistory';
 import AnalyticsDataModel from '@/modules/process/components/StepperElements/AnalyticsDataModel';
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
@@ -74,8 +75,11 @@ export default function DataProductDetailsPage() {
 
   const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
   const isViewer = () => userRoles?.roles?.includes(`${productId}_viewer`);
-  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
+  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`); //Role Given to Team Members
+  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`); //Role Given to externals by Access Request Approval
   const isPublic = dataProduct?.access_type === 'public';
+  const isPrivate = dataProduct?.access_type === 'private';
+  const isTeamOnly = dataProduct?.access_type === 'teamonly';
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
@@ -126,12 +130,22 @@ export default function DataProductDetailsPage() {
             <p className="text-xl text-[#374151] font-[400] m-1">
               {dataProduct.name}
             </p>
-            {isViewer() && (
+            {isViewer() && isPublic && (
               <p className="text-sm text-green-600 font-medium m-1">
                 {t('accessType.public')}
               </p>
             )}
-            {isPublic && !isOwner && !isConsumer && (
+            {isViewer() && isPrivate && (
+              <p className="text-sm text-red-600 font-medium m-1">
+                {t('accessType.private')}
+              </p>
+            )}
+            {isViewer() && isTeamOnly && (
+              <p className="text-sm text-blue-600 font-medium m-1">
+                {t('accessType.teamOnly')}
+              </p>
+            )}
+            {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
               <Button
                 variant="light"
                 size="xs"
@@ -196,7 +210,10 @@ export default function DataProductDetailsPage() {
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
-                {isOwner() || (isViewer() && isPublic) || isConsumer() ? (
+                {(isOwner() ||
+                  (isViewer() && isPublic) ||
+                  isConsumer() ||
+                  isEditor()) && (
                   <>
                     <Tab value="general" className="flex flex-col items-center">
                       <HiUser
@@ -207,45 +224,47 @@ export default function DataProductDetailsPage() {
                         {t('dataProductDetails.firstTabOutputPorts')}
                       </p>
                     </Tab>
-                    <Tab
-                      value="general"
-                      onClick={() =>
-                        setSelectedTabs((prevState) => ({
-                          ...prevState,
-                          tabsListOne: 3,
-                        }))
-                      }
-                      className="flex flex-col items-center"
-                    >
-                      <HiUser
-                        size={17}
-                        className="inline-block relative bottom-[0.1rem] mr-2"
-                      />
-                      <p className="inline-block">
-                        {t('dataProductDetails.firstTabAuditTrail')}
-                      </p>
-                    </Tab>
-                    <Tab
-                      value="general"
-                      className="flex flex-col items-center cursor-pointer"
-                      onClick={() =>
-                        setSelectedTabs((prevState) => ({
-                          ...prevState,
-                          tabsListOne: 4,
-                        }))
-                      }
-                    >
-                      <HiUser
-                        size={17}
-                        className="inline-block relative bottom-[0.1rem] mr-2"
-                      />
-                      <p className="inline-block">
-                        {t('dataProductDetails.firstTabGovernance')}
-                      </p>
-                    </Tab>
+                    {(isOwner() || isEditor()) && (
+                      <Tab
+                        value="general"
+                        onClick={() =>
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 3,
+                          }))
+                        }
+                        className="flex flex-col items-center"
+                      >
+                        <HiUser
+                          size={17}
+                          className="inline-block relative bottom-[0.1rem] mr-2"
+                        />
+                        <p className="inline-block">
+                          {t('dataProductDetails.firstTabAuditTrail')}
+                        </p>
+                      </Tab>
+                    )}
+                    {(isOwner() || isEditor()) && (
+                      <Tab
+                        value="general"
+                        className="flex flex-col items-center cursor-pointer"
+                        onClick={() =>
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 4,
+                          }))
+                        }
+                      >
+                        <HiUser
+                          size={17}
+                          className="inline-block relative bottom-[0.1rem] mr-2"
+                        />
+                        <p className="inline-block">
+                          {t('dataProductDetails.firstTabGovernance')}
+                        </p>
+                      </Tab>
+                    )}
                   </>
-                ) : (
-                  <></>
                 )}
               </TabList>
             </TabGroup>
@@ -257,91 +276,85 @@ export default function DataProductDetailsPage() {
         {selectedTabs.tabsListOne === 1 && (
           <InputPorts dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 3 && (
+        {selectedTabs.tabsListOne === 3 && (isOwner() || isEditor()) && (
           <AuditTrail dataProduct={dataProduct} />
         )}
-        {selectedTabs.tabsListOne === 4 && (
+        {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
           <GovernanceDataProductsTab
             schema={dataProduct.discovery_port?.metadata?.schema}
           />
         )}
-        <section className="my-7">
-          <div className="space-y-2">
-            <TabGroup
-              defaultIndex={selectedTabs.tabsListTwo}
-              className={i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'}
+
+        <TabGroup defaultIndex={selectedTabs.tabsListTwo}>
+          <TabList>
+            <Tab
+              onClick={() =>
+                setSelectedTabs({ ...selectedTabs, tabsListTwo: 0 })
+              }
             >
-              <TabList variant="line">
-                <Tab
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListTwo: 0 }))
-                  }
-                  className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                  value="1"
-                >
-                  {t('dataProductDetails.secondTabMap')}
-                </Tab>
-                {isOwner() || (isViewer() && isPublic) || isConsumer() ? (
-                  <>
-                    <Tab
-                      onClick={() =>
-                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 1 }))
-                      }
-                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                      value="2"
-                    >
-                      {t('dataProductDetails.secondTabExecution')}
-                    </Tab>
-                    <Tab
-                      onClick={() =>
-                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 2 }))
-                      }
-                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                      value="3"
-                    >
-                      {t('dataProductDetails.secondTabDataModel')}{' '}
-                    </Tab>
-                    <Tab
-                      onClick={() =>
-                        setSelectedTabs((e) => ({ ...e, tabsListTwo: 3 }))
-                      }
-                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                      value="4"
-                    >
-                      {t('dataProductDetails.secondTabChart')}
-                    </Tab>
-                    <Tab
-                      className="!border-gray-700 focus:!border-b-[2px] !text-gray-700 !focus:text-black"
-                      value="3"
-                    >
-                      {t('dataProductDetails.secondTabHistory')}
-                    </Tab>
-                  </>
-                ) : (
-                  <></>
-                )}
-              </TabList>
-            </TabGroup>
-          </div>
-        </section>
+              {t('dataProductDetails.secondTabMap')}
+            </Tab>
+            {(isOwner() || isEditor() || isConsumer()) && (
+              <Tab
+                onClick={() =>
+                  setSelectedTabs({ ...selectedTabs, tabsListTwo: 1 })
+                }
+              >
+                {t('dataProductDetails.secondTabExecution')}
+              </Tab>
+            )}
+            <Tab
+              onClick={() =>
+                setSelectedTabs({ ...selectedTabs, tabsListTwo: 2 })
+              }
+            >
+              {t('dataProductDetails.secondTabDataModel')}
+            </Tab>
+            {(isOwner() || isEditor() || isConsumer()) && (
+              <Tab
+                onClick={() =>
+                  setSelectedTabs({ ...selectedTabs, tabsListTwo: 3 })
+                }
+              >
+                {t('dataProductDetails.secondTabChart')}
+              </Tab>
+            )}
+            {(isOwner() || isEditor() || isConsumer()) && (
+              <Tab
+                onClick={() =>
+                  setSelectedTabs({ ...selectedTabs, tabsListTwo: 4 })
+                }
+              >
+                {t('dataProductDetails.secondTabHistory')}
+              </Tab>
+            )}
+          </TabList>
+        </TabGroup>
+
         {selectedTabs.tabsListTwo === 0 && (
           <MapDataProductsTab
             dataProduct={dataProduct}
             setSelectedTabs={setSelectedTabs}
           />
         )}
-        {selectedTabs.tabsListTwo === 1 && (
-          <ExecutionSummary processId={dataProduct.name} />
-        )}
+        {selectedTabs.tabsListTwo === 1 &&
+          (isOwner() || isEditor() || isConsumer()) && (
+            <ExecutionSummary processId={dataProduct.name} />
+          )}
         {selectedTabs.tabsListTwo === 2 && (
           <AnalyticsDataModel dataSourceName={dataProduct.name} />
         )}
-        {selectedTabs.tabsListTwo === 3 && (
-          <Charts
-            createChartUrl={process?.dataset_url ?? null}
-            dagId={dataProduct.name}
-          />
-        )}
+        {selectedTabs.tabsListTwo === 3 &&
+          (isOwner() || isEditor() || isConsumer()) && (
+            <Charts
+              createChartUrl={process?.dataset_url ?? null}
+              dagId={dataProduct.name}
+            />
+          )}
+        {selectedTabs.tabsListTwo === 4 &&
+          (isOwner() || isEditor() || isConsumer()) && (
+            <ExecutionHistory dagId={dataProduct.name} />
+          )}
       </div>
     </Layout>
   );

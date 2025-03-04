@@ -1,202 +1,194 @@
 import { Button, TextInput } from '@tremor/react';
 import 'react-international-phone/style.css';
-import { CountrySelector, PhoneInput } from 'react-international-phone';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import {
   useCreateOrganizationMutation,
-  useCreateUserMutation,
+  useListUsersWithRolesQuery,
 } from '@/modules/admin/admin';
+import { toast } from 'react-toastify';
 
 export default function AddAdminSidebar({
   setSidebar,
 }: {
   setSidebar: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
-  const [phone, setPhone] = useState('');
-  const [country, setCountry] = useState('TN');
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
   } = useForm();
-
-  const [createUser] = useCreateUserMutation();
   const [createOrganization, { isLoading: isLoadingOrg }] =
     useCreateOrganizationMutation();
+  const { t } = useTranslation();
 
-  const handleCountryChange = (iso2: string) => {
-    setCountry(iso2);
+  const { data: usersResponse, isLoading: isUsersLoading } =
+    useListUsersWithRolesQuery();
+
+  const users = usersResponse?.users || [];
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedUser, setSelectedUser] = useState(
+    t('addOrgSidebar.selectUser')
+  );
+  const [userId, setUserId] = useState('');
+
+  const toggleDropdown = () => setIsOpen(!isOpen);
+
+  const handleUserSelect = (user: { id?: string; username?: string }) => {
+    if (!user.id || !user.username) return;
+    setSelectedUser(user.username ?? t('addOrgSidebar.selectUser'));
+    setUserId(user.id ?? '');
+    setIsOpen(false);
+    setSearchQuery('');
   };
+
+  const filteredUsers =
+    Array.isArray(users) && !isUsersLoading
+      ? users.filter((user: any) =>
+          user.username?.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      : [];
 
   const onSubmit = async (data: any) => {
     try {
-      const userData = {
-        firstName: data.name,
-        lastName: data.lastName,
-        username: data.username,
-        email: data.email,
-        phone: phone,
-        country: country,
-        enabled: true,
-        emailVerified: false,
-      };
-
-      const payload = await createUser({
-        body: userData,
-      }).unwrap();
-
+      if (!userId) {
+        alert(t('addOrgSidebar.userRequired'));
+        return;
+      }
       const orgData = {
         name: data.org,
-        admin_id: payload.user.id,
+        admin_id: userId,
       };
-
-      await createOrganization({
+      const response = await createOrganization({
         body: orgData,
       }).unwrap();
 
-      reset();
-      setPhone('');
-      setCountry('TN');
-      setSidebar(false);
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('failed to create user:', err);
-    }
+      if (
+        response.validation === 'user already own an organization' ||
+        response.validation === 'user already owns an organization'
+      ) {
+        reset();
+        toast.error(t('organizationDetails.userAlreadyOwnsAnOrganization'));
+      } else if (
+        response.error &&
+        response.error.includes('organization') &&
+        response.error.includes('already exists')
+      ) {
+        reset();
+        toast.error(t('organizationDetails.organizationNameAlreadyExists'));
+      } else {
+        reset();
+        setSidebar(false);
+      }
+    } catch (err) {}
   };
-  const { t } = useTranslation();
 
   return (
     <div className="mx-3 space-y-2 mt-3">
-      <div className="font-semibold">
-        {t('adminModalsSidebars.addAdminLabel')}
-      </div>
+      <div className="font-semibold">{t('addOrgSidebar.addAdminLabel')}</div>
       <p className="text-accent opacity-70">
-        {t('adminModalsSidebars.addAdminText')}
+        {t('addOrgSidebar.addAdminText')}
       </p>
-      <div className="flex justify-center">
-        <div className="border-[2px] border-primary rounded-full w-28 h-28 bg-gray-400 flex items-center text-center text-xs">
-          <div className="mx-2 text-blue-700 font-semibold">
-            {t('adminModalsSidebars.dropImgText')}
-          </div>
-        </div>
-      </div>
       <form className="flex flex-col gap-y-3" onSubmit={handleSubmit(onSubmit)}>
         <div>
-          <label htmlFor="">Organization Name</label>
+          <label htmlFor="">{t('organizationDetails.orgNameLabel')}</label>
           <TextInput
-            placeholder="Org 1"
+            placeholder={t('addOrgSidebar.orgNamePlaceholder') as string}
             id="org"
             {...register('org', {
-              required: t('managementValidationFields.orgName'),
+              required: t('addOrgSidebar.orgName') as string,
+              minLength: {
+                value: 3,
+                message: t('addOrgSidebar.orgNameMinLength') as string,
+              },
             })}
           />
           {errors.org && (
             <span className="text-red-500 text-sm">
-              {errors.org.message as string}
+              {errors.org?.message as string}
             </span>
           )}
         </div>
-        <div>
-          <label htmlFor="name">{t('adminModalsSidebars.firstNLabel')}</label>
-          <TextInput
-            id="name"
-            placeholder="John"
-            {...register('name', {
-              required: t('managementValidationFields.name'),
-            })}
-          />
-          {errors.name && (
-            <span className="text-red-500 text-sm">
-              {errors.name.message as string}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="lastName">
-            {t('adminModalsSidebars.lastNLabel')}
+        <div className="relative w-full max-w-md mx-auto">
+          <label htmlFor="" className="mt-2">
+            {t('addOrgSidebar.orgAdminLabel')}
           </label>
-          <TextInput
-            id="lastName"
-            placeholder="Doe"
-            {...register('lastName', {
-              required: t('managementValidationFields.lastName'),
-            })}
-          />
-          {errors.lastName && (
-            <span className="text-red-500 text-sm">
-              {errors.lastName.message as string}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="username">{t('adminModalsSidebars.userLabel')}</label>
-          <TextInput
-            id="username"
-            placeholder="john_doe"
-            {...register('username', {
-              required: t('managementValidationFields.username'),
-            })}
-          />
-          {errors.username && (
-            <span className="text-red-500 text-sm">
-              {errors.username.message as string}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="email">{t('adminModalsSidebars.emailLabel')}</label>
-          <TextInput
-            id="email"
-            placeholder="hello@speedykom.de"
-            {...register('email', {
-              required: t('managementValidationFields.requiredEmail'),
-              pattern: {
-                value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: t('managementValidationFields.invalidPattern'),
-              },
-            })}
-          />
-          {errors.email && (
-            <span className="text-red-500 text-sm">
-              {errors.email.message as string}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="phone">{t('adminModalsSidebars.numberLabel')}</label>
-          <PhoneInput
-            inputProps={{
-              style: { width: '90%' },
-              id: 'phone',
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              toggleDropdown();
             }}
-            defaultCountry="tn"
-            value={phone}
-            onChange={(phone) => setPhone(phone)}
-          />
+            className="flex justify-between items-center w-full px-4 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-left focus:outline-none focus:ring-2 focus:ring-tremor-brand-primary"
+          >
+            <span>
+              {selectedUser === t('addOrgSidebar.selectUser')
+                ? t('editOrgSidebar.selectUser')
+                : selectedUser}
+            </span>
+            <svg
+              className="ml-2 h-5 w-5 text-gray-500"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+          {isOpen && (
+            <div className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg">
+              <input
+                type="text"
+                placeholder={t('editOrgSidebar.searchUsers')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="rounded-md w-full px-4 py-2 border-b border-gray-300 outline-none focus:ring-2 focus:ring-tremor-brand-primary"
+              />
+              <ul className="max-h-64 overflow-y-auto">
+                {filteredUsers.length > 0 ? (
+                  filteredUsers.map((user: any) => (
+                    <li
+                      key={user.id}
+                      onClick={() => handleUserSelect(user)}
+                      className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                    >
+                      {user.username}
+                    </li>
+                  ))
+                ) : searchQuery ? (
+                  <li className="px-4 py-2 text-gray-500">
+                    {t('addOrgSidebar.noUsersFound')}
+                  </li>
+                ) : (
+                  <li className="px-4 py-2 text-gray-500">
+                    {t('editOrgSidebar.selectUser')}
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+          {selectedUser === t('editOrgSidebar.selectUser') && (
+            <span className="text-red-500 text-sm mt-1">
+              {t('addOrgSidebar.userRequired')}
+            </span>
+          )}
         </div>
-
-        <div>
-          <label htmlFor="country">
-            {t('adminModalsSidebars.countryLabel')}
-          </label>
-          <div>
-            <CountrySelector
-              className="my-1"
-              selectedCountry="tn"
-              onSelect={({ iso2 }) => handleCountryChange(iso2)}
-            />
-          </div>
-        </div>
-
-        <Button className="mb-2" type="submit" disabled={isLoadingOrg}>
-          {t('adminModalsSidebars.createBtn')}
+        <Button
+          className="mb-2"
+          type="submit"
+          disabled={
+            isLoadingOrg || selectedUser === t('editOrgSidebar.selectUser')
+          }
+        >
+          {t('addOrgSidebar.createBtn')}
         </Button>
       </form>
     </div>

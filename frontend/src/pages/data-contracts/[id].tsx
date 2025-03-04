@@ -22,8 +22,6 @@ import {
 import {
   HiOutlineDocumentText,
   HiOutlineCog,
-  HiOutlineCalendar,
-  HiOutlineUser,
   HiOutlineClipboardList,
 } from 'react-icons/hi';
 import { useTranslation } from 'react-i18next';
@@ -42,10 +40,10 @@ export default function ContractDetailsPage() {
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [showYamlEditor, setShowYamlEditor] = useState(false);
-  const [yamlContent, setYamlContent] = useState(''); // YAML content state for editing
+  const [yamlContent, setYamlContent] = useState('');
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     null
-  ); // Track selected version
+  );
 
   // Only proceed if `id` is a string
   const contractId = Array.isArray(id) ? id[0] : id;
@@ -61,7 +59,9 @@ export default function ContractDetailsPage() {
   const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
 
   const { data: versionsData, isLoading: isLoadingVersions } =
-    useListDataContractVersionsQuery(contract?.name || '');
+    useListDataContractVersionsQuery(contract?.name || '', {
+      skip: !contract?.name, // Skip the query if contract?.name is not available
+    });
 
   const {
     data: yamlVersionData,
@@ -90,6 +90,24 @@ export default function ContractDetailsPage() {
     }
   };
 
+  // Remove non-editable fields from the YAML editor
+  const filterRestrictedFields = (contract: any) => {
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    const {
+      api_version,
+      kind,
+      id,
+      name,
+      version,
+      team,
+      servers,
+      contractCreatedTs,
+      owner_email,
+      ...editableFields
+    } = contract;
+    return editableFields;
+  };
+
   // Helper function to preserve protected fields
   const preserveRestrictedFields = (
     originalContract: DataContract, // Explicitly type the original contract
@@ -97,8 +115,14 @@ export default function ContractDetailsPage() {
   ): Partial<DataContract> => {
     return {
       ...updatedContract,
-      id: originalContract.id, // Preserve ID
-      creation_date: originalContract.creation_date, // Preserve creation date
+      apiVersion: originalContract.apiVersion,
+      kind: originalContract.kind,
+      id: originalContract.id,
+      name: originalContract.name,
+      version: originalContract.version,
+      team: originalContract.team,
+      servers: originalContract.servers,
+      contractCreatedTs: originalContract.contractCreatedTs,
     };
   };
 
@@ -119,8 +143,9 @@ export default function ContractDetailsPage() {
 
   // Toggle the YAML editor and set the initial YAML content
   const handleYamlEditClick = () => {
-    if (!yamlContent) {
-      setYamlContent(yaml.dump(contract)); // Load current contract data into the YAML editor
+    if (!yamlContent && contract) {
+      const filteredContract = filterRestrictedFields(contract);
+      setYamlContent(yaml.dump(filteredContract)); // Load current contract data into the YAML editor
     }
     setShowYamlEditor(true);
   };
@@ -151,7 +176,6 @@ export default function ContractDetailsPage() {
           id: contractId,
           body: updatedContract,
         }).unwrap();
-      } else {
       }
 
       // Refetch the data after saving to ensure we get the latest contract details
@@ -176,6 +200,7 @@ export default function ContractDetailsPage() {
       </Layout>
     );
   }
+
   // Handle error state
   if (error || yamlVersionError) {
     return (
@@ -271,31 +296,19 @@ export default function ContractDetailsPage() {
                     'dataContract.createDataContract.dataContractDescriptionLabel'
                   )}
                 </p>
-                <p className="text-gray-600">{contract.description}</p>
+                <p className="text-gray-600">{contract.description.purpose}</p>
+                <p className="text-gray-600">
+                  {contract.description.limitations}
+                </p>
+                <p className="text-gray-600">{contract.description.usage}</p>
               </div>
 
-              {/* Access Role Section */}
-              {contract.data_product && (
-                <div>
-                  <p className="text-lg font-bold text-gray-800">
-                    {t('dataContract.createDataContract.dataProductOwnerLabel')}
-                  </p>
-                  <p className="text-gray-600">{contract.data_product.name}</p>
-                </div>
-              )}
-
-              {/* Owner Section */}
+              {/* Status Section */}
               <div>
                 <p className="text-lg font-bold text-gray-800">
-                  {t('dataContract.createDataContract.dataContractOwnerLabel')}
+                  {t('dataContract.addDataContract.dataContractStatusLabel')}
                 </p>
-                <p className="text-gray-600">{contract.owner_name}</p>
-                {contract.owner_email && (
-                  <p className="text-gray-600">
-                    <strong>{t('dataContract.ownerEmail')}:</strong>{' '}
-                    {contract.owner_email}
-                  </p>
-                )}
+                <p className="text-gray-600">{contract.status}</p>
               </div>
             </div>
 
@@ -312,23 +325,7 @@ export default function ContractDetailsPage() {
                 </Tab>
                 <Tab className="flex items-center text-gray-700">
                   <HiOutlineCog className="mr-2" />
-                  {t('dataContract.TermsConditions')}
-                </Tab>
-                <Tab className="flex items-center text-gray-700">
-                  <HiOutlineCalendar className="mr-2" />
                   {t('dataContract.Schema')}
-                </Tab>
-                <Tab className="flex items-center text-gray-700">
-                  <HiOutlineUser className="mr-2" />
-                  {t('dataContract.ServiceLevelObjectives')}
-                </Tab>
-                <Tab className="flex items-center text-gray-700">
-                  <HiOutlineUser className="mr-2" />
-                  {t('dataContract.QualityAttributes')}
-                </Tab>
-                <Tab className="flex items-center text-gray-700">
-                  <HiOutlineCalendar className="mr-2" />
-                  {t('dataContract.Dates')}
                 </Tab>
                 <Tab className="flex items-center text-gray-700">
                   <HiOutlineDocumentText className="mr-2" />
@@ -355,70 +352,36 @@ export default function ContractDetailsPage() {
                         'dataContract.createDataContract.dataContractDescriptionLabel'
                       )}
                     </p>
-                    <p className="text-gray-600">{contract.description}</p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t(
-                        'dataContract.createDataContract.dataContractOwnerLabel'
-                      )}
-                    </p>
-                    <p className="text-gray-600">{contract.owner_name}</p>
-
-                    {contract.data_product && (
-                      <>
-                        <p className="text-lg font-bold text-gray-800">
-                          {t(
-                            'dataContract.createDataContract.dataProductNameLabel'
-                          )}
-                        </p>
-                        <p className="text-gray-600">
-                          {contract.data_product.name}
-                        </p>
-                        <p className="text-lg font-bold text-gray-800">
-                          {t(
-                            'dataContract.createDataContract.dataProductDescriptionLabel'
-                          )}
-                        </p>
-                        <p className="text-gray-600">
-                          {contract.data_product.description}
-                        </p>
-                      </>
-                    )}
-                    <p className="text-lg font-bold text-gray-800">
-                      {t(
-                        'dataContract.createDataContract.dataContractVersionLabel'
-                      )}
-                    </p>
-                    <p className="text-gray-600">{contract.version}</p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.consumers')}
+                    <p className="text-gray-600">
+                      {contract.description.purpose}
                     </p>
                     <p className="text-gray-600">
-                      {contract.consumers.join(', ')}
+                      {contract.description.limitations}
                     </p>
-                  </div>
-                </TabPanel>
-                {/* Terms & Conditions Tab */}
-                <TabPanel>
-                  <div className="space-y-4">
+                    <p className="text-gray-600">
+                      {contract.description.usage}
+                    </p>
                     <p className="text-lg font-bold text-gray-800">
                       {t(
-                        'dataContract.createDataContract.dataContractTermsAndRulesLabel'
+                        'dataContract.addDataContract.dataContractStatusLabel'
                       )}
                     </p>
-                    <p className="text-gray-600">{contract.terms_conditions}</p>
+                    <p className="text-gray-600">{contract.status}</p>
                   </div>
                 </TabPanel>
+
                 {/* Schema Tab */}
                 <TabPanel>
                   <div className="space-y-4">
                     <p className="text-lg font-bold text-gray-800">
                       {t('dataContract.SchemaType')}
                     </p>
-                    <p className="text-gray-600">{contract.schema?.type}</p>
+                    <p className="text-gray-600">
+                      {contract.schema.physicalType}
+                    </p>
 
-                    {/* Loop through the schema list and display the columns */}
-                    {Array.isArray(contract.schema) &&
-                    contract.schema.length > 0 ? (
+                    {/* Schema Properties Table */}
+                    {contract.schema.properties.length > 0 ? (
                       <table className="table-auto w-full text-left">
                         <thead>
                           <tr className="border-b-2">
@@ -434,19 +397,33 @@ export default function ContractDetailsPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {contract.schema.map((field, index) => (
-                            <tr key={index} className="border-b">
-                              <td className="p-2 text-gray-600">
-                                {field.columnName}
-                              </td>
-                              <td className="p-2 text-gray-600">
-                                {field.dataType}
-                              </td>
-                              <td className="p-2 text-gray-600">
-                                {field.constraints || '-'}
-                              </td>
-                            </tr>
-                          ))}
+                          {contract.schema.properties.map((field, index) => {
+                            // Extract constraint fields dynamically
+                            const constraints = Object.keys(field)
+                              .filter(
+                                (key) => key !== 'name' && key !== 'logicalType'
+                              ) // Exclude non-constraint fields & Format camelCase to readable text
+                              .filter((key) => field[key] === true)
+                              .map((key) =>
+                                key.replace(/([A-Z])/g, ' $1').trim()
+                              );
+
+                            return (
+                              <tr key={index} className="border-b">
+                                <td className="p-2 text-gray-600">
+                                  {field.name}
+                                </td>
+                                <td className="p-2 text-gray-600">
+                                  {field.logicalType}
+                                </td>
+                                <td className="p-2 text-gray-600">
+                                  {constraints.length > 0
+                                    ? constraints.join(', ')
+                                    : '-'}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     ) : (
@@ -454,91 +431,6 @@ export default function ContractDetailsPage() {
                         {t('dataContract.noSchemaFields')}
                       </p>
                     )}
-                  </div>
-                </TabPanel>
-                {/* Service Level Objectives Tab */}
-                <TabPanel>
-                  <div className="space-y-4">
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.serviceLevelObjectives.availability')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.service_level_objectives.availability}
-                    </p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.serviceLevelObjectives.retention')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.service_level_objectives.retention}
-                    </p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.serviceLevelObjectives.latency')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.service_level_objectives.latency}
-                    </p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.serviceLevelObjectives.freshness')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.service_level_objectives.freshness}
-                    </p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.serviceLevelObjectives.frequency')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.service_level_objectives.frequency}
-                    </p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.serviceLevelObjectives.backup')}
-                    </p>
-                    <p className="text-gray-600">
-                      {contract.service_level_objectives.backup}
-                    </p>
-                  </div>
-                </TabPanel>
-                {/* Quality Attributes Tab */}
-                <TabPanel>
-                  <div className="space-y-4">
-                    {contract.quality_attributes &&
-                    Object.keys(contract.quality_attributes).length > 0 ? (
-                      Object.entries(contract.quality_attributes).map(
-                        ([key, value], index) => (
-                          <div key={index}>
-                            <p className="text-lg font-bold text-gray-800">
-                              {/* Display the translated key */}
-                              {t(`dataContract.qualityAttributes.${key}`, key)}
-                            </p>
-                            <p className="text-gray-600">
-                              {/* Display the actual value */}
-                              {value as string}
-                            </p>
-                          </div>
-                        )
-                      )
-                    ) : (
-                      <p className="text-gray-600">
-                        {t('dataContract.noQualityAttributes')}
-                      </p>
-                    )}
-                  </div>
-                </TabPanel>
-
-                {/* Dates Tab */}
-                <TabPanel>
-                  <div className="space-y-4">
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.creationDate')}
-                    </p>
-                    <p className="text-gray-600">
-                      {new Date(contract.creation_date).toLocaleDateString()}
-                    </p>
-                    <p className="text-lg font-bold text-gray-800">
-                      {t('dataContract.lastUpdate')}
-                    </p>
-                    <p className="text-gray-600">
-                      {new Date(contract.last_update).toLocaleDateString()}
-                    </p>
                   </div>
                 </TabPanel>
                 {/* YAML Representation Tab */}
@@ -552,7 +444,7 @@ export default function ContractDetailsPage() {
                     </pre>
                   </div>
                 </TabPanel>
-                {/* TabPanel for versions */}
+                {/* Versions Tab */}
                 <TabPanel>
                   <div className="space-y-4">
                     <h2 className="text-lg font-bold text-gray-800">

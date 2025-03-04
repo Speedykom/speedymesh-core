@@ -1,6 +1,20 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { AccessRequests, ListTeamsResponse } from './interface';
+import {
+  AccessRequests,
+  ListTeamsResponse,
+  Organization,
+  UsersWithRoles,
+  OrganizationUpdateApiResponse,
+  OrganizationResponse,
+  CreateTeamRequest,
+  TeamResponse,
+  TeamMemberResponse,
+  createMemberBody,
+  TeamsOfOrganizationAdminResponse,
+  TeamMemberOfTeamAdminResponse,
+  UserWithNoTeams,
+} from './interface';
 
 export const adminApi = createApi({
   reducerPath: 'adminApi',
@@ -8,16 +22,16 @@ export const adminApi = createApi({
   tagTypes: ['admin'],
   endpoints: (builder) => ({
     listTeams: builder.query<ListTeamsResponse, void>({
-      query: () => '/teams',
+      query: () => '/teams/',
       providesTags: ['admin'],
     }),
-    listTeam: builder.query<any[], string>({
-      query: (id) => `/teams/${id}`,
+    listTeam: builder.query<TeamResponse, string>({
+      query: (id) => `/teams/${id}/`,
       providesTags: ['admin'],
     }),
     updateTeam: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => ({
-        url: `/teams/${id}`,
+        url: `/teams/${id}/`,
         method: 'PUT',
         body,
       }),
@@ -25,7 +39,7 @@ export const adminApi = createApi({
     }),
     deleteTeam: builder.mutation<any, { id: string }>({
       query: ({ id }) => ({
-        url: `/teams/${id}`,
+        url: `/teams/${id}/`,
         method: 'DELETE',
       }),
       invalidatesTags: ['admin'],
@@ -34,18 +48,26 @@ export const adminApi = createApi({
       query: () => '/teams/members',
       providesTags: ['admin'],
     }),
-    listMember: builder.query<any[], string>({
-      query: (id) => `/team/members/${id}`,
+    getTeamMemberOfTeamAdmin: builder.query<TeamMemberOfTeamAdminResponse, any>(
+      {
+        query: () => `/teams/members/`,
+        providesTags: ['admin'],
+      }
+    ),
+    listMember: builder.query<TeamMemberResponse, string>({
+      query: (id) => `/teams/members/${id}/`,
       providesTags: ['admin'],
     }),
-    createMember: builder.mutation<any, { id: string; body: any }>({
-      query: (body) => ({
-        url: `/team/members`,
-        method: 'POST',
-        body,
-      }),
-      invalidatesTags: ['admin'],
-    }),
+    createMember: builder.mutation<any, { id: string; body: createMemberBody }>(
+      {
+        query: ({ id, body }) => ({
+          url: `/teams/members/${id}/`,
+          method: 'POST',
+          body,
+        }),
+        invalidatesTags: ['admin'],
+      }
+    ),
     updateMember: builder.mutation<any, { id: string; body: any }>({
       query: ({ id, body }) => ({
         url: `/team/members/${id}`,
@@ -54,9 +76,12 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    deleteMember: builder.mutation<any, { id: string; body: any }>({
+    deleteMember: builder.mutation<
+      any,
+      { id: string; body: { user_id: string } }
+    >({
       query: ({ id, body }) => ({
-        url: `/team/members/${id}`,
+        url: `/teams/${id}/members`,
         method: 'DELETE',
         body,
       }),
@@ -66,9 +91,23 @@ export const adminApi = createApi({
       query: () => '/organizations',
       providesTags: ['admin'],
     }),
-    updateOrganization: builder.mutation<any, { id: string; body: any }>({
+    getTeamsOfOrganizationAdmin: builder.query<
+      TeamsOfOrganizationAdminResponse | any,
+      any
+    >({
+      query: () => '/teams/',
+      providesTags: ['admin'],
+    }),
+    getOrganization: builder.query<OrganizationResponse, { id: string }>({
+      query: ({ id }) => `/organizations/${id}/`,
+      providesTags: ['admin'],
+    }),
+    updateOrganization: builder.mutation<
+      OrganizationUpdateApiResponse,
+      { id: string; body: Organization }
+    >({
       query: ({ id, body }) => ({
-        url: `/organizations/${id}`,
+        url: `/organizations/${id}/`,
         method: 'PUT',
         body,
       }),
@@ -89,7 +128,7 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createTeam: builder.mutation<any, any>({
+    createTeam: builder.mutation<any, CreateTeamRequest>({
       query: (body) => ({
         url: `/teams/`,
         method: 'POST',
@@ -113,10 +152,41 @@ export const adminApi = createApi({
       query: () => '/access_requests',
       providesTags: ['admin'],
     }),
+    listUsersWithRoles: builder.query<UsersWithRoles, void>({
+      query: () => '/organizations/users/',
+      providesTags: ['admin'],
+    }),
+    listUsersWithTeamRoles: builder.query<UsersWithRoles, void>({
+      query: () => '/teams/users/',
+      providesTags: ['admin'],
+    }),
+    getRealmRoleOfUser: builder.query<{ realm_role: string }, void>({
+      query: () => '/myrealmrole/',
+      providesTags: ['admin'],
+    }),
+    getUsersWithNoTeams: builder.mutation<UserWithNoTeams, { search: string }>({
+      query: (body) => ({
+        url: '/teams/add',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
+    addUsersToTeam: builder.mutation<
+      void,
+      { user_ids: Array<string>; team_id: string }
+    >({
+      query: (body) => ({
+        url: '/teams/add',
+        method: 'PUT',
+        body,
+      }),
+    }),
   }),
 });
 
 export const {
+  useGetOrganizationQuery,
   useListTeamsQuery,
   useListTeamQuery,
   useListOrganizationsQuery,
@@ -124,6 +194,7 @@ export const {
   useListMembersQuery,
   useListMemberQuery,
   useListRequestsQuery,
+  useListUsersWithRolesQuery,
   useCreateMemberMutation,
   useCreateOrganizationMutation,
   useCreateTeamMutation,
@@ -134,4 +205,10 @@ export const {
   useUpdateOrganizationMutation,
   useUpdateTeamMutation,
   useCreateUserMutation,
+  useListUsersWithTeamRolesQuery,
+  useGetTeamsOfOrganizationAdminQuery,
+  useGetTeamMemberOfTeamAdminQuery,
+  useGetRealmRoleOfUserQuery,
+  useGetUsersWithNoTeamsMutation,
+  useAddUsersToTeamMutation,
 } = adminApi;

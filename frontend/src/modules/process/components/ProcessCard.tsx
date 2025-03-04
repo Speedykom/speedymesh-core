@@ -19,7 +19,6 @@ interface ProcessCardProps {
   showDisabled: boolean;
   latest_dag_run_status: string | null;
 }
-
 export default function ProcessCard({
   process,
   pipelineList,
@@ -81,17 +80,17 @@ export default function ProcessCard({
                       {t('addProcess.scheduleIntervalLabel')}
                     </div>
                     <Badge className="bg-gray-100 text-primary rounded-full p-1 px-3">
-                      {process.schedule_interval === '@once'
+                      {process.schedule_interval.value === '@once'
                         ? t('schedule_intervals.once')
-                        : process.schedule_interval === '@hourly'
+                        : process.schedule_interval.value === '@hourly'
                           ? t('schedule_intervals.hourly')
-                          : process.schedule_interval === '@daily'
+                          : process.schedule_interval.value === '@daily'
                             ? t('schedule_intervals.daily')
-                            : process.schedule_interval === '@weekly'
+                            : process.schedule_interval.value === '@weekly'
                               ? t('schedule_intervals.weekly')
-                              : process.schedule_interval === '@monthly'
+                              : process.schedule_interval.value === '@monthly'
                                 ? t('schedule_intervals.monthly')
-                                : process.schedule_interval === '@yearly'
+                                : process.schedule_interval.value === '@yearly'
                                   ? t('schedule_intervals.yearly')
                                   : 'Default case'}
                     </Badge>

@@ -9,6 +9,8 @@ import Link from 'next/link';
 import EditDataProduct from './edit';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '@/modules/auth/auth';
 
 export default function DataProductList() {
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
@@ -34,12 +36,15 @@ export default function DataProductList() {
   const itemsPerPage = 6;
   const { t } = useTranslation();
 
-  //const currentUser = useSelector(selectCurrentUser);
+  const currentUser = useSelector(selectCurrentUser);
+
   const {
     data: rolesData,
     isLoading: rolesLoading,
     isError: rolesError,
   } = useGetUserRolesQuery();
+
+  const [activeTab, setActiveTab] = useState('1');
 
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
@@ -63,7 +68,18 @@ export default function DataProductList() {
       return false;
     });
 
-  const currentItems = filteredProducts.slice(
+  const tabFilteredProducts = filteredProducts.filter((product: any) => {
+    if (activeTab === '1') return true;
+    if (activeTab === '2') {
+      return currentUser ? product.owner_id === currentUser.id : false;
+    }
+    if (activeTab === '3') {
+      if (product.access_type === 'private') return false;
+    }
+    return true;
+  });
+
+  const currentItems = tabFilteredProducts.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
@@ -125,11 +141,36 @@ export default function DataProductList() {
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
-          <Tab value="1">{t('menu.All')}</Tab>
-          <Tab value="2">{t('menu.CreatedByMe')}</Tab>
-          <Tab value="3">{t('menu.CreatedByTeam')}</Tab>
+          <Tab
+            value="1"
+            onClick={() => {
+              setActiveTab('1');
+              setCurrentPage(1);
+            }}
+          >
+            {t('menu.All')}
+          </Tab>
+          <Tab
+            value="2"
+            onClick={() => {
+              setActiveTab('2');
+              setCurrentPage(1);
+            }}
+          >
+            {t('menu.CreatedByMe')}
+          </Tab>
+          <Tab
+            value="3"
+            onClick={() => {
+              setActiveTab('3');
+              setCurrentPage(1);
+            }}
+          >
+            {t('menu.CreatedByTeam')}
+          </Tab>
         </TabList>
       </TabGroup>
+
       <div className="mt-4 flex items-center justify-between gap-4">
         <input
           type="text"
@@ -153,24 +194,22 @@ export default function DataProductList() {
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product: any) => {
-          if (!canViewProduct(product)) return null;
+          const canEdit = canEditProduct(product);
+          const canView = canViewProduct(product);
 
           return (
             <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
               <Link href={`/data-products/${product.id}`}>
                 <ProductCard
                   title={product.name}
-                  country={product.metadata?.country || 'Unknown'}
+                  organization={product.organization || 'Unknown'}
                   noConsumer={product.consumers || '0'}
                   update={product.last_update || 'Unknown'}
                   team={product.team || 'Unknown'}
                   calloutTitle={product.name}
-                  edit={
-                    canEditProduct(product)
-                      ? () => openEditSidebar(product)
-                      : undefined
-                  }
+                  edit={canEdit ? () => openEditSidebar(product) : undefined}
                   productId={product.id}
+                  disabled={!canView}
                 />
               </Link>
             </li>
@@ -184,34 +223,6 @@ export default function DataProductList() {
           setCurrentPageIndex={setCurrentPageIndex}
         />
       </div>
-      {/* <div className="flex justify-center items-center mt-4">
-        <button
-          onClick={() => handlePageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
-        >
-          {t('addDataProduct.previousButton')}
-        </button>
-        {[...Array(totalPages)].map((_, index) => (
-          <button
-            key={index}
-            onClick={() => handlePageChange(index + 1)}
-            className={`px-3 py-1 mx-1 border ${currentPage === index + 1
-                ? 'bg-blue-500 text-white rounded-md'
-                : 'text-blue-500'
-              }`}
-          >
-            {index + 1}
-          </button>
-        ))}
-        <button
-          onClick={() => handlePageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="px-3 py-1 mx-1 border border-gray-300 rounded-md"
-        >
-          {t('addDataProduct.nextButton')}
-        </button>
-      </div> */}
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}

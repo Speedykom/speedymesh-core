@@ -61,6 +61,12 @@ export const AddPipeline = ({
       ...prevErrors,
       [key]: value ? '' : prevErrors[key],
     }));
+    if (key === 'userName' || key === 'password' || key === 'urlName') {
+      setConnexionErrors((prevConnexionErrors) => ({
+        ...prevConnexionErrors,
+        [key]: value ? '' : prevConnexionErrors[key],
+      }));
+    }
   };
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
   const { t } = useTranslation();

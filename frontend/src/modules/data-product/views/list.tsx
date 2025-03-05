@@ -160,11 +160,10 @@ export default function DataProductList() {
         </Button>
       </nav>
       <div className="flex gap-4 mb-4">
-        <Button
-          onClick={toggleMergeMode}
-          className="bg-primary border-0 mt-4"
-        >
-          {isMergeMode ? t('dataProductMerge.cancel') : t('dataProductMerge.start')}
+        <Button onClick={toggleMergeMode} className="bg-primary border-0 mt-4">
+          {isMergeMode
+            ? t('dataProductMerge.cancel')
+            : t('dataProductMerge.start')}
         </Button>
         {isMergeMode && (
           <Button

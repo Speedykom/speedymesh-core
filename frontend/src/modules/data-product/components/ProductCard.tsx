@@ -4,7 +4,6 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
-import Link from 'next/link';
 import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
 
 interface ProductCardProps {

@@ -15,7 +15,7 @@ from rest_framework import status
 from utils.minio import client
 from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
-from utils.keycloak_auth import retrieve_current_user_id
+from utils.keycloak_auth import retrieve_current_user_id, get_current_user_id
 from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
@@ -26,10 +26,10 @@ from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
 
-minio_url = os.get("MINIO_URL")
-minio_access_key = os.get("MINIO_ACCESS_KEY")
-minio_secret_key = os.get("MINIO_SECRET_KEY")
-minio_ftp_server = os.get("MINIO_HOST")
+minio_url = os.getenv("MINIO_URL")
+minio_access_key = os.getenv("MINIO_ACCESS_KEY")
+minio_secret_key = os.getenv("MINIO_SECRET_KEY")
+minio_ftp_server = os.getenv("MINIO_HOST")
 minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")

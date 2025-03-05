@@ -17,6 +17,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { periods } from '@/common/utils/dhis2';
 import { Template, Period, Unit } from '../interface';
+import CryptoJS from 'crypto-js';
+import getConfig from 'next/config';
 
 interface AddPipelineProps {
   state: boolean;
@@ -95,6 +97,26 @@ export const AddPipeline = ({
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
   const { t } = useTranslation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+  const { publicRuntimeConfig } = getConfig();
+  const encryptPassword = (password: string) => {
+    try {
+      const keyHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_HEX_KEY;
+      const ivHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_IVHEX;
+      console.log(keyHex);
+      console.log(ivHex);
+      const key = CryptoJS.enc.Hex.parse(keyHex);
+      const iv = CryptoJS.enc.Hex.parse(ivHex);
+      const encryptedPassword = CryptoJS.AES.encrypt(password, key, {
+        iv: iv,
+        mode: CryptoJS.mode.CBC,
+        padding: CryptoJS.pad.Pkcs7,
+      }).toString();
+      return encryptedPassword;
+    } catch (error) {
+      toast.error('Error encrypting password', { position: 'top-right' });
+      return;
+    }
+  };
   const validateConnexion = () => {
     let validConnexion = true;
     const newConnexionErrors = {
@@ -187,17 +209,18 @@ export const AddPipeline = ({
     const validResponse = validateConnexion();
     if (!validResponse) return;
     try {
+      const encryptedPassword = encryptPassword(formData.password);
       const responseOrgUnitsLevels = await getRessources({
         resource: 'organisationUnitLevels',
         base_url: formData.urlName,
         username: formData.userName,
-        password: formData.password,
+        password: encryptedPassword,
       }).unwrap();
       const responseDataElements = await getRessources({
         resource: 'dataElements',
         base_url: formData.urlName,
         username: formData.userName,
-        password: formData.password,
+        password: encryptedPassword,
       }).unwrap();
       if (responseOrgUnitsLevels && responseDataElements) {
         toast.success('Connexion established', { position: 'top-right' });
@@ -220,6 +243,7 @@ export const AddPipeline = ({
   const onFinish = () => {
     const validResponse = validateForm();
     if (!validResponse) return;
+    const encryptedPassword = encryptPassword(formData.password);
     const payload: any = {
       name: formData.name,
       description: formData.description,
@@ -229,7 +253,7 @@ export const AddPipeline = ({
       Object.assign(payload, {
         urlName: formData.urlName,
         userName: formData.userName,
-        password: formData.password,
+        password: encryptedPassword,
         orgUnitLevel: formData.orgUnitLevel,
         period: formData.period,
         dataElement: formData.dataElements,

@@ -24,6 +24,11 @@ import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
+from base64 import b64decode
+from binascii import unhexlify
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import padding
 
 
 class AirflowInstance:
@@ -742,10 +747,23 @@ class DHIS2View(APIView):
         return self._make_request(base_url, endpoint, username, password)
 
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
+        FRONTEND_NEXT_PUBLIC_PASSWORD_HEX_KEY='REDACTED'
+        FRONTEND_NEXT_PUBLIC_PASSWORD_IVHEX= '000102030405060706090a0b0e0d0e0f'
+        # key_hex = os.getenv("FRONTEND_NEXT_PUBLIC_PASSWORD_HEX_KEY")
+        # iv_hex = os.getenv("FRONTEND_NEXT_PUBLIC_PASSWORD_IVHEX")
+        key = unhexlify(FRONTEND_NEXT_PUBLIC_PASSWORD_HEX_KEY)
+        iv = unhexlify(FRONTEND_NEXT_PUBLIC_PASSWORD_IVHEX)
+        def decrypt_password(encrypted_password):
+            cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
+            decryptor = cipher.decryptor()
+            unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
+            decrypted_password = decryptor.update(b64decode(encrypted_password)) + decryptor.finalize()
+            unpadded_password = unpadder.update(decrypted_password) + unpadder.finalize()
+            return unpadded_password.decode('utf-8')
         base_url = request.query_params.get("base_url")
         username = request.query_params.get("username")
         password = request.query_params.get("password")
-
+        password = decrypt_password(password)
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},

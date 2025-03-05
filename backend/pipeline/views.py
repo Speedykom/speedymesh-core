@@ -26,7 +26,11 @@ from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
 
-
+minio_url = os.get("MINIO_URL")
+minio_access_key = os.get("MINIO_ACCESS_KEY")
+minio_secret_key = os.get("MINIO_SECRET_KEY")
+minio_ftp_server = os.get("MINIO_HOST")
+minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
@@ -217,7 +221,7 @@ class MergePipelineCreateView(APIView):
         minio_paths = {}
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
-            data_product_path = f"data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
+            data_product_path = f"ftp://${minio_ftp}/data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
             minio_paths[dag_id] = data_product_path
             print(data_product_path)
 

@@ -102,8 +102,6 @@ export const AddPipeline = ({
     try {
       const keyHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_HEX_KEY;
       const ivHex = publicRuntimeConfig.NEXT_PUBLIC_PASSWORD_IVHEX;
-      console.log(keyHex);
-      console.log(ivHex);
       const key = CryptoJS.enc.Hex.parse(keyHex);
       const iv = CryptoJS.enc.Hex.parse(ivHex);
       const encryptedPassword = CryptoJS.AES.encrypt(password, key, {

@@ -6,7 +6,7 @@ import jwt
 from rest_framework.response import Response
 from rest_framework import status
 import re
-from dataproduct.models import DataProduct
+from data_product.models import DataProduct
 
 def get_current_user_id(request=None) -> Union[str, None]:
     """Retrieves the ID (username) of the user who made the request

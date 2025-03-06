@@ -13,6 +13,17 @@ export interface TransformParameter {
 
 export const transforms: Transform[] = [
   {
+    name: 'delete',
+    description: 'Delete specific field from the dataset.',
+    parameters: {
+      fields: {
+        type: 'string',
+        required: true,
+        description: 'field name to be deleted.',
+      },
+    },
+  },
+  {
     name: 'rename',
     description: 'Rename a field to a new name.',
     parameters: {
@@ -97,17 +108,6 @@ export const transforms: Transform[] = [
         type: 'array',
         required: false,
         description: 'Fields to group by before aggregation.',
-      },
-    },
-  },
-  {
-    name: 'delete',
-    description: 'Delete specific field from the dataset.',
-    parameters: {
-      fields: {
-        type: 'string',
-        required: true,
-        description: 'field name to be deleted.',
       },
     },
   },

@@ -37,3 +37,5 @@ class DataProduct(models.Model):
         blank=True,
         help_text="Tags associated with the data product."
     )
+    class Meta:
+        db_table = 'dataproduct_dataproduct'

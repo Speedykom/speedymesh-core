@@ -212,6 +212,36 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         transform_elem = SubElement(transforms_elem, "transform")
         transform_elem.text = step.find("name").text
 
+    # Check if "delete" transform exists
+    delete_fields = []
+    for transform in transforms:
+        if transform["name"] == "delete":
+            delete_fields.append(transform["parameters"]["fields"])
+
+    # Select Values Step to Remove Fields
+    if delete_fields:
+        select_values_step = SubElement(pipeline, "transform")
+        SubElement(select_values_step, "name").text = "Select values"
+        SubElement(select_values_step, "type").text = "SelectValues"
+        SubElement(select_values_step, "description").text = "Remove specified fields"
+        SubElement(select_values_step, "copies").text = "1"
+
+        fields_elem = SubElement(select_values_step, "fields")
+        SubElement(fields_elem, "select_unspecified").text = "N"
+
+        # Add fields to be removed
+        remove_elem = SubElement(fields_elem, "remove")
+        for field in delete_fields:
+            field_elem = SubElement(remove_elem, "name")
+            field_elem.text = field
+
+        gui = SubElement(select_values_step, "GUI")
+        SubElement(gui, "xloc").text = str(x_position)
+        SubElement(gui, "yloc").text = str(y_position)
+
+        transform_steps.append(select_values_step)
+        x_position += 200
+
     # 3. Write Output
     output_step = SubElement(pipeline, "transform")
     SubElement(output_step, "name").text = "Parquet File Output"
@@ -235,11 +265,24 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         SubElement(hop, "to").text = merge_step.find("name").text
         SubElement(hop, "enabled").text = "Y"
 
-    # Stream Schema Merge -> Output
-    hop = SubElement(order, "hop")
-    SubElement(hop, "from").text = merge_step.find("name").text
-    SubElement(hop, "to").text = output_step.find("name").text
-    SubElement(hop, "enabled").text = "Y"
+    # Connect Stream Schema Merge -> Select Values (if delete transform exists)
+    if delete_fields:
+        hop = SubElement(order, "hop")
+        SubElement(hop, "from").text = merge_step.find("name").text
+        SubElement(hop, "to").text = select_values_step.find("name").text
+        SubElement(hop, "enabled").text = "Y"
+
+        # Connect Select Values -> Output
+        hop = SubElement(order, "hop")
+        SubElement(hop, "from").text = select_values_step.find("name").text
+        SubElement(hop, "to").text = output_step.find("name").text
+        SubElement(hop, "enabled").text = "Y"
+    else:
+        # If no delete transform, connect Stream Schema Merge directly to Output
+        hop = SubElement(order, "hop")
+        SubElement(hop, "from").text = merge_step.find("name").text
+        SubElement(hop, "to").text = output_step.find("name").text
+        SubElement(hop, "enabled").text = "Y"
 
     # ----- Error Handling & Attributes -----
     SubElement(pipeline, "transform_error_handling")

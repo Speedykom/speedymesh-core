@@ -747,12 +747,10 @@ class DHIS2View(APIView):
         return self._make_request(base_url, endpoint, username, password)
 
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
-        FRONTEND_NEXT_PUBLIC_PASSWORD_HEX_KEY='REDACTED'
-        FRONTEND_NEXT_PUBLIC_PASSWORD_IVHEX= '000102030405060706090a0b0e0d0e0f'
-        # key_hex = os.getenv("FRONTEND_NEXT_PUBLIC_PASSWORD_HEX_KEY")
-        # iv_hex = os.getenv("FRONTEND_NEXT_PUBLIC_PASSWORD_IVHEX")
-        key = unhexlify(FRONTEND_NEXT_PUBLIC_PASSWORD_HEX_KEY)
-        iv = unhexlify(FRONTEND_NEXT_PUBLIC_PASSWORD_IVHEX)
+        key_hex = os.getenv("PASSWORD_HEX_KEY")
+        iv_hex = os.getenv("PASSWORD_IVHEX")
+        key = unhexlify(key_hex)
+        iv = unhexlify(iv_hex)
         def decrypt_password(encrypted_password):
             cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
             decryptor = cipher.decryptor()

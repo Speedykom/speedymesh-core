@@ -61,7 +61,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
 
     try:
         new_pipeline_path = f"pipelines-created/{user_id}/{name}.hpl"
-        create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, minio_paths)
+        create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, minio_paths, name)
 
         return Response(
             {"status": "success", "message": f"Pipeline {name} created successfully."},
@@ -107,7 +107,7 @@ def validate_harmonized_schema(harmonized_schema, transforms):
     return errors
 
 
-def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_paths):
+def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_paths, name):
     """
     Creates the Hop pipeline based on the harmonized schema and transformations.
     This will be written directly to MinIO.
@@ -122,7 +122,7 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
 
     # ----- Pipeline Metadata -----
     info = SubElement(pipeline, "info")
-    SubElement(info, "name").text = "Generated-Pipeline"
+    SubElement(info, "name").text = name
     SubElement(info, "name_sync_with_filename").text = "Y"
     SubElement(info, "description")
     SubElement(info, "extended_description")
@@ -193,10 +193,10 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         step_id += 1
         x_position += 200
 
-    # 2. Merge Schemas Step (Using all fields as keys)
+    # 2. Stream Schema Merge Step
     merge_step = SubElement(pipeline, "transform")
-    SubElement(merge_step, "name").text = "Merge Schemas"
-    SubElement(merge_step, "type").text = "MergeJoin"
+    SubElement(merge_step, "name").text = "Stream Schema Merge"
+    SubElement(merge_step, "type").text = "StreamSchema"
     SubElement(merge_step, "description").text = "Merging schemas from all inputs"
     SubElement(merge_step, "copies").text = "1"
     gui = SubElement(merge_step, "GUI")
@@ -206,24 +206,11 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     step_id += 1
     x_position += 200
 
-    keys_1 = SubElement(merge_step, "keys_1")
-    keys_2 = SubElement(merge_step, "keys_2")
-
-    for field_name in all_fields:
-        key_1 = SubElement(keys_1, "key")
-        key_1.text = field_name
-        key_2 = SubElement(keys_2, "key")
-        key_2.text = field_name
-
     # Define input transforms for merging
-    SubElement(merge_step, "transform1").text = input_steps[0].find("name").text
-    SubElement(merge_step, "transform2").text = input_steps[1].find("name").text if len(input_steps) > 1 else input_steps[0].find("name").text
-
-    gui = SubElement(merge_step, "GUI")
-    SubElement(gui, "xloc").text = str(x_position)
-    SubElement(gui, "yloc").text = str(y_position)
-    transform_steps.append(merge_step)
-    x_position += 200
+    transforms_elem = SubElement(merge_step, "transforms")
+    for step in input_steps:
+        transform_elem = SubElement(transforms_elem, "transform")
+        transform_elem.text = step.find("name").text
 
     # 3. Write Output
     output_step = SubElement(pipeline, "transform")
@@ -241,14 +228,14 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     # ----- Hops -----
     order = SubElement(pipeline, "order")
 
-    # Connect Reads -> Merge
+    # Connect Reads -> Stream Schema Merge
     for step in input_steps:
         hop = SubElement(order, "hop")
         SubElement(hop, "from").text = step.find("name").text
         SubElement(hop, "to").text = merge_step.find("name").text
         SubElement(hop, "enabled").text = "Y"
 
-    # Merge -> Output
+    # Stream Schema Merge -> Output
     hop = SubElement(order, "hop")
     SubElement(hop, "from").text = merge_step.find("name").text
     SubElement(hop, "to").text = output_step.find("name").text

@@ -110,6 +110,7 @@ if [ -n "${USER_ID}" ]; then
   echo "Downloading content for USER_ID: ${USER_ID}"
   mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
   curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"
+  wget -r -nd --user=$MINIO_ACCESS_KEY --password=$MINIO_SECRET_KEY ftp://$MINIO_HOST/pipelines/external_files/$USER_ID/ -P /external_files/
   if [ $? -eq 0 ]; then
     echo "Content downloaded successfully and saved to /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list"
   else

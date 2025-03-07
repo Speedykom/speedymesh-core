@@ -220,6 +220,11 @@ class PipelineDetailView(APIView):
                     f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list"
                 )
 
+                # Updating private user-specific content in /external_files/ folder from minio
+                user_hop_container.exec_run(
+                    f"wget -r --user={minio_access_key} --password={minio_secret_key} ftp://{minio_host}/pipelines/external_files/{user_id}/ -P /external_files/"
+                )
+
             return Response(
                 {
                     "name": name,
@@ -434,6 +439,7 @@ class PipelineUploadExternalFilesView(APIView):
         """
         Endpoint for uploading an external file to an existing pipeline
         """
+        user_id = get_current_user_id(request)
         # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
@@ -480,7 +486,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{name}"
+            object_name = f"external_files/{user_id}/{name}"
             result = client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,

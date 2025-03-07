@@ -13,6 +13,7 @@ import {
   createMemberBody,
   TeamsOfOrganizationAdminResponse,
   TeamMemberOfTeamAdminResponse,
+  UserResponse,
   UserWithNoTeams,
 } from './interface';
 
@@ -160,6 +161,18 @@ export const adminApi = createApi({
       query: () => '/teams/users/',
       providesTags: ['admin'],
     }),
+    listAccounts: builder.query<UserResponse, void>({
+      query: () => '/users/',
+      providesTags: ['admin'],
+    }),
+    createAccount: builder.mutation<void, { body: createMemberBody }>({
+      query: ({ body }) => ({
+        url: '/users/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
     getRealmRoleOfUser: builder.query<{ realm_role: string }, void>({
       query: () => '/myrealmrole/',
       providesTags: ['admin'],
@@ -181,6 +194,7 @@ export const adminApi = createApi({
         method: 'PUT',
         body,
       }),
+      invalidatesTags: ['admin'],
     }),
   }),
 });
@@ -208,6 +222,8 @@ export const {
   useListUsersWithTeamRolesQuery,
   useGetTeamsOfOrganizationAdminQuery,
   useGetTeamMemberOfTeamAdminQuery,
+  useListAccountsQuery,
+  useCreateAccountMutation,
   useGetRealmRoleOfUserQuery,
   useGetUsersWithNoTeamsMutation,
   useAddUsersToTeamMutation,

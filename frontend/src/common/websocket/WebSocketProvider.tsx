@@ -4,7 +4,6 @@ import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
-import { addNotification } from '../redux/notificationSlice';
 
 interface WebSocketContextProps {
   isConnected: boolean;
@@ -51,17 +50,6 @@ export const WebSocketProvider = ({
         progress: undefined,
         theme: 'light',
       });
-
-      dispatch(
-        addNotification({
-          id: notification.id || Date.now().toString(),
-          title: notification.title || 'New Notification',
-          message: notification.message,
-          type: notification.type || 'INFO',
-          read: false,
-          created_at: notification.created_at || new Date().toISOString(),
-        })
-      );
     };
 
     websocketClient.connect(userId);

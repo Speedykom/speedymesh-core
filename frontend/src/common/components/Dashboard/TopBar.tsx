@@ -1,9 +1,10 @@
-import React, { Dispatch, Fragment, SetStateAction } from 'react';
+import React, { Dispatch, Fragment, SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   UserIcon,
   ChevronDownIcon,
   ArrowLeftOnRectangleIcon,
+  BellIcon,
 } from '@heroicons/react/24/solid';
 import { Bars3CenterLeftIcon } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
@@ -19,21 +20,29 @@ import {
 import { toast } from 'react-toastify';
 import LanguageSelector from '../LanguageSelector';
 import { useGetUserAvatarQuery } from '@/modules/user/user';
+import NotificationPopup from '../NotificationPopup';
+import { useGetNotificationsQuery } from '../../redux/notificationsApi';
 
 interface props {
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
   isTabletOrMobile: boolean;
+  onNotificationClick?: () => void;
 }
 
-export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
+export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile, onNotificationClick }: props) {
   const router = useRouter();
   const dispatch = useDispatch();
   const [logout] = useLogoutMutation();
   const [logoutFromHop] = useLogoutFromHopMutation();
   const currentUser = useSelector(selectCurrentUser);
+  const [showNotifications, setShowNotifications] = useState(false);
   const username = currentUser?.given_name;
   const myId = currentUser?.id || '';
+
+  const { data: notifData } = useGetNotificationsQuery(undefined, {
+    pollingInterval: 30000,
+  });
 
   const { data: userProfileImage } = useGetUserAvatarQuery(myId, {
     skip: !myId,
@@ -74,6 +83,12 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
         <p className="text-xl">DOHP</p>
       </div>
       <div className="flex pr-4 md:pr-16 items-center">
+        <button
+          onClick={() => setShowNotifications(!showNotifications)}
+          className="p-2 hover:bg-gray-100 rounded-full relative"
+        >
+          <BellIcon className="h-6 w-6 text-gray-700" />
+        </button>
         <LanguageSelector />
         <Menu as="div" className="relative inline-block text-left">
           <div>
@@ -128,6 +143,13 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
             </Menu.Items>
           </Transition>
         </Menu>
+        <div className="relative">
+          <NotificationPopup
+            isOpen={showNotifications}
+            notifications={notifData?.notifications || []}
+            onClose={() => setShowNotifications(false)}
+          />
+        </div>
       </div>
     </div>
   );

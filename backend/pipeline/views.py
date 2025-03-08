@@ -222,7 +222,7 @@ class PipelineDetailView(APIView):
 
                 # Updating private user-specific content in /external_files/ folder from minio
                 user_hop_container.exec_run(
-                    f"wget -r -nd --user={minio_access_key} --password={minio_secret_key} ftp://{minio_host}/pipelines/external_files/{user_id}/ -P /external_files/"
+                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /external_files/"
                 )
 
             return Response(

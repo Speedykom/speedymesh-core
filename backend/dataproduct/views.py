@@ -40,6 +40,7 @@ import pandas as pd
 import yaml
 import pyarrow.parquet as pq
 from utils.decorators import team_org_membership_required
+from utils.notification_service import NotificationService
 
 class DataProductViewSet(ViewSet):
     """
@@ -52,7 +53,8 @@ class DataProductViewSet(ViewSet):
         "DELETE": "data-product:delete",
     }
     def __init__(self):
-     self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
+        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
+        self.notification_service = NotificationService()
 
     @team_org_membership_required
     def list(self, request):
@@ -132,7 +134,7 @@ class DataProductViewSet(ViewSet):
 
 
     @team_org_membership_required
-    def create(self, request):
+    async def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         name = request.data.get('name', '')
@@ -299,6 +301,25 @@ class DataProductViewSet(ViewSet):
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
+            
+            # Notify owner
+            await self.notification_service.notify_user(
+                user_id=owner_id,
+                message=f"You have successfully created the data product: {data_product.name}",
+                title="Data Product Created",
+                notification_type="SUCCESS"
+            )
+            
+            # Notify team admins
+            for admin in team_admins:
+                if admin['id'] != owner_id:  # To not notify owner twice
+                    await self.notification_service.notify_user(
+                        user_id=admin['id'],
+                        message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                        title="New Data Product",
+                        notification_type="INFO"
+                    )
+            
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

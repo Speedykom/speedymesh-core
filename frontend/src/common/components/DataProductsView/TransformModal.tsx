@@ -59,8 +59,15 @@ const TransformModal: React.FC<TransformModalProps> = ({
       return;
     }
 
+    let appliedParameters = { ...parameters };
+
+    if (selectedTransform === 'delete') {
+      appliedParameters = { fields: dimension };
+    }
+
     const missingParameters = Object.keys(transform.parameters).filter(
-      (key) => transform.parameters[key].required && !parameters[key]?.trim()
+      (key) =>
+        transform.parameters[key].required && !appliedParameters[key]?.trim()
     );
 
     if (missingParameters.length > 0) {
@@ -72,7 +79,10 @@ const TransformModal: React.FC<TransformModalProps> = ({
       return;
     }
 
-    onApply(dimension, { transform: selectedTransform, parameters });
+    onApply(dimension, {
+      transform: selectedTransform,
+      parameters: appliedParameters,
+    });
     onClose();
   };
 

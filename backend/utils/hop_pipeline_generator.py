@@ -60,7 +60,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
         )
 
     try:
-        new_pipeline_path = f"pipelines-created/{user_id}/{name}.hpl"
+        new_pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
         create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, minio_paths, name)
 
         return Response(

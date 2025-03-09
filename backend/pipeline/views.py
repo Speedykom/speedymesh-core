@@ -221,7 +221,7 @@ class MergePipelineCreateView(APIView):
         minio_paths = {}
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
-            data_product_path = f"ftp://${minio_ftp}/data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
+            data_product_path = f"ftp://{minio_ftp}/data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
             minio_paths[dag_id] = data_product_path
             print(data_product_path)
 

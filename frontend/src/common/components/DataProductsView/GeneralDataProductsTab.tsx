@@ -61,8 +61,8 @@ export default function GeneralDataProducts({
         endpointUrl: `${publicRuntimeConfig.NEXT_PUBLIC_MINIO_ENDPOINT_URL}`,
         location: `s3://${publicRuntimeConfig.NEXT_PUBLIC_DATA_PRODUCTS_BUCKET}/${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
         bucket:
-          `${publicRuntimeConfig.NEXT_PUBLIC_DATA_CONTRACTS_BUCKET}` ||
-          'data-contracts',
+          `${publicRuntimeConfig.NEXT_PUBLIC_DATA_PRODUCTS_BUCKET}` ||
+          'data-products',
         filepath: `${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
       },
     ],

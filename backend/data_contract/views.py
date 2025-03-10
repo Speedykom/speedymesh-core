@@ -446,7 +446,10 @@ class DataContractViewSet(ViewSet):
             }
 
             # Determine response status
-            status_code = 200 if run.has_passed() else 400
+            if run.result.value in ['passed', 'failed']:
+                status_code = 200
+            else:
+                status_code = 400
 
             return Response(response_data, status=status_code)
 

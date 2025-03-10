@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import TemplateView, PipelineDeleteView, PipelineUploadView, PipelineUploadExternalFilesView, PipelineDownloadView, PipelineListView, PipelineDetailView
+from .views import TemplateView, PipelineDeleteView, PipelineUploadView, PipelineUploadExternalFilesView, PipelineDownloadView, PipelineListView, PipelineDetailView, DHIS2View
 
 urlpatterns = [
     #List of pipelines
@@ -16,4 +16,5 @@ urlpatterns = [
 
     path("/template/", TemplateView.as_view()),
     path("/template/<str:query>", TemplateView.as_view()),
+    path("/dhis2/<str:resource>", DHIS2View.as_view(), name='dhis2-resource'),
 ]

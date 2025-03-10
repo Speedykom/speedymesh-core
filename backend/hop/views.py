@@ -2,9 +2,8 @@ import os
 import re
 import time
 from typing import List
-from utils.keycloak_auth import retrieve_current_user_id, get_keycloak_admin
+from utils.keycloak_auth import retrieve_current_user_id
 from utils.docker_container_manager import start_docker_container, stop_docker_container
-from utils.nginx_config_manager import configure_hop_domain
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
@@ -160,6 +159,9 @@ class NewHopAPIView(APIView):
 image = "speedymesh_hop:latest"
 network = 'hop_domain'
 docker_project_name = os.getenv("DOCKER_PROJECT_NAME", "speedymesh")
+minio_access_key = os.getenv("MINIO_ACCESS_KEY")
+minio_secret_key = os.getenv("MINIO_SECRET_KEY")
+minio_host = os.getenv("MINIO_HOST")
 environment = {
   'HOP_KEYCLOAK_SELF_SIGNED_SSL': os.getenv('HOP_KEYCLOAK_SELF_SIGNED_SSL'),
   'HOP_KEYCLOAK_CLIENT_ID': os.getenv('HOP_KEYCLOAK_CLIENT_ID'),
@@ -169,30 +171,47 @@ environment = {
   'HOP_KEYCLOAK_SSL_REQUIRED': os.getenv('HOP_KEYCLOAK_SSL_REQUIRED'),
   'HOP_KEYCLOAK_CONFIDENTIAL_PORT': os.getenv('HOP_KEYCLOAK_CONFIDENTIAL_PORT'),
   'HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION': os.getenv('HOP_KEYCLOAK_DISABLE_SSL_VERIFICATION'),
+  'MINIO_ACCESS_KEY': minio_access_key,
+  'MINIO_SECRET_KEY': minio_secret_key,
+  'MINIO_HOST': minio_host,
+  'USER_ID': 'default'
 }
-minio_access_key=os.getenv("MINIO_ACCESS_KEY")
-minio_secret_key=os.getenv("MINIO_SECRET_KEY")
-minio_host = os.getenv("MINIO_HOST")
 
-def get_assigned_instance(identifier):
+def assign_random_instance_name(instance_name = 'hop'):
+  return f'{instance_name}{uuid.uuid4().int % 10**16:016d}'
+
+def get_assigned_instance(identifier = ''):  
+  total_instances = len(user_instances) + len(available_instances)
   with instances_lock:
+    if identifier == '':
+      assigned_hop_id = assign_random_instance_name()
+      if total_instances < nb_instances:
+        available_instances.append(assigned_hop_id)
+        return assigned_hop_id
+      raise Exception("No available instances.")
+    
     if identifier in user_instances:
       return user_instances[identifier]
-    elif len(user_instances) < nb_instances:
-      # if there are available instances
-      if (len(available_instances) > 0):
+    else:
+      if (len(available_instances) > 0): # if there are available instances
         assigned_hop_id = available_instances.pop()
+        user_instances[identifier] = assigned_hop_id
+        
+        client = docker.from_env()
+        hop_container = client.containers.get(assigned_hop_id)
+        hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
+        
+        return assigned_hop_id
+      elif total_instances < nb_instances:
+        assigned_hop_id = assign_random_instance_name()
         user_instances[identifier] = assigned_hop_id
         return assigned_hop_id
       else:
-        assigned_hop_id = f'hop{uuid.uuid4().int % 10**16:016d}'
-        user_instances[identifier] = assigned_hop_id
-        return assigned_hop_id
-    else:
-      waiting_queue.append(identifier)
-      print(f"User {identifier} has been added to the waiting queue.")
-      print(f"Waiting queue: {waiting_queue}")
-      raise Exception("No available instances. You have been added to the queue.")
+        waiting_queue.append(identifier)
+        print(f"User {identifier} has been added to the waiting queue.")
+        print(f"Waiting queue: {waiting_queue}")
+        
+        raise Exception("No available instances. You have been added to the queue.")
 
 def notify_user_waiting(user_id):
   channel_layer = get_channel_layer()
@@ -204,16 +223,19 @@ def notify_user_waiting(user_id):
     }
   )
 
-def start_hop_container(user_id, assigned_hop_id):
+def start_hop_container(user_id = '', assigned_hop_id = ''):
+  new_environment = environment.copy()
+  new_environment['USER_ID'] = user_id
+  
   start_docker_container(
-    assigned_hop_id, image, environment,
+    assigned_hop_id, image, new_environment,
     labels={"com.docker.compose.project": docker_project_name, "com.docker.compose.service": assigned_hop_id},
     network=docker_project_name + '_default'
   )
-  configure_hop_domain(assigned_hop_id)
 
-  container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
-  container_threads[user_id].start()
+  # if(user_id != ''):
+  #   container_threads[user_id] = threading.Thread(target=stop_container_after_delay, args=(assigned_hop_id, 600)) # 10 minutes to launch the stop function
+  #   container_threads[user_id].start()
 
 def trigger_start_hop_next_user(notify = False):
   if not waiting_queue:
@@ -224,11 +246,6 @@ def trigger_start_hop_next_user(notify = False):
     assigned_hop_id = get_assigned_instance(next_user_id)
   except:
     return None, None
-    
-  environment.update({'USER_ID': next_user_id})
-  environment.update({'MINIO_ACCESS_KEY': minio_access_key})
-  environment.update({'MINIO_SECRET_KEY': minio_secret_key})
-  environment.update({'MINIO_HOST': minio_host})
 
   start_hop_container(next_user_id, assigned_hop_id)
   if(notify):
@@ -243,7 +260,8 @@ def stop_container_after_delay(container_identifier, delay):
     if len(user_instances) >= nb_instances:
       if container_identifier in user_instances.values():
         del user_instances[user_id]
-        del container_threads[user_id]
+        if user_id in container_threads:
+          del container_threads[user_id]
         
         stop_docker_container(container_identifier)
         
@@ -266,10 +284,6 @@ class HopProxyAPIView(APIView):
       assigned_hop_id = get_assigned_instance(user_id)
     except:
       return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
-    environment.update({'USER_ID': user_id})
-    environment.update({'MINIO_ACCESS_KEY': minio_access_key})
-    environment.update({'MINIO_SECRET_KEY': minio_secret_key})
-    environment.update({'MINIO_HOST': minio_host})
 
     try:
       start_hop_container(user_id, assigned_hop_id)

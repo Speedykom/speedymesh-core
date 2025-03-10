@@ -41,13 +41,13 @@ export default function TeamMemberManagement({
 }) {
   const { t } = useTranslation();
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-
   return (
     <div>
       <DeleteUserDialog
         isOpen={sidebar.deleteMember}
         setSidebar={setSidebar}
         userId={selectedUserId}
+        teamId={data?.team?.id}
       />
       <Card className="px-0 py-6">
         <div className="flex gap-x-2 px-4">

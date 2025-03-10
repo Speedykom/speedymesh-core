@@ -8,6 +8,7 @@ import { Dispatch, SetStateAction } from 'react';
 interface DeleteUserProps {
   isOpen: boolean;
   userId: string;
+  teamId: string;
   setSidebar: Dispatch<
     SetStateAction<{
       addMember: boolean;
@@ -21,13 +22,14 @@ export default function DeleteUserDialog({
   isOpen,
   setSidebar,
   userId,
+  teamId,
 }: DeleteUserProps) {
   const { t } = useTranslation();
   const [deleteMember] = useDeleteMemberMutation();
   async function deleteUserAction(userId: string) {
     try {
       await deleteMember({
-        id: '',
+        id: teamId,
         body: {
           user_id: userId,
         },

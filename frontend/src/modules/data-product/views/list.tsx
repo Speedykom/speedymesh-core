@@ -73,9 +73,9 @@ export default function DataProductList() {
     if (activeTab === '2') {
       return currentUser ? product.owner_id === currentUser.id : false;
     }
-    // if (activeTab === '3') {
-    //   return currentUser && currentUser.team ? product.team === currentUser.team : false;
-    // }
+    if (activeTab === '3') {
+      if (product.access_type === 'private') return false;
+    }
     return true;
   });
 
@@ -113,7 +113,6 @@ export default function DataProductList() {
   };
 
   const canViewProduct = (product: any) => {
-    const isViewer = hasRole(`${product.id}_viewer`);
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
 
@@ -122,7 +121,7 @@ export default function DataProductList() {
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
     } else if (product.access_type === 'public') {
-      return isViewer;
+      return true;
     }
     return false;
   };
@@ -202,7 +201,7 @@ export default function DataProductList() {
               <Link href={`/data-products/${product.id}`}>
                 <ProductCard
                   title={product.name}
-                  country={product.organization || 'Unknown'}
+                  organization={product.organization || 'Unknown'}
                   noConsumer={product.consumers || '0'}
                   update={product.last_update || 'Unknown'}
                   team={product.team || 'Unknown'}

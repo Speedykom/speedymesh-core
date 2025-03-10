@@ -5,12 +5,15 @@ import { MdPersonSearch } from 'react-icons/md';
 import { TypeAnimation } from 'react-type-animation';
 import { fira } from '@/lib/typography';
 import { useTranslation } from 'react-i18next';
+import Image from 'next/image';
 
 interface Message {
   id: string;
   content: string;
   sender: 'user' | 'assistant';
   isTyping?: boolean;
+  imageData?: string;
+  label?: string;
 }
 
 const TypingIndicator = () => (
@@ -32,7 +35,7 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => (
     className={`flex w-full mb-3 ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
   >
     <div
-      className={`flex items-start ${message.sender === 'user' ? 'ml-auto' : 'mr-auto'}`}
+      className={`flex items-start ${message.sender === 'user' ? 'ml-auto' : 'mr-auto'} max-w-full`}
     >
       {message.sender === 'assistant' && (
         <div className="min-w-[32px] w-[32px] h-8 rounded-full bg-blue-100 flex items-center justify-center mr-2">
@@ -44,18 +47,53 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => (
           message.sender === 'user'
             ? 'bg-blue-500 text-white shadow-sm'
             : 'bg-white text-gray-800 shadow-sm border border-gray-100'
-        }`}
+        } ${message.sender === 'assistant' ? 'max-w-[calc(100%-40px)]' : ''}`}
       >
         {message.isTyping ? (
           <TypingIndicator />
-        ) : message.sender === 'assistant' ? (
-          <TypeAnimation
-            sequence={[message.content]}
-            speed={85}
-            cursor={false}
-          />
         ) : (
-          message.content
+          <div className="flex flex-col w-full">
+            {message.sender === 'assistant' ? (
+              <>
+                {message.content && (
+                  <TypeAnimation
+                    sequence={[message.content]}
+                    speed={85}
+                    cursor={false}
+                  />
+                )}
+
+                {message.imageData && (
+                  <div
+                    className={`${message.content ? 'mt-3' : 'mt-0'} mb-3 w-full`}
+                  >
+                    <div className="relative w-full overflow-hidden rounded-lg">
+                      <Image
+                        src={`data:image/jpeg;base64,${message.imageData}`}
+                        alt="Response image"
+                        width={370}
+                        height={370}
+                        style={{ objectFit: 'contain' }}
+                        className="border border-gray-200"
+                      />
+                    </div>
+
+                    {message.label && (
+                      <div className="mt-3">
+                        <TypeAnimation
+                          sequence={[message.label]}
+                          speed={85}
+                          cursor={false}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              message.content
+            )}
+          </div>
         )}
       </div>
       {message.sender === 'user' && (
@@ -313,15 +351,19 @@ const DataProductChatUI = () => {
         question: userMessage,
         dataType: 'contract',
       }).unwrap();
-      const answer = result.answer || 'No answer found.';
+
+      const label = result.label || '';
+      const imageData = result.image || null;
 
       setMessages((prev) =>
         prev
           .filter((msg) => msg.id !== typingMessageId)
           .concat({
             id: Date.now().toString(),
-            content: answer,
+            content: result.answer ? result.answer : '',
             sender: 'assistant',
+            label: label,
+            imageData: imageData,
           })
       );
     } catch (error) {
@@ -355,7 +397,7 @@ const DataProductChatUI = () => {
         <div className="flex flex-row items-center justify-between max-w-3xl mx-auto">
           <div className="flex items-center space-x-2">
             <h1 className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-blue-400">
-              SpeedyMesh: {t('chatbot.title')}
+              DOHP: {t('chatbot.title')}
             </h1>
             <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
           </div>

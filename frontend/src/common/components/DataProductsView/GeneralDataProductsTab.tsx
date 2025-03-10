@@ -12,6 +12,8 @@ import {
 import { toast } from 'react-toastify';
 import { useState } from 'react';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/solid';
+import getConfig from 'next/config';
+const { publicRuntimeConfig } = getConfig();
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
 }
@@ -56,10 +58,11 @@ export default function GeneralDataProducts({
         server: 'minio-server',
         type: 's3',
         format: 'parquet',
-        endpointUrl: `${process.env.NEXT_PUBLIC_MINIO_ENDPOINT_URL}`,
-        location: `s3://${process.env.NEXT_PUBLIC_DATA_PRODUCTS_BUCKET}/${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
+        endpointUrl: `${publicRuntimeConfig.NEXT_PUBLIC_MINIO_ENDPOINT_URL}`,
+        location: `s3://${publicRuntimeConfig.NEXT_PUBLIC_DATA_PRODUCTS_BUCKET}/${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
         bucket:
-          process.env.NEXT_PUBLIC_DATA_CONTRACTS_BUCKET || 'data-contracts',
+          `${publicRuntimeConfig.NEXT_PUBLIC_DATA_CONTRACTS_BUCKET}` ||
+          'data-contracts',
         filepath: `${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
       },
     ],

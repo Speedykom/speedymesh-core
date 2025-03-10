@@ -4,6 +4,7 @@ import { DataContract } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;
+  active?: boolean;
 }
 
 // Create the API slice for DataContract
@@ -14,6 +15,14 @@ export const dataContractApi = createApi({
   endpoints: (builder) => ({
     listDataContracts: builder.query<DataContract[], ListDataContractsParams>({
       query: ({ searchName }) => `/datacontract/?search_name=${searchName}`,
+      providesTags: ['DataContract'],
+    }),
+    listActiveDataContracts: builder.query<
+      DataContract[],
+      ListDataContractsParams
+    >({
+      query: ({ searchName, active }) =>
+        `/datacontract/?search_name=${searchName}&active=${active}`,
       providesTags: ['DataContract'],
     }),
 
@@ -78,4 +87,5 @@ export const {
   useDeleteDataContractMutation,
   useListDataContractVersionsQuery,
   useGetDataContractYAMLVersionQuery,
+  useListActiveDataContractsQuery,
 } = dataContractApi;

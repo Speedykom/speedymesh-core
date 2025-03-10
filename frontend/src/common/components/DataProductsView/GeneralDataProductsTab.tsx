@@ -79,6 +79,7 @@ export default function GeneralDataProducts({
       // Step 2: Trigger validation
       await validate(dataContractId);
     } catch (error) {
+      setStatus(t('dataProductDetails.validationError'));
       toast.error(t('dataProductDetails.validationError'), {
         position: 'top-right',
         autoClose: 5000,
@@ -93,22 +94,18 @@ export default function GeneralDataProducts({
   };
 
   const validate = async (dataContractId: string) => {
-    try {
-      setStatus(t('dataProductDetails.validationProgress'));
-      const result = await triggerValidation(dataContractId).unwrap();
-      setValidationResults(result);
-      setStatus(
-        result.result === 'passed'
-          ? t('dataProductDetails.validationPassed')
-          : result.result === 'failed'
-            ? t('dataProductDetails.validationFailed')
-            : result.result === 'error'
-              ? t('dataProductDetails.validationError')
-              : t('dataProductDetails.validationUnknown')
-      );
-    } catch (err) {
-      setStatus(t('dataProductDetails.validationError'));
-    }
+    setStatus(t('dataProductDetails.validationProgress'));
+    const result = await triggerValidation(dataContractId).unwrap();
+    setValidationResults(result);
+    setStatus(
+      result.result === 'passed'
+        ? t('dataProductDetails.validationPassed')
+        : result.result === 'failed'
+          ? t('dataProductDetails.validationFailed')
+          : result.result === 'error'
+            ? t('dataProductDetails.validationError')
+            : t('dataProductDetails.validationUnknown')
+    );
   };
 
   return (

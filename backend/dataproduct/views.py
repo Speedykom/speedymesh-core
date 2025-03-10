@@ -320,8 +320,10 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-
-
+        
+        # If the data product is public, the user cannot edit it to become private or team only
+        if data_product.access_type == "public" and request.data["access_type"] != "public":
+            return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if serializer.is_valid():

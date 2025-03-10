@@ -16,9 +16,7 @@ python manage.py makemigrations
 #python manage.py flush --no-input
 python manage.py migrate
 
-# Run the custom management commands to add dummy data
-python manage.py add_data_products
-python manage.py add_data_contracts
+# Run the custom management commands to add predefined tags
 python manage.py create_predefined_tags
 
 exec "$@"

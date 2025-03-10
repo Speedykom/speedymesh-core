@@ -3,7 +3,7 @@ import { RiSearchLine } from 'react-icons/ri';
 import { IoCheckmarkCircleSharp } from 'react-icons/io5';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useListDataContractsQuery } from '@/modules/data-contract/data-contract';
+import { useListActiveDataContractsQuery } from '@/modules/data-contract/data-contract';
 import { DataContract } from '@/modules/data-contract/interface';
 import { useRouter } from 'next/router';
 
@@ -19,8 +19,9 @@ export default function SelectDataContract({
   const router = useRouter();
 
   const [searchName, setSearchName] = useState<string>('');
-  const { data, isLoading } = useListDataContractsQuery({
+  const { data, isLoading } = useListActiveDataContractsQuery({
     searchName,
+    active: true,
   });
 
   return (

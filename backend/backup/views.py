@@ -99,6 +99,28 @@ class BackupView(ViewSet):
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    def partial_update(self, request, dag_id=None):
+        """
+        Endpoint to enable, disable backup
+        """
+        route = f"{AirflowInstance.url}/dags/{dag_id}"
+
+        airflow_response = requests.get(
+            route, auth=(AirflowInstance.username, AirflowInstance.password)
+        )
+        is_paused = airflow_response.json()["is_paused"]
+
+        airflow_response = requests.patch(
+            route,
+            auth=(AirflowInstance.username, AirflowInstance.password),
+            json={"is_paused": not is_paused},
+        )
+
+        if airflow_response.ok:
+            return Response({"status": "success"})
+        else:
+            return Response({"status": "failed"}, status=airflow_response.status_code)
+
     def _augment_dag(self, dag):
         # Get the start date from Airflow details endpoint
         try:

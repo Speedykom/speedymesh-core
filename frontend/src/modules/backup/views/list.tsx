@@ -93,12 +93,12 @@ export default function BackupList() {
   const [runBackupById] = useCreateDagRunMutation();
   const [toggleBackupStatus] = useToggleBackupStatusMutation();
 
-  const handleRunBackup = (dagId: string) => {
-    runBackupById(dagId);
+  const handleRunBackup = async (dagId: string) => {
+    await runBackupById(dagId);
   };
 
-  const handleToggleBackupStatus = (dagId: string) => {
-    toggleBackupStatus(dagId);
+  const handleToggleBackupStatus = async (dagId: string) => {
+    await toggleBackupStatus(dagId);
   };
 
   const handleViewReport = (dagId: string) => {

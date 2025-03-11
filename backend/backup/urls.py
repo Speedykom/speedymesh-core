@@ -5,6 +5,7 @@ urlpatterns = [
     # List all Backups
     path("", BackupView.as_view({
         'get': 'list',
+        "put": "partial_update"
     }), name='backup-list'),
 
     # Retrieve, or delete a specific Backup by its ID

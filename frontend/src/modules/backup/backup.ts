@@ -29,7 +29,7 @@ export const backupApi = createApi({
     toggleBackupStatus: builder.mutation<void, string>({
       query: (dag_id) => ({
         url: `/backup/${dag_id}`,
-        method: 'PATCH',
+        method: 'PUT',
       }),
       invalidatesTags: ['backup'],
     }),

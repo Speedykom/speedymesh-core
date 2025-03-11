@@ -10,8 +10,8 @@ interface BackupCardProps {
   paginatedBackups: DagDetails[];
   showDisabled: boolean;
   t: (key: string) => string;
-  handleRunBackup: (dagId: string) => void;
-  handleToggleBackupStatus: (dagId: string) => void;
+  handleRunBackup: (dagId: string) => Promise<void>;
+  handleToggleBackupStatus: (dagId: string) => Promise<void>;
   handleViewReport: (dagId: string) => void;
 }
 

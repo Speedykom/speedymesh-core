@@ -23,6 +23,11 @@ urlpatterns = [
         "/<str:dag_id>/dagRuns/<str:dag_run_id>/taskInstances",
         BackupRunView.as_view({"get": "retrieve"}),
     ),
+    # Retrieve task logs for a specific DAG run
+    path(
+        "/<str:dag_id>/dagRuns/<str:dag_run_id>/taskInstances/<str:task_id>/logs",
+        BackupRunView.as_view({"get": "get_task_log"})
+    )
 
 
 ]

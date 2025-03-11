@@ -28,7 +28,7 @@ export const backupApi = createApi({
     // Toggle the status of a backup (DAG) - Enable/Disable
     toggleBackupStatus: builder.mutation<void, string>({
       query: (dag_id) => ({
-        url: `/backup/${dag_id}`,
+        url: `/backup/${dag_id}/`,
         method: 'PUT',
       }),
       invalidatesTags: ['backup'],

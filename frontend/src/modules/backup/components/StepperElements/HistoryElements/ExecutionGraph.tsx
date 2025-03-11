@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { useGetDagRunTasksQuery } from '@/modules/backup/backup';
 import { Button, Card } from '@tremor/react';
 import { BiLoaderAlt, BiCheck, BiError } from 'react-icons/bi';
@@ -5,6 +6,7 @@ import { IconContext } from 'react-icons';
 import { DagRunTask } from '@/modules/backup/interface';
 import { ArrowLongRightIcon, ArrowPathIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
+import TaskLogModal from '../../TaskLogModal';
 
 interface ExecutionGraphProps {
   dagId: string;
@@ -13,9 +15,10 @@ interface ExecutionGraphProps {
 
 interface GraphProps {
   tasks: DagRunTask[];
+  onTaskClick: (taskId: string) => void;
 }
 
-function Graph({ tasks }: GraphProps) {
+function Graph({ tasks, onTaskClick }: GraphProps) {
   tasks.sort((a, b) => {
     const dateA = new Date(a.start_date);
     const dateB = new Date(b.start_date);
@@ -38,7 +41,11 @@ function Graph({ tasks }: GraphProps) {
     }
 
     return (
-      <Button color={color} key={element.task_id}>
+      <Button
+        color={color}
+        key={element.task_id}
+        onClick={() => onTaskClick(element.task_id)}
+      >
         <div className="flex space-x-1">
           {icon}
           <span>{element.task_id}</span>
@@ -71,30 +78,60 @@ export default function ExecutionGraph({
   dagId,
   dagRunId,
 }: ExecutionGraphProps) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const { data, isSuccess, refetch } = useGetDagRunTasksQuery({
     dag_id: dagId,
     dag_run_id: dagRunId,
   });
   const { t } = useTranslation();
 
+  const handleTaskClick = (taskId: string) => {
+    setSelectedTaskId(taskId);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedTaskId(null);
+  };
+
   return (
-    <Card className="h-72">
-      {dagRunId === '' ? (
-        t('orchestration.selectExecution')
-      ) : (
-        <div className="flex flex-col h-full text-center">
-          <div className="basis-1/4 flex flex-row-reverse">
-            <div>
-              <Button size="sm" onClick={refetch}>
-                <ArrowPathIcon className="w-5" />
-              </Button>
+    <>
+      <Card className="h-72">
+        {dagRunId === '' ? (
+          t('orchestration.selectExecution')
+        ) : (
+          <div className="flex flex-col h-full text-center">
+            <div className="basis-1/4 flex flex-row-reverse">
+              <div>
+                <Button size="sm" onClick={refetch}>
+                  <ArrowPathIcon className="w-5" />
+                </Button>
+              </div>
+            </div>
+            <div className="basis-3/4 flex justify-center">
+              <div>
+                {isSuccess && (
+                  <Graph
+                    tasks={data.tasks.slice()}
+                    onTaskClick={handleTaskClick}
+                  />
+                )}
+              </div>
             </div>
           </div>
-          <div className="basis-3/4 flex justify-center">
-            <div>{isSuccess && <Graph tasks={data.tasks.slice()} />}</div>
-          </div>
-        </div>
+        )}
+      </Card>
+      {selectedTaskId && (
+        <TaskLogModal
+          dag_id={dagId}
+          dag_run_id={dagRunId}
+          task_id={selectedTaskId}
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+        />
       )}
-    </Card>
+    </>
   );
 }

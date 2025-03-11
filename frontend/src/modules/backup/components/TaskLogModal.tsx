@@ -1,6 +1,6 @@
 import React from 'react';
 import { Dialog } from '@headlessui/react';
-import { useGetTaskLogQuery } from '@/modules/process/process';
+import { useGetTaskLogQuery } from '@/modules/backup/backup';
 import { useTranslation } from 'react-i18next';
 
 interface TaskLogModalProps {

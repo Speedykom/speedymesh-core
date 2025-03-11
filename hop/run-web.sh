@@ -109,7 +109,7 @@ fi
 if [ -n "${USER_ID}" ]; then
   echo "Downloading content for USER_ID: ${USER_ID}"
   mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
-  mkdir -p "/external_files"
+  mkdir -p "/files/external_files"
   
   # Download data-orch.list if it exists
   if curl --fail -s -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"; then
@@ -120,7 +120,7 @@ if [ -n "${USER_ID}" ]; then
   fi
 
   if wget --spider --user=$MINIO_ACCESS_KEY --password=$MINIO_SECRET_KEY "ftp://$MINIO_HOST/pipelines/external_files/$USER_ID/" 2>/dev/null; then
-    wget -r -nd "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/external_files/$USER_ID/" -P /external_files/
+    wget -r -nd "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/external_files/$USER_ID/" -P /files/external_files/
     echo "External files downloaded successfully"
   else
     echo "No external files found for USER_ID: ${USER_ID}"

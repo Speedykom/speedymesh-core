@@ -220,9 +220,9 @@ class PipelineDetailView(APIView):
                     f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list"
                 )
 
-                # Updating private user-specific content in /external_files/ folder from minio
+                # Updating private user-specific content in /files/external_files/ folder from minio
                 user_hop_container.exec_run(
-                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /external_files/"
+                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
                 )
 
             return Response(

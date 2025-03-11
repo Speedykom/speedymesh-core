@@ -5,13 +5,13 @@ urlpatterns = [
     # List all Backups
     path("", BackupView.as_view({
         'get': 'list',
-        "put": "partial_update"
     }), name='backup-list'),
 
-    # Retrieve, or delete a specific Backup by its ID
+    # Retrieve, enable/disable or delete a specific Backup by its ID
     path("/<str:pk>/", BackupView.as_view({
         'get': 'retrieve',
         'delete': 'destroy',
+        'put': 'partial_update',
     }), name='backup-detail'),
     # List or create DAG runs for a specific backup
     path("/<str:dag_id>/dagRuns",BackupRunView.as_view({

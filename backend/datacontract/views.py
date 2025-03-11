@@ -80,7 +80,7 @@ class DataContractViewSet(ViewSet):
         # if dp:
         #     queryset = queryset.filter(data_product=dp)
         # Case-insensitive search by name
-        if active is not None:
+        if active != "undefined":
             queryset = DataContract.objects.filter(status="active")[:5]
             serializer = DataContractSerializer(queryset, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)

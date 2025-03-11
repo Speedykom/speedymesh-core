@@ -1,8 +1,8 @@
-import { useGetProcessHistoryTasksbyIdQuery } from '@/modules/process/process';
+import { useGetDagRunTasksQuery } from '@/modules/backup/backup';
 import { Button, Card } from '@tremor/react';
 import { BiLoaderAlt, BiCheck, BiError } from 'react-icons/bi';
 import { IconContext } from 'react-icons';
-import { DagRunTask } from '@/modules/process/interface';
+import { DagRunTask } from '@/modules/backup/interface';
 import { ArrowLongRightIcon, ArrowPathIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
 
@@ -71,7 +71,7 @@ export default function ExecutionGraph({
   dagId,
   dagRunId,
 }: ExecutionGraphProps) {
-  const { data, isSuccess, refetch } = useGetProcessHistoryTasksbyIdQuery({
+  const { data, isSuccess, refetch } = useGetDagRunTasksQuery({
     dag_id: dagId,
     dag_run_id: dagRunId,
   });

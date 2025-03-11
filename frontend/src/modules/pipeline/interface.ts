@@ -7,6 +7,7 @@ export interface PipelineData {
   path: string;
   user_id: string;
   created: string;
+  instance?: string;
 }
 
 export interface PipelineDeleteRequest {

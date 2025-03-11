@@ -106,7 +106,7 @@ else
   log "Not creating a project or environment in the container"
 fi
 
-if [ -n "${USER_ID}" ]; then
+if [ -n "$USER_ID" ]; then
   echo "Downloading content for USER_ID: ${USER_ID}"
   mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
   mkdir -p "/files/external_files"

@@ -21,7 +21,6 @@ export default function ListExecution({
   selected,
   setSelected,
 }: ListExecutionProps) {
-  // Use the backup API's getDagRuns query hook
   const { data, isSuccess } = useGetDagRunsQuery(dagId);
   const { t } = useTranslation();
 

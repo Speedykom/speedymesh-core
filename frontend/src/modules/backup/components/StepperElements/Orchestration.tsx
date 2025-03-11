@@ -22,7 +22,7 @@ export default function Orchestration({
   return (
     <div className="flex flex-col space-y-4 p-4 max-w-4xl mx-auto bg-white rounded-lg shadow">
       <div className="text-l font-bold text-gray-800 text-center">
-        {t('orchestration.processchainSummary')}
+        {t('orchestration.backupSummary')}
       </div>
       <div className="overflow-auto" style={{ maxHeight: '100px' }}>
         <table className="w-full border-collapse">

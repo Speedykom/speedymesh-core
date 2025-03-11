@@ -153,7 +153,6 @@ class BackupView(ViewSet):
             return augmentedDag
 
         except Exception as e:
-            # Handle unexpected errors in augmenting the DAG
             return None
 
     def _get_latest_dag_run_status(self, dag_id):

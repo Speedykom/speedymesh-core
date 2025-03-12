@@ -78,6 +78,7 @@ export interface OrganizationUpdateApiResponse {
 export interface CreateTeamRequest {
   team_name: string;
   team_admin_id: string;
+  organization_name: string;
 }
 
 export interface TeamResponse {
@@ -240,4 +241,41 @@ export interface TeamMemberOfTeamAdminResponse {
     notBefore: number;
     realm_roles: Array<{ name: string }>;
   }>;
+}
+
+export interface UserResponse {
+  users: Array<{
+    id: string;
+    username: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    emailVerified: boolean;
+    attributes: {
+      locale: string[];
+      [key: string]: any;
+    };
+    createdTimestamp: number;
+    enabled: boolean;
+    totp: boolean;
+    disableableCredentialTypes: string[];
+    requiredActions: string[];
+    notBefore: number;
+    access: {
+      manageGroupMembership: boolean;
+      view: boolean;
+      mapRoles: boolean;
+      impersonate: boolean;
+      manage: boolean;
+    };
+    realm_role: string[];
+  }>;
+}
+export interface UserWithNoTeams {
+  users: never[];
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
 }

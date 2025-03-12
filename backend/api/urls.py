@@ -10,6 +10,7 @@ from supersets import views as superset_view
 from organization import views as organizations_view
 from team import views as team_view
 from access_request import views as access_request_view
+from users import views as users_view
 
 urlpatterns = [
 
@@ -99,6 +100,7 @@ urlpatterns = [
     path("organizations/users/", organizations_view.OrganizationUsers.as_view()),
     path("organizations/<str:id>/", organizations_view.OrganizationsView.as_view()),
     # endpoint for Teams
+    path("teams/add", team_view.AddTeamMembers.as_view()),
     path("teams/", team_view.TeamsView.as_view()),
     path("teams/users/", team_view.TeamUsers.as_view()),
     path("teams/members/<str:id>/", team_view.TeamMemberManagement.as_view()),
@@ -108,12 +110,13 @@ urlpatterns = [
     path("teams/<str:team_id>/members", team_view.TeamMemberManagement.as_view()),
     path("teams/<str:team_id>/members/<str:member_id>", team_view.TeamMemberManagement.as_view()),
     path("current-user-teams/", team_view.CurrentUserTeamsView.as_view(), name="current_user_teams"),
+    path("users/", users_view.UsersView.as_view()),
 
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
     path("auth/roles", auth_view.Roles.as_view()),
-
-    # notification endpoints
+    path("auth/roles", auth_view.Roles.as_view()),    
+    path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
     path("notifications/", include("notification.urls")),
 ]

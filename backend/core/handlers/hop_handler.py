@@ -11,7 +11,8 @@ class HopHandler(BaseHandler):
         if self.user_id in user_instances:
             container_identifier = user_instances[self.user_id]
             del user_instances[self.user_id]
-            del container_threads[self.user_id]
+            if self.user_id in container_threads:
+                del container_threads[self.user_id]
             stop_docker_container(container_identifier)
             
             print(f"User removed from user instances: {self.user_id}")

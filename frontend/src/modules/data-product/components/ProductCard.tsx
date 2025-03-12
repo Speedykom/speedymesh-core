@@ -51,6 +51,7 @@ export default function ProductCard({
               className="relative p-2 z-20"
               onClick={(e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 edit();
               }}
             >

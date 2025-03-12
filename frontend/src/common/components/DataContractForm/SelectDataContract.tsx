@@ -21,6 +21,7 @@ export default function SelectDataContract({
   const [searchName, setSearchName] = useState<string>('');
   const { data, isLoading } = useListDataContractsQuery({
     searchName,
+    active: true,
   });
 
   return (

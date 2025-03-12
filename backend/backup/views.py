@@ -134,8 +134,9 @@ class BackupView(ViewSet):
                 return None
 
             start_date = airflow_start_date_response.json().get("start_date", None)
-            schedule_interval = dag.get("schedule_interval", {}).get("value", "@once")
+            schedule_interval = dag.get("schedule_interval", {}).get("value", "@once") if dag.get("schedule_interval") else "@once"
             status = not dag.get("is_paused", True)
+            active =  dag.get("is_active", True)
             next_dagrun = dag.get("next_dagrun", None)
 
             augmentedDag = {
@@ -145,6 +146,7 @@ class BackupView(ViewSet):
                 "start_date": [start_date] if start_date else [None],
                 "schedule_interval": schedule_interval,
                 "status": status,
+                "active": active,
                 "description": dag.get("description", ""),
                 "last_parsed_time": dag.get("last_parsed_time", ""),
                 "next_dagrun": next_dagrun,

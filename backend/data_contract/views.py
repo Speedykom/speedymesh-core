@@ -73,6 +73,7 @@ class DataContractViewSet(ViewSet):
         # team = request.GET.get('team')
         # dp = request.GET.get('dataproduct')
         search_name = request.GET.get('search_name')
+        active = request.GET.get('active', None)
         
         queryset = DataContractModel.objects.all()
 
@@ -84,8 +85,13 @@ class DataContractViewSet(ViewSet):
         # if dp:
         #     queryset = queryset.filter(data_product=dp)
         # Case-insensitive search by name
+        if active != "undefined":
+            queryset = DataContract.objects.filter(status="active")[:5]
+            serializer = DataContractSerializer(queryset, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
         if search_name:
-            queryset = queryset.filter(name__icontains=search_name)        
+            queryset = queryset.filter(name__icontains=search_name)
         
         serializer = DataContractSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

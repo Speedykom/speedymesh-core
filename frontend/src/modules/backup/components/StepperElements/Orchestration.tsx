@@ -24,7 +24,7 @@ export default function Orchestration({
       <div className="text-l font-bold text-gray-800 text-center">
         {t('orchestration.backupSummary')}
       </div>
-      <div className="overflow-auto" style={{ maxHeight: '100px' }}>
+      <div>
         <table className="w-full border-collapse">
           <tbody>
             <tr>
@@ -54,7 +54,7 @@ export default function Orchestration({
             {isValidDate(nextDagRunDate) && (
               <tr>
                 <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
-                  {t('orchestraion.nextScheduleExection')}
+                  {t('orchestraion.nextScheduleExecution')}
                 </td>
                 <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
                   {nextDagRunDate.toUTCString()}{' '}

@@ -304,6 +304,7 @@ export const AddPipeline = ({
       urlName: '',
     });
     setDisabledFields(true);
+    setSelectedTabIndex(0);
     reset();
     onClose();
   };

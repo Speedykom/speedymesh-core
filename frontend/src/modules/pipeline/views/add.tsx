@@ -38,6 +38,7 @@ export const AddPipeline = ({
   template,
   refetch,
 }: AddPipelineProps) => {
+  const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [getRessources, { isLoading: resourcesIsLoading }] =
     useLazyGetRessourcesQuery();
   const { reset, handleSubmit } = useForm({
@@ -169,7 +170,7 @@ export const AddPipeline = ({
       newErrors.description = t('descriptionRequired');
       valid = false;
     }
-    if (condition) {
+    if (condition && selectedTabIndex == 1) {
       if (!formData.urlName) {
         newErrors.urlName = t('urlRequired');
         valid = false;
@@ -336,305 +337,363 @@ export const AddPipeline = ({
       width={350}
       footer={footer}
     >
-      <TabGroup>
-        <TabList className="flex border-b border-gray-300">
-          <Tab className="flex-1 flex items-center justify-center px-4 py-2 text-gray-600  focus:outline-none text-center ">
-            {t('simplePipeline')}
-          </Tab>
-          <Tab className="flex-1 flex items-center justify-center px-4 py-2 text-gray-600  focus:outline-none text-center">
-            {t('advancedPipeline')}
-          </Tab>
-        </TabList>
-        <TabPanels>
-          {/* Simple Pipeline Tab */}
-          <TabPanel>
-            <div className="w-96 px-3">
-              <div className="relative w-full mb-3">
-                <label
-                  className="block text-blueGray-600 text-xs font-bold mb-2"
-                  htmlFor="name"
-                >
-                  {t('name')}*
-                </label>
-                <TextInput
-                  type="text"
-                  className="w-full h-12"
-                  value={formData.name}
-                  placeholder={t('enterName')}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                />
-                {errors.name && (
-                  <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                )}
+      {condition && (
+        <TabGroup index={selectedTabIndex} onIndexChange={setSelectedTabIndex}>
+          <TabList className="flex border-b border-gray-300">
+            <Tab className="flex-1 flex items-center justify-center px-4 py-2 text-gray-600  focus:outline-none text-center ">
+              {t('simplePipeline')}
+            </Tab>
+            <Tab className="flex-1 flex items-center justify-center px-4 py-2 text-gray-600  focus:outline-none text-center">
+              {t('advancedPipeline')}
+            </Tab>
+          </TabList>
+          <TabPanels>
+            {/* Simple Pipeline Tab */}
+            <TabPanel>
+              <div className="w-96 px-3">
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="name"
+                  >
+                    {t('name')}*
+                  </label>
+                  <TextInput
+                    type="text"
+                    className="w-full h-12"
+                    value={formData.name}
+                    placeholder={t('enterName')}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                  />
+                  {errors.name && (
+                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                  )}
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="template"
+                  >
+                    {t('template')}*
+                  </label>
+                  <TextInput
+                    id="template"
+                    disabled
+                    placeholder={template?.name}
+                    className="w-full"
+                  />
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="descriptiond"
+                  >
+                    Description*
+                  </label>
+                  <TextInput
+                    type="text"
+                    className="w-full h-12"
+                    value={formData.description}
+                    placeholder={t('descPlaceholder')}
+                    onChange={(e) =>
+                      handleInputChange('description', e.target.value)
+                    }
+                  />
+                  {errors.description && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.description}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="relative w-full mb-3">
-                <label
-                  className="block text-blueGray-600 text-xs font-bold mb-2"
-                  htmlFor="template"
-                >
-                  {t('template')}*
-                </label>
-                <TextInput
-                  id="template"
-                  disabled
-                  placeholder={template?.name}
-                  className="w-full"
-                />
-              </div>
-              <div className="relative w-full mb-3">
-                <label
-                  className="block text-blueGray-600 text-xs font-bold mb-2"
-                  htmlFor="descriptiond"
-                >
-                  Description*
-                </label>
-                <TextInput
-                  type="text"
-                  className="w-full h-12"
-                  value={formData.description}
-                  placeholder={t('descPlaceholder')}
-                  onChange={(e) =>
-                    handleInputChange('description', e.target.value)
-                  }
-                />
-                {errors.description && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.description}
-                  </p>
-                )}
-              </div>
-            </div>
-          </TabPanel>
-          {/* Advanced Pipeline Tab */}
-          <TabPanel>
-            <div className="w-96 px-3">
-              <div className="relative w-full mb-3">
-                <label
-                  className="block text-blueGray-600 text-xs font-bold mb-2"
-                  htmlFor="name"
-                >
-                  {t('name')}*
-                </label>
-                <TextInput
-                  type="text"
-                  className="w-full h-12"
-                  value={formData.name}
-                  placeholder={t('enterName')}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                />
-                {errors.name && (
-                  <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                )}
-              </div>
-              <div className="relative w-full mb-3">
-                <label
-                  className="block text-blueGray-600 text-xs font-bold mb-2"
-                  htmlFor="template"
-                >
-                  {t('template')}*
-                </label>
-                <TextInput
-                  id="template"
-                  disabled
-                  placeholder={template?.name}
-                  className="w-full"
-                />
-              </div>
-              <div className="relative w-full mb-3">
-                <label
-                  className="block text-blueGray-600 text-xs font-bold mb-2"
-                  htmlFor="descriptiond"
-                >
-                  Description*
-                </label>
-                <TextInput
-                  type="text"
-                  className="w-full h-12"
-                  value={formData.description}
-                  placeholder={t('descPlaceholder')}
-                  onChange={(e) =>
-                    handleInputChange('description', e.target.value)
-                  }
-                />
-                {errors.description && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.description}
-                  </p>
-                )}
-              </div>
-              {condition && (
-                <>
-                  <div className="relative w-full mb-3">
-                    <label
-                      className="block text-blueGray-600 text-xs font-bold mb-2"
-                      htmlFor="urlName"
-                    >
-                      {t('urlName')}*
-                    </label>
-                    <TextInput
-                      type="text"
-                      className="w-full h-12"
-                      value={formData.urlName}
-                      placeholder={t('enterURL')}
-                      onChange={(e) =>
-                        handleInputChange('urlName', e.target.value)
-                      }
-                    />
-                    {(errors.urlName || connexionErrors.urlName) && (
-                      <p className="text-red-500 text-xs mt-1">
-                        {errors.urlName || connexionErrors.urlName}
-                      </p>
-                    )}
-                  </div>
-                  <div className="relative w-full mb-3">
-                    <label
-                      className="block text-blueGray-600 text-xs font-bold mb-2"
-                      htmlFor="userName"
-                    >
-                      {t('user.username')}*
-                    </label>
-                    <TextInput
-                      type="text"
-                      className="w-full h-12"
-                      value={formData.userName}
-                      placeholder={t('enterUserName')}
-                      onChange={(e) =>
-                        handleInputChange('userName', e.target.value)
-                      }
-                    />
-                    {(errors.userName || connexionErrors.userName) && (
-                      <p className="text-red-500 text-xs mt-1">
-                        {errors.userName || connexionErrors.userName}
-                      </p>
-                    )}
-                  </div>
-                  <div className="relative w-full mb-3">
-                    <label
-                      className="block text-blueGray-600 text-xs font-bold mb-2"
-                      htmlFor="password"
-                    >
-                      {t('password')}*
-                    </label>
-                    <TextInput
-                      type="password"
-                      className="w-full h-12"
-                      value={formData.password}
-                      placeholder={t('enterPassword')}
-                      onChange={(e) =>
-                        handleInputChange('password', e.target.value)
-                      }
-                    />
-                    {(errors.password || connexionErrors.password) && (
-                      <p className="text-red-500 text-xs mt-1">
-                        {errors.password || connexionErrors.password}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex justify-center">
-                    <Button
-                      type="button"
-                      loading={resourcesIsLoading}
-                      disabled={resourcesIsLoading}
-                      className="bg-primary border-0 mb-2"
-                      onClick={onConnexion}
-                    >
-                      Connexion
-                    </Button>
-                  </div>
-                  <div>
-                    {' '}
-                    <label
-                      className="block text-blueGray-600 text-xs font-bold mb-2"
-                      htmlFor="orgUnitLevel"
-                    >
-                      {t('orgUnitLevel')}*
-                    </label>
-                    <Select
-                      disabled={disabledFields}
-                      placeholder={t('selectOrgUnit')}
-                      value={formData.orgUnitLevel}
-                      onValueChange={(value) =>
-                        handleInputChange('orgUnitLevel', value)
-                      }
-                    >
-                      {allResourcesData?.organisationUnitLevels?.map(
-                        (unit: Unit) => (
-                          <SelectItem key={unit.id} value={unit.id}>
-                            {t(unit.displayName)}
-                          </SelectItem>
-                        )
-                      )}
-                    </Select>
-                    {errors.orgUnitLevel && (
-                      <p className="text-red-500 text-xs mt-1">
-                        {errors.orgUnitLevel}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    {' '}
-                    <label
-                      className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
-                      htmlFor="period"
-                    >
-                      {t('period')}*
-                    </label>
-                    <Select
-                      disabled={disabledFields}
-                      className="mb-3"
-                      placeholder={t('selectPeriod')}
-                      value={formData.period}
-                      onValueChange={(value) =>
-                        handleInputChange('period', value)
-                      }
-                    >
-                      {periods.map((period: Period) => (
-                        <SelectItem key={period.value} value={period.value}>
-                          {t(period.label)}
-                        </SelectItem>
-                      ))}
-                    </Select>
-                    {errors.period && (
-                      <p className="text-red-500 text-xs mt-1 mb-4">
-                        {errors.period}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <label
-                      className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
-                      htmlFor="dataElements"
-                    >
-                      {t('dataElements')}*
-                    </label>
-                    <MultiSelect
-                      disabled={disabledFields}
-                      placeholder={t('selectDataElements')}
-                      value={formData.dataElements}
-                      onValueChange={(value: any) =>
-                        handleInputChange('dataElements', value)
-                      }
-                      className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary mb-2"
-                    >
-                      {allResourcesData?.dataElements?.map((unit: Unit) => (
-                        <MultiSelectItem key={unit.id} value={unit.id}>
+            </TabPanel>
+            {/* Advanced Pipeline Tab */}
+            <TabPanel>
+              <div className="w-96 px-3">
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="name"
+                  >
+                    {t('name')}*
+                  </label>
+                  <TextInput
+                    type="text"
+                    className="w-full h-12"
+                    value={formData.name}
+                    placeholder={t('enterName')}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                  />
+                  {errors.name && (
+                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                  )}
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="template"
+                  >
+                    {t('template')}*
+                  </label>
+                  <TextInput
+                    id="template"
+                    disabled
+                    placeholder={template?.name}
+                    className="w-full"
+                  />
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="descriptiond"
+                  >
+                    Description*
+                  </label>
+                  <TextInput
+                    type="text"
+                    className="w-full h-12"
+                    value={formData.description}
+                    placeholder={t('descPlaceholder')}
+                    onChange={(e) =>
+                      handleInputChange('description', e.target.value)
+                    }
+                  />
+                  {errors.description && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.description}
+                    </p>
+                  )}
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="urlName"
+                  >
+                    {t('urlName')}*
+                  </label>
+                  <TextInput
+                    type="text"
+                    className="w-full h-12"
+                    value={formData.urlName}
+                    placeholder={t('enterURL')}
+                    onChange={(e) =>
+                      handleInputChange('urlName', e.target.value)
+                    }
+                  />
+                  {(errors.urlName || connexionErrors.urlName) && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.urlName || connexionErrors.urlName}
+                    </p>
+                  )}
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="userName"
+                  >
+                    {t('user.username')}*
+                  </label>
+                  <TextInput
+                    type="text"
+                    className="w-full h-12"
+                    value={formData.userName}
+                    placeholder={t('enterUserName')}
+                    onChange={(e) =>
+                      handleInputChange('userName', e.target.value)
+                    }
+                  />
+                  {(errors.userName || connexionErrors.userName) && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.userName || connexionErrors.userName}
+                    </p>
+                  )}
+                </div>
+                <div className="relative w-full mb-3">
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="password"
+                  >
+                    {t('password')}*
+                  </label>
+                  <TextInput
+                    type="password"
+                    className="w-full h-12"
+                    value={formData.password}
+                    placeholder={t('enterPassword')}
+                    onChange={(e) =>
+                      handleInputChange('password', e.target.value)
+                    }
+                  />
+                  {(errors.password || connexionErrors.password) && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.password || connexionErrors.password}
+                    </p>
+                  )}
+                </div>
+                <div className="flex justify-center">
+                  <Button
+                    type="button"
+                    loading={resourcesIsLoading}
+                    disabled={resourcesIsLoading}
+                    className="bg-primary border-0 mb-2"
+                    onClick={onConnexion}
+                  >
+                    Connexion
+                  </Button>
+                </div>
+                <div>
+                  {' '}
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2"
+                    htmlFor="orgUnitLevel"
+                  >
+                    {t('orgUnitLevel')}*
+                  </label>
+                  <Select
+                    disabled={disabledFields}
+                    placeholder={t('selectOrgUnit')}
+                    value={formData.orgUnitLevel}
+                    onValueChange={(value) =>
+                      handleInputChange('orgUnitLevel', value)
+                    }
+                  >
+                    {allResourcesData?.organisationUnitLevels?.map(
+                      (unit: Unit) => (
+                        <SelectItem key={unit.id} value={unit.id}>
                           {t(unit.displayName)}
-                        </MultiSelectItem>
-                      ))}
-                    </MultiSelect>
-
-                    {errors.dataElements && (
-                      <p className="text-red-500 text-xs mt-1 mb-4">
-                        {errors.dataElements}
-                      </p>
+                        </SelectItem>
+                      )
                     )}
-                  </div>
-                </>
+                  </Select>
+                  {errors.orgUnitLevel && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.orgUnitLevel}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  {' '}
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
+                    htmlFor="period"
+                  >
+                    {t('period')}*
+                  </label>
+                  <Select
+                    disabled={disabledFields}
+                    className="mb-3"
+                    placeholder={t('selectPeriod')}
+                    value={formData.period}
+                    onValueChange={(value) =>
+                      handleInputChange('period', value)
+                    }
+                  >
+                    {periods.map((period: Period) => (
+                      <SelectItem key={period.value} value={period.value}>
+                        {t(period.label)}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                  {errors.period && (
+                    <p className="text-red-500 text-xs mt-1 mb-4">
+                      {errors.period}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label
+                    className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
+                    htmlFor="dataElements"
+                  >
+                    {t('dataElements')}*
+                  </label>
+                  <MultiSelect
+                    disabled={disabledFields}
+                    placeholder={t('selectDataElements')}
+                    value={formData.dataElements}
+                    onValueChange={(value: any) =>
+                      handleInputChange('dataElements', value)
+                    }
+                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary mb-2"
+                  >
+                    {allResourcesData?.dataElements?.map((unit: Unit) => (
+                      <MultiSelectItem key={unit.id} value={unit.id}>
+                        {t(unit.displayName)}
+                      </MultiSelectItem>
+                    ))}
+                  </MultiSelect>
+
+                  {errors.dataElements && (
+                    <p className="text-red-500 text-xs mt-1 mb-4">
+                      {errors.dataElements}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </TabPanel>
+          </TabPanels>
+        </TabGroup>
+      )}
+      {!condition && (
+        <>
+          <div className="w-96 px-3">
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="name"
+              >
+                {t('name')}*
+              </label>
+              <TextInput
+                type="text"
+                className="w-full h-12"
+                value={formData.name}
+                placeholder={t('enterName')}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+              />
+              {errors.name && (
+                <p className="text-red-500 text-xs mt-1">{errors.name}</p>
               )}
             </div>
-          </TabPanel>
-        </TabPanels>
-      </TabGroup>
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="template"
+              >
+                {t('template')}*
+              </label>
+              <TextInput
+                id="template"
+                disabled
+                placeholder={template?.name}
+                className="w-full"
+              />
+            </div>
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="descriptiond"
+              >
+                Description*
+              </label>
+              <TextInput
+                type="text"
+                className="w-full h-12"
+                value={formData.description}
+                placeholder={t('descPlaceholder')}
+                onChange={(e) =>
+                  handleInputChange('description', e.target.value)
+                }
+              />
+              {errors.description && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.description}
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </Drawer>
   );
 };

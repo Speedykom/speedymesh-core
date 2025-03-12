@@ -58,7 +58,7 @@ export default function BackupList() {
         </div>
         <div className="flex">
           <Button
-            className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer mr-2"
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
             size="xs"
             disabled={backupsToShowLength === 0 || currentPage === 1}
             onClick={() => {
@@ -72,7 +72,7 @@ export default function BackupList() {
             &larr; {t('prev')}
           </Button>
           <Button
-            className="bg-prim hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer"
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
             size="xs"
             disabled={backupsToShowLength === 0 || currentPage === totalPages}
             onClick={() => {

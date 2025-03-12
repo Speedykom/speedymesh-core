@@ -38,10 +38,8 @@ export const AddPipeline = ({
   template,
   refetch,
 }: AddPipelineProps) => {
-  const [
-    getRessources,
-    { data: resourcesData, isLoading: resourcesIsLoading },
-  ] = useLazyGetRessourcesQuery();
+  const [getRessources, { isLoading: resourcesIsLoading }] =
+    useLazyGetRessourcesQuery();
   const { reset, handleSubmit } = useForm({
     mode: 'onChange',
   });

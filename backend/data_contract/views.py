@@ -416,12 +416,13 @@ class DataContractViewSet(ViewSet):
                 temp_file.write(object.data)
                 temp_file_path = temp_file.name 
 
-            # Run Validation using DataContract Python library
-            data_contract = DataContractCLI(data_contract_file=temp_file_path)
-            run = data_contract.test()
-
-            # Remove the temporary file after use
-            os.remove(temp_file_path)
+            try:
+                # Run Validation using DataContract Python library
+                data_contract = DataContractCLI(data_contract_file=temp_file_path)
+                run = data_contract.test()
+            finally:
+                if os.path.exists(temp_file_path):
+                    os.remove(temp_file_path)
 
              # Format checks results
             checks_results = [

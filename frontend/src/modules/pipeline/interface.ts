@@ -29,3 +29,16 @@ export type TemplateList = {
   status: string;
   data: Array<Template>;
 };
+
+export interface Template {
+  name: string;
+}
+
+export interface Period {
+  value: string;
+  label: string;
+}
+export type Unit = {
+  displayName: string;
+  id: string;
+};

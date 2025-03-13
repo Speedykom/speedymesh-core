@@ -131,7 +131,7 @@ export default function DataProductDetailsPage() {
             <button
               onClick={() => router.push('/data-products')}
               className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
-              title={t('dataProducts.backTitle')}
+              title={t('dataProduct.backTitle')}
             >
               <HiArrowLeft className="h-6 w-6" />
               <span className="hidden sm:inline">{t('dataProduct.back')}</span>
@@ -161,7 +161,7 @@ export default function DataProductDetailsPage() {
                 variant="light"
                 size="xs"
                 onClick={() => setIsAccessManagementDialogOpen(true)}
-                className="px-4 h-8 bg-gray-600 hover:bg-gray-700 text-white hover:text-gray-100 rounded-md transition-colors duration-200"
+                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:mr-2"
               >
                 {t('accessManagement.requestAccessBtn')}
               </Button>
@@ -171,7 +171,7 @@ export default function DataProductDetailsPage() {
             <div className="flex items-center space-x-2">
               <Button
                 variant="secondary"
-                className="bg-red-500 border-0 mt-2 sm:mt-0 hover:bg-red-600 text-white"
+                className="hover:bg-transparent mt-2 sm:mt-0 text-[#3B82F6]"
                 size="md"
                 onClick={() =>
                   showDataProductDeleteConfirmModal(productId ? productId : '')

@@ -31,7 +31,7 @@ export default function TaskLogModal({
       <div className="fixed inset-0 flex items-center justify-center p-4">
         <Dialog.Panel className="mx-auto max-w-6xl w-full rounded bg-white p-4">
           <h3 className="text-lg font-bold">
-            {t('backupExecution.logDetails')} {task_id}
+            {t('backupRestoreExecution.logDetails')} {task_id}
           </h3>
           {isLoading && <div>{t('loading')}</div>}
           {error && <div>{t('error')}</div>}

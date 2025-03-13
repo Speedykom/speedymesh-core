@@ -6,12 +6,10 @@ import Orchestration from '../components/StepperElements/Orchestration';
 import History from '../components/StepperElements/History';
 import { DagDetails } from '../interface';
 
-export default function backupRestoreDialog({
+export default function BackupRestoreDialog({
   isOpen,
   setIsOpen,
   backupData,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  handleRunBackup,
 }: {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -72,7 +70,7 @@ export default function backupRestoreDialog({
             >
               <Dialog.Panel className="w-full max-w-7xl transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all">
                 <h1 className="text-4xl text-center my-4 text-[#4B4B4B] font-semibold">
-                  {t('backupRestoreDialog.backupChainText')} {backupName}
+                  {t('backupRestoreDialog.chainText')} {backupName}
                 </h1>
                 <div className="flex space-x-4 py-4">
                   <button

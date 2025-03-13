@@ -54,7 +54,7 @@ export default function Orchestration({
             {isValidDate(nextDagRunDate) && (
               <tr>
                 <td className="p-3 font-bold bg-primary text-white w-1/4 border border-gray-200">
-                  {t('orchestraion.nextScheduleExecution')}
+                  {t('orchestration.nextScheduleExecution')}
                 </td>
                 <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
                   {nextDagRunDate.toUTCString()}{' '}

@@ -144,13 +144,13 @@ export default function BackupList() {
               <Table className="rounded-md">
                 <TableHead className="bg-[#F9FAFB] border-[1px] border-[#E4E7EC]">
                   <TableHeaderCell className="text-[#475467]">
-                    {t('backupRestoreDialog.backupName')}
+                    {t('backupRestoreDialog.name')}
                   </TableHeaderCell>
                   <TableHeaderCell className="text-[#475467]">
                     {t('backupRestoreDialog.schedule')}
                   </TableHeaderCell>
                   <TableHeaderCell className="text-[#475467]">
-                    {t('backupRestoreDialog.backupStatus')}
+                    {t('backupRestoreDialog.status')}
                   </TableHeaderCell>
                   <TableHeaderCell className="text-[#475467]">
                     {t('backupRestoreDialog.lastRunStatus')}

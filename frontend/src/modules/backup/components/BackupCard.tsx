@@ -110,7 +110,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
                   </>
                 ) : (
                   <Button
-                    title={t('backupRestoreDialog.enableBackup')}
+                    title={t('backupRestoreDialog.enable')}
                     onClick={() => {
                       handleToggleBackupStatus(e?.dag_id);
                       toast.info(
@@ -126,7 +126,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
                       );
                     }}
                   >
-                    <span>{t('backupRestoreDialog.enableBackup')}</span>
+                    <span>{t('backupRestoreDialog.enable')}</span>
                   </Button>
                 )}
                 <Button

@@ -25,4 +25,9 @@ urlpatterns = [
     path("<str:pk>/<str:object_name>/versions/<str:version_id>/", DataContractViewSet.as_view({
         'get': 'get_object_version'
     }), name='data-contract-get-version'),
+
+    # Validate a DataContract
+    path("<str:pk>/trigger-validation/", DataContractViewSet.as_view({
+        'post': 'trigger_validation'
+    }), name='data-contract-validation'),
 ]

@@ -86,13 +86,13 @@ urlpatterns = [
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
     # ---------------------- Data Product Endpoints ---------------------------------
-    path("dataproduct", include("dataproduct.urls")),
+    path("dataproduct", include("data_product.urls")),
 
     # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")), 
 
     # ---------------------- Data Contract Endpoints --------------------------------
-    path("datacontract/", include("datacontract.urls")),
+    path("datacontract/", include("data_contract.urls")),
 
     # ---------------------- Organization/Team Management Endpoints -----------------
     # endpoint for Organizations

@@ -130,7 +130,7 @@ export default function DataProductDetailsPage() {
           <div className="flex items-center space-x-2">
             <button
               onClick={() => router.push('/data-products')}
-              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg"
               title={t('dataProduct.backTitle')}
             >
               <HiArrowLeft className="h-6 w-6" />

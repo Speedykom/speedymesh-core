@@ -20,6 +20,7 @@ import { useGetUserRolesQuery } from '@modules/user/user';
 import { DagDetails } from '@/modules/process/interface';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
+import { HiArrowLeft } from 'react-icons/hi';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -125,43 +126,52 @@ export default function DataProductDetailsPage() {
         />
       </div>
       <div className="mx-2">
-        <div className="flex justify-between my-1">
-          <div className="flex space-x-1">
-            <p className="text-xl text-[#374151] font-[400] m-1">
+        <div className="flex justify-between items-center my-1">
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => router.push('/data-products')}
+              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+              title={t('dataProducts.backTitle')}
+            >
+              <HiArrowLeft className="h-6 w-6" />
+              <span className="hidden sm:inline">{t('dataProduct.back')}</span>
+            </button>
+            <p className="text-xl text-gray-800 font-medium">
               {dataProduct.name}
             </p>
-            {isViewer() && isPublic && (
-              <p className="text-sm text-green-600 font-medium m-1">
-                {t('accessType.public')}
-              </p>
-            )}
-            {isViewer() && isPrivate && (
-              <p className="text-sm text-red-600 font-medium m-1">
-                {t('accessType.private')}
-              </p>
-            )}
-            {isViewer() && isTeamOnly && (
-              <p className="text-sm text-blue-600 font-medium m-1">
-                {t('accessType.teamOnly')}
-              </p>
-            )}
+            <div className="flex items-center space-x-2">
+              {isViewer() && isPublic && (
+                <span className="text-sm text-green-600 font-medium bg-green-50 px-2 py-1 rounded-md">
+                  {t('accessType.public')}
+                </span>
+              )}
+              {isViewer() && isPrivate && (
+                <span className="text-sm text-red-600 font-medium bg-red-50 px-2 py-1 rounded-md">
+                  {t('accessType.private')}
+                </span>
+              )}
+              {isViewer() && isTeamOnly && (
+                <span className="text-sm text-blue-600 font-medium bg-blue-50 px-2 py-1 rounded-md">
+                  {t('accessType.teamOnly')}
+                </span>
+              )}
+            </div>
             {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
               <Button
                 variant="light"
                 size="xs"
                 onClick={() => setIsAccessManagementDialogOpen(true)}
-                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md"
+                className="px-4 h-8 bg-gray-600 hover:bg-gray-700 text-white hover:text-gray-100 rounded-md transition-colors duration-200"
               >
                 {t('accessManagement.requestAccessBtn')}
               </Button>
             )}
           </div>
-          {/* Show Delete Button only if the current user has owner role */}
           {isOwner() && (
-            <div className="mr-2 space-x-1">
+            <div className="flex items-center space-x-2">
               <Button
                 variant="secondary"
-                className="hover:bg-transparent text-[#3B82F6]"
+                className="bg-red-500 border-0 mt-2 sm:mt-0 hover:bg-red-600 text-white"
                 size="md"
                 onClick={() =>
                   showDataProductDeleteConfirmModal(productId ? productId : '')

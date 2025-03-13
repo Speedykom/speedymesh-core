@@ -31,6 +31,7 @@ import yaml from 'js-yaml';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query'; // Added for conditional querying
+import { HiArrowLeft } from 'react-icons/hi';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -250,30 +251,38 @@ export default function ContractDetailsPage() {
       ) : (
         <div className="ml-0 px-4 py-6">
           {/* Header Section */}
-          <div className="flex justify-between my-4">
-            <h1 className="text-3xl font-bold text-gray-800">
+          <div className="flex flex-wrap justify-between items-center my-2 sm:my-4 gap-2">
+            <button
+              onClick={() => router.push('/data-contracts')}
+              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg"
+              title={t('dataContract.backTitle')}
+            >
+              <HiArrowLeft className="h-6 w-6" />
+              <span className="hidden sm:inline">{t('dataContract.back')}</span>
+            </button>
+            <h1 className="text-xl sm:text-3xl font-bold text-gray-800 text-center flex-1">
               {contract.name}
             </h1>
             <div className="space-x-2 flex items-center">
               <Button
                 size="md"
-                className="bg-primary border-0 mt-4"
+                className="bg-primary border-0 mt-2 sm:mt-0"
                 onClick={handleEditClick}
               >
                 {t('dataContract.dataProductDetails.editButton')}
               </Button>
               <Button
                 size="md"
-                className="bg-primary border-0 mt-4"
+                className="bg-primary border-0 mt-2 sm:mt-0"
                 onClick={handleYamlEditClick}
               >
                 Edit YAML
               </Button>
               <button
                 onClick={triggerDeleteConfirmation}
-                className="focus:outline-none"
+                className="focus:outline-none mt-2 sm:mt-0"
               >
-                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer mt-4" />
+                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
               </button>
             </div>
           </div>

@@ -58,7 +58,7 @@ export default function BackupList() {
         </div>
         <div className="flex">
           <Button
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mx-2"
             size="xs"
             disabled={backupsToShowLength === 0 || currentPage === 1}
             onClick={() => {
@@ -72,7 +72,7 @@ export default function BackupList() {
             &larr; {t('prev')}
           </Button>
           <Button
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mx-2"
             size="xs"
             disabled={backupsToShowLength === 0 || currentPage === totalPages}
             onClick={() => {
@@ -109,7 +109,7 @@ export default function BackupList() {
     <div>
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('backupList')}</h2>
+          <h2 className="text-3xl">{t('backupRestoreList')}</h2>
           <p className="my-2 text-gray-600">{t('viewAndManageBackups')}</p>
         </div>
       </div>
@@ -144,19 +144,19 @@ export default function BackupList() {
               <Table className="rounded-md">
                 <TableHead className="bg-[#F9FAFB] border-[1px] border-[#E4E7EC]">
                   <TableHeaderCell className="text-[#475467]">
-                    {t('backupDialog.backupName')}
+                    {t('backupRestoreDialog.backupName')}
                   </TableHeaderCell>
                   <TableHeaderCell className="text-[#475467]">
-                    {t('backupDialog.schedule')}
+                    {t('backupRestoreDialog.schedule')}
                   </TableHeaderCell>
                   <TableHeaderCell className="text-[#475467]">
-                    {t('backupDialog.backupStatus')}
+                    {t('backupRestoreDialog.backupStatus')}
                   </TableHeaderCell>
                   <TableHeaderCell className="text-[#475467]">
-                    {t('backupDialog.lastRunStatus')}
+                    {t('backupRestoreDialog.lastRunStatus')}
                   </TableHeaderCell>
                   <TableHeaderCell className="w-1/4 border-[#E4E7EC] border-l-[1px] text-[#475467]">
-                    {t('backupDialog.actions')}
+                    {t('backupRestoreDialog.actions')}
                   </TableHeaderCell>
                 </TableHead>
                 <TableBody>

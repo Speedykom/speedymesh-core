@@ -6,7 +6,7 @@ import Orchestration from '../components/StepperElements/Orchestration';
 import History from '../components/StepperElements/History';
 import { DagDetails } from '../interface';
 
-export default function BackupDialog({
+export default function backupRestoreDialog({
   isOpen,
   setIsOpen,
   backupData,
@@ -72,20 +72,20 @@ export default function BackupDialog({
             >
               <Dialog.Panel className="w-full max-w-7xl transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all">
                 <h1 className="text-4xl text-center my-4 text-[#4B4B4B] font-semibold">
-                  {t('backupDialog.backupChainText')} {backupName}
+                  {t('backupRestoreDialog.backupChainText')} {backupName}
                 </h1>
                 <div className="flex space-x-4 py-4">
                   <button
                     className={`p-2 rounded-md ${activeTab === 'orchestration' ? 'bg-gray-200' : ''}`}
                     onClick={() => setActiveTab('orchestration')}
                   >
-                    {t('backupDialog.orchestration')}
+                    {t('backupRestoreDialog.orchestration')}
                   </button>
                   <button
                     className={`p-2 rounded-md ${activeTab === 'history' ? 'bg-gray-200' : ''}`}
                     onClick={() => setActiveTab('history')}
                   >
-                    {t('backupDialog.history')}
+                    {t('backupRestoreDialog.history')}
                   </button>
                 </div>
                 <div className="pt-4">{renderTabContent()}</div>

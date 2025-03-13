@@ -62,7 +62,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
                     •
                   </span>{' '}
                   <span className="!font-medium">
-                    {t('backupDialog.activeStatus')}
+                    {t('backupRestoreDialog.activeStatus')}
                   </span>
                 </>
               ) : (
@@ -71,7 +71,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
                     •
                   </span>{' '}
                   <span className="!font-medium">
-                    {t('backupDialog.inactiveStatus')}
+                    {t('backupRestoreDialog.inactiveStatus')}
                   </span>
                 </>
               )}
@@ -79,15 +79,15 @@ const BackupCard: React.FC<BackupCardProps> = ({
             <TableCell>
               {e.latest_dag_run_status === 'success' ? (
                 <span className="bg-transparent py-3 text-green-700 border-green-700 w-32">
-                  {t('backupDialog.success')}
+                  {t('backupRestoreDialog.success')}
                 </span>
               ) : e.latest_dag_run_status === 'failed' ? (
                 <span className="bg-transparent py-3 text-red-700 border-red-700 w-32">
-                  {t('backupDialog.failed')}
+                  {t('backupRestoreDialog.failed')}
                 </span>
               ) : (
                 <span className="bg-transparent py-3 text-yellow-700 border-yellow-700 w-32">
-                  {t('backupDialog.running')}
+                  {t('backupRestoreDialog.running')}
                 </span>
               )}
             </TableCell>
@@ -110,28 +110,31 @@ const BackupCard: React.FC<BackupCardProps> = ({
                   </>
                 ) : (
                   <Button
-                    title={t('backupDialog.enableBackup')}
+                    title={t('backupRestoreDialog.enableBackup')}
                     onClick={() => {
                       handleToggleBackupStatus(e?.dag_id);
-                      toast.info(t('backupDialog.progressEnablingBackup'), {
-                        position: 'top-right',
-                        autoClose: 5000,
-                        hideProgressBar: false,
-                        closeOnClick: true,
-                        pauseOnHover: true,
-                        draggable: true,
-                      });
+                      toast.info(
+                        t('backupRestoreDialog.progressEnablingBackup'),
+                        {
+                          position: 'top-right',
+                          autoClose: 5000,
+                          hideProgressBar: false,
+                          closeOnClick: true,
+                          pauseOnHover: true,
+                          draggable: true,
+                        }
+                      );
                     }}
                   >
-                    <span>{t('backupDialog.enableBackup')}</span>
+                    <span>{t('backupRestoreDialog.enableBackup')}</span>
                   </Button>
                 )}
                 <Button
-                  title={t('backupDialog.viewReport')}
+                  title={t('backupRestoreDialog.viewReport')}
                   onClick={() => handleOpenDialog(e)}
                   className="bg-blue-500 text-white hover:bg-blue-700"
                 >
-                  {t('backupDialog.viewReport')}
+                  {t('backupRestoreDialog.viewReport')}
                 </Button>
               </div>
             </TableCell>

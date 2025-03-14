@@ -32,10 +32,10 @@ import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
 import { LuUploadCloud } from 'react-icons/lu';
-
+ 
 export const MyPipelines = () => {
   const router = useRouter();
-
+ 
   const { hasPermission } = usePermission();
   const [template, setTemplate] = useState<any>();
   const [drawer, setDrawer] = useState<boolean>(false);
@@ -45,34 +45,34 @@ export const MyPipelines = () => {
   const [uploadModal, setUploadModal] = useState<boolean>(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
-
+ 
   const defaultPageSize = 6;
-
+ 
   const close = () => {
     setDrawer(false);
     setTemplate(null);
   };
-
+ 
   const open = () => {
     setDrawer(true);
   };
-
+ 
   const onSelect = (res: any) => {
     if (res) open();
     setTemplate(res);
   };
-
+ 
   const uploadClose = () => {
     setUploadDrawer(false);
   };
   const { showModal, hideModal } = useModal();
-
+ 
   const [searchInput, setSearchInput] = useState<string>('');
-
+ 
   const { data, refetch } = useGetAllPipelinesQuery(searchInput);
-
+ 
   const [savePipelineAsTemplate] = useUploadTemplateMutation();
-
+ 
   const [selectedPipeline, setSelectedPipeline] = useState<string>('');
   const { data: downloadData, error: downloadError } = useDownloadPipelineQuery(
     selectedPipeline || skipToken,
@@ -80,7 +80,8 @@ export const MyPipelines = () => {
       refetchOnMountOrArgChange: true,
     }
   );
-
+  const [filter, setFilter] = useState<'all' | 'valid' | 'invalid'>('all');
+ 
   useEffect(() => {
     if (downloadData) {
       const blob = new Blob([downloadData], {
@@ -90,17 +91,17 @@ export const MyPipelines = () => {
       const link = document.createElement('a');
       link.href = url;
       link.download = `${selectedPipeline}.hpl`;
-
+ 
       document.body.appendChild(link);
       link.click();
-
+ 
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else if (downloadError) {
       toast.error(t('pipelineDownloadFailed'), { position: 'top-right' });
     }
   }, [downloadData, downloadError, selectedPipeline]);
-
+ 
   function handleRedirect() {
     if (selectedItem) {
       router.push(
@@ -119,7 +120,7 @@ export const MyPipelines = () => {
         </div>
       ),
     });
-
+ 
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
       title: `${t('deletePipeline.title')} ${name}`,
@@ -131,17 +132,17 @@ export const MyPipelines = () => {
         </div>
       ),
     });
-
+ 
   const showUploadModal = () => {
     setUploadDrawer(true);
   };
   const renderPagination = () => {
     if (!defaultPageSize || !data?.data || data?.data?.length == 0) return null;
-
+ 
     const totalPages = Math.ceil(data.data.length / defaultPageSize);
     const startItem = (currentPage - 1) * defaultPageSize + 1;
     const endItem = Math.min(currentPage * defaultPageSize, data.data.length);
-
+ 
     return (
       <div className="flex justify-end items-center mt-4">
         <UploadFilesModal
@@ -173,28 +174,38 @@ export const MyPipelines = () => {
       </div>
     );
   };
-
+ 
   const renderTableData = () => {
     const startIndex = (currentPage - 1) * defaultPageSize;
     const endIndex = startIndex + defaultPageSize;
+ 
+    // Filter pipelines based on the selected filter
+    const filteredPipelines = data?.data.filter((item) => {
+      if (filter === 'valid') {
+        return item.check_text === 'ValidPipeline';
+      } else if (filter === 'invalid') {
+        return item.check_text !== 'ValidPipeline';
+      }
+      return true; // 'all' filter
+    });
+ 
     const visiblePipelines = defaultPageSize
-      ? data?.data.slice(startIndex, endIndex)
-      : data?.data;
-
+      ? filteredPipelines?.slice(startIndex, endIndex)
+      : filteredPipelines;
+ 
     return visiblePipelines?.map((item, index) => {
       return (
         <Card key={index} className="w-[360px] space-y-1 p-4">
           <div className="flex flex-row">
             <div className="basis-5/6">
               <p
-                className="font-semibold text-xl cursor-pointer"
+                className="font-semibold text-xl cursor-pointer whitespace-normal break-all"
                 onClick={() => {
                   router.push(`/pipelines/${encodeURIComponent(item?.name)}`);
                 }}
               >
                 {item.name}
               </p>
-              <p className="text-gray-500 text-sm">{'location'}</p>
             </div>
             <div className="absolute top-2 right-2">
               <Image
@@ -206,18 +217,17 @@ export const MyPipelines = () => {
             </div>
           </div>
           <div>
-            <p className="text-sm text-gray-500">
-              <span className="font-bold">{1}</span>{' '}
-              {t('dataPipelines.consumers')}
+            <p className="text-gray-500 text-sm">
+              {t('Creation date')}: {item.creation_date.split('T')[0]}
             </p>
             <p className="text-gray-500 text-sm">
-              {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
+              {t('At')}: {item.creation_date.split('T')[1].split('.')[0]} UTC
             </p>
           </div>
-          <div className="flex flex-row gap-x-1 items-center">
+          {/* <div className="flex flex-row gap-x-1 items-center">
             <HiUserGroup size={'20'} className="text-gray-500" />
             <span className="text-gray-500 text-sm">{'Group Name'}</span>
-          </div>
+          </div> */}
           <Callout
             title={
               item.check_text === 'ValidPipeline'
@@ -281,7 +291,7 @@ export const MyPipelines = () => {
       );
     });
   };
-
+ 
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
       if (res.error) {
@@ -295,7 +305,7 @@ export const MyPipelines = () => {
       }
     });
   };
-
+ 
   const downloadPipeline = (name: string) => {
     setSelectedPipeline(name);
   };
@@ -329,18 +339,18 @@ export const MyPipelines = () => {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
-        <div>
-          <Select
-            defaultValue=""
-            placeholder={t('dataPipelines.filterPlaceholder')}
-            className="w-32"
-          >
-            <SelectItem value="1">Consumers(s)</SelectItem>
-            <SelectItem value="2">Last Update</SelectItem>
-            <SelectItem value="3">Valid</SelectItem>
-            <SelectItem value="3">Invalid</SelectItem>
-          </Select>
-        </div>
+        <Select
+          value={filter}
+          placeholder={t('dataPipelines.filterPlaceholder')}
+          className="w-32"
+          onChange={(value) =>
+            setFilter(value as unknown as 'all' | 'valid' | 'invalid')
+          }
+        >
+          <SelectItem value="all">All</SelectItem>
+          <SelectItem value="valid">Valid</SelectItem>
+          <SelectItem value="invalid">Invalid</SelectItem>
+        </Select>
       </div>
       <div>
         <div className="flex flex-row gap-4 flex-wrap my-4">

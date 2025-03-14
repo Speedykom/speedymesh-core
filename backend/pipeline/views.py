@@ -184,7 +184,7 @@ class PipelineListView(APIView):
             CopySource("pipelines", f"templates/{template}"),
             metadata_directive=REPLACE,
         )
-        if encrypted_password:
+        if encrypted_password and dataElements and period and orgUnitLevel:
             password = decrypt_password(encrypted_password)
             try:
                 dockerClient = docker.from_env()
@@ -222,7 +222,6 @@ class PipelineListView(APIView):
                 return Response(
                     {"status": "error", "message": "Updating file in Minio failed"},
                 )
-
         save_pipeline_metadata(client, user_id, name, metadata)
         return Response({"status": "success"}, status=status.HTTP_200_OK)
 

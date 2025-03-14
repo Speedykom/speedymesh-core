@@ -25,7 +25,7 @@ from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
 from utils.decrypt_password import decrypt_password
-from utils.update_hpl_file import update_hpl_file_password
+from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data
 
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
@@ -145,6 +145,9 @@ class PipelineListView(APIView):
         description = request.data.get("description")
         template = request.data.get("template")
         encrypted_password = request.data.get("password")
+        dataElements = request.data.get("dataElements")
+        period = request.data.get("period")
+        orgUnitLevel = request.data.get("orgUnitLevel")
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {
@@ -195,7 +198,6 @@ class PipelineListView(APIView):
          
             if result.exit_code == 0:
                 encryptedPassword = result.output.decode().strip()
-                print("encryptedPassword", encryptedPassword)
             else:
                 return Response(
                     {"status": "error", "message": f"Password encryption failed: {result.output.decode()}"},
@@ -205,6 +207,7 @@ class PipelineListView(APIView):
             response = client.get_object("pipelines", hpl_file_path)
             xml_content = response.read()
             updated_content = update_hpl_file_password(xml_content, encryptedPassword)
+            updated_content = update_hpl_file_data(updated_content, dataElements, period, orgUnitLevel )
             try:
                 updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
                 length = len(updated_bytes_io.getvalue())

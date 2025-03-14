@@ -207,7 +207,6 @@ class PipelineListView(APIView):
             updated_content = update_hpl_file_password(xml_content, encryptedPassword)
             try:
                 updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
-                updated_bytes_io.seek(0)
                 length = len(updated_bytes_io.getvalue())
                 client.put_object(
                     "pipelines",

@@ -1,4 +1,4 @@
-import { Button, Callout, Card, Select, SelectItem } from '@tremor/react';
+import { Button, Card, Select, SelectItem } from '@tremor/react';
 import React, { useState } from 'react';
 import Modal from 'react-modal';
 import { FaUserCircle } from 'react-icons/fa';
@@ -223,19 +223,7 @@ export default function AccessManagementDataProductDialog({
                   </p>
                 </div>
               </div>
-            ) : consumerChoice === 3 ? (
-              <div>
-                <Callout
-                  className="mt-4"
-                  title={`${t('accessManagement.userAlert1')}XYZ${t(
-                    'accessManagement.userAlert2'
-                  )}`}
-                  color="yellow"
-                />
-              </div>
-            ) : (
-              <div>error</div>
-            )}
+            ) : null}
             <div className="space-y-1">
               <div className="flex flex-row justify-between">
                 <p className="text-[#575757] text-sm">

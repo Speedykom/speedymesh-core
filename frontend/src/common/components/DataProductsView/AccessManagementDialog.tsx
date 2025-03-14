@@ -39,9 +39,6 @@ const PurposesEN: Array<string> = [
   'Innovation Projects',
 ];
 
-const { data: userRoles } = useGetUserRolesQuery();
-const isTeamAdmin = () => userRoles?.roles?.includes('team_admin');
-
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
@@ -54,6 +51,8 @@ export default function AccessManagementDataProductDialog({
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
+  const { data: userRoles } = useGetUserRolesQuery();
+  const isTeamAdmin = () => userRoles?.roles?.includes('team_admin');
 
   const { id } = router.query;
 

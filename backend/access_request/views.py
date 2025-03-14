@@ -33,7 +33,7 @@ class AccessRequests(APIView):
         "PUT": "team:update",
         "DELETE": "team:delete"
     }
-    
+
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)
@@ -102,11 +102,18 @@ class AccessRequests(APIView):
             purpose = request.data.get('purpose', '').strip()
             selected_team = request.data.get('selected_team', '').strip()
 
-            if access_scope == TEAM_SCOPE and selected_team == "":
-                return Response(
-                    {"status": "Fail", "message": "selected_team is required"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            if access_scope == TEAM_SCOPE:
+                if not selected_team:
+                    return Response(
+                        {"status": "Fail", "message": "Team is required"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                current_user = get_current_user(request)
+                if "team_admin" not in current_user["roles"]:
+                    return Response(
+                        {"status": "Fail", "message": "Only team admins can request access for a team."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
 
             if not purpose:
                 return Response(

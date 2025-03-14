@@ -78,7 +78,7 @@ export default function AccessManagementDataProductDialog({
         return;
       }
 
-      const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
+      const access_scope = consumerChoice === 2 ? 'TEAM_SCOPE' : 'SINGLE_USER_SCOPE';
 
       const requestData: {
         id: string;

@@ -48,11 +48,12 @@ INSTALLED_APPS = [
     "drf_yasg",
     "storages",
     "rest_framework_swagger",
-    "dataproduct",
+    "data_product",
     "tag",
-    "datacontract",
+    "data_contract",
     "access_request",
-    "organization"
+    "organization",
+    "backup"
 ]
 
 MIDDLEWARE = [

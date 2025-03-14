@@ -419,7 +419,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         });
         handleOnClose();
         await dispatch(
-          dataProductApi.endpoints.listDataProducts.initiate()
+          dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
         ).unwrap();
         await (dispatch as any)(
           userApi.endpoints.getUserRoles.initiate()

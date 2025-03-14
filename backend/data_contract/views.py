@@ -5,7 +5,7 @@ from utils.minio import client
 from minio.error import S3Error
 from utils.yaml_generator import DataContractYamlGenerator
 from rest_framework.viewsets import ViewSet
-from .models import DataContract
+from data_contract.models import DataContract as DataContractModel
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_keycloak_admin
@@ -17,6 +17,11 @@ import json
 import yaml
 import io
 import re
+import subprocess
+#from datacontract import DataContract  
+from datacontract.data_contract import DataContract as DataContractCLI
+import tempfile
+import os
 
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
@@ -68,8 +73,9 @@ class DataContractViewSet(ViewSet):
         # team = request.GET.get('team')
         # dp = request.GET.get('dataproduct')
         search_name = request.GET.get('search_name')
+        active = request.GET.get('active', None)
         
-        queryset = DataContract.objects.all()
+        queryset = DataContractModel.objects.all()
 
         # Should be uncommented when filtering by team and data product is implemented
 
@@ -79,8 +85,13 @@ class DataContractViewSet(ViewSet):
         # if dp:
         #     queryset = queryset.filter(data_product=dp)
         # Case-insensitive search by name
+        if active != "undefined":
+            queryset = DataContract.objects.filter(status="active")[:5]
+            serializer = DataContractSerializer(queryset, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
         if search_name:
-            queryset = queryset.filter(name__icontains=search_name)        
+            queryset = queryset.filter(name__icontains=search_name)
         
         serializer = DataContractSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -90,7 +101,7 @@ class DataContractViewSet(ViewSet):
         """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""
         try:
             # Fetch the DataContract object from the database
-            data_contract = DataContract.objects.get(id=pk)
+            data_contract = DataContractModel.objects.get(id=pk)
             
             keycloak_admin = get_keycloak_admin()
             
@@ -114,7 +125,7 @@ class DataContractViewSet(ViewSet):
             
             return Response(data, status=status.HTTP_200_OK)
         
-        except DataContract.DoesNotExist:
+        except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
     @team_org_membership_required 
@@ -122,8 +133,8 @@ class DataContractViewSet(ViewSet):
         """Update an existing DataContract and update its YAML file in MinIO."""
 
         try:
-            data_contract = DataContract.objects.get(id=pk)
-        except DataContract.DoesNotExist:
+            data_contract = DataContractModel.objects.get(id=pk)
+        except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
         
         # updated user-provided fields 
@@ -179,8 +190,8 @@ class DataContractViewSet(ViewSet):
         try:
             current_user_id = retrieve_current_user_id(request)
             try:
-                data_contract = DataContract.objects.get(id=pk)
-            except DataContract.DoesNotExist:
+                data_contract = DataContractModel.objects.get(id=pk)
+            except DataContractModel.DoesNotExist:
                 return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
 
             # Role and permission checks
@@ -250,7 +261,7 @@ class DataContractViewSet(ViewSet):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         name = serializer.validated_data['name']
-        if DataContract.objects.filter(name=name).exists():
+        if DataContractModel.objects.filter(name=name).exists():
             return Response(
                 {"error": "Data contract with this name already exists"},
                 status=status.HTTP_409_CONFLICT  
@@ -327,7 +338,7 @@ class DataContractViewSet(ViewSet):
         """
         try:
             # Fetch the DataContract object
-            data_contract = DataContract.objects.get(id=pk)
+            data_contract = DataContractModel.objects.get(id=pk)
 
             # Ensure the object_name ends with .yaml
             if not object_name.endswith(".yaml"):
@@ -382,7 +393,7 @@ class DataContractViewSet(ViewSet):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
-        except DataContract.DoesNotExist:
+        except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
             return Response(
@@ -395,3 +406,64 @@ class DataContractViewSet(ViewSet):
             return tuple(map(int, version_str.split('.')[:3]))
         except (ValueError, AttributeError):
             return (1, 0, 0) 
+
+    def trigger_validation(self, request, pk=None):
+        """
+        Validate a DataContract using the `datacontract` Python library.
+        """
+        try:
+            # Fetch YAML content from MinIO
+            data_contract = DataContractModel.objects.get(id=pk)
+            object_name = f"{data_contract.name}/{data_contract.name}.yaml"
+            object = client.get_object(BUCKET_NAME, object_name)
+
+            # Create a temporary file and write YAML content to it
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".yaml") as temp_file:
+                temp_file.write(object.data)
+                temp_file_path = temp_file.name 
+
+            try:
+                # Run Validation using DataContract Python library
+                data_contract = DataContractCLI(data_contract_file=temp_file_path)
+                run = data_contract.test()
+            finally:
+                if os.path.exists(temp_file_path):
+                    os.remove(temp_file_path)
+
+             # Format checks results
+            checks_results = [
+                {
+                    "type": check.type,
+                    "name": check.name,
+                    "result": check.result.value,
+                }
+                for check in run.checks
+            ]
+
+            # Prepare response data
+            response_data = {
+                "runId": str(run.runId),
+                "dataContractId": run.dataContractId,
+                "dataContractVersion": run.dataContractVersion,
+                "server": run.server,
+                "timestampStart": run.timestampStart.isoformat(),
+                "timestampEnd": run.timestampEnd.isoformat(),
+                "result": run.result.value,
+                "checks": checks_results,
+            }
+
+            # Determine response status
+            if run.result.value in ['passed', 'failed']:
+                status_code = 200
+            else:
+                status_code = 400
+
+            return Response(response_data, status=status_code)
+
+        except DataContractModel.DoesNotExist:
+            return Response({"error": "Data contract not found."}, status=404)
+        except Exception as e:
+            return Response(
+                {"message": "Unexpected error", "error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

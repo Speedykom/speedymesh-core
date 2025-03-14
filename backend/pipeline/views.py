@@ -24,6 +24,11 @@ import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
+from base64 import b64decode
+from binascii import unhexlify
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import padding
 
 
 class AirflowInstance:
@@ -214,17 +219,17 @@ class PipelineDetailView(APIView):
             edit_hop.remote_request_edit(payload)
 
             if user_id in user_instances:
-                client = docker.from_env()
-                user_hop_container = client.containers.get(user_instances[user_id])
+                hop_client = docker.from_env()
+                user_hop_container = hop_client.containers.get(user_instances[user_id])
                 user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
                 
                 return Response(
                     {
                         "name": name,
-                        "description": tags.get("description", ""),
-                        "check_status": tags.get("check_status", ""),
-                        "check_text": tags.get("check_text", ""),
-                        "created": tags.get("created", ""),
+                        "description": metadata.get("description", ""),
+                        "check_status": metadata.get("check_status", ""),
+                        "check_text": metadata.get("check_text", ""),
+                        "created": metadata.get("created", ""),
                         "instance": user_instances[user_id],
                     },
                     status=status.HTTP_200_OK,
@@ -742,15 +747,26 @@ class DHIS2View(APIView):
         endpoint = "api/dataElements?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
-    def get_organisation_units(self, base_url, username, password):
-        endpoint = "api/organisationUnits?paging=false"
+    def get_organisation_units_levels(self, base_url, username, password):
+        endpoint = "api/organisationUnitLevels?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
+        key_hex = os.getenv("PASSWORD_HEX_KEY")
+        iv_hex = os.getenv("PASSWORD_IVHEX")
+        key = unhexlify(key_hex)
+        iv = unhexlify(iv_hex)
+        def decrypt_password(encrypted_password):
+            cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
+            decryptor = cipher.decryptor()
+            unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
+            decrypted_password = decryptor.update(b64decode(encrypted_password)) + decryptor.finalize()
+            unpadded_password = unpadder.update(decrypted_password) + unpadder.finalize()
+            return unpadded_password.decode('utf-8')
         base_url = request.query_params.get("base_url")
         username = request.query_params.get("username")
         password = request.query_params.get("password")
-
+        password = decrypt_password(password)
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},
@@ -761,8 +777,8 @@ class DHIS2View(APIView):
             data = self.get_resources(base_url, username, password)
         elif resource == "dataElements":
             data = self.get_data_elements(base_url, username, password)
-        elif resource == "organisationUnits":
-            data = self.get_organisation_units(base_url, username, password)
+        elif resource == "organisationUnitLevels":
+            data = self.get_organisation_units_levels(base_url, username, password)
         else:
             return Response(
                 {"status": "error", "message": "Invalid resource specified"},

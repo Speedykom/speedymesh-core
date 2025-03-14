@@ -78,19 +78,24 @@ export default function AccessManagementDataProductDialog({
         return;
       }
 
-      const access_scope =
-        consumerChoice === 2
-          ? 'TEAM'
-          : consumerChoice === 3
-            ? 'SINGLE_USER'
-            : '';
+      const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
 
-      await requestAccess({
+      const requestData: {
+        id: string;
+        access_scope: string;
+        purpose: string;
+        selected_team?: string;
+      } = {
         id: id as string,
-        selected_team: selectedTeam,
-        purpose: selectedPurpose,
         access_scope,
-      }).unwrap();
+        purpose: selectedPurpose,
+      };
+
+      if (consumerChoice === 2 && selectedTeam) {
+        requestData.selected_team = selectedTeam;
+      }
+
+      await requestAccess(requestData).unwrap();
 
       showToast('success', t('accessManagement.successNotif'));
       setIsAccessManagementDialogOpen(false);

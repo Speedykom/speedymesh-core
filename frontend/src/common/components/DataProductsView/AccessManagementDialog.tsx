@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
+import { useGetUserRolesQuery } from '@modules/user/user';
+
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
@@ -36,6 +38,9 @@ const PurposesEN: Array<string> = [
   'Educational Use',
   'Innovation Projects',
 ];
+
+const { data: userRoles } = useGetUserRolesQuery();
+const isTeamAdmin = () => userRoles?.roles?.includes('team_admin');
 
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
@@ -105,7 +110,9 @@ export default function AccessManagementDataProductDialog({
 
   const { t, i18n } = useTranslation();
 
-  const [consumerChoice, setConsumerChoice] = useState<number>(2);
+  const [consumerChoice, setConsumerChoice] = useState<number>(
+    isTeamAdmin() ? 2 : 3
+  );
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal
@@ -149,24 +156,26 @@ export default function AccessManagementDataProductDialog({
                 </p>
               </div>
               <div className="flex flex-row gap-x-2 justify-center">
-                <Card
-                  className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
-                    consumerChoice === 2
-                      ? 'border-blue-600'
-                      : 'border-transparent'
-                  } border-[.2rem]`}
-                  onClick={() => setConsumerChoice(2)}
-                >
-                  <div className="border-dashed h-full w-full border-[#575757] border-[.3px] rounded px-3 py-5">
-                    <div className="flex flex-row items-center text-lg gap-x-3">
-                      <FaUserCircle size={50} />
-                      <p>{t('accessManagement.team')}</p>
+                {isTeamAdmin() && (
+                  <Card
+                    className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
+                      consumerChoice === 2
+                        ? 'border-blue-600'
+                        : 'border-transparent'
+                    } border-[.2rem]`}
+                    onClick={() => setConsumerChoice(2)}
+                  >
+                    <div className="border-dashed h-full w-full border-[#575757] border-[.3px] rounded px-3 py-5">
+                      <div className="flex flex-row items-center text-lg gap-x-3">
+                        <FaUserCircle size={50} />
+                        <p>{t('accessManagement.team')}</p>
+                      </div>
+                      <p className="text-[.7rem] text-[#575757] italic whitespace-wrap">
+                        {t('accessManagement.teamDesc')}
+                      </p>
                     </div>
-                    <p className="text-[.7rem] text-[#575757] italic whitespace-wrap">
-                      {t('accessManagement.teamDesc')}
-                    </p>
-                  </div>
-                </Card>
+                  </Card>
+                )}
                 <Card
                   className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
                     consumerChoice === 3
@@ -187,7 +196,7 @@ export default function AccessManagementDataProductDialog({
                 </Card>
               </div>
             </div>
-            {consumerChoice === 2 ? (
+            {consumerChoice === 2 && isTeamAdmin() ? (
               <div className="space-y-1">
                 <div className="flex flex-row justify-between">
                   <p className="text-[#575757] text-sm">

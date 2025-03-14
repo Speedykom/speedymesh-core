@@ -24,12 +24,8 @@ import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
-from base64 import b64decode
-from binascii import unhexlify
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import padding
-
+from utils.decrypt_password import decrypt_password
+from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data
 
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
@@ -148,6 +144,10 @@ class PipelineListView(APIView):
         name = request.data.get("name")
         description = request.data.get("description")
         template = request.data.get("template")
+        encrypted_password = request.data.get("password")
+        dataElements = request.data.get("dataElements")
+        period = request.data.get("period")
+        orgUnitLevel = request.data.get("orgUnitLevel")
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {
@@ -184,7 +184,44 @@ class PipelineListView(APIView):
             CopySource("pipelines", f"templates/{template}"),
             metadata_directive=REPLACE,
         )
-        # Metadata for the pipeline should be saved in a separate json file
+        if encrypted_password and dataElements and period and orgUnitLevel:
+            password = decrypt_password(encrypted_password)
+            try:
+                dockerClient = docker.from_env()
+                container = dockerClient.containers.get("hop-server")
+                command = f"/opt/hop/hop-encrypt.sh -hop {password}"
+                result = container.exec_run(command)
+            except:
+                return Response(
+                    {"status": "error", "message": "Docker container error"},
+                )
+         
+            if result.exit_code == 0:
+                encryptedPassword = result.output.decode().strip()
+            else:
+                return Response(
+                    {"status": "error", "message": f"Password encryption failed: {result.output.decode()}"},
+                    status=500,
+                )
+            
+            response = client.get_object("pipelines", hpl_file_path)
+            xml_content = response.read()
+            updated_content = update_hpl_file_password(xml_content, encryptedPassword)
+            updated_content = update_hpl_file_data(updated_content, dataElements, period, orgUnitLevel )
+            try:
+                updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
+                length = len(updated_bytes_io.getvalue())
+                client.put_object(
+                    "pipelines",
+                    hpl_file_path,
+                    data=updated_bytes_io,
+                    length=length,
+                    content_type="application/xml"
+                )
+            except: 
+                return Response(
+                    {"status": "error", "message": "Updating file in Minio failed"},
+                )
         save_pipeline_metadata(client, user_id, name, metadata)
         return Response({"status": "success"}, status=status.HTTP_200_OK)
 
@@ -769,17 +806,6 @@ class DHIS2View(APIView):
         return self._make_request(base_url, endpoint, username, password)
 
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
-        key_hex = os.getenv("PASSWORD_HEX_KEY")
-        iv_hex = os.getenv("PASSWORD_IVHEX")
-        key = unhexlify(key_hex)
-        iv = unhexlify(iv_hex)
-        def decrypt_password(encrypted_password):
-            cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
-            decryptor = cipher.decryptor()
-            unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
-            decrypted_password = decryptor.update(b64decode(encrypted_password)) + decryptor.finalize()
-            unpadded_password = unpadder.update(decrypted_password) + unpadder.finalize()
-            return unpadded_password.decode('utf-8')
         base_url = request.query_params.get("base_url")
         username = request.query_params.get("username")
         password = request.query_params.get("password")

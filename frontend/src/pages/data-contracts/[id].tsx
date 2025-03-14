@@ -8,8 +8,13 @@ import {
   useGetDataContractYAMLVersionQuery,
 } from '../../modules/data-contract/data-contract';
 import DifferenceViewer from '../../modules/data-contract/views/DifferenceViewer';
-
-import { DataContract, Version } from '../../modules/data-contract/interface';
+import { selectCurrentUser } from '@/modules/auth/auth';
+import { useSelector } from 'react-redux';
+import {
+  DataContract,
+  TeamMember,
+  Version,
+} from '../../modules/data-contract/interface';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
   Tab,
@@ -57,13 +62,17 @@ export default function ContractDetailsPage() {
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
-  const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
+  const owner = contract?.team.find(
+    (member: TeamMember) => member.role === 'owner'
+  );
+  const currentUserId = useSelector(selectCurrentUser)?.id || '';
+  const isOwner = currentUserId === owner?.userID;
 
+  const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
   const { data: versionsData, isLoading: isLoadingVersions } =
     useListDataContractVersionsQuery(contract?.name || '', {
       skip: !contract?.name, // Skip the query if contract?.name is not available
     });
-
   const {
     data: yamlVersionData,
     isLoading: isLoadingYamlVersion,
@@ -78,7 +87,6 @@ export default function ContractDetailsPage() {
       : skipToken, // Conditionally skip query
     { skip: !selectedVersionId || !contract }
   );
-
   const versions = versionsData?.versions || [];
   const [deleteDataContract] = useDeleteDataContractMutation();
   const [updateDataContract] = useUpdateDataContractMutation(); // Hook to update contract
@@ -278,12 +286,14 @@ export default function ContractDetailsPage() {
               >
                 Edit YAML
               </Button>
-              <button
-                onClick={triggerDeleteConfirmation}
-                className="focus:outline-none mt-2 sm:mt-0"
-              >
-                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
-              </button>
+              {isOwner && (
+                <button
+                  onClick={triggerDeleteConfirmation}
+                  className="focus:outline-none mt-2 sm:mt-0"
+                >
+                  <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+                </button>
+              )}
             </div>
           </div>
 

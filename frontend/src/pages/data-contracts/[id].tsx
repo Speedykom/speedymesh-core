@@ -259,7 +259,7 @@ export default function ContractDetailsPage() {
       ) : (
         <div className="ml-0 px-4 py-6">
           {/* Header Section */}
-          <div className="flex flex-wrap justify-between items-center my-2 sm:my-4">
+          <div className="flex flex-wrap justify-between items-center my-2 sm:my-4 max-w-6xl">
             <button
               onClick={() => router.push('/data-contracts')}
               className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg"

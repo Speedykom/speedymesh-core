@@ -11,7 +11,7 @@ def update_hpl_file_password(xml_content, encryptedPassword):
 
 def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel):
     root = ET.fromstring(xml_content)
-    dataElements_str = ",".join(dataElements)
+    dataElements_str = ";".join(dataElements)
     found = False
     for transform in root.findall('transform'):
         if found:

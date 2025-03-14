@@ -221,7 +221,29 @@ class PipelineDetailView(APIView):
             if user_id in user_instances:
                 hop_client = docker.from_env()
                 user_hop_container = hop_client.containers.get(user_instances[user_id])
-                user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
+                
+                mkdir_response = user_hop_container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
+                if mkdir_response.exit_code != 0:
+                    print(mkdir_response.output)
+                    return Response(
+                        {
+                            "status": "error",
+                            "message": f"Error creating directory in HopUI",
+                        },
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    )
+                
+                hop_container_response = user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
+                
+                if hop_container_response.exit_code != 0:
+                    print(hop_container_response.output)
+                    return Response(
+                        {
+                            "status": "error",
+                            "message": f"Error opening pipeline in HopUI",
+                        },
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    )
                 
                 return Response(
                     {

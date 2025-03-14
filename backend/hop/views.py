@@ -198,6 +198,8 @@ def get_assigned_instance(identifier = ''):
         
         hop_client = docker.from_env()
         hop_container = hop_client.containers.get(assigned_hop_id)
+        
+        hop_container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
         hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
         
         return assigned_hop_id

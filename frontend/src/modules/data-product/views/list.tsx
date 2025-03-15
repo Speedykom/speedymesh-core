@@ -10,9 +10,10 @@ import EditDataProduct from './edit';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
-import { selectCurrentUser } from '@/modules/auth/auth';
+import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
 
 export default function DataProductList() {
+  const currentUserId = useSelector(selectCurrentUserId);
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
   const {
     data: DataProduct,
@@ -106,7 +107,10 @@ export default function DataProductList() {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
-    } else if (product.access_type === 'public') {
+    } else if (
+      product.access_type === 'public' ||
+      product.owner_id === currentUserId
+    ) {
       return isEditor; // user acquires this role by applying for edit access
     }
     return false;
@@ -123,7 +127,6 @@ export default function DataProductList() {
     } else if (product.access_type === 'public') {
       return true;
     }
-    return false;
   };
   return (
     <div>

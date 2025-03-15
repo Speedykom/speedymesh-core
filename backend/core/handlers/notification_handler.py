@@ -30,25 +30,25 @@ class NotificationHandler(BaseHandler):
 
     async def broadcast(self, message, title=None, notification_type='INFO'):
         """Create and broadcast a notification"""
-        # notification = await self.create_notification(
-        #     title or 'New Notification',
-        #     message,
-        #     notification_type
-        # )        
+        notification = await self.create_notification(
+            title or 'New Notification',
+            message,
+            notification_type
+        )        
         await self.channel_layer.group_send(
             f'user_{self.user_id}',
             {
                 'type': 'broadcast_message',
                 'message': {
                     'type': 'NOTIFICATION',
-                    'id': 'str(id)',
-                    'title': title,
-                    'message': message,
-                    'created_at': 'created_at.isoformat()'
+                    'id': str(notification.id),
+                    'title': notification.title,
+                    'message': notification.message,
+                    'created_at': notification.created_at.isoformat()
                 }
             }
         )
-        # return notification
+        return notification
 
     async def create_notification(self, title, message, notification_type):
         notification = await Notification.objects.acreate(

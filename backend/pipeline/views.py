@@ -282,6 +282,11 @@ class PipelineDetailView(APIView):
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
                 
+                # Updating private user-specific content in /files/external_files/ folder from minio
+                user_hop_container.exec_run(
+                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                )
+                
                 return Response(
                     {
                         "name": name,
@@ -507,12 +512,13 @@ class PipelineUploadExternalFilesView(APIView):
         """
         Endpoint for uploading an external file to an existing pipeline
         """
-        name = request.data.get("name")
+        user_id = get_current_user_id(request)
+        # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
-        description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
+        name = uploaded_file.name
 
-        file_extension = os.path.splitext(uploaded_file.name)[1]
+        file_extension = os.path.splitext(name)[1]
         if not file_extension:
             return Response(
                 {
@@ -522,7 +528,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}{file_extension}"
+        local_save_path = f"/hop/pipelines/external_files/{name}"
 
         # Scan the file for viruses
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
@@ -553,8 +559,8 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{name}{file_extension}"
-            client.put_object(
+            object_name = f"external_files/{user_id}/{name}"
+            result = client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
                 data=open(local_save_path, "rb"),

@@ -8,8 +8,13 @@ import {
   useGetDataContractYAMLVersionQuery,
 } from '../../modules/data-contract/data-contract';
 import DifferenceViewer from '../../modules/data-contract/views/DifferenceViewer';
-
-import { DataContract, Version } from '../../modules/data-contract/interface';
+import { selectCurrentUser } from '@/modules/auth/auth';
+import { useSelector } from 'react-redux';
+import {
+  DataContract,
+  TeamMember,
+  Version,
+} from '../../modules/data-contract/interface';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
   Tab,
@@ -57,13 +62,17 @@ export default function ContractDetailsPage() {
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
-  const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
+  const owner = contract?.team.find(
+    (member: TeamMember) => member.role === 'owner'
+  );
+  const currentUserId = useSelector(selectCurrentUser)?.id || '';
+  const isOwner = currentUserId === owner?.userID;
 
+  const [showDifferenceViewer, setShowDifferenceViewer] = useState(false);
   const { data: versionsData, isLoading: isLoadingVersions } =
     useListDataContractVersionsQuery(contract?.name || '', {
       skip: !contract?.name, // Skip the query if contract?.name is not available
     });
-
   const {
     data: yamlVersionData,
     isLoading: isLoadingYamlVersion,
@@ -78,7 +87,6 @@ export default function ContractDetailsPage() {
       : skipToken, // Conditionally skip query
     { skip: !selectedVersionId || !contract }
   );
-
   const versions = versionsData?.versions || [];
   const [deleteDataContract] = useDeleteDataContractMutation();
   const [updateDataContract] = useUpdateDataContractMutation(); // Hook to update contract
@@ -251,7 +259,7 @@ export default function ContractDetailsPage() {
       ) : (
         <div className="ml-0 px-4 py-6">
           {/* Header Section */}
-          <div className="flex flex-wrap justify-between items-center my-2 sm:my-4">
+          <div className="flex flex-wrap justify-between items-center my-2 sm:my-4 max-w-6xl">
             <button
               onClick={() => router.push('/data-contracts')}
               className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg"
@@ -278,12 +286,14 @@ export default function ContractDetailsPage() {
               >
                 Edit YAML
               </Button>
-              <button
-                onClick={triggerDeleteConfirmation}
-                className="focus:outline-none mt-2 sm:mt-0"
-              >
-                <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
-              </button>
+              {isOwner && (
+                <button
+                  onClick={triggerDeleteConfirmation}
+                  className="focus:outline-none mt-2 sm:mt-0"
+                >
+                  <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -582,15 +592,15 @@ export default function ContractDetailsPage() {
                         {t('dataContract.deleteConfirmation.message')}
                       </p>
                     </div>
-                    <div className="mt-4">
+                    <div className="space-x-2 p-2">
                       <Button
-                        className="inline-flex justify-center px-4 py-2 text-sm font-medium text-red-900 bg-red-100 border border-transparent rounded-md hover:bg-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
+                        className="bg-primary border-0 mt-4"
                         onClick={handleDelete}
                       >
                         {t('dataContract.deleteConfirmation.deleteButton')}
                       </Button>
                       <Button
-                        className="ml-3 inline-flex justify-center px-4 py-2 text-sm font-medium text-blue-900 bg-blue-100 border border-transparent rounded-md hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+                        className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
                         onClick={() => setShowDeleteConfirmation(false)}
                       >
                         {t('dataContract.deleteConfirmation.cancelButton')}

@@ -4,7 +4,7 @@ FROM oussamask/hop-web-custom
 USER root
 
 RUN apt-get update
-RUN apt-get install inotify-tools -y
+RUN apt-get install inotify-tools wget -y
 RUN apt-get install gettext-base
 
 # Copy and  file watcher script executable

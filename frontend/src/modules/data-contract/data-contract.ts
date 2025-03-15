@@ -4,6 +4,7 @@ import { DataContract } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;
+  active?: boolean;
 }
 
 // Create the API slice for DataContract
@@ -13,10 +14,10 @@ export const dataContractApi = createApi({
   tagTypes: ['DataContract'],
   endpoints: (builder) => ({
     listDataContracts: builder.query<DataContract[], ListDataContractsParams>({
-      query: ({ searchName }) => `/datacontract/?search_name=${searchName}`,
+      query: ({ searchName, active }) =>
+        `/datacontract/?search_name=${searchName}&active=${active}`,
       providesTags: ['DataContract'],
     }),
-
     // Fetch a single data contract by ID
     getDataContract: builder.query<DataContract, string>({
       query: (id) => `/datacontract/${id}/`,
@@ -67,6 +68,13 @@ export const dataContractApi = createApi({
       query: ({ id, versionId, objectName }) =>
         `/datacontract/${id}/${objectName}/versions/${versionId}/`,
     }),
+
+    triggerValidation: builder.mutation({
+      query: (id) => ({
+        url: `/datacontract/${id}/trigger-validation/`,
+        method: 'POST',
+      }),
+    }),
   }),
 });
 
@@ -78,4 +86,5 @@ export const {
   useDeleteDataContractMutation,
   useListDataContractVersionsQuery,
   useGetDataContractYAMLVersionQuery,
+  useTriggerValidationMutation,
 } = dataContractApi;

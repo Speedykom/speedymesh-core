@@ -8,13 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
-import { useGetUserRolesQuery } from '@modules/user/user';
 
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
     React.SetStateAction<boolean>
   >;
+  isTeamAdmin: boolean;
 }
 
 const PurposesFR: Array<string> = [
@@ -42,6 +42,7 @@ const PurposesEN: Array<string> = [
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
+  isTeamAdmin,
 }: AccessManagementDataProductDialogProps) {
   const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [selectedPurpose, setSelectedPurpose] = useState<string>('');
@@ -51,8 +52,6 @@ export default function AccessManagementDataProductDialog({
   const [requestAccess] = useRequestAccessMutation();
   const router = useRouter();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
-  const { data: userRoles } = useGetUserRolesQuery();
-  const isTeamAdmin = () => userRoles?.roles?.includes('team_admin');
 
   const { id } = router.query;
 
@@ -115,7 +114,7 @@ export default function AccessManagementDataProductDialog({
   const { t, i18n } = useTranslation();
 
   const [consumerChoice, setConsumerChoice] = useState<number>(
-    isTeamAdmin() ? 2 : 3
+    isTeamAdmin ? 2 : 3
   );
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
@@ -160,7 +159,7 @@ export default function AccessManagementDataProductDialog({
                 </p>
               </div>
               <div className="flex flex-row gap-x-2 justify-center">
-                {isTeamAdmin() && (
+                {isTeamAdmin && (
                   <Card
                     className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
                       consumerChoice === 2
@@ -200,7 +199,7 @@ export default function AccessManagementDataProductDialog({
                 </Card>
               </div>
             </div>
-            {consumerChoice === 2 && isTeamAdmin() ? (
+            {consumerChoice === 2 && isTeamAdmin ? (
               <div className="space-y-1">
                 <div className="flex flex-row justify-between">
                   <p className="text-[#575757] text-sm">

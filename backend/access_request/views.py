@@ -111,7 +111,8 @@ class AccessRequests(APIView):
             if access_scope == TEAM_SCOPE:
                 current_user = get_current_user(request)
                 print(current_user["roles"])
-                if "team_admin" not in current_user["roles"]:
+                # to be changed by team_admin
+                if "organization_admin" not in current_user["roles"]:
                     return Response(
                         {"status": "Fail", "message": "Only team admins can request access for a team."},
                         status=status.HTTP_403_FORBIDDEN,

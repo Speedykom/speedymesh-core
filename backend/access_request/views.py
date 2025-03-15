@@ -3,7 +3,7 @@ from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_rol
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
-from dataproduct.models import DataProduct
+from data_product.models import DataProduct
 from uuid import UUID
 from django.core.serializers import serialize
 import json
@@ -14,8 +14,8 @@ from jinja2 import Template
 from .constants import *
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from uuid import UUID
-from dataproduct.models import DataProduct
-from dataproduct.serializers import DataProductSerializer
+from data_product.models import DataProduct
+from data_product.serializers import DataProductSerializer
 from django.core.exceptions import ObjectDoesNotExist
 from keycloak.exceptions import KeycloakError
 from rest_framework.response import Response

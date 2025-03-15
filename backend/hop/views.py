@@ -8,7 +8,6 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser
 from core import settings
-from utils.minio import client
 from bs4 import BeautifulSoup
 from django.http import HttpResponse
 from django.core.files.storage import FileSystemStorage
@@ -197,8 +196,10 @@ def get_assigned_instance(identifier = ''):
         assigned_hop_id = available_instances.pop()
         user_instances[identifier] = assigned_hop_id
         
-        client = docker.from_env()
-        hop_container = client.containers.get(assigned_hop_id)
+        hop_client = docker.from_env()
+        hop_container = hop_client.containers.get(assigned_hop_id)
+        
+        hop_container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
         hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{identifier}/data-orch.list")
         
         return assigned_hop_id

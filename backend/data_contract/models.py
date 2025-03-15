@@ -1,6 +1,6 @@
 import uuid
 from django.db import models
-from dataproduct.models import DataProduct
+from data_product.models import DataProduct
 from django.db.models import JSONField
 from django.utils import timezone
 
@@ -27,3 +27,5 @@ class DataContract(models.Model):
     ) # The schema of the data contract 
     servers = models.JSONField(default=list, blank=True)
     contractCreatedTs = models.DateTimeField(default=timezone.now)
+    class Meta:
+        db_table = 'datacontract_datacontract'

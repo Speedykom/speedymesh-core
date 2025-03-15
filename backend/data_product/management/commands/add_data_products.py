@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from dataproduct.models import DataProduct
+from data_product.models import DataProduct
 import uuid
 from datetime import date
 import logging

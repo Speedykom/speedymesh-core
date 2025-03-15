@@ -135,7 +135,7 @@ class PipelineListView(APIView):
                             "description": metadata.get("description", ""),
                             "check_status": metadata.get("check_status", "failed"),
                             "check_text": metadata.get("check_text", ""),
-                            "creation_date": metadata.get("created", "")
+                            "created": metadata.get("created", ""),
                         }
                     )
 

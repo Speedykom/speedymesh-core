@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    serverActions: false,
+    // serverActions: false,
   },
   reactStrictMode: true,
   serverRuntimeConfig: {

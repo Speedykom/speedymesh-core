@@ -27,15 +27,15 @@ import { RiDeleteBin6Line } from 'react-icons/ri';
 import { CiSaveDown2 } from 'react-icons/ci';
 import { IoIosSearch, IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
-import { HiUserGroup } from 'react-icons/hi';
+// import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
 import { LuUploadCloud } from 'react-icons/lu';
- 
+
 export const MyPipelines = () => {
   const router = useRouter();
- 
+
   const { hasPermission } = usePermission();
   const [template, setTemplate] = useState<any>();
   const [drawer, setDrawer] = useState<boolean>(false);
@@ -45,34 +45,34 @@ export const MyPipelines = () => {
   const [uploadModal, setUploadModal] = useState<boolean>(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
- 
+
   const defaultPageSize = 6;
- 
+
   const close = () => {
     setDrawer(false);
     setTemplate(null);
   };
- 
+
   const open = () => {
     setDrawer(true);
   };
- 
+
   const onSelect = (res: any) => {
     if (res) open();
     setTemplate(res);
   };
- 
+
   const uploadClose = () => {
     setUploadDrawer(false);
   };
   const { showModal, hideModal } = useModal();
- 
+
   const [searchInput, setSearchInput] = useState<string>('');
- 
+
   const { data, refetch } = useGetAllPipelinesQuery(searchInput);
- 
+
   const [savePipelineAsTemplate] = useUploadTemplateMutation();
- 
+
   const [selectedPipeline, setSelectedPipeline] = useState<string>('');
   const { data: downloadData, error: downloadError } = useDownloadPipelineQuery(
     selectedPipeline || skipToken,
@@ -81,7 +81,7 @@ export const MyPipelines = () => {
     }
   );
   const [filter, setFilter] = useState<'all' | 'valid' | 'invalid'>('all');
- 
+
   useEffect(() => {
     if (downloadData) {
       const blob = new Blob([downloadData], {
@@ -91,17 +91,17 @@ export const MyPipelines = () => {
       const link = document.createElement('a');
       link.href = url;
       link.download = `${selectedPipeline}.hpl`;
- 
+
       document.body.appendChild(link);
       link.click();
- 
+
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else if (downloadError) {
       toast.error(t('pipelineDownloadFailed'), { position: 'top-right' });
     }
   }, [downloadData, downloadError, selectedPipeline]);
- 
+
   function handleRedirect() {
     if (selectedItem) {
       router.push(
@@ -120,7 +120,7 @@ export const MyPipelines = () => {
         </div>
       ),
     });
- 
+
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
       title: `${t('deletePipeline.title')} ${name}`,
@@ -132,17 +132,17 @@ export const MyPipelines = () => {
         </div>
       ),
     });
- 
+
   const showUploadModal = () => {
     setUploadDrawer(true);
   };
   const renderPagination = () => {
     if (!defaultPageSize || !data?.data || data?.data?.length == 0) return null;
- 
+
     const totalPages = Math.ceil(data.data.length / defaultPageSize);
     const startItem = (currentPage - 1) * defaultPageSize + 1;
     const endItem = Math.min(currentPage * defaultPageSize, data.data.length);
- 
+
     return (
       <div className="flex justify-end items-center mt-4">
         <UploadFilesModal
@@ -174,11 +174,11 @@ export const MyPipelines = () => {
       </div>
     );
   };
- 
+
   const renderTableData = () => {
     const startIndex = (currentPage - 1) * defaultPageSize;
     const endIndex = startIndex + defaultPageSize;
- 
+
     // Filter pipelines based on the selected filter
     const filteredPipelines = data?.data.filter((item) => {
       if (filter === 'valid') {
@@ -188,11 +188,11 @@ export const MyPipelines = () => {
       }
       return true; // 'all' filter
     });
- 
+
     const visiblePipelines = defaultPageSize
       ? filteredPipelines?.slice(startIndex, endIndex)
       : filteredPipelines;
- 
+
     return visiblePipelines?.map((item, index) => {
       return (
         <Card key={index} className="w-[360px] space-y-1 p-4">
@@ -218,10 +218,10 @@ export const MyPipelines = () => {
           </div>
           <div>
             <p className="text-gray-500 text-sm">
-              {t('Creation date')}: {item.creation_date.split('T')[0]}
+              {t('Creation date')}: {item.created.split('T')[0]}
             </p>
             <p className="text-gray-500 text-sm">
-              {t('At')}: {item.creation_date.split('T')[1].split('.')[0]} UTC
+              {t('At')}: {item.created.split('T')[1].split('.')[0]} UTC
             </p>
           </div>
           {/* <div className="flex flex-row gap-x-1 items-center">
@@ -291,7 +291,7 @@ export const MyPipelines = () => {
       );
     });
   };
- 
+
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
       if (res.error) {
@@ -305,7 +305,7 @@ export const MyPipelines = () => {
       }
     });
   };
- 
+
   const downloadPipeline = (name: string) => {
     setSelectedPipeline(name);
   };

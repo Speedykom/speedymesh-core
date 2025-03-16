@@ -103,14 +103,14 @@ export default function DataProductList() {
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
 
-    if (product.access_type === 'private') {
+    if (
+      product.access_type === 'private' ||
+      product.owner_id === currentUserId
+    ) {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
-    } else if (
-      product.access_type === 'public' ||
-      product.owner_id === currentUserId
-    ) {
+    } else if (product.access_type === 'public') {
       return isEditor; // user acquires this role by applying for edit access
     }
     return false;
@@ -124,7 +124,10 @@ export default function DataProductList() {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
-    } else if (product.access_type === 'public') {
+    } else if (
+      product.access_type === 'public' ||
+      product.owner_id === currentUserId
+    ) {
       return true;
     }
   };

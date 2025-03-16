@@ -55,6 +55,18 @@ class NotificationViewSet(viewsets.ViewSet):
             read=False
         ).update(read=True)
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+    @action(detail=True, methods=['delete'])
+    def clear(self, request, pk=None):
+        """Deletes a notification"""
+        current_user = get_current_user(request)
+        notification = Notification.objects.get(
+            id=pk, 
+            user_id=current_user['id']
+        )
+        notification.read = True
+        notification.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, methods=['delete'])
     def clear_all(self, request):

@@ -17,7 +17,7 @@ class Notification(models.Model):
     deleted_at = models.DateTimeField(null=True, blank=True)
     
     objects = NotificationManager()
-    all_objects = models.Manager()  # Manager to access all records including deleted ones
+    all_objects = models.Manager()
 
     class Meta:
         ordering = ['-created_at']

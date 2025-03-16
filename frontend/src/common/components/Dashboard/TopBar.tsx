@@ -1,4 +1,11 @@
-import React, { Dispatch, Fragment, SetStateAction, useState } from 'react';
+import React, {
+  Dispatch,
+  Fragment,
+  SetStateAction,
+  useState,
+  useEffect,
+  useRef,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   UserIcon,
@@ -21,7 +28,10 @@ import { toast } from 'react-toastify';
 import LanguageSelector from '../LanguageSelector';
 import { useGetUserAvatarQuery } from '@/modules/user/user';
 import NotificationPopup from '../NotificationPopup';
-import { useGetNotificationsQuery } from '../../redux/notificationsApi';
+import {
+  useGetNotificationsQuery,
+  useGetUnreadCountQuery,
+} from '../../redux/notificationsApi';
 
 interface props {
   isOpen: boolean;
@@ -30,11 +40,7 @@ interface props {
   onNotificationClick?: () => void;
 }
 
-export default function TopBar({
-  isOpen,
-  setIsOpen,
-  isTabletOrMobile
-}: props) {
+export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
   const router = useRouter();
   const dispatch = useDispatch();
   const [logout] = useLogoutMutation();
@@ -73,6 +79,32 @@ export default function TopBar({
       });
   };
 
+  const notificationRef = useRef<HTMLDivElement>(null);
+  const notificationButtonRef = useRef<HTMLButtonElement>(null);
+
+  const { data: unreadCountData } = useGetUnreadCountQuery(undefined, {
+    pollingInterval: 30000,
+  });
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        showNotifications &&
+        notificationRef.current &&
+        notificationButtonRef.current &&
+        !notificationRef.current.contains(event.target as Node) &&
+        !notificationButtonRef.current.contains(event.target as Node)
+      ) {
+        setShowNotifications(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showNotifications]);
+
   return (
     <div
       className={`fixed bg-white w-full h-16 flex z-50 justify-between items-center transition-all duration-[400ms] border-b border-gray-400/70 `}
@@ -88,10 +120,16 @@ export default function TopBar({
       </div>
       <div className="flex pr-4 md:pr-16 items-center">
         <button
+          ref={notificationButtonRef}
           onClick={() => setShowNotifications(!showNotifications)}
           className="p-2 hover:bg-gray-100 rounded-full relative"
         >
           <BellIcon className="h-6 w-6 text-gray-700" />
+          {unreadCountData?.count > 0 && (
+            <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full text-xs w-5 h-5 flex items-center justify-center">
+              {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
+            </span>
+          )}
         </button>
         <LanguageSelector />
         <Menu as="div" className="relative inline-block text-left">
@@ -147,11 +185,10 @@ export default function TopBar({
             </Menu.Items>
           </Transition>
         </Menu>
-        <div className="relative">
+        <div className="relative" ref={notificationRef}>
           <NotificationPopup
             isOpen={showNotifications}
             notifications={notifData?.notifications || []}
-            onClose={() => setShowNotifications(false)}
           />
         </div>
       </div>

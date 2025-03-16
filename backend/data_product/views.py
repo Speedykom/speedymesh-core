@@ -303,7 +303,7 @@ class DataProductViewSet(ViewSet):
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
             
             # Notify owner
-            await self.notification_service.notify_user_sync(
+            self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data product: {data_product.name}",
                 title="Data Product Created",

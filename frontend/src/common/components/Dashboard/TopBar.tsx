@@ -30,7 +30,11 @@ interface props {
   onNotificationClick?: () => void;
 }
 
-export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile, onNotificationClick }: props) {
+export default function TopBar({
+  isOpen,
+  setIsOpen,
+  isTabletOrMobile
+}: props) {
   const router = useRouter();
   const dispatch = useDispatch();
   const [logout] = useLogoutMutation();

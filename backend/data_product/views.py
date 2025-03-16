@@ -303,7 +303,7 @@ class DataProductViewSet(ViewSet):
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
             
             # Notify owner
-            await self.notification_service.notify_user(
+            await self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data product: {data_product.name}",
                 title="Data Product Created",
@@ -313,7 +313,7 @@ class DataProductViewSet(ViewSet):
             # Notify team admins
             for admin in team_admins:
                 if admin['id'] != owner_id:  # To not notify owner twice
-                    await self.notification_service.notify_user(
+                    await self.notification_service.notify_user_sync(
                         user_id=admin['id'],
                         message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
                         title="New Data Product",

@@ -22,12 +22,6 @@ class NotificationHandler(BaseHandler):
         except Notification.DoesNotExist:
             pass
 
-    async def handle_clear(self, payload):
-        await Notification.objects.filter(
-            user_id=self.user_id,
-            deleted_at__isnull=True
-        ).aupdate(deleted_at=timezone.now())
-
     async def broadcast(self, message, title=None, notification_type='INFO'):
         """Create and broadcast a notification"""
         notification = await self.create_notification(

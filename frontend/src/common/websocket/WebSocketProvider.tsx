@@ -4,6 +4,7 @@ import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import { useMarkReadMutation } from '../redux/notificationsApi';
 
 interface WebSocketContextProps {
   isConnected: boolean;
@@ -21,6 +22,7 @@ export const WebSocketProvider = ({
   const [isConnected, setIsConnected] = useState(false);
   const userId = useSelector(selectCurrentUserId);
   const dispatch = useDispatch();
+  const [markRead] = useMarkReadMutation();
 
   useEffect(() => {
     if (!userId) return;
@@ -32,15 +34,10 @@ export const WebSocketProvider = ({
       const notification = data?.message;
 
       if (!notification) {
-        /* eslint-disable no-console */
-        console.error('Invalid notification format:', data);
         return;
       }
 
-      /* eslint-disable no-console */
-      console.log('Processing notification:', notification);
-
-      toast.success(notification.message, {
+      toast.success(notification, {
         position: 'top-right',
         autoClose: 5000,
         hideProgressBar: false,
@@ -49,6 +46,11 @@ export const WebSocketProvider = ({
         draggable: true,
         progress: undefined,
         theme: 'light',
+        onClose: () => {
+          if (data?.id) {
+            markRead(data.id);
+          }
+        },
       });
     };
 

@@ -289,6 +289,14 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
+
+            self.notification_service.notify_user_sync(
+                user_id=owner_id,
+                message=f"You have successfully created the data contract: {new_data_contract.name}",
+                title="Data Contract Created",
+                notification_type="SUCCESS"
+            )
+
             # Return the new created data-contract with success message and status code
             return Response({"message": "DataContract created successfully", "data": DataContractSerializer(new_data_contract).data},status=status.HTTP_201_CREATED)
         except S3Error as e:

@@ -313,7 +313,7 @@ class DataProductViewSet(ViewSet):
             # Notify team admins
             for admin in team_admins:
                 if admin['id'] != owner_id:  # To not notify owner twice
-                    await self.notification_service.notify_user_sync(
+                    self.notification_service.notify_user_sync(
                         user_id=admin['id'],
                         message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
                         title="New Data Product",

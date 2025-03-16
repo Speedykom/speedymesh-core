@@ -134,7 +134,7 @@ class DataProductViewSet(ViewSet):
 
 
     @team_org_membership_required
-    async def create(self, request):
+    def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         name = request.data.get('name', '')

@@ -21,9 +21,9 @@ export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
           position: 'top-right',
         });
       } else {
-        toast.success(`${t('deleteDataProduct.successMessage')}`, {
-          position: 'top-right',
-        });
+        // toast.success(`${t('deleteDataProduct.successMessage')}`, {
+        //   position: 'top-right',
+        // });
         router.push('/data-products');
       }
     });

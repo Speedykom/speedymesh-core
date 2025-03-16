@@ -173,7 +173,7 @@ export const AddDataContract = ({
       };
 
       await createDataContract(transformedFormData).unwrap();
-      toast.success(t('dataContract.addDataContract.successMessage'));
+      // toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
     } catch (err) {
       toast.error(t('dataContract.addDataContract.errorMessage'));

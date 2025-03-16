@@ -22,6 +22,7 @@ import subprocess
 from datacontract.data_contract import DataContract as DataContractCLI
 import tempfile
 import os
+from utils.notification_service import NotificationService
 
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
@@ -64,6 +65,9 @@ class DataContractViewSet(ViewSet):
         "DELETE": "data-contract:delete",
         "POST": "data-contract:add"
     }"""
+
+    def __init__(self):
+        self.notification_service = NotificationService()
     
     serializer_class = DataContractSerializer
     

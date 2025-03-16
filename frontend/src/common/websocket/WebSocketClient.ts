@@ -35,7 +35,6 @@ class WebSocketClient {
     this.baseUrl = publicRuntimeConfig.NEXT_PUBLIC_BASE_URL || '';
 
     if (!this.baseUrl) {
-      // console.error('WebSocket base URL is not set. Cannot connect.');
     }
   }
 
@@ -58,10 +57,7 @@ class WebSocketClient {
         if (handlers) {
           handlers.forEach((handler) => handler(data));
         }
-      } catch (error) {
-        /* eslint-disable no-console */
-        console.error('Error parsing WebSocket message:', error);
-      }
+      } catch (error) {}
 
       const message: WebSocketMessage = JSON.parse(event.data);
       const handlers = this.eventHandlers.get(message.type);

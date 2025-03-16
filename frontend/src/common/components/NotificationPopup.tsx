@@ -32,9 +32,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   const handleMarkAllRead = async () => {
     try {
       await markAllRead({}).unwrap();
-    } catch (error) {
-      console.error('Failed to mark all as read:', error);
-    }
+    } catch (error) {}
   };
 
   return (

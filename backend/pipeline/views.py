@@ -171,13 +171,6 @@ class PipelineListView(APIView):
                 },
                 status=409,
             )
-
-        metadata = {
-            "description": description,
-            "created": datetime.utcnow().isoformat(),
-            "check_status": "success",
-            "check_text": "ValidPipeline",
-        }
         client_result = client.copy_object(
             "pipelines",
             hpl_file_path,
@@ -222,6 +215,13 @@ class PipelineListView(APIView):
                 return Response(
                     {"status": "error", "message": "Updating file in Minio failed"},
                 )
+        valid_pipeline, check_text = check_pipeline_validity(name, user_id)
+        metadata = {
+            "description": description,
+            "created": datetime.utcnow().isoformat(),
+            "check_status": "success" if valid_pipeline else "failed",
+            "check_text": check_text,
+        }
         save_pipeline_metadata(client, user_id, name, metadata)
         return Response({"status": "success"}, status=status.HTTP_200_OK)
 

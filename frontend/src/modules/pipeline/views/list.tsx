@@ -233,7 +233,7 @@ export const MyPipelines = () => {
             className="!p-[0.5rem] !my-2"
             {...(item.check_text !== 'ValidPipeline' && {
               'data-tooltip-id': 'invalid-text',
-              'data-tooltip-content': item.check_text,
+              'data-tooltip-content': t(item.check_text),
             })}
           />
           <Tooltip id="invalid-text" />

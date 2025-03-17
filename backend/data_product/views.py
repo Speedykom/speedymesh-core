@@ -172,10 +172,12 @@ class DataProductViewSet(ViewSet):
                     return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
                 team_name = request.data.get("team", "")
                 team_id = request.data.get("team_id", "")
-
+                access_type = request.data.get("access_type", "")
+                                
                 # Validate if the current user is member of team_id
-                if not (team_id in current_user["teams"]):
-                    return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
+                if access_type != "private":
+                    if not (team_id in current_user["teams"]):
+                        return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
 
                 organization = next(
                     (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),

@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import { MdKeyboardArrowDown } from 'react-icons/md';
 import {
   FaYoutube,
   FaLinkedin,
@@ -7,10 +6,15 @@ import {
   FaFacebookF,
   FaTwitter,
 } from 'react-icons/fa';
+import TopBar from '@/common/components/Dashboard/TopBar';
+import { useMediaQuery } from 'react-responsive';
+import { useState } from 'react';
+import Link from 'next/link';
 
 export default function Home() {
   const sections = [
     {
+      link: '/data-products',
       title: 'Data Integration and Analytics',
       description:
         'Simplify your workflow with our intuitive data integration tools. Effortlessly connect and consolidate data from multiple sources, ensuring you have everything you need in one place.',
@@ -18,63 +22,79 @@ export default function Home() {
       reverse: false,
     },
     {
+      link: '/data-piplines',
       title: 'Capacity Building With SpeedyMesh',
       description:
-        'Simplify your workflow with our intuitive data integration tools. Effortlessly connect and consolidate data from multiple sources, ensuring you have everything you need in one place.',
+        'Explore an extensive collection of tutorials, courses, and resources tailored to all skill levels. Our Learning Hub equips you with the knowledge needed to navigate data integration and management confidently.',
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: true,
     },
     {
+      link: '/dashboards',
       title: 'Decision Making: Situation Room',
       description:
-        'Simplify your workflow with our intuitive data integration tools. Effortlessly connect and consolidate data from multiple sources, ensuring you have everything you need in one place.',
+        'Bring your data to life with our powerful visualization tools. Create stunning charts and graphs that transform complex information into clear, actionable insights for effective decision-making.',
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
     },
   ];
   const navItems = ['Home', 'Solutions', 'Community', 'Resources', 'Contact'];
+
+  const [showMobileNav, setShowMobileNav] = useState(false);
+  const isTabletOrMobile = useMediaQuery({ query: '(max-width: 1024px)' });
+
   return (
     <div>
-      <div className="flex flex-row max-w-7xl space-x-28 justify-center py-7">
-        <div>
-          <Image
-            src={'/speedymesh/speedymesh.png'}
-            width={150}
-            height={150}
-            priority
-            alt=""
-          />
-        </div>
-        <div className="flex flex-row items-center space-x-5">
-          {navItems.map((item, index) => (
-            <div
-              key={index}
-              className={`text-sm ${item === 'Home' ? 'text-[#00764B]' : 'text-[#8F9BB7]'}`}
-            >
-              {item}
+      <TopBar
+        isOpen={showMobileNav}
+        setIsOpen={setShowMobileNav}
+        isTabletOrMobile={isTabletOrMobile}
+      />
+      <header className="bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex-shrink-0">
+              <Image
+                src={'/speedymesh/speedymesh.png'}
+                width={140}
+                height={140}
+                priority
+                alt="SpeedyMesh Logo"
+                className="h-12 w-auto"
+              />
             </div>
-          ))}
-        </div>
-        <div className="flex flex-row space-x-2">
-          <div className="flex flex-row space-x-3">
-            <div className="h-10 w-10 bg-black rounded-full"></div>
-            <div>
-              <div className="flex flex-row items-center font-medium text-sm">
-                Akara Simon <MdKeyboardArrowDown size={22} />
+
+            <nav className="hidden lg:flex flex-1 justify-center">
+              <div className="flex items-center space-x-8">
+                {navItems.map((item, index) => (
+                  <a
+                    key={index}
+                    href="#"
+                    className={`text-sm font-medium transition-colors duration-200 ${item === 'Home'
+                        ? 'text-[#00764B] '
+                        : 'text-[#8F9BB7] hover:text-[#00764B]'
+                      }`}
+                  >
+                    {item}
+                  </a>
+                ))}
               </div>
-              <span className="text-[#8F9BB7] text-sm">Admin</span>
+            </nav>
+
+            <div className="flex items-center space-x-4">
+              <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <Image
+                  src={'/speedymesh/notification.png'}
+                  width={24}
+                  height={24}
+                  priority
+                  alt="Notifications"
+                />
+              </button>
             </div>
           </div>
-          <Image
-            className="h-8 w-8"
-            src={'/speedymesh/notification.png'}
-            width={25}
-            height={25}
-            priority
-            alt=""
-          />
         </div>
-      </div>
+      </header>{' '}
       <div className="bg-[#00764B1A] py-20 flex flex-col space-y-6 items-center">
         <div className="uppercase text-[#00764B] text-xs font-medium tracking-widest">
           welcome to au-digital one health platform
@@ -107,9 +127,14 @@ export default function Home() {
                 <div className="space-y-3 max-w-[26rem]">
                   <div className="font-semibold text-3xl">{section.title}</div>
                   <div className="text-[#8F9BB7]">{section.description}</div>
-                  <button className="bg-[#00764B] px-4 py-3 text-white text-sm rounded-md">
+
+                  <Link
+                    prefetch
+                    href={section.link}
+                    className="bg-[#00764B] relative top-6 px-4 py-3 text-white text-sm rounded-md"
+                  >
                     Go To Workspace
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>

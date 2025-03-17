@@ -231,7 +231,12 @@ export const MyPipelines = () => {
                 : IoIosWarning
             }
             className="!p-[0.5rem] !my-2"
+            {...(item.check_text !== 'ValidPipeline' && {
+              'data-tooltip-id': 'invalid-text',
+              'data-tooltip-content': item.check_text,
+            })}
           />
+          <Tooltip id="invalid-text" />
           <div className="flex flex-row flex-wrap gap-3 mx-3 justify-center !mt-3 !mb-0">
             <Button
               className="flex-shrink-0 w-[150px] flex-grow bg-primary px-4 py-2"

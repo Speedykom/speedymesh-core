@@ -70,10 +70,11 @@ export default function Home() {
                   <a
                     key={index}
                     href="#"
-                    className={`text-sm font-medium transition-colors duration-200 ${item === 'Home'
+                    className={`text-sm font-medium transition-colors duration-200 ${
+                      item === 'Home'
                         ? 'text-[#00764B] '
                         : 'text-[#8F9BB7] hover:text-[#00764B]'
-                      }`}
+                    }`}
                   >
                     {item}
                   </a>

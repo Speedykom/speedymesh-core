@@ -27,7 +27,6 @@ import { RiDeleteBin6Line } from 'react-icons/ri';
 import { CiSaveDown2 } from 'react-icons/ci';
 import { IoIosSearch, IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
-// import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
@@ -224,10 +223,6 @@ export const MyPipelines = () => {
               {t('At')}: {item.created.split('T')[1].split('.')[0]} UTC
             </p>
           </div>
-          {/* <div className="flex flex-row gap-x-1 items-center">
-            <HiUserGroup size={'20'} className="text-gray-500" />
-            <span className="text-gray-500 text-sm">{'Group Name'}</span>
-          </div> */}
           <Callout
             title={
               item.check_text === 'ValidPipeline'

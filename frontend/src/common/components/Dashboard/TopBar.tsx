@@ -199,7 +199,7 @@ export default function TopBar({
                       {currentUser?.email && (
                         <div className="flex items-center text-xs text-gray-500">
                           <EnvelopeIcon className="w-3 h-3 mr-1" />
-                          <span className="truncate max-w-[150px]">
+                          <span className="truncate max-w-[130px] whitespace-nowrap">
                             {currentUser.email}
                           </span>
                         </div>

@@ -287,6 +287,15 @@ class DataProductViewSet(ViewSet):
             if data_product.access_type == "public":
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
+                        self.notification_service.notify_user_sync(
+                            user_id=team_admin['id'],
+                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                            title="New Data Product",
+                            notification_type="INFO"
+                        )
+                
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
@@ -296,6 +305,14 @@ class DataProductViewSet(ViewSet):
             elif data_product.access_type == "teamonly":
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
+                        self.notification_service.notify_user_sync(
+                            user_id=team_admin['id'],
+                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                            title="New Data Product",
+                            notification_type="INFO"
+                        )
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
             
@@ -306,16 +323,6 @@ class DataProductViewSet(ViewSet):
                 title="Data Product Created",
                 notification_type="SUCCESS"
             )
-            
-            # Notify team admins
-            for admin in team_admins:
-                if admin['id'] != owner_id:  # To not notify owner twice
-                    self.notification_service.notify_user_sync(
-                        user_id=admin['id'],
-                        message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
-                        title="New Data Product",
-                        notification_type="INFO"
-                    )
             
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:

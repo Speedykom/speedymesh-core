@@ -164,21 +164,6 @@ export default function Home() {
             {t('LandingPage.footerTagline')}
           </div>
           <div className="flex flex-row space-x-2">
-            <div>
-              <FaYoutube size={15} color="00764B" />
-            </div>
-            <div>
-              <FaLinkedin size={15} color="00764B" />
-            </div>
-            <div>
-              <FaInstagram size={15} color="00764B" />
-            </div>
-            <div>
-              <FaFacebookF size={15} color="00764B" />
-            </div>
-            <div>
-              <FaTwitter size={15} color="00764B" />
-            </div>
           </div>
         </div>
         <div className="flex flex-row space-x-12">

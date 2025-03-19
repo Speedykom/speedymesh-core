@@ -10,35 +10,42 @@ import TopBar from '@/common/components/Dashboard/TopBar';
 import { useMediaQuery } from 'react-responsive';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 
 export default function Home() {
+  const { t } = useTranslation();
+
   const sections = [
     {
       link: '/data-products',
-      title: 'Data Integration and Analytics',
-      description:
-        'Simplify your workflow with our intuitive data integration tools. Effortlessly connect and consolidate data from multiple sources, ensuring you have everything you need in one place.',
+      title: t('LandingPage.dataIntegrationTitle'),
+      description: t('LandingPage.dataIntegrationDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
     },
     {
-      link: '/data-piplines',
-      title: 'Capacity Building With SpeedyMesh',
-      description:
-        'Explore an extensive collection of tutorials, courses, and resources tailored to all skill levels. Our Learning Hub equips you with the knowledge needed to navigate data integration and management confidently.',
+      link: '/pipelines',
+      title: t('LandingPage.capacityBuildingTitle'),
+      description: t('LandingPage.capacityBuildingDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: true,
     },
     {
       link: '/dashboards',
-      title: 'Decision Making: Situation Room',
-      description:
-        'Bring your data to life with our powerful visualization tools. Create stunning charts and graphs that transform complex information into clear, actionable insights for effective decision-making.',
+      title: t('LandingPage.decisionMakingTitle'),
+      description: t('LandingPage.decisionMakingDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
     },
   ];
-  const navItems = ['Home', 'Solutions', 'Community', 'Resources', 'Contact'];
+
+  const navItems = [
+    t('LandingPage.navHome'),
+    t('LandingPage.navSolutions'),
+    t('LandingPage.navCommunity'),
+    t('LandingPage.navResources'),
+    t('LandingPage.navContact'),
+  ];
 
   const [showMobileNav, setShowMobileNav] = useState(false);
   const isTabletOrMobile = useMediaQuery({ query: '(max-width: 1024px)' });
@@ -59,7 +66,7 @@ export default function Home() {
                 width={140}
                 height={140}
                 priority
-                alt="SpeedyMesh Logo"
+                alt={t('LandingPage.logoAlt')}
                 className="h-12 w-auto"
               />
             </div>
@@ -71,7 +78,7 @@ export default function Home() {
                     key={index}
                     href="#"
                     className={`text-sm font-medium transition-colors duration-200 ${
-                      item === 'Home'
+                      index === 0
                         ? 'text-[#00764B] '
                         : 'text-[#8F9BB7] hover:text-[#00764B]'
                     }`}
@@ -89,7 +96,7 @@ export default function Home() {
                   width={24}
                   height={24}
                   priority
-                  alt="Notifications"
+                  alt={t('LandingPage.notificationsAlt')}
                 />
               </button>
             </div>
@@ -98,16 +105,16 @@ export default function Home() {
       </header>{' '}
       <div className="bg-[#00764B1A] py-20 flex flex-col space-y-6 items-center">
         <div className="uppercase text-[#00764B] text-xs font-medium tracking-widest">
-          welcome to au-digital one health platform
+          {t('LandingPage.welcomeBanner')}
         </div>
         <div className="font-bold text-5xl max-w-xl text-center">
-          SpeedyMesh Data Platform
+          {t('LandingPage.mainTitle')}
         </div>
-        <div className="text-[#8F9BB7]">Connect and share data</div>
+        <div className="text-[#8F9BB7]">{t('LandingPage.subtitle')}</div>
       </div>
       <div>
         <div className="text-center text-4xl font-bold my-16">
-          Choose Your Workspace
+          {t('LandingPage.workspaceTitle')}
         </div>
         <div className="space-y-12">
           {sections.map((section, index) => (
@@ -134,7 +141,7 @@ export default function Home() {
                     href={section.link}
                     className="bg-[#00764B] relative top-6 px-4 py-3 text-white text-sm rounded-md"
                   >
-                    Go To Workspace
+                    {t('LandingPage.workspaceButton')}
                   </Link>
                 </div>
               </div>
@@ -154,7 +161,7 @@ export default function Home() {
             />
           </div>
           <div className="text-[#8F9BB7] max-w-xs text-xs">
-            Join us on your journey to unlock the full potential of your data!
+            {t('LandingPage.footerTagline')}
           </div>
           <div className="flex flex-row space-x-2">
             <div>
@@ -176,23 +183,42 @@ export default function Home() {
         </div>
         <div className="flex flex-row space-x-12">
           <div>
-            <div className="my-4 font-semibold">Plaform</div>
-            <div className="text-[#8F9BB7]">Contribution</div>
-            <div className="text-[#8F9BB7]">Maintenance</div>
-            <div className="text-[#8F9BB7]">Contact</div>
+            <div className="my-4 font-semibold">
+              {t('LandingPage.footerPlatform')}
+            </div>
+            <div className="text-[#8F9BB7]">
+              {t('LandingPage.footerContribution')}
+            </div>
+            <div className="text-[#8F9BB7]">
+              {t('LandingPage.footerMaintenance')}
+            </div>
+            <div className="text-[#8F9BB7]">
+              {t('LandingPage.footerContact')}
+            </div>
           </div>
           <div>
-            <div className="my-4 font-semibold">Resources</div>
-            <div className="text-[#8F9BB7]">Q&A Forum</div>
-            <div className="text-[#8F9BB7]">Best Practices</div>
-            <div className="text-[#8F9BB7]">Reports</div>
+            <div className="my-4 font-semibold">
+              {t('LandingPage.footerResources')}
+            </div>
+            <div className="text-[#8F9BB7]">{t('LandingPage.footerQA')}</div>
+            <div className="text-[#8F9BB7]">
+              {t('LandingPage.footerBestPractices')}
+            </div>
+            <div className="text-[#8F9BB7]">
+              {t('LandingPage.footerReports')}
+            </div>
           </div>
         </div>
       </div>
       <div className="text-center text-[#8F9BB7] my-4 text-sm">
-        All Rights Reserved |{' '}
-        <span className="underline text-[#00764B]">Terms and Conditions</span> |{' '}
-        <span className="underline text-[#00764B]">Privacy Policy</span>
+        {t('LandingPage.copyright')} |{' '}
+        <span className="underline text-[#00764B]">
+          {t('LandingPage.terms')}
+        </span>{' '}
+        |{' '}
+        <span className="underline text-[#00764B]">
+          {t('LandingPage.privacy')}
+        </span>
       </div>
     </div>
   );

@@ -23,15 +23,17 @@ import { UploadPipeline } from './upload';
 import { TemplateModal } from './template-modal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { RiDeleteBin6Line } from 'react-icons/ri';
+import { RiDeleteBin6Line, RiSearchLine } from 'react-icons/ri';
 import { CiSaveDown2 } from 'react-icons/ci';
-import { IoIosSearch, IoIosWarning } from 'react-icons/io';
+import { IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
 import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
 import { LuUploadCloud } from 'react-icons/lu';
+import { MdAddBox } from 'react-icons/md';
+import { FaRegEdit, FaUsers } from 'react-icons/fa';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -205,18 +207,22 @@ export const MyPipelines = () => {
               />
             </div>
           </div>
-          <div>
-            <p className="text-sm text-gray-500">
-              <span className="font-bold">{1}</span>{' '}
-              {t('dataPipelines.consumers')}
-            </p>
-            <p className="text-gray-500 text-sm">
-              {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
-            </p>
-          </div>
-          <div className="flex flex-row gap-x-1 items-center">
-            <HiUserGroup size={'20'} className="text-gray-500" />
-            <span className="text-gray-500 text-sm">{'Group Name'}</span>
+          <div className="py-4">
+            <div>
+              <p className="text-sm text-gray-500 flex items-center gap-x-1">
+                <FaUsers className="w-4 h-4 mr-1" />
+                <span className="font-bold">1</span>
+                {t('dataPipelines.consumers')}
+              </p>
+              <p className="text-gray-500 text-sm flex items-center">
+                <FaRegEdit className="w-4 h-4 mr-1" />
+                {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
+              </p>
+            </div>
+            <div className="flex flex-row gap-x-1 items-center">
+              <HiUserGroup size={'20'} className="text-gray-500" />
+              <span className="text-gray-500 text-sm">{'Group Name'}</span>
+            </div>
           </div>
           <Callout
             title={
@@ -301,18 +307,32 @@ export const MyPipelines = () => {
   };
   return (
     <div className="">
+      <TextInput
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        icon={RiSearchLine}
+        className="relative py-1 top-[-90px] max-w-md z-50"
+        placeholder={t('dataProduct.searchPlaceholder')}
+      />
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataPipelines.title')} </h2>
-          <p className="mt-2 text-gray-600">
-            {t('dataPipelines.titleDescription')}
-          </p>
         </div>
+      </nav>
+      <div className="flex flex-row justify-end gap-x-2">
         <div className="flex gap-x-1">
           {hasPermission('pipeline:add') && (
-            <Button className="bg-primary border-0" onClick={showConfirmModal}>
-              {t('createPipeline')}
-            </Button>
+            <div>
+              <div
+                onClick={showConfirmModal}
+                className="flex flex-row cursor-pointer"
+              >
+                <MdAddBox size={40} color="00764B" className="rounded-md" />
+                <Button variant="light" className=" border-0 w-32">
+                  {t('createPipeline')}
+                </Button>
+              </div>
+            </div>
           )}
           {hasPermission('pipeline:add') && (
             <Button className="bg-primary border-0" onClick={showUploadModal}>
@@ -320,15 +340,6 @@ export const MyPipelines = () => {
             </Button>
           )}
         </div>
-      </nav>
-      <div className="flex flex-row justify-between">
-        <TextInput
-          icon={IoIosSearch}
-          placeholder="Search..."
-          className="w-[350px]"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
         <div>
           <Select
             defaultValue=""

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { GoVersions } from 'react-icons/go';
+import { GoAlert, GoVersions } from 'react-icons/go';
 import { IoMdTime } from 'react-icons/io';
 import React, { useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
@@ -12,6 +12,8 @@ import {
 import { Dialog, Transition } from '@headlessui/react';
 import { useDeleteDataContractMutation } from '../data-contract';
 import { Description, TeamMember } from '../interface';
+import { IoDocumentOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
+import { HiUsers } from 'react-icons/hi';
 
 interface ContractCardProps {
   id: string;
@@ -56,8 +58,9 @@ export default function ContractCard({
   return (
     <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold pr-10">{title}</h2>
+        <div className="flex justify-between items-center ">
+          <h2 className="text-2xl font-medium pr-10">{title}</h2>
+
           <button
             onClick={triggerDeleteConfirmation}
             className="absolute top-6 right-6 focus:outline-none"
@@ -65,42 +68,38 @@ export default function ContractCard({
             <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
           </button>
         </div>
-
-        <div className="flex items-center text-gray-600 mb-2">
-          <UserGroupIcon className="w-5 h-5 mr-2 text-gray-400" />
-          <span>{owner?.username}</span>
-        </div>
-
-        <div className="flex items-center text-gray-600 mb-2">
-          <Badge
-            color={
-              status === 'active'
-                ? 'green'
-                : status === 'draft'
-                  ? 'blue'
-                  : 'gray'
-            }
+        <h2 className="text-sm text-gray-500">{owner?.username}</h2>
+        <div className="space-y-1 py-3">
+          <div
+            className={`flex text-xs flex-row gap-x-1 items-center w-full rounded-md shadow-sm py-2 px-1 font-medium ${
+              status === 'draft'
+                ? 'bg-gray-100 text-gray-600'
+                : 'bg-[#d7fff6] text-[#0F766E]'
+            }`}
           >
+            {status === 'draft' ? (
+              <IoDocumentOutline size={20} />
+            ) : (
+              <IoShieldCheckmarkOutline size={20} />
+            )}
             {status}
-          </Badge>
-        </div>
-
-        <div className="flex items-center text-gray-600 mb-2">
-          <UserGroupIcon className="w-5 h-5 mr-2 text-blue-500" />
-          <span className="font-medium text-blue-500"> No consumers</span>
+          </div>
+          <div
+            className={`flex flex-row text-xs gap-x-1 items-center w-full rounded-md shadow-sm py-2 px-1 font-medium bg-[#C5DAFD] text-[#00764B]`}
+          >
+            <HiUsers size={20} />
+            No Consumers
+          </div>
+          <div className="flex items-center text-gray-600 text-xs bg-amber-50 px-3 py-2 rounded-md border border-amber-200">
+            <GoAlert className="w-5 h-5 mr-2 text-amber-500" />
+            <span className="text-amber-700">{description.purpose}</span>
+          </div>
+          <div className="flex items-center text-gray-600 p-1">
+            <GoVersions className="w-5 h-5 mr-2 text-gray-400" />
+            <span className="text-xs">{version}</span>
+          </div>
         </div>
       </div>
-
-      <div className="flex items-center text-gray-600 mb-2">
-        <GoVersions className="w-5 h-5 mr-2 text-gray-400" />
-        <span>{version}</span>
-      </div>
-
-      <Callout
-        title={description.purpose}
-        color="blue"
-        className="bg-blue-50 border-l-4 border-blue-400 text-black-700 p-4 rounded"
-      />
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"

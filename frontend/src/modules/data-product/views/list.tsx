@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
-import { Button, Tab, TabGroup, TabList } from '@tremor/react';
+import {
+  Button,
+  Select,
+  SelectItem,
+  Tab,
+  TabGroup,
+  TabList,
+  TextInput,
+} from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
@@ -11,6 +19,8 @@ import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
+import { RiSearchLine } from 'react-icons/ri';
+import { MdAddBox } from 'react-icons/md';
 
 export default function DataProductList() {
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
@@ -127,21 +137,23 @@ export default function DataProductList() {
   };
   return (
     <div>
+      <TextInput
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        icon={RiSearchLine}
+        className="relative py-1 top-[-90px] max-w-md z-50"
+        placeholder={t('dataProduct.searchPlaceholder')}
+      />
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataProduct.title')}</h2>
-          <p className="mt-2 text-gray-600">
-            {t('dataProduct.titleDescription')}
-          </p>
         </div>
-        <Button className="bg-primary border-0" onClick={openSidebar}>
-          {t('addDataProduct.title')}
-        </Button>
       </nav>
       <TabGroup defaultIndex={0}>
         <TabList variant="line">
           <Tab
             value="1"
+            className="w-44 flex justify-center"
             onClick={() => {
               setActiveTab('1');
               setCurrentPage(1);
@@ -151,6 +163,7 @@ export default function DataProductList() {
           </Tab>
           <Tab
             value="2"
+            className="w-44 flex justify-center"
             onClick={() => {
               setActiveTab('2');
               setCurrentPage(1);
@@ -160,6 +173,7 @@ export default function DataProductList() {
           </Tab>
           <Tab
             value="3"
+            className="w-44 flex justify-center"
             onClick={() => {
               setActiveTab('3');
               setCurrentPage(1);
@@ -169,28 +183,26 @@ export default function DataProductList() {
           </Tab>
         </TabList>
       </TabGroup>
-
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <input
-          type="text"
-          placeholder={t('dataProduct.searchPlaceholder')}
-          className="border border-gray-300 rounded-md p-2"
-          style={{ width: '360px', height: '36px' }}
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <select
-          className="border border-gray-300 rounded-md p-2"
-          style={{ width: '240px', height: '36px' }}
+      <div className="flex flex-row justify-end w-full gap-x-10 my-3">
+        <div onClick={openSidebar} className="flex flex-row cursor-pointer">
+          <MdAddBox size={40} color="00764B" className="rounded-md" />
+          <Button variant="light" className=" border-0 w-32">
+            {t('addDataProduct.title')}
+          </Button>
+        </div>
+        <Select
+          className="w-48"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onValueChange={(value) => setFilter(value)}
+          placeholder="Select..."
         >
-          <option value="All">{t('menu.All')}</option>
-          <option value="Public">{t('menu.Public')}</option>
-          <option value="Team Only">{t('menu.teamOnly')}</option>
-          <option value="Private">{t('menu.Private')}</option>
-        </select>
+          <SelectItem value="All">{t('menu.All')}</SelectItem>
+          <SelectItem value="Public">{t('menu.Public')}</SelectItem>
+          <SelectItem value="Team Only">{t('menu.teamOnly')}</SelectItem>
+          <SelectItem value="Private">{t('menu.Private')}</SelectItem>
+        </Select>
       </div>
+
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product: any) => {
           const canEdit = canEditProduct(product);

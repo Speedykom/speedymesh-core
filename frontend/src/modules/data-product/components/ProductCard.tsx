@@ -77,9 +77,9 @@ export default function ProductCard({
           {disabled ? disabledContent : organization}
         </h3>
         <div className="my-3 space-y-1">
-          <h3 className="text-sm text-gray-600 mb-4 flex items-center">
+          <h3 className="text-sm text-gray-600 flex items-center">
             <FaUsers className="w-4 h-4 mr-1" />
-            No of Consumers: {disabled ? disabledContent : noConsumer}
+            Consumers: {disabled ? disabledContent : noConsumer}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <FaRegEdit className="w-4 h-4 mr-1" />

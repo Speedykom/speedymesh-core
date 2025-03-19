@@ -22,6 +22,7 @@ import subprocess
 from datacontract.data_contract import DataContract as DataContractCLI
 import tempfile
 import os
+from utils.notification_service import NotificationService
 
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
@@ -64,6 +65,9 @@ class DataContractViewSet(ViewSet):
         "DELETE": "data-contract:delete",
         "POST": "data-contract:add"
     }"""
+
+    def __init__(self):
+        self.notification_service = NotificationService()
     
     serializer_class = DataContractSerializer
     
@@ -289,6 +293,14 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
+
+            self.notification_service.notify_user_sync(
+                user_id=owner_id,
+                message=f"You have successfully created the data contract: {new_data_contract.name}",
+                title="Data Contract Created",
+                notification_type="SUCCESS"
+            )
+
             # Return the new created data-contract with success message and status code
             return Response({"message": "DataContract created successfully", "data": DataContractSerializer(new_data_contract).data},status=status.HTTP_201_CREATED)
         except S3Error as e:

@@ -40,6 +40,7 @@ import pandas as pd
 import yaml
 import pyarrow.parquet as pq
 from utils.decorators import team_org_membership_required
+from utils.notification_service import NotificationService
 
 class DataProductViewSet(ViewSet):
     """
@@ -52,7 +53,8 @@ class DataProductViewSet(ViewSet):
         "DELETE": "data-product:delete",
     }
     def __init__(self):
-     self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
+        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
+        self.notification_service = NotificationService()
 
     @team_org_membership_required
     def list(self, request):
@@ -282,12 +284,20 @@ class DataProductViewSet(ViewSet):
             # Always assing the owner role to the current user
             assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
 
-
+            # Assing owner to admin
+            team_admins = get_team_admins(team_id)
             if data_product.access_type == "public":
-                # Assing owner to admin:
-                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
+                        self.notification_service.notify_user_sync(
+                            user_id=team_admin['id'],
+                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                            title="New Data Product",
+                            notification_type="INFO"
+                        )
+                
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
@@ -295,12 +305,27 @@ class DataProductViewSet(ViewSet):
                 keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
 
             elif data_product.access_type == "teamonly":
-                # Assing owner to admin:
-                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
+                        self.notification_service.notify_user_sync(
+                            user_id=team_admin['id'],
+                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                            title="New Data Product",
+                            notification_type="INFO"
+                        )
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
+            
+            # Notify owner
+            self.notification_service.notify_user_sync(
+                user_id=owner_id,
+                message=f"You have successfully created the data product: {data_product.name}",
+                title="Data Product Created",
+                notification_type="SUCCESS"
+            )
+            
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

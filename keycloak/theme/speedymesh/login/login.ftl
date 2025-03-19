@@ -33,7 +33,7 @@
                                     </div>
                                     <div>
                                         <label for="password" class="block font-medium mb-2 text-[#8A8A8A]">${msg("password")}</label>
-                                        <input tabindex="2" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none" name="password" type="password" autocomplete="off" placeholder="${msg("password")}" />
+                                        <input tabindex="2" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-black" name="password" type="password" autocomplete="off" placeholder="${msg("password")}" />
                                     </div>
 
                                     <#if realm.rememberMe && !usernameEditDisabled??>

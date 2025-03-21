@@ -27,7 +27,6 @@ import { RiDeleteBin6Line } from 'react-icons/ri';
 import { CiSaveDown2 } from 'react-icons/ci';
 import { IoIosSearch, IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
-import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
@@ -80,6 +79,7 @@ export const MyPipelines = () => {
       refetchOnMountOrArgChange: true,
     }
   );
+  const [filter, setFilter] = useState<'all' | 'valid' | 'invalid'>('all');
 
   useEffect(() => {
     if (downloadData) {
@@ -177,9 +177,20 @@ export const MyPipelines = () => {
   const renderTableData = () => {
     const startIndex = (currentPage - 1) * defaultPageSize;
     const endIndex = startIndex + defaultPageSize;
+
+    // Filter pipelines based on the selected filter
+    const filteredPipelines = data?.data.filter((item) => {
+      if (filter === 'valid') {
+        return item.check_text === 'ValidPipeline';
+      } else if (filter === 'invalid') {
+        return item.check_text !== 'ValidPipeline';
+      }
+      return true; // 'all' filter
+    });
+
     const visiblePipelines = defaultPageSize
-      ? data?.data.slice(startIndex, endIndex)
-      : data?.data;
+      ? filteredPipelines?.slice(startIndex, endIndex)
+      : filteredPipelines;
 
     return visiblePipelines?.map((item, index) => {
       return (
@@ -187,14 +198,13 @@ export const MyPipelines = () => {
           <div className="flex flex-row">
             <div className="basis-5/6">
               <p
-                className="font-semibold text-xl cursor-pointer"
+                className="font-semibold text-xl cursor-pointer whitespace-normal break-all"
                 onClick={() => {
                   router.push(`/pipelines/${encodeURIComponent(item?.name)}`);
                 }}
               >
                 {item.name}
               </p>
-              <p className="text-gray-500 text-sm">{'location'}</p>
             </div>
             <div className="absolute top-2 right-2">
               <Image
@@ -206,17 +216,12 @@ export const MyPipelines = () => {
             </div>
           </div>
           <div>
-            <p className="text-sm text-gray-500">
-              <span className="font-bold">{1}</span>{' '}
-              {t('dataPipelines.consumers')}
+            <p className="text-gray-500 text-sm">
+              {t('Creation date')}: {item.created.split('T')[0]}
             </p>
             <p className="text-gray-500 text-sm">
-              {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
+              {t('At')}: {item.created.split('T')[1].split('.')[0]} UTC
             </p>
-          </div>
-          <div className="flex flex-row gap-x-1 items-center">
-            <HiUserGroup size={'20'} className="text-gray-500" />
-            <span className="text-gray-500 text-sm">{'Group Name'}</span>
           </div>
           <Callout
             title={
@@ -231,7 +236,12 @@ export const MyPipelines = () => {
                 : IoIosWarning
             }
             className="!p-[0.5rem] !my-2"
+            {...(item.check_text !== 'ValidPipeline' && {
+              'data-tooltip-id': 'invalid-text',
+              'data-tooltip-content': t(item.check_text),
+            })}
           />
+          <Tooltip id="invalid-text" />
           <div className="flex flex-row flex-wrap gap-3 mx-3 justify-center !mt-3 !mb-0">
             <Button
               className="flex-shrink-0 w-[150px] flex-grow bg-primary px-4 py-2"
@@ -329,18 +339,18 @@ export const MyPipelines = () => {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
-        <div>
-          <Select
-            defaultValue=""
-            placeholder={t('dataPipelines.filterPlaceholder')}
-            className="w-32"
-          >
-            <SelectItem value="1">Consumers(s)</SelectItem>
-            <SelectItem value="2">Last Update</SelectItem>
-            <SelectItem value="3">Valid</SelectItem>
-            <SelectItem value="3">Invalid</SelectItem>
-          </Select>
-        </div>
+        <Select
+          value={filter}
+          placeholder={t('dataPipelines.filterPlaceholder')}
+          className="w-32"
+          onChange={(value) =>
+            setFilter(value as unknown as 'all' | 'valid' | 'invalid')
+          }
+        >
+          <SelectItem value="all">All</SelectItem>
+          <SelectItem value="valid">Valid</SelectItem>
+          <SelectItem value="invalid">Invalid</SelectItem>
+        </Select>
       </div>
       <div>
         <div className="flex flex-row gap-4 flex-wrap my-4">

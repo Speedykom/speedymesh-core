@@ -4,6 +4,12 @@ import { initReactI18next } from 'react-i18next';
 import enTranslation from './common/locales/en';
 import frTranslation from './common/locales/fr';
 
+// Retrieve the language from local storage or default to 'en'
+const savedLanguage =
+  typeof window !== 'undefined'
+    ? localStorage.getItem('language') || 'en'
+    : 'en';
+
 i18n.use(initReactI18next).init({
   resources: {
     en: {
@@ -13,7 +19,7 @@ i18n.use(initReactI18next).init({
       translation: frTranslation,
     },
   },
-  lng: 'en',
+  lng: savedLanguage,
   fallbackLng: 'en',
   interpolation: {
     escapeValue: false,

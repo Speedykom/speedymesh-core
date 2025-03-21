@@ -6,7 +6,8 @@ export type WebSocketEventType =
   | 'HOP_JOIN_QUEUE'
   | 'HOP_QUEUE_POSITION'
   | 'HOP_ERROR'
-  | 'NOTIFICATION';
+  | 'NOTIFICATION'
+  | 'DATA_PRODUCT_CHANGED';
 
 export interface WebSocketMessage {
   type: WebSocketEventType;

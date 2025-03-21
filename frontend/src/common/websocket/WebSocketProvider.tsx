@@ -5,7 +5,7 @@ import { websocketClient } from './WebSocketClient';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useMarkReadMutation } from '../redux/notificationsApi';
-
+import { useRefetchDataProductsMutation } from '../../modules/data-product/data-product';
 interface WebSocketContextProps {
   isConnected: boolean;
 }
@@ -24,6 +24,8 @@ export const WebSocketProvider = ({
   const dispatch = useDispatch();
   const [markRead] = useMarkReadMutation();
 
+  const [refetchDataProducts] = useRefetchDataProductsMutation();
+
   useEffect(() => {
     if (!userId) return;
 
@@ -32,37 +34,43 @@ export const WebSocketProvider = ({
 
     const handleNotification = (data: any) => {
       const notification = data?.message;
+      const notificationType = data?.notification_type;
 
       if (!notification) {
         return;
       }
-
-      toast.success(notification, {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-        onClose: () => {
-          if (data?.id) {
-            markRead(data.id);
-          }
-        },
-      });
+      if (notificationType === 'DataProductChanged') {
+        refetchDataProducts(); // Trigger the refetch
+      } else {
+        toast.success(notification, {
+          position: 'top-right',
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: 'light',
+          onClose: () => {
+            if (data?.id) {
+              markRead(data.id);
+            }
+          },
+        });
+      }
     };
 
     websocketClient.connect(userId);
     websocketClient.onOpen(handleOpen);
     websocketClient.onClose(handleClose);
     websocketClient.subscribe('NOTIFICATION', handleNotification);
+    websocketClient.subscribe('DATA_PRODUCT_CHANGED', handleNotification);
 
     return () => {
       websocketClient.offOpen(handleOpen);
       websocketClient.offClose(handleClose);
       websocketClient.unsubscribe('NOTIFICATION', handleNotification);
+      websocketClient.unsubscribe('DATA_PRODUCT_CHANGED', handleNotification);
       websocketClient.disconnect();
     };
   }, [userId, dispatch]);

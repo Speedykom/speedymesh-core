@@ -21,6 +21,10 @@ export const dataProductApi: any = createApi({
       }),
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
+    refetchDataProducts: builder.mutation<void, void>({
+      query: () => '', // No actual request, just a trigger
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }], // Triggers a refetch
+    }),
     getDataProduct: builder.query<DataProduct, string>({
       query: (id) => `/dataproduct/${id}/`,
       providesTags: ['DataProduct'],
@@ -126,6 +130,7 @@ export const dataProductApi: any = createApi({
 
 export const {
   useListDataProductsQuery,
+  useRefetchDataProductsMutation,
   useGetDataProductQuery,
   useCreateDataProductMutation,
   useUpdateDataProductMutation,

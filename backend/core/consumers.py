@@ -53,5 +53,12 @@ class Consumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps(event['message']))
 
     async def broadcast_message(self, event):
-        await self.send(text_data=json.dumps(event['message']))
+        event_message = event['message']
+        event_type = event.get('notification_type', 'INFO')
+
+        # Ensure the frontend gets the type of notification
+        await self.send(text_data=json.dumps({
+            "message": event_message,
+            "notification_type": event_type
+        }))
 

@@ -336,7 +336,7 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         editor_role = f"{pk}_editor"
         owner_role = f"{pk}_owner"
-
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         if not any(role in current_user["roles"] for role in [editor_role, owner_role]):
             return Response(
                 {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
@@ -353,13 +353,63 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save(
-                last_update=date.today(),
-            )
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
+        if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            
+        try:
+            updated_product = serializer.save(
+                    last_update=date.today(),
+                )
+        except Exception as e:
+            logging.error(f"Error updating data product: {str(e)}")
+            return Response({"error": f"An error occurred during update: {str(e)}"}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+        try:
+            # Retrieve owner information from Keycloak
+            keycloak_admin = get_keycloak_admin()
+            owner_id = str(updated_product.owner_id)
+            owner_info = keycloak_admin.get_user(owner_id)
+            owner_name = f"{owner_info.get('firstName', '')} {owner_info.get('lastName', '')}"
+            if not owner_name.strip():
+                owner_name = 'Unknown User'
+        except Exception as e:
+            logging.error(f"Failed to get owner info: {str(e)}")
+            owner_name = 'Unknown User'
+                
+        # Generate and upload new YAML version to MinIO
+        try:
+                    
+            if not client.bucket_exists(bucket_name):
+                client.make_bucket(bucket_name)
+
+            yaml_generator = DataProductYamlGenerator()
+            owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
+                
+            yaml_string = yaml_generator.generateDataProductYaml(updated_product, owner_name=owner_name)
+                    
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{updated_product.owner_id}/{updated_product.name}/{updated_product.name}.yaml"
+            yaml_file.seek(0)
+                    
+            client.put_object(
+                bucket_name=bucket_name,
+                object_name=object_name,
+                data=yaml_file,
+                length=length,
+                content_type="application/x-yaml",
+                metadata={"uploaded": f"{timezone.now()}"}
+            )
+                    
+            logging.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
+
+        except (S3Error, Exception) as e:
+                error_type = "S3Error" if isinstance(e, S3Error) else "Error"
+                logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
+
+        return Response(serializer.data, status=status.HTTP_200_OK)   
 
     @team_org_membership_required
     def destroy(self, request, pk=None):

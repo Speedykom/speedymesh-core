@@ -90,7 +90,7 @@ export default function Home() {
             </nav>
 
             <div className="flex items-center space-x-4">
-              <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+              {/* <button className="p-2 hover:bg-gray-100 rounded-full transition-colors">
                 <Image
                   src={'/speedymesh/notification.png'}
                   width={24}
@@ -98,7 +98,7 @@ export default function Home() {
                   priority
                   alt={t('LandingPage.notificationsAlt')}
                 />
-              </button>
+              </button> */}
             </div>
           </div>
         </div>
@@ -118,34 +118,41 @@ export default function Home() {
         </div>
         <div className="space-y-12">
           {sections.map((section, index) => (
-            <div
-              key={index}
-              className={`flex flex-row my-5 ${section.reverse ? 'flex-row-reverse' : ''}`}
-            >
-              <div className="flex-1 flex justify-center">
-                <Image
-                  src={section.imgSrc}
-                  width={340}
-                  height={340}
-                  priority
-                  alt=""
-                />
-              </div>
-              <div className="flex-1 flex justify-center">
-                <div className="space-y-3 max-w-[26rem]">
-                  <div className="font-semibold text-3xl">{section.title}</div>
-                  <div className="text-[#8F9BB7]">{section.description}</div>
+            <>
+              <div
+                key={index}
+                className={`flex flex-row my-5 ${section.reverse ? 'flex-row-reverse' : ''}`}
+              >
+                <div className="flex-1 flex justify-center">
+                  <Image
+                    src={section.imgSrc}
+                    width={340}
+                    height={340}
+                    priority
+                    alt=""
+                  />
+                </div>
+                <div className="flex-1 flex justify-center">
+                  <div className="space-y-3 max-w-[26rem]">
+                    <div className="font-semibold text-3xl">
+                      {section.title}
+                    </div>
+                    <div className="text-[#8F9BB7]">{section.description}</div>
 
-                  <Link
-                    prefetch
-                    href={section.link}
-                    className="bg-[#00764B] relative top-6 px-4 py-3 text-white text-sm rounded-md"
-                  >
-                    {t('LandingPage.workspaceButton')}
-                  </Link>
+                    <Link
+                      prefetch
+                      href={section.link}
+                      className="bg-[#00764B] relative top-6 px-4 py-3 text-white text-sm rounded-md"
+                    >
+                      {t('LandingPage.workspaceButton')}
+                    </Link>
+                  </div>
                 </div>
               </div>
-            </div>
+              {index < sections.length - 1 && (
+                <div className="border border-b border-gray-200 w-4/6 mx-auto"></div>
+              )}
+            </>
           ))}
         </div>
       </div>

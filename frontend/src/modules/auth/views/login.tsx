@@ -11,7 +11,7 @@ export default function LoginForm() {
           <div className="space-y-2">
             <h1 className="font-bold text-5xl">Welcome To SpeedyMesh</h1>
             <h3 className="text-[#8A8A8A] text-lg">
-              SpeedyMesh Data Platform
+              SpeedyMesh Data Platform.
             </h3>
           </div>
           <Button

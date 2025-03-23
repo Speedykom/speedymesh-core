@@ -125,6 +125,7 @@ export default function DataProductDetailsPage() {
           isAccessManagementDialogOpen={isAccessManagementDialogOpen}
           setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}
           isTeamAdmin={isTeamAdmin}
+          requestInfo={dataProduct}
         />
       </div>
       <div className="mx-2">

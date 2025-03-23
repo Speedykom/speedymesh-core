@@ -40,6 +40,7 @@ import pandas as pd
 import yaml
 import pyarrow.parquet as pq
 from utils.decorators import team_org_membership_required
+from utils.notification_service import NotificationService
 
 class DataProductViewSet(ViewSet):
     """
@@ -52,7 +53,8 @@ class DataProductViewSet(ViewSet):
         "DELETE": "data-product:delete",
     }
     def __init__(self):
-     self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
+        self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
+        self.notification_service = NotificationService()
 
     @team_org_membership_required
     def list(self, request):
@@ -172,10 +174,12 @@ class DataProductViewSet(ViewSet):
                     return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
                 team_name = request.data.get("team", "")
                 team_id = request.data.get("team_id", "")
-
+                access_type = request.data.get("access_type", "")
+                                
                 # Validate if the current user is member of team_id
-                if not (team_id in current_user["teams"]):
-                    return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
+                if access_type != "private":
+                    if not (team_id in current_user["teams"]):
+                        return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
 
                 organization = next(
                     (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
@@ -280,12 +284,20 @@ class DataProductViewSet(ViewSet):
             # Always assing the owner role to the current user
             assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
 
-
+            # Assing owner to admin
+            team_admins = get_team_admins(team_id)
             if data_product.access_type == "public":
-                # Assing owner to admin:
-                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
+                        self.notification_service.notify_user_sync(
+                            user_id=team_admin['id'],
+                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                            title="New Data Product",
+                            notification_type="INFO"
+                        )
+                
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
@@ -293,12 +305,27 @@ class DataProductViewSet(ViewSet):
                 keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
 
             elif data_product.access_type == "teamonly":
-                # Assing owner to admin:
-                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
+                        self.notification_service.notify_user_sync(
+                            user_id=team_admin['id'],
+                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                            title="New Data Product",
+                            notification_type="INFO"
+                        )
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
+            
+            # Notify owner
+            self.notification_service.notify_user_sync(
+                user_id=owner_id,
+                message=f"You have successfully created the data product: {data_product.name}",
+                title="Data Product Created",
+                notification_type="SUCCESS"
+            )
+            
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -309,7 +336,7 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         editor_role = f"{pk}_editor"
         owner_role = f"{pk}_owner"
-
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         if not any(role in current_user["roles"] for role in [editor_role, owner_role]):
             return Response(
                 {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
@@ -326,13 +353,63 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save(
-                last_update=date.today(),
-            )
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
+        if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            
+        try:
+            updated_product = serializer.save(
+                    last_update=date.today(),
+                )
+        except Exception as e:
+            logging.error(f"Error updating data product: {str(e)}")
+            return Response({"error": f"An error occurred during update: {str(e)}"}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+        try:
+            # Retrieve owner information from Keycloak
+            keycloak_admin = get_keycloak_admin()
+            owner_id = str(updated_product.owner_id)
+            owner_info = keycloak_admin.get_user(owner_id)
+            owner_name = f"{owner_info.get('firstName', '')} {owner_info.get('lastName', '')}"
+            if not owner_name.strip():
+                owner_name = 'Unknown User'
+        except Exception as e:
+            logging.error(f"Failed to get owner info: {str(e)}")
+            owner_name = 'Unknown User'
+                
+        # Generate and upload new YAML version to MinIO
+        try:
+                    
+            if not client.bucket_exists(bucket_name):
+                client.make_bucket(bucket_name)
+
+            yaml_generator = DataProductYamlGenerator()
+            owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
+                
+            yaml_string = yaml_generator.generateDataProductYaml(updated_product, owner_name=owner_name)
+                    
+            yaml_content = yaml_string.encode('utf-8')
+            yaml_file = io.BytesIO(yaml_content)
+            length = len(yaml_content)
+            object_name = f"{updated_product.owner_id}/{updated_product.name}/{updated_product.name}.yaml"
+            yaml_file.seek(0)
+                    
+            client.put_object(
+                bucket_name=bucket_name,
+                object_name=object_name,
+                data=yaml_file,
+                length=length,
+                content_type="application/x-yaml",
+                metadata={"uploaded": f"{timezone.now()}"}
+            )
+                    
+            logging.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
+
+        except (S3Error, Exception) as e:
+                error_type = "S3Error" if isinstance(e, S3Error) else "Error"
+                logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
+
+        return Response(serializer.data, status=status.HTTP_200_OK)   
 
     @team_org_membership_required
     def destroy(self, request, pk=None):

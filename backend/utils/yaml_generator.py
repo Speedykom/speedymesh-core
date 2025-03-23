@@ -38,10 +38,13 @@ class DataProductYamlGenerator:
                 return field
             return default_value
 
+        tags_list = list(data_product.tags.values_list("name", flat=True))
+
         yaml_data = {
             "id": str(data_product.id),
             "name": data_product.name,
             "description": data_product.description,
+            "tags": tags_list,
             "owner_id": str(data_product.owner_id),
             "creation_date": data_product.creation_date.isoformat(),
             "last_update": data_product.last_update.isoformat(),

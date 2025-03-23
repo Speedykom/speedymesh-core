@@ -11,9 +11,10 @@ import MergeDataProduct from './merge';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
-import { selectCurrentUser } from '@/modules/auth/auth';
+import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
 
 export default function DataProductList() {
+  const currentUserId = useSelector(selectCurrentUserId);
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
   const {
     data: DataProduct,
@@ -119,7 +120,10 @@ export default function DataProductList() {
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
 
-    if (product.access_type === 'private') {
+    if (
+      product.access_type === 'private' ||
+      product.owner_id === currentUserId
+    ) {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
@@ -137,10 +141,12 @@ export default function DataProductList() {
       return isOwner;
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
-    } else if (product.access_type === 'public') {
+    } else if (
+      product.access_type === 'public' ||
+      product.owner_id === currentUserId
+    ) {
       return true;
     }
-    return false;
   };
 
   const handleOpenModal = () => setModalOpen(true);

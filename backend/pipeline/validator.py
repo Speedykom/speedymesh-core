@@ -13,11 +13,15 @@ def check_pipeline_validity(name, user_id=None):
 
     # Parse the XML data
     root = ET.fromstring(xml_data)
+    found_parquet_transform = False
     for transform in root.iter("transform"):
         parquet_output_rule = ParquetFileOutputRule(transform)
         # Ensure to run the validation only for ParquetFileOutput transforms
         if(parquet_output_rule.is_parquet_transform()):
             valid_pipeline, check_text = parquet_output_rule.is_valid()
+            found_parquet_transform = True
         # New rules can be added here to check for other types of transforms
         ############################################
+    if not found_parquet_transform: 
+        check_text = "MissingParquetTransform"
     return valid_pipeline, check_text

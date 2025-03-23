@@ -27,9 +27,9 @@ class DataProduct(models.Model):
     data_pipeline = models.TextField()
     audit_trail = models.TextField()
     organization = models.TextField()
-    team = models.TextField()
+    team = models.TextField(null=True, blank=True)
     domain = models.TextField()
-    team_id = models.TextField()
+    team_id = models.TextField(null=True, blank=True)
     access_type = models.TextField()
     tags = models.ManyToManyField(
         Tag, 

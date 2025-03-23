@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 import re
 import json
@@ -7,6 +8,11 @@ from rest_framework.response import Response
 from minio import Minio
 from utils.minio import client
 from xml.etree.ElementTree import Element, SubElement, ElementTree, tostring
+from pipeline.validator import check_pipeline_validity
+from pipeline.metadata_helper import (
+    save_pipeline_metadata,
+)
+
 
 def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_paths):
     """
@@ -62,6 +68,14 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
     try:
         new_pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
         create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, minio_paths, name)
+        # Create metadata for the new pipeline
+        valid_pipeline, check_text = check_pipeline_validity(name, user_id)
+        metadata = {
+                        "created": f"{datetime.utcnow()}",
+                        "check_status": "success" if valid_pipeline else "failed",
+                        "check_text": check_text,
+                    }
+        save_pipeline_metadata(client, user_id, name, metadata)
 
         return Response(
             {"status": "success", "message": f"Pipeline {name} created successfully."},

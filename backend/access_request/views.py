@@ -28,10 +28,10 @@ from socket import error as socket_error
 # Create your views here.
 class AccessRequests(APIView):
     keycloak_scopes = {
-        "GET": "team:read",
-        "POST": "team:add",
-        "PUT": "team:update",
-        "DELETE": "team:delete"
+        "GET": "user:read",
+        "POST": "user:add",
+        "PUT": "user:update",
+        "DELETE": "users:delete"
     }
 
     def get(self, request):

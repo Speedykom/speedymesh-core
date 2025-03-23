@@ -261,20 +261,39 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        minio_paths = {}
+        input_paths = {}
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
-            data_product_path = f"ftp://{minio_ftp}/data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
-            minio_paths[dag_id] = data_product_path
-            print(data_product_path)
+            data_product_path = f"data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
+            pipeline_input_path = f"pipelines/external_files/{user_id}/{dag_id}.parquet"
+            try:
+                existing_objects = list(client.list_objects("pipelines", prefix=f"pipelines/external_files/{user_id}/{dag_id}.parquet"))
+                if existing_objects:
+                    print(f"File {dag_id}.parquet already exists in the target folder.")
+                    input_paths[dag_id] = f"/files/external_files/{dag_id}.parquet"
+                    continue
 
+                copy_source = f"{data_product_path}"
+                client_result = client.copy_object(
+                    "pipelines",
+                    pipeline_input_path,
+                    copy_source,
+                )
+                input_paths[dag_id] = f"/files/external_files/{dag_id}.parquet"
+
+            except Exception as e:
+                print(f"Error while copying file {data_product_path}: {e}")
+                return Response(
+                    {"status": "Fail", "message": f"Error copying file: {str(e)}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
         try:
             return generate_hop_pipeline(
                 user_id=user_id,
                 name=name,
                 harmonized_schema=harmonized_schema,
                 transforms=user_transforms,
-                minio_paths=minio_paths,
+                input_paths=input_paths,
             )
         except Exception as e:
             return Response(

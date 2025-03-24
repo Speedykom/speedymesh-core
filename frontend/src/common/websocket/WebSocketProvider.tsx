@@ -1,6 +1,3 @@
-/* eslint-disable */
-/* prettier-ignore */
-
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '../../modules/auth/auth';
@@ -33,10 +30,8 @@ export const WebSocketProvider = ({
     const handleClose = () => setIsConnected(false);
 
     const handleNotification = (data: any) => {
-      console.log("🔔 handleNotification Triggered:", data);
       const notification = data?.message;
       if (!notification) {
-        console.log("NO NOTIFICATIONS:", data);
         return;
       }
       toast.success(notification, {

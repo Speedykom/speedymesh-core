@@ -4,6 +4,7 @@ import { useGetOrganizationQuery } from '@/modules/admin/admin';
 import { Card } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
+import { IoReturnUpBack } from 'react-icons/io5';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
@@ -11,9 +12,20 @@ export default function OrganizationDetails() {
   const router = useRouter();
   const id = router.query.id as string;
   const { data: teams } = useGetOrganizationQuery({ id });
+
+  const handleGoBack = () => {
+    router.back();
+  };
+
   return (
     <Layout>
       <div className="flex flex-row gap-x-2 justify-between py-3">
+        <button
+          onClick={handleGoBack}
+          className="flex items-center text-accent font-medium text-sm hover:underline gap-x-2"
+        >
+          <IoReturnUpBack size={25} /> {t('back')}
+        </button>
         <div className="font-bold text-xl text-accent">
           {t('organizationDetails.orgDetailsHeader')}
         </div>

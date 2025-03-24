@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import { useListMemberQuery } from '@/modules/admin/admin';
+import { IoReturnUpBack } from 'react-icons/io5';
 
 function TeamDetailsPage() {
   const { t } = useTranslation();
@@ -23,6 +24,11 @@ function TeamDetailsPage() {
     addMember: false,
     deleteMember: false,
   });
+
+  const handleGoBack = () => {
+    router.back();
+  };
+
   const closeSidebar = () => {
     setSidebar((prevState) => ({
       ...prevState,
@@ -65,8 +71,16 @@ function TeamDetailsPage() {
           className="fixed inset-0 bg-black bg-opacity-30 z-30"
         ></div>
       )}
-      <div className="font-semibold text-2xl my-10">
-        {t('teamDetails.teamDetails')}
+      <div className="flex flex-row gap-x-2 justify-between py-3">
+        <button
+          onClick={handleGoBack}
+          className="flex items-center text-accent font-medium text-sm hover:underline gap-x-2"
+        >
+          <IoReturnUpBack size={25} /> {t('back')}
+        </button>
+        <div className="font-semibold text-2xl my-10">
+          {t('teamDetails.teamDetails')}
+        </div>
       </div>
       <div className="flex flex-row gap-x-2 justify-between my-2">
         <div className="font-semibold text-xl">

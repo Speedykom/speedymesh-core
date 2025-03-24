@@ -95,39 +95,43 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     handleOpenHarmonizationModal();
   };
 
+  const showToast = (type: 'success' | 'error', message: string) => {
+    toast[type](message, {
+      position: 'bottom-right',
+      autoClose: 2000,
+    });
+  };
+
   const finalizeMerge = async () => {
     if (!harmonizedSchema) {
-      toast.error(t('dataProductMerge.errors.noHarmonizedSchema'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-      });
+      showToast('error', t('dataProductMerge.errors.noHarmonizedSchema'));
       return;
     }
 
     const nameError = validatePipelineName(pipelineName);
     if (nameError) {
       setPipelineNameError(nameError);
-      toast.error(nameError, { position: 'bottom-right', autoClose: 2000 });
+      showToast('error', nameError);
       return;
     }
 
     try {
-      await mergePipeline({
+      const response = await mergePipeline({
         name: pipelineName,
         harmonizedSchema: harmonizedSchema,
         transforms: Object.values(storedTransforms),
         dataProducts: selectedProducts.map((p) => ({ name: p.name })),
       });
 
-      toast.success(t('dataProductMerge.success.pipelineCreated'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-      });
-      window.location.href = `/pipelines/${pipelineName}`;
+      if ('data' in response && response.data.status === 'Success') {
+        showToast('success', t('dataProductMerge.success.pipelineCreated'));
+        window.location.href = `/pipelines/${pipelineName}`;
+      } else {
+        showToast('error', t('dataProductMerge.errors.mergeFailed'));
+      }
     } catch (error) {
-      toast.error(t('dataProductMerge.errors.mergeFailed'), {
-        position: 'bottom-right',
-      });
+      console.error('Error in finalizeMerge:', error);
+      showToast('error', t('dataProductMerge.errors.mergeFailed'));
     }
   };
 

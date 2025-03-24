@@ -27,13 +27,6 @@ from socket import error as socket_error
 
 # Create your views here.
 class AccessRequests(APIView):
-    keycloak_scopes = {
-        "GET": "user:read",
-        "POST": "user:add",
-        "PUT": "user:update",
-        "DELETE": "users:delete"
-    }
-
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)

@@ -295,7 +295,7 @@ class DataProductViewSet(ViewSet):
                             user_id=team_admin['id'],
                             message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
                             title="New Data Product",
-                            notification_type="INFO"
+                            notification_type="DataProductChanged"
                         )
                 
                 # Assing editor to the team
@@ -393,9 +393,6 @@ class DataProductViewSet(ViewSet):
                 #keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # Delete the DataProduct from the database
-            data_product.delete()
             
             # Notify team admins about the deleted data product
             team_admins = get_team_admins(data_product.team_id)
@@ -406,6 +403,8 @@ class DataProductViewSet(ViewSet):
                     title="Data Product Update",
                     notification_type="DataProductChanged"
                 )
+            # Delete the DataProduct from the database
+            data_product.delete()
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Exception as e:

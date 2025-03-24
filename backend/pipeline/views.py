@@ -24,7 +24,8 @@ import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
-
+from utils.decrypt_password import decrypt_password
+from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data
 
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
@@ -130,6 +131,7 @@ class PipelineListView(APIView):
                             "description": metadata.get("description", ""),
                             "check_status": metadata.get("check_status", "failed"),
                             "check_text": metadata.get("check_text", ""),
+                            "created": metadata.get("created", ""),
                         }
                     )
 
@@ -143,6 +145,10 @@ class PipelineListView(APIView):
         name = request.data.get("name")
         description = request.data.get("description")
         template = request.data.get("template")
+        encrypted_password = request.data.get("password")
+        dataElements = request.data.get("dataElements")
+        period = request.data.get("period")
+        orgUnitLevel = request.data.get("orgUnitLevel")
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {
@@ -166,20 +172,57 @@ class PipelineListView(APIView):
                 },
                 status=409,
             )
-
-        metadata = {
-            "description": description,
-            "created": datetime.utcnow().isoformat(),
-            "check_status": "success",
-            "check_text": "ValidPipeline",
-        }
         client_result = client.copy_object(
             "pipelines",
             hpl_file_path,
             CopySource("pipelines", f"templates/{template}"),
             metadata_directive=REPLACE,
         )
-        # Metadata for the pipeline should be saved in a separate json file
+        if encrypted_password and dataElements and period and orgUnitLevel:
+            password = decrypt_password(encrypted_password)
+            try:
+                dockerClient = docker.from_env()
+                container = dockerClient.containers.get("hop-server")
+                command = f"/opt/hop/hop-encrypt.sh -hop {password}"
+                result = container.exec_run(command)
+            except:
+                return Response(
+                    {"status": "error", "message": "Docker container error"},
+                )
+         
+            if result.exit_code == 0:
+                encryptedPassword = result.output.decode().strip()
+            else:
+                return Response(
+                    {"status": "error", "message": f"Password encryption failed: {result.output.decode()}"},
+                    status=500,
+                )
+            
+            response = client.get_object("pipelines", hpl_file_path)
+            xml_content = response.read()
+            updated_content = update_hpl_file_password(xml_content, encryptedPassword)
+            updated_content = update_hpl_file_data(updated_content, dataElements, period, orgUnitLevel )
+            try:
+                updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
+                length = len(updated_bytes_io.getvalue())
+                client.put_object(
+                    "pipelines",
+                    hpl_file_path,
+                    data=updated_bytes_io,
+                    length=length,
+                    content_type="application/xml"
+                )
+            except: 
+                return Response(
+                    {"status": "error", "message": "Updating file in Minio failed"},
+                )
+        valid_pipeline, check_text = check_pipeline_validity(name, user_id)
+        metadata = {
+            "description": description,
+            "created": datetime.utcnow().isoformat(),
+            "check_status": "success" if valid_pipeline else "failed",
+            "check_text": check_text,
+        }
         save_pipeline_metadata(client, user_id, name, metadata)
         return Response({"status": "success"}, status=status.HTTP_200_OK)
 
@@ -214,17 +257,44 @@ class PipelineDetailView(APIView):
             edit_hop.remote_request_edit(payload)
 
             if user_id in user_instances:
-                client = docker.from_env()
-                user_hop_container = client.containers.get(user_instances[user_id])
-                user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
+                hop_client = docker.from_env()
+                user_hop_container = hop_client.containers.get(user_instances[user_id])
+                
+                mkdir_response = user_hop_container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
+                if mkdir_response.exit_code != 0:
+                    print(mkdir_response.output)
+                    return Response(
+                        {
+                            "status": "error",
+                            "message": f"Error creating directory in HopUI",
+                        },
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    )
+                
+                hop_container_response = user_hop_container.exec_run(f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list")
+                
+                if hop_container_response.exit_code != 0:
+                    print(hop_container_response.output)
+                    return Response(
+                        {
+                            "status": "error",
+                            "message": f"Error opening pipeline in HopUI",
+                        },
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    )
+                
+                # Updating private user-specific content in /files/external_files/ folder from minio
+                user_hop_container.exec_run(
+                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                )
                 
                 return Response(
                     {
                         "name": name,
-                        "description": tags.get("description", ""),
-                        "check_status": tags.get("check_status", ""),
-                        "check_text": tags.get("check_text", ""),
-                        "created": tags.get("created", ""),
+                        "description": metadata.get("description", ""),
+                        "check_status": metadata.get("check_status", ""),
+                        "check_text": metadata.get("check_text", ""),
+                        "created": metadata.get("created", ""),
                         "instance": user_instances[user_id],
                     },
                     status=status.HTTP_200_OK,
@@ -443,12 +513,13 @@ class PipelineUploadExternalFilesView(APIView):
         """
         Endpoint for uploading an external file to an existing pipeline
         """
-        name = request.data.get("name")
+        user_id = get_current_user_id(request)
+        # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
-        description = request.data.get("description")
         uploaded_file = request.FILES.get("uploadedFile")
+        name = uploaded_file.name
 
-        file_extension = os.path.splitext(uploaded_file.name)[1]
+        file_extension = os.path.splitext(name)[1]
         if not file_extension:
             return Response(
                 {
@@ -458,7 +529,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}{file_extension}"
+        local_save_path = f"/hop/pipelines/external_files/{name}"
 
         # Scan the file for viruses
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
@@ -489,8 +560,8 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{name}{file_extension}"
-            client.put_object(
+            object_name = f"external_files/{user_id}/{name}"
+            result = client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
                 data=open(local_save_path, "rb"),
@@ -737,15 +808,15 @@ class DHIS2View(APIView):
         endpoint = "api/dataElements?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
-    def get_organisation_units(self, base_url, username, password):
-        endpoint = "api/organisationUnits?paging=false"
+    def get_organisation_units_levels(self, base_url, username, password):
+        endpoint = "api/organisationUnitLevels?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
         base_url = request.query_params.get("base_url")
         username = request.query_params.get("username")
         password = request.query_params.get("password")
-
+        password = decrypt_password(password)
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},
@@ -756,8 +827,8 @@ class DHIS2View(APIView):
             data = self.get_resources(base_url, username, password)
         elif resource == "dataElements":
             data = self.get_data_elements(base_url, username, password)
-        elif resource == "organisationUnits":
-            data = self.get_organisation_units(base_url, username, password)
+        elif resource == "organisationUnitLevels":
+            data = self.get_organisation_units_levels(base_url, username, password)
         else:
             return Response(
                 {"status": "error", "message": "Invalid resource specified"},

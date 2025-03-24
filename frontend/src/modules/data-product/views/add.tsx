@@ -314,9 +314,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newErrors.access_type = t('errors.accessTypeRequired');
       valid = false;
     }
-    if (formData.teamData.id === '' || formData.teamData.name === '') {
-      newErrors.teamData = t('errors.teamRequired');
-      valid = false;
+    if (formData.access_type !== 'private') {
+      if (formData.teamData.id === '' || formData.teamData.name === '') {
+        newErrors.teamData = t('errors.teamRequired');
+        valid = false;
+      }
     }
     if (!formData.dataContract) {
       newErrors.dataContract = t('errors.dataContractRequired');
@@ -419,7 +421,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         });
         handleOnClose();
         await dispatch(
-          dataProductApi.endpoints.listDataProducts.initiate()
+          dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
         ).unwrap();
         await (dispatch as any)(
           userApi.endpoints.getUserRoles.initiate()
@@ -661,9 +663,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   </h3>
                   <Select
                     value={formData.access_type}
-                    onValueChange={(value) =>
-                      handleInputChange('access_type', value)
-                    }
+                    onValueChange={(value) => {
+                      handleInputChange('access_type', value);
+                      if (value === 'private') {
+                        handleInputChange('teamData', { id: '', name: '' });
+                      }
+                    }}
                     placeholder={t('createProduct.placeholderSelect')}
                   >
                     <SelectItem value="public">
@@ -684,56 +689,61 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 </div>
 
                 {/* Team */}
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-accent">
-                    {t('addDataProduct.team')}
-                    <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')}
-                    </span>
-                  </h3>
-                  <Controller
-                    name="team"
-                    control={control}
-                    defaultValue={''}
-                    render={({ field: { onChange, value, ...field } }) => {
-                      const getSelectedTeam = (teamId: string | undefined) =>
-                        teamsList?.teams?.find((team) => team.id === teamId);
+                {formData.access_type !== 'private' && (
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-accent">
+                      {t('addDataProduct.team')}
+                      <span className="text-red-500">
+                        {t('addDataProduct.starIndicator')}
+                      </span>
+                    </h3>
+                    <Controller
+                      name="team"
+                      control={control}
+                      defaultValue={''}
+                      render={({ field: { onChange, value, ...field } }) => {
+                        const getSelectedTeam = (teamId: string | undefined) =>
+                          teamsList?.teams?.find((team) => team.id === teamId);
 
-                      const selectedTeam = getSelectedTeam(value?.id);
-                      return (
-                        <SearchSelect
-                          {...field}
-                          value={selectedTeam ? selectedTeam.id : ''}
-                          onChange={(selectedTeamId) => {
-                            const teamId = selectedTeamId as unknown as string;
-                            const selectedTeam = getSelectedTeam(teamId);
-                            if (selectedTeam) {
-                              const teamData = {
-                                id: selectedTeam.id,
-                                name: selectedTeam.name,
-                              };
-                              onChange(teamData);
-                              handleInputChange('teamData', teamData);
-                              formData.teamData = teamData;
-                            }
-                          }}
-                          placeholder={t('addDataProduct.searchAndSelectTeam')}
-                        >
-                          {teamsList?.teams?.map((team) => (
-                            <SearchSelectItem key={team.id} value={team.id}>
-                              {team.name}
-                            </SearchSelectItem>
-                          ))}
-                        </SearchSelect>
-                      );
-                    }}
-                  />
-                  {errors.teamData && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.teamData}
-                    </p>
-                  )}
-                </div>
+                        const selectedTeam = getSelectedTeam(value?.id);
+                        return (
+                          <SearchSelect
+                            {...field}
+                            value={selectedTeam ? selectedTeam.id : ''}
+                            onChange={(selectedTeamId) => {
+                              const teamId =
+                                selectedTeamId as unknown as string;
+                              const selectedTeam = getSelectedTeam(teamId);
+                              if (selectedTeam) {
+                                const teamData = {
+                                  id: selectedTeam.id,
+                                  name: selectedTeam.name,
+                                };
+                                onChange(teamData);
+                                handleInputChange('teamData', teamData);
+                                formData.teamData = teamData;
+                              }
+                            }}
+                            placeholder={t(
+                              'addDataProduct.searchAndSelectTeam'
+                            )}
+                          >
+                            {teamsList?.teams?.map((team) => (
+                              <SearchSelectItem key={team.id} value={team.id}>
+                                {team.name}
+                              </SearchSelectItem>
+                            ))}
+                          </SearchSelect>
+                        );
+                      }}
+                    />
+                    {errors.teamData && (
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.teamData}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
                     {t('addDataProduct.description')}

@@ -32,15 +32,15 @@ urlpatterns = [
     # ---------------------- User Management Endpoints --------------------------
     path("account/user", views.UserListView.as_view()),  # Create User
     path("account/users", views.UserListView.as_view()),  # get users
-    path("account/user/access_requests/", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view 
-    path("account/user/access_requests/<str:resource_id>", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view 
+    path("account/user/access_requests/", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view
+    path("account/user/access_requests/<str:resource_id>", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view
 
     path("account/user/<str:id>/", views.UserDetailView.as_view()),  # get user
     path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # delete user
     path("account/user/<str:id>/update", views.UserDetailView.as_view()),  # update user
     path("account/user/<str:id>/roles", views.UserRolesView.as_view()),  # assign user
     path("account/user/<str:id>/avatar", views.UserAvatarView.as_view()),  # get or update avatar
-    ## delete my access request: User access request view 
+    ## delete my access request: User access request view
 
     # ---------------------- API Role Endpoints --------------------------
     path("role/", role_view.RoleApiView.as_view()),  # create role
@@ -78,7 +78,7 @@ urlpatterns = [
 
     # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),
-    
+
     # ---------------------- Hop Endpoints ------------------------------------------
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
@@ -86,13 +86,13 @@ urlpatterns = [
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
     # ---------------------- Data Product Endpoints ---------------------------------
-    path("dataproduct", include("dataproduct.urls")),
+    path("dataproduct", include("data_product.urls")),
 
     # ---------------------- Tags Endpoints -----------------------------------------
-    path("tags/", include("tag.urls")), 
+    path("tags/", include("tag.urls")),
 
     # ---------------------- Data Contract Endpoints --------------------------------
-    path("datacontract/", include("datacontract.urls")),
+    path("datacontract/", include("data_contract.urls")),
 
     # ---------------------- Organization/Team Management Endpoints -----------------
     # endpoint for Organizations
@@ -115,7 +115,11 @@ urlpatterns = [
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
-    path("auth/roles", auth_view.Roles.as_view()),    
-    path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
 
+    path("notifications/", include("notification.urls")),
+    
+    path("auth/roles", auth_view.Roles.as_view()),
+    path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
+  # ---------------------- Backup Management Endpoints -----------------
+    path("backup", include("backup.urls"))
 ]

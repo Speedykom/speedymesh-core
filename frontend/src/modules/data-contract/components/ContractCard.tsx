@@ -2,18 +2,15 @@
 import { GoAlert, GoVersions } from 'react-icons/go';
 import { IoMdTime } from 'react-icons/io';
 import React, { useState, Fragment } from 'react';
+import { GoVersions } from 'react-icons/go';
+import React from 'react';
 import { useRouter } from 'next/router';
-import { Card, Callout, Button, Badge } from '@tremor/react';
-import {
-  UserGroupIcon,
-  TrashIcon,
-  ShieldCheckIcon,
-} from '@heroicons/react/24/outline';
-import { Dialog, Transition } from '@headlessui/react';
-import { useDeleteDataContractMutation } from '../data-contract';
+import { Card, Callout, Badge, Button } from '@tremor/react';
+import { TrashIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { Description, TeamMember } from '../interface';
 import { IoDocumentOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
 import { HiUsers } from 'react-icons/hi';
+import { Dialog, Transition } from '@headlessui/react';
 
 interface ContractCardProps {
   id: string;
@@ -32,23 +29,8 @@ export default function ContractCard({
   status,
   team,
 }: ContractCardProps) {
-  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-  const [deleteDataContract] = useDeleteDataContractMutation();
   const router = useRouter();
   const owner = team.find((member: TeamMember) => member.role === 'owner');
-
-  const triggerDeleteConfirmation = (
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e.stopPropagation(); // Prevent navigation when deleting
-    setShowDeleteConfirmation(true); // Only show the confirmation dialog
-  };
-
-  const handleDelete = async () => {
-    await deleteDataContract(id).unwrap();
-    setShowDeleteConfirmation(false); // Close the confirmation dialog
-    // Optionally, navigate away or refresh the list
-  };
 
   const navigateToDetails = (e: React.MouseEvent<HTMLDivElement>) => {
     e.stopPropagation(); // Prevent higher-level elements from catching the event
@@ -67,6 +49,8 @@ export default function ContractCard({
           >
             <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
           </button>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold pr-10">{title}</h2>
         </div>
         <h2 className="text-sm text-gray-500">{owner?.username}</h2>
         <div className="space-y-1 py-3">
@@ -166,6 +150,17 @@ export default function ContractCard({
           </div>
         </Dialog>
       </Transition>
+
+      <div className="flex items-center text-gray-600 mb-2">
+        <GoVersions className="w-5 h-5 mr-2 text-gray-400" />
+        <span>{version}</span>
+      </div>
+
+      <Callout
+        title={description.purpose}
+        color="blue"
+        className="bg-blue-50 border-l-4 border-blue-400 text-black-700 p-4 rounded"
+      />
     </Card>
   );
 }

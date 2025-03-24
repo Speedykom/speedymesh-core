@@ -2,7 +2,6 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from .handlers.hop_handler import HopHandler
 from .handlers.notification_handler import NotificationHandler
-from hop.instances import waiting_queue, user_instances
 
 class Consumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -21,7 +20,7 @@ class Consumer(AsyncWebsocketConsumer):
         
         # Adding user to broadcast room for general notifications
         await self.channel_layer.group_add(
-            'hop_broadcast',
+            'notifications',
             self.channel_name
         )
         
@@ -29,21 +28,16 @@ class Consumer(AsyncWebsocketConsumer):
         print(f"WebSocket connection established for user: {self.user_id}")
 
     async def disconnect(self, close_code):
-        # Removing user from waiting queue if present
-        if self.user_id in waiting_queue:
-            waiting_queue.remove(self.user_id)
-        
-        if self.user_id in user_instances:
-            await self.hop_handler.cleanup_user_instance()
-        
         await self.channel_layer.group_discard(
             self.room_name,
             self.channel_name
         )
         await self.channel_layer.group_discard(
-            'hop_broadcast',
+            'notifications',
             self.channel_name
         )
+        
+        await self.hop_handler.cleanup_user_instance()
 
     async def receive(self, text_data):
         data = json.loads(text_data)

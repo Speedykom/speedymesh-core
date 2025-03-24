@@ -109,11 +109,21 @@ fi
 if [ -n "$USER_ID" ]; then
   echo "Downloading content for USER_ID: ${USER_ID}"
   mkdir -p "/usr/local/tomcat/webapps/ROOT/audit/default/"
-  curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"
-  if [ $? -eq 0 ]; then
-    echo "Content downloaded successfully and saved to /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list"
+  mkdir -p "/files/external_files"
+  
+  # Download data-orch.list if it exists
+  if curl --fail -s -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/opened-pipelines/$USER_ID/data-orch.list"; then
+    echo "Successfully downloaded data-orch.list"
   else
-    echo "Error: Failed to download content for USER_ID: ${USER_ID}"
+    echo "Warning: data-orch.list not found or couldn't be downloaded"
+    touch /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list
+  fi
+
+  if wget --spider --user=$MINIO_ACCESS_KEY --password=$MINIO_SECRET_KEY "ftp://$MINIO_HOST/pipelines/external_files/$USER_ID/" 2>/dev/null; then
+    wget -r -nd "ftp://$MINIO_ACCESS_KEY:$MINIO_SECRET_KEY@$MINIO_HOST/pipelines/external_files/$USER_ID/" -P /files/external_files/
+    echo "External files downloaded successfully"
+  else
+    echo "No external files found for USER_ID: ${USER_ID}"
   fi
 else
   echo "Error: USER_ID environment variable is not set"

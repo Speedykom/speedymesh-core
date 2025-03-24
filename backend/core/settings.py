@@ -48,11 +48,13 @@ INSTALLED_APPS = [
     "drf_yasg",
     "storages",
     "rest_framework_swagger",
-    "dataproduct",
+    "data_product",
+    "notification",
     "tag",
-    "datacontract",
+    "data_contract",
     "access_request",
-    "organization"
+    "organization",
+    "backup"
 ]
 
 MIDDLEWARE = [
@@ -155,7 +157,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "5000/day", "user": "1000/day"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "1000/day", "user": "10000/day"},
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
 }
 
@@ -168,6 +170,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
+    "https://portal.example.org",
     "https://portal.example.org",
 ]
 

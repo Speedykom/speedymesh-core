@@ -20,7 +20,6 @@ import {
   useLogoutMutation,
 } from '@/modules/auth/auth';
 import { toast } from 'react-toastify';
-
 interface LanguageOption {
   code: string;
   name: string;
@@ -31,6 +30,7 @@ interface TopBarProps {
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
   isTabletOrMobile: boolean;
+  onNotificationClick?: () => void;
 }
 
 export default function TopBar({

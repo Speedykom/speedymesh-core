@@ -212,19 +212,27 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     SubElement(merge_step, "name").text = "Stream Schema Merge"
     SubElement(merge_step, "type").text = "StreamSchema"
     SubElement(merge_step, "description").text = "Merging schemas from all inputs"
+    SubElement(merge_step, "distribute").text = "Y"
+    SubElement(merge_step, "custom_distribution")
     SubElement(merge_step, "copies").text = "1"
-    gui = SubElement(merge_step, "GUI")
-    SubElement(gui, "xloc").text = str(x_position)
-    SubElement(gui, "yloc").text = str(y_position)
-    transform_steps.append(merge_step)
-    step_id += 1
-    x_position += 200
 
-    # Define input transforms for merging
+    partitioning = SubElement(merge_step, "partitioning")
+    SubElement(partitioning, "method").text = "none"
+    SubElement(partitioning, "schema_name")
+
     transforms_elem = SubElement(merge_step, "transforms")
     for step in input_steps:
         transform_elem = SubElement(transforms_elem, "transform")
-        transform_elem.text = step.find("name").text
+        name_elem = SubElement(transform_elem, "name")
+        name_elem.text = step.find("name").text
+    SubElement(merge_step, "attributes")
+    gui = SubElement(merge_step, "GUI")
+    SubElement(gui, "xloc").text = str(x_position)
+    SubElement(gui, "yloc").text = str(y_position)
+
+    transform_steps.append(merge_step)
+    step_id += 1
+    x_position += 200
 
     # Check if "delete" transform exists
     delete_fields = []

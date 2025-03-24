@@ -46,7 +46,19 @@ export const MyPipelines = () => {
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
 
   const defaultPageSize = 6;
+  const formatPipelineDate = (timestamp: string) => {
+    if (timestamp.includes('T')) {
+      return timestamp.split('T')[0];
+    }
+    return timestamp.split(' ')[0];
+  };
 
+  const formatPipelineTime = (timestamp: string) => {
+    if (timestamp.includes('T')) {
+      return timestamp.split('T')[1]?.split('.')[0];
+    }
+    return timestamp.split(' ')[1]?.split('.')[0];
+  };
   const close = () => {
     setDrawer(false);
     setTemplate(null);
@@ -217,10 +229,10 @@ export const MyPipelines = () => {
           </div>
           <div>
             <p className="text-gray-500 text-sm">
-              {t('Creation date')}: {item.created.split('T')[0]}
+              {t('Creation date')}: {formatPipelineDate(item.created)}
             </p>
             <p className="text-gray-500 text-sm">
-              {t('At')}: {item.created.split('T')[1].split('.')[0]} UTC
+              {t('At')}: {formatPipelineTime(item.created)} UTC
             </p>
           </div>
           <Callout

@@ -15,6 +15,7 @@ from rest_framework import status
 from utils.minio import client
 from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
+from data_product.models import DataProduct
 from utils.keycloak_auth import retrieve_current_user_id, get_current_user_id
 from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from rest_framework.parsers import MultiPartParser
@@ -264,16 +265,18 @@ class MergePipelineCreateView(APIView):
         input_paths = {}
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
-            data_product_path = f"data-products/{user_id}/{dag_display_name}/{dag_id}.parquet"
-            pipeline_input_path = f"pipelines/external_files/{user_id}/{dag_id}.parquet"
+            data_product_instance = DataProduct.objects.get(name=dag_id)
+            owner_id = data_product_instance.owner_id
+            data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
+            pipeline_input_path = f"external_files/{user_id}/{dag_id}.parquet"
             try:
-                existing_objects = list(client.list_objects("pipelines", prefix=f"pipelines/external_files/{user_id}/{dag_id}.parquet"))
+                existing_objects = list(client.list_objects("pipelines", prefix=f"external_files/{user_id}/{dag_id}.parquet"))
                 if existing_objects:
                     print(f"File {dag_id}.parquet already exists in the target folder.")
                     input_paths[dag_id] = f"/files/external_files/{dag_id}.parquet"
                     continue
 
-                copy_source = f"{data_product_path}"
+                copy_source = CopySource("data-products", data_product_path)
                 client_result = client.copy_object(
                     "pipelines",
                     pipeline_input_path,
@@ -288,12 +291,16 @@ class MergePipelineCreateView(APIView):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
         try:
-            return generate_hop_pipeline(
+            generate_hop_pipeline(
                 user_id=user_id,
                 name=name,
                 harmonized_schema=harmonized_schema,
                 transforms=user_transforms,
                 input_paths=input_paths,
+            )
+            return Response(
+                {"status": "Success", "message": "Merge pipeline created successfully."},
+                status=status.HTTP_200_OK
             )
         except Exception as e:
             return Response(

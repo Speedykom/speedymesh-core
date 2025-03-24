@@ -18,7 +18,6 @@ import EditDataProduct from './edit';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
-import { selectCurrentUser } from '@/modules/auth/auth';
 import { RiSearchLine } from 'react-icons/ri';
 import { MdAddBox } from 'react-icons/md';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';

@@ -20,6 +20,7 @@ const DATA_OBJECT_TYPES: string[] = ['Table'];
 const LOGICAL_TYPES: string[] = [
   'STRING',
   'INTEGER',
+  'DOUBLE',
   'TIMESTAMP',
   'DATETIME',
   'BOOLEAN',

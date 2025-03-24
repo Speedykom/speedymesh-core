@@ -33,7 +33,11 @@ function TeamDetailsPage() {
   return (
     <Layout>
       <div
-        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.addMember ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
+        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${
+          sidebar.addMember
+            ? 'w-[340px] h-screen translate-x-0'
+            : 'w-0 h-0 translate-x-full'
+        }`}
       >
         <AddTeamMember
           id={typeof id === 'string' ? id : ''}
@@ -41,11 +45,15 @@ function TeamDetailsPage() {
         />
       </div>
       <div
-        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar.editTeamMember ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
+        className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${
+          sidebar.editTeamMember
+            ? 'w-[340px] h-screen translate-x-0'
+            : 'w-0 h-0 translate-x-full'
+        }`}
       >
         <EditTeamMember />
       </div>
-      {(sidebar.addMember === true || sidebar.editTeamMember === true) && (
+      {(sidebar.addMember || sidebar.editTeamMember) && (
         <div
           onClick={() =>
             setSidebar(() => ({
@@ -76,28 +84,28 @@ function TeamDetailsPage() {
           </button>
         </div>
       </div>
-      <div className="flex flex-row gap-x-2 my-7 max-w-[900px]">
-        <Card className="py-1 flex flex-col my-auto h-28 border-dashed border-gray-300 border-[2px] items-center justify-center gap-x-2">
-          <div className="text-gray-500 font-light text-center text-lg">
+      <div className="flex flex-wrap gap-4 my-7">
+        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
+          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
             {t('teamDetails.teamAdminLabel')}
           </div>
-          <div className="font-bold text-xl text-accent text-center whitespace-nowrap">
+          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
             {data?.team?.attributes.team_admin[0]}
           </div>
         </Card>
-        <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
-          <div className="text-gray-500 font-light text-center text-lg">
+        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
+          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
             {t('teamDetails.teamNameLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">
+          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
             {data?.team.name}
           </div>
         </Card>
-        <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
-          <div className="text-gray-500 font-light text-center text-lg">
+        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
+          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
             {t('teamDetails.activeMembersLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">
+          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
             {data?.members.length}
           </div>
         </Card>

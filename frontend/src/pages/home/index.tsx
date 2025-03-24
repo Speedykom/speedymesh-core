@@ -107,7 +107,7 @@ export default function Home() {
         <div className="uppercase text-[#00764B] text-xs font-medium tracking-widest">
           {t('LandingPage.welcomeBanner')}
         </div>
-        <div className="font-bold text-5xl max-w-xl text-center">
+        <div className="font-bold text-5xl max-w-xl text-center leading-[70px]">
           {t('LandingPage.mainTitle')}
         </div>
         <div className="text-[#8F9BB7]">{t('LandingPage.subtitle')}</div>

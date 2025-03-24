@@ -71,10 +71,10 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
         # Create metadata for the new pipeline
         valid_pipeline, check_text = check_pipeline_validity(name, user_id)
         metadata = {
-                        "created": f"{datetime.utcnow()}",
-                        "check_status": "success" if valid_pipeline else "failed",
-                        "check_text": check_text,
-                    }
+            "created": datetime.utcnow().isoformat(),
+            "check_status": "success" if valid_pipeline else "failed",
+            "check_text": check_text,
+        }
         save_pipeline_metadata(client, user_id, name, metadata)
 
         return Response(

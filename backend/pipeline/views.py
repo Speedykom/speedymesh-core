@@ -272,7 +272,6 @@ class MergePipelineCreateView(APIView):
             try:
                 existing_objects = list(client.list_objects("pipelines", prefix=f"external_files/{user_id}/{dag_id}.parquet"))
                 if existing_objects:
-                    print(f"File {dag_id}.parquet already exists in the target folder.")
                     input_paths[dag_id] = f"/files/external_files/{dag_id}.parquet"
                     continue
 

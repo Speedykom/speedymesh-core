@@ -62,7 +62,7 @@ export const dataProductApi: any = createApi({
       void,
       {
         id: string;
-        selected_team: string;
+        selected_team?: string;
         access_scope: string;
         purpose: string;
       }
@@ -72,7 +72,7 @@ export const dataProductApi: any = createApi({
         method: 'POST',
         body: {
           dataproduct_id: id,
-          selected_team,
+          ...(selected_team && { selected_team }),
           access_scope,
           purpose,
         },

@@ -1,4 +1,11 @@
-import React, { Dispatch, Fragment, SetStateAction } from 'react';
+import React, {
+  Dispatch,
+  Fragment,
+  SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   UserIcon,
@@ -8,7 +15,7 @@ import {
   UserCircleIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/solid';
-import { Bars3CenterLeftIcon } from '@heroicons/react/24/outline';
+import { Bars3CenterLeftIcon, BellIcon } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -20,6 +27,11 @@ import {
   useLogoutMutation,
 } from '@/modules/auth/auth';
 import { toast } from 'react-toastify';
+import NotificationPopup from '../NotificationPopup';
+import {
+  useGetNotificationsQuery,
+  useGetUnreadCountQuery,
+} from '@/common/redux/notificationsApi';
 interface LanguageOption {
   code: string;
   name: string;
@@ -38,6 +50,7 @@ export default function TopBar({
   setIsOpen,
   isTabletOrMobile,
 }: TopBarProps) {
+  const notificationRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const dispatch = useDispatch();
   const [logout] = useLogoutMutation();
@@ -45,6 +58,7 @@ export default function TopBar({
   const currentUser = useSelector(selectCurrentUser);
   const username = currentUser?.given_name;
   const { t, i18n } = useTranslation();
+  const [showNotifications, setShowNotifications] = useState(false);
 
   const languages: LanguageOption[] = [
     {
@@ -85,6 +99,34 @@ export default function TopBar({
   const currentLanguage =
     languages.find((lang) => lang.code === i18n.language) || languages[0];
 
+  const { data: notifData } = useGetNotificationsQuery(undefined, {
+    pollingInterval: 30000,
+  });
+
+  const { data: unreadCountData } = useGetUnreadCountQuery(undefined, {
+    pollingInterval: 30000,
+  });
+
+  const notificationButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        showNotifications &&
+        notificationRef.current &&
+        notificationButtonRef.current &&
+        !notificationRef.current.contains(event.target as Node) &&
+        !notificationButtonRef.current.contains(event.target as Node)
+      ) {
+        setShowNotifications(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showNotifications]);
   return (
     <div className="absolute top-0 left-0 right-0 bg-transparent z-50 h-16">
       <div className="flex justify-between items-center h-full px-4 md:px-8">
@@ -97,6 +139,18 @@ export default function TopBar({
           )}
         </div>
         <div className="flex items-center space-x-4">
+          <button
+            ref={notificationButtonRef}
+            onClick={() => setShowNotifications(!showNotifications)}
+            className="p-2 hover:bg-gray-100 rounded-full relative"
+          >
+            <BellIcon className="h-6 w-6 text-gray-700" />
+            {unreadCountData?.count > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full text-xs w-5 h-5 flex items-center justify-center">
+                {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
+              </span>
+            )}
+          </button>
           <Menu as="div" className="relative inline-block text-left">
             <div>
               <Menu.Button className="inline-flex items-center justify-center px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 transition-colors">
@@ -239,6 +293,12 @@ export default function TopBar({
               </Menu.Items>
             </Transition>
           </Menu>
+          <div className="relative" ref={notificationRef}>
+            <NotificationPopup
+              isOpen={showNotifications}
+              notifications={notifData?.notifications || []}
+            />
+          </div>
         </div>
       </div>
     </div>

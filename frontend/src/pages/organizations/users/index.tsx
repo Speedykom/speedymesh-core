@@ -101,6 +101,7 @@ function TeamViewOfTeamAdmin() {
           sidebar={sidebar}
           setSidebar={setSidebar}
           data={data}
+          teamAdmin={data?.team?.attributes.team_admin[0]}
         />
       )}
     </Layout>

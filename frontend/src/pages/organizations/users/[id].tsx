@@ -107,6 +107,7 @@ function TeamDetailsPage() {
           setSidebar={setSidebar}
           sidebar={sidebar}
           data={data}
+          teamAdmin={data?.team?.attributes.team_admin[0]}
         />
       )}
     </Layout>

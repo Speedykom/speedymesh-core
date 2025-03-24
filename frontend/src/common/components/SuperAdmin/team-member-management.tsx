@@ -24,6 +24,7 @@ export default function TeamMemberManagement({
   setSidebar,
   sidebar,
   data,
+  teamAdmin,
 }: {
   setSidebar: Dispatch<
     SetStateAction<{
@@ -38,6 +39,7 @@ export default function TeamMemberManagement({
     deleteMember: boolean;
     editTeamMember: boolean;
   };
+  teamAdmin: string;
 }) {
   const { t } = useTranslation();
   const [selectedUserId, setSelectedUserId] = useState<string>('');
@@ -143,17 +145,20 @@ export default function TeamMemberManagement({
                       .replace(',', '')}
                   </TableCell>
                   <TableCell className="space-x-2 flex flex-row">
-                    <RiDeleteBin6Line
-                      onClick={() => {
-                        setSelectedUserId(item.id);
-                        setSidebar((prevState) => ({
-                          ...prevState,
-                          deleteMember: true,
-                        }));
-                      }}
-                      size={27}
-                      className="text-gray-500 cursor-pointer"
-                    />
+                    {/* Hide delete icon if teamAdmin equals "firstName lastName" */}
+                    {teamAdmin !== `${item.firstName} ${item.lastName}` && (
+                      <RiDeleteBin6Line
+                        onClick={() => {
+                          setSelectedUserId(item.id);
+                          setSidebar((prevState) => ({
+                            ...prevState,
+                            deleteMember: true,
+                          }));
+                        }}
+                        size={27}
+                        className="text-gray-500 cursor-pointer"
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               </>

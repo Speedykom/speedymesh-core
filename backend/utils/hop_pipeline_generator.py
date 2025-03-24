@@ -14,7 +14,7 @@ from pipeline.metadata_helper import (
 )
 
 
-def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_paths):
+def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_paths):
     """
     Generate a Hop pipeline dynamically based on user input (transforms, harmonized schema, etc.)
 
@@ -67,7 +67,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, minio_pa
 
     try:
         new_pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
-        create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, minio_paths, name)
+        create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, input_paths, name)
         # Create metadata for the new pipeline
         valid_pipeline, check_text = check_pipeline_validity(name, user_id)
         metadata = {

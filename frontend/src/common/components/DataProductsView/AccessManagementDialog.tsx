@@ -15,7 +15,7 @@ interface AccessManagementDataProductDialogProps {
     React.SetStateAction<boolean>
   >;
   isTeamAdmin: boolean;
-  requestInfo: { name?: string; data_pipeline?: string; team?: string };
+  requestInfo: { name?: string; team?: string };
 }
 
 const PurposesFR: Array<string> = [
@@ -142,10 +142,6 @@ export default function AccessManagementDataProductDialog({
                   {t('accessManagement.requestAccessDesc1')}
                   <span className="text-blue-600 font-bold">
                     {requestInfo.name}
-                  </span>
-                  {t('accessManagement.requestAccessDesc2')}
-                  <span className="text-blue-600 font-bold">
-                    {requestInfo.data_pipeline}
                   </span>
                 </p>
                 <p>

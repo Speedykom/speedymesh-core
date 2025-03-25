@@ -26,23 +26,6 @@ import os
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
 
-# Commented out for future evaluation. This function currently modifies valid YAML files, causing invalid formatting issues in nested fields (e.g., "properties") 
-# def preprocess_yaml(yaml_content: str) -> str:
-#     """
-#     Fix common YAML structural issues like improper sequence indentation and invalid inline mappings.
-#     """
-#     # Fix cases where a sequence (-) directly follows a key on the same line
-#     yaml_content = re.sub(r"(\S+):\s*-\s", r"\1:\n  - ", yaml_content)
-
-#     # Fix cases where mappings are inline but improperly formatted
-#     yaml_content = re.sub(r"(\S+):\s+(\S+):", r"\1:\n  \2:", yaml_content)
-
-#     # Ensure colons in values are escaped or handled correctly
-#     yaml_content = re.sub(r":\s*([^:]+)$", r": \1", yaml_content, flags=re.MULTILINE)
-
-#     return yaml_content
-
-
 def validate_and_format_yaml(yaml_content: str) -> str:
     """
     Validate and format YAML content.
@@ -366,9 +349,6 @@ class DataContractViewSet(ViewSet):
             try:
                 obj = client.get_object(BUCKET_NAME, object_path, version_id=version_id)
                 raw_yaml_content = obj.data.decode("utf-8")
-
-                # Preprocess the YAML to fix structural issues
-                #preprocessed_yaml = preprocess_yaml(raw_yaml_content)
 
                 # Validate and reformat the YAML content
                 try:

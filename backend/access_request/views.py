@@ -272,7 +272,7 @@ class AccessRequestsDataProducts(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        if not DataProduct.objects.get(id=dp_id).exists() :
+        if not DataProduct.objects.filter(id=dp_id).exists():
             return Response(
                 {"status": "Fail", "message": "There is no Data Product with this id"},
                 status=status.HTTP_400_BAD_REQUEST

@@ -80,7 +80,8 @@ export const AddPipeline = ({
   const [disabledFields, setDisabledFields] = useState(true);
   let condition = false;
   if (template) {
-    condition = template.name.toLowerCase().includes('dhis2');
+    condition =
+      template.name === 'Reading-Data-From-DHIS2-Simplified-Customizable';
   }
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({

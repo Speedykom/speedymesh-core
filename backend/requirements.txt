@@ -196,3 +196,4 @@ wincertstore==0.2
 pytest==7.2.2
 pytest-django==4.5.2
 pytest-cov==3.0.0
+pytest-xml==0.1.1

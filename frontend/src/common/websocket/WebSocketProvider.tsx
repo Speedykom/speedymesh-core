@@ -5,6 +5,8 @@ import { websocketClient } from './WebSocketClient';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useMarkReadMutation } from '../redux/notificationsApi';
+import { dataProductApi } from '@/modules/data-product/data-product';
+
 interface WebSocketContextProps {
   isConnected: boolean;
 }
@@ -34,6 +36,13 @@ export const WebSocketProvider = ({
       const notificationType = data?.notification_type;
       if (!notification) {
         return;
+      }
+      if (notificationType === 'DataProductChanged') {
+        dispatch(
+          dataProductApi.util.invalidateTags([
+            { type: 'DataProduct', id: 'LIST' },
+          ])
+        );
       }
       toast.success(`${notification} (Type: ${notificationType})`, {
         position: 'top-right',

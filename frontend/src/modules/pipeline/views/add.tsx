@@ -81,7 +81,7 @@ export const AddPipeline = ({
   let condition = false;
   if (template) {
     condition =
-      template.name === 'Reading-Data-From-DHIS2-Simplified-Customizable';
+      false;
   }
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({

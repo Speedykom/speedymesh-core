@@ -31,10 +31,11 @@ export const WebSocketProvider = ({
 
     const handleNotification = (data: any) => {
       const notification = data?.message;
+      const notificationType = data?.notification_type;
       if (!notification) {
         return;
       }
-      toast.success(notification, {
+      toast.success(`${notification} (Type: ${notificationType})`, {
         position: 'top-right',
         autoClose: 5000,
         hideProgressBar: false,

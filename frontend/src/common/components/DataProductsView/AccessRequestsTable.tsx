@@ -24,6 +24,7 @@ interface DataProductRequestInstance {
     team?: string | null;
   };
   visibility: string;
+  requester_team_name?: string;
 }
 
 interface AccessRequestsTableProps {
@@ -89,7 +90,7 @@ export default function AccessRequestsTable({
               {t('dataProductsGovernance.usersNameFeature')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductsGovernance.teamName')}
+              {t('dataProductsGovernance.teamNameLabel')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
               {t('dataProductsGovernance.type')}
@@ -106,7 +107,7 @@ export default function AccessRequestsTable({
                   {e?.user?.first_name} {e?.user?.last_name}
                 </TableCell>
                 <TableCell className="!py-0 my-0">
-                  {e?.user?.team ? e.user.team : 'N/A'}
+                  {e?.requester_team_name || 'N/A'}
                 </TableCell>
                 <TableCell className="!py-0 my-0">{e?.visibility}</TableCell>
                 <TableCell className="text-xs space-x-1">

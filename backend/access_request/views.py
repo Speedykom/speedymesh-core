@@ -102,6 +102,7 @@ class AccessRequests(APIView):
 
             purpose = request.data.get('purpose', '').strip()
             selected_team = request.data.get('selected_team', '').strip()
+            selected_team_name = request.data.get('selected_team_name', '').strip()
 
             if access_scope == TEAM_SCOPE and not selected_team:
                 return Response(
@@ -111,7 +112,6 @@ class AccessRequests(APIView):
 
             if access_scope == TEAM_SCOPE:
                 current_user = get_current_user(request)
-                print(current_user["roles"])
                 if "team_admin" not in current_user["roles"]:
                     return Response(
                         {"status": "Fail", "message": "Only team admins can request access for a team."},
@@ -156,7 +156,7 @@ class AccessRequests(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
+            self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
             self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
 
         except (ImproperlyConfigured, socket_error) as e:
@@ -316,7 +316,7 @@ class AccessRequests(APIView):
             """
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
-    def save_access_request(self, data_product, purpose, selected_team, current_user, access_scope):
+    def save_access_request(self, data_product, purpose, selected_team, selected_team_name, current_user, access_scope):
         if selected_team == "":
             selected_team = None
         access_request = AccessRequest.objects.create(
@@ -328,7 +328,7 @@ class AccessRequests(APIView):
                 resource_name=data_product.name,
                 purpose=purpose,
                 requester_team=selected_team,
-                requester_team_name=selected_team,
+                requester_team_name=selected_team_name,
                 access_scope=access_scope
             )
         access_request.save()

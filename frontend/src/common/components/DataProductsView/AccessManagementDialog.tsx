@@ -80,12 +80,17 @@ export default function AccessManagementDataProductDialog({
       }
 
       const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
+      const selectedTeamObj = teamsList?.teams.find(
+        (team) => team.id === selectedTeam
+      );
+      const selectedTeamName = selectedTeamObj?.name || '';
 
       const requestData: {
         id: string;
         access_scope: string;
         purpose: string;
         selected_team?: string;
+        selected_team_name?: string;
       } = {
         id: id as string,
         access_scope,
@@ -94,6 +99,7 @@ export default function AccessManagementDataProductDialog({
 
       if (consumerChoice === 2 && selectedTeam) {
         requestData.selected_team = selectedTeam;
+        requestData.selected_team_name = selectedTeamName;
       }
 
       await requestAccess(requestData).unwrap();

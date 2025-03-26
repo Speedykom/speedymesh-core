@@ -23,7 +23,9 @@ interface ChangePasswordRequest {
 interface ChangePasswordResponse {
   message: string;
 }
-
+interface DeletePermanentlyResponse {
+  message: string;
+}
 export const userApi = createApi({
   reducerPath: 'userApi',
   baseQuery,
@@ -47,6 +49,13 @@ export const userApi = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: (result, error, id) => [{ type: 'User', id }],
+    }),
+    deleteUserPermanently: builder.mutation<DeletePermanentlyResponse, string>({
+      query: (id) => ({
+        url: `account/user/${id}/delete-permanently`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['User'],
     }),
     enableUser: builder.mutation<EnableResponse, string>({
       query: (id) => ({
@@ -146,6 +155,7 @@ export const {
   useGetUserQuery,
   useGetUserRolesQuery,
   useDisableUserMutation,
+  useDeleteUserPermanentlyMutation,
   useEnableUserMutation,
   useAddUserMutation,
   useResetPasswordMutation,

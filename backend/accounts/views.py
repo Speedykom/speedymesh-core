@@ -315,9 +315,19 @@ class UserDetailView(APIView):
                 return Response({'errorMessage': 'You do not have permission to update this user.'}, status=status.HTTP_403_FORBIDDEN)
         except Exception as err:
             return Response({'errorMessage': 'Unable to update the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
     def delete(self, request, **kwargs):
         """
-        Endpoint for deleting a user 
+        Handle both soft delete and permanent delete based on URL
+        """
+        if request.path.endswith('/delete-permanently'):
+            return self.delete_permanently(request, **kwargs)
+        else:
+            return self.soft_delete(request, **kwargs)
+        
+    def soft_delete(self, request, **kwargs):
+        """
+        Endpoint for archiving a user (soft delete)
         """
         try:
             keycloak_admin = get_keycloak_admin()
@@ -341,6 +351,26 @@ class UserDetailView(APIView):
             return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to enable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+    def delete_permanently(self, request, **kwargs):
+        """
+        Endpoint for permanently deleting a user
+        """
+        try:
+            keycloak_admin = get_keycloak_admin()
+            user_id = kwargs['id']
+            
+            keycloak_admin.delete_user(user_id)
+            
+            return Response(
+                {'message': 'User permanently deleted successfully'}, 
+                status=status.HTTP_200_OK
+            )
+        except Exception as err:
+            return Response(
+                {'errorMessage': 'Unable to permanently delete the user. Error: {}'.format(str(err))}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )       
 
 class UserRolesView(APIView):
     """

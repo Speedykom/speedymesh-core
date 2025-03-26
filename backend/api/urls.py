@@ -37,6 +37,7 @@ urlpatterns = [
 
     path("account/user/<str:id>/", views.UserDetailView.as_view()),  # get user
     path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # delete user
+    path("account/user/<str:id>/delete-permanently", views.UserDetailView.as_view()),  # NEW: permanent user delete
     path("account/user/<str:id>/update", views.UserDetailView.as_view()),  # update user
     path("account/user/<str:id>/roles", views.UserRolesView.as_view()),  # assign user
     path("account/user/<str:id>/avatar", views.UserAvatarView.as_view()),  # get or update avatar

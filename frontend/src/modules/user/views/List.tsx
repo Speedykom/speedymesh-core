@@ -7,16 +7,49 @@ import {
   TableHeaderCell,
   TableRow,
   TableCell,
+  Flex,
+  Text,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { useListAccountsQuery } from '@/modules/admin/admin';
 import { useState } from 'react';
 import { CreateUserSidebar } from './addUserSidebar';
+import { useDeleteUserPermanentlyMutation } from '../user';
+import { toast } from 'react-toastify';
 
 export const UserList = () => {
   const { t } = useTranslation();
-  const { data } = useListAccountsQuery();
+  const { data, refetch } = useListAccountsQuery();
   const [sidebar, setSidebar] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const usersPerPage = 10;
+  const [deleteUserPermanently] = useDeleteUserPermanentlyMutation();
+
+  // Calculate pagination
+  const totalUsers = data?.users?.length || 0;
+  const totalPages = Math.ceil(totalUsers / usersPerPage);
+  const indexOfLastUser = currentPage * usersPerPage;
+  const indexOfFirstUser = indexOfLastUser - usersPerPage;
+  const currentUsers =
+    data?.users?.slice(indexOfFirstUser, indexOfLastUser) || [];
+
+  const handleDelete = async (userId: string) => {
+    if (window.confirm(t('Are you sure you want to delete this user?'))) {
+      try {
+        await deleteUserPermanently(userId).unwrap();
+        // Manually refetch the data after successful deletion
+        await refetch();
+        // If we're on the last page and it becomes empty after deletion, go to previous page
+        if (currentUsers.length === 1 && currentPage > 1) {
+          setCurrentPage(currentPage - 1);
+        }
+        toast.success(t('User deleted successfully'));
+      } catch (error) {
+        toast.error(t('Failed to delete user'));
+      }
+    }
+  };
+
   return (
     <div className="">
       {sidebar && (
@@ -58,10 +91,11 @@ export const UserList = () => {
                 <TableHeaderCell>{t('email')}</TableHeaderCell>
                 <TableHeaderCell>{t('status')}</TableHeaderCell>
                 <TableHeaderCell>{t('user.userRole')}</TableHeaderCell>
+                <TableHeaderCell>{t('actions')}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {data?.users?.map((user) => (
+              {currentUsers.map((user) => (
                 <TableRow key={user.id} className="hover:bg-gray-50">
                   <TableCell className="whitespace-nowrap text-sm font-medium text-gray-900">
                     {user.firstName} {user.lastName}
@@ -99,12 +133,46 @@ export const UserList = () => {
                         </span>
                       ))}
                   </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm text-gray-500">
+                    <Button
+                      size="xs"
+                      variant="light"
+                      color="red"
+                      onClick={() => handleDelete(user.id)}
+                    >
+                      {t('delete')}
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          {/* Pagination controls */}
+          {totalPages > 1 && (
+            <Flex justifyContent="between" className="mt-4">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(currentPage - 1)}
+              >
+                {t('previous')}
+              </Button>
+              <Text className="flex items-center">
+                {t('page')} {currentPage} {t('of')} {totalPages}
+              </Text>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(currentPage + 1)}
+              >
+                {t('next')}
+              </Button>
+            </Flex>
+          )}
         </Card>
-      </div>{' '}
+      </div>
     </div>
   );
 };

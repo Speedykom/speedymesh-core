@@ -506,6 +506,7 @@ export default function ContractDetailsPage() {
                                   <Button
                                     variant="secondary"
                                     size="sm"
+                                    className="hover:text-white"
                                     onClick={() => {
                                       setSelectedVersionId(version.version_id);
                                       setShowDifferenceViewer(true);

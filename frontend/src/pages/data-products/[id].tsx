@@ -78,6 +78,7 @@ export default function DataProductDetailsPage() {
   const isViewer = () => userRoles?.roles?.includes(`${productId}_viewer`);
   const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`); //Role Given to Team Members
   const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`); //Role Given to externals by Access Request Approval
+  const isTeamAdmin = userRoles?.roles?.includes('team_admin');
   const isPublic = dataProduct?.access_type === 'public';
   const isPrivate = dataProduct?.access_type === 'private';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
@@ -123,6 +124,8 @@ export default function DataProductDetailsPage() {
         <AccessManagementDataProductDialog
           isAccessManagementDialogOpen={isAccessManagementDialogOpen}
           setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}
+          isTeamAdmin={isTeamAdmin}
+          requestInfo={dataProduct}
         />
       </div>
       <div className="mx-2">

@@ -27,13 +27,6 @@ from socket import error as socket_error
 
 # Create your views here.
 class AccessRequests(APIView):
-    keycloak_scopes = {
-        "GET": "team:read",
-        "POST": "team:add",
-        "PUT": "team:update",
-        "DELETE": "team:delete"
-    }
-    
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)
@@ -102,19 +95,35 @@ class AccessRequests(APIView):
             purpose = request.data.get('purpose', '').strip()
             selected_team = request.data.get('selected_team', '').strip()
 
-            if access_scope == TEAM_SCOPE and selected_team == "":
+            if access_scope == TEAM_SCOPE and not selected_team:
                 return Response(
-                    {"status": "Fail", "message": "selected_team is required"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            if not purpose:
-                return Response(
-                    {"status": "Fail", "message": "purpose is required"},
+                    {"status": "Fail", "message": "Team is required"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            data_product = DataProduct.objects.get(id=pk)
+            if access_scope == TEAM_SCOPE:
+                current_user = get_current_user(request)
+                print(current_user["roles"])
+                if "team_admin" not in current_user["roles"]:
+                    return Response(
+                        {"status": "Fail", "message": "Only team admins can request access for a team."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
+            if not purpose:
+                return Response(
+                    {"status": "Fail", "message": "Purpose is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                data_product = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {"status": "Fail", "message": f"DataProduct not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
             data_product_name = data_product.name
             data_product_owner = get_current_user_profile(data_product.owner_id)
             current_user = get_current_user(request)
@@ -122,37 +131,30 @@ class AccessRequests(APIView):
 
             # Check if the access request already exists
             if access_scope == SINGLE_USER_SCOPE:
-                if AccessRequest.objects.filter(
-                requester=current_user["id"],
-                resource=pk,
-                ).exists():
+                if AccessRequest.objects.filter(requester=current_user["id"], resource=pk).exists():
                     return Response(
                         {"status": "Fail", "message": "Access request already exists."},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             elif access_scope == TEAM_SCOPE:
-                if AccessRequest.objects.filter(
-                requester_team=selected_team,
-                resource=pk,
-                ).exists():
+                if AccessRequest.objects.filter(requester_team=selected_team, resource=pk).exists():
                     return Response(
                         {"status": "Fail", "message": "Access request already exists."},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             else:
                 return Response(
-                        {"status": "Bad Request", "message": "Specify a correct access_scope."},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+                    {"status": "Bad Request", "message": "Specify a correct access_scope."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
             self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
-        except DataProduct.DoesNotExist:
-            return Response(
-                {"status": "Fail", "message": f"DataProduct not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+
         except (ImproperlyConfigured, socket_error) as e:
-            return Response({"status": "Fail", "message": f"Email notification failed : {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"status": "Fail", "message": f"Email notification failed: {str(e)}"},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
         return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
     def patch(self, request):
@@ -270,7 +272,7 @@ class AccessRequestsDataProducts(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        if not DataProduct.objects.get(id=dp_id).exists() :
+        if not DataProduct.objects.filter(id=dp_id).exists():
             return Response(
                 {"status": "Fail", "message": "There is no Data Product with this id"},
                 status=status.HTTP_400_BAD_REQUEST

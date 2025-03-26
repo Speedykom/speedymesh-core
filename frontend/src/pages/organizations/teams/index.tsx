@@ -14,35 +14,35 @@ export default function OrganizationDetails() {
           {t('organizationDetails.orgDetailsHeader')}
         </div>
       </div>
-      <div className="flex flex-row gap-x-2 my-7 max-w-5xl">
-        <Card className="py-1 flex flex-col my-auto h-28 border-dashed border-gray-300 border-[2px] items-center justify-center gap-x-2">
-          <div className="text-gray-500 font-light text-center text-lg">
+      <div className="flex flex-wrap gap-4 my-7 max-w-5xl">
+        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
+          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
             {t('organizationDetails.orgAdminLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">
+          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
             {data?.user.full_name}
           </div>
         </Card>
-        <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
-          <div className="text-gray-500 font-light text-center text-lg">
+        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
+          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
             {t('organizationDetails.orgNameLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">
+          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
             {data?.organization_name}
           </div>
         </Card>
-        <Card className="h-28 flex-col justify-center border-dashed border-gray-300 border-[2px]">
-          <div className="text-gray-500 font-light text-center text-lg">
+        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
+          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
             {t('organizationDetails.activeTeamsLabel')}
           </div>
-          <div className="font-bold text-2xl text-accent text-center">
+          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
             {data?.teams_count}
           </div>
         </Card>
       </div>
       <TeamManagement
         teams={data?.teams || []}
-        organization_name={data?.organization_name}
+        organization_name={data?.organization_name || ''}
       />
     </Layout>
   );

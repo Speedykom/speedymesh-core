@@ -293,9 +293,7 @@ export default function DataProductDetailsPage() {
           <AuditTrail dataProduct={dataProduct} />
         )}
         {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
-          <GovernanceDataProductsTab
-            schema={dataProduct.discovery_port?.metadata?.schema}
-          />
+          <GovernanceDataProductsTab />
         )}
 
         <TabGroup defaultIndex={selectedTabs.tabsListTwo}>

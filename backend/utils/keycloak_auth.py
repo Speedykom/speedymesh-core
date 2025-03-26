@@ -171,16 +171,19 @@ def list_users_with_roles_on_data_product(data_product_id):
     keycloak_admin = get_keycloak_admin()
     users = keycloak_admin.get_users()
 
-    viewer_role = f"{data_product_id}_viewer"
-    editor_role = f"{data_product_id}_editor"
-
-    data_product = DataProduct.objects.get(id=data_product_id)
+    # Define expected user roles in priority order
+    role_priority = {
+        f"{data_product_id}_owner": "owner",
+        f"{data_product_id}_editor": "editor",
+        f"{data_product_id}_consumer": "consumer",
+        f"{data_product_id}_viewer": "viewer"
+    }
 
     user_roles = []
     for user in users:
         # Get user roles and groups from keykloak
-        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"])
-        user_roles_list = [role["name"] for role in user_realm_roles]
+        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"]) or []
+        user_roles_list = {role["name"] for role in user_realm_roles}
         user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
         # Extract all users' teams and organizations
         user_teams = [
@@ -189,32 +192,20 @@ def list_users_with_roles_on_data_product(data_product_id):
         if group.get("path") and group["path"].count("/") > 1
         ]
         user_organizations = list(set(
-            group['path'].split("/")[1]
+            group['path'].split("/")[1] if '/' in group['path'] else None
             for group in user_groups
             if 'parentGroup' not in group or group['parentGroup'] == "/"
         ))
-        
-        # Determine permissions
-        permissions = []
-        is_owner = False
 
-        # Check if user is a team admin (Owner)
-        for user_group in user_groups:
-            team_admins = get_team_admins(user_group["id"])
-            admin_ids = [admin["id"] for admin in team_admins]
-            if user["id"] in admin_ids:
-                permissions.append("owner")
-                is_owner = True
-                break
+        # Extract permissions (sorted by priority)
+        permissions = [
+            role_name 
+            for role, role_name in role_priority.items() 
+            if role in user_roles_list
+        ]
         
-        # If not an owner, check for other roles
-        if not is_owner:
-            if data_product.team_id in [user_group["id"] for user_group in user_groups]:
-                permissions.append("editor")
-            elif viewer_role in user_roles_list and editor_role in user_roles_list:
-                permissions.append("consumer")
-            elif viewer_role in user_roles_list:
-                permissions.append("viewer")
+        # Determine all permissions based on Keycloak roles
+        permissions = [role_name for role, role_name in role_priority.items() if role in user_roles_list]
 
         if permissions:
             user_roles.append({
@@ -226,7 +217,6 @@ def list_users_with_roles_on_data_product(data_product_id):
             })
     return user_roles
 
-    
 
 def assign_role_to_user(user_id, role_name):
     '''Assing a role to a user'''

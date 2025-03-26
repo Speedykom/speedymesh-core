@@ -190,9 +190,9 @@ export default function DataProductList() {
         </TabList>
       </TabGroup>
       <div className="flex flex-row justify-end w-full gap-x-10 my-3">
-        <div onClick={openSidebar} className="flex flex-row cursor-pointer">
-          <MdAddBox size={40} color="00764B" className="rounded-md" />
-          <Button variant="light" className=" border-0 w-32">
+        <div onClick={openSidebar} className="flex flex-row cursor-pointer items-center justify-center">
+          <MdAddBox size={40} color="00764B" className="rounded-md flex-shrink-0" />
+          <Button variant="light" className=" border-0 w-32 w-auto whitespace-nowrap">
             {t('addDataProduct.title')}
           </Button>
         </div>

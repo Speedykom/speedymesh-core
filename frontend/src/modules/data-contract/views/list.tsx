@@ -120,10 +120,10 @@ export default function DataContractsList() {
               event.preventDefault();
               setAddComponent(true);
             }}
-            className="flex flex-row cursor-pointer gap-x-3"
+            className="flex flex-row cursor-pointer items-center justify-center"
           >
-            <MdAddBox size={40} color="00764B" className="rounded-md" />
-            <Button variant="light" className=" border-0 w-32">
+            <MdAddBox size={40} color="00764B" className="rounded-md flex-shrink-0" />
+            <Button variant="light" className=" border-0 w-32 w-auto whitespace-nowrap">
               {t('dataContract.createDataContract.addButton')}
             </Button>
           </div>

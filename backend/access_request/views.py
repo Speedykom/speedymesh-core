@@ -23,6 +23,7 @@ from django.core.mail import send_mail
 from rest_framework import status
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
+from utils.notification_service import NotificationService
 import logging
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,10 @@ logger = logging.getLogger(__name__)
 
 # Create your views here.
 class AccessRequests(APIView):
+
+    def __init__(self):
+        self.notification_service = NotificationService()
+
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)

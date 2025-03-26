@@ -11,9 +11,11 @@ import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
-
+import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
+  const { data: currentTeam } = useGetCurrentUserTeamsQuery();
+  const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
   const {
     data: DataProduct,
@@ -75,7 +77,7 @@ export default function DataProductList() {
       return currentUser ? product.owner_id === currentUser.id : false;
     }
     if (activeTab === '3') {
-      if (product.access_type === 'private') return false;
+      return !currentTeams.includes(product.team_id);
     }
     return true;
   });

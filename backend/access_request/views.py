@@ -324,6 +324,7 @@ class AccessRequests(APIView):
                 resource_name=data_product.name,
                 purpose=purpose,
                 requester_team=selected_team,
+                requester_team_name=selected_team,
                 access_scope=access_scope
             )
         access_request.save()
@@ -368,7 +369,7 @@ class AccessRequestsDataProducts(APIView):
                         "username": user.get("username"),
                         "first_name": user.get('firstName', ''),
                         "last_name": user.get('lastName', ''),
-                        "team": access_request.requester_team
+                        "team": access_request.requester_team_name
                     },
                     "visibility": access_request.access_scope,
                     "scope": access_request.access_scope

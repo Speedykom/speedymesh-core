@@ -1,6 +1,6 @@
 import { Button, TextInput } from '@tremor/react';
 import 'react-international-phone/style.css';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import {
@@ -11,8 +11,12 @@ import { toast } from 'react-toastify';
 
 export default function AddAdminSidebar({
   setSidebar,
+  sidebar,
+  orgAdminIds,
 }: {
   setSidebar: React.Dispatch<React.SetStateAction<boolean>>;
+  sidebar: boolean;
+  orgAdminIds: string[];
 }) {
   const {
     register,
@@ -48,8 +52,10 @@ export default function AddAdminSidebar({
 
   const filteredUsers =
     Array.isArray(users) && !isUsersLoading
-      ? users.filter((user: any) =>
-          user.username?.toLowerCase().includes(searchQuery.toLowerCase())
+      ? users.filter(
+          (user: any) =>
+            user.username?.toLowerCase().includes(searchQuery.toLowerCase()) &&
+            !orgAdminIds?.includes(user.id)
         )
       : [];
 
@@ -82,11 +88,19 @@ export default function AddAdminSidebar({
         toast.error(t('organizationDetails.organizationNameAlreadyExists'));
       } else {
         reset();
+        setSelectedUser(t('addOrgSidebar.selectUser'));
+        setUserId('');
         setSidebar(false);
       }
     } catch (err) {}
   };
-
+  useEffect(() => {
+    if (!sidebar) {
+      reset();
+      setSelectedUser(t('addOrgSidebar.selectUser'));
+      setUserId('');
+    }
+  }, [sidebar, reset, t]);
   return (
     <div className="mx-3 space-y-2 mt-3">
       <div className="font-semibold">{t('addOrgSidebar.addAdminLabel')}</div>

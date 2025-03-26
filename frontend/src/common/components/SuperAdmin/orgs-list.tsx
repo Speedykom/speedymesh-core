@@ -19,18 +19,26 @@ import EditOrgSidebar from './sidebars/edit-org';
 
 export default function OrganizationList() {
   const { t } = useTranslation();
-  const { data: testData } = useListOrganizationsQuery();
+  const { data: testData } = useListOrganizationsQuery() as {
+    data?: { organizations: any[] };
+  };
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [sidebar, setSidebar] = useState<boolean>(false);
   const [editSidebar, setEditSidebar] = useState<boolean>(false);
   const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
+  const orgAdminIds =
+    testData?.organizations?.map((item) => item.organization_admin?.id) || [];
   return (
     <div>
       <div className="flex flex-row gap-x-2 justify-end py-3">
         <div
           className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
         >
-          <AddAdminSidebar setSidebar={setSidebar} />
+          <AddAdminSidebar
+            setSidebar={setSidebar}
+            sidebar={sidebar}
+            orgAdminIds={orgAdminIds}
+          />
         </div>
         <div
           className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${editSidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}

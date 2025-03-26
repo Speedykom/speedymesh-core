@@ -420,6 +420,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           theme: 'light',
         });
         handleOnClose();
+        // setTimeout(() => {
+        //   window.location.reload();
+        // }, 500);
         await dispatch(
           dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
         ).unwrap();

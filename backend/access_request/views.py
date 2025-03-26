@@ -362,14 +362,14 @@ class AccessRequestsDataProducts(APIView):
         for access_request in access_requests:
             try:
                 user = keycloak_admin.get_user(access_request.requester)
-                user_data = {
-                    "username": user.get("username"),
-                    "first_name": user.get('firstName', ''),
-                    "last_name": user.get('lastName', ''),
-                    "team": access_request.requester_team
-                }
                 request_details = {
-                    "user": user_data,
+                    "id": str(access_request.id),
+                    "user": {
+                        "username": user.get("username"),
+                        "first_name": user.get('firstName', ''),
+                        "last_name": user.get('lastName', ''),
+                        "team": access_request.requester_team
+                    },
                     "visibility": access_request.access_scope,
                     "scope": access_request.access_scope
                 }

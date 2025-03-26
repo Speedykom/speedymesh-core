@@ -52,7 +52,7 @@ export default function ContractCard({
     <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center ">
-          <h2 className="text-2xl font-medium pr-10">{title}</h2>
+          <h2 className="text-2xl font-medium pr-10 break-all">{title}</h2>
 
           <button
             onClick={triggerDeleteConfirmation}

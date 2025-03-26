@@ -209,7 +209,6 @@ export const MyPipelines = () => {
               >
                 {item.name}
               </p>
-              <p className="text-gray-500 text-sm">{'location'}</p>
             </div>
             <div className="absolute top-2 right-2">
               <Image
@@ -221,21 +220,6 @@ export const MyPipelines = () => {
             </div>
           </div>
           <div className="py-4">
-            <div>
-              <p className="text-sm text-gray-500 flex items-center gap-x-1">
-                <FaUsers className="w-4 h-4 mr-1" />
-                <span className="font-bold">1</span>
-                {t('dataPipelines.consumers')}
-              </p>
-              <p className="text-gray-500 text-sm flex items-center">
-                <FaRegEdit className="w-4 h-4 mr-1" />
-                {t('dataPipelines.lastUpdate')} {'07/11/2024 21:50'}
-              </p>
-            </div>
-            <div className="flex flex-row gap-x-1 items-center">
-              <HiUserGroup size={'20'} className="text-gray-500" />
-              <span className="text-gray-500 text-sm">{'Group Name'}</span>
-            </div>
             <div>
               <p className="text-gray-500 text-sm">
                 {t('Creation date')}: {formatPipelineDate(item.created)}

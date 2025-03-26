@@ -44,7 +44,7 @@ export default function ProductCard({
         style={{ pointerEvents: disabled ? 'none' : 'auto' }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-black">
+          <h2 className="text-2xl font-semibold text-black break-all">
             {disabled ? disabledContent : title}
           </h2>
           {edit != undefined && !disabled && (

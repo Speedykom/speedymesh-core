@@ -2,9 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
-import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
-import { useMarkReadMutation } from '../redux/notificationsApi';
 import { dataProductApi } from '@/modules/data-product/data-product';
 
 interface WebSocketContextProps {
@@ -23,7 +21,6 @@ export const WebSocketProvider = ({
   const [isConnected, setIsConnected] = useState(false);
   const userId = useSelector(selectCurrentUserId);
   const dispatch = useDispatch();
-  const [markRead] = useMarkReadMutation();
 
   useEffect(() => {
     if (!userId) return;
@@ -44,21 +41,6 @@ export const WebSocketProvider = ({
           ])
         );
       }
-      toast.success(`${notification} (Type: ${notificationType})`, {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-        onClose: () => {
-          if (data?.id) {
-            markRead(data.id);
-          }
-        },
-      });
     };
 
     websocketClient.connect(userId);

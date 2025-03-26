@@ -6,6 +6,7 @@ interface User {
 }
 
 export interface AccessRequest {
+  id: string;
   user: User;
   data_product: string;
 }

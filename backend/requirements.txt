@@ -193,3 +193,6 @@ twisted[tls]>=22.4
 typer<0.16,>=0.15.1
 uvicorn==0.32.1
 wincertstore==0.2
+pytest==7.2.2
+pytest-django==4.5.2
+pytest-cov==6.0.0

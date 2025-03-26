@@ -21,7 +21,7 @@ interface DataProductRequestInstance {
   user: {
     first_name: string;
     last_name: string;
-    team: string;
+    team?: string | null;
   };
   visibility: string;
 }
@@ -105,7 +105,9 @@ export default function AccessRequestsTable({
                 <TableCell className="!py-0 my-0">
                   {e?.user?.first_name} {e?.user?.last_name}
                 </TableCell>
-                <TableCell className="!py-0 my-0">{e?.user?.team}</TableCell>
+                <TableCell className="!py-0 my-0">
+                  {e?.user?.team ? e.user.team : 'N/A'}
+                </TableCell>
                 <TableCell className="!py-0 my-0">{e?.visibility}</TableCell>
                 <TableCell className="text-xs space-x-1">
                   <Button

@@ -220,7 +220,7 @@ class AccessRequests(APIView):
                     email_subject = "Mise à jour du statut de la demande d'accès"
                     if request_decision.upper() == STATUS_APPROVED:
                         resource_status ="acceptée"
-                    elif request_decision.upper() == STATUS_PENDING:
+                    elif request_decision.upper() == STATUS_DENIED:
                         resource_status ="refusée"
 
                 user = keycloak_admin.get_user(request.requester)
@@ -356,8 +356,11 @@ class AccessRequestsDataProducts(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-
-        access_requests = AccessRequest.objects.filter(resource=dp_id).all()
+        # Only return requests with PENDING status
+        access_requests = AccessRequest.objects.filter(
+            resource=dp_id,
+            status="Pending"
+        ).all()
 
         result = []
         for access_request in access_requests:

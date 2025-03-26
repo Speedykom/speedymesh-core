@@ -122,8 +122,15 @@ export default function DataContractsList() {
             }}
             className="flex flex-row cursor-pointer items-center justify-center"
           >
-            <MdAddBox size={40} color="00764B" className="rounded-md flex-shrink-0" />
-            <Button variant="light" className=" border-0 w-32 w-auto whitespace-nowrap">
+            <MdAddBox
+              size={40}
+              color="00764B"
+              className="rounded-md flex-shrink-0"
+            />
+            <Button
+              variant="light"
+              className=" border-0 w-32 w-auto whitespace-nowrap"
+            >
               {t('dataContract.createDataContract.addButton')}
             </Button>
           </div>

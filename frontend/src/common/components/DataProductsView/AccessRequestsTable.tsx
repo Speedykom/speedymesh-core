@@ -115,7 +115,6 @@ export default function AccessRequestsTable({
                     size="xs"
                     onClick={() => {
                       if (!e.id) {
-                        console.error('Missing request ID');
                         return;
                       }
                       handleRequestDecision(e.id, 'APPROVED');
@@ -133,7 +132,6 @@ export default function AccessRequestsTable({
                     color="red"
                     onClick={() => {
                       if (!e.id) {
-                        console.error('Missing request ID');
                         return;
                       }
                       handleRequestDecision(e.id, 'DENIED');

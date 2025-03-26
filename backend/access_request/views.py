@@ -163,37 +163,36 @@ class AccessRequests(APIView):
     def patch(self, request):
         '''endpoint for updating'''
         current_user = get_current_user(request)
-        if not (f"{request.resource}_owner" in current_user["roles"]):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
-        language = request.data.get("user_language", "EN")
+
         try:
             request_decision = request.data["request_decision"]
             request_id = request.data["request_id"]
         except Exception:
             return JsonResponse({"message":"Missing params"}, status=400)
 
-        request = AccessRequest.objects.filter(id=request_id).first()
-        if request is None:
+        access_request = AccessRequest.objects.filter(id=request_id).first()
+        if access_request is None:
             logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message":"No request with this id"}, status=400)
 
-        request.status = request_decision
-        request.save()
+        if not (f"{access_request.resource}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
 
-        #
-        #   SEND EMAIL TO THE CONCERNED USER TO TELL IF THE REQUEST IS DENIED / ACCEPTED
-        #
+        language = request.data.get("user_language", "EN")
+        access_request.status = request_decision
+        access_request.save()
 
         # The resource name should be queried from that database
         keycloak_admin = get_keycloak_admin()
-        resource_name = request.resource_name
+        resource_name = access_request.resource_name
+
         if request_decision.upper() == STATUS_APPROVED:
-            if request.access_scope.upper() == SINGLE_USER_SCOPE:
-                assign_role_to_user(request.requester, f"{request.resource}_consumer")
-                logger.info(f"Assigned consumer role to user {request.requester}")
-            if request.access_scope.upper() == TEAM_SCOPE:
-                assign_role_to_team(request.requester_team, f"{request.resource}_consumer")
-                logger.info(f"Assigned consumer role to team {request.requester_team}")
+            if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
+                assign_role_to_user(access_request.requester, f"{access_request.resource}_consumer")
+                logger.info(f"Assigned consumer role to user {access_request.requester}")
+            if access_request.access_scope.upper() == TEAM_SCOPE:
+                assign_role_to_team(access_request.requester_team, f"{access_request.resource}_consumer")
+                logger.info(f"Assigned consumer role to team {access_request.requester_team}")
 
         # Prepare notification message based on language and decision
         try:
@@ -223,7 +222,7 @@ class AccessRequests(APIView):
                     elif request_decision.upper() == STATUS_DENIED:
                         resource_status ="refusée"
 
-                user = keycloak_admin.get_user(request.requester)
+                user = keycloak_admin.get_user(access_request.requester)
                 requester_email, requester_name = user["email"], user["firstName"]
 
                 template_file_name = f"access_request_status_{language.upper()}.jinja.html"
@@ -263,19 +262,19 @@ class AccessRequests(APIView):
             # Send in-app notification
             try:
                 self.notification_service.notify_user_sync(
-                    user_id=request.requester,
+                    user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
                     notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
                 )
-                logger.info(f"Successfully sent in-app notification for request {request_id} to user {request.requester}")
+                logger.info(f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}")
             except Exception as notification_error:
                 logger.error(
                     f"Failed to send in-app notification for request {request_id}: {str(notification_error)}",
                     exc_info=True,
                     extra={
                         'request_id': request_id,
-                        'user_id': request.requester,
+                        'user_id': access_request.requester,
                         'resource': resource_name
                     }
                 )

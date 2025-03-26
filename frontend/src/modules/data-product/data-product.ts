@@ -79,6 +79,25 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
+    updateAccessRequest: builder.mutation<
+      void,
+      {
+        request_id: string;
+        request_decision: string;
+        user_language?: string;
+      }
+    >({
+      query: ({ request_id, request_decision, user_language = 'EN' }) => ({
+        url: `/access_requests/`,
+        method: 'PATCH',
+        body: {
+          request_id,
+          request_decision,
+          user_language,
+        },
+      }),
+      invalidatesTags: ['DataProduct'],
+    }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({
         url: '/tags/',
@@ -131,6 +150,7 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useRequestAccessMutation,
+  useUpdateAccessRequestMutation,
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,

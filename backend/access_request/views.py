@@ -23,6 +23,9 @@ from django.core.mail import send_mail
 from rest_framework import status
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # Create your views here.
@@ -171,6 +174,7 @@ class AccessRequests(APIView):
 
         request = AccessRequest.objects.filter(id=request_id).first()
         if request is None:
+            logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message":"No request with this id"}, status=400)
 
         request.status = request_decision
@@ -181,42 +185,115 @@ class AccessRequests(APIView):
         #
 
         # The resource name should be queried from that database
-        keyclaok_admin = get_keycloak_admin()
-
+        keycloak_admin = get_keycloak_admin()
         resource_name = request.resource_name
         if request_decision.upper() == STATUS_APPROVED:
             if request.access_scope.upper() == SINGLE_USER_SCOPE:
                 assign_role_to_user(request.requester, f"{request.resource}_consumer")
+                logger.info(f"Assigned consumer role to user {request.requester}")
             if request.access_scope.upper() == TEAM_SCOPE:
                 assign_role_to_team(request.requester_team, f"{request.resource}_consumer")
+                logger.info(f"Assigned consumer role to team {request.requester_team}")
 
-        if language.upper() == ENGLISH:
-            subject = "Access request status update"
-            resource_status = request_decision
-        elif language.upper() == FRENCH:
-            subject = "Mise à jour du statut de la demande d'accès"
-            if request_decision.upper() == STATUS_APPROVED:
-                resource_status ="acceptée"
-            elif request_decision.upper() == STATUS_PENDING:
-                resource_status ="refusée"
-        user = keyclaok_admin.get_user(request.requester)
-        requester_email, requester_name = user["email"], user["firstName"]
-        template_file_name = f"access_request_status_{language.upper()}.jinja.html"
-        with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)
-        sender = os.getenv("MAIL_USER")
-        # querie the user email from keycloak
+        # Prepare notification message based on language and decision
+        try:
+            if language.upper() == ENGLISH:
+                notification_title = "Access request status update"
+                if request_decision.upper() == STATUS_APPROVED:
+                    notification_message = f"Your access request for {resource_name} has been approved"
+                else:
+                    notification_message = f"Your access request for {resource_name} has been denied"
+            elif language.upper() == FRENCH:
+                notification_title = "Mise à jour du statut de la demande d'accès"
+                if request_decision.upper() == STATUS_APPROVED:
+                    notification_message = f"Votre demande d'accès pour {resource_name} a été acceptée"
+                else:
+                    notification_message = f"Votre demande d'accès pour {resource_name} a été refusée"
 
-        recipients = [f"{requester_email}"]
-        password = os.getenv("MAIL_PASSWORD")
+            # Send email notification
+            email_sent = False
+            try:
+                if language.upper() == ENGLISH:
+                    email_subject = "Access request status update"
+                    resource_status = request_decision
+                elif language.upper() == FRENCH:
+                    email_subject = "Mise à jour du statut de la demande d'accès"
+                    if request_decision.upper() == STATUS_APPROVED:
+                        resource_status ="acceptée"
+                    elif request_decision.upper() == STATUS_PENDING:
+                        resource_status ="refusée"
 
-        msg = MIMEText(body, 'html')
-        msg['Subject'] = subject
-        msg['From'] = sender
-        msg['To'] = ', '.join(recipients)
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
-            smtp_server.login(sender, password)
-            smtp_server.sendmail(sender, recipients, msg.as_string())
+                user = keycloak_admin.get_user(request.requester)
+                requester_email, requester_name = user["email"], user["firstName"]
+
+                template_file_name = f"access_request_status_{language.upper()}.jinja.html"
+                with open("email_templates/" + template_file_name) as f:
+                    body = Template(f.read()).render(
+                        resource_name=resource_name,
+                        resource_status=resource_status,
+                        requester_name=requester_name
+                    )
+
+                sender = os.getenv("MAIL_USER")
+                recipients = [f"{requester_email}"]
+                password = os.getenv("MAIL_PASSWORD")
+
+                msg = MIMEText(body, 'html')
+                msg['Subject'] = email_subject
+                msg['From'] = sender
+                msg['To'] = ', '.join(recipients)
+
+                with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+                    smtp_server.login(sender, password)
+                    smtp_server.sendmail(sender, recipients, msg.as_string())
+
+                email_sent = True
+                logger.info(f"Successfully sent email notification for request {request_id} to {requester_email}")
+            except Exception as email_error:
+                logger.error(
+                    f"Failed to send email notification for request {request_id}: {str(email_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'recipient': requester_email,
+                        'resource': resource_name
+                    }
+                )
+
+            # Send in-app notification
+            try:
+                self.notification_service.notify_user_sync(
+                    user_id=request.requester,
+                    message=notification_message,
+                    title=notification_title,
+                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
+                )
+                logger.info(f"Successfully sent in-app notification for request {request_id} to user {request.requester}")
+            except Exception as notification_error:
+                logger.error(
+                    f"Failed to send in-app notification for request {request_id}: {str(notification_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'user_id': request.requester,
+                        'resource': resource_name
+                    }
+                )
+
+            if not email_sent:
+                logger.warning(f"Email notification failed for request {request_id}")
+
+        except Exception as e:
+            logger.error(
+                f"Error preparing notifications for request {request_id}: {str(e)}",
+                exc_info=True,
+                extra={
+                    'request_id': request_id,
+                    'resource': resource_name,
+                    'decision': request_decision
+                }
+            )
+
         return JsonResponse({"message": "request updated successfully"})
 
     def send_access_request_email(self, data_product_name, data_product_owner, username):

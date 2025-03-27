@@ -85,22 +85,16 @@ export default function AccessManagementDataProductDialog({
       );
       const selectedTeamName = selectedTeamObj?.name || '';
 
-      const requestData: {
-        id: string;
-        access_scope: string;
-        purpose: string;
-        selected_team?: string;
-        selected_team_name?: string;
-      } = {
+      const requestData = {
         id: id as string,
         access_scope,
         purpose: selectedPurpose,
+        ...(consumerChoice === 2 &&
+          selectedTeam && {
+            selected_team: selectedTeam,
+            selected_team_name: selectedTeamName,
+          }),
       };
-
-      if (consumerChoice === 2 && selectedTeam) {
-        requestData.selected_team = selectedTeam;
-        requestData.selected_team_name = selectedTeamName;
-      }
 
       await requestAccess(requestData).unwrap();
 

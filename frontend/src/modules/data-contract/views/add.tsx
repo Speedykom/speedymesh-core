@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
 import { Property } from '../interface';
+import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 
 const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
 const DATA_OBJECT_TYPES: string[] = ['Table'];
@@ -26,10 +27,6 @@ const LOGICAL_TYPES: string[] = [
   'BOOLEAN',
 ];
 const AVAILABLE_CONSTRAINTS: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
-const isValidObjectOrPropertyName = (name: string): boolean => {
-  // Data Object & Properties Names can only contain alphanumeric characters and underscores, cannot start with a number, and no special characters or spaces.
-  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
-};
 
 interface AddDataContractProps {
   panelState: boolean;

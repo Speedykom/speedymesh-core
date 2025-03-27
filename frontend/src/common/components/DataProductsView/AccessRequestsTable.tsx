@@ -90,7 +90,7 @@ export default function AccessRequestsTable({
               {t('dataProductsGovernance.usersNameFeature')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductsGovernance.teamNameLabel')}
+              {t('dataProductsGovernance.teamName')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
               {t('dataProductsGovernance.type')}
@@ -107,7 +107,7 @@ export default function AccessRequestsTable({
                   {e?.user?.first_name} {e?.user?.last_name}
                 </TableCell>
                 <TableCell className="!py-0 my-0">
-                  {e?.requester_team_name || 'N/A'}
+                  {e?.user?.team || 'N/A'}
                 </TableCell>
                 <TableCell className="!py-0 my-0">{e?.visibility}</TableCell>
                 <TableCell className="text-xs space-x-1">

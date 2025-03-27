@@ -26,6 +26,10 @@ const LOGICAL_TYPES: string[] = [
   'BOOLEAN',
 ];
 const AVAILABLE_CONSTRAINTS: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
+const validateDataObjectName = (name: string): boolean => {
+  // Data Object Names (e.g., Table names) can only contain alphanumeric characters and underscores, cannot start with a number, and no special characters or spaces.
+  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+};
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -153,6 +157,7 @@ export const AddDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
+      validateDataObjectName(formData.schema.name) &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0
     );
@@ -340,11 +345,22 @@ export const AddDataContract = ({
                     })
                   }
                   type="text"
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
+                    formData.schema.name &&
+                    !validateDataObjectName(formData.schema.name)
+                      ? 'border-red-500'
+                      : ''
+                  }`}
                   placeholder={t(
                     'dataContract.addDataContract.objectNamePlaceholder'
                   )}
                 />
+                {formData.schema.name &&
+                  !validateDataObjectName(formData.schema.name) && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {t('dataContract.addDataContract.invalidTableNameError')}
+                    </p>
+                  )}
               </div>
 
               {/* Data Object Physical Type */}

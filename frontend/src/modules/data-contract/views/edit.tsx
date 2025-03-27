@@ -29,7 +29,7 @@ const LOGICAL_TYPES: string[] = [
   'BOOLEAN',
 ];
 const AVAILABLE_CONSTRAINTS: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
-const validateDataObjectName = (name: string): boolean => {
+const isValidObjectOrPropertyName = (name: string): boolean => {
   // Data Object Names (e.g., Table names) can only contain alphanumeric characters and underscores, cannot start with a number, and no special characters or spaces.
   return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
 };
@@ -187,9 +187,17 @@ export const EditDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
-      validateDataObjectName(formData.schema.name) &&
+      isValidObjectOrPropertyName(formData.schema.name) &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0
+    );
+  };
+
+  const isPropertyValid = (): boolean => {
+    return (
+      isValidObjectOrPropertyName(newProperty.name) &&
+      newProperty.name.trim() !== '' &&
+      newProperty.logicalType !== ''
     );
   };
 
@@ -429,7 +437,7 @@ export const EditDataContract = ({
                   type="text"
                   className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
                     formData.schema.name &&
-                    !validateDataObjectName(formData.schema.name)
+                    !isValidObjectOrPropertyName(formData.schema.name)
                       ? 'border-red-500'
                       : ''
                   }`}
@@ -438,7 +446,7 @@ export const EditDataContract = ({
                   )}
                 />
                 {formData.schema.name &&
-                  !validateDataObjectName(formData.schema.name) && (
+                  !isValidObjectOrPropertyName(formData.schema.name) && (
                     <p className="mt-1 text-sm text-red-600">
                       {t('dataContract.addDataContract.invalidTableNameError')}
                     </p>
@@ -536,11 +544,24 @@ export const EditDataContract = ({
                   onChange={(e) =>
                     setNewProperty({ ...newProperty, name: e.target.value })
                   }
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
+                    newProperty.name &&
+                    !isValidObjectOrPropertyName(newProperty.name)
+                      ? 'border-red-500'
+                      : ''
+                  }`}
                   placeholder={t(
                     'dataContract.addDataContract.propertyNameLabel'
                   )}
                 />
+                {newProperty.name &&
+                  !isValidObjectOrPropertyName(newProperty.name) && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {t(
+                        'dataContract.addDataContract.invalidPropertyNameError'
+                      )}
+                    </p>
+                  )}
                 <Select
                   value={newProperty.logicalType}
                   onValueChange={(value) =>
@@ -580,6 +601,7 @@ export const EditDataContract = ({
                     ? handleSaveProperty
                     : handleAddProperty
                 }
+                disabled={!isPropertyValid()}
               >
                 {editingPropertyIndex !== null
                   ? t('dataContract.editDataContract.savePropertyButton')

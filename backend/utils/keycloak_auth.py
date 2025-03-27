@@ -197,14 +197,7 @@ def list_users_with_roles_on_data_product(data_product_id):
             if 'parentGroup' not in group or group['parentGroup'] == "/"
         ))
 
-        # Extract permissions (sorted by priority)
-        permissions = [
-            role_name 
-            for role, role_name in role_priority.items() 
-            if role in user_roles_list
-        ]
-        
-        # Determine all permissions based on Keycloak roles
+        # Extract all permissions (keycloak roles) sorted by priority
         permissions = [role_name for role, role_name in role_priority.items() if role in user_roles_list]
 
         if permissions:

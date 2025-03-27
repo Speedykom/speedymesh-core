@@ -2,8 +2,10 @@ import { Card, Callout } from '@tremor/react';
 import {
   UserGroupIcon,
   ExclamationTriangleIcon,
+  CheckCircleIcon,
 } from '@heroicons/react/24/outline';
 import { FaRegEdit, FaUsers } from 'react-icons/fa';
+import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
 
 interface ProductCardProps {
   title: string;
@@ -28,6 +30,9 @@ export default function ProductCard({
   disabled = false,
 }: ProductCardProps) {
   const disabledContent = 'XXX';
+  const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
+  const status =
+    isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
   return (
     <Card
@@ -93,12 +98,22 @@ export default function ProductCard({
 
         {calloutTitle && !disabled && (
           <div className="w-full mb-4">
-            <Callout
-              icon={ExclamationTriangleIcon}
-              title={calloutTitle}
-              color="red"
-              className="w-full"
-            />
+            {status === 'running' && (
+              <Callout
+                icon={CheckCircleIcon}
+                title={calloutTitle}
+                color="green"
+                className="w-full"
+              />
+            )}
+            {status !== 'running' && (
+              <Callout
+                icon={ExclamationTriangleIcon}
+                title={calloutTitle}
+                color="red"
+                className="w-full"
+              />
+            )}
           </div>
         )}
       </div>

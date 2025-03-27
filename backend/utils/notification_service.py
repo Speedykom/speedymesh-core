@@ -18,7 +18,7 @@ class NotificationService:
         )
         return notification
 
-    def notify_user_sync(self, user_id, message, title=None, notification_type='INFO'):
+    def notify_user_sync(self, user_id, message, title=None, notification_type=None):
         """
         Synchronous wrapper that runs the async notification in a background thread
         Sends a notification to a specific user
@@ -29,6 +29,8 @@ class NotificationService:
             title: Optional title for the notification
             notification_type: Type of notification (default: 'INFO')
         """
+        notification_type = notification_type or "INFO"
+        
         def run_async():
             async def async_notify():
                 await self.notify_user(user_id, message, title, notification_type)

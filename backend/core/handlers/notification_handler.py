@@ -39,7 +39,8 @@ class NotificationHandler(BaseHandler):
                     'title': notification.title,
                     'message': notification.message,
                     'created_at': notification.created_at.isoformat()
-                }
+                },
+                "notification_type": notification_type
             }
         )
         return notification

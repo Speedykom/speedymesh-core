@@ -2,9 +2,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
-import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
-import { useMarkReadMutation } from '../redux/notificationsApi';
+import { dataProductApi } from '@/modules/data-product/data-product';
 
 interface WebSocketContextProps {
   isConnected: boolean;
@@ -22,7 +21,6 @@ export const WebSocketProvider = ({
   const [isConnected, setIsConnected] = useState(false);
   const userId = useSelector(selectCurrentUserId);
   const dispatch = useDispatch();
-  const [markRead] = useMarkReadMutation();
 
   useEffect(() => {
     if (!userId) return;
@@ -32,26 +30,17 @@ export const WebSocketProvider = ({
 
     const handleNotification = (data: any) => {
       const notification = data?.message;
-
+      const notificationType = data?.notification_type;
       if (!notification) {
         return;
       }
-
-      toast.success(notification, {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-        onClose: () => {
-          if (data?.id) {
-            markRead(data.id);
-          }
-        },
-      });
+      if (notificationType === 'DataProductChanged') {
+        dispatch(
+          dataProductApi.util.invalidateTags([
+            { type: 'DataProduct', id: 'LIST' },
+          ])
+        );
+      }
     };
 
     websocketClient.connect(userId);

@@ -12,7 +12,6 @@ import {
   ChevronDownIcon,
   ArrowLeftOnRectangleIcon,
   GlobeAltIcon,
-  UserCircleIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/solid';
 import { Bars3CenterLeftIcon, BellIcon } from '@heroicons/react/24/outline';
@@ -23,6 +22,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   clearCredentials,
   selectCurrentUser,
+  selectCurrentUserId,
   useLogoutFromHopMutation,
   useLogoutMutation,
 } from '@/modules/auth/auth';
@@ -32,6 +32,9 @@ import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
 } from '@/common/redux/notificationsApi';
+import { useGetUserAvatarQuery } from '@/modules/user/user';
+import { store } from '@/common/redux/store';
+import Image from 'next/image';
 interface LanguageOption {
   code: string;
   name: string;
@@ -50,6 +53,21 @@ export default function TopBar({
   setIsOpen,
   isTabletOrMobile,
 }: TopBarProps) {
+  const myId = selectCurrentUserId(store.getState());
+
+  const {
+    data: avatarData,
+    isLoading,
+    isError,
+  } = useGetUserAvatarQuery(myId ?? '', { skip: !myId });
+
+  const [imageData, setImageData] = useState(avatarData || '');
+  useEffect(() => {
+    if (!isLoading && !isError && avatarData) {
+      setImageData(avatarData);
+    }
+  }, [avatarData, isLoading, isError]);
+
   const notificationRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const dispatch = useDispatch();
@@ -206,12 +224,18 @@ export default function TopBar({
               <Menu.Button className="inline-flex items-center justify-center">
                 <div className="flex items-center space-x-2">
                   <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#00764B] text-white">
-                    {username ? (
-                      <span className="text-sm font-semibold">
-                        {username.charAt(0).toUpperCase()}
-                      </span>
+                    {imageData != '' ? (
+                      <Image
+                        src={imageData}
+                        width={50}
+                        height={50}
+                        alt=""
+                        className="w-full h-full rounded-full"
+                      />
                     ) : (
-                      <UserCircleIcon className="w-6 h-6" />
+                      <span className="text-sm font-semibold">
+                        {username?.charAt(0).toUpperCase() || 'X'}
+                      </span>
                     )}
                   </div>
                   <div className="hidden md:flex flex-col items-start">
@@ -237,12 +261,18 @@ export default function TopBar({
                   <div className="flex items-center px-3 py-2">
                     <div className="flex-shrink-0">
                       <div className="w-10 h-10 rounded-full bg-[#00764B] flex items-center justify-center text-white">
-                        {username ? (
-                          <span className="text-lg font-semibold">
-                            {username.charAt(0).toUpperCase()}
-                          </span>
+                        {imageData != '' ? (
+                          <Image
+                            src={imageData}
+                            width={50}
+                            height={50}
+                            alt=""
+                            className="w-full h-full rounded-full"
+                          />
                         ) : (
-                          <UserCircleIcon className="w-6 h-6" />
+                          <span className="text-sm font-semibold">
+                            {username?.charAt(0).toUpperCase() || 'X'}
+                          </span>
                         )}
                       </div>
                     </div>

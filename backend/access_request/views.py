@@ -386,5 +386,34 @@ class AccessRequestsDataProducts(APIView):
                 continue
         return JsonResponse({"access_requests": result}, safe=False)
 
+class AccessRequestHistory(APIView):
 
+    def get(self, request, dp_id):
+        '''Get all access requests history for a data product'''
+        current_user = get_current_user(request)
+        if not (f"{dp_id}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
 
+        access_requests = AccessRequest.objects.filter(
+            resource=dp_id
+        ).order_by('-creation_date')
+        
+        keycloak_admin = get_keycloak_admin()
+        result = []
+        for access_request in access_requests:
+            try:
+                user = keycloak_admin.get_user(access_request.requester)
+                request_details = {
+                    "id": str(access_request.id),
+                    "requester_name": f"{user.get('firstName', '')} {user.get('lastName', '')}" if access_request.access_scope == 'SINGLE_USER' else access_request.requester_team_name,
+                    "requester_type": "User" if access_request.access_scope == 'SINGLE_USER' else "Team",
+                    "purpose": access_request.purpose,
+                    "status": access_request.status,
+                    "created_at": access_request.creation_date.strftime("%Y-%m-%d %H:%M:%S"),
+                    "access_scope": access_request.access_scope
+                }
+                result.append(request_details)
+            except KeycloakError as e:
+                continue
+
+        return JsonResponse({"history": result}, safe=False)

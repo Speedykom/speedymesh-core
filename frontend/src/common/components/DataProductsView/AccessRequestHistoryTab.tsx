@@ -21,7 +21,7 @@ interface AccessRequestHistoryItem {
   access_scope: string;
 }
 
-export function AccessRequestHistoryTab({ dpId }: { dpId: string }) {
+export default function AccessRequestHistoryTab({ dpId }: { dpId: string }) {
   const { t } = useTranslation();
   const { data, isLoading } = useGetAccessHistoryQuery(dpId);
 

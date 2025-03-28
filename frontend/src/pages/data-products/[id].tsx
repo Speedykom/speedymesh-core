@@ -8,6 +8,7 @@ import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProd
 import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
+import AccessRequestHistoryTab from '@/common/components/DataProductsView/AccessRequestHistoryTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionHistory from '@/common/components/DataProductsView/ExecutionHistory';
@@ -294,6 +295,9 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
           <GovernanceDataProductsTab />
+        )}
+        {selectedTabs.tabsListOne === 5 && isOwner() && (
+          <AccessRequestHistoryTab dpId={dataProduct.id} />
         )}
 
         <TabGroup defaultIndex={selectedTabs.tabsListTwo}>

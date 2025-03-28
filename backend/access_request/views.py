@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
@@ -397,7 +397,7 @@ class AccessRequestHistory(APIView):
         access_requests = AccessRequest.objects.filter(
             resource=dp_id
         ).order_by('-creation_date')
-        
+
         keycloak_admin = get_keycloak_admin()
         result = []
         for access_request in access_requests:
@@ -417,3 +417,27 @@ class AccessRequestHistory(APIView):
                 continue
 
         return JsonResponse({"history": result}, safe=False)
+
+    def patch(self, request, dp_id, request_id):
+        '''Revoke access for a data product'''
+        current_user = get_current_user(request)
+
+        if not (f"{dp_id}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+
+        access_request = AccessRequest.objects.filter(id=request_id).first()
+        if not access_request:
+            return JsonResponse({"message": "Request not found"}, status=404)
+
+        if access_request.status != 'Approved':
+            return JsonResponse({"message": "Only approved requests can be revoked"}, status=400)
+
+        if access_request.access_scope == 'SINGLE_USER':
+            revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
+        else:
+            revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
+
+        access_request.status = 'Revoked'
+        access_request.save()
+
+        return JsonResponse({"message": "Access revoked successfully"})

@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from django.http import JsonResponse
 from team.views import UserRole
 
@@ -11,10 +11,14 @@ class UsersView(APIView):
     def get(self, request):
         try:
             keycloak_admin = get_keycloak_admin()
-            
             users = keycloak_admin.get_users({})
+            current_user_id = retrieve_current_user_id(request)
             
             valid_roles = [role.value for role in UserRole]
+            
+            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+            super_admin_exists = any(role['name'] == UserRole.SUPER_ADMIN.value for role in current_user_roles)
+            organization_admin_exists = any(role['name'] == UserRole.ORGANIZATION_ADMIN.value for role in current_user_roles)
             
             for user in users:
                 user_id = user['id']
@@ -24,13 +28,26 @@ class UsersView(APIView):
                 
                 user['realm_role'] = filtered_roles
             
-            return JsonResponse({"users": users}, status=200)
+            # super admin scenario
+            if super_admin_exists:
+                return JsonResponse({"users": users}, status=200)
+            
+            # organization admin scenario
+            if organization_admin_exists:
+                filtered_users = [
+                    user for user in users 
+                    if UserRole.TEAM_ADMIN.value in user['realm_role'] or UserRole.STANDARD_USER.value in user['realm_role']
+                ]
+                return JsonResponse({"users": filtered_users}, status=200)
+            
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)
     
     def post(self, request):
         keycloak_admin = get_keycloak_admin()
         try:
+            current_user_id = retrieve_current_user_id(request)
+            
             # validation
             required_fields = ["username", "firstName", "lastName", "email", "password", "realm_role"]
             if not all(field in request.data for field in required_fields):
@@ -52,22 +69,26 @@ class UsersView(APIView):
             if requested_role not in realm_roles:
                 return JsonResponse({"error": "invalid role"}, status=400)
 
+            
+            current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
+            super_admin_exists = any(role['name'] == UserRole.SUPER_ADMIN.value for role in current_user_roles)
+            organization_admin_exists = any(role['name'] == UserRole.ORGANIZATION_ADMIN.value for role in current_user_roles)
+            
             # organzation admin creator scenario
-            super_admin_exists = any(role['name'] == UserRole.SUPER_ADMIN.value for role in realm_roles.values())
-            organization_admin_exists = any(role['name'] == UserRole.ORGANIZATION_ADMIN.value for role in realm_roles.values())
-            # i found that the super admin does have the organization admin role so i took this step
-            if organization_admin_exists and not super_admin_exists:
+            if organization_admin_exists:
                 allowed_roles = [UserRole.TEAM_ADMIN.value, UserRole.STANDARD_USER.value]
                 if requested_role not in allowed_roles:
                     return JsonResponse({"error": "error when creating with organization admin role"}, status=400)
+                user_id = keycloak_admin.create_user(user_payload)
+                role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
+                keycloak_admin.assign_realm_roles(user_id, role_assignment)
+                return JsonResponse({"user_id": user_id})
 
-            # super admin scenario
+            # super admin creator scenario
             if super_admin_exists:
                 user_id = keycloak_admin.create_user(user_payload)
                 role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
                 return JsonResponse({"user_id": user_id})
-            else:
-                return JsonResponse({"error": "error when creating with super admin role"}, status=400)
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)

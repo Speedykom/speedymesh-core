@@ -64,45 +64,49 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
           </TableRow>
         </TableHead>
         <TableBody>
-          {data?.history?.map((request: AccessRequestHistoryItem) => (
-            <TableRow key={request.id}>
-              <TableCell className="!py-0 my-0">
-                {request.requester_name}
-              </TableCell>
-              <TableCell className="!py-0 my-0">
-                {request.requester_type}
-              </TableCell>
-              <TableCell className="!py-0 my-0">{request.purpose}</TableCell>
-              <TableCell className="!py-0 my-0">
-                <Badge
-                  color={
-                    request.status === 'Approved'
-                      ? 'green'
-                      : request.status === 'Denied'
-                        ? 'red'
-                        : request.status === 'Revoked'
-                          ? 'orange'
-                          : 'yellow'
-                  }
-                >
-                  {request.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="!py-0 my-0">{request.created_at}</TableCell>
-              <TableCell className="!py-0 my-0 text-xs space-x-1">
-                {request.status === 'Approved' && (
-                  <Button
-                    size="xs"
-                    variant="light"
-                    color="red"
-                    onClick={() => handleRevoke(request.id)}
+          {data?.history
+            ?.filter((request: { status: string; }) => request.status !== 'Pending')
+            ?.map((request: AccessRequestHistoryItem) => (
+              <TableRow key={request.id}>
+                <TableCell className="!py-0 my-0">
+                  {request.requester_name}
+                </TableCell>
+                <TableCell className="!py-0 my-0">
+                  {request.requester_type}
+                </TableCell>
+                <TableCell className="!py-0 my-0">{request.purpose}</TableCell>
+                <TableCell className="!py-0 my-0">
+                  <Badge
+                    color={
+                      request.status === 'APPROVED'
+                        ? 'green'
+                        : request.status === 'DENIED'
+                          ? 'red'
+                          : request.status === 'REVOKED'
+                            ? 'orange'
+                            : 'yellow'
+                    }
                   >
-                    {t('dataProductAccessHistory.revoke')}
-                  </Button>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
+                    {request.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="!py-0 my-0">
+                  {request.created_at}
+                </TableCell>
+                <TableCell className="!py-0 my-0 text-xs space-x-1">
+                  {request.status === 'APPROVED' && (
+                    <Button
+                      size="xs"
+                      variant="light"
+                      color="red"
+                      onClick={() => handleRevoke(request.id)}
+                    >
+                      {t('dataProductAccessHistory.revoke')}
+                    </Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
         </TableBody>
       </Table>
     </div>

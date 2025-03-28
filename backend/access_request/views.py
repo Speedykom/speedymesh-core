@@ -394,8 +394,10 @@ class AccessRequestHistory(APIView):
         if not (f"{dp_id}_owner" in current_user["roles"]):
             return JsonResponse({"message": "Unauthorized"}, status=401)
 
+        # Only get non-pending requests
         access_requests = AccessRequest.objects.filter(
-            resource=dp_id
+            resource=dp_id,
+            status__in=['Approved', 'Denied', 'Revoked']
         ).order_by('-creation_date')
 
         keycloak_admin = get_keycloak_admin()
@@ -467,7 +469,7 @@ class AccessRequestHistory(APIView):
                 elif language.upper() == FRENCH:
                     email_subject = "Notification d'accès révoqué"
                     resource_status = "révoqué"
-                    
+
                 keycloak_admin = get_keycloak_admin()
                 user = keycloak_admin.get_user(access_request.requester)
                 requester_email, requester_name = user["email"], user["firstName"]

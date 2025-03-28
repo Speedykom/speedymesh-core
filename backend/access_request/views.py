@@ -427,17 +427,116 @@ class AccessRequestHistory(APIView):
 
         access_request = AccessRequest.objects.filter(id=request_id).first()
         if not access_request:
+            logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message": "Request not found"}, status=404)
 
         if access_request.status != 'Approved':
+            logger.warning(f"Attempt to revoke non-approved request {request_id}")
             return JsonResponse({"message": "Only approved requests can be revoked"}, status=400)
 
         if access_request.access_scope == 'SINGLE_USER':
-            revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
+            result = revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
         else:
-            revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
+            result = revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
+
+        if result is not True:
+            logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")
+            return JsonResponse({"message": "Failed to revoke access"}, status=500)
 
         access_request.status = 'Revoked'
         access_request.save()
+        logger.info(f"Successfully revoked access for request {request_id}")
+
+        language = request.data.get("user_language", "EN")
+        resource_name = access_request.resource_name
+
+        try:
+            if language.upper() == ENGLISH:
+                notification_title = "Access revoked"
+                notification_message = f"Your access to {resource_name} has been revoked"
+            elif language.upper() == FRENCH:
+                notification_title = "Accès révoqué"
+                notification_message = f"Votre accès à {resource_name} a été révoqué"
+
+            # Send email notification
+            email_sent = False
+            try:
+                if language.upper() == ENGLISH:
+                    email_subject = "Access revoked notification"
+                    resource_status = "revoked"
+                elif language.upper() == FRENCH:
+                    email_subject = "Notification d'accès révoqué"
+                    resource_status = "révoqué"
+                    
+                keycloak_admin = get_keycloak_admin()
+                user = keycloak_admin.get_user(access_request.requester)
+                requester_email, requester_name = user["email"], user["firstName"]
+
+                template_file_name = f"access_revoked_{language.upper()}.jinja.html"
+                with open("email_templates/" + template_file_name) as f:
+                    body = Template(f.read()).render(
+                        resource_name=resource_name,
+                        resource_status=resource_status,
+                        requester_name=requester_name
+                    )
+
+                sender = os.getenv("MAIL_USER")
+                recipients = [f"{requester_email}"]
+                password = os.getenv("MAIL_PASSWORD")
+
+                msg = MIMEText(body, 'html')
+                msg['Subject'] = email_subject
+                msg['From'] = sender
+                msg['To'] = ', '.join(recipients)
+
+                with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+                    smtp_server.login(sender, password)
+                    smtp_server.sendmail(sender, recipients, msg.as_string())
+
+                email_sent = True
+                logger.info(f"Successfully sent revocation email for request {request_id} to {requester_email}")
+            except Exception as email_error:
+                logger.error(
+                    f"Failed to send revocation email for request {request_id}: {str(email_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'recipient': requester_email,
+                        'resource': resource_name
+                    }
+                )
+
+            # Send in-app notification
+            try:
+                self.notification_service.notify_user_sync(
+                    user_id=access_request.requester,
+                    message=notification_message,
+                    title=notification_title,
+                    notification_type='WARNING'
+                )
+                logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
+            except Exception as notification_error:
+                logger.error(
+                    f"Failed to send in-app revocation notification for request {request_id}: {str(notification_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'user_id': access_request.requester,
+                        'resource': resource_name
+                    }
+                )
+
+            if not email_sent:
+                logger.warning(f"Revocation email failed for request {request_id}")
+
+        except Exception as e:
+            logger.error(
+                f"Error preparing revocation notifications for request {request_id}: {str(e)}",
+                exc_info=True,
+                extra={
+                    'request_id': request_id,
+                    'resource': resource_name
+                }
+            )
 
         return JsonResponse({"message": "Access revoked successfully"})

@@ -278,6 +278,26 @@ export default function DataProductDetailsPage() {
                         </p>
                       </Tab>
                     )}
+                    {(isOwner() || isEditor()) && (
+                      <Tab
+                        value="general"
+                        className="flex flex-col items-center cursor-pointer"
+                        onClick={() =>
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 5,
+                          }))
+                        }
+                      >
+                        <HiUser
+                          size={17}
+                          className="inline-block relative bottom-[0.1rem] mr-2"
+                        />
+                        <p className="inline-block">
+                          {t('dataProductDetails.firstTabAccessRequestHistory')}
+                        </p>
+                      </Tab>
+                    )}
                   </>
                 )}
               </TabList>

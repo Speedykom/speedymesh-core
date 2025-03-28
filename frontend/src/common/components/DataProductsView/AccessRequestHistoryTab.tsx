@@ -24,19 +24,19 @@ interface AccessRequestHistoryItem {
   access_scope: string;
 }
 
-export function AccessHistoryTable({ dpId }: { dpId: string }) {
+export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   const { t } = useTranslation();
   const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId);
   const [revokeAccess] = useRevokeAccessMutation();
 
   const handleRevoke = async (requestId: string) => {
-    if (window.confirm(t('accessHistory.confirmRevoke'))) {
+    if (window.confirm(t('dataProductAccessHistory.confirmRevoke'))) {
       await revokeAccess({ dpId, requestId });
       await refetch();
     }
   };
 
-  if (isLoading) return <div>{t('accessHistory.loading')}</div>;
+  if (isLoading) return <div>{t('dataProductAccessHistory.loading')}</div>;
 
   return (
     <div className="mx-auto max-w-full">
@@ -44,22 +44,22 @@ export function AccessHistoryTable({ dpId }: { dpId: string }) {
         <TableHead>
           <TableRow className="!py-0">
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('accessHistory.requester')}
+              {t('dataProductAccessHistory.requester')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('accessHistory.type')}
+              {t('dataProductAccessHistory.type')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('accessHistory.purpose')}
+              {t('dataProductAccessHistory.purpose')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('accessHistory.status')}
+              {t('dataProductAccessHistory.status')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('accessHistory.date')}
+              {t('dataProductAccessHistory.date')}
             </TableHeaderCell>
             <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('accessHistory.actions')}
+              {t('dataProductAccessHistory.actions')}
             </TableHeaderCell>
           </TableRow>
         </TableHead>
@@ -97,7 +97,7 @@ export function AccessHistoryTable({ dpId }: { dpId: string }) {
                     color="red"
                     onClick={() => handleRevoke(request.id)}
                   >
-                    {t('accessHistory.revoke')}
+                    {t('dataProductAccessHistory.revoke')}
                   </Button>
                 )}
               </TableCell>

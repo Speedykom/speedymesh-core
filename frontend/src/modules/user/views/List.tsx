@@ -14,16 +14,19 @@ import { useTranslation } from 'react-i18next';
 import { useListAccountsQuery } from '@/modules/admin/admin';
 import { useState } from 'react';
 import { CreateUserSidebar } from './addUserSidebar';
-import { useDeleteUserPermanentlyMutation } from '../user';
-import { toast } from 'react-toastify';
+import { DeleteUserModal } from './DeleteUserModal';
+import { DisableUserModal } from './DisableUserModal';
+import { Dialog } from '@headlessui/react';
 
 export const UserList = () => {
   const { t } = useTranslation();
   const { data, refetch } = useListAccountsQuery();
   const [sidebar, setSidebar] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const usersPerPage = 10;
-  const [deleteUserPermanently] = useDeleteUserPermanentlyMutation();
+  const usersPerPage = 2;
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   // Calculate pagination
   const totalUsers = data?.users?.length || 0;
@@ -33,20 +36,27 @@ export const UserList = () => {
   const currentUsers =
     data?.users?.slice(indexOfFirstUser, indexOfLastUser) || [];
 
-  const handleDelete = async (userId: string) => {
-    if (window.confirm(t('Are you sure you want to delete this user?'))) {
-      try {
-        await deleteUserPermanently(userId).unwrap();
-        // Manually refetch the data after successful deletion
-        await refetch();
-        // If we're on the last page and it becomes empty after deletion, go to previous page
-        if (currentUsers.length === 1 && currentPage > 1) {
-          setCurrentPage(currentPage - 1);
-        }
-        toast.success(t('User deleted successfully'));
-      } catch (error) {
-        toast.error(t('Failed to delete user'));
-      }
+  const handleDisableClick = (userId: string) => {
+    setSelectedUserId(userId);
+    setIsDisableModalOpen(true);
+  };
+
+  const handleDisableSuccess = async () => {
+    // Manually refetch the data after successful disabling
+    await refetch();
+  };
+
+  const handleDeleteClick = (userId: string) => {
+    setSelectedUserId(userId);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleDeleteSuccess = async () => {
+    // Manually refetch the data after successful deletion
+    await refetch();
+    // If we're on the last page and it becomes empty after deletion, go to previous page
+    if (currentUsers.length === 1 && currentPage > 1) {
+      setCurrentPage(currentPage - 1);
     }
   };
 
@@ -134,19 +144,73 @@ export const UserList = () => {
                       ))}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-sm text-gray-500">
-                    <Button
-                      size="xs"
-                      variant="light"
-                      color="red"
-                      onClick={() => handleDelete(user.id)}
-                    >
-                      {t('delete')}
-                    </Button>
+                    <div className="flex space-x-2">
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="orange"
+                        onClick={() => handleDisableClick(user.id)}
+                        disabled={!user.enabled}
+                        title={
+                          user.enabled
+                            ? t('disableUser')
+                            : t('userAlreadyDisabled')
+                        }
+                        className={
+                          !user.enabled ? 'opacity-50 cursor-not-allowed' : ''
+                        }
+                      >
+                        {t('disable')}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="red"
+                        onClick={() => handleDeleteClick(user.id)}
+                      >
+                        {t('delete')}
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          {/* Delete Confirmation Modal */}
+          <Dialog
+            open={isDeleteModalOpen}
+            onClose={() => setIsDeleteModalOpen(false)}
+            className="relative z-50"
+          >
+            <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+            <div className="fixed inset-0 flex items-center justify-center p-4">
+              <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
+                <DeleteUserModal
+                  userId={selectedUserId || ''}
+                  onClose={() => setIsDeleteModalOpen(false)}
+                  onSuccess={handleDeleteSuccess}
+                />
+              </Dialog.Panel>
+            </div>
+          </Dialog>
+
+          {/* Disable Confirmation Modal */}
+          <Dialog
+            open={isDisableModalOpen}
+            onClose={() => setIsDisableModalOpen(false)}
+            className="relative z-50"
+          >
+            <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+            <div className="fixed inset-0 flex items-center justify-center p-4">
+              <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
+                <DisableUserModal
+                  userId={selectedUserId || ''}
+                  onClose={() => setIsDisableModalOpen(false)}
+                  onSuccess={handleDisableSuccess}
+                />
+              </Dialog.Panel>
+            </div>
+          </Dialog>
           {/* Pagination controls */}
           {totalPages > 1 && (
             <Flex justifyContent="between" className="mt-4">

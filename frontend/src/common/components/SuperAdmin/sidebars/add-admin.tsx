@@ -200,7 +200,7 @@ export default function AddAdminSidebar({
           className="mb-2"
           type="submit"
           disabled={
-            isLoadingOrg || selectedUser === t('editOrgSidebar.selectUser')
+            isLoadingOrg || selectedUser === t('addOrgSidebar.selectUser')
           }
         >
           {t('addOrgSidebar.createBtn')}

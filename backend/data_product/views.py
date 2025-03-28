@@ -59,7 +59,6 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def list(self, request):
         """List all DataProducts"""
-        print(request)
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")

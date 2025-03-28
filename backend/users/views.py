@@ -53,16 +53,21 @@ class UsersView(APIView):
                 return JsonResponse({"error": "invalid role"}, status=400)
 
             # organzation admin creator scenario
+            super_admin_exists = any(role['name'] == UserRole.SUPER_ADMIN.value for role in realm_roles.values())
             organization_admin_exists = any(role['name'] == UserRole.ORGANIZATION_ADMIN.value for role in realm_roles.values())
-            if organization_admin_exists:
+            # i found that the super admin does have the organization admin role so i took this step
+            if organization_admin_exists and not super_admin_exists:
                 allowed_roles = [UserRole.TEAM_ADMIN.value, UserRole.STANDARD_USER.value]
                 if requested_role not in allowed_roles:
-                    return JsonResponse({"error": "invalid role assignment"}, status=400)
+                    return JsonResponse({"error": "error when creating with organization admin role"}, status=400)
 
             # super admin scenario
-            user_id = keycloak_admin.create_user(user_payload)
-            role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
-            keycloak_admin.assign_realm_roles(user_id, role_assignment)
-            return JsonResponse({"user_id": user_id})
+            if super_admin_exists:
+                user_id = keycloak_admin.create_user(user_payload)
+                role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
+                keycloak_admin.assign_realm_roles(user_id, role_assignment)
+                return JsonResponse({"user_id": user_id})
+            else:
+                return JsonResponse({"error": "error when creating with super admin role"}, status=400)
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)

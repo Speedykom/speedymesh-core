@@ -76,7 +76,7 @@ export const MenuData = [
         title: 'accounts',
         href: '/users',
         icon: FiUsers,
-        scope: 'organization:read',
+        scope: 'team:read',
       },
     ],
   },

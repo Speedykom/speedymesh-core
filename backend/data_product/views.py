@@ -59,10 +59,11 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def list(self, request):
         """List all DataProducts"""
+        print(request)
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")
-        tab_filter = request.Get.get("tab", "1")
+        tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
         authorized_data_products = list_data_products_permissions(current_user)
         authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]

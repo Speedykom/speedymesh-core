@@ -1,4 +1,7 @@
-import { useGetAccessHistoryQuery } from '@/modules/data-product/data-product';
+import {
+  useGetAccessHistoryQuery,
+  useRevokeAccessMutation,
+} from '@/modules/data-product/data-product';
 import {
   Badge,
   Button,
@@ -21,9 +24,17 @@ interface AccessRequestHistoryItem {
   access_scope: string;
 }
 
-export default function AccessRequestHistoryTab({ dpId }: { dpId: string }) {
+export function AccessHistoryTable({ dpId }: { dpId: string }) {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetAccessHistoryQuery(dpId);
+  const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId);
+  const [revokeAccess] = useRevokeAccessMutation();
+
+  const handleRevoke = async (requestId: string) => {
+    if (window.confirm(t('accessHistory.confirmRevoke'))) {
+      await revokeAccess({ dpId, requestId });
+      await refetch();
+    }
+  };
 
   if (isLoading) return <div>{t('accessHistory.loading')}</div>;
 
@@ -80,7 +91,12 @@ export default function AccessRequestHistoryTab({ dpId }: { dpId: string }) {
               <TableCell className="!py-0 my-0">{request.created_at}</TableCell>
               <TableCell className="!py-0 my-0 text-xs space-x-1">
                 {request.status === 'Approved' && (
-                  <Button size="xs" variant="light" color="red">
+                  <Button
+                    size="xs"
+                    variant="light"
+                    color="red"
+                    onClick={() => handleRevoke(request.id)}
+                  >
                     {t('accessHistory.revoke')}
                   </Button>
                 )}

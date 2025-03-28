@@ -91,6 +91,7 @@ export default function AddAdminSidebar({
         setSelectedUser(t('addOrgSidebar.selectUser'));
         setUserId('');
         setSidebar(false);
+        setIsOpen(false);
       }
     } catch (err) {}
   };

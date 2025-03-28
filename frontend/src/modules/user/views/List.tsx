@@ -23,7 +23,7 @@ export const UserList = () => {
   const { data, refetch } = useListAccountsQuery();
   const [sidebar, setSidebar] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const usersPerPage = 2;
+  const usersPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);

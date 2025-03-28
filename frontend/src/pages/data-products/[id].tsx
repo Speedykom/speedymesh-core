@@ -193,13 +193,14 @@ export default function DataProductDetailsPage() {
               className={i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'}
               index={selectedTabs.tabsListOne}
             >
-              <TabList variant="line">
+              <TabList variant="line" className="grid grid-cols-5 gap-0">
+                {' '}
                 <Tab
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 0 }))
                   }
                   value="general"
-                  className="flex flex-col items-center"
+                  className="flex flex-col items-center col-span-1" // Each tab takes 1 column
                 >
                   <HiUser
                     size={17}
@@ -211,7 +212,7 @@ export default function DataProductDetailsPage() {
                 </Tab>
                 <Tab
                   value="general"
-                  className="flex flex-col items-center"
+                  className="flex flex-col items-center col-span-1"
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
                   }
@@ -229,7 +230,13 @@ export default function DataProductDetailsPage() {
                   isConsumer() ||
                   isEditor()) && (
                   <>
-                    <Tab value="general" className="flex flex-col items-center">
+                    <Tab
+                      value="general"
+                      className="flex flex-col items-center col-span-1"
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
+                      }
+                    >
                       <HiUser
                         size={17}
                         className="inline-block relative bottom-[0.1rem] mr-2"
@@ -247,7 +254,7 @@ export default function DataProductDetailsPage() {
                             tabsListOne: 3,
                           }))
                         }
-                        className="flex flex-col items-center"
+                        className="flex flex-col items-center col-span-1"
                       >
                         <HiUser
                           size={17}
@@ -261,7 +268,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center cursor-pointer"
+                        className="flex flex-col items-center col-span-1"
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,
@@ -281,7 +288,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center cursor-pointer"
+                        className="flex flex-col items-center col-span-2" // Last tab takes 2 columns
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,

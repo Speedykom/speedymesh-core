@@ -1,4 +1,7 @@
-import { useCreateAccountMutation } from '@/modules/admin/admin';
+import {
+  useCreateAccountMutation,
+  useGetRealmRoleOfUserQuery,
+} from '@/modules/admin/admin';
 import { Button, Select, SelectItem, TextInput } from '@tremor/react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +24,8 @@ export function CreateUserSidebar({
   const { t } = useTranslation();
   const [createAccount, { isLoading }] = useCreateAccountMutation();
   const [submitError] = useState<string | null>(null);
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const userRealmRole = roleData?.realm_role;
 
   const {
     control,
@@ -224,10 +229,14 @@ export function CreateUserSidebar({
                 value={field.value}
                 onValueChange={field.onChange}
               >
-                <SelectItem value="super_admin">Super Admin</SelectItem>
-                <SelectItem value="organization_admin">
-                  Organization Admin
-                </SelectItem>
+                {!(userRealmRole === 'organization_admin') && (
+                  <SelectItem value="super_admin">Super Admin</SelectItem>
+                )}
+                {!(userRealmRole === 'organization_admin') && (
+                  <SelectItem value="organization_admin">
+                    Organization Admin
+                  </SelectItem>
+                )}
                 <SelectItem value="team_admin">Team Admin</SelectItem>
                 <SelectItem value="standard_user">Standard User</SelectItem>
               </Select>

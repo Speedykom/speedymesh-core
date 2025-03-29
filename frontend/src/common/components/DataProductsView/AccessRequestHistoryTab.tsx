@@ -65,7 +65,9 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
         </TableHead>
         <TableBody>
           {data?.history
-            ?.filter((request: { status: string; }) => request.status !== 'Pending')
+            ?.filter(
+              (request: { status: string }) => request.status !== 'Pending'
+            )
             ?.map((request: AccessRequestHistoryItem) => (
               <TableRow key={request.id}>
                 <TableCell className="!py-0 my-0">

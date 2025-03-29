@@ -397,7 +397,7 @@ class AccessRequestHistory(APIView):
         # Only get non-pending requests
         access_requests = AccessRequest.objects.filter(
             resource=dp_id,
-            status__in=['Approved', 'Denied', 'Revoked']
+            status__in=['APPROVED', 'DENIED', 'REVOKED']
         ).order_by('-creation_date')
 
         keycloak_admin = get_keycloak_admin()
@@ -411,7 +411,7 @@ class AccessRequestHistory(APIView):
                     "requester_type": "User" if access_request.access_scope == 'SINGLE_USER' else "Team",
                     "purpose": access_request.purpose,
                     "status": access_request.status,
-                    "created_at": access_request.creation_date.strftime("%Y-%m-%d %H:%M:%S"),
+                    "created_at": access_request.creation_date.strftime("%Y-%m-%d"),
                     "access_scope": access_request.access_scope
                 }
                 result.append(request_details)

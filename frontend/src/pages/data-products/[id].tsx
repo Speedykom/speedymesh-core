@@ -36,7 +36,7 @@ export default function DataProductDetailsPage() {
     tabsListOne: 0,
     tabsListTwo: 0,
   });
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const productId = Array.isArray(id) ? id[0] : id;
@@ -190,29 +190,29 @@ export default function DataProductDetailsPage() {
           <div className="mx-auto space-y-12">
             <TabGroup
               defaultIndex={selectedTabs.tabsListOne}
-              className={i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'}
+              className="w-full overflow-x-auto"
               index={selectedTabs.tabsListOne}
             >
-              <TabList variant="line" className="grid grid-cols-5 gap-0">
+              <TabList variant="line" className="flex items-stretch w-max">
                 {' '}
                 <Tab
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 0 }))
                   }
                   value="general"
-                  className="flex flex-col items-center col-span-1" // Each tab takes 1 column
+                  className="flex flex-col items-center flex-shrink-0 px-4"
                 >
                   <HiUser
                     size={17}
                     className="inline-block relative bottom-[0.1rem] mr-2"
                   />
-                  <p className="inline-block">
+                  <p className="inline-block whitespace-nowrap">
                     {t('dataProductDetails.firstTabGeneral')}
                   </p>
                 </Tab>
                 <Tab
                   value="general"
-                  className="flex flex-col items-center col-span-1"
+                  className="flex flex-col items-center flex-shrink-0 px-4"
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
                   }
@@ -221,7 +221,7 @@ export default function DataProductDetailsPage() {
                     size={17}
                     className="inline-block relative bottom-[0.1rem] mr-2"
                   />
-                  <p className="inline-block">
+                  <p className="inline-block whitespace-nowrap">
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
@@ -232,7 +232,7 @@ export default function DataProductDetailsPage() {
                   <>
                     <Tab
                       value="general"
-                      className="flex flex-col items-center col-span-1"
+                      className="flex flex-col items-center flex-shrink-0 px-4"
                       onClick={() =>
                         setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
                       }
@@ -241,7 +241,7 @@ export default function DataProductDetailsPage() {
                         size={17}
                         className="inline-block relative bottom-[0.1rem] mr-2"
                       />
-                      <p className="inline-block">
+                      <p className="inline-block whitespace-nowrap">
                         {t('dataProductDetails.firstTabOutputPorts')}
                       </p>
                     </Tab>
@@ -254,13 +254,13 @@ export default function DataProductDetailsPage() {
                             tabsListOne: 3,
                           }))
                         }
-                        className="flex flex-col items-center col-span-1"
+                        className="flex flex-col items-center flex-shrink-0 px-4"
                       >
                         <HiUser
                           size={17}
                           className="inline-block relative bottom-[0.1rem] mr-2"
                         />
-                        <p className="inline-block">
+                        <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabAuditTrail')}
                         </p>
                       </Tab>
@@ -268,7 +268,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center col-span-1"
+                        className="flex flex-col items-center flex-shrink-0 px-4"
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,
@@ -280,7 +280,7 @@ export default function DataProductDetailsPage() {
                           size={17}
                           className="inline-block relative bottom-[0.1rem] mr-2"
                         />
-                        <p className="inline-block">
+                        <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabGovernance')}
                         </p>
                       </Tab>
@@ -288,7 +288,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center col-span-2" // Last tab takes 2 columns
+                        className="flex flex-col items-center flex-shrink-0 px-4"
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,
@@ -300,7 +300,7 @@ export default function DataProductDetailsPage() {
                           size={17}
                           className="inline-block relative bottom-[0.1rem] mr-2"
                         />
-                        <p className="inline-block">
+                        <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabAccessRequestHistory')}
                         </p>
                       </Tab>

@@ -13,7 +13,10 @@ import {
   ArrowLeftOnRectangleIcon,
   BellIcon,
 } from '@heroicons/react/24/solid';
-import { Bars3CenterLeftIcon } from '@heroicons/react/24/outline';
+import {
+  Bars3CenterLeftIcon,
+  ClipboardDocumentIcon,
+} from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -170,7 +173,15 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
                     {t('yourProfile')}
                   </Link>
                 </Menu.Item>
-
+                <Menu.Item>
+                  <Link
+                    href="/myrequests"
+                    className="flex hover:bg-primary hover:text-white text-gray-700 rounded p-2 text-sm group transition-colors items-center"
+                  >
+                    <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
+                    {t('accessRequests')}
+                  </Link>
+                </Menu.Item>
                 <Menu.Item>
                   <Link
                     href="javascript:void(0)"

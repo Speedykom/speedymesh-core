@@ -86,7 +86,7 @@ class AccessRequests(APIView):
         return JsonResponse({"access_requests": result}, safe=False)
 
     def post(self, request):
-        '''Endpoing for requesting access to a resource'''
+        '''Endpoint for requesting access to a resource'''
         try:
             pk = request.data.get("dataproduct_id", '')
             if pk == '':
@@ -137,11 +137,16 @@ class AccessRequests(APIView):
             current_user = get_current_user(request)
             current_user_profile = get_current_user_profile(current_user["id"])
 
-            # Check if the access request already exists
+            # Check if the access request already exists and access isn't revoked
             if access_scope == SINGLE_USER_SCOPE:
-                if AccessRequest.objects.filter(requester=current_user["id"], resource=pk).exists():
+                existing_request = AccessRequest.objects.filter(
+                requester=current_user["id"],
+                resource=pk
+            ).exclude(status='REVOKED').first()
+
+                if existing_request:
                     return Response(
-                        {"status": "Fail", "message": "Access request already exists."},
+                        {"status": "Fail", "message": "You already have an active access request for this data product."},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             elif access_scope == TEAM_SCOPE:

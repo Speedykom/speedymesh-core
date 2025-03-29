@@ -388,6 +388,9 @@ class AccessRequestsDataProducts(APIView):
 
 class AccessRequestHistory(APIView):
 
+    def __init__(self):
+        self.notification_service = NotificationService()
+
     def get(self, request, dp_id):
         '''Get all access requests history for a data product'''
         current_user = get_current_user(request)

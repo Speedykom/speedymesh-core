@@ -229,13 +229,15 @@ def revoke_role_from_user(user_id, role_name):
             return f"Role {role_name} not found"
 
         user_roles = keycloak_admin.get_realm_roles_of_user(user_id)
-        if role not in user_roles:
+
+        has_role = any(r.get('name') == role_name for r in user_roles)
+        if not has_role:
             return f"User does not have role {role_name}"
 
         keycloak_admin.delete_realm_roles_of_user(user_id, [role])
         return True
     except Exception as e:
-        return e
+        return str(e)
 
 def assign_role_to_team(team_id, role_name):
     '''Assing a role to a team'''
@@ -255,13 +257,14 @@ def revoke_role_from_team(team_id, role_name):
             return f"Role {role_name} not found"
 
         team_roles = keycloak_admin.get_group_realm_roles(team_id)
-        if role not in team_roles:
+        has_role = any(r['name'] == role_name for r in team_roles)
+        if not has_role:
             return f"Team does not have role {role_name}"
 
         keycloak_admin.delete_group_realm_roles(team_id, [role])
         return True
     except Exception as e:
-        return e
+        return str(e)
 
 def get_number_of_logged_in_users():
     """

@@ -36,7 +36,7 @@ class AccessRequests(APIView):
         self.notification_service = NotificationService()
 
     def get(self, request):
-        '''endpoint for listing all the access requests'''
+        '''endpoint for listing all the access requests for all users'''
         current_user = get_current_user(request)
         team = current_user['teams'][0]
 
@@ -84,6 +84,80 @@ class AccessRequests(APIView):
                 continue
 
         return JsonResponse({"access_requests": result}, safe=False)
+
+    def get_my_requests(self, request):
+        '''Endpoint for listing access requests issued by the current user'''
+        current_user = get_current_user(request)
+        user_id = current_user["id"]
+
+        try:
+            # Get requests where the user is the direct requester
+            user_requests = AccessRequest.objects.filter(requester=user_id).order_by('-creation_date')
+
+            # Get requests where the user is a team admin requesting for their team
+            team_requests = []
+            if "team_admin" in current_user["roles"]:
+                user_teams = current_user.get("teams", [])
+                if user_teams:
+                    team_requests = AccessRequest.objects.filter(
+                        requester_team__in=user_teams
+                    ).order_by('-creation_date')
+
+            all_requests = list(user_requests) + list(team_requests)
+            unique_requests = {req.id: req for req in all_requests}.values()
+
+            result = []
+            keycloak_admin = get_keycloak_admin()
+
+            for request in unique_requests:
+                try:
+                    data_product = DataProduct.objects.get(id=request.resource)
+
+                    requester_info = {}
+                    if request.access_scope == 'SINGLE_USER':
+                        user = keycloak_admin.get_user(request.requester)
+                        requester_info = {
+                            "type": "user",
+                            "name": f"{user.get('firstName', '')} {user.get('lastName', '')}",
+                            "username": user.get('username')
+                        }
+                    else:
+                        requester_info = {
+                            "type": "team",
+                            "name": request.requester_team_name,
+                            "id": request.requester_team
+                        }
+
+                    result.append({
+                        "id": str(request.id),
+                        "resource": {
+                            "id": str(request.resource),
+                            "name": data_product.name,
+                            "type": request.resource_type
+                        },
+                        "requester": requester_info,
+                        "created_at": request.creation_date.strftime("%Y-%m-%d %H:%M:%S"),
+                        "status": request.status,
+                        "purpose": request.purpose,
+                        "access_scope": request.access_scope,
+                        "can_cancel": request.status == 'PENDING' and (
+                            request.requester == user_id or
+                            ("team_admin" in current_user["roles"] and request.requester_team in current_user.get("teams", []))
+                        )
+                    })
+
+                except (DataProduct.DoesNotExist, KeycloakError) as e:
+                    print(f"Error processing request {request.id}: {str(e)}")
+                    continue
+
+            return JsonResponse({"requests": result}, status=200)
+
+        except Exception as e:
+            print(f"Error in get_my_requests: {str(e)}")
+            return JsonResponse(
+                {"message": "An error occurred while fetching your requests"},
+                status=500
+            )
 
     def post(self, request):
         '''Endpoing for requesting access to a resource'''

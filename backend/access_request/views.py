@@ -137,12 +137,12 @@ class AccessRequests(APIView):
             current_user = get_current_user(request)
             current_user_profile = get_current_user_profile(current_user["id"])
 
-            # Check if the access request already exists and access isn't revoked
+            # Check if the access request already exists and isn't revoked
             if access_scope == SINGLE_USER_SCOPE:
                 existing_request = AccessRequest.objects.filter(
-                requester=current_user["id"],
-                resource=pk
-            ).exclude(status='REVOKED').first()
+                    requester=current_user["id"],
+                    resource=pk
+                ).exclude(status='REVOKED').first()
 
                 if existing_request:
                     return Response(
@@ -150,9 +150,14 @@ class AccessRequests(APIView):
                         status=status.HTTP_400_BAD_REQUEST
                     )
             elif access_scope == TEAM_SCOPE:
-                if AccessRequest.objects.filter(requester_team=selected_team, resource=pk).exists():
+                existing_request = AccessRequest.objects.filter(
+                    requester_team=selected_team,
+                    resource=pk
+                ).exclude(status='REVOKED').first()
+
+                if existing_request:
                     return Response(
-                        {"status": "Fail", "message": "Access request already exists."},
+                        {"status": "Fail", "message": "Your team already has an active access request for this data product."},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             else:

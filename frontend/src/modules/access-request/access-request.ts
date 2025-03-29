@@ -1,6 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { AccessRequest } from './interface';
+import { AccessRequest, AccessRequestsResponse } from './interface';
 
 export const accessRequestApi = createApi({
   reducerPath: 'accessRequestApi',
@@ -11,7 +11,7 @@ export const accessRequestApi = createApi({
       query: () => '/access_requests/',
       providesTags: ['AccessRequest'],
     }),
-    getMyAccessRequests: builder.query<AccessRequest[], void>({
+    getMyAccessRequests: builder.query<AccessRequestsResponse, void>({
       query: () => 'access_requests/my_requests',
       providesTags: ['AccessRequest'],
     }),

@@ -1,16 +1,24 @@
+// src/interface.ts
 export interface AccessRequest {
+  id: string;
+  resource: {
     id: string;
-    requester: string;
-    requester_team: string;
-    resource: string;
-    resource_team: string;
-    resource_type: string;
-    creation_date: string;
-    status: string;
-    access_type: string;
-    resource_name: string;
-    user_language: string;
-    access_scope: string;
-    purpose?: string;
-    can_cancel?: boolean;
-  }
+    name: string;
+    type: string;
+  };
+  requester: {
+    type: string;
+    name: string;
+    username?: string;
+    id?: string;
+  };
+  created_at: string;
+  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  purpose: string;
+  access_scope: 'SINGLE_USER' | 'TEAM';
+  can_cancel: boolean;
+}
+
+export interface AccessRequestsResponse {
+  requests: AccessRequest[];
+}

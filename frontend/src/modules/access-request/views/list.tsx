@@ -29,7 +29,7 @@ export default function AccessRequestList() {
     refetch,
   } = useGetMyAccessRequestsQuery();
 
-  const requests: AccessRequest[] = responseData || [];
+  const requests: AccessRequest[] = responseData?.requests || [];
 
   const [cancelRequest] = useCancelAccessRequestMutation();
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -140,7 +140,7 @@ export default function AccessRequestList() {
               {filteredRequests.map((request) => (
                 <TableRow key={request.id}>
                   <TableCell>
-                    <Text>{request.resource_name}</Text>
+                    <Text>{request.resource.name}</Text>
                   </TableCell>
                   <TableCell>
                     <Text>
@@ -154,7 +154,7 @@ export default function AccessRequestList() {
                   </TableCell>
                   <TableCell>
                     <Text>
-                      {new Date(request.creation_date).toLocaleDateString()}
+                      {new Date(request.created_at).toLocaleDateString()}
                     </Text>
                   </TableCell>
                   <TableCell>

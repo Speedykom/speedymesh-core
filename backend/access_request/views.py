@@ -91,16 +91,20 @@ class AccessRequests(APIView):
         user_id = current_user["id"]
 
         try:
-            # Get requests where the user is the direct requester
-            user_requests = AccessRequest.objects.filter(requester=user_id).order_by('-creation_date')
+            # Get non-revoked requests where user is the direct requester
+            user_requests = AccessRequest.objects.filter(
+                requester=user_id,
+                status__in=['PENDING', 'APPROVED', 'DENIED']
+            ).order_by('-creation_date')
 
-            # Get requests where the user is a team admin requesting for their team
+            # Get non-revoked requests where user is a team admin requesting for their team
             team_requests = []
             if "team_admin" in current_user["roles"]:
                 user_teams = current_user.get("teams", [])
                 if user_teams:
                     team_requests = AccessRequest.objects.filter(
-                        requester_team__in=user_teams
+                        requester_team__in=user_teams,
+                        status__in=['PENDING', 'APPROVED', 'DENIED']
                     ).order_by('-creation_date')
 
             all_requests = list(user_requests) + list(team_requests)
@@ -142,7 +146,8 @@ class AccessRequests(APIView):
                         "access_scope": request.access_scope,
                         "can_cancel": request.status == 'PENDING' and (
                             request.requester == user_id or
-                            ("team_admin" in current_user["roles"] and request.requester_team in current_user.get("teams", []))
+                            ("team_admin" in current_user["roles"] and
+                            request.requester_team in current_user.get("teams", []))
                         )
                     })
 

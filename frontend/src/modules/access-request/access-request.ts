@@ -1,20 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-
-interface AccessRequest {
-  id: string;
-  requester: string;
-  requester_team: string;
-  resource: string;
-  resource_team: string;
-  resource_type: string;
-  creation_date: string;
-  status: string;
-  access_type: string;
-  resource_name: string;
-  user_language: string;
-  access_scope: string;
-}
+import { AccessRequest } from './interface';
 
 export const accessRequestApi = createApi({
   reducerPath: 'accessRequestApi',

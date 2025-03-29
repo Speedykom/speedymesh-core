@@ -14,6 +14,7 @@ import {
   Title,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
+import { AccessRequest } from '../interface';
 import {
   useGetMyAccessRequestsQuery,
   useCancelAccessRequestMutation,
@@ -21,10 +22,21 @@ import {
 
 export default function AccessRequestList() {
   const { t } = useTranslation();
-  const { data: requests, isLoading, refetch } = useGetMyAccessRequestsQuery();
+  const {
+    data: responseData,
+    isLoading,
+    error,
+    refetch,
+  } = useGetMyAccessRequestsQuery();
+
+  const requests: AccessRequest[] = responseData || [];
+
   const [cancelRequest] = useCancelAccessRequestMutation();
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [requestToCancel, setRequestToCancel] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<
+    'ALL' | 'PENDING' | 'APPROVED' | 'DENIED'
+  >('ALL');
 
   const handleCancelClick = (requestId: string) => {
     setRequestToCancel(requestId);
@@ -43,74 +55,140 @@ export default function AccessRequestList() {
     }
   };
 
-  if (isLoading) return <div>{t('loading')}</div>;
+  const filteredRequests = requests.filter((request) => {
+    if (statusFilter === 'ALL') return true;
+    return request.status === statusFilter;
+  });
+
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        <Title className="mb-6">{t('myAccessRequests.title')}</Title>
+        <Card>
+          <Text>{t('myAccessRequests.loading')}</Text>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <Title className="mb-6">{t('myAccessRequests.title')}</Title>
+        <Card>
+          <Text color="red">{t('myAccessRequests.error')}</Text>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6">
       <Title className="mb-6">{t('myAccessRequests.title')}</Title>
 
+      <div className="flex mb-4 space-x-2">
+        <Button
+          variant={statusFilter === 'ALL' ? 'primary' : 'secondary'}
+          onClick={() => setStatusFilter('ALL')}
+        >
+          {t('myAccessRequests.filters.all')}
+        </Button>
+        <Button
+          variant={statusFilter === 'PENDING' ? 'primary' : 'secondary'}
+          onClick={() => setStatusFilter('PENDING')}
+        >
+          {t('myAccessRequests.filters.pending')}
+        </Button>
+        <Button
+          variant={statusFilter === 'APPROVED' ? 'primary' : 'secondary'}
+          onClick={() => setStatusFilter('APPROVED')}
+        >
+          {t('myAccessRequests.filters.approved')}
+        </Button>
+        <Button
+          variant={statusFilter === 'DENIED' ? 'primary' : 'secondary'}
+          onClick={() => setStatusFilter('DENIED')}
+        >
+          {t('myAccessRequests.filters.denied')}
+        </Button>
+      </div>
+
       <Card>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>{t('myAccessRequests.resource')}</TableHeaderCell>
-              <TableHeaderCell>{t('myAccessRequests.type')}</TableHeaderCell>
-              <TableHeaderCell>{t('myAccessRequests.purpose')}</TableHeaderCell>
-              <TableHeaderCell>{t('myAccessRequests.date')}</TableHeaderCell>
-              <TableHeaderCell>{t('myAccessRequests.status')}</TableHeaderCell>
-              <TableHeaderCell>{t('myAccessRequests.actions')}</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {requests?.map((request: any) => (
-              <TableRow key={request.id}>
-                <TableCell>
-                  <Text>{request.resource_name}</Text>
-                </TableCell>
-                <TableCell>
-                  <Text>
-                    {request.access_scope === 'SINGLE_USER'
-                      ? t('myAccessRequests.individual')
-                      : t('myAccessRequests.team')}
-                  </Text>
-                </TableCell>
-                <TableCell>
-                  <Text>{request.purpose}</Text>
-                </TableCell>
-                <TableCell>
-                  <Text>
-                    {new Date(request.created_at).toLocaleDateString()}
-                  </Text>
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    color={
-                      request.status === 'APPROVED'
-                        ? 'green'
-                        : request.status === 'DENIED'
-                          ? 'red'
-                          : 'yellow'
-                    }
-                  >
-                    {t(`myAccessRequests.accessStatus.${request.status.toLowerCase()}`)}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {request.can_cancel && (
-                    <Button
-                      size="xs"
-                      variant="primary"
-                      color="red"
-                      onClick={() => handleCancelClick(request.id)}
-                    >
-                      {t('myAccessRequests.cancel')}
-                    </Button>
-                  )}
-                </TableCell>
+        {filteredRequests.length === 0 ? (
+          <Text>{t('myAccessRequests.noRequests')}</Text>
+        ) : (
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>
+                  {t('myAccessRequests.resource')}
+                </TableHeaderCell>
+                <TableHeaderCell>{t('myAccessRequests.type')}</TableHeaderCell>
+                <TableHeaderCell>
+                  {t('myAccessRequests.purpose')}
+                </TableHeaderCell>
+                <TableHeaderCell>{t('myAccessRequests.date')}</TableHeaderCell>
+                <TableHeaderCell>
+                  {t('myAccessRequests.status')}
+                </TableHeaderCell>
+                <TableHeaderCell>
+                  {t('myAccessRequests.actions')}
+                </TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {filteredRequests.map((request) => (
+                <TableRow key={request.id}>
+                  <TableCell>
+                    <Text>{request.resource_name}</Text>
+                  </TableCell>
+                  <TableCell>
+                    <Text>
+                      {request.access_scope === 'SINGLE_USER'
+                        ? t('myAccessRequests.individual')
+                        : t('myAccessRequests.team')}
+                    </Text>
+                  </TableCell>
+                  <TableCell>
+                    <Text>{request.purpose}</Text>
+                  </TableCell>
+                  <TableCell>
+                    <Text>
+                      {new Date(request.creation_date).toLocaleDateString()}
+                    </Text>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      color={
+                        request.status === 'APPROVED'
+                          ? 'green'
+                          : request.status === 'DENIED'
+                            ? 'red'
+                            : 'yellow'
+                      }
+                    >
+                      {t(
+                        `myAccessRequests.status.${request.status.toLowerCase()}`
+                      )}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {request.can_cancel && (
+                      <Button
+                        size="xs"
+                        variant="primary"
+                        color="red"
+                        onClick={() => handleCancelClick(request.id)}
+                      >
+                        {t('myAccessRequests.cancel')}
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </Card>
 
       {/* Cancel Confirmation Modal */}

@@ -2,16 +2,7 @@ import {
   useGetAccessHistoryQuery,
   useRevokeAccessMutation,
 } from '@/modules/data-product/data-product';
-import {
-  Badge,
-  Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-} from '@tremor/react';
+import { Badge, Button, Card, Flex, Grid, Text, Title } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 
 interface AccessRequestHistoryItem {
@@ -39,78 +30,74 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   if (isLoading) return <div>{t('dataProductAccessHistory.loading')}</div>;
 
   return (
-    <div className="mx-auto max-w-full">
-      <Table>
-        <TableHead>
-          <TableRow className="!py-0">
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductAccessHistory.requester')}
-            </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductAccessHistory.type')}
-            </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductAccessHistory.purpose')}
-            </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductAccessHistory.status')}
-            </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductAccessHistory.date')}
-            </TableHeaderCell>
-            <TableHeaderCell className="text-xs text-black font-semibold">
-              {t('dataProductAccessHistory.actions')}
-            </TableHeaderCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {data?.history
-            ?.filter(
-              (request: { status: string }) => request.status !== 'Pending'
-            )
-            ?.map((request: AccessRequestHistoryItem) => (
-              <TableRow key={request.id}>
-                <TableCell className="!py-0 my-0">
-                  {request.requester_name}
-                </TableCell>
-                <TableCell className="!py-0 my-0">
-                  {request.requester_type}
-                </TableCell>
-                <TableCell className="!py-0 my-0">{request.purpose}</TableCell>
-                <TableCell className="!py-0 my-0">
-                  <Badge
-                    color={
-                      request.status === 'APPROVED'
-                        ? 'green'
-                        : request.status === 'DENIED'
-                          ? 'red'
-                          : request.status === 'REVOKED'
-                            ? 'orange'
-                            : 'yellow'
-                    }
+    <Card className="mt-6">
+      <Title className="mb-4">{t('dataProductAccessHistory.title')}</Title>
+
+      <Grid numItems={1} numItemsSm={2} numItemsLg={3} className="gap-4">
+        {data?.history
+          ?.filter(
+            (request: { status: string }) => request.status !== 'PENDING'
+          )
+          ?.map((request: AccessRequestHistoryItem) => (
+            <Card key={request.id} className="p-4">
+              <Flex
+                justifyContent="between"
+                alignItems="center"
+                className="mb-3"
+              >
+                <Text className="font-medium">{request.requester_name}</Text>
+                <Badge
+                  color={
+                    request.status === 'APPROVED'
+                      ? 'green'
+                      : request.status === 'DENIED'
+                        ? 'red'
+                        : request.status === 'REVOKED'
+                          ? 'orange'
+                          : 'yellow'
+                  }
+                >
+                  {request.status}
+                </Badge>
+              </Flex>
+
+              <Flex className="mt-4">
+                <Text className="w-1/3 text-sm text-slate-500">
+                  {t('dataProductAccessHistory.type')}:
+                </Text>
+                <Text className="w-2/3">{request.requester_type}</Text>
+              </Flex>
+
+              <Flex className="mt-2">
+                <Text className="w-1/3 text-sm text-slate-500">
+                  {t('dataProductAccessHistory.purpose')}:
+                </Text>
+                <Text className="w-2/3">{request.purpose}</Text>
+              </Flex>
+
+              <Flex className="mt-2">
+                <Text className="w-1/3 text-sm text-slate-500">
+                  {t('dataProductAccessHistory.date')}:
+                </Text>
+                <Text className="w-2/3">{request.created_at}</Text>
+              </Flex>
+
+              {request.status === 'APPROVED' && (
+                <Flex justifyContent="end" className="mt-4">
+                  <Button
+                    size="xs"
+                    variant="primary"
+                    color="red"
+                    onClick={() => handleRevoke(request.id)}
+                    className="px-4 py-1"
                   >
-                    {request.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="!py-0 my-0">
-                  {request.created_at}
-                </TableCell>
-                <TableCell className="!py-0 my-0 text-xs space-x-1">
-                  {request.status === 'APPROVED' && (
-                    <Button
-                      size="xs"
-                      variant="light"
-                      color="red"
-                      onClick={() => handleRevoke(request.id)}
-                    >
-                      {t('dataProductAccessHistory.revoke')}
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-        </TableBody>
-      </Table>
-    </div>
+                    {t('dataProductAccessHistory.revoke')}
+                  </Button>
+                </Flex>
+              )}
+            </Card>
+          ))}
+      </Grid>
+    </Card>
   );
 }

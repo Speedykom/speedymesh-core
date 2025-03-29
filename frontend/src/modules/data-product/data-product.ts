@@ -110,8 +110,8 @@ export const dataProductApi: any = createApi({
       query: (id) => `access-requests/${id}/history`,
     }),
     revokeAccess: builder.mutation({
-      query: ({ id, requestId }) => ({
-        url: `access-requests/${id}/${requestId}/revoke`,
+      query: ({ dpId, requestId }) => ({
+        url: `access-requests/${dpId}/${requestId}/revoke`,
         method: 'PATCH',
       }),
     }),

@@ -47,18 +47,18 @@ export default function AccessRequestList() {
 
   return (
     <div className="p-6">
-      <Title className="mb-6">{t('accessRequests.title')}</Title>
+      <Title className="mb-6">{t('myAccessRequests.title')}</Title>
 
       <Card>
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>{t('accessRequests.resource')}</TableHeaderCell>
-              <TableHeaderCell>{t('accessRequests.type')}</TableHeaderCell>
-              <TableHeaderCell>{t('accessRequests.purpose')}</TableHeaderCell>
-              <TableHeaderCell>{t('accessRequests.date')}</TableHeaderCell>
-              <TableHeaderCell>{t('accessRequests.status')}</TableHeaderCell>
-              <TableHeaderCell>{t('accessRequests.actions')}</TableHeaderCell>
+              <TableHeaderCell>{t('myAccessRequests.resource')}</TableHeaderCell>
+              <TableHeaderCell>{t('myAccessRequests.type')}</TableHeaderCell>
+              <TableHeaderCell>{t('myAccessRequests.purpose')}</TableHeaderCell>
+              <TableHeaderCell>{t('myAccessRequests.date')}</TableHeaderCell>
+              <TableHeaderCell>{t('myAccessRequests.status')}</TableHeaderCell>
+              <TableHeaderCell>{t('myAccessRequests.actions')}</TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -70,8 +70,8 @@ export default function AccessRequestList() {
                 <TableCell>
                   <Text>
                     {request.access_scope === 'SINGLE_USER'
-                      ? t('accessRequests.individual')
-                      : t('accessRequests.team')}
+                      ? t('myAccessRequests.individual')
+                      : t('myAccessRequests.team')}
                   </Text>
                 </TableCell>
                 <TableCell>
@@ -92,7 +92,7 @@ export default function AccessRequestList() {
                           : 'yellow'
                     }
                   >
-                    {t(`accessRequests.status.${request.status.toLowerCase()}`)}
+                    {t(`myAccessRequests.accessStatus.${request.status.toLowerCase()}`)}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -103,7 +103,7 @@ export default function AccessRequestList() {
                       color="red"
                       onClick={() => handleCancelClick(request.id)}
                     >
-                      {t('accessRequests.cancel')}
+                      {t('myAccessRequests.cancel')}
                     </Button>
                   )}
                 </TableCell>
@@ -153,22 +153,22 @@ export default function AccessRequestList() {
                   as="h3"
                   className="text-lg font-medium leading-6 text-gray-900"
                 >
-                  {t('accessRequests.cancelConfirmation.title')}
+                  {t('myAccessRequests.cancelConfirmation.title')}
                 </Dialog.Title>
                 <div className="mt-2">
                   <p className="text-sm text-gray-500">
-                    {t('accessRequests.cancelConfirmation.message')}
+                    {t('myAccessRequests.cancelConfirmation.message')}
                   </p>
                 </div>
                 <div className="mt-4 flex space-x-3">
                   <Button variant="primary" color="red" onClick={confirmCancel}>
-                    {t('accessRequests.cancelConfirmation.confirmButton')}
+                    {t('myAccessRequests.cancelConfirmation.confirmButton')}
                   </Button>
                   <Button
                     variant="secondary"
                     onClick={() => setShowCancelModal(false)}
                   >
-                    {t('accessRequests.cancelConfirmation.cancelButton')}
+                    {t('myAccessRequests.cancelConfirmation.cancelButton')}
                   </Button>
                 </div>
               </div>

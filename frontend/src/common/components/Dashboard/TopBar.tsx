@@ -175,7 +175,7 @@ export default function TopBar({ isOpen, setIsOpen, isTabletOrMobile }: props) {
                 </Menu.Item>
                 <Menu.Item>
                   <Link
-                    href="/myrequests"
+                    href="/access-requests"
                     className="flex hover:bg-primary hover:text-white text-gray-700 rounded p-2 text-sm group transition-colors items-center"
                   >
                     <ClipboardDocumentIcon className="h-4 w-4 mr-2" />

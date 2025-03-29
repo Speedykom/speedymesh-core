@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
 import { Property } from '../interface';
+import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
 
 const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
 const DATA_OBJECT_TYPES: string[] = ['Table'];
@@ -153,8 +154,17 @@ export const AddDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
+      isValidObjectOrPropertyName(formData.schema.name) &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0
+    );
+  };
+
+  const isPropertyValid = (): boolean => {
+    return (
+      isValidObjectOrPropertyName(newProperty.name) &&
+      newProperty.name.trim() !== '' &&
+      newProperty.logicalType !== ''
     );
   };
 
@@ -340,11 +350,22 @@ export const AddDataContract = ({
                     })
                   }
                   type="text"
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
+                    formData.schema.name &&
+                    !isValidObjectOrPropertyName(formData.schema.name)
+                      ? 'border-red-500'
+                      : ''
+                  }`}
                   placeholder={t(
                     'dataContract.addDataContract.objectNamePlaceholder'
                   )}
                 />
+                {formData.schema.name &&
+                  !isValidObjectOrPropertyName(formData.schema.name) && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {t('dataContract.addDataContract.invalidTableNameError')}
+                    </p>
+                  )}
               </div>
 
               {/* Data Object Physical Type */}
@@ -421,11 +442,24 @@ export const AddDataContract = ({
                   onChange={(e) =>
                     setNewProperty({ ...newProperty, name: e.target.value })
                   }
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
+                    newProperty.name &&
+                    !isValidObjectOrPropertyName(newProperty.name)
+                      ? 'border-red-500'
+                      : ''
+                  }`}
                   placeholder={t(
                     'dataContract.addDataContract.propertyNameLabel'
                   )}
                 />
+                {newProperty.name &&
+                  !isValidObjectOrPropertyName(newProperty.name) && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {t(
+                        'dataContract.addDataContract.invalidPropertyNameError'
+                      )}
+                    </p>
+                  )}
                 <Select
                   value={newProperty.logicalType}
                   onValueChange={(value) =>
@@ -461,6 +495,7 @@ export const AddDataContract = ({
               <Button
                 className="w-full mt-4 bg-primary hover:bg-primary-dark text-white font-medium py-2 rounded-md transition-colors"
                 onClick={handleAddProperty}
+                disabled={!isPropertyValid()}
               >
                 {t('dataContract.addDataContract.addNewPropertyButton')}
               </Button>

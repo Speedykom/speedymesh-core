@@ -63,18 +63,45 @@ export const dataProductApi: any = createApi({
       {
         id: string;
         selected_team?: string;
+        selected_team_name?: string;
         access_scope: string;
         purpose: string;
       }
     >({
-      query: ({ id, selected_team, access_scope, purpose }) => ({
+      query: ({
+        id,
+        selected_team,
+        selected_team_name,
+        access_scope,
+        purpose,
+      }) => ({
         url: `/access_requests/`,
         method: 'POST',
         body: {
           dataproduct_id: id,
           ...(selected_team && { selected_team }),
+          ...(selected_team_name && { selected_team_name }),
           access_scope,
           purpose,
+        },
+      }),
+      invalidatesTags: ['DataProduct'],
+    }),
+    updateAccessRequest: builder.mutation<
+      void,
+      {
+        request_id: string;
+        request_decision: string;
+        user_language?: string;
+      }
+    >({
+      query: ({ request_id, request_decision, user_language = 'EN' }) => ({
+        url: `/access_requests/`,
+        method: 'PATCH',
+        body: {
+          request_id,
+          request_decision,
+          user_language,
         },
       }),
       invalidatesTags: ['DataProduct'],
@@ -131,6 +158,7 @@ export const {
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useRequestAccessMutation,
+  useUpdateAccessRequestMutation,
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,

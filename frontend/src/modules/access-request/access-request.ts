@@ -25,7 +25,12 @@ export const accessRequestApi = createApi({
       query: () => '/access_requests/',
       providesTags: ['AccessRequest'],
     }),
+    getMyAccessRequests: builder.query<AccessRequest[], void>({
+      query: () => 'access_requests/my_requests',
+      providesTags: ['AccessRequest'],
+    }),
   }),
 });
 
-export const { useAccessRequestsQuery } = accessRequestApi;
+export const { useAccessRequestsQuery, useGetMyAccessRequestsQuery } =
+  accessRequestApi;

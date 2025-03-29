@@ -29,8 +29,18 @@ export const accessRequestApi = createApi({
       query: () => 'access_requests/my_requests',
       providesTags: ['AccessRequest'],
     }),
+    cancelAccessRequest: builder.mutation<void, string>({
+      query: (requestId) => ({
+        url: `access_requests/${requestId}/cancel`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['AccessRequest'],
+    }),
   }),
 });
 
-export const { useAccessRequestsQuery, useGetMyAccessRequestsQuery } =
-  accessRequestApi;
+export const {
+  useAccessRequestsQuery,
+  useGetMyAccessRequestsQuery,
+  useCancelAccessRequestMutation,
+} = accessRequestApi;

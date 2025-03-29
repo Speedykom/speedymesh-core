@@ -147,10 +147,27 @@ export const SideNavLinks = (prop: MenuProps) => {
     return router.pathname === href || router.pathname.startsWith(`${href}/`);
   };
 
+  const itemVariants = {
+    open: {
+      x: 0,
+      opacity: 1,
+      transition: {
+        duration: 0.3,
+      },
+    },
+    closed: {
+      x: -10,
+      opacity: 0,
+      transition: {
+        duration: 0.2,
+      },
+    },
+  };
+
   return (
     <>
       {MenuData.map((group) => (
-        <div key={group.name} className="my-4 flex flex-col space-y-2">
+        <div key={group.name} className="my-4 flex flex-col space-y-1 px-2">
           {group.items
             .filter(
               ({ scope, requiresMembership }) =>
@@ -162,50 +179,70 @@ export const SideNavLinks = (prop: MenuProps) => {
               return (
                 <Link key={item.title} href={item.href} passHref legacyBehavior>
                   <a
-                    className={`rounded-lg font-medium px-4 py-3 flex items-center w-full cursor-pointer transition-colors duration-300 ${
+                    className={`rounded-lg font-medium px-3 py-3 flex items-center w-full cursor-pointer transition-all duration-300 ${
                       active
                         ? 'text-[#00764B] bg-[#00764B26]'
                         : 'text-gray-600 hover:bg-gray-100'
                     }`}
+                    title={prop.isOpen ? '' : t(`menu.${item.title}`)}
                   >
-                    <item.icon
-                      className={`text-lg ${active ? 'text-[#00764B]' : 'text-gray-500'}`}
-                    />
-                    <motion.p
-                      animate={prop.controlstext}
-                      className={`ml-4 text-sm ${prop.isOpen ? 'block' : 'hidden'}`}
+                    <motion.div
+                      initial={false}
+                      animate={prop.isOpen ? { scale: 1 } : { scale: 1.2 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      {prop.isOpen ? t(`menu.${item.title}`) : ''}
-                    </motion.p>
+                      <item.icon
+                        className={`text-lg ${active ? 'text-[#00764B]' : 'text-gray-500'}`}
+                      />
+                    </motion.div>
+
+                    {prop.isOpen && (
+                      <motion.p
+                        variants={itemVariants}
+                        initial="closed"
+                        animate="open"
+                        className="ml-3 text-sm truncate"
+                      >
+                        {t(`menu.${item.title}`)}
+                      </motion.p>
+                    )}
                   </a>
                 </Link>
               );
             })}
         </div>
       ))}
+
       {showManagementSection && (
-        <div className="relative bottom-5">
+        <div className="px-2 mt-auto mb-8">
           <motion.div
-            className={`rounded-lg font-medium px-4 py-3 flex items-center w-full cursor-pointer ${
+            className={`rounded-lg font-medium px-3 py-3 flex items-center w-full cursor-pointer ${
               isManagementActive
                 ? 'text-[#00764B] bg-[#00764B26]'
                 : 'text-gray-600 hover:bg-gray-100'
             }`}
             onClick={() => setSubMenu(!subMenu)}
             transition={{ duration: 0.2 }}
+            title={prop.isOpen ? '' : t('managementSidebarMenu.managementBtn')}
           >
-            <MdOutlineAdminPanelSettings
-              className={`text-lg ${isManagementActive ? 'text-[#00764B]' : 'text-gray-500'}`}
-            />
+            <motion.div
+              initial={false}
+              animate={prop.isOpen ? { scale: 1 } : { scale: 1.2 }}
+              transition={{ duration: 0.2 }}
+            >
+              <MdOutlineAdminPanelSettings
+                className={`text-lg ${isManagementActive ? 'text-[#00764B]' : 'text-gray-500'}`}
+              />
+            </motion.div>
             {prop.isOpen && (
               <motion.div
                 className="flex items-center justify-between w-full"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
+                variants={itemVariants}
+                initial="closed"
+                animate="open"
               >
                 <span
-                  className={`ml-4 text-sm ${isManagementActive ? 'text-[#00764B]' : 'text-gray-600'}`}
+                  className={`ml-3 text-sm truncate ${isManagementActive ? 'text-[#00764B]' : 'text-gray-600'}`}
                 >
                   {t('managementSidebarMenu.managementBtn')}
                 </span>
@@ -225,7 +262,7 @@ export const SideNavLinks = (prop: MenuProps) => {
 
           {prop.isOpen && (
             <motion.div
-              className="pl-12 space-y-2 flex flex-col text-sm overflow-hidden"
+              className="pl-10 space-y-2 flex flex-col text-sm overflow-hidden"
               initial={{ height: 0, opacity: 0 }}
               animate={{
                 height: subMenu ? 'auto' : 0,

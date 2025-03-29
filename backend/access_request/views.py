@@ -407,6 +407,57 @@ class AccessRequests(APIView):
             )
         access_request.save()
 
+    def delete(self, request, request_id):
+        '''Endpoint for canceling/deleting an access request'''
+        current_user = get_current_user(request)
+
+        try:
+            try:
+                request_uuid = UUID(str(request_id))
+            except ValueError:
+                return JsonResponse(
+                    {"message": "Invalid request ID format"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            access_request = AccessRequest.objects.get(id=request_uuid)
+
+            can_cancel = (
+                access_request.status == 'PENDING' and
+                (
+                    access_request.requester == current_user["id"] or
+                    (
+                        "team_admin" in current_user["roles"] and
+                        access_request.requester_team in current_user.get("teams", [])
+                    )
+                )
+            )
+
+            if not can_cancel:
+                return JsonResponse(
+                    {"message": "You cannot cancel this request"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            access_request.delete()
+
+            return JsonResponse(
+                {"message": "Request canceled successfully"},
+                status=status.HTTP_200_OK
+            )
+
+        except AccessRequest.DoesNotExist:
+            return JsonResponse(
+                {"message": "Request not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            print(f"Error canceling request {request_id}: {str(e)}")
+            return JsonResponse(
+                {"message": "An error occurred while canceling the request"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
 
 class AccessRequestsDataProducts(APIView):
     def get(self, request):

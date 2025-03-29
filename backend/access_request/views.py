@@ -432,7 +432,7 @@ class AccessRequestHistory(APIView):
             logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message": "Request not found"}, status=404)
 
-        if access_request.status != 'Approved':
+        if access_request.status != 'APPROVED':
             logger.warning(f"Attempt to revoke non-approved request {request_id}")
             return JsonResponse({"message": "Only approved requests can be revoked"}, status=400)
 
@@ -445,7 +445,7 @@ class AccessRequestHistory(APIView):
             logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")
             return JsonResponse({"message": "Failed to revoke access"}, status=500)
 
-        access_request.status = 'Revoked'
+        access_request.status = 'REVOKED'
         access_request.save()
         logger.info(f"Successfully revoked access for request {request_id}")
 

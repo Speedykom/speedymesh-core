@@ -115,8 +115,8 @@ urlpatterns = [
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
-    path("access_requests/my_requests/", access_request_view.AccessRequests.as_view(), name='my-access-requests'),
-    path("access_requests/<uuid:request_id>/cancel/", access_request_view.AccessRequests.as_view(), name='cancel-access-request'),
+    path("access_requests/my_requests/", access_request_view.UserAccessRequests.as_view(), name='my-access-requests'),
+    path("access_requests/<uuid:request_id>/cancel/", access_request_view.UserAccessRequests.as_view(), name='cancel-access-request'),
 
     path("notifications/", include("notification.urls")),
 

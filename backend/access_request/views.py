@@ -85,97 +85,6 @@ class AccessRequests(APIView):
 
         return JsonResponse({"access_requests": result}, safe=False)
 
-    def get_my_requests(self, request):
-        '''Endpoint for listing non-revoked access requests issued by the current user'''
-        current_user = get_current_user(request)
-        user_id = current_user["id"]
-        result = []
-
-        try:
-            # Get non-revoked requests where user is the direct requester
-            user_requests = AccessRequest.objects.filter(
-                requester=user_id
-            ).exclude(status='REVOKED').order_by('-creation_date')
-
-            # Get non-revoked requests where user is a team admin requesting for their team
-            team_requests = []
-            if "team_admin" in current_user["roles"]:
-                user_teams = current_user.get("teams", [])
-                if user_teams:
-                    team_requests = AccessRequest.objects.filter(
-                        requester_team__in=user_teams
-                    ).exclude(status='REVOKED').order_by('-creation_date')
-
-            all_requests = list(user_requests) + list(team_requests)
-            unique_requests = {req.id: req for req in all_requests}.values()
-
-            keycloak_admin = get_keycloak_admin()
-
-            for req in unique_requests:
-                try:
-                    if not req.resource:
-                        continue
-
-                    data_product = DataProduct.objects.get(id=req.resource)
-
-                    requester_info = {
-                        "type": "user",
-                        "name": "Unknown",
-                        "username": "unknown"
-                    }
-
-                    if req.access_scope == 'SINGLE_USER':
-                        try:
-                            user = keycloak_admin.get_user(req.requester)
-                            requester_info = {
-                                "type": "user",
-                                "name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip() or "Unknown User",
-                                "username": user.get('username', 'unknown')
-                            }
-                        except Exception as e:
-                            print(f"Keycloak error for user {req.requester}: {str(e)}")
-                    else:
-                        requester_info = {
-                            "type": "team",
-                            "name": req.requester_team_name or "Unknown Team",
-                            "id": req.requester_team
-                        }
-
-                    result.append({
-                        "id": str(req.id),
-                        "resource": {
-                            "id": str(req.resource),
-                            "name": getattr(data_product, 'name', 'Unknown Resource'),
-                            "type": req.resource_type
-                        },
-                        "requester": requester_info,
-                        "created_at": req.creation_date.strftime("%Y-%m-%d %H:%M:%S"),
-                        "status": req.status,
-                        "purpose": req.purpose or "No purpose provided",
-                        "access_scope": req.access_scope,
-                        "can_cancel": req.status == 'PENDING' and (
-                            req.requester == user_id or
-                            ("team_admin" in current_user["roles"] and
-                            req.requester_team in current_user.get("teams", []))
-                        )
-                    })
-
-                except Exception as e:
-                    print(f"Error processing request {req.id}: {str(e)}")
-                    continue
-
-            return JsonResponse({"requests": result}, status=200)
-
-        except Exception as e:
-            print(f"Error in get_my_requests: {str(e)}")
-            return JsonResponse(
-                {
-                    "error": str(e),
-                    "message": "An error occurred while fetching your requests"
-                },
-                status=500
-            )
-
     def post(self, request):
         '''Endpoing for requesting access to a resource'''
         try:
@@ -423,6 +332,102 @@ class AccessRequests(APIView):
                 access_scope=access_scope
             )
         access_request.save()
+
+class UserAccessRequests(APIView):
+
+    def get(self, request):
+        '''Endpoint for listing non-revoked access requests issued by the current user'''
+        current_user = get_current_user(request)
+        user_id = current_user["id"]
+        result = []
+
+        try:
+            # Get non-revoked requests where user is the direct requester
+            user_requests = AccessRequest.objects.filter(
+                requester=user_id
+            ).exclude(status='REVOKED').order_by('-creation_date')
+            print(user_requests)
+            # Get non-revoked requests where user is a team admin requesting for their team
+            team_requests = []
+            if "team_admin" in current_user["roles"]:
+                user_teams = current_user.get("teams", [])
+                if user_teams:
+                    team_requests = AccessRequest.objects.filter(
+                        requester_team__in=user_teams
+                    ).exclude(status='REVOKED').order_by('-creation_date')
+            print(team_requests)
+
+            all_requests = list(user_requests) + list(team_requests)
+            print(all_requests)
+            unique_requests = {req.id: req for req in all_requests}.values()
+            print(unique_requests)
+
+            keycloak_admin = get_keycloak_admin()
+
+            for req in unique_requests:
+                try:
+                    if not req.resource:
+                        continue
+
+                    data_product = DataProduct.objects.get(id=req.resource)
+
+                    requester_info = {
+                        "type": "user",
+                        "name": "Unknown",
+                        "username": "unknown"
+                    }
+
+                    if req.access_scope == 'SINGLE_USER':
+                        try:
+                            user = keycloak_admin.get_user(req.requester)
+                            requester_info = {
+                                "type": "user",
+                                "name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip() or "Unknown User",
+                                "username": user.get('username', 'unknown')
+                            }
+                        except Exception as e:
+                            print(f"Keycloak error for user {req.requester}: {str(e)}")
+                    else:
+                        requester_info = {
+                            "type": "team",
+                            "name": req.requester_team_name or "Unknown Team",
+                            "id": req.requester_team
+                        }
+
+                    result.append({
+                        "id": str(req.id),
+                        "resource": {
+                            "id": str(req.resource),
+                            "name": getattr(data_product, 'name', 'Unknown Resource'),
+                            "type": req.resource_type
+                        },
+                        "requester": requester_info,
+                        "created_at": req.creation_date.strftime("%Y-%m-%d"),
+                        "status": req.status,
+                        "purpose": req.purpose or "No purpose provided",
+                        "access_scope": req.access_scope,
+                        "can_cancel": req.status == 'PENDING' and (
+                            req.requester == user_id or
+                            ("team_admin" in current_user["roles"] and
+                            req.requester_team in current_user.get("teams", []))
+                        )
+                    })
+
+                except Exception as e:
+                    print(f"Error processing request {req.id}: {str(e)}")
+                    continue
+
+            return JsonResponse({"requests": result}, status=200)
+
+        except Exception as e:
+            print(f"Error in get_my_requests: {str(e)}")
+            return JsonResponse(
+                {
+                    "error": str(e),
+                    "message": "An error occurred while fetching your requests"
+                },
+                status=500
+            )
 
     def delete(self, request, request_id):
         '''Endpoint for canceling/deleting an access request'''

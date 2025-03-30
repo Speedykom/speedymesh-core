@@ -94,8 +94,12 @@ export default function AccessRequestList() {
           onChange={(e) => setStatusFilter(e.target.value as any)}
         >
           <option value="ALL">{t('myAccessRequests.filters.all')}</option>
-          <option value="PENDING">{t('myAccessRequests.filters.pending')}</option>
-          <option value="APPROVED">{t('myAccessRequests.filters.approved')}</option>
+          <option value="PENDING">
+            {t('myAccessRequests.filters.pending')}
+          </option>
+          <option value="APPROVED">
+            {t('myAccessRequests.filters.approved')}
+          </option>
           <option value="DENIED">{t('myAccessRequests.filters.denied')}</option>
         </select>
       </div>
@@ -110,7 +114,9 @@ export default function AccessRequestList() {
                 <TableHeaderCell>
                   {t('myAccessRequests.resource')}
                 </TableHeaderCell>
-                <TableHeaderCell>{t('myAccessRequests.type')}</TableHeaderCell>
+                <TableHeaderCell>
+                  {t('myAccessRequests.requester')}
+                </TableHeaderCell>
                 <TableHeaderCell>
                   {t('myAccessRequests.purpose')}
                 </TableHeaderCell>
@@ -130,11 +136,7 @@ export default function AccessRequestList() {
                     <Text>{request.resource.name}</Text>
                   </TableCell>
                   <TableCell>
-                    <Text>
-                      {request.access_scope === 'SINGLE_USER'
-                        ? t('myAccessRequests.individual')
-                        : t('myAccessRequests.team')}
-                    </Text>
+                    <Text>{request.requester.username}</Text>
                   </TableCell>
                   <TableCell>
                     <Text>{request.purpose}</Text>

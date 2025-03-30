@@ -346,7 +346,6 @@ class UserAccessRequests(APIView):
             user_requests = AccessRequest.objects.filter(
                 requester=user_id
             ).exclude(status='REVOKED').order_by('-creation_date')
-            print(user_requests)
             # Get non-revoked requests where user is a team admin requesting for their team
             team_requests = []
             if "team_admin" in current_user["roles"]:
@@ -355,12 +354,9 @@ class UserAccessRequests(APIView):
                     team_requests = AccessRequest.objects.filter(
                         requester_team__in=user_teams
                     ).exclude(status='REVOKED').order_by('-creation_date')
-            print(team_requests)
 
             all_requests = list(user_requests) + list(team_requests)
-            print(all_requests)
             unique_requests = {req.id: req for req in all_requests}.values()
-            print(unique_requests)
 
             keycloak_admin = get_keycloak_admin()
 
@@ -386,7 +382,7 @@ class UserAccessRequests(APIView):
                                 "username": user.get('username', 'unknown')
                             }
                         except Exception as e:
-                            print(f"Keycloak error for user {req.requester}: {str(e)}")
+                            logger.error(f"Keycloak error for user {req.requester}: {str(e)}")
                     else:
                         requester_info = {
                             "type": "team",
@@ -407,20 +403,21 @@ class UserAccessRequests(APIView):
                         "purpose": req.purpose or "No purpose provided",
                         "access_scope": req.access_scope,
                         "can_cancel": req.status == 'PENDING' and (
-                            req.requester == user_id or
+                            str(req.requester) == str(user_id) or
                             ("team_admin" in current_user["roles"] and
-                            req.requester_team in current_user.get("teams", []))
+                            str(req.requester_team) in [str(team) for team in current_user["teams"]]
+                            )
                         )
                     })
 
                 except Exception as e:
-                    print(f"Error processing request {req.id}: {str(e)}")
+                    logger.error(f"Error processing request {req.id}: {str(e)}")
                     continue
 
             return JsonResponse({"requests": result}, status=200)
 
         except Exception as e:
-            print(f"Error in get_my_requests: {str(e)}")
+            logger.error(f"Error in get_my_requests: {str(e)}")
             return JsonResponse(
                 {
                     "error": str(e),
@@ -432,6 +429,7 @@ class UserAccessRequests(APIView):
     def delete(self, request, request_id):
         '''Endpoint for canceling/deleting an access request'''
         current_user = get_current_user(request)
+        user_id = current_user["id"]
 
         try:
             try:
@@ -445,12 +443,10 @@ class UserAccessRequests(APIView):
             access_request = AccessRequest.objects.get(id=request_uuid)
 
             can_cancel = (
-                access_request.status == 'PENDING' and
-                (
-                    access_request.requester == current_user["id"] or
-                    (
-                        "team_admin" in current_user["roles"] and
-                        access_request.requester_team in current_user.get("teams", [])
+                access_request.status == 'PENDING' and (
+                    str(access_request.requester) == str(user_id) or
+                    ("team_admin" in current_user["roles"] and
+                    str(access_request.requester_team) in [str(team) for team in current_user["teams"]]
                     )
                 )
             )
@@ -474,7 +470,7 @@ class UserAccessRequests(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         except Exception as e:
-            print(f"Error canceling request {request_id}: {str(e)}")
+            logger.error(f"Error canceling request {request_id}: {str(e)}")
             return JsonResponse(
                 {"message": "An error occurred while canceling the request"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR

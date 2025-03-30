@@ -86,31 +86,18 @@ export default function AccessRequestList() {
     <div className="p-6">
       <Title className="mb-6">{t('myAccessRequests.title')}</Title>
 
-      <div className="flex mb-4 space-x-2">
-        <Button
-          variant={statusFilter === 'ALL' ? 'primary' : 'secondary'}
-          onClick={() => setStatusFilter('ALL')}
+      <div className="mb-4">
+        <select
+          className="border border-gray-300 rounded-md p-2"
+          style={{ width: '240px', height: '36px' }}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as any)}
         >
-          {t('myAccessRequests.filters.all')}
-        </Button>
-        <Button
-          variant={statusFilter === 'PENDING' ? 'primary' : 'secondary'}
-          onClick={() => setStatusFilter('PENDING')}
-        >
-          {t('myAccessRequests.filters.pending')}
-        </Button>
-        <Button
-          variant={statusFilter === 'APPROVED' ? 'primary' : 'secondary'}
-          onClick={() => setStatusFilter('APPROVED')}
-        >
-          {t('myAccessRequests.filters.approved')}
-        </Button>
-        <Button
-          variant={statusFilter === 'DENIED' ? 'primary' : 'secondary'}
-          onClick={() => setStatusFilter('DENIED')}
-        >
-          {t('myAccessRequests.filters.denied')}
-        </Button>
+          <option value="ALL">{t('myAccessRequests.filters.all')}</option>
+          <option value="PENDING">{t('myAccessRequests.filters.pending')}</option>
+          <option value="APPROVED">{t('myAccessRequests.filters.approved')}</option>
+          <option value="DENIED">{t('myAccessRequests.filters.denied')}</option>
+        </select>
       </div>
 
       <Card>
@@ -168,7 +155,7 @@ export default function AccessRequestList() {
                       }
                     >
                       {t(
-                        `myAccessRequests.status.${request.status.toLowerCase()}`
+                        `myAccessRequests.accessStatus.${request.status.toLowerCase()}`
                       )}
                     </Badge>
                   </TableCell>

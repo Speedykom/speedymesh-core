@@ -84,9 +84,8 @@ export default function AccessRequestList() {
 
   return (
     <div className="p-6">
-      <Title className="mb-6">{t('myAccessRequests.title')}</Title>
-
-      <div className="mb-4">
+      <div className="flex justify-between items-center mb-6">
+        <Title>{t('myAccessRequests.title')}</Title>
         <select
           className="border border-gray-300 rounded-md p-2"
           style={{ width: '240px', height: '36px' }}
@@ -136,7 +135,7 @@ export default function AccessRequestList() {
                     <Text>{request.resource.name}</Text>
                   </TableCell>
                   <TableCell>
-                    <Text>{request.requester.username}</Text>
+                    <Text>{request.requester.name}</Text>
                   </TableCell>
                   <TableCell>
                     <Text>{request.purpose}</Text>

@@ -8,6 +8,7 @@ import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProd
 import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
+import AccessRequestHistoryTab from '@/common/components/DataProductsView/AccessRequestHistoryTab';
 import InputPorts from '@/common/components/DataProductsView/InputPorts';
 import AuditTrail from '@/common/components/DataProductsView/AuditTrail';
 import ExecutionHistory from '@/common/components/DataProductsView/ExecutionHistory';
@@ -35,7 +36,7 @@ export default function DataProductDetailsPage() {
     tabsListOne: 0,
     tabsListTwo: 0,
   });
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const productId = Array.isArray(id) ? id[0] : id;
@@ -189,28 +190,29 @@ export default function DataProductDetailsPage() {
           <div className="mx-auto space-y-12">
             <TabGroup
               defaultIndex={selectedTabs.tabsListOne}
-              className={i18n.language === 'fr' ? 'max-w-2xl' : 'max-w-xl'}
+              className="w-full overflow-x-auto"
               index={selectedTabs.tabsListOne}
             >
-              <TabList variant="line">
+              <TabList variant="line" className="flex items-stretch w-max">
+                {' '}
                 <Tab
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 0 }))
                   }
                   value="general"
-                  className="flex flex-col items-center"
+                  className="flex flex-col items-center flex-shrink-0 px-4"
                 >
                   <HiUser
                     size={17}
                     className="inline-block relative bottom-[0.1rem] mr-2"
                   />
-                  <p className="inline-block">
+                  <p className="inline-block whitespace-nowrap">
                     {t('dataProductDetails.firstTabGeneral')}
                   </p>
                 </Tab>
                 <Tab
                   value="general"
-                  className="flex flex-col items-center"
+                  className="flex flex-col items-center flex-shrink-0 px-4"
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
                   }
@@ -219,7 +221,7 @@ export default function DataProductDetailsPage() {
                     size={17}
                     className="inline-block relative bottom-[0.1rem] mr-2"
                   />
-                  <p className="inline-block">
+                  <p className="inline-block whitespace-nowrap">
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
                 </Tab>
@@ -228,12 +230,18 @@ export default function DataProductDetailsPage() {
                   isConsumer() ||
                   isEditor()) && (
                   <>
-                    <Tab value="general" className="flex flex-col items-center">
+                    <Tab
+                      value="general"
+                      className="flex flex-col items-center flex-shrink-0 px-4"
+                      onClick={() =>
+                        setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
+                      }
+                    >
                       <HiUser
                         size={17}
                         className="inline-block relative bottom-[0.1rem] mr-2"
                       />
-                      <p className="inline-block">
+                      <p className="inline-block whitespace-nowrap">
                         {t('dataProductDetails.firstTabOutputPorts')}
                       </p>
                     </Tab>
@@ -246,13 +254,13 @@ export default function DataProductDetailsPage() {
                             tabsListOne: 3,
                           }))
                         }
-                        className="flex flex-col items-center"
+                        className="flex flex-col items-center flex-shrink-0 px-4"
                       >
                         <HiUser
                           size={17}
                           className="inline-block relative bottom-[0.1rem] mr-2"
                         />
-                        <p className="inline-block">
+                        <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabAuditTrail')}
                         </p>
                       </Tab>
@@ -260,7 +268,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center cursor-pointer"
+                        className="flex flex-col items-center flex-shrink-0 px-4"
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,
@@ -272,8 +280,28 @@ export default function DataProductDetailsPage() {
                           size={17}
                           className="inline-block relative bottom-[0.1rem] mr-2"
                         />
-                        <p className="inline-block">
+                        <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabGovernance')}
+                        </p>
+                      </Tab>
+                    )}
+                    {(isOwner() || isEditor()) && (
+                      <Tab
+                        value="general"
+                        className="flex flex-col items-center flex-shrink-0 px-4"
+                        onClick={() =>
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 5,
+                          }))
+                        }
+                      >
+                        <HiUser
+                          size={17}
+                          className="inline-block relative bottom-[0.1rem] mr-2"
+                        />
+                        <p className="inline-block whitespace-nowrap">
+                          {t('dataProductDetails.firstTabAccessRequestHistory')}
                         </p>
                       </Tab>
                     )}
@@ -294,6 +322,9 @@ export default function DataProductDetailsPage() {
         )}
         {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
           <GovernanceDataProductsTab />
+        )}
+        {selectedTabs.tabsListOne === 5 && isOwner() && (
+          <AccessRequestHistoryTab dpId={dataProduct.id} />
         )}
 
         <TabGroup defaultIndex={selectedTabs.tabsListTwo}>

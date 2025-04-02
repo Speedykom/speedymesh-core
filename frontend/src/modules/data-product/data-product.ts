@@ -106,6 +106,15 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: ['DataProduct'],
     }),
+    getAccessHistory: builder.query({
+      query: (id) => `access-requests/${id}/history`,
+    }),
+    revokeAccess: builder.mutation({
+      query: ({ dpId, requestId }) => ({
+        url: `access-requests/${dpId}/${requestId}/revoke`,
+        method: 'PATCH',
+      }),
+    }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({
         url: '/tags/',
@@ -159,6 +168,8 @@ export const {
   useDeleteDataProductMutation,
   useRequestAccessMutation,
   useUpdateAccessRequestMutation,
+  useGetAccessHistoryQuery,
+  useRevokeAccessMutation,
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,

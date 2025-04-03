@@ -58,7 +58,7 @@ class UsersView(APIView):
                     for member in group_members:
                         if member not in members:
                             members.append(member)
-                
+                members = members + users_with_org_id
                 for user in members:
                     user_id = user['id']
                     all_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
@@ -71,11 +71,10 @@ class UsersView(APIView):
                     user for user in members 
                     if UserRole.TEAM_ADMIN.value in user['realm_role'] or UserRole.STANDARD_USER.value in user['realm_role']
                 ]
-                return JsonResponse({"users": filtered_users + users_with_org_id }, status=200)
+                return JsonResponse({"users": filtered_users }, status=200)
             
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)
-    
     def post(self, request):
         keycloak_admin = get_keycloak_admin()
         try:
@@ -121,12 +120,13 @@ class UsersView(APIView):
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
                 user = keycloak_admin.get_user(user_id)
                 user_attributes = {
-                    "org_id": group_id
+                    "org_id": [group_id]
                 }
+                user_payload["attributes"] = user_attributes
                 
                 keycloak_admin.update_user(
                     user_id=user_id,
-                    payload={"attributes": user_attributes}
+                    payload=user_payload
                 )
                 return JsonResponse({"user_id": user_id})
 

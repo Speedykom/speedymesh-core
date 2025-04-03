@@ -429,9 +429,6 @@ RATELIMIT_ENABLED = os.environ.get("SUPERSET_ENV") in ("prod", "dev")
 # General application rate limit
 RATELIMIT_APPLICATION = "100 per minute"
 
-# Specific limits for API endpoints
-API_RATE_LIMIT = "30 per minute"
-
 # Authentication limits
 AUTH_RATE_LIMITED = True
 AUTH_RATE_LIMIT = "5 per minute"

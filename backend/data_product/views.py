@@ -92,7 +92,7 @@ class DataProductViewSet(ViewSet):
         if tab_filter == "2":  
             data_products = data_products.filter(owner_id=current_user["id"])
         elif tab_filter == "3":
-            data_products = data_products.filter(team__in=current_user["teams"])
+            data_products = data_products.filter(team_id__in=current_user["teams"])
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)

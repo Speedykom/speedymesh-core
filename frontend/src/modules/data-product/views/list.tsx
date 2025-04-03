@@ -77,7 +77,7 @@ export default function DataProductList() {
       return currentUser ? product.owner_id === currentUser.id : false;
     }
     if (activeTab === '3') {
-      return !currentTeams.includes(product.team_id);
+      return currentTeams.includes(product.team_id);
     }
     return true;
   });

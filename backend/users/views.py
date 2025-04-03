@@ -8,6 +8,15 @@ class UsersView(APIView):
         "GET": "team:read","POST": "team:add",
     }
     
+    def filter_users_by_org_id(self, users, org_id):
+        """
+        filters users by the specified org_id
+        """
+        filtered_users = [user for user in users if 'attributes' in user and 
+                      'org_id' in user['attributes'] and 
+                      user['attributes']['org_id'][0] == org_id]
+        return filtered_users
+    
     def get(self, request):
         try:
             keycloak_admin = get_keycloak_admin()
@@ -39,7 +48,7 @@ class UsersView(APIView):
                 group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
 
                 organization = keycloak_admin.get_group(group_id)
-
+                users_with_org_id = self.filter_users_by_org_id(users, group_id)
                 ids = [d['id'] for d in [organization] + organization.get('subGroups', [])]
                 
                 members = []
@@ -62,7 +71,7 @@ class UsersView(APIView):
                     user for user in members 
                     if UserRole.TEAM_ADMIN.value in user['realm_role'] or UserRole.STANDARD_USER.value in user['realm_role']
                 ]
-                return JsonResponse({"users": filtered_users}, status=200)
+                return JsonResponse({"users": filtered_users + users_with_org_id }, status=200)
             
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)

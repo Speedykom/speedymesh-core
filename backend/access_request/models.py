@@ -11,7 +11,7 @@ class AccessRequest(models.Model):
     resource_team = models.UUIDField(editable=False) ## The id of the team who made the resource
     resource_type = models.CharField(max_length=100) # DATA_PRODUCT or DASHBOARD
     creation_date = models.DateField(auto_now_add=True)
-    status = models.CharField(max_length=100) ## pending - approved - denied
+    status = models.CharField(max_length=100) ## pending - approved - denied - revoked
     resource_name = models.CharField(max_length=100)
     user_language = models.CharField(max_length=100)
     access_scope = models.CharField(max_length=100)

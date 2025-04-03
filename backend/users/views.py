@@ -100,12 +100,25 @@ class UsersView(APIView):
             
             # organzation admin creator scenario
             if organization_admin_exists:
+                
+                groups = keycloak_admin.get_user_groups(current_user_id)
+                group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
+
                 allowed_roles = [UserRole.TEAM_ADMIN.value, UserRole.STANDARD_USER.value]
                 if requested_role not in allowed_roles:
                     return JsonResponse({"error": "error when creating with organization admin role"}, status=400)
                 user_id = keycloak_admin.create_user(user_payload)
                 role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
+                user = keycloak_admin.get_user(user_id)
+                user_attributes = {
+                    "org_id": group_id
+                }
+                
+                keycloak_admin.update_user(
+                    user_id=user_id,
+                    payload={"attributes": user_attributes}
+                )
                 return JsonResponse({"user_id": user_id})
 
             # super admin creator scenario

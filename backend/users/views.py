@@ -34,8 +34,32 @@ class UsersView(APIView):
             
             # organization admin scenario
             if organization_admin_exists:
+                groups = keycloak_admin.get_user_groups(current_user_id)
+                
+                group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
+
+                organization = keycloak_admin.get_group(group_id)
+
+                ids = [d['id'] for d in [organization] + organization.get('subGroups', [])]
+                
+                members = []
+
+                for group_id in ids:
+                    group_members = keycloak_admin.get_group_members(group_id)
+                    for member in group_members:
+                        if member not in members:
+                            members.append(member)
+                
+                for user in members:
+                    user_id = user['id']
+                    all_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+                    
+                    filtered_roles = [role['name'] for role in all_realm_roles if role['name'] in valid_roles]
+                    
+                    user['realm_role'] = filtered_roles
+
                 filtered_users = [
-                    user for user in users 
+                    user for user in members 
                     if UserRole.TEAM_ADMIN.value in user['realm_role'] or UserRole.STANDARD_USER.value in user['realm_role']
                 ]
                 return JsonResponse({"users": filtered_users}, status=200)

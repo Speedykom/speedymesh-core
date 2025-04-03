@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
@@ -23,10 +23,18 @@ from django.core.mail import send_mail
 from rest_framework import status
 from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
+from utils.notification_service import NotificationService
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # Create your views here.
 class AccessRequests(APIView):
+
+    def __init__(self):
+        self.notification_service = NotificationService()
+
     def get(self, request):
         '''endpoint for listing all the access requests'''
         current_user = get_current_user(request)
@@ -78,7 +86,7 @@ class AccessRequests(APIView):
         return JsonResponse({"access_requests": result}, safe=False)
 
     def post(self, request):
-        '''Endpoing for requesting access to a resource'''
+        '''Endpoint for requesting access to a resource'''
         try:
             pk = request.data.get("dataproduct_id", '')
             if pk == '':
@@ -94,6 +102,7 @@ class AccessRequests(APIView):
 
             purpose = request.data.get('purpose', '').strip()
             selected_team = request.data.get('selected_team', '').strip()
+            selected_team_name = request.data.get('selected_team_name', '').strip()
 
             if access_scope == TEAM_SCOPE and not selected_team:
                 return Response(
@@ -103,7 +112,6 @@ class AccessRequests(APIView):
 
             if access_scope == TEAM_SCOPE:
                 current_user = get_current_user(request)
-                print(current_user["roles"])
                 if "team_admin" not in current_user["roles"]:
                     return Response(
                         {"status": "Fail", "message": "Only team admins can request access for a team."},
@@ -129,17 +137,27 @@ class AccessRequests(APIView):
             current_user = get_current_user(request)
             current_user_profile = get_current_user_profile(current_user["id"])
 
-            # Check if the access request already exists
+            # Check if the access request already exists and isn't revoked
             if access_scope == SINGLE_USER_SCOPE:
-                if AccessRequest.objects.filter(requester=current_user["id"], resource=pk).exists():
+                existing_request = AccessRequest.objects.filter(
+                    requester=current_user["id"],
+                    resource=pk
+                ).exclude(status='REVOKED').first()
+
+                if existing_request:
                     return Response(
-                        {"status": "Fail", "message": "Access request already exists."},
+                        {"status": "Fail", "message": "You already have an active access request for this data product."},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             elif access_scope == TEAM_SCOPE:
-                if AccessRequest.objects.filter(requester_team=selected_team, resource=pk).exists():
+                existing_request = AccessRequest.objects.filter(
+                    requester_team=selected_team,
+                    resource=pk
+                ).exclude(status='REVOKED').first()
+
+                if existing_request:
                     return Response(
-                        {"status": "Fail", "message": "Access request already exists."},
+                        {"status": "Fail", "message": "Your team already has an active access request for this data product."},
                         status=status.HTTP_400_BAD_REQUEST
                     )
             else:
@@ -148,7 +166,7 @@ class AccessRequests(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            self.save_access_request(data_product, purpose, selected_team, current_user, access_scope)
+            self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
             self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
 
         except (ImproperlyConfigured, socket_error) as e:
@@ -160,63 +178,136 @@ class AccessRequests(APIView):
     def patch(self, request):
         '''endpoint for updating'''
         current_user = get_current_user(request)
-        if not (f"{request.resource}_owner" in current_user["roles"]):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
-        language = request.data.get("user_language", "EN")
+
         try:
             request_decision = request.data["request_decision"]
             request_id = request.data["request_id"]
         except Exception:
             return JsonResponse({"message":"Missing params"}, status=400)
 
-        request = AccessRequest.objects.filter(id=request_id).first()
-        if request is None:
+        access_request = AccessRequest.objects.filter(id=request_id).first()
+        if access_request is None:
+            logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message":"No request with this id"}, status=400)
 
-        request.status = request_decision
-        request.save()
+        if not (f"{access_request.resource}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
 
-        #
-        #   SEND EMAIL TO THE CONCERNED USER TO TELL IF THE REQUEST IS DENIED / ACCEPTED
-        #
+        language = request.data.get("user_language", "EN")
+        access_request.status = request_decision
+        access_request.save()
 
         # The resource name should be queried from that database
-        keyclaok_admin = get_keycloak_admin()
+        keycloak_admin = get_keycloak_admin()
+        resource_name = access_request.resource_name
 
-        resource_name = request.resource_name
         if request_decision.upper() == STATUS_APPROVED:
-            if request.access_scope.upper() == SINGLE_USER_SCOPE:
-                assign_role_to_user(request.requester, f"{request.resource}_consumer")
-            if request.access_scope.upper() == TEAM_SCOPE:
-                assign_role_to_team(request.requester_team, f"{request.resource}_consumer")
+            if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
+                assign_role_to_user(access_request.requester, f"{access_request.resource}_consumer")
+                logger.info(f"Assigned consumer role to user {access_request.requester}")
+            if access_request.access_scope.upper() == TEAM_SCOPE:
+                assign_role_to_team(access_request.requester_team, f"{access_request.resource}_consumer")
+                logger.info(f"Assigned consumer role to team {access_request.requester_team}")
 
-        if language.upper() == ENGLISH:
-            subject = "Access request status update"
-            resource_status = request_decision
-        elif language.upper() == FRENCH:
-            subject = "Mise à jour du statut de la demande d'accès"
-            if request_decision.upper() == STATUS_APPROVED:
-                resource_status ="acceptée"
-            elif request_decision.upper() == STATUS_PENDING:
-                resource_status ="refusée"
-        user = keyclaok_admin.get_user(request.requester)
-        requester_email, requester_name = user["email"], user["firstName"]
-        template_file_name = f"access_request_status_{language.upper()}.jinja.html"
-        with open("email_templates/" + template_file_name) as f:
-            body = Template(f.read()).render(resource_name=resource_name, resource_status=resource_status, requester_name=requester_name)
-        sender = os.getenv("MAIL_USER")
-        # querie the user email from keycloak
+        # Prepare notification message based on language and decision
+        try:
+            if language.upper() == ENGLISH:
+                notification_title = "Access request status update"
+                if request_decision.upper() == STATUS_APPROVED:
+                    notification_message = f"Your access request for {resource_name} has been approved"
+                else:
+                    notification_message = f"Your access request for {resource_name} has been denied"
+            elif language.upper() == FRENCH:
+                notification_title = "Mise à jour du statut de la demande d'accès"
+                if request_decision.upper() == STATUS_APPROVED:
+                    notification_message = f"Votre demande d'accès pour {resource_name} a été acceptée"
+                else:
+                    notification_message = f"Votre demande d'accès pour {resource_name} a été refusée"
 
-        recipients = [f"{requester_email}"]
-        password = os.getenv("MAIL_PASSWORD")
+            # Send email notification
+            email_sent = False
+            try:
+                if language.upper() == ENGLISH:
+                    email_subject = "Access request status update"
+                    resource_status = request_decision
+                elif language.upper() == FRENCH:
+                    email_subject = "Mise à jour du statut de la demande d'accès"
+                    if request_decision.upper() == STATUS_APPROVED:
+                        resource_status ="acceptée"
+                    elif request_decision.upper() == STATUS_DENIED:
+                        resource_status ="refusée"
 
-        msg = MIMEText(body, 'html')
-        msg['Subject'] = subject
-        msg['From'] = sender
-        msg['To'] = ', '.join(recipients)
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
-            smtp_server.login(sender, password)
-            smtp_server.sendmail(sender, recipients, msg.as_string())
+                user = keycloak_admin.get_user(access_request.requester)
+                requester_email, requester_name = user["email"], user["firstName"]
+
+                template_file_name = f"access_request_status_{language.upper()}.jinja.html"
+                with open("email_templates/" + template_file_name) as f:
+                    body = Template(f.read()).render(
+                        resource_name=resource_name,
+                        resource_status=resource_status,
+                        requester_name=requester_name
+                    )
+
+                sender = os.getenv("MAIL_USER")
+                recipients = [f"{requester_email}"]
+                password = os.getenv("MAIL_PASSWORD")
+
+                msg = MIMEText(body, 'html')
+                msg['Subject'] = email_subject
+                msg['From'] = sender
+                msg['To'] = ', '.join(recipients)
+
+                with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+                    smtp_server.login(sender, password)
+                    smtp_server.sendmail(sender, recipients, msg.as_string())
+
+                email_sent = True
+                logger.info(f"Successfully sent email notification for request {request_id} to {requester_email}")
+            except Exception as email_error:
+                logger.error(
+                    f"Failed to send email notification for request {request_id}: {str(email_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'recipient': requester_email,
+                        'resource': resource_name
+                    }
+                )
+
+            # Send in-app notification
+            try:
+                self.notification_service.notify_user_sync(
+                    user_id=access_request.requester,
+                    message=notification_message,
+                    title=notification_title,
+                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
+                )
+                logger.info(f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}")
+            except Exception as notification_error:
+                logger.error(
+                    f"Failed to send in-app notification for request {request_id}: {str(notification_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'user_id': access_request.requester,
+                        'resource': resource_name
+                    }
+                )
+
+            if not email_sent:
+                logger.warning(f"Email notification failed for request {request_id}")
+
+        except Exception as e:
+            logger.error(
+                f"Error preparing notifications for request {request_id}: {str(e)}",
+                exc_info=True,
+                extra={
+                    'request_id': request_id,
+                    'resource': resource_name,
+                    'decision': request_decision
+                }
+            )
+
         return JsonResponse({"message": "request updated successfully"})
 
     def send_access_request_email(self, data_product_name, data_product_owner, username):
@@ -235,7 +326,7 @@ class AccessRequests(APIView):
             """
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
-    def save_access_request(self, data_product, purpose, selected_team, current_user, access_scope):
+    def save_access_request(self, data_product, purpose, selected_team, selected_team_name, current_user, access_scope):
         if selected_team == "":
             selected_team = None
         access_request = AccessRequest.objects.create(
@@ -247,6 +338,7 @@ class AccessRequests(APIView):
                 resource_name=data_product.name,
                 purpose=purpose,
                 requester_team=selected_team,
+                requester_team_name=selected_team_name,
                 access_scope=access_scope
             )
         access_request.save()
@@ -278,21 +370,24 @@ class AccessRequestsDataProducts(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-
-        access_requests = AccessRequest.objects.filter(resource=dp_id).all()
+        # Only return requests with PENDING status
+        access_requests = AccessRequest.objects.filter(
+            resource=dp_id,
+            status="Pending"
+        ).all()
 
         result = []
         for access_request in access_requests:
             try:
                 user = keycloak_admin.get_user(access_request.requester)
-                user_data = {
-                    "username": user.get("username"),
-                    "first_name": user.get('firstName', ''),
-                    "last_name": user.get('lastName', ''),
-                    "team": access_request.requester_team
-                }
                 request_details = {
-                    "user": user_data,
+                    "id": str(access_request.id),
+                    "user": {
+                        "username": user.get("username"),
+                        "first_name": user.get('firstName', ''),
+                        "last_name": user.get('lastName', ''),
+                        "team": access_request.requester_team_name
+                    },
                     "visibility": access_request.access_scope,
                     "scope": access_request.access_scope
                 }
@@ -301,5 +396,162 @@ class AccessRequestsDataProducts(APIView):
                 continue
         return JsonResponse({"access_requests": result}, safe=False)
 
+class AccessRequestHistory(APIView):
 
+    def __init__(self):
+        self.notification_service = NotificationService()
 
+    def get(self, request, dp_id):
+        '''Get all access requests history for a data product'''
+        current_user = get_current_user(request)
+        if not (f"{dp_id}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+
+        # Only get non-pending requests
+        access_requests = AccessRequest.objects.filter(
+            resource=dp_id,
+            status__in=['APPROVED', 'DENIED', 'REVOKED']
+        ).order_by('-creation_date')
+
+        keycloak_admin = get_keycloak_admin()
+        result = []
+        for access_request in access_requests:
+            try:
+                user = keycloak_admin.get_user(access_request.requester)
+                request_details = {
+                    "id": str(access_request.id),
+                    "requester_name": f"{user.get('firstName', '')} {user.get('lastName', '')}" if access_request.access_scope == 'SINGLE_USER' else access_request.requester_team_name,
+                    "requester_type": "User" if access_request.access_scope == 'SINGLE_USER' else "Team",
+                    "purpose": access_request.purpose,
+                    "status": access_request.status,
+                    "created_at": access_request.creation_date.strftime("%Y-%m-%d"),
+                    "access_scope": access_request.access_scope
+                }
+                result.append(request_details)
+            except KeycloakError as e:
+                continue
+
+        return JsonResponse({"history": result}, safe=False)
+
+    def patch(self, request, dp_id, request_id):
+        '''Revoke access for a data product'''
+        current_user = get_current_user(request)
+
+        if not (f"{dp_id}_owner" in current_user["roles"]):
+            return JsonResponse({"message": "Unauthorized"}, status=401)
+
+        access_request = AccessRequest.objects.filter(id=request_id).first()
+        if not access_request:
+            logger.warning(f"Access request not found with ID: {request_id}")
+            return JsonResponse({"message": "Request not found"}, status=404)
+
+        if access_request.status != 'APPROVED':
+            logger.warning(f"Attempt to revoke non-approved request {request_id}")
+            return JsonResponse({"message": "Only approved requests can be revoked"}, status=400)
+
+        if access_request.access_scope == 'SINGLE_USER':
+            result = revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
+        else:
+            result = revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
+
+        if result is not True:
+            logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")
+            return JsonResponse({"message": "Failed to revoke access"}, status=500)
+
+        access_request.status = 'REVOKED'
+        access_request.save()
+        logger.info(f"Successfully revoked access for request {request_id}")
+
+        language = request.data.get("user_language", "EN")
+        resource_name = access_request.resource_name
+
+        try:
+            if language.upper() == ENGLISH:
+                notification_title = "Access revoked"
+                notification_message = f"Your access to {resource_name} has been revoked"
+            elif language.upper() == FRENCH:
+                notification_title = "Accès révoqué"
+                notification_message = f"Votre accès à {resource_name} a été révoqué"
+
+            # Send email notification
+            email_sent = False
+            try:
+                if language.upper() == ENGLISH:
+                    email_subject = "Access revoked notification"
+                    resource_status = "revoked"
+                elif language.upper() == FRENCH:
+                    email_subject = "Notification d'accès révoqué"
+                    resource_status = "révoqué"
+
+                keycloak_admin = get_keycloak_admin()
+                user = keycloak_admin.get_user(access_request.requester)
+                requester_email, requester_name = user["email"], user["firstName"]
+
+                template_file_name = f"access_revoked_{language.upper()}.jinja.html"
+                with open("email_templates/" + template_file_name) as f:
+                    body = Template(f.read()).render(
+                        resource_name=resource_name,
+                        resource_status=resource_status,
+                        requester_name=requester_name
+                    )
+
+                sender = os.getenv("MAIL_USER")
+                recipients = [f"{requester_email}"]
+                password = os.getenv("MAIL_PASSWORD")
+
+                msg = MIMEText(body, 'html')
+                msg['Subject'] = email_subject
+                msg['From'] = sender
+                msg['To'] = ', '.join(recipients)
+
+                with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp_server:
+                    smtp_server.login(sender, password)
+                    smtp_server.sendmail(sender, recipients, msg.as_string())
+
+                email_sent = True
+                logger.info(f"Successfully sent revocation email for request {request_id} to {requester_email}")
+            except Exception as email_error:
+                logger.error(
+                    f"Failed to send revocation email for request {request_id}: {str(email_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'recipient': requester_email,
+                        'resource': resource_name
+                    }
+                )
+
+            # Send in-app notification
+            try:
+                self.notification_service.notify_user_sync(
+                    user_id=access_request.requester,
+                    message=notification_message,
+                    title=notification_title,
+                    notification_type='WARNING'
+                )
+                logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
+            except Exception as notification_error:
+                logger.error(
+                    f"Failed to send in-app revocation notification for request {request_id}: {str(notification_error)}",
+                    exc_info=True,
+                    extra={
+                        'request_id': request_id,
+                        'user_id': access_request.requester,
+                        'resource': resource_name
+                    }
+                )
+
+            if not email_sent:
+                logger.warning(f"Revocation email failed for request {request_id}")
+
+        except Exception as e:
+            logger.error(
+                f"Error preparing revocation notifications for request {request_id}: {str(e)}",
+                exc_info=True,
+                extra={
+                    'request_id': request_id,
+                    'resource': resource_name
+                }
+            )
+
+        return JsonResponse({"message": "Access revoked successfully"})

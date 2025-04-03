@@ -115,9 +115,11 @@ urlpatterns = [
     # endpoint for access requests
     path("access_requests/", access_request_view.AccessRequests.as_view()),
     path("access_requests_dp/", access_request_view.AccessRequestsDataProducts.as_view()),
+    path('access-requests/<uuid:dp_id>/history', access_request_view.AccessRequestHistory.as_view(), name='access-request-history'),
+    path('access-requests/<uuid:dp_id>/<uuid:request_id>/revoke', access_request_view.AccessRequestHistory.as_view(), name='revoke-access'),
 
     path("notifications/", include("notification.urls")),
-    
+
     path("auth/roles", auth_view.Roles.as_view()),
     path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
   # ---------------------- Backup Management Endpoints -----------------

@@ -45,7 +45,7 @@ export default function AddTeam({
   const filteredUsers =
     Array.isArray(users) && !isUsersLoading
       ? users.filter((user: any) =>
-          user.username?.toLowerCase().includes(searchQuery.toLowerCase())
+          user.username?.toLowerCase().includes(searchQuery?.toLowerCase())
         )
       : [];
 

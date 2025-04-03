@@ -38,7 +38,7 @@ export default function UsersTable() {
                 {t('dataProductsGovernance.usersNameFeature')}
               </TableHeaderCell>
               <TableHeaderCell className="text-xs text-black font-semibold">
-                {t('dataProductsGovernance.usersAccessRightsFeature')}
+                {t('dataProductsGovernance.usersAccessRightFeature')}
               </TableHeaderCell>
               <TableHeaderCell className="text-xs text-black font-semibold">
                 {t('dataProductsGovernance.usersTeamsFeature')}
@@ -63,9 +63,7 @@ export default function UsersTable() {
                   />{' '}
                   {user.username}
                 </TableCell>
-                <TableCell className="text-xs">
-                  {user.permissions.join(', ')}
-                </TableCell>
+                <TableCell className="text-xs">{user.permissions[0]}</TableCell>
                 <TableCell className="text-xs">
                   {user.user_teams.join(', ')}
                 </TableCell>

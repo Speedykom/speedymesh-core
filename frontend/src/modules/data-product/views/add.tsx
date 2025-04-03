@@ -409,6 +409,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         createProcess(newProcess),
       ]);
       if (dataProductResponse.data && processResponse) {
+        const updatedDataProducts = await dispatch(
+          dataProductApi.endpoints.listDataProducts.initiate(
+            { page: 1 },
+            { forceRefetch: true }
+          )
+        ).unwrap();
+        const updatedUserRoles = await (dispatch as any)(
+          userApi.endpoints.getUserRoles.initiate(undefined, {
+            forceRefetch: true,
+          })
+        ).unwrap();
+        dispatch(dataProductApi.util.invalidateTags(['DataProducts']));
+        dispatch(userApi.util.invalidateTags(['UserRoles']));
         toast.success(t('addDataProduct.success'), {
           position: 'top-right',
           autoClose: 5000,
@@ -420,15 +433,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           theme: 'light',
         });
         handleOnClose();
-        setTimeout(() => {
-          window.location.reload();
-        }, 500);
-        await dispatch(
-          dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
-        ).unwrap();
-        await (dispatch as any)(
-          userApi.endpoints.getUserRoles.initiate()
-        ).unwrap();
       } else {
         toast.error(
           dataProductResponse.error?.message || 'Error creating data product',

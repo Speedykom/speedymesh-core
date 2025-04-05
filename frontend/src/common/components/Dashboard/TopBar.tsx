@@ -14,7 +14,11 @@ import {
   GlobeAltIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/solid';
-import { Bars3CenterLeftIcon, BellIcon } from '@heroicons/react/24/outline';
+import {
+  Bars3CenterLeftIcon,
+  BellIcon,
+  ClipboardDocumentIcon,
+} from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -294,15 +298,27 @@ export default function TopBar({
                 <div className="py-1">
                   <Menu.Item>
                     {({ active }) => (
-                      <Link href="/users/myprofile" passHref legacyBehavior>
-                        <a
-                          className={`${
-                            active ? 'bg-[#00764B] text-white' : 'text-gray-700'
-                          } flex items-center px-4 py-2 text-sm group transition-colors`}
-                        >
-                          <UserIcon className="h-4 w-4 mr-2" />
-                          {t('yourProfile')}
-                        </a>
+                      <Link
+                        href="/users/myprofile"
+                        className={`${
+                          active ? 'bg-[#00764B] text-white' : 'text-gray-700'
+                        } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                      >
+                        <UserIcon className="h-4 w-4 mr-2" />
+                        {t('yourProfile')}
+                      </Link>
+                    )}
+                  </Menu.Item>
+                  <Menu.Item>
+                    {({ active }) => (
+                      <Link
+                        href="/access-requests"
+                        className={`${
+                          active ? 'bg-[#00764B] text-white' : 'text-gray-700'
+                        } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                      >
+                        <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
+                        {t('accessRequests')}
                       </Link>
                     )}
                   </Menu.Item>

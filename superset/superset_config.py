@@ -160,7 +160,7 @@ class CustomAuthOAuthView(AuthOAuthView):
         else:
             try:
                 state = jwt.decode(
-                    request.args["state"], session["oauth_state"], algorithms=["HS256", "RS256"]
+                    request.args["state"], session["oauth_state"], algorithms=["HS256"]
                 )
             except (jwt.InvalidTokenError, KeyError):
                 flash(as_unicode("Invalid state signature"), "warning")
@@ -476,6 +476,7 @@ RESULTS_BACKEND = RedisCache(host=REDIS_HOST, port=REDIS_PORT, key_prefix='super
 
 SCREENSHOT_LOCATE_WAIT = 100
 SCREENSHOT_LOAD_WAIT = 600
+FAB_ADD_SECURITY_API = True
 
 WEBDRIVER_TYPE= "chrome"
 
@@ -492,3 +493,5 @@ WEBDRIVER_OPTION_ARGS = [
     "--disable-extensions",
     "--whitelisted-ips="
 ]
+
+SESSION_COOKIE_SECURE = True

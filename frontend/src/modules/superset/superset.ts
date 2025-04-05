@@ -65,6 +65,7 @@ export const thumbnailApi = createApi({
           return res.ok && res.status !== 202;
         },
       }),
+      keepUnusedDataFor: 300,
     }),
   }),
 });
@@ -90,4 +91,7 @@ export const {
 
 export const { useGetChartsQuery } = chartApi;
 
-export const { useGetDashboardThumbnailQuery } = thumbnailApi;
+export const {
+  useGetDashboardThumbnailQuery,
+  useLazyGetDashboardThumbnailQuery,
+} = thumbnailApi;

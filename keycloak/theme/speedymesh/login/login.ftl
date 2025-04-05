@@ -3,71 +3,83 @@
     <#if section = "header">
         ${msg("doLogIn")}
     <#elseif section = "form">
-    <div id="kc-form" <#if realm.password && social.providers??>class="${properties.kcContentWrapperClass!}"</#if>>
-        <div id="kc-form-wrapper" <#if realm.password && social.providers??>class="${properties.kcFormSocialAccountContentClass!} ${properties.kcFormSocialAccountClass!}"</#if>>
-            <#if realm.password>
-                <form id="kc-form-login" onsubmit="login.disabled = true; return true;" action="${url.loginAction}" method="post">
-                    <div class="${properties.kcFormGroupClass!}">
-                        <#if usernameEditDisabled??>
-                            <input tabindex="1" id="username" class="${properties.kcInputClass!}" name="username" value="${(login.username!'')}" type="text" disabled placeholder="<#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if>" />
-                        <#else>
-                            <input tabindex="1" id="username" class="${properties.kcInputClass!}" name="username" value="${(login.username!'')}"  type="text" autocomplete="off" placeholder="<#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if>" />
+    <div class="bg-white">
+        <div class="h-[10vh] mx-10 my-2">
+                <img src="${url.resourcesPath}/speedymesh-logo.png" width="170" height="170" alt="SpeedyMesh" />
+            </div>
+        <div class="flex min-h-screen flex-col items-center justify-center bg-white">
+            <div class="flex flex-col md:flex-row items-center gap-4 md:gap-x-40 p-4 md:p-0">
+                <div class="max-w-2xl">
+                    <div class="space-y-2 text-center md:text-left">
+                        <h1 class="text-2xl md:text-3xl font-bold text-[#000000] overflow-hidden whitespace-nowrap">Welcome To SpeedyMesh</h1>
+                        <h3 class="text-lg text-[#8A8A8A]">SpeedyMesh Data Platform</h3>
+                    </div>
+                </div>
+                <div class="w-full max-w-md">
+                    <div class="bg-white p-6 md:p-8 rounded-lg w-full space-y-4">
+                        <h2 class="text-2xl font-semibold mb-6 text-[#000000]">Log In</h2>
+                        <#if realm.password>
+                            <form id="kc-form-login" onsubmit="login.disabled = true; return true;" action="${url.loginAction}" method="post">
+                                <div class="space-y-4">
+                                    <div>
+                                        <label for="username" class="block font-medium mb-2 text-[#8A8A8A]">
+                                            <#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if>
+                                        </label>
+                                        <#if usernameEditDisabled??>
+                                            <input tabindex="1" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-gray-800 placeholder:text-gray-400" name="username" value="${(login.username!'')}" type="text" disabled placeholder="${msg("username")}" />
+                                        <#else>
+                                            <input tabindex="1" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-gray-800 placeholder:text-gray-400" name="username" value="${(login.username!'')}" type="text" autocomplete="off" placeholder="${msg("username")}" />
+                                        </#if>
+                                    </div>
+                                    <div>
+                                        <label for="password" class="block font-medium mb-2 text-[#8A8A8A]">${msg("password")}</label>
+                                        <input tabindex="2" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-black" name="password" type="password" autocomplete="off" placeholder="${msg("password")}" />
+                                    </div>
+
+                                    <#if realm.rememberMe && !usernameEditDisabled??>
+                                        <div class="flex items-center">
+                                            <#if login.rememberMe??>
+                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked class="h-4 w-4 text-[#00764B] focus:ring-[#00764B]">
+                                            <#else>
+                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" class="h-4 w-4 text-[#00764B] focus:ring-[#00764B]">
+                                            </#if>
+                                        </div>
+                                    </#if>
+
+                                    <div>
+                                        <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>/>
+                                        <input tabindex="4" class="w-full bg-[#00764B] text-white py-2 rounded-md hover:bg-[#00764B] focus:outline-none focus:ring-2 focus:ring-[#00764B] transition cursor-pointer" name="login" id="kc-login" type="submit" value="${msg("doLogIn")}"/>
+                                    </div>
+                                </div>
+                            </form>
                         </#if>
                     </div>
-
-                    <div class="${properties.kcFormGroupClass!}">
-                        <input tabindex="2" id="password" class="${properties.kcInputClass!}" name="password" type="password" autocomplete="off" placeholder="${msg("password")}" />
-                    </div>
-
-                    <div class="${properties.kcFormGroupClass!} ${properties.kcFormSettingClass!}">
-                        <div id="kc-form-options">
-                            <#if realm.rememberMe && !usernameEditDisabled??>
-                                <div class="checkbox">
-                                    <label>
-                                        <#if login.rememberMe??>
-                                            <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked>
-                                        <#else>
-                                            <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox">
-                                        </#if>
-                                        <div class="toggle">
-                                            <div class="dot"></div>
-                                        </div>
-                                        <div class="label-text">${msg("rememberMe")}</div>
-                                    </label>
-                                </div>
-                            </#if>
+                    <#if realm.password && social.providers??>
+                        <div class="mt-4 bg-white p-6 rounded-lg shadow-md">
+                            <h3 class="text-center mb-4">${msg("identity-provider-login-label")}</h3>
+                            <ul class="flex flex-wrap justify-center gap-3">
+                                <#list social.providers as p>
+                                    <li>
+                                        <a href="${p.loginUrl}" id="zocial-${p.alias}" class="flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50">
+                                            <span>${p.displayName}</span>
+                                        </a>
+                                    </li>
+                                </#list>
+                            </ul>
                         </div>
-                        <div id="kc-form-reset-psw" class="${properties.kcFormOptionsWrapperClass!}">
-                            <#if realm.resetPasswordAllowed>
-                                <span><a tabindex="5" href="${url.loginResetCredentialsUrl}">${msg("doForgotPassword")}</a></span>
-                            </#if>
-                        </div>
-
-                    </div>
-
-                    <div id="kc-form-buttons" class="${properties.kcFormGroupClass!}">
-                        <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>/>
-                        <input tabindex="4" class="${properties.kcButtonClass!} ${properties.kcButtonPrimaryClass!} ${properties.kcButtonBlockClass!} ${properties.kcButtonLargeClass!}" name="login" id="kc-login" type="submit" value="${msg("doLogIn")}"/>
-                    </div>
-                </form>
-            </#if>
-        </div>
-        <#if realm.password && social.providers??>
-            <div id="kc-social-providers" class="${properties.kcFormSocialAccountContentClass!} ${properties.kcFormSocialAccountClass!}">
-                <ul class="${properties.kcFormSocialAccountListClass!} <#if social.providers?size gt 4>${properties.kcFormSocialAccountDoubleListClass!}</#if>">
-                    <#list social.providers as p>
-                        <li class="${properties.kcFormSocialAccountListLinkClass!}"><a href="${p.loginUrl}" id="zocial-${p.alias}" class="zocial ${p.providerId}"> <span>${p.displayName}</span></a></li>
-                    </#list>
-                </ul>
+                    </#if>
+                </div>
             </div>
+            <div class="flex h-[20vh] items-end justify-center mt-8">
+                <img src="${url.resourcesPath}/speedymesh-logo.png" width="300" height="300" alt="SpeedyMesh" />
+            </div>
+        </div>
+        <#elseif section = "info" >
+            <#if realm.password && realm.registrationAllowed && !registrationDisabled??>
+                <div class="text-center mt-4">
+                    <span>${msg("noAccount")} <a tabindex="6" href="${url.registrationUrl}" class="text-[#00764B] hover:underline">${msg("doRegister")}</a></span>
+                </div>
+            </#if>
         </#if>
     </div>
-    <#elseif section = "info" >
-        <#if realm.password && realm.registrationAllowed && !registrationDisabled??>
-            <div id="kc-registration">
-                <span>${msg("noAccount")} <a tabindex="6" href="${url.registrationUrl}">${msg("doRegister")}</a></span>
-            </div>
-        </#if>
-    </#if>
-
 </@layout.registrationLayout>

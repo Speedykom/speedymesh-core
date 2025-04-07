@@ -8,6 +8,8 @@ from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 import json
 from enum import Enum
+from data_product.models import DataProduct
+from data_contract.models import DataContract
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -210,3 +212,25 @@ class UserRealmRole(APIView):
         
         except Exception as e:
             return JsonResponse({"error": f"{str(e)}"}, status=500)
+
+
+
+class OrganizationMap(APIView):
+    def get(self, request):
+        keycloak_admin = get_keycloak_admin()
+        groups = keycloak_admin.get_groups()
+        
+        if not groups:
+            return Response({"error": "no organizations found"}, status=status.HTTP_404_NOT_FOUND)
+        
+        organizations = [{"id": group["id"], "name": group["name"], "path": group["path"]} for group in groups]
+        dp_count = DataProduct.objects.count()
+        dc_count = DataContract.objects.count()
+        
+        data = {
+            "organizations": organizations,
+            "data_product_count": dp_count,
+            "data_contract_count": dc_count
+        }
+        
+        return Response(data, status=status.HTTP_200_OK)

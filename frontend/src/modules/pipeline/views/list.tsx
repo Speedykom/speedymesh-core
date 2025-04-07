@@ -1,3 +1,4 @@
+/* eslint-disable */
 import {
   Button,
   Card,
@@ -23,14 +24,17 @@ import { UploadPipeline } from './upload';
 import { TemplateModal } from './template-modal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { RiDeleteBin6Line } from 'react-icons/ri';
+import { RiDeleteBin6Line, RiSearchLine } from 'react-icons/ri';
 import { CiSaveDown2 } from 'react-icons/ci';
-import { IoIosSearch, IoIosWarning } from 'react-icons/io';
+import { IoIosWarning } from 'react-icons/io';
 import { IoCheckmarkCircle } from 'react-icons/io5';
+import { HiUserGroup } from 'react-icons/hi';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { PipelineData } from '../interface';
 import { LuUploadCloud } from 'react-icons/lu';
+import { MdAddBox } from 'react-icons/md';
+import { FaRegEdit, FaUsers } from 'react-icons/fa';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -91,7 +95,6 @@ export const MyPipelines = () => {
       refetchOnMountOrArgChange: true,
     }
   );
-  const [filter, setFilter] = useState<'all' | 'valid' | 'invalid'>('all');
 
   useEffect(() => {
     if (downloadData) {
@@ -189,20 +192,9 @@ export const MyPipelines = () => {
   const renderTableData = () => {
     const startIndex = (currentPage - 1) * defaultPageSize;
     const endIndex = startIndex + defaultPageSize;
-
-    // Filter pipelines based on the selected filter
-    const filteredPipelines = data?.data.filter((item) => {
-      if (filter === 'valid') {
-        return item.check_text === 'ValidPipeline';
-      } else if (filter === 'invalid') {
-        return item.check_text !== 'ValidPipeline';
-      }
-      return true; // 'all' filter
-    });
-
     const visiblePipelines = defaultPageSize
-      ? filteredPipelines?.slice(startIndex, endIndex)
-      : filteredPipelines;
+      ? data?.data.slice(startIndex, endIndex)
+      : data?.data;
 
     return visiblePipelines?.map((item, index) => {
       return (
@@ -210,7 +202,7 @@ export const MyPipelines = () => {
           <div className="flex flex-row">
             <div className="basis-5/6">
               <p
-                className="font-semibold text-xl cursor-pointer whitespace-normal break-all"
+                className="font-semibold text-xl cursor-pointer"
                 onClick={() => {
                   router.push(`/pipelines/${encodeURIComponent(item?.name)}`);
                 }}
@@ -227,79 +219,77 @@ export const MyPipelines = () => {
               />
             </div>
           </div>
-          <div>
-            <p className="text-gray-500 text-sm">
-              {t('Creation date')}: {formatPipelineDate(item.created)}
-            </p>
-            <p className="text-gray-500 text-sm">
-              {t('At')}: {formatPipelineTime(item.created)} UTC
-            </p>
-          </div>
-          <Callout
-            title={
-              item.check_text === 'ValidPipeline'
-                ? t('dataPipelines.validB')
-                : t('dataPipelines.invalidB')
-            }
-            color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
-            icon={
-              item.check_text === 'ValidPipeline'
-                ? IoCheckmarkCircle
-                : IoIosWarning
-            }
-            className="!p-[0.5rem] !my-2"
-            {...(item.check_text !== 'ValidPipeline' && {
-              'data-tooltip-id': 'invalid-text',
-              'data-tooltip-content': t(item.check_text),
-            })}
-          />
-          <Tooltip id="invalid-text" />
-          <div className="flex flex-row flex-wrap gap-3 mx-3 justify-center !mt-3 !mb-0">
-            <Button
-              className="flex-shrink-0 w-[150px] flex-grow bg-primary px-4 py-2"
-              onClick={() => saveAsTemplate(item?.name)}
-              disabled={item?.check_status === 'failed'}
-            >
-              <span className="text-[0.8em]">{t('dataPipelines.saveBtn')}</span>
-            </Button>
-            <div className="flex flex-shrink-0 flex-row gap-1">
+          <div className="py-4">
+            <div>
+              <p className="text-gray-500 text-sm">
+                {t('Creation date')}: {formatPipelineDate(item.created)}
+              </p>
+              <p className="text-gray-500 text-sm">
+                {t('At')}: {formatPipelineTime(item.created)} UTC
+              </p>
+            </div>
+            <Callout
+              title={
+                item.check_text === 'ValidPipeline'
+                  ? t('dataPipelines.validB')
+                  : t('dataPipelines.invalidB')
+              }
+              color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
+              icon={item.check_text === 'ValidPipeline' ? IoCheckmarkCircle : IoIosWarning}
+              className="!p-[0.5rem] !my-2"
+              {...(item.check_text !== 'ValidPipeline' && {
+                'data-tooltip-id': 'invalid-text',
+                'data-tooltip-content': t(item.check_text),
+              })}
+            />
+            <Tooltip id="invalid-text" />
+            <div className="flex flex-row flex-wrap gap-3 mx-3 justify-center !mt-3 !mb-0">
               <Button
-                variant="light"
-                className="border rounded-md px-2 py-1"
-                onClick={() => {
-                  setUploadModal(true);
-                }}
-                data-tooltip-id="upload-btn-pipeline"
-                data-tooltip-content={t('tooltipUploadPipeline')}
+                className="flex-shrink-0 w-[150px] flex-grow bg-primary px-4 py-2"
+                onClick={() => saveAsTemplate(item?.name)}
+                disabled={item?.check_status === 'failed'}
               >
-                <LuUploadCloud className="text-2xl text-green-600" />
+                <span className="text-[0.8em]">{t('dataPipelines.saveBtn')}</span>
               </Button>
-              <Button
-                variant="light"
-                className="border rounded-md px-2 py-1"
-                onClick={() => downloadPipeline(item?.name)}
-                data-tooltip-id="download-btn-pipeline"
-                data-tooltip-content={t('tooltipDownloadPipeline')}
-              >
-                <CiSaveDown2 className="text-3xl text-green-600" />
-                {/* TO CHECK CSS */}
-              </Button>
-              <Button
-                variant="light"
-                className="border rounded-md px-2 py-1"
-                onClick={() => showPipelineDeleteConfirmModal(item?.name)}
-                data-tooltip-id="delete-btn-pipeline"
-                data-tooltip-content={t('tooltipDeletePipeline')}
-              >
-                <RiDeleteBin6Line className="text-2xl text-green-600" />
-                {/* TO CHECK CSS */}
-              </Button>
+              <div className="flex flex-shrink-0 flex-row gap-1">
+                <Button
+                  variant="light"
+                  className="border rounded-md px-2 py-1"
+                  onClick={() => {
+                    setUploadModal(true);
+                  }}
+                  data-tooltip-id="upload-btn-pipeline"
+                  data-tooltip-content={t('tooltipUploadPipeline')}
+                >
+                  <LuUploadCloud className="text-2xl text-green-600" />
+                </Button>
+                <Button
+                  variant="light"
+                  className="border rounded-md px-2 py-1"
+                  onClick={() => downloadPipeline(item?.name)}
+                  data-tooltip-id="download-btn-pipeline"
+                  data-tooltip-content={t('tooltipDownloadPipeline')}
+                >
+                  <CiSaveDown2 className="text-3xl text-green-600" />
+                  {/* TO CHECK CSS */}
+                </Button>
+                <Button
+                  variant="light"
+                  className="border rounded-md px-2 py-1"
+                  onClick={() => showPipelineDeleteConfirmModal(item?.name)}
+                  data-tooltip-id="delete-btn-pipeline"
+                  data-tooltip-content={t('tooltipDeletePipeline')}
+                >
+                  <RiDeleteBin6Line className="text-2xl text-green-600" />
+                  {/* TO CHECK CSS */}
+                </Button>
+              </div>
             </div>
           </div>
           <Tooltip id="delete-btn-pipeline" />
           <Tooltip id="download-btn-pipeline" />
           <Tooltip id="upload-btn-pipeline" />
-        </Card>
+        </Card >
       );
     });
   };
@@ -323,18 +313,32 @@ export const MyPipelines = () => {
   };
   return (
     <div className="">
+      <TextInput
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        icon={RiSearchLine}
+        className="relative py-1 top-[-90px] max-w-md z-50"
+        placeholder={t('dataProduct.searchPlaceholder')}
+      />
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataPipelines.title')} </h2>
-          <p className="mt-2 text-gray-600">
-            {t('dataPipelines.titleDescription')}
-          </p>
         </div>
+      </nav>
+      <div className="flex flex-row justify-end gap-x-2">
         <div className="flex gap-x-1">
           {hasPermission('pipeline:add') && (
-            <Button className="bg-primary border-0" onClick={showConfirmModal}>
-              {t('createPipeline')}
-            </Button>
+            <div>
+              <div
+                onClick={showConfirmModal}
+                className="flex flex-row cursor-pointer"
+              >
+                <MdAddBox size={40} color="00764B" className="rounded-md" />
+                <Button variant="light" className=" border-0 w-32">
+                  {t('createPipeline')}
+                </Button>
+              </div>
+            </div>
           )}
           {hasPermission('pipeline:add') && (
             <Button className="bg-primary border-0" onClick={showUploadModal}>
@@ -342,27 +346,18 @@ export const MyPipelines = () => {
             </Button>
           )}
         </div>
-      </nav>
-      <div className="flex flex-row justify-between">
-        <TextInput
-          icon={IoIosSearch}
-          placeholder="Search..."
-          className="w-[350px]"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <Select
-          value={filter}
-          placeholder={t('dataPipelines.filterPlaceholder')}
-          className="w-32"
-          onChange={(value) =>
-            setFilter(value as unknown as 'all' | 'valid' | 'invalid')
-          }
-        >
-          <SelectItem value="all">All</SelectItem>
-          <SelectItem value="valid">Valid</SelectItem>
-          <SelectItem value="invalid">Invalid</SelectItem>
-        </Select>
+        <div>
+          <Select
+            defaultValue=""
+            placeholder={t('dataPipelines.filterPlaceholder')}
+            className="w-32"
+          >
+            <SelectItem value="1">Consumers(s)</SelectItem>
+            <SelectItem value="2">Last Update</SelectItem>
+            <SelectItem value="3">Valid</SelectItem>
+            <SelectItem value="3">Invalid</SelectItem>
+          </Select>
+        </div>
       </div>
       <div>
         <div className="flex flex-row gap-4 flex-wrap my-4">

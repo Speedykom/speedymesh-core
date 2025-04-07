@@ -36,7 +36,7 @@ class AccessRequests(APIView):
         self.notification_service = NotificationService()
 
     def get(self, request):
-        '''endpoint for listing all the access requests'''
+        '''endpoint for listing all the access requests for all users'''
         current_user = get_current_user(request)
         team = current_user['teams'][0]
 
@@ -334,7 +334,7 @@ class AccessRequests(APIView):
                 resource=data_product.id,
                 resource_team=data_product.team_id,
                 resource_type="DATA_PRODUCT",
-                status="Pending",
+                status="PENDING",
                 resource_name=data_product.name,
                 purpose=purpose,
                 requester_team=selected_team,
@@ -342,6 +342,149 @@ class AccessRequests(APIView):
                 access_scope=access_scope
             )
         access_request.save()
+
+class UserAccessRequests(APIView):
+
+    def get(self, request):
+        '''Endpoint for listing non-revoked access requests issued by the current user'''
+        current_user = get_current_user(request)
+        user_id = current_user["id"]
+        result = []
+
+        try:
+            # Get non-revoked requests where user is the direct requester
+            user_requests = AccessRequest.objects.filter(
+                requester=user_id
+            ).exclude(status='REVOKED').order_by('-creation_date')
+            # Get non-revoked requests where user is a team admin requesting for their team
+            team_requests = []
+            if "team_admin" in current_user["roles"]:
+                user_teams = current_user.get("teams", [])
+                if user_teams:
+                    team_requests = AccessRequest.objects.filter(
+                        requester_team__in=user_teams
+                    ).exclude(status='REVOKED').order_by('-creation_date')
+
+            all_requests = list(user_requests) + list(team_requests)
+            unique_requests = {req.id: req for req in all_requests}.values()
+
+            keycloak_admin = get_keycloak_admin()
+
+            for req in unique_requests:
+                try:
+                    if not req.resource:
+                        continue
+
+                    data_product = DataProduct.objects.get(id=req.resource)
+
+                    requester_info = {
+                        "type": "user",
+                        "name": "Unknown",
+                        "username": "unknown"
+                    }
+
+                    if req.access_scope == 'SINGLE_USER':
+                        try:
+                            user = keycloak_admin.get_user(req.requester)
+                            requester_info = {
+                                "type": "user",
+                                "name": f"{user.get('firstName', '')} {user.get('lastName', '')}".strip() or "Unknown User",
+                                "username": user.get('username', 'unknown')
+                            }
+                        except Exception as e:
+                            logger.error(f"Keycloak error for user {req.requester}: {str(e)}")
+                    else:
+                        requester_info = {
+                            "type": "team",
+                            "name": req.requester_team_name or "Unknown Team",
+                            "id": req.requester_team
+                        }
+
+                    result.append({
+                        "id": str(req.id),
+                        "resource": {
+                            "id": str(req.resource),
+                            "name": getattr(data_product, 'name', 'Unknown Resource'),
+                            "type": req.resource_type
+                        },
+                        "requester": requester_info,
+                        "created_at": req.creation_date.strftime("%Y-%m-%d"),
+                        "status": req.status,
+                        "purpose": req.purpose or "No purpose provided",
+                        "access_scope": req.access_scope,
+                        "can_cancel": req.status == 'PENDING' and (
+                            str(req.requester) == str(user_id) or
+                            ("team_admin" in current_user["roles"] and
+                            str(req.requester_team) in [str(team) for team in current_user["teams"]]
+                            )
+                        )
+                    })
+
+                except Exception as e:
+                    logger.error(f"Error processing request {req.id}: {str(e)}")
+                    continue
+
+            return JsonResponse({"requests": result}, status=200)
+
+        except Exception as e:
+            logger.error(f"Error in get_my_requests: {str(e)}")
+            return JsonResponse(
+                {
+                    "error": str(e),
+                    "message": "An error occurred while fetching your requests"
+                },
+                status=500
+            )
+
+    def delete(self, request, request_id):
+        '''Endpoint for canceling/deleting an access request'''
+        current_user = get_current_user(request)
+        user_id = current_user["id"]
+
+        try:
+            try:
+                request_uuid = UUID(str(request_id))
+            except ValueError:
+                return JsonResponse(
+                    {"message": "Invalid request ID format"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            access_request = AccessRequest.objects.get(id=request_uuid)
+
+            can_cancel = (
+                access_request.status == 'PENDING' and (
+                    str(access_request.requester) == str(user_id) or
+                    ("team_admin" in current_user["roles"] and
+                    str(access_request.requester_team) in [str(team) for team in current_user["teams"]]
+                    )
+                )
+            )
+
+            if not can_cancel:
+                return JsonResponse(
+                    {"message": "You cannot cancel this request"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            access_request.delete()
+
+            return JsonResponse(
+                {"message": "Request canceled successfully"},
+                status=status.HTTP_200_OK
+            )
+
+        except AccessRequest.DoesNotExist:
+            return JsonResponse(
+                {"message": "Request not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            logger.error(f"Error canceling request {request_id}: {str(e)}")
+            return JsonResponse(
+                {"message": "An error occurred while canceling the request"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class AccessRequestsDataProducts(APIView):

@@ -11,6 +11,7 @@ import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { skipToken } from '@reduxjs/toolkit/dist/query';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 
 export function ListDashboardCard({
   data,
@@ -23,9 +24,38 @@ export function ListDashboardCard({
   var { data: favoriteStatus, refetch: refetchFavouriteDashboards } =
     useGetFavoriteDashboardsQuery(data?.id ? [Number(data.id)] : skipToken);
 
-  const { data: thumbnailUrl } = useGetDashboardThumbnailQuery(
-    data?.id ?? skipToken
+  const [thumbnailSrc, setThumbnailSrc] = useState<string>(
+    '/dashboard-card-fallback.svg'
   );
+  const {
+    data: thumbnailData,
+    error,
+    isError,
+  } = useGetDashboardThumbnailQuery(data?.id ?? skipToken);
+
+  useEffect(() => {
+    if (thumbnailData === null) {
+      setThumbnailSrc('/dashboard-card-fallback.sv');
+      return;
+    }
+
+    if (thumbnailData?.thumbnail_url) {
+      setThumbnailSrc(thumbnailData.thumbnail_url);
+      return;
+    }
+
+    setThumbnailSrc('/dashboard-card-fallback.svg');
+  }, [thumbnailData]);
+
+  useEffect(() => {
+    if (isError && isFetchBaseQueryError(error) && error.status === 204) {
+      setThumbnailSrc('/empty-dashboard-placeholder.svg');
+    }
+  }, [isError, error]);
+
+  function isFetchBaseQueryError(error: unknown): error is { status: number } {
+    return typeof error === 'object' && error != null && 'status' in error;
+  }
 
   const getIsFavorite = (id: number) => {
     return favoriteStatus?.result.find(
@@ -58,8 +88,9 @@ export function ListDashboardCard({
       <div className="mb-5 h-72 flex justify-center items-center overflow-hidden">
         <img
           className="object-cover w-full h-full"
-          src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
+          src={thumbnailSrc}
           alt="icon"
+          onError={() => setThumbnailSrc('/dashboard-card-fallback.svg')}
         />
       </div>
       <div className="border-t flex justify-between items-center px-3 py-2">

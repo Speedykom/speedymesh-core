@@ -280,3 +280,13 @@ export interface UserWithNoTeams {
   lastName: string;
   email: string;
 }
+
+export interface OrganizationMap {
+  organizations: {
+    id: string;
+    name: string;
+    path: string;
+  }[];
+  data_product_count: number;
+  data_contract_count: number;
+}

@@ -59,7 +59,7 @@ export default function OrganizationsMap() {
             setSelectedOrg(orgData);
           },
         },
-        selected: selectedOrg && selectedOrg.id === org.id,
+        selected: selectedOrg?.id === org.id || false,
       };
     }
   );

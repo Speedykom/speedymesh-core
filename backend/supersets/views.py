@@ -28,10 +28,10 @@ class ListDashboardsAPI(SupersetAPI):
         "GET": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request, query=None):
         """
-        Endpoint for listing superset dashboards 
+        Endpoint for listing superset dashboards
         """
         log.debug("Listing Superset dashboards with query %s", query)
         url = f"{os.getenv('SUPERSET_BASE_URL')}/dashboard/"
@@ -68,7 +68,7 @@ class ListChartsAPI(SupersetAPI):
         "GET": "chart:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request, query=None):
         """
         Endpoint for listing superset charts
@@ -104,10 +104,10 @@ class EnableEmbed(SupersetAPI):
         "POST": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def post(self, request):
         """
-        Endpoint for enabling superset dashboard embed 
+        Endpoint for enabling superset dashboard embed
         """
         uid = request.data.get("uid", None)
 
@@ -140,7 +140,7 @@ class GetEmbeddable(SupersetAPI):
         "GET": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request, *args, **kwargs):
         """
         Endpoint for listing embedable superset dashboard
@@ -158,28 +158,79 @@ class GetThumbnail(SupersetAPI):
         "GET": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request, *args, **kwargs):
         """
-        Endpoint for getting dashboard thumbnail 
+        Endpoint for getting dashboard thumbnail
         """
         superset_base_url = os.getenv('SUPERSET_BASE_URL')
-        dashboardMetaUrl = f"{superset_base_url}/dashboard/{kwargs['id']}"
+        dashboard_id = kwargs['id']
+        dashboard_meta_url = f"{superset_base_url}/dashboard/{dashboard_id}"
         headers = self.authorize({})
-        metaDataResponse = requests.get(dashboardMetaUrl, headers=headers)
-        if metaDataResponse.ok:
-            thumbnail_url = metaDataResponse.json()['result']['thumbnail_url']
-        if thumbnail_url == None:
-            logging.error("Failed to identify thumbnail URL (status code %d)", metaDataResponse.status_code)
-            return Response({ "errorMessage": "Dashboard not found or no thumbnail available" }, status=metaDataResponse.status_code)
 
-        superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
-        thumbnail_response = requests.get(f"{superset_root_url}{thumbnail_url}", headers=headers, stream=True)
-        if not thumbnail_response.ok:
+        try:
+            meta_data_response = requests.get(dashboard_meta_url, headers=headers)
+            if not meta_data_response.ok:
+                logging.error("Failed to fetch dashboard metadata (status code %d)", meta_data_response.status_code)
+                return Response(
+                    {"errorMessage": "Dashboard not found or inaccessible"},
+                    status=meta_data_response.status_code
+                )
+
+            dashboard_data = meta_data_response.json()['result']
+            thumbnail_url = dashboard_data.get('thumbnail_url')
+            chart_count = len(dashboard_data.get('slices', []))
+
+            # Handle empty dashboards by returning 204
+            if chart_count == 0:
+                logging.info(f"Dashboard {dashboard_id} has no charts - returning 204")
+                return Response(status=204)
+
+            if not thumbnail_url:
+                logging.info(f"No thumbnail exists for dashboard {dashboard_id}")
+                return self._trigger_thumbnail_generation(dashboard_id, headers)
+
+            superset_root_url = re.search(r"^(.*?)(?:/api/v\d+)?$", superset_base_url).group(1)
+            thumbnail_response = requests.get(
+                f"{superset_root_url}{thumbnail_url}",
+                headers=headers,
+                stream=True
+            )
+
+            if thumbnail_response.ok:
+                return StreamingHttpResponse(
+                    thumbnail_response.iter_content(chunk_size=None),
+                    status=thumbnail_response.status_code,
+                    content_type=thumbnail_response.headers.get('Content-Type')
+                )
+
             logging.error("Failed to read thumbnail (status code %d)", thumbnail_response.status_code)
-            return Response({ "errorMessage": "Failed to read thumbnail from Superset" }, status=thumbnail_response.status_code)
+            return Response(
+                {"errorMessage": "Failed to read thumbnail from Superset"},
+                status=thumbnail_response.status_code
+            )
 
-        return StreamingHttpResponse(thumbnail_response.iter_content(chunk_size=None), status=thumbnail_response.status_code, content_type=thumbnail_response.headers.get('Content-Type'))
+        except Exception as e:
+            logging.exception("Unexpected error in thumbnail generation")
+            return Response(
+                {"errorMessage": "Internal server error during thumbnail processing"},
+                status=500
+            )
+
+    def _trigger_thumbnail_generation(self, dashboard_id, headers):
+        """Explicitly trigger thumbnail generation if none exists"""
+        generate_url = f"{os.getenv('SUPERSET_BASE_URL')}/api/v1/dashboard/{dashboard_id}/thumbnail"
+        response = requests.post(generate_url, headers=headers)
+
+        if response.status_code == 202:
+            return Response(
+                {"message": "Thumbnail generation in progress"},
+                status=202
+            )
+        return Response(
+            {"errorMessage": "Failed to generate thumbnail"},
+            status=response.status_code
+        )
 
 class GetFavoriteStatus(SupersetAPI):
     """
@@ -190,7 +241,7 @@ class GetFavoriteStatus(SupersetAPI):
         "GET": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request, query=None):
         """
         Endpoint for getting dashboard favorite status for the current user
@@ -213,10 +264,10 @@ class AddFavorite(SupersetAPI):
         "POST": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def post(self, request):
         """
-        Endpoint for adding superset dashboard to favorites 
+        Endpoint for adding superset dashboard to favorites
         """
         id = request.data.get("id", None)
 
@@ -247,7 +298,7 @@ class RemoveFavorite(SupersetAPI):
         "DELETE": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def delete(self, request):
         """
         Endpoint for removing a superset dashboard from favorites
@@ -280,10 +331,10 @@ class GuestTokenApi(SupersetAPI):
         "POST": "dashboard:read",
     }
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def post(self, request):
         """
-        Endpoint for getting superset guest token 
+        Endpoint for getting superset guest token
         """
         url = f"{os.getenv('SUPERSET_BASE_URL')}/security/guest_token/"
         headers = self.authorize({
@@ -319,7 +370,7 @@ class CsrfTokenApi(SupersetAPI):
         AllowAny,
     ]
 
-    @team_org_membership_required 
+    @team_org_membership_required
     def get(self, request):
         """
         Endpoint for getting superset CSRF token

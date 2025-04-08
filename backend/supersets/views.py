@@ -179,7 +179,7 @@ class GetThumbnail(SupersetAPI):
 
             dashboard_data = meta_data_response.json()['result']
             thumbnail_url = dashboard_data.get('thumbnail_url')
-            chart_count = len(dashboard_data.get('slices', []))
+            chart_count = len(dashboard_data.get('charts', []))
 
             # Handle empty dashboards by returning 204
             if chart_count == 0:

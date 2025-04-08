@@ -49,7 +49,7 @@ export function ListDashboardCard({
 
   useEffect(() => {
     if (isError && isFetchBaseQueryError(error) && error.status === 204) {
-      setThumbnailSrc('/empty-dashboard-placeholder.svg');
+      setThumbnailSrc('/dashboard-card-fallback.svg');
     }
   }, [isError, error]);
 

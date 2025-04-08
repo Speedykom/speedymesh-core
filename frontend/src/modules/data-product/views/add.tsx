@@ -424,7 +424,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
         ).unwrap();
         await (dispatch as any)(
-          userApi.endpoints.getUserRoles.initiate()
+          userApi.endpoints.getUserRoles.initiate(undefined, {
+            forceRefetch: true,
+          })
         ).unwrap();
       } else {
         toast.error(

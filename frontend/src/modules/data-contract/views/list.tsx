@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import ContractCard from '../components/ContractCard';
-import { Button } from '@tremor/react';
+import { Button, TextInput } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
 import { DataContract } from '../interface';
+import { RiSearchLine } from 'react-icons/ri';
+import { MdAddBox } from 'react-icons/md';
 
 export default function DataContractsList() {
   const [searchName, setSearchName] = useState('');
@@ -111,29 +113,36 @@ export default function DataContractsList() {
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataContract.title')}</h2>
-          <p className="mt-2 text-gray-600">
-            {t('dataContract.titleDescription')}
-          </p>
         </div>
         <div>
-          <Button
-            className="bg-primary border-0"
+          <div
             onClick={(event) => {
               event.preventDefault();
               setAddComponent(true);
             }}
+            className="flex flex-row cursor-pointer items-center justify-center"
           >
-            {t('dataContract.createDataContract.addButton')}
-          </Button>
+            <MdAddBox
+              size={40}
+              color="00764B"
+              className="rounded-md flex-shrink-0"
+            />
+            <Button
+              variant="light"
+              className=" border-0 w-32 w-auto whitespace-nowrap"
+            >
+              {t('dataContract.createDataContract.addButton')}
+            </Button>
+          </div>
         </div>
       </nav>
       <div className="flex flex-row gap-x-3 items-center my-2">
-        <input
-          type="text"
-          placeholder={t('dataContract.searchPlaceholderDC')}
-          className="w-60 border border-gray-300 rounded-md p-2 outline-none"
+        <TextInput
           value={searchName}
           onChange={(e) => setSearchName(e.target.value)}
+          icon={RiSearchLine}
+          className="py-1 max-w-md z-50"
+          placeholder={t('dataProduct.searchPlaceholder')}
         />
         {/* Removed as the teams endpoint is not available */}
         {/* <div>

@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
-import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import {
+  CheckCircleIcon,
+  XMarkIcon,
+  ArrowsPointingOutIcon,
+  ArrowsPointingInIcon,
+} from '@heroicons/react/24/outline';
 import { Button } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { toast } from 'react-toastify';
@@ -35,6 +40,7 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const [isWaiting, setIsWaiting] = useState<boolean>(false);
   const userId = useSelector(selectCurrentUserId);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   useEffect(() => {
     let pollInterval: NodeJS.Timeout;
@@ -135,6 +141,10 @@ export const HopUI = ({ name }: HopUIProps) => {
     };
   }, [isHopInstanceAvailable, userId]);
 
+  function toggleFullscreen() {
+    setIsFullscreen(!isFullscreen);
+  }
+
   const savePipeline = async () => {
     // Update pipeline should not be possible if data is not valid
     if (!data) {
@@ -170,30 +180,39 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const router = useRouter();
   return (
-    <div>
-      <nav className="mb-5 flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl">Pipeline : {data?.name}</h2>
-          <p className="my-2 text-gray-600">{data?.description}</p>
-        </div>
-        <div>
-          <Button
-            icon={XMarkIcon}
-            onClick={navigateToPipelines}
-            className="bg-gray-400 hover:bg-gray-400-hover border-0 mx-1"
-          >
-            {t('cancel')}
-          </Button>
-          <Button
-            icon={CheckCircleIcon}
-            disabled={!data || isHopInstanceAvailable === false}
-            onClick={savePipeline}
-            className="bg-primary border-0 mx-1"
-          >
-            {t('validate_pipeline')}
-          </Button>
-        </div>
-      </nav>
+    <div className={isFullscreen ? 'fixed inset-0 z-50 bg-white' : ''}>
+      {!isFullscreen && (
+        <nav className="mb-5 flex justify-between items-center">
+          <div>
+            <h2 className="text-3xl">Pipeline : {data?.name}</h2>
+            <p className="my-2 text-gray-600">{data?.description}</p>
+          </div>
+          <div>
+            <Button
+              icon={XMarkIcon}
+              onClick={navigateToPipelines}
+              className="bg-gray-400 hover:bg-gray-400-hover border-0 mx-1"
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              icon={CheckCircleIcon}
+              disabled={!data || isHopInstanceAvailable === false}
+              onClick={savePipeline}
+              className="bg-primary border-0 mx-1"
+            >
+              {t('validate_pipeline')}
+            </Button>
+            <Button
+              icon={ArrowsPointingOutIcon}
+              onClick={toggleFullscreen}
+              className="bg-blue-500 hover:bg-blue-600 text-white border-0 ml-3"
+            >
+              {t('hop.openFullScreen')}
+            </Button>
+          </div>
+        </nav>
+      )}
       {hopInstance === null || !isHopInstanceAvailable ? (
         <>
           <div className="flex flex-col items-center justify-center">
@@ -214,8 +233,38 @@ export const HopUI = ({ name }: HopUIProps) => {
           {/* <iframe src={`/hop/ui`} className="w-full h-screen" /> */}
         </>
       ) : (
-        <div>
-          <iframe src={`/${hopInstance}/ui`} className="w-full h-screen" />
+        <div className="relative">
+          {isFullscreen && (
+            <div className="opacity-50 absolute bottom-2 left-2 z-10 flex gap-2 bg-white/90 p-2 rounded-md shadow-md">
+              <Button
+                icon={CheckCircleIcon}
+                disabled={!data}
+                onClick={savePipeline}
+                className="bg-primary border-0"
+              >
+                {t('validate_pipeline')}
+              </Button>
+              <Button
+                icon={XMarkIcon}
+                onClick={navigateToPipelines}
+                className="bg-gray-400 hover:bg-gray-400-hover border-0"
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                icon={ArrowsPointingInIcon}
+                onClick={toggleFullscreen}
+                className="bg-blue-500 hover:bg-blue-600 text-white border-0"
+              >
+                {t('hop.closeFullScreen')}
+              </Button>
+            </div>
+          )}
+          <iframe
+            src={`/${hopInstance}/ui`}
+            className="w-full"
+            style={{ height: isFullscreen ? '100vh' : 'calc(100vh - 120px)' }}
+          />
         </div>
       )}
     </div>

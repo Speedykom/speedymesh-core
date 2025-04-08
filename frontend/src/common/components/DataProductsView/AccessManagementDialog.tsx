@@ -1,4 +1,4 @@
-import { Button, Callout, Card, Select, SelectItem } from '@tremor/react';
+import { Button, Card, Select, SelectItem } from '@tremor/react';
 import React, { useState } from 'react';
 import Modal from 'react-modal';
 import { FaUserCircle } from 'react-icons/fa';
@@ -8,11 +8,14 @@ import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
 import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
+
 interface AccessManagementDataProductDialogProps {
   isAccessManagementDialogOpen: boolean;
   setIsAccessManagementDialogOpen: React.Dispatch<
     React.SetStateAction<boolean>
   >;
+  isTeamAdmin: boolean;
+  requestInfo: { name?: string; team?: string };
 }
 
 const PurposesFR: Array<string> = [
@@ -40,6 +43,8 @@ const PurposesEN: Array<string> = [
 export default function AccessManagementDataProductDialog({
   isAccessManagementDialogOpen,
   setIsAccessManagementDialogOpen,
+  isTeamAdmin,
+  requestInfo,
 }: AccessManagementDataProductDialogProps) {
   const [selectedTeam, setSelectedTeam] = useState<string>('');
   const [selectedPurpose, setSelectedPurpose] = useState<string>('');
@@ -74,19 +79,24 @@ export default function AccessManagementDataProductDialog({
         return;
       }
 
-      const access_scope =
-        consumerChoice === 2
-          ? 'TEAM'
-          : consumerChoice === 3
-            ? 'SINGLE_USER'
-            : '';
+      const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
+      const selectedTeamObj = teamsList?.teams.find(
+        (team) => team.id === selectedTeam
+      );
+      const selectedTeamName = selectedTeamObj?.name || '';
 
-      await requestAccess({
+      const requestData = {
         id: id as string,
-        selected_team: selectedTeam,
-        purpose: selectedPurpose,
         access_scope,
-      }).unwrap();
+        purpose: selectedPurpose,
+        ...(consumerChoice === 2 &&
+          selectedTeam && {
+            selected_team: selectedTeam,
+            selected_team_name: selectedTeamName,
+          }),
+      };
+
+      await requestAccess(requestData).unwrap();
 
       showToast('success', t('accessManagement.successNotif'));
       setIsAccessManagementDialogOpen(false);
@@ -105,7 +115,9 @@ export default function AccessManagementDataProductDialog({
 
   const { t, i18n } = useTranslation();
 
-  const [consumerChoice, setConsumerChoice] = useState<number>(2);
+  const [consumerChoice, setConsumerChoice] = useState<number>(
+    isTeamAdmin ? 2 : 3
+  );
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal
@@ -128,13 +140,15 @@ export default function AccessManagementDataProductDialog({
               <div className="text-sm">
                 <p>
                   {t('accessManagement.requestAccessDesc1')}
-                  <span className="text-blue-600 font-bold">X</span>
-                  {t('accessManagement.requestAccessDesc2')}
-                  <span className="text-blue-600 font-bold">P1</span>
+                  <span className="text-blue-600 font-bold">
+                    {requestInfo.name}
+                  </span>
                 </p>
                 <p>
                   {t('accessManagement.requestAccessDesc3')}
-                  <span className="text-blue-600 font-bold">Y</span>
+                  <span className="text-blue-600 font-bold">
+                    {requestInfo.team}
+                  </span>
                   {t('accessManagement.requestAccessDesc4')}
                 </p>
               </div>
@@ -149,24 +163,26 @@ export default function AccessManagementDataProductDialog({
                 </p>
               </div>
               <div className="flex flex-row gap-x-2 justify-center">
-                <Card
-                  className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
-                    consumerChoice === 2
-                      ? 'border-blue-600'
-                      : 'border-transparent'
-                  } border-[.2rem]`}
-                  onClick={() => setConsumerChoice(2)}
-                >
-                  <div className="border-dashed h-full w-full border-[#575757] border-[.3px] rounded px-3 py-5">
-                    <div className="flex flex-row items-center text-lg gap-x-3">
-                      <FaUserCircle size={50} />
-                      <p>{t('accessManagement.team')}</p>
+                {isTeamAdmin && (
+                  <Card
+                    className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
+                      consumerChoice === 2
+                        ? 'border-blue-600'
+                        : 'border-transparent'
+                    } border-[.2rem]`}
+                    onClick={() => setConsumerChoice(2)}
+                  >
+                    <div className="border-dashed h-full w-full border-[#575757] border-[.3px] rounded px-3 py-5">
+                      <div className="flex flex-row items-center text-lg gap-x-3">
+                        <FaUserCircle size={50} />
+                        <p>{t('accessManagement.team')}</p>
+                      </div>
+                      <p className="text-[.7rem] text-[#575757] italic whitespace-wrap">
+                        {t('accessManagement.teamDesc')}
+                      </p>
                     </div>
-                    <p className="text-[.7rem] text-[#575757] italic whitespace-wrap">
-                      {t('accessManagement.teamDesc')}
-                    </p>
-                  </div>
-                </Card>
+                  </Card>
+                )}
                 <Card
                   className={`mx-auto max-w-xs m-0 p-3 cursor-pointer ${
                     consumerChoice === 3
@@ -187,7 +203,7 @@ export default function AccessManagementDataProductDialog({
                 </Card>
               </div>
             </div>
-            {consumerChoice === 2 ? (
+            {consumerChoice === 2 && isTeamAdmin ? (
               <div className="space-y-1">
                 <div className="flex flex-row justify-between">
                   <p className="text-[#575757] text-sm">
@@ -214,19 +230,7 @@ export default function AccessManagementDataProductDialog({
                   </p>
                 </div>
               </div>
-            ) : consumerChoice === 3 ? (
-              <div>
-                <Callout
-                  className="mt-4"
-                  title={`${t('accessManagement.userAlert1')}XYZ${t(
-                    'accessManagement.userAlert2'
-                  )}`}
-                  color="yellow"
-                />
-              </div>
-            ) : (
-              <div>error</div>
-            )}
+            ) : null}
             <div className="space-y-1">
               <div className="flex flex-row justify-between">
                 <p className="text-[#575757] text-sm">

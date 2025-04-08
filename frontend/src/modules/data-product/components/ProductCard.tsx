@@ -3,7 +3,9 @@ import {
   UserGroupIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
+  CheckCircleIcon,
 } from '@heroicons/react/24/outline';
+import { FaRegEdit, FaUsers } from 'react-icons/fa';
 import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
 
 interface ProductCardProps {
@@ -40,6 +42,9 @@ export default function ProductCard({
     isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
   const disabledContent = 'XXX';
+  const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
+  const status =
+    isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
   const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
     event.stopPropagation();
@@ -48,7 +53,7 @@ export default function ProductCard({
 
   return (
     <Card
-      className={`p-4 border rounded shadow-md bg-white relative ${
+       className={`p-4 border rounded shadow-md bg-white relative ${
         disabled ? 'opacity-60 cursor-not-allowed border-gray-300' : ''
       } ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}`}
     >
@@ -60,13 +65,13 @@ export default function ProductCard({
         }}
         style={{ pointerEvents: disabled ? 'none' : 'auto' }}
       >
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-xl font-semibold text-black">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-semibold text-black break-all">
             {disabled ? disabledContent : title}
           </h2>
           {edit != undefined && !disabled && (
             <button
-              className="relative p-2 z-20"
+              className="relative z-20"
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -90,21 +95,23 @@ export default function ProductCard({
             </button>
           )}
         </div>
-
-        <h3 className="mt-2 text-gray-600">
-          Organization: {disabled ? disabledContent : organization}
+        <h3 className="text-gray-600 text-sm">
+          {disabled ? disabledContent : organization}
         </h3>
-        <h3 className="mt-2 text-gray-600">
-          No of Consumers: {disabled ? disabledContent : noConsumer}
-        </h3>
-        <h3 className="mt-2 text-gray-600">
-          Update: {disabled ? disabledContent : update}
-        </h3>
-        <h3 className="mt-2 text-gray-600 mb-4 flex items-center">
-          <UserGroupIcon className="w-4 h-4 mr-1" />
-          Team: {disabled ? disabledContent : team}
-        </h3>
-
+        <div className="my-3 space-y-1">
+          <h3 className="text-sm text-gray-600 flex items-center">
+            <FaUsers className="w-4 h-4 mr-1" />
+            Consumers: {disabled ? disabledContent : noConsumer}
+          </h3>
+          <h3 className="text-sm text-gray-600 mb-4 flex items-center">
+            <FaRegEdit className="w-4 h-4 mr-1" />
+            Last Update: {disabled ? disabledContent : update}
+          </h3>
+          <h3 className="text-sm text-gray-600 mb-4 flex items-center">
+            <UserGroupIcon className="w-4 h-4 mr-1" />
+            Team: {disabled ? disabledContent : team}
+          </h3>
+        </div>
         {calloutTitle && !disabled && (
           <div className="w-full mb-4">
             {status === 'running' ? (

@@ -2,7 +2,7 @@ from keycloak import KeycloakAdmin, KeycloakOpenID
 from django.conf import settings
 from typing import Union
 from core.user_id import get_current_user_id, get_current_user_name
-import jwt 
+import jwt
 from rest_framework.response import Response
 from rest_framework import status
 import re
@@ -27,7 +27,7 @@ def get_current_user_id(request=None) -> Union[str, None]:
 def get_current_user_profile(user_id):
     keycloak_admin = get_keycloak_admin()
     user = keycloak_admin.get_user(user_id)
-    return user 
+    return user
 
 
 
@@ -42,7 +42,7 @@ def get_keycloak_admin():
         verify=False)
 
 def get_current_user(request):
-    current_user = request.current_user 
+    current_user = request.current_user
     if current_user is None:
         return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
     return current_user
@@ -128,7 +128,7 @@ def list_data_products_permissions(current_user):
     editor_role_pattern = r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}_editor\b"
     external_dp_viewer = []
     external_dp_editor = []
-    
+
     data_products = []
 
     for role in user_realm_roles:
@@ -137,19 +137,19 @@ def list_data_products_permissions(current_user):
         if re.fullmatch(editor_role_pattern, role):
             external_dp_editor.append(role.split("_")[0])
 
-    combined_set = set(external_dp_editor) | set(external_dp_viewer)  
+    combined_set = set(external_dp_editor) | set(external_dp_viewer)
     combined_list = list(combined_set)
     for id in combined_list:
         perm=[]
         if id in external_dp_viewer:
             perm.append("viewer")
         if id in external_dp_editor:
-            perm.append("editor") 
+            perm.append("editor")
         data_products.append({
             "id":id,
             "permissions":perm
         })
-    return data_products     
+    return data_products
 
 
 def get_current_user_teams(current_user_id):
@@ -158,29 +158,32 @@ def get_current_user_teams(current_user_id):
 
     if len(groups) == 0:
         return []
-  
+
     teams = [
         group
         for group in groups
         if group.get("path") and group["path"].count("/") > 1
     ]
     return teams
-    
+
 # List Users with their Roles on Data Product
 def list_users_with_roles_on_data_product(data_product_id):
     keycloak_admin = get_keycloak_admin()
     users = keycloak_admin.get_users()
 
-    viewer_role = f"{data_product_id}_viewer"
-    editor_role = f"{data_product_id}_editor"
-
-    data_product = DataProduct.objects.get(id=data_product_id)
+    # Define expected user roles in priority order
+    role_priority = {
+        f"{data_product_id}_owner": "owner",
+        f"{data_product_id}_editor": "editor",
+        f"{data_product_id}_consumer": "consumer",
+        f"{data_product_id}_viewer": "viewer"
+    }
 
     user_roles = []
     for user in users:
         # Get user roles and groups from keykloak
-        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"])
-        user_roles_list = [role["name"] for role in user_realm_roles]
+        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"]) or []
+        user_roles_list = {role["name"] for role in user_realm_roles}
         user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
         # Extract all users' teams and organizations
         user_teams = [
@@ -189,32 +192,13 @@ def list_users_with_roles_on_data_product(data_product_id):
         if group.get("path") and group["path"].count("/") > 1
         ]
         user_organizations = list(set(
-            group['path'].split("/")[1]
+            group['path'].split("/")[1] if '/' in group['path'] else None
             for group in user_groups
             if 'parentGroup' not in group or group['parentGroup'] == "/"
         ))
-        
-        # Determine permissions
-        permissions = []
-        is_owner = False
 
-        # Check if user is a team admin (Owner)
-        for user_group in user_groups:
-            team_admins = get_team_admins(user_group["id"])
-            admin_ids = [admin["id"] for admin in team_admins]
-            if user["id"] in admin_ids:
-                permissions.append("owner")
-                is_owner = True
-                break
-        
-        # If not an owner, check for other roles
-        if not is_owner:
-            if data_product.team_id in [user_group["id"] for user_group in user_groups]:
-                permissions.append("editor")
-            elif viewer_role in user_roles_list and editor_role in user_roles_list:
-                permissions.append("consumer")
-            elif viewer_role in user_roles_list:
-                permissions.append("viewer")
+        # Extract all permissions (keycloak roles) sorted by priority
+        permissions = [role_name for role, role_name in role_priority.items() if role in user_roles_list]
 
         if permissions:
             user_roles.append({
@@ -226,7 +210,6 @@ def list_users_with_roles_on_data_product(data_product_id):
             })
     return user_roles
 
-    
 
 def assign_role_to_user(user_id, role_name):
     '''Assing a role to a user'''
@@ -237,6 +220,25 @@ def assign_role_to_user(user_id, role_name):
     except Exception as e:
         return e
 
+def revoke_role_from_user(user_id, role_name):
+    '''Revoke a role from a user'''
+    keycloak_admin = get_keycloak_admin()
+    try:
+        role = keycloak_admin.get_realm_role(role_name)
+        if not role:
+            return f"Role {role_name} not found"
+
+        user_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+
+        has_role = any(r.get('name') == role_name for r in user_roles)
+        if not has_role:
+            return f"User does not have role {role_name}"
+
+        keycloak_admin.delete_realm_roles_of_user(user_id, [role])
+        return True
+    except Exception as e:
+        return str(e)
+
 def assign_role_to_team(team_id, role_name):
     '''Assing a role to a team'''
     keycloak_admin = get_keycloak_admin()
@@ -245,6 +247,24 @@ def assign_role_to_team(team_id, role_name):
         keycloak_admin.assign_group_realm_roles(team_id, [role])
     except Exception as e:
         return e
+
+def revoke_role_from_team(team_id, role_name):
+    '''Revoke a role from a team'''
+    keycloak_admin = get_keycloak_admin()
+    try:
+        role = keycloak_admin.get_realm_role(role_name)
+        if not role:
+            return f"Role {role_name} not found"
+
+        team_roles = keycloak_admin.get_group_realm_roles(team_id)
+        has_role = any(r['name'] == role_name for r in team_roles)
+        if not has_role:
+            return f"Team does not have role {role_name}"
+
+        keycloak_admin.delete_group_realm_roles(team_id, [role])
+        return True
+    except Exception as e:
+        return str(e)
 
 def get_number_of_logged_in_users():
     """

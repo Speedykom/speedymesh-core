@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
-import { Button, Tab, TabGroup, TabList } from '@tremor/react';
+import {
+  Button,
+  Select,
+  SelectItem,
+  Tab,
+  TabGroup,
+  TabList,
+  TextInput,
+} from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
@@ -11,21 +19,19 @@ import MergeDataProduct from './merge';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
+import { RiSearchLine } from 'react-icons/ri';
+import { MdAddBox } from 'react-icons/md';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
-
+import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
+  const { data: currentTeam } = useGetCurrentUserTeamsQuery();
+  const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
-  const {
-    data: DataProduct,
-    isLoading,
-    isError,
-  } = useListDataProductsQuery({
-    page: currentPageIndex,
-  });
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
+  const [activeTab, setActiveTab] = useState('1');
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -45,13 +51,19 @@ export default function DataProductList() {
     isLoading: rolesLoading,
     isError: rolesError,
   } = useGetUserRolesQuery();
-
-  const [activeTab, setActiveTab] = useState('1');
-
-  if (isLoading) return <p>{t('loading.data')}</p>;
-  if (isError) return <p>{t('error.data')}</p>;
-  if (rolesLoading) return <p>{t('loading.roles')}</p>;
-  if (rolesError) return <p>{t('error.roles')}</p>;
+  const {
+    data: DataProduct,
+    isLoading,
+    isError,
+  } = useListDataProductsQuery({
+    page: currentPageIndex,
+    filter: filter,
+    tab: activeTab,
+  });
+  if (isLoading) return <p>Loading...</p>;
+  if (isError) return <p>Error loading data.</p>;
+  if (rolesLoading) return <p>Loading roles...</p>;
+  if (rolesError) return <p>Error loading roles.</p>;
 
   const sortedProducts = [...(DataProduct.resources || [])].sort(
     (a, b) =>
@@ -76,7 +88,7 @@ export default function DataProductList() {
       return currentUser ? product.owner_id === currentUser.id : false;
     }
     if (activeTab === '3') {
-      if (product.access_type === 'private') return false;
+      return currentTeams.includes(product.team_id);
     }
     return true;
   });
@@ -154,16 +166,17 @@ export default function DataProductList() {
 
   return (
     <div>
+      <TextInput
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        icon={RiSearchLine}
+        className="relative py-1 top-[-90px] max-w-md z-50"
+        placeholder={t('dataProduct.searchPlaceholder')}
+      />
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <h2 className="text-3xl">{t('dataProduct.title')}</h2>
-          <p className="mt-2 text-gray-600">
-            {t('dataProduct.titleDescription')}
-          </p>
         </div>
-        <Button className="bg-primary border-0" onClick={openSidebar}>
-          {t('addDataProduct.title')}
-        </Button>
       </nav>
       <div className="flex gap-4 mb-4">
         <Button onClick={toggleMergeMode} className="bg-primary border-0 mt-4">
@@ -185,6 +198,7 @@ export default function DataProductList() {
         <TabList variant="line">
           <Tab
             value="1"
+            className="w-44 flex justify-center"
             onClick={() => {
               setActiveTab('1');
               setCurrentPage(1);
@@ -194,6 +208,7 @@ export default function DataProductList() {
           </Tab>
           <Tab
             value="2"
+            className="w-44 flex justify-center"
             onClick={() => {
               setActiveTab('2');
               setCurrentPage(1);
@@ -203,6 +218,7 @@ export default function DataProductList() {
           </Tab>
           <Tab
             value="3"
+            className="w-44 flex justify-center"
             onClick={() => {
               setActiveTab('3');
               setCurrentPage(1);
@@ -212,28 +228,36 @@ export default function DataProductList() {
           </Tab>
         </TabList>
       </TabGroup>
-
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <input
-          type="text"
-          placeholder={t('dataProduct.searchPlaceholder')}
-          className="border border-gray-300 rounded-md p-2"
-          style={{ width: '360px', height: '36px' }}
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <select
-          className="border border-gray-300 rounded-md p-2"
-          style={{ width: '240px', height: '36px' }}
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+      <div className="flex flex-row justify-end w-full gap-x-10 my-3">
+        <div
+          onClick={openSidebar}
+          className="flex flex-row cursor-pointer items-center justify-center"
         >
-          <option value="All">{t('menu.All')}</option>
-          <option value="Public">{t('menu.Public')}</option>
-          <option value="Team Only">{t('menu.teamOnly')}</option>
-          <option value="Private">{t('menu.Private')}</option>
-        </select>
+          <MdAddBox
+            size={40}
+            color="00764B"
+            className="rounded-md flex-shrink-0"
+          />
+          <Button
+            variant="light"
+            className=" border-0 w-32 w-auto whitespace-nowrap"
+          >
+            {t('addDataProduct.title')}
+          </Button>
+        </div>
+        <Select
+          className="w-48"
+          value={filter}
+          onValueChange={(value) => setFilter(value)}
+          placeholder="Select..."
+        >
+          <SelectItem value="All">{t('menu.All')}</SelectItem>
+          <SelectItem value="Public">{t('menu.Public')}</SelectItem>
+          <SelectItem value="Team Only">{t('menu.teamOnly')}</SelectItem>
+          <SelectItem value="Private">{t('menu.Private')}</SelectItem>
+        </Select>
       </div>
+
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {currentItems.map((product: any) => {
           const canEdit = canEditProduct(product);

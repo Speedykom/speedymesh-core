@@ -1,62 +1,39 @@
-import Head from 'next/head';
-import Image from 'next/image';
-import { Button } from '@tremor/react';
 import { useAuth } from '@/common/hooks/use-auth';
-import { KeyIcon } from '@heroicons/react/24/solid';
-import { useTranslation } from 'react-i18next';
+import { Button } from '@tremor/react';
+import Image from 'next/image';
 
 export default function LoginForm() {
-  const { t } = useTranslation();
   const { signInWithKeyCloak } = useAuth();
   return (
     <>
-      <Head>
-        <title>{t('login.PageTitle')}</title>
-      </Head>
-      <section className="gradient-form md:h-screen">
-        <div className="container mx-auto px-6" style={{ marginTop: '10vh' }}>
-          <div className="flex justify-center items-center flex-wrap g-6 text-gray-800">
-            <div className="xl:w-10/12">
-              <div className="block bg-white shadow-lg rounded-lg">
-                <div className="lg:flex lg:flex-wrap g-0">
-                  <div className="lg:w-6/12 px-4 md:px-0">
-                    <div className="md:p-12 md:mx-6">
-                      <div className="text-center">
-                        <Image
-                          className="mx-auto w-96 py-4"
-                          src="/dohp-h.svg"
-                          alt="logo"
-                          width={600}
-                          height={300}
-                        />
-                      </div>
-                      <div className="mb-5">
-                        <Button
-                          icon={KeyIcon}
-                          type="button"
-                          className="w-full bg-secondary text-white rounded-md border-0"
-                          size="lg"
-                          onClick={signInWithKeyCloak}
-                        >
-                          {t('login.KeycloakSignIn')}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="bg-secondary lg:w-6/12 flex items-center lg:rounded-r-lg rounded-b-lg lg:rounded-bl-none">
-                    <div className="text-white px-4 py-6 md:p-12 md:mx-6">
-                      <h4 className="text-2xl font-semibold mb-4">
-                        {t('login.WelcomeMessage')}
-                      </h4>
-                      <p className="text-sm">{t('login.WelcomeText')}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+      <div className="flex flex-row justify-center items-center h-[80vh] gap-x-40">
+        <div className="space-y-10">
+          <div className="space-y-2">
+            <h1 className="font-bold text-5xl">Welcome To SpeedyMesh</h1>
+            <h3 className="text-[#8A8A8A] text-lg">
+              SpeedyMesh Data Platform.
+            </h3>
           </div>
+          <Button
+            type="button"
+            className="w-96 bg-[#00764B] hover:bg-[#00764B] text-white rounded-sm border-0 py-4 text-sm"
+            onClick={signInWithKeyCloak}
+          >
+            Log In
+          </Button>
         </div>
-      </section>
+        <div>
+          <Image
+            src={'/speedymesh/speedymesh.png'}
+            width={360}
+            height={360}
+            alt={''}
+          />
+        </div>
+      </div>
+      <div className="flex justify-center items-end h-[20vh]">
+        <Image src={'/speedymesh/speedymesh.png'} width={300} height={300} alt="" />
+      </div>
     </>
   );
 }

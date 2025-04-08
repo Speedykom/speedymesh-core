@@ -96,7 +96,7 @@ ordered-set==4.1.0
 packaging==23.1
 pandas==2.0.1
 pathspec==0.9.0
-pendulum==2.1.2
+pendulum==3.0.0
 pluggy==1.0.0
 prison==0.2.1
 psutil==5.9.5
@@ -193,3 +193,6 @@ twisted[tls]>=22.4
 typer<0.16,>=0.15.1
 uvicorn==0.32.1
 wincertstore==0.2
+pytest==7.2.2
+pytest-django==4.5.2
+pytest-cov==6.0.0

@@ -27,22 +27,6 @@ from utils.notification_service import NotificationService
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
 
-def preprocess_yaml(yaml_content: str) -> str:
-    """
-    Fix common YAML structural issues like improper sequence indentation and invalid inline mappings.
-    """
-    # Fix cases where a sequence (-) directly follows a key on the same line
-    yaml_content = re.sub(r"(\S+):\s*-\s", r"\1:\n  - ", yaml_content)
-
-    # Fix cases where mappings are inline but improperly formatted
-    yaml_content = re.sub(r"(\S+):\s+(\S+):", r"\1:\n  \2:", yaml_content)
-
-    # Ensure colons in values are escaped or handled correctly
-    yaml_content = re.sub(r":\s*([^:]+)$", r": \1", yaml_content, flags=re.MULTILINE)
-
-    return yaml_content
-
-
 def validate_and_format_yaml(yaml_content: str) -> str:
     """
     Validate and format YAML content.
@@ -76,8 +60,8 @@ class DataContractViewSet(ViewSet):
         # Should be uncommented when filtering by team and data product is implemented
         # team = request.GET.get('team')
         # dp = request.GET.get('dataproduct')
-        search_name = request.GET.get('search_name')
-        active = request.GET.get('active', None)
+        search_name = request.GET.get('search_name', '').strip()
+        active = request.GET.get('active')
         
         queryset = DataContractModel.objects.all()
 
@@ -90,13 +74,19 @@ class DataContractViewSet(ViewSet):
         #     queryset = queryset.filter(data_product=dp)
         # Case-insensitive search by name
         if active != "undefined":
-            queryset = DataContractModel.objects.filter(status="active")[:5]
+            queryset = DataContractModel.objects.filter(status="active")
+            
+            if search_name != "":
+                queryset = queryset.filter(name__icontains=search_name)
+            
+            queryset = queryset.order_by('-contractCreatedTs')[:5]
             serializer = DataContractSerializer(queryset, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         if search_name:
             queryset = queryset.filter(name__icontains=search_name)
         
+        queryset = queryset.order_by('-contractCreatedTs')
         serializer = DataContractSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
@@ -378,12 +368,9 @@ class DataContractViewSet(ViewSet):
                 obj = client.get_object(BUCKET_NAME, object_path, version_id=version_id)
                 raw_yaml_content = obj.data.decode("utf-8")
 
-                # Preprocess the YAML to fix structural issues
-                preprocessed_yaml = preprocess_yaml(raw_yaml_content)
-
                 # Validate and reformat the YAML content
                 try:
-                    formatted_yaml_content = validate_and_format_yaml(preprocessed_yaml)
+                    formatted_yaml_content = validate_and_format_yaml(raw_yaml_content)
                     return Response(
                         {"status": "success", "yaml_content": formatted_yaml_content},
                         status=status.HTTP_200_OK,

@@ -8,15 +8,6 @@ class UsersView(APIView):
         "GET": "team:read","POST": "team:add",
     }
     
-    def filter_users_by_org_id(self, users, org_id):
-        """
-        filters users by the specified org_id
-        """
-        filtered_users = [user for user in users if 'attributes' in user and 
-                      'org_id' in user['attributes'] and 
-                      user['attributes']['org_id'][0] == org_id]
-        return filtered_users
-    
     def get(self, request):
         try:
             keycloak_admin = get_keycloak_admin()
@@ -48,7 +39,6 @@ class UsersView(APIView):
                 group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
 
                 organization = keycloak_admin.get_group(group_id)
-                users_with_org_id = self.filter_users_by_org_id(users, group_id)
                 ids = [d['id'] for d in [organization] + organization.get('subGroups', [])]
                 
                 members = []
@@ -58,7 +48,7 @@ class UsersView(APIView):
                     for member in group_members:
                         if member not in members:
                             members.append(member)
-                members = members + users_with_org_id
+
                 for user in members:
                     user_id = user['id']
                     all_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)

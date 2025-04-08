@@ -160,7 +160,7 @@ class CustomAuthOAuthView(AuthOAuthView):
         else:
             try:
                 state = jwt.decode(
-                    request.args["state"], session["oauth_state"], algorithms=["HS256"]
+                    request.args["state"], session["oauth_state"], algorithms=["HS256", "RS256"]
                 )
             except (jwt.InvalidTokenError, KeyError):
                 flash(as_unicode("Invalid state signature"), "warning")
@@ -493,5 +493,3 @@ WEBDRIVER_OPTION_ARGS = [
     "--disable-extensions",
     "--whitelisted-ips="
 ]
-
-SESSION_COOKIE_SECURE = True

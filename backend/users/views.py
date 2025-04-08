@@ -128,6 +128,7 @@ class UsersView(APIView):
                     user_id=user_id,
                     payload=user_payload
                 )
+                keycloak_admin.group_user_add(user_id=user_id, group_id=request.data["team"])
                 return JsonResponse({"user_id": user_id})
 
             # super admin creator scenario

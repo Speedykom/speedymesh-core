@@ -1,6 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import {
+  AnalyzeDataProductResponse,
   DataProduct,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
@@ -153,12 +154,37 @@ export const dataProductApi: any = createApi({
     >({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
     }),
-    analyzeDataProduct: builder.mutation<any, any>({
+    analyzeDataProduct: builder.mutation<
+      AnalyzeDataProductResponse,
+      {
+        id: string;
+        question?: string;
+        dataType: string;
+        suggestion?: boolean;
+      }
+    >({
       query: ({ id, question, dataType, suggestion }) => ({
         url: `/dataproduct/${id}/query-model/`,
         method: 'POST',
-        body: { question, dataType, suggestion },
+        body: {
+          ...(question && { question }),
+          dataType,
+          ...(suggestion && { suggestion: true }),
+        },
       }),
+      transformErrorResponse: (response) => {
+        if (response.status === 503) {
+          return {
+            status: 'service_unavailable',
+            error: 'AI service is currently unavailable',
+          };
+        }
+        return response;
+      },
+    }),
+    checkAIServiceHealth: builder.query<{ status: string }, void>({
+      query: () => '/health/ai-model',
+      keepUnusedDataFor: 30,
     }),
   }),
 });
@@ -176,6 +202,7 @@ export const {
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,
+  useCheckAIServiceHealth,
   useAnalyzeDataProductMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,

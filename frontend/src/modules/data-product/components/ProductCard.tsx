@@ -1,7 +1,6 @@
 import { Card, Callout } from '@tremor/react';
 import {
   UserGroupIcon,
-  CheckCircleIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
 } from '@heroicons/react/24/outline';
@@ -42,9 +41,6 @@ export default function ProductCard({
     isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
   const disabledContent = 'XXX';
-  const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
-  const status =
-    isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
   const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
     event.stopPropagation();
@@ -53,7 +49,7 @@ export default function ProductCard({
 
   return (
     <Card
-       className={`p-4 border rounded shadow-md bg-white relative ${
+      className={`p-4 border rounded shadow-md bg-white relative ${
         disabled ? 'opacity-60 cursor-not-allowed border-gray-300' : ''
       } ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}`}
     >

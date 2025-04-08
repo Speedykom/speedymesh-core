@@ -5,12 +5,15 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { MdOutlineCloseFullscreen } from 'react-icons/md';
 import { TbMessageChatbot } from 'react-icons/tb';
+import { useCheckAIServiceHealthQuery } from '@/modules/data-product/data-product';
 import DataProductChatUI from './DataProductChatUI';
 
 const Footer: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = router.query;
+  const { data: healthStatus } = useCheckAIServiceHealthQuery();
+  const isServiceAvailable = healthStatus?.status === 'healthy';
   const [showElement, setShowElement] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -77,12 +80,12 @@ const Footer: React.FC = () => {
         </div>
       </footer>
 
-      {showElement && (
+      {showElement && isServiceAvailable && (
         <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
           {isChatOpen && (
             <div
               className={`mb-4 w-[33rem] rounded-sm bg-white shadow-md border border-gray-300
-              transition-all duration-300 ease-in-out transform 
+              transition-all duration-300 ease-in-out transform
               ${isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-8 opacity-0 scale-95'}`}
             >
               <DataProductChatUI />
@@ -90,8 +93,8 @@ const Footer: React.FC = () => {
           )}
           <button
             onClick={handleToggle}
-            className="bg-primary hover:bg-primary/90 text-white rounded-full p-4 shadow-lg 
-              flex items-center justify-center transition-all duration-300 transform 
+            className="bg-primary hover:bg-primary/90 text-white rounded-full p-4 shadow-lg
+              flex items-center justify-center transition-all duration-300 transform
               hover:scale-105 active:scale-95 hover:rotate-3"
           >
             {isChatOpen ? (

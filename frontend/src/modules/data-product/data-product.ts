@@ -202,7 +202,7 @@ export const {
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,
-  useCheckAIServiceHealth,
+  useCheckAIServiceHealthQuery,
   useAnalyzeDataProductMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,

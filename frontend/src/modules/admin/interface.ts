@@ -154,6 +154,7 @@ export interface createMemberBody {
   email: string;
   password: string;
   realm_role: string;
+  team: string;
 }
 
 export interface TeamsOfOrganizationAdminResponse {

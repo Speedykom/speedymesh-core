@@ -37,7 +37,7 @@ urlpatterns = [
     path("/<str:pk>/users-access/", UsersAccessOnDataProductView.as_view(), name='data-product-users-with-roles'),
 
     # query AI model to retrieve data product's information
-    path("health/ai-model/", DataProductAssistantView.as_view({
+    path("/health/ai-model/", DataProductAssistantView.as_view({
         'get': 'health_check'
     }), name='ai-model-health-check'),
     path("/<str:pk>/query-model/", DataProductAssistantView.as_view({

@@ -183,7 +183,7 @@ export const dataProductApi: any = createApi({
       },
     }),
     checkAIServiceHealth: builder.query<{ status: string }, void>({
-      query: () => '/health/ai-model',
+      query: () => '/dataproduct/health/ai-model',
       keepUnusedDataFor: 30,
     }),
   }),

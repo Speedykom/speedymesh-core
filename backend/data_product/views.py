@@ -613,6 +613,7 @@ class DataProductViewSet(ViewSet):
 class DataProductAssistantView(ViewSet):
     keycloak_scopes = {
         "POST": "data-product:add",
+        "GET": "data-product:view",
     }
     @action(detail=False, methods=['get'], url_path='health')
     def health_check(self, request):

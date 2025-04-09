@@ -8,7 +8,7 @@ from rest_framework.viewsets import ViewSet
 from data_contract.models import DataContract as DataContractModel
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from utils.keycloak_auth import get_keycloak_admin
+from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.decorators import team_org_membership_required
 import logging
@@ -283,7 +283,25 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
-
+            user_groups = get_current_user_teams(owner_id)
+            unique_admin_ids = set()
+            if user_groups:
+                for group in user_groups:
+                    team_id = group.get('id')  # Assumes that the group's unique identifier is stored in 'id'
+                    # Get the team admins using your helper function.
+                    admins = get_team_admins(team_id)
+                    for admin in admins:
+                        if admin['id'] != owner_id:  # Avoid notifying the owner twice.
+                            unique_admin_ids.add(admin['id'])
+            # Send notifications to all unique team admins.
+            for admin_id in unique_admin_ids:
+                self.notification_service.notify_user_sync(
+                    user_id=admin_id,
+                    message=f"New data contract '{new_data_contract.name}' has been created by {owner_name}.",
+                    title="New Data Contract",
+                    notification_type="DataContractChanged"
+                )
+                
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data contract: {new_data_contract.name}",

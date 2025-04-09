@@ -239,7 +239,7 @@ class DataContractViewSet(ViewSet):
                     user_id=admin_id,
                     message=f"Data contract '{contract_name}' has been deleted by {owner_name}.",
                     title="Data Contract Deleted",
-                    notification_type="DataContractDeleted"
+                    notification_type="DataContractChanged"
                 )
                 
             # Notify the owner about the successful deletion

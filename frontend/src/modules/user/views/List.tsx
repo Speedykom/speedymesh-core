@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
 import { DisableUserModal } from './DisableUserModal';
+import { EnableUserModal } from './EnableUserModal';
 import { Dialog } from '@headlessui/react';
 
 export const UserList = () => {
@@ -26,6 +27,7 @@ export const UserList = () => {
   const usersPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
+  const [isEnableModalOpen, setIsEnableModalOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   // Calculate pagination
@@ -43,6 +45,16 @@ export const UserList = () => {
 
   const handleDisableSuccess = async () => {
     // Manually refetch the data after successful disabling
+    await refetch();
+  };
+
+  const handleEnableClick = (id: string) => {
+    setSelectedUserId(id);
+    setIsEnableModalOpen(true);
+  };
+
+  const handleEnableSuccess = async () => {
+    // Manually refetch the data after successful enabling
     await refetch();
   };
 
@@ -148,19 +160,17 @@ export const UserList = () => {
                       <Button
                         size="xs"
                         variant="light"
-                        color="orange"
-                        onClick={() => handleDisableClick(user.id)}
-                        disabled={!user.enabled}
-                        title={
+                        color={user.enabled ? 'orange' : 'green'}
+                        onClick={() =>
                           user.enabled
-                            ? t('disableUser')
-                            : t('userAlreadyDisabled')
+                            ? handleDisableClick(user.id)
+                            : handleEnableClick(user.id)
                         }
-                        className={
-                          !user.enabled ? 'opacity-50 cursor-not-allowed' : ''
+                        title={
+                          user.enabled ? t('disableUser') : t('enableUser')
                         }
                       >
-                        {t('disable')}
+                        {user.enabled ? t('disable') : t('enable')}
                       </Button>
                       <Button
                         size="xs"
@@ -211,6 +221,22 @@ export const UserList = () => {
               </Dialog.Panel>
             </div>
           </Dialog>
+          <Dialog
+            open={isEnableModalOpen}
+            onClose={() => setIsEnableModalOpen(false)}
+            className="relative z-50"
+          >
+            <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+            <div className="fixed inset-0 flex items-center justify-center p-4">
+              <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
+                <EnableUserModal
+                  userId={selectedUserId || ''}
+                  onClose={() => setIsEnableModalOpen(false)}
+                  onSuccess={handleEnableSuccess}
+                />
+              </Dialog.Panel>
+            </div>
+          </Dialog>
           {/* Pagination controls */}
           {totalPages > 1 && (
             <Flex justifyContent="between" className="mt-4">
@@ -219,6 +245,7 @@ export const UserList = () => {
                 variant="secondary"
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage(currentPage - 1)}
+                className="hover:bg-gray-100 hover:text-gray-900"
               >
                 {t('previous')}
               </Button>
@@ -230,6 +257,7 @@ export const UserList = () => {
                 variant="secondary"
                 disabled={currentPage === totalPages}
                 onClick={() => setCurrentPage(currentPage + 1)}
+                className="hover:bg-gray-100 hover:text-gray-900"
               >
                 {t('next')}
               </Button>

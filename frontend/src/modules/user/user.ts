@@ -45,7 +45,7 @@ export const userApi = createApi({
     }),
     disableUser: builder.mutation<DisableResponse, string>({
       query: (id) => ({
-        url: `account/user/${id}/delete`,
+        url: `account/user/${id}/disable`,
         method: 'DELETE',
       }),
       invalidatesTags: (result, error, id) => [{ type: 'User', id }],

@@ -299,14 +299,12 @@ class UserDetailView(APIView):
             # Admin specific actions
             # Check if 'enabled' is in request data to determine enabling user
             if 'enabled' in user_data:
-                if self.has_admin_role(request):
-                    user = keycloak_admin.get_user(user_id)
-                    user['enabled'] = user_data['enabled']
-                    keycloak_admin.update_user(user_id, user)
-                    return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
-                else:
-                    return Response({'errorMessage': 'You do not have permission to enable/disable this user.'}, status=status.HTTP_403_FORBIDDEN)
 
+                user = keycloak_admin.get_user(user_id)
+                user['enabled'] = user_data['enabled']
+                keycloak_admin.update_user(user_id, user)
+                return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
+    
             # Normal user actions, update user details
             if current_user_id == user_id:
                 keycloak_admin.update_user(user_id, user_data)
@@ -322,6 +320,8 @@ class UserDetailView(APIView):
         """
         if request.path.endswith('/delete-permanently'):
             return self.delete_permanently(request, **kwargs)
+        elif request.path.endswith('/disable'):
+            return self.disable_user(request, **kwargs)
         else:
             return self.soft_delete(request, **kwargs)
         
@@ -341,6 +341,21 @@ class UserDetailView(APIView):
             return Response({'message': 'User archived successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to archive the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def disable_user(self, request, **kwargs):
+        """
+        Endpoint for disabling a user
+        """
+        try:
+            keycloak_admin = get_keycloak_admin()
+            user_data = {
+                'enabled': False
+            }
+            keycloak_admin.update_user(kwargs['id'], user_data)
+            return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
+        except Exception as err:
+            return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
     def patch(self, request, **kwargs):
         try:
             keycloak_admin = get_keycloak_admin()

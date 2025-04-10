@@ -41,12 +41,9 @@ export const WebSocketProvider = ({
             { type: 'DataProduct', id: 'LIST' },
           ])
         );
-      } else if (notificationType === 'DataContractChanged') {
-        dispatch(
-          dataContractApi.util.invalidateTags([
-            { type: 'DataContract', id: 'LIST' },
-          ])
-        );
+      }
+      if (notificationType === 'DataContractChanged') {
+        dispatch(dataContractApi.util.invalidateTags(['DataContract']));
       }
     };
 

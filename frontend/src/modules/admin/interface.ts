@@ -289,4 +289,20 @@ export interface OrganizationMap {
   }[];
   data_product_count: number;
   data_contract_count: number;
+  agreements: {
+    organization_pair: string[];
+    agreements: {
+      resource: string;
+      resource_name: string;
+      resource_type: string;
+      requester: string;
+      status: string;
+      creation_date: string;
+      access_scope: string;
+      purpose: string;
+      direction: string;
+      organizations: string[];
+    }[];
+    count: number;
+  }[];
 }

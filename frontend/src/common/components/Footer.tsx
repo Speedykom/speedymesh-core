@@ -95,7 +95,7 @@ const Footer: React.FC = () => {
               <DataProductChatUI />
             </div>
           )}
-           {condition && 
+           {condition && (
               <button
             onClick={handleToggle}
             className="bg-primary hover:bg-primary/90 text-white rounded-full p-4 shadow-lg 

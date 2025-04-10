@@ -8,14 +8,16 @@ import { TbMessageChatbot } from 'react-icons/tb';
 import DataProductChatUI from './DataProductChatUI';
 import { useGetUserRolesQuery} from '@modules/user/user';
 const Footer: React.FC = () => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); 
   const router = useRouter();
   const { id } = router.query;
   const [showElement, setShowElement] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const { data: roles} = useGetUserRolesQuery();
-  const condition = Array.isArray(roles?.roles) && roles.roles.some(role =>
+  const { data: roles } = useGetUserRolesQuery();
+  const condition =
+  Array.isArray(roles?.roles) &&
+  roles.roles.some((role: string) =>
     role.endsWith('_owner') ||
     role.endsWith('_consumer') ||
     role.endsWith('_editor')
@@ -39,7 +41,7 @@ const Footer: React.FC = () => {
     }
   }, [router.pathname, id]);
 
-  return (
+  return ( 
     <>
       <footer className="bg-white py-4 sticky bottom-0 w-full z-40">
         <div className="container mx-auto max-w-screen-lg">
@@ -94,7 +96,7 @@ const Footer: React.FC = () => {
             </div>
           )}
            {condition && 
-         <button
+              <button
             onClick={handleToggle}
             className="bg-primary hover:bg-primary/90 text-white rounded-full p-4 shadow-lg 
               flex items-center justify-center transition-all duration-300 transform 
@@ -111,8 +113,8 @@ const Footer: React.FC = () => {
                 className="transition-transform duration-300 hover:rotate-12"
               />
             )}
-          </button>
-          }
+              </button>
+          )}
         </div>
       )}
     </>

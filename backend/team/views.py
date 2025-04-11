@@ -436,7 +436,7 @@ class AddTeamMembers(APIView):
                 id = user["id"]
                 roles_per_user = keycloak_admin.get_realm_roles_of_user(id)
                 role_names = [role["name"] for role in roles_per_user]
-                if "standard" in role_names:
+                if "standard_user" in role_names:
                     standard_users.append(user)
             users = standard_users
             for user in users:

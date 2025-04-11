@@ -7,8 +7,6 @@ import {
   FaTwitter,
 } from 'react-icons/fa';
 import TopBar from '@/common/components/Dashboard/TopBar';
-import { useMediaQuery } from 'react-responsive';
-import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { motion, useInView } from 'framer-motion';
@@ -74,16 +72,9 @@ export default function Home() {
     t('LandingPage.navContact'),
   ];
 
-  const [showMobileNav, setShowMobileNav] = useState(false);
-  const isTabletOrMobile = useMediaQuery({ query: '(max-width: 1024px)' });
-
   return (
     <div>
-      <TopBar
-        isOpen={showMobileNav}
-        setIsOpen={setShowMobileNav}
-        isTabletOrMobile={isTabletOrMobile}
-      />
+      <TopBar />
       <header className="bg-white shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">

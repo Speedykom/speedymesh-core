@@ -4,6 +4,7 @@ import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
 import { useDispatch } from 'react-redux';
 import { dataProductApi } from '@/modules/data-product/data-product';
+import { notificationsApi } from '../redux/notificationsApi';
 
 interface WebSocketContextProps {
   isConnected: boolean;
@@ -41,6 +42,9 @@ export const WebSocketProvider = ({
           ])
         );
       }
+      dispatch(
+        notificationsApi.util.invalidateTags(['Notifications', 'UnreadCount'])
+      );
     };
 
     websocketClient.connect(userId);

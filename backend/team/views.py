@@ -393,14 +393,24 @@ class TeamUsers(APIView):
         try:
             admin = get_keycloak_admin()
             users = admin.get_users()
-            users_with_team_roles = []
+            free_team_admins = []
             for user in users:
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
                 roles = [role["name"] for role in realm_roles]
+                is_team_lead = False
                 if UserRole.TEAM_ADMIN.value in roles:
-                    users_with_team_roles.append(user)
-            return JsonResponse({"users": users_with_team_roles})
+                    user_groups = admin.get_user_groups(user_id=user_id)
+                    for group in user_groups:
+                        group_details = admin.get_group(group_id=group["id"])
+                        attributes = group_details.get("attributes", {})
+                        if "team_admin" in attributes:
+                            if attributes["team_admin"][3] == user_id:
+                                is_team_lead = True
+                                break 
+                if not is_team_lead:
+                    free_team_admins.append(user)
+            return JsonResponse({"users": free_team_admins})
         except Exception as e:
             return JsonResponse({"error": f"error when listing users with organization, super admin and team admin roles/ {e}"}, status=500)
 

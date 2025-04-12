@@ -29,7 +29,7 @@ CORS_ORIGIN_WHITELIST = os.getenv(
 ).split(",")
 
 CONTROLLABLE_APPS = {
-    'ai_model': 'APP_AI_MODEL_ENABLED',
+    'ai_model': 'AI_MODEL_ENABLED',
 }
 ENABLED_APPS = [
     app_name for app_name, env_var in CONTROLLABLE_APPS.items()
@@ -77,6 +77,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.KeycloakMiddleware",
+    "core.middleware.AppControlMiddleware",
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware"
 ]

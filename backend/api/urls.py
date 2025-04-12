@@ -1,4 +1,4 @@
-from backend.core import settings
+from core import settings
 from . import views
 from django.urls import re_path, path, include
 from accounts import views

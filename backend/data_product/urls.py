@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import DataProductAssistantView, DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView
+from .views import DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView
 
 urlpatterns = [
     # List all DataProducts or create a new one

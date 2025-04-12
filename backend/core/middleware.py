@@ -140,6 +140,6 @@ class AppControlMiddleware:
 
     def _get_app_from_path(self, path):
         for app in settings.CONTROLLABLE_APPS:
-            if path.startswith(f'/{app}/'):
+            if path.startswith(f'/api/{app}/'):
                 return app
         return None

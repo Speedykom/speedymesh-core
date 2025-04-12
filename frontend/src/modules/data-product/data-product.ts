@@ -155,7 +155,7 @@ export const dataProductApi: any = createApi({
     }),
     analyzeDataProduct: builder.mutation<any, any>({
       query: ({ id, question, dataType, suggestion }) => ({
-        url: `/ai-model/${id}/query-model/`,
+        url: `/ai_model/${id}/query-model/`,
         method: 'POST',
         body: { question, dataType, suggestion },
       }),

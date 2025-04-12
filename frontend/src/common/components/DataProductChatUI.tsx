@@ -15,6 +15,9 @@ interface Message {
   imageData?: string;
   label?: string;
 }
+interface DataProductChatUIProps {
+  onServiceUnavailable?: () => void;
+}
 
 const TypingIndicator = () => (
   <div className="flex space-x-1">
@@ -188,7 +191,7 @@ const SuggestionButton: React.FC<{
   <button
     onClick={onClick}
     disabled={disabled}
-    className="px-6 py-3 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm 
+    className="px-6 py-3 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm
              hover:bg-blue-50 hover:border-blue-200 transition-all duration-300 w-3/4 text-gray-700
              disabled:opacity-50 disabled:cursor-not-allowed"
     style={{
@@ -205,7 +208,8 @@ const ChatSuggestions: React.FC<{
   onSuggestionClick: (suggestion: string) => void;
   id: string | undefined;
   disabled?: boolean;
-}> = ({ onSuggestionClick, id, disabled }) => {
+  onServiceUnavailable?: () => void;
+}> = ({ onSuggestionClick, id, disabled, onServiceUnavailable }) => {
   const [loading, setLoading] = useState(true);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -234,9 +238,13 @@ const ChatSuggestions: React.FC<{
             )
           );
         }
-      } catch (error) {
+      } catch (err) {
         if (isSubscribed) {
-          setError('The Data Product may be empty or unavailable.');
+          if ((err as any)?.status === 503) {
+            setError('service_unavailable');
+          } else {
+            setError('The Data Product may be empty or unavailable.');
+          }
         }
       } finally {
         if (isSubscribed) {
@@ -250,13 +258,14 @@ const ChatSuggestions: React.FC<{
     return () => {
       isSubscribed = false;
     };
-  }, [id]);
+  }, [id, onServiceUnavailable]);
 
   if (loading) {
     return <SuggestionSkeleton />;
   }
 
   if (error) {
+    if (error === 'service_unavailable') return null;
     return (
       <div className="text-center text-red-500">
         {error}
@@ -302,7 +311,13 @@ const ChatSuggestions: React.FC<{
   );
 };
 
-const DataProductChatUI = () => {
+interface DataProductChatUIProps {
+  onServiceUnavailable?: () => void;
+}
+
+const DataProductChatUI = ({
+  onServiceUnavailable,
+}: DataProductChatUIProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = router.query;
@@ -367,16 +382,20 @@ const DataProductChatUI = () => {
           })
       );
     } catch (error) {
-      setMessages((prev) =>
-        prev
-          .filter((msg) => msg.id !== typingMessageId)
-          .concat({
-            id: Date.now().toString(),
-            content:
-              'Unable to retrieve the answer, The Data Product may be empty or unavailable.',
-            sender: 'assistant',
-          })
-      );
+      if ((error as any)?.status === 503) {
+        onServiceUnavailable?.();
+      } else {
+        setMessages((prev) =>
+          prev
+            .filter((msg) => msg.id !== typingMessageId)
+            .concat({
+              id: Date.now().toString(),
+              content:
+                'Unable to retrieve the answer, The Data Product may be empty or unavailable.',
+              sender: 'assistant',
+            })
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -410,6 +429,7 @@ const DataProductChatUI = () => {
             onSuggestionClick={handleSuggestionClick}
             id={id as string}
             disabled={isLoading}
+            onServiceUnavailable={onServiceUnavailable}
           />
         ) : (
           <>

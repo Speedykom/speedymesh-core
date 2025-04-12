@@ -14,6 +14,7 @@ const Footer: React.FC = () => {
   const [showElement, setShowElement] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [serviceAvailable, setServiceAvailable] = useState(true);
 
   const handleToggle = () => {
     if (isChatOpen) {
@@ -27,12 +28,20 @@ const Footer: React.FC = () => {
 
   useEffect(() => {
     // Check if the route matches the desired pattern
-    if (router.pathname.startsWith('/data-products/') && id) {
+    if (
+      router.pathname.startsWith('/data-products/') &&
+      id &&
+      serviceAvailable
+    ) {
       setShowElement(true);
     } else {
       setShowElement(false);
     }
-  }, [router.pathname, id]);
+  }, [router.pathname, id, serviceAvailable]);
+
+  useEffect(() => {
+    setServiceAvailable(true);
+  }, [id]);
 
   return (
     <>
@@ -85,7 +94,9 @@ const Footer: React.FC = () => {
               transition-all duration-300 ease-in-out transform
               ${isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-8 opacity-0 scale-95'}`}
             >
-              <DataProductChatUI />
+              <DataProductChatUI
+                onServiceUnavailable={() => setServiceAvailable(false)}
+              />
             </div>
           )}
           <button

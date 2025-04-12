@@ -100,11 +100,3 @@ export interface Team {
   id: string;
   name: string;
 }
-
-export interface AnalyzeDataProductResponse {
-  answer?: string;
-  image?: string;
-  label?: string;
-  suggestions?: string[];
-  status?: 'success' | 'service_unavailable';
-}

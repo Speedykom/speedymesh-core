@@ -613,37 +613,10 @@ class DataProductViewSet(ViewSet):
 class DataProductAssistantView(ViewSet):
     keycloak_scopes = {
         "POST": "data-product:add",
-        "GET": "data-product:read",
     }
-    @action(detail=False, methods=['get'], url_path='health')
-    def health_check(self, request):
-        try:
-            response = requests.get(
-                "http://model_api:1111/health",
-                timeout=5
-            )
-            response.raise_for_status()
-            return JsonResponse({"status": "healthy"})
-        except requests.exceptions.RequestException:
-            return JsonResponse({"status": "unavailable"}, status=503)
 
     @action(detail=True, methods=['post'], url_path='query-model')
     def analyse_data(self, request, pk=None):
-        try:
-            health_response = requests.get(
-                "http://model_api:1111/health",
-                timeout=5
-            )
-            if not health_response.ok:
-                return JsonResponse({
-                    "error": "AI model service is currently unavailable",
-                    "status": "service_unavailable"
-                }, status=503)
-        except requests.exceptions.RequestException:
-            return JsonResponse({
-                "error": "AI model service is currently unavailable",
-                "status": "service_unavailable"
-            }, status=503)
         try:
             data_product = DataProduct.objects.get(id=pk)
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")

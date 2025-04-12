@@ -36,8 +36,4 @@ urlpatterns = [
     # List users with access rights on a specific DataProduct
     path("/<str:pk>/users-access/", UsersAccessOnDataProductView.as_view(), name='data-product-users-with-roles'),
 
-    # query AI model to retrieve data product's information
-    path("/<str:pk>/query-model/", DataProductAssistantView.as_view({
-        'post': 'analyse_data'
-    }), name='data-product-analyze-data'),
 ]

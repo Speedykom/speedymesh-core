@@ -87,7 +87,8 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),
-
+    # ---------------------- AI-Model Endpoints -----------------
+    path("ai-model/", include("ai_model.urls")),
     # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")),
 
@@ -119,7 +120,7 @@ urlpatterns = [
     path("access_requests/<uuid:request_id>/cancel/", access_request_view.UserAccessRequests.as_view(), name='cancel-access-request'),
     path('access-requests/<uuid:dp_id>/history', access_request_view.AccessRequestHistory.as_view(), name='access-request-history'),
     path('access-requests/<uuid:dp_id>/<uuid:request_id>/revoke', access_request_view.AccessRequestHistory.as_view(), name='revoke-access'),
-  
+
     path("notifications/", include("notification.urls")),
 
     path("auth/roles", auth_view.Roles.as_view()),

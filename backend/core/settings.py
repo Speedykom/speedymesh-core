@@ -27,6 +27,14 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_ORIGIN_WHITELIST = os.getenv(
     "CORS_ORIGIN_WHITELIST", "http://localhost:3000,http://localhost:8000"
 ).split(",")
+
+CONTROLLABLE_APPS = {
+    'ai_model': 'APP_AI_MODEL_ENABLED',
+}
+ENABLED_APPS = [
+    app_name for app_name, env_var in CONTROLLABLE_APPS.items()
+    if os.getenv(env_var, 'false').lower() == 'true'
+]
 # Application definition
 
 INSTALLED_APPS = [
@@ -55,7 +63,7 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "backup",
-    "ai_model"
+    *ENABLED_APPS,
 ]
 
 MIDDLEWARE = [

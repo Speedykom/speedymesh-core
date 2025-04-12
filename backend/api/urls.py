@@ -1,3 +1,4 @@
+from backend.core import settings
 from . import views
 from django.urls import re_path, path, include
 from accounts import views
@@ -87,8 +88,6 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),
-    # ---------------------- AI-Model Endpoints -----------------
-    path("ai-model/", include("ai_model.urls")),
     # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")),
 
@@ -128,3 +127,8 @@ urlpatterns = [
   # ---------------------- Backup Management Endpoints -----------------
     path("backup", include("backup.urls"))
 ]
+  # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
+for app_name in settings.ENABLED_APPS:
+    urlpatterns.append(
+        path(f'{app_name}/', include(f'{app_name}.urls'))
+    )

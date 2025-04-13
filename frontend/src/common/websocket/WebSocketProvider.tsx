@@ -4,6 +4,7 @@ import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
 import { useDispatch } from 'react-redux';
 import { dataProductApi } from '@/modules/data-product/data-product';
+import { dataContractApi } from '@/modules/data-contract/data-contract';
 
 interface WebSocketContextProps {
   isConnected: boolean;
@@ -40,6 +41,9 @@ export const WebSocketProvider = ({
             { type: 'DataProduct', id: 'LIST' },
           ])
         );
+      }
+      if (notificationType === 'DataContractChanged') {
+        dispatch(dataContractApi.util.invalidateTags(['DataContract']));
       }
     };
 

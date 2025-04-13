@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import { MdOutlineCloseFullscreen } from 'react-icons/md';
 import { TbMessageChatbot } from 'react-icons/tb';
 import DataProductChatUI from './DataProductChatUI';
+import { useAnalyzeDataProductMutation } from '@/modules/data-product/data-product';
 
 const Footer: React.FC = () => {
   const { t } = useTranslation();
@@ -14,6 +15,8 @@ const Footer: React.FC = () => {
   const [showElement, setShowElement] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const [aiModelAvailable, setAiModelAvailable] = useState(false);
+  const [checkAvailability] = useAnalyzeDataProductMutation();
 
   const handleToggle = () => {
     if (isChatOpen) {
@@ -26,13 +29,37 @@ const Footer: React.FC = () => {
   };
 
   useEffect(() => {
-    // Check if the route matches the desired pattern
-    if (router.pathname.startsWith('/data-products/') && id) {
+    if (
+      router.pathname.startsWith('/data-products/') &&
+      typeof id === 'string' &&
+      id.trim() !== ''
+    ) {
       setShowElement(true);
+      checkAvailability({
+        id,
+        question: '__availability_check__',
+        dataType: 'contract',
+        suggestion: true,
+      })
+        .then((res: { error: { status: any } }) => {
+          if ('error' in res) {
+            const status = res.error?.status;
+            if (status === 503) {
+              return;
+            } else {
+              setAiModelAvailable(true);
+            }
+          } else {
+            setAiModelAvailable(true);
+          }
+        })
+        .catch((err: any) => {
+          setAiModelAvailable(true);
+        });
     } else {
       setShowElement(false);
     }
-  }, [router.pathname, id]);
+  }, [router.pathname, id, checkAvailability]);
 
   return (
     <>
@@ -77,7 +104,7 @@ const Footer: React.FC = () => {
         </div>
       </footer>
 
-      {showElement && (
+      {showElement && aiModelAvailable && (
         <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
           {isChatOpen && (
             <div

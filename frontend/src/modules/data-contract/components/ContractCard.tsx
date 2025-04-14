@@ -54,7 +54,8 @@ export default function ContractCard({
     filter: 'All',
     tab: '1',
   });
-
+  // Todo: implementation should be done in the backend
+  // Please use the field data-contract.consumers (still not implemented yes!) instead of iterating over all the data products
   const dataProducts = dataProductsResponse?.resources;
 
   const consumerCount = dataProducts

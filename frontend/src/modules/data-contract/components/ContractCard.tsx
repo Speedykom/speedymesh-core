@@ -8,7 +8,8 @@ import { useDeleteDataContractMutation } from '../data-contract';
 import { Description, TeamMember } from '../interface';
 import { IoDocumentOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
 import { HiUsers } from 'react-icons/hi';
-
+import { useSelector } from 'react-redux';
+import { selectCurrentUserId } from '@/modules/auth/auth';
 interface ContractCardProps {
   id: string;
   title: string;
@@ -31,6 +32,8 @@ export default function ContractCard({
   const router = useRouter();
   const owner = team.find((member: TeamMember) => member.role === 'owner');
 
+  const currentUserId = useSelector(selectCurrentUserId);
+  const isOwner = owner?.userID === currentUserId;
   const triggerDeleteConfirmation = (
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
@@ -53,13 +56,14 @@ export default function ContractCard({
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center ">
           <h2 className="text-2xl font-medium pr-10 break-all">{title}</h2>
-
-          <button
-            onClick={triggerDeleteConfirmation}
-            className="absolute top-6 right-6 focus:outline-none"
-          >
-            <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
-          </button>
+          {isOwner && (
+            <button
+              onClick={triggerDeleteConfirmation}
+              className="absolute top-6 right-6 focus:outline-none"
+            >
+              <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+            </button>
+          )}
         </div>
         <h2 className="text-sm text-gray-500">{owner?.username}</h2>
         <div className="space-y-1 py-3">

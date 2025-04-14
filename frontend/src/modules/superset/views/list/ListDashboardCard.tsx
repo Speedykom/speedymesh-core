@@ -1,7 +1,7 @@
 import { Card, Icon, Subtitle } from '@tremor/react';
 import {
   useAddDashboardToFavoritesMutation,
-  useGetDashboardThumbnailQuery,
+  useLazyGetDashboardThumbnailQuery,
   useGetFavoriteDashboardsQuery,
   useRemoveDashboardFromFavoritesMutation,
 } from '../../superset';
@@ -11,6 +11,7 @@ import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { skipToken } from '@reduxjs/toolkit/dist/query';
 import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 
 export function ListDashboardCard({
   data,
@@ -20,13 +21,25 @@ export function ListDashboardCard({
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
   const router = useRouter();
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+
   var { data: favoriteStatus, refetch: refetchFavouriteDashboards } =
     useGetFavoriteDashboardsQuery(data?.id ? [Number(data.id)] : skipToken);
 
-  const { data: thumbnailUrl } = useGetDashboardThumbnailQuery(
-    data?.id ?? skipToken
-  );
+  const [fetchThumbnail, { data: fetchedThumbnail }] =
+    useLazyGetDashboardThumbnailQuery();
 
+  useEffect(() => {
+    if (data?.id) {
+      fetchThumbnail(data.id);
+    }
+  }, [data?.id, fetchThumbnail]);
+
+  useEffect(() => {
+    if (fetchedThumbnail) {
+      setThumbnailUrl(fetchedThumbnail);
+    }
+  }, [fetchedThumbnail]);
   const getIsFavorite = (id: number) => {
     return favoriteStatus?.result.find(
       (fav: FavoriteDashboardResult) => fav.id === id
@@ -59,7 +72,7 @@ export function ListDashboardCard({
         <img
           className="object-cover w-full h-full"
           src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
-          alt="icon"
+          alt="dashboard thumbnail"
         />
       </div>
       <div className="border-t flex justify-between items-center px-3 py-2">

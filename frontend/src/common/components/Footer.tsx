@@ -13,9 +13,9 @@ const Footer: React.FC = () => {
   const router = useRouter();
   const { id } = router.query;
   const [showElement, setShowElement] = useState(false);
+  const [aiModelAvailable, setAiModelAvailable] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [aiModelAvailable, setAiModelAvailable] = useState(false);
   const [checkAvailability] = useAnalyzeDataProductMutation();
 
   const handleToggle = () => {
@@ -29,37 +29,42 @@ const Footer: React.FC = () => {
   };
 
   useEffect(() => {
-    if (
-      router.pathname.startsWith('/data-products/') &&
-      typeof id === 'string' &&
-      id.trim() !== ''
-    ) {
-      setShowElement(true);
-      checkAvailability({
-        id,
-        question: '__availability_check__',
-        dataType: 'contract',
-        suggestion: true,
-      })
-        .then((res: { error: { status: any } }) => {
-          if ('error' in res) {
-            const status = res.error?.status;
-            if (status === 503) {
-              return;
-            } else {
-              setAiModelAvailable(true);
-            }
-          } else {
-            setAiModelAvailable(true);
-          }
-        })
-        .catch(() => {
-          setAiModelAvailable(true);
-        });
-    } else {
-      setShowElement(false);
-    }
-  }, [router.pathname, id, checkAvailability]);
+    const isDataProductPage = router.pathname.startsWith('/data-products/');
+    const hasValidId = typeof id === 'string' && id.trim() !== '';
+    setShowElement(isDataProductPage && hasValidId);
+  }, [router.pathname, id]);
+
+  useEffect(() => {
+    if (!showElement) return;
+
+    const checkServiceAvailability = async () => {
+      try {
+        await checkAvailability({
+          id: id as string,
+          dataType: 'contract',
+          suggestion: true,
+        }).unwrap();
+
+        setAiModelAvailable(true);
+      } catch (error) {
+        const apiError = error as {
+          status: number;
+          data?: { error?: string };
+        };
+
+        const errorMessage = apiError.data?.error || '';
+        const isServiceDisabled = errorMessage.includes('service is disabled');
+
+        if (apiError.status === 503 && isServiceDisabled) {
+          setAiModelAvailable(false);
+        } else {
+          setShowElement(false);
+        }
+      }
+    };
+
+    checkServiceAvailability();
+  }, [showElement, id, checkAvailability]);
 
   return (
     <>

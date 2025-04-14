@@ -11,7 +11,7 @@ from rest_framework.viewsets import ViewSet
 from rest_framework.decorators import action
 from django.http import JsonResponse
 from django.core.exceptions import ObjectDoesNotExist
-from data_products.models import DataProduct
+from data_product.models import DataProduct
 
 class DataProductAssistantView(ViewSet):
     keycloak_scopes = {

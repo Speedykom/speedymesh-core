@@ -101,6 +101,17 @@ class UsersView(APIView):
                 
                 groups = keycloak_admin.get_user_groups(current_user_id)
                 group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
+                
+                
+                # check if the team has team admin, if not create the user with team admin role
+                if requested_role == UserRole.TEAM_ADMIN.value:
+                    team_members = keycloak_admin.get_group_members(group_id = request.data["team"])
+                    for member in team_members:
+                        realm_roles_of_user = keycloak_admin.get_realm_roles_of_user(member['id'])
+                        for role in realm_roles_of_user:
+                            if role.get('name') == UserRole.TEAM_ADMIN.value:
+                                return JsonResponse({"error": "Team Admin already exists"}, status=400)
+                                break
 
                 allowed_roles = [UserRole.TEAM_ADMIN.value, UserRole.STANDARD_USER.value]
                 if requested_role not in allowed_roles:

@@ -5,7 +5,9 @@ from utils.minio import client
 from minio.error import S3Error
 from utils.yaml_generator import DataContractYamlGenerator
 from rest_framework.viewsets import ViewSet
+from rest_framework.views import APIView
 from data_contract.models import DataContract as DataContractModel
+from data_product.models import DataProduct as DataProductModel, ValidationResult
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins
@@ -23,6 +25,8 @@ from datacontract.data_contract import DataContract as DataContractCLI
 import tempfile
 import os
 from utils.notification_service import NotificationService
+from urllib.parse import unquote
+from datetime import datetime
 
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
@@ -283,6 +287,14 @@ class DataContractViewSet(ViewSet):
                 'username': owner_name,
                 'role': 'owner',
             }],
+            'servers': [{              # Static server configuration
+            'server': 'minio-server',
+            'type': 's3',
+            'endpointUrl': os.getenv("MINIO_ENDPOINT_URL"),
+            'bucket': os.getenv("DATA_PRODUCTS_BUCKET", "data-products"),
+            'description': 'MinIO S3 bucket for data storage and validation',
+            'format': 'parquet'
+            }],
             'contractCreatedTs': current_time,
         })
 
@@ -458,63 +470,127 @@ class DataContractViewSet(ViewSet):
         except (ValueError, AttributeError):
             return (1, 0, 0) 
 
-    def trigger_validation(self, request, pk=None):
-        """
-        Validate a DataContract using the `datacontract` Python library.
-        """
+class MinioWebhookView(APIView):
+    def post(self, request):
         try:
-            # Fetch YAML content from MinIO
-            data_contract = DataContractModel.objects.get(id=pk)
-            object_name = f"{data_contract.name}/{data_contract.name}.yaml"
-            object = client.get_object(BUCKET_NAME, object_name)
-
-            # Create a temporary file and write YAML content to it
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".yaml") as temp_file:
-                temp_file.write(object.data)
-                temp_file_path = temp_file.name 
-
+            # Parse webhook payload
+            payload = json.loads(request.body.decode('utf-8'))
+            bucket = payload['Records'][0]['s3']['bucket']['name']
+            object_key = unquote(payload['Records'][0]['s3']['object']['key'])
+            parquet_file_storage_details = {
+                    "location": f"s3://{bucket}/{object_key}",
+                    "filepath": object_key
+                }
+            # Extract user-id and data-product-name from object key
+            match = re.match(r'^([^/]+)/([^/]+)/', object_key) 
+            if not match:
+                return Response({"error": "Invalid object key format"}, status=400)
+            user_id, data_product_name = match.groups()
+            # Fetch data product and trigger validation
             try:
-                # Run Validation using DataContract Python library
-                data_contract = DataContractCLI(data_contract_file=temp_file_path)
-                run = data_contract.test()
-            finally:
-                if os.path.exists(temp_file_path):
-                    os.remove(temp_file_path)
-
-             # Format checks results
+                data_product = DataProductModel.objects.get(
+                    owner_id=user_id,
+                    name=data_product_name,
+                )
+                output_ports = data_product.output_ports
+                data_contract_id = data_product.output_ports[0].get('dataContractId', None) if output_ports else None
+                # Trigger validation for the identified data contract
+                if data_contract_id:
+                    validation_result = trigger_validation(data_contract_id, parquet_file_storage_details, data_product.id)
+                    if "error" in validation_result:
+                        return Response({"error": validation_result["error"]}, status=400)
+                else:
+                    return Response("No associated DataContract found for this DataProduct!", status=400)
+            except (DataProductModel.DoesNotExist):
+                return Response("DataProduct not found", status=404)
+            return Response({"message": "Validation completed", "result": validation_result}, status=200)
+        except Exception as e:
+            return Response(f"Error: {str(e)}", status=500)
+    
+def trigger_validation(data_contract_id, parquet_file_storage_details, data_product_id):
+    """
+    Validate a DataContract using the `datacontract` Python library and save results to DB.
+    """
+    try:
+        # Fetch YAML content from MinIO
+        data_contract = DataContractModel.objects.get(id=data_contract_id)
+        data_product = DataProductModel.objects.get(id=data_product_id) if data_product_id else None
+        object_name = f"{data_contract.name}/{data_contract.name}.yaml"
+        object = client.get_object(BUCKET_NAME, object_name)
+        # Read the content from the object
+        object_data = object.read()
+        data_contract_dict = yaml.safe_load(object_data)
+        # Dynamically update the servers field with the provided location and filepath
+        updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
+        updated_servers.update({
+            'location': parquet_file_storage_details["location"],
+            'filepath': parquet_file_storage_details["filepath"],
+        })
+        data_contract_dict['servers'] = [updated_servers]
+        # Create a temporary file and write YAML content to it
+        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix=".yaml") as temp_yaml_file:
+            yaml.safe_dump(data_contract_dict, temp_yaml_file)
+            temp_yaml_file.flush()
+            temp_file_path = temp_yaml_file.name
+        try:
+            # Run Validation using DataContract Python library
+            data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
+            run = data_contract_cli.test()
+            # Format checks results
             checks_results = [
                 {
                     "type": check.type,
                     "name": check.name,
                     "result": check.result.value,
+                    "reason": check.reason if hasattr(check, 'reason') else None,
+                    "details": {
+                        "model": check.model if hasattr(check, 'model') else None,
+                        "field": check.field if hasattr(check, 'field') else None,
+                        "diagnostics": check.diagnostics if hasattr(check, 'diagnostics') else None,
+                    }
                 }
                 for check in run.checks
             ]
-
-            # Prepare response data
-            response_data = {
+            # Format logs 
+            logs = [
+                {
+                    "level": log.level,
+                    "message": log.message,
+                    "timestamp": log.timestamp.isoformat()
+                }
+                for log in run.logs
+            ]
+            # Prepare details JSON
+            details = {
+                "server": run.server,
+                "logs":logs
+            }
+            # Save validation result to database
+            ValidationResult.objects.create(
+                id=str(run.runId),
+                data_contract=data_contract,
+                data_product=data_product,
+                data_contract_version=run.dataContractVersion,
+                timestamp_start=run.timestampStart,
+                timestamp_end=run.timestampEnd,
+                result=run.result.value,
+                checks=checks_results,
+                details=details
+            )
+            return {
                 "runId": str(run.runId),
                 "dataContractId": run.dataContractId,
-                "dataContractVersion": run.dataContractVersion,
-                "server": run.server,
+                "dataProductId": data_product_id,
                 "timestampStart": run.timestampStart.isoformat(),
                 "timestampEnd": run.timestampEnd.isoformat(),
                 "result": run.result.value,
-                "checks": checks_results,
+                "checks": checks_results,	
+                "details": details,
             }
-
-            # Determine response status
-            if run.result.value in ['passed', 'failed']:
-                status_code = 200
-            else:
-                status_code = 400
-
-            return Response(response_data, status=status_code)
-
-        except DataContractModel.DoesNotExist:
-            return Response({"error": "Data contract not found."}, status=404)
-        except Exception as e:
-            return Response(
-                {"message": "Unexpected error", "error": str(e)},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        finally:
+            if os.path.exists(temp_file_path):
+                os.remove(temp_file_path)
+    except DataContractModel.DoesNotExist:
+        return {"error": "Data contract not found"}
+    except Exception as e:
+        return {"error": f"Unexpected error: {str(e)}"}

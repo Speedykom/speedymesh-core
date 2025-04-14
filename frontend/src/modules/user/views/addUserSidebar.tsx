@@ -6,7 +6,7 @@ import {
 import { Button, Select, SelectItem, TextInput } from '@tremor/react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { toast } from 'react-toastify';
 
 interface FormInputs {
   firstName: string;
@@ -26,7 +26,6 @@ export function CreateUserSidebar({
   const { t } = useTranslation();
   const { data: teams } = useGetTeamsOfOrganizationAdminQuery({});
   const [createAccount, { isLoading }] = useCreateAccountMutation();
-  const [submitError] = useState<string | null>(null);
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const userRealmRole = roleData?.realm_role;
 
@@ -61,11 +60,13 @@ export function CreateUserSidebar({
         },
       }).unwrap();
 
+      toast.success(t('accounts.success'));
+
       reset();
       setSidebar(false);
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.log(err);
+      // Parse the error and show toast notification
+      toast.error(t('accounts.error'));
     }
   };
 
@@ -80,10 +81,6 @@ export function CreateUserSidebar({
     <div className="mx-3 space-y-2 mt-3 pb-48">
       <div className="font-semibold">{t('accounts.title')}</div>
       <p className="text-accent opacity-70">{t('accounts.label')}</p>
-
-      {submitError && (
-        <div className="text-red-500 text-sm py-2">{submitError}</div>
-      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-y-3">
         <div>

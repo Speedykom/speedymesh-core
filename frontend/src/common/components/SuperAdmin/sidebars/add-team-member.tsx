@@ -86,6 +86,7 @@ export default function AddTeamMember({
         email: data.email,
         password: data.password,
         realm_role: data.realm_role,
+        team: id,
       },
     });
     closeSidebar();

@@ -109,11 +109,6 @@ class UsersView(APIView):
                 role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
                 user = keycloak_admin.get_user(user_id)
-                user_attributes = {
-                    "org_id": [group_id]
-                }
-                user_payload["attributes"] = user_attributes
-                
                 keycloak_admin.update_user(
                     user_id=user_id,
                     payload=user_payload

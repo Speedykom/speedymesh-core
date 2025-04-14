@@ -15,8 +15,8 @@ import re
 from minio.error import S3Error
 from django.utils import timezone
 from utils.minio import client
-from .models import DataProduct
-from .serializers import DataProductSerializer
+from .models import DataProduct, ValidationResult
+from .serializers import DataProductSerializer, ValidationResultSerializer
 from datetime import date
 from django.core.exceptions import ImproperlyConfigured
 import requests
@@ -784,3 +784,28 @@ class UsersAccessOnDataProductView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+class ValidationResultView(APIView):
+    def get(self, request):
+        data_product_id = request.query_params.get('data_product_id')
+        data_contract_id = request.query_params.get('data_contract_id')
+        if not data_product_id or not data_contract_id:
+            return Response({"error": "data_product_id and data_contract_id are required"}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            # Fetch the latest ValidationResult for the data product, ordered by timestamp_end
+            latest_result = ValidationResult.objects.filter(
+                data_product_id=data_product_id,
+                data_contract_id=data_contract_id
+            ).order_by('-timestamp_end').first()
+
+            if not latest_result:
+                return Response({"error": "No validation results found"}, status=status.HTTP_404_NOT_FOUND)
+            
+            result_data = ValidationResultSerializer(latest_result).data
+
+            return Response(result_data, status=status.HTTP_200_OK)
+        
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+

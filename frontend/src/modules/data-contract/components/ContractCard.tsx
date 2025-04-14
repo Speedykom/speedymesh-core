@@ -8,6 +8,7 @@ import { useDeleteDataContractMutation } from '../data-contract';
 import { Description, TeamMember } from '../interface';
 import { IoDocumentOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
 import { HiUsers } from 'react-icons/hi';
+import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 
 interface ContractCardProps {
   id: string;
@@ -48,6 +49,24 @@ export default function ContractCard({
     router.push(`/data-contracts/${id}`);
   };
 
+  const { data: dataProductsResponse } = useListDataProductsQuery({
+    page: 1,
+    filter: 'All',
+    tab: '1',
+  });
+
+  const dataProducts = dataProductsResponse?.resources;
+
+  const consumerCount = dataProducts
+    ? dataProducts.filter(
+        (product: any) =>
+          product.output_ports &&
+          product.output_ports.some(
+            (port: { dataContractId: string }) => port.dataContractId === id
+          )
+      ).length
+    : 0;
+
   return (
     <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
@@ -81,7 +100,9 @@ export default function ContractCard({
             className={`flex flex-row text-xs gap-x-1 items-center w-full rounded-md shadow-sm py-2 px-1 font-medium bg-[#C5DAFD] text-[#00764B]`}
           >
             <HiUsers size={20} />
-            No Consumers
+            {consumerCount > 0
+              ? `${consumerCount} Consumer${consumerCount > 1 ? 's' : ''}`
+              : 'No Consumers'}
           </div>
           <div className="flex items-center text-gray-600 text-xs bg-amber-50 px-3 py-2 rounded-md border border-amber-200">
             <GoAlert className="w-5 h-5 mr-2 text-amber-500" />

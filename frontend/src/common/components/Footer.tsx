@@ -53,7 +53,7 @@ const Footer: React.FC = () => {
             setAiModelAvailable(true);
           }
         })
-        .catch((err: any) => {
+        .catch(() => {
           setAiModelAvailable(true);
         });
     } else {

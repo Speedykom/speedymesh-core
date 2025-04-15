@@ -163,6 +163,7 @@ export const MyPipelines = () => {
           isOpen={uploadModal}
           setIsOpen={setUploadModal}
           uploadSuccess={handleRedirect}
+          selectedPipeline={selectedPipeline}
         />
         <div className="mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.data?.length}
@@ -256,6 +257,7 @@ export const MyPipelines = () => {
                   variant="light"
                   className="border rounded-md px-2 py-1"
                   onClick={() => {
+                    setSelectedPipeline(item.name); 
                     setUploadModal(true);
                   }}
                   data-tooltip-id="upload-btn-pipeline"

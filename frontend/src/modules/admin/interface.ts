@@ -280,3 +280,10 @@ export interface UserWithNoTeams {
   lastName: string;
   email: string;
 }
+
+export interface UserRealmRoleResponse {
+  user_data: {
+    role: string;
+    realm_roles: string[];
+  };
+}

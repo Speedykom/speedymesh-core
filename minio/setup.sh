@@ -16,6 +16,10 @@ create_bucket(){
     
 }
 
+# MinIO configuration
+WEBHOOK_IDENTIFIER="minio-parquet-upload-event"
+WEBHOOK_ENDPOINT="http://backend:8000/api/datacontract/webhooks/minio/"
+
 # create an alias to connect to minio container 
 mc alias set minio-remote $MINIO_MC_REMOTE_SERVER_URL $MINIO_ROOT_USER $MINIO_ROOT_PASSWORD
 
@@ -31,5 +35,18 @@ mc version enable "minio-remote/data-products"
 # Create the "data-contracts" bucket and enable versioning
 create_bucket "minio-remote" "data-contracts"
 mc version enable "minio-remote/data-contracts"
+
+# Configure webhook notification for data-products bucket
+mc admin config set "minio-remote" notify_webhook:$WEBHOOK_IDENTIFIER \
+  endpoint="$WEBHOOK_ENDPOINT" \
+  queue_limit="10000"
+
+# Restart MinIO to apply webhook configuration
+mc admin service restart "minio-remote"
+
+# Add event notification for .parquet uploads to data-products bucket
+mc event add minio-remote/data-products arn:minio:sqs::$WEBHOOK_IDENTIFIER:webhook \
+  --event put \
+  --suffix .parquet
 
 mc mirror  /tmp/templates/ minio-remote/pipelines/templates

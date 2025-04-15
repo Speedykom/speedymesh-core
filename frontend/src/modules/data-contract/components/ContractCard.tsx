@@ -8,6 +8,9 @@ import { useDeleteDataContractMutation } from '../data-contract';
 import { Description, TeamMember } from '../interface';
 import { IoDocumentOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
 import { HiUsers } from 'react-icons/hi';
+import { useSelector } from 'react-redux';
+import { selectCurrentUserId } from '@/modules/auth/auth';
+import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 
 interface ContractCardProps {
   id: string;
@@ -31,6 +34,8 @@ export default function ContractCard({
   const router = useRouter();
   const owner = team.find((member: TeamMember) => member.role === 'owner');
 
+  const currentUserId = useSelector(selectCurrentUserId);
+  const isOwner = owner?.userID === currentUserId;
   const triggerDeleteConfirmation = (
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
@@ -48,18 +53,38 @@ export default function ContractCard({
     router.push(`/data-contracts/${id}`);
   };
 
+  const { data: dataProductsResponse } = useListDataProductsQuery({
+    page: 1,
+    filter: 'All',
+    tab: '1',
+  });
+  // Todo: implementation should be done in the backend
+  // Please use the field data-contract.consumers (still not implemented yes!) instead of iterating over all the data products
+  const dataProducts = dataProductsResponse?.resources;
+
+  const consumerCount = dataProducts
+    ? dataProducts.filter(
+        (product: any) =>
+          product.output_ports &&
+          product.output_ports.some(
+            (port: { dataContractId: string }) => port.dataContractId === id
+          )
+      ).length
+    : 0;
+
   return (
     <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex justify-between items-center ">
           <h2 className="text-2xl font-medium pr-10 break-all">{title}</h2>
-
-          <button
-            onClick={triggerDeleteConfirmation}
-            className="absolute top-6 right-6 focus:outline-none"
-          >
-            <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
-          </button>
+          {isOwner && (
+            <button
+              onClick={triggerDeleteConfirmation}
+              className="absolute top-6 right-6 focus:outline-none"
+            >
+              <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+            </button>
+          )}
         </div>
         <h2 className="text-sm text-gray-500">{owner?.username}</h2>
         <div className="space-y-1 py-3">
@@ -81,7 +106,9 @@ export default function ContractCard({
             className={`flex flex-row text-xs gap-x-1 items-center w-full rounded-md shadow-sm py-2 px-1 font-medium bg-[#C5DAFD] text-[#00764B]`}
           >
             <HiUsers size={20} />
-            No Consumers
+            {consumerCount > 0
+              ? `${consumerCount} Consumer${consumerCount > 1 ? 's' : ''}`
+              : 'No Consumers'}
           </div>
           <div className="flex items-center text-gray-600 text-xs bg-amber-50 px-3 py-2 rounded-md border border-amber-200">
             <GoAlert className="w-5 h-5 mr-2 text-amber-500" />

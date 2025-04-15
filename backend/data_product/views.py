@@ -62,6 +62,7 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")
+        tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
         authorized_data_products = list_data_products_permissions(current_user)
         authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
@@ -87,6 +88,11 @@ class DataProductViewSet(ViewSet):
 
         else:
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
+
+        if tab_filter == "2":  
+            data_products = data_products.filter(owner_id=current_user["id"])
+        elif tab_filter == "3":
+            data_products = data_products.filter(team_id__in=current_user["teams"])
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)

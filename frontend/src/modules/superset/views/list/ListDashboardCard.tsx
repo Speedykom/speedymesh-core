@@ -1,7 +1,7 @@
 import { Card, Icon, Subtitle } from '@tremor/react';
 import {
   useAddDashboardToFavoritesMutation,
-  useGetDashboardThumbnailQuery,
+  useLazyGetDashboardThumbnailQuery,
   useGetFavoriteDashboardsQuery,
   useRemoveDashboardFromFavoritesMutation,
 } from '../../superset';
@@ -21,42 +21,25 @@ export function ListDashboardCard({
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
   const router = useRouter();
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+
   var { data: favoriteStatus, refetch: refetchFavouriteDashboards } =
     useGetFavoriteDashboardsQuery(data?.id ? [Number(data.id)] : skipToken);
 
-  const [thumbnailSrc, setThumbnailSrc] = useState<string>(
-    '/dashboard-card-fallback.svg'
-  );
-  const {
-    data: thumbnailData,
-    error,
-    isError,
-  } = useGetDashboardThumbnailQuery(data?.id ?? skipToken);
+  const [fetchThumbnail, { data: fetchedThumbnail }] =
+    useLazyGetDashboardThumbnailQuery();
 
   useEffect(() => {
-    if (thumbnailData === null) {
-      setThumbnailSrc('/dashboard-card-fallback.sv');
-      return;
+    if (data?.id) {
+      fetchThumbnail(data.id);
     }
-
-    if (thumbnailData?.thumbnail_url) {
-      setThumbnailSrc(thumbnailData.thumbnail_url);
-      return;
-    }
-
-    setThumbnailSrc('/dashboard-card-fallback.svg');
-  }, [thumbnailData]);
+  }, [data?.id, fetchThumbnail]);
 
   useEffect(() => {
-    if (isError && isFetchBaseQueryError(error) && error.status === 204) {
-      setThumbnailSrc('/dashboard-card-fallback.svg');
+    if (fetchedThumbnail) {
+      setThumbnailUrl(fetchedThumbnail);
     }
-  }, [isError, error]);
-
-  function isFetchBaseQueryError(error: unknown): error is { status: number } {
-    return typeof error === 'object' && error != null && 'status' in error;
-  }
-
+  }, [fetchedThumbnail]);
   const getIsFavorite = (id: number) => {
     return favoriteStatus?.result.find(
       (fav: FavoriteDashboardResult) => fav.id === id
@@ -88,9 +71,8 @@ export function ListDashboardCard({
       <div className="mb-5 h-72 flex justify-center items-center overflow-hidden">
         <img
           className="object-cover w-full h-full"
-          src={thumbnailSrc}
-          alt="icon"
-          onError={() => setThumbnailSrc('/dashboard-card-fallback.svg')}
+          src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
+          alt="dashboard thumbnail"
         />
       </div>
       <div className="border-t flex justify-between items-center px-3 py-2">

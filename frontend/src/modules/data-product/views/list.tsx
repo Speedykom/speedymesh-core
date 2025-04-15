@@ -21,20 +21,16 @@ import { useSelector } from 'react-redux';
 import { RiSearchLine } from 'react-icons/ri';
 import { MdAddBox } from 'react-icons/md';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
-
+import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
+  const { data: currentTeam } = useGetCurrentUserTeamsQuery();
+  const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
-  const {
-    data: DataProduct,
-    isLoading,
-    isError,
-  } = useListDataProductsQuery({
-    page: currentPageIndex,
-  });
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
+  const [activeTab, setActiveTab] = useState('1');
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -54,9 +50,15 @@ export default function DataProductList() {
     isLoading: rolesLoading,
     isError: rolesError,
   } = useGetUserRolesQuery();
-
-  const [activeTab, setActiveTab] = useState('1');
-
+  const {
+    data: DataProduct,
+    isLoading,
+    isError,
+  } = useListDataProductsQuery({
+    page: currentPageIndex,
+    filter: filter,
+    tab: activeTab,
+  });
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Error loading data.</p>;
   if (rolesLoading) return <p>Loading roles...</p>;
@@ -85,7 +87,7 @@ export default function DataProductList() {
       return currentUser ? product.owner_id === currentUser.id : false;
     }
     if (activeTab === '3') {
-      if (product.access_type === 'private') return false;
+      return currentTeams.includes(product.team_id);
     }
     return true;
   });

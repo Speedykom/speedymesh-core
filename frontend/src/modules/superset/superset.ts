@@ -67,10 +67,7 @@ export const thumbnailApi = createApi({
           return response.ok && response.status !== 202;
         },
       }),
-      transformResponse: (response: Response) => {
-        if (response.status === 204) return null;
-        return response.json();
-      },
+      keepUnusedDataFor: 300,
     }),
   }),
 });
@@ -101,4 +98,7 @@ export const {
 
 export const { useGetChartsQuery } = chartApi;
 
-export const { useGetDashboardThumbnailQuery } = thumbnailApi;
+export const {
+  useGetDashboardThumbnailQuery,
+  useLazyGetDashboardThumbnailQuery,
+} = thumbnailApi;

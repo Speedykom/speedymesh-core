@@ -644,7 +644,6 @@ class PipelineDeleteView(APIView):
             print(objects)
             for obj in objects:
                 client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
-            return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             return Response(
                 {
@@ -653,6 +652,24 @@ class PipelineDeleteView(APIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+        try:
+            external_objects = client.list_objects(
+                "pipelines",
+                prefix=f"external_files/{user_id}/{name}/",
+                include_version=True
+            )
+            for obj in external_objects:
+                client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
+        except Exception:
+            return Response(
+                {
+                    "status": "error",
+                    "message": "Unable to delete external files of the pipeline",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return Response({"status": "success"}, status=status.HTTP_200_OK)
 
     def _deactivate_processes(self, dag_ids):
         if dag_ids is not None and dag_ids:

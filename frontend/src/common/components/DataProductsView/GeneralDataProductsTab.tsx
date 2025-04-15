@@ -45,15 +45,11 @@ export default function GeneralDataProducts({
   // an error message while the validation is still running and results are not yet available
   const [showTemporaryMessage, setShowTemporaryMessage] = useState(false);
   useEffect(() => {
-    if (
-      validationError &&
-      'status' in validationError &&
-      validationError.status === 404
-    ) {
+    if (validationError) {
       setShowTemporaryMessage(true);
       const timer = setTimeout(() => {
         setShowTemporaryMessage(false);
-      }, 1200000); // 2 minutes
+      }, 120000); // 2 minutes
       return () => clearTimeout(timer);
     } else {
       setShowTemporaryMessage(false);

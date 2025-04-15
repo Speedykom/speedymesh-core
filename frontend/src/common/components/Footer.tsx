@@ -14,15 +14,12 @@ const Footer: React.FC = () => {
   const [showElement, setShowElement] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const { data: roles } = useGetUserRolesQuery();
-  const condition =
-    Array.isArray(roles?.roles) &&
-    roles.roles.some(
-      (role: string) =>
-        role.endsWith('_owner') ||
-        role.endsWith('_consumer') ||
-        role.endsWith('_editor')
-    );
+  const productId = Array.isArray(id) ? id[0] : id;
+  const { data: userRoles } = useGetUserRolesQuery();
+  const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
+  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
+  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`);
+
   const handleToggle = () => {
     if (isChatOpen) {
       setIsVisible(false);
@@ -85,7 +82,7 @@ const Footer: React.FC = () => {
         </div>
       </footer>
 
-      {showElement && (
+      {showElement && (isOwner() || isEditor() || isConsumer()) && (
         <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
           {isChatOpen && (
             <div
@@ -96,26 +93,24 @@ const Footer: React.FC = () => {
               <DataProductChatUI />
             </div>
           )}
-          {condition && (
-            <button
-              onClick={handleToggle}
-              className="bg-primary hover:bg-primary/90 text-white rounded-full p-4 shadow-lg 
+          <button
+            onClick={handleToggle}
+            className="bg-primary hover:bg-primary/90 text-white rounded-full p-4 shadow-lg 
               flex items-center justify-center transition-all duration-300 transform 
               hover:scale-105 active:scale-95 hover:rotate-3"
-            >
-              {isChatOpen ? (
-                <MdOutlineCloseFullscreen
-                  size={24}
-                  className="transition-transform duration-300 rotate-180"
-                />
-              ) : (
-                <TbMessageChatbot
-                  size={24}
-                  className="transition-transform duration-300 hover:rotate-12"
-                />
-              )}
-            </button>
-          )}
+          >
+            {isChatOpen ? (
+              <MdOutlineCloseFullscreen
+                size={24}
+                className="transition-transform duration-300 rotate-180"
+              />
+            ) : (
+              <TbMessageChatbot
+                size={24}
+                className="transition-transform duration-300 hover:rotate-12"
+              />
+            )}
+          </button>
         </div>
       )}
     </>

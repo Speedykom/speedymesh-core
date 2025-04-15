@@ -27,10 +27,19 @@ export default function GeneralDataProducts({
     data: validationResult,
     isLoading,
     error,
-  } = useGetLatestValidationResultQuery({
-    dataProductId: dataProduct.id,
-    dataContractId: dataProduct.output_ports?.[0]?.dataContractId,
-  });
+  } = useGetLatestValidationResultQuery(
+    {
+      dataProductId: dataProduct.id,
+      dataContractId: dataProduct.output_ports?.[0]?.dataContractId,
+    },
+    {
+      // Keep validation results fresh: refetch on mount, focus, reconnect, and every 30s
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
+      pollingInterval: 30000,
+    }
+  );
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
     data?.next_dagrun === null || data?.next_dagrun === undefined

@@ -172,9 +172,6 @@ export const dataProductApi: any = createApi({
           data_contract_id: dataContractId,
         },
       }),
-      // Poll every 30 seconds to keep results fresh
-      //refetchOnMountOrArgChange: true,
-      keepUnusedDataFor: 30,
     }),
   }),
 });

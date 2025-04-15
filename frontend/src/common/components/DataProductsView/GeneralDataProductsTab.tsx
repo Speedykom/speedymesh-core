@@ -1,5 +1,6 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
+import { useState, useEffect } from 'react';
 import {
   DataProduct,
   Tag,
@@ -25,8 +26,8 @@ export default function GeneralDataProducts({
   // Fetch latest validation result
   const {
     data: validationResult,
-    isLoading,
-    error,
+    isLoading: isValidationLoading,
+    error: validationError,
   } = useGetLatestValidationResultQuery(
     {
       dataProductId: dataProduct.id,
@@ -40,6 +41,25 @@ export default function GeneralDataProducts({
       pollingInterval: 30000,
     }
   );
+  // Display 'Validation in progress...' for up to 2 minutes to avoid alarming users with
+  // an error message while the validation is still running and results are not yet available
+  const [showTemporaryMessage, setShowTemporaryMessage] = useState(false);
+  useEffect(() => {
+    if (
+      validationError &&
+      'status' in validationError &&
+      validationError.status === 404
+    ) {
+      setShowTemporaryMessage(true);
+      const timer = setTimeout(() => {
+        setShowTemporaryMessage(false);
+      }, 1200000); // 2 minutes
+      return () => clearTimeout(timer);
+    } else {
+      setShowTemporaryMessage(false);
+    }
+  }, [validationError]);
+
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
     data?.next_dagrun === null || data?.next_dagrun === undefined
@@ -131,12 +151,17 @@ export default function GeneralDataProducts({
           <p className="text-lg py-1">
             {t('dataProductDetails.fourthCardDataContractLabel')}
           </p>
-          {isLoading && (
+          {isValidationLoading && (
             <p className="text-sm text-gray-700">
               {t('dataProductDetails.loadingValidationResult')}
             </p>
           )}
-          {error && (
+          {validationError && showTemporaryMessage && (
+            <p className="text-sm text-gray-700">
+              {t('dataProductDetails.validationProgress')}
+            </p>
+          )}
+          {validationError && !showTemporaryMessage && (
             <p className="text-sm text-red-500">
               {t('dataProductDetails.errorLoadingValidationResult')}
             </p>
@@ -152,7 +177,7 @@ export default function GeneralDataProducts({
                     : t('dataProductDetails.validationUnknown')}
             </p>
           )}
-          {!isLoading && !error && !validationResult && (
+          {!isValidationLoading && !validationError && !validationResult && (
             <p className="text-sm text-gray-700">
               {t('dataProductDetails.noValidationResult')}
             </p>

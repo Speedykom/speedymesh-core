@@ -48,7 +48,7 @@ export const MyPipelines = () => {
   const [uploadModal, setUploadModal] = useState<boolean>(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
-
+  const [uploadPipelineName, setUploadPipelineName] = useState<string>('');
   const defaultPageSize = 6;
   const formatPipelineDate = (timestamp: string) => {
     if (timestamp.includes('T')) {
@@ -163,7 +163,7 @@ export const MyPipelines = () => {
           isOpen={uploadModal}
           setIsOpen={setUploadModal}
           uploadSuccess={handleRedirect}
-          selectedPipeline={selectedPipeline}
+          selectedPipeline={uploadPipelineName}
         />
         <div className="mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.data?.length}
@@ -257,7 +257,7 @@ export const MyPipelines = () => {
                   variant="light"
                   className="border rounded-md px-2 py-1"
                   onClick={() => {
-                    setSelectedPipeline(item.name); 
+                    setUploadPipelineName(item.name); 
                     setUploadModal(true);
                   }}
                   data-tooltip-id="upload-btn-pipeline"

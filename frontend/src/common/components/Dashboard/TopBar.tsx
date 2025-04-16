@@ -125,15 +125,26 @@ export default function TopBar({
   const { isConnected } = useWebSocket();
   const pollingInterval = isConnected ? 0 : 30000;
 
-  const { data: notifData, refetch: refetchNotifications } =
-    useGetNotificationsQuery(undefined, { pollingInterval });
+  const {
+    data: notifData,
+    refetch: refetchNotifications,
+    isFetching: isNotificationsFetching,
+  } = useGetNotificationsQuery(undefined, { pollingInterval });
 
-  const { data: unreadCountData, refetch: refetchUnreadCount } =
-    useGetUnreadCountQuery(undefined, { pollingInterval });
+  const {
+    data: unreadCountData,
+    refetch: refetchUnreadCount,
+    isFetching: isUnreadCountFetching,
+  } = useGetUnreadCountQuery(undefined, { pollingInterval });
+
   useEffect(() => {
     if (isConnected) {
-      refetchNotifications();
-      refetchUnreadCount();
+      if (!isNotificationsFetching) {
+        refetchNotifications();
+      }
+      if (!isUnreadCountFetching) {
+        refetchUnreadCount();
+      }
     }
   }, [isConnected, refetchNotifications, refetchUnreadCount]);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);

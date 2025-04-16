@@ -8,7 +8,7 @@ from rest_framework.viewsets import ViewSet
 from data_contract.models import DataContract as DataContractModel
 from django.utils import timezone
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from utils.keycloak_auth import get_keycloak_admin
+from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.decorators import team_org_membership_required
 import logging
@@ -200,7 +200,13 @@ class DataContractViewSet(ViewSet):
                     {"message": "Unauthorized: You do not have permission to delete this DataContract."},
                     status=status.HTTP_401_UNAUTHORIZED
                 )
-
+            try:
+                keycloak_admin = get_keycloak_admin()
+                owner_info = keycloak_admin.get_user(owner_id)
+                owner_name = owner_info.get('username')
+            except Exception as e:
+                return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
+            
             # Delete all versions of the DataContract from MinIO
             try:
                 object_name = f"{data_contract.name}/{data_contract.name}.yaml"
@@ -211,9 +217,38 @@ class DataContractViewSet(ViewSet):
                     client.remove_object(BUCKET_NAME, version.object_name, version_id=version.version_id)
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
+            
+            contract_name = data_contract.name
             # Delete the DataContract from the database
             data_contract.delete()
+
+            # Retrieve all teams the owner belongs to using the helper function
+            user_groups = get_current_user_teams(owner_id)
+            unique_admin_ids = set()
+            if user_groups:
+                for group in user_groups:
+                    team_id = group.get('id')  # Assumes each group has an 'id' attribute.
+                    admins = get_team_admins(team_id)
+                    for admin in admins:
+                        if admin['id'] != owner_id:  # Exclude the owner.
+                            unique_admin_ids.add(admin['id'])
+            
+            # Send notifications to all unique team admins
+            for admin_id in unique_admin_ids:
+                self.notification_service.notify_user_sync(
+                    user_id=admin_id,
+                    message=f"Data contract '{contract_name}' has been deleted by {owner_name}.",
+                    title="Data Contract Deleted",
+                    notification_type="DataContractChanged"
+                )
+                
+            # Notify the owner about the successful deletion
+            self.notification_service.notify_user_sync(
+                user_id=owner_id,
+                message=f"You have successfully deleted the data contract: {contract_name}",
+                title="Data Contract Deleted",
+                notification_type="SUCCESS"
+            )
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Exception as e:
@@ -283,7 +318,24 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
-
+            user_groups = get_current_user_teams(owner_id)
+            unique_admin_ids = set()
+            if user_groups:
+                for group in user_groups:
+                    team_id = group.get('id') 
+                    admins = get_team_admins(team_id)
+                    for admin in admins:
+                        if admin['id'] != owner_id:  # Avoid notifying the owner twice.
+                            unique_admin_ids.add(admin['id'])
+            # Send notifications to all unique team admins.
+            for admin_id in unique_admin_ids:
+                self.notification_service.notify_user_sync(
+                    user_id=admin_id,
+                    message=f"New data contract '{new_data_contract.name}' has been created by {owner_name}.",
+                    title="New Data Contract",
+                    notification_type="DataContractChanged"
+                )
+                
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data contract: {new_data_contract.name}",

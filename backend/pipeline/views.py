@@ -284,6 +284,8 @@ class PipelineDetailView(APIView):
                     )
                 
                 # Updating private user-specific content in /files/external_files/ folder from minio
+                user_hop_container.exec_run("rm -rf /files/external_files")
+                user_hop_container.exec_run(f"mkdir -p /files/external_files/")
                 user_hop_container.exec_run(
                     f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/{name}/ -P /files/external_files/"
                 )

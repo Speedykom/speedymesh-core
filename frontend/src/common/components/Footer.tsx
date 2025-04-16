@@ -6,7 +6,7 @@ import { useRouter } from 'next/router';
 import { MdOutlineCloseFullscreen } from 'react-icons/md';
 import { TbMessageChatbot } from 'react-icons/tb';
 import DataProductChatUI from './DataProductChatUI';
-
+import { useGetUserRolesQuery } from '@modules/user/user';
 const Footer: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -14,6 +14,11 @@ const Footer: React.FC = () => {
   const [showElement, setShowElement] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  const productId = Array.isArray(id) ? id[0] : id;
+  const { data: userRoles } = useGetUserRolesQuery();
+  const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
+  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
+  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`);
 
   const handleToggle = () => {
     if (isChatOpen) {
@@ -77,7 +82,7 @@ const Footer: React.FC = () => {
         </div>
       </footer>
 
-      {showElement && (
+      {showElement && (isOwner() || isEditor() || isConsumer()) && (
         <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
           {isChatOpen && (
             <div

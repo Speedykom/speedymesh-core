@@ -28,6 +28,7 @@ import {
 import { useGetUserAvatarQuery } from '@/modules/user/user';
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
+import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 interface LanguageOption {
   code: string;
   name: string;
@@ -99,14 +100,31 @@ export default function TopBar() {
   const currentLanguage =
     languages.find((lang) => lang.code === i18n.language) || languages[0];
 
-  const { data: notifData } = useGetNotificationsQuery(undefined, {
-    pollingInterval: 30000,
-  });
+  const { isConnected } = useWebSocket();
+  const pollingInterval = isConnected ? 0 : 30000;
 
-  const { data: unreadCountData } = useGetUnreadCountQuery(undefined, {
-    pollingInterval: 30000,
-  });
+  const {
+    data: notifData,
+    refetch: refetchNotifications,
+    isFetching: isNotificationsFetching,
+  } = useGetNotificationsQuery(undefined, { pollingInterval });
 
+  const {
+    data: unreadCountData,
+    refetch: refetchUnreadCount,
+    isFetching: isUnreadCountFetching,
+  } = useGetUnreadCountQuery(undefined, { pollingInterval });
+
+  useEffect(() => {
+    if (isConnected) {
+      if (!isNotificationsFetching) {
+        refetchNotifications();
+      }
+      if (!isUnreadCountFetching) {
+        refetchUnreadCount();
+      }
+    }
+  }, [isConnected, refetchNotifications, refetchUnreadCount]);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {

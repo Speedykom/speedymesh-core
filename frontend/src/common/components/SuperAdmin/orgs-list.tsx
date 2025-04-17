@@ -16,6 +16,7 @@ import { TbPointFilled } from 'react-icons/tb';
 import DeleteTeamModal from './delete-team';
 import AddAdminSidebar from './sidebars/add-admin';
 import EditOrgSidebar from './sidebars/edit-org';
+import OrganizationsMap from './organizations-map';
 
 export default function OrganizationList() {
   const { t } = useTranslation();
@@ -169,6 +170,14 @@ export default function OrganizationList() {
             ))}
           </TableBody>
         </Table>
+      </Card>
+      <Card className="my-2">
+        <div className="text-xl  text-accent font-semibold my-3">
+          {t('OrgMap.title')}
+        </div>
+        <div className="">
+          <OrganizationsMap />
+        </div>
       </Card>
     </div>
   );

@@ -24,9 +24,12 @@ import tempfile
 import os
 from utils.notification_service import NotificationService
 from urllib.parse import unquote
+from data_product.serializers import ValidationResultSerializer
+from django.conf import settings
 
-# Define the MinIO bucket name as a global constant 
-BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
+# MinIO bucket names as a global constant 
+DATA_CONTRACTS_BUCKET_NAME = settings.DATA_CONTRACTS_BUCKET_NAME
+DATA_PRODUCTS_BUCKET_NAME = settings.DATA_PRODUCTS_BUCKET_NAME
 
 def validate_and_format_yaml(yaml_content: str) -> str:
     """
@@ -149,8 +152,8 @@ class DataContractViewSet(ViewSet):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            if not client.bucket_exists(BUCKET_NAME):
-                client.make_bucket(BUCKET_NAME)
+            if not client.bucket_exists(DATA_CONTRACTS_BUCKET_NAME):
+                client.make_bucket(DATA_CONTRACTS_BUCKET_NAME)
         except S3Error as e:
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -165,7 +168,7 @@ class DataContractViewSet(ViewSet):
             length = len(yaml_bytes)
             object_name = f"{updated_contract.name}/{updated_contract.name}.yaml"
             client.put_object(
-                bucket_name=BUCKET_NAME,
+                bucket_name=DATA_CONTRACTS_BUCKET_NAME,
                 object_name=object_name,
                 data=io.BytesIO(yaml_bytes),
                 length=length,
@@ -213,9 +216,9 @@ class DataContractViewSet(ViewSet):
                 object_name = f"{data_contract.name}/{data_contract.name}.yaml"
 
                # List and delete all versions of the object
-                versions = client.list_objects(BUCKET_NAME, prefix=object_name, include_version=True)
+                versions = client.list_objects(DATA_CONTRACTS_BUCKET_NAME, prefix=object_name, include_version=True)
                 for version in versions:
-                    client.remove_object(BUCKET_NAME, version.object_name, version_id=version.version_id)
+                    client.remove_object(DATA_CONTRACTS_BUCKET_NAME, version.object_name, version_id=version.version_id)
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
@@ -288,7 +291,7 @@ class DataContractViewSet(ViewSet):
             'server': 'minio-server',
             'type': 's3',
             'endpointUrl': os.getenv("MINIO_ENDPOINT_URL"),
-            'bucket': os.getenv("DATA_PRODUCTS_BUCKET", "data-products"),
+            'bucket': DATA_PRODUCTS_BUCKET_NAME,
             'description': 'MinIO S3 bucket for data storage and validation',
             'format': 'parquet'
             }],
@@ -305,8 +308,8 @@ class DataContractViewSet(ViewSet):
                 status=status.HTTP_409_CONFLICT  
             )
         try:
-            if not client.bucket_exists(BUCKET_NAME):
-                client.make_bucket(BUCKET_NAME)
+            if not client.bucket_exists(DATA_CONTRACTS_BUCKET_NAME):
+                client.make_bucket(DATA_CONTRACTS_BUCKET_NAME)
         except S3Error as e:
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         try:
@@ -320,7 +323,7 @@ class DataContractViewSet(ViewSet):
             length = len(yaml_bytes)
             object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
             client.put_object(
-                bucket_name=BUCKET_NAME,
+                bucket_name=DATA_CONTRACTS_BUCKET_NAME,
                 object_name=object_name,
                 data=io.BytesIO(yaml_bytes),
                 length=length,
@@ -369,7 +372,7 @@ class DataContractViewSet(ViewSet):
 
         try:
             versions = client.list_objects(
-                BUCKET_NAME,
+                DATA_CONTRACTS_BUCKET_NAME,
                 prefix=prefix,
                 include_version=True
             )
@@ -411,7 +414,7 @@ class DataContractViewSet(ViewSet):
             object_path = f"{data_contract.name}/{object_name}"
 
             # Ensure the bucket name is set
-            if not BUCKET_NAME:
+            if not DATA_CONTRACTS_BUCKET_NAME:
                 return Response(
                     {"status": "error", "message": "Bucket name is not configured."},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -426,7 +429,7 @@ class DataContractViewSet(ViewSet):
 
             # Fetch the YAML content for the given version ID
             try:
-                obj = client.get_object(BUCKET_NAME, object_path, version_id=version_id)
+                obj = client.get_object(DATA_CONTRACTS_BUCKET_NAME, object_path, version_id=version_id)
                 raw_yaml_content = obj.data.decode("utf-8")
 
                 # Validate and reformat the YAML content
@@ -469,38 +472,82 @@ class DataContractViewSet(ViewSet):
 
 class MinioWebhookView(APIView):
     def post(self, request):
+        if not request.body:
+            return Response({"error": "Empty payload"}, status=400)
         try:
             # Parse webhook payload
             payload = json.loads(request.body.decode('utf-8'))
             bucket = payload['Records'][0]['s3']['bucket']['name']
             object_key = unquote(payload['Records'][0]['s3']['object']['key'])
-            parquet_file_storage_details = {
+            if bucket == DATA_PRODUCTS_BUCKET_NAME and object_key.endswith('.parquet'):
+                parquet_file_storage_details = {
                     "location": f"s3://{bucket}/{object_key}",
                     "filepath": object_key
                 }
-            # Extract user-id and data-product-name from object key
-            match = re.match(r'^([^/]+)/([^/]+)/', object_key) 
-            if not match:
-                return Response({"error": "Invalid object key format"}, status=400)
-            user_id, data_product_name = match.groups()
-            # Fetch data product and trigger validation
-            try:
-                data_product = DataProductModel.objects.get(
-                    owner_id=user_id,
-                    name=data_product_name,
-                )
-                output_ports = data_product.output_ports
-                data_contract_id = data_product.output_ports[0].get('dataContractId', None) if output_ports else None
-                # Trigger validation for the identified data contract
-                if data_contract_id:
+                # Extract user-id and data-product-name from object key
+                match = re.match(r'^([^/]+)/([^/]+)/', object_key) 
+                if not match:
+                    return Response({"error": "Invalid object key format"}, status=400)
+                user_id, data_product_name = match.groups()
+                # Fetch data product and trigger validation
+                try:
+                    data_product = DataProductModel.objects.get(
+                        owner_id=user_id,
+                        name=data_product_name,
+                    )
+                    output_ports = data_product.output_ports
+                    # identify assoacited data-contract
+                    data_contract_id = data_product.output_ports[0].get('dataContractId', None) if output_ports else None
+                    if not data_contract_id:
+                        return Response("No associated DataContract found for this DataProduct!", status=400)
+                    # Trigger validation for the data-product with the identified associated data-contract
                     validation_result = trigger_validation(data_contract_id, parquet_file_storage_details, data_product.id)
                     if "error" in validation_result:
                         return Response({"error": validation_result["error"]}, status=400)
-                else:
-                    return Response("No associated DataContract found for this DataProduct!", status=400)
-            except (DataProductModel.DoesNotExist):
-                return Response("DataProduct not found", status=404)
-            return Response({"message": "Validation completed", "result": validation_result}, status=200)
+                    serializer = ValidationResultSerializer(validation_result)
+                    return Response(serializer.data, status=200)  
+                except (DataProductModel.DoesNotExist):
+                    return Response("DataProduct not found", status=404)
+                except Exception as e:
+                    return Response({"error": f"Unexpected error: {str(e)}"}, status=500)
+                
+            elif bucket == DATA_CONTRACTS_BUCKET_NAME and object_key.endswith('.yaml'):
+                #Trigger validation for all data-products using the new updated data-contract
+                data_contract_name = object_key.split('/')[0]
+                try:
+                    try:
+                        data_contract = DataContractModel.objects.get(name=data_contract_name)
+                    except DataContractModel.DoesNotExist:
+                        return Response({"error": f"Data contract with name {data_contract_name} not found"}, status=status.HTTP_404_NOT_FOUND)
+                    data_products = DataProductModel.objects.filter(output_ports__contains=[{"dataContractId": str(data_contract.id)}])
+                    if not data_products.exists():
+                        return Response({"message": f"No validations triggered Since No data products found associated to the data-contract {data_contract_name} "}, status=404)
+                    
+                    validation_results = []
+                    errors = []
+                    for data_product in data_products:
+                        owner_id = data_product.owner_id
+                        data_product_name = data_product.name
+                        filename = f"{data_product_name}.parquet"
+                        filepath = f"{owner_id}/{data_product_name}/{filename}"
+                        location = f"s3://{DATA_PRODUCTS_BUCKET_NAME}/{filepath}"
+                        parquet_file_storage_details = {
+                            "location": location,
+                            "filepath": filepath
+                        }
+                        # Trigger validation for each identified data-product
+                        validation_result = trigger_validation(data_contract.id, parquet_file_storage_details, data_product.id)
+                        if "error" in validation_result:
+                            errors.append(validation_result["error"])
+                        else: 
+                            validation_results.append(validation_result)
+                    if errors:
+                        return Response({"errors": errors}, status=400)
+                    if validation_results:
+                        serializer = ValidationResultSerializer(validation_results, many=True)
+                        return Response({"message": "Validation completed", "result": serializer.data}, status=status.HTTP_200_OK)
+                except Exception as e:
+                    return Response({"error": f"Unexpected error: {str(e)}"}, status=500)
         except Exception as e:
             return Response(f"Error: {str(e)}", status=500)
     
@@ -513,9 +560,13 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
         data_contract = DataContractModel.objects.get(id=data_contract_id)
         data_product = DataProductModel.objects.get(id=data_product_id) if data_product_id else None
         object_name = f"{data_contract.name}/{data_contract.name}.yaml"
-        object = client.get_object(BUCKET_NAME, object_name)
+        object = client.get_object(DATA_CONTRACTS_BUCKET_NAME, object_name)
         # Read the content from the object
-        object_data = object.read()
+        try:
+            object_data = object.read()
+        finally:
+            object.close()
+            object.release_conn()
         data_contract_dict = yaml.safe_load(object_data)
         # Dynamically update the servers field with the provided location and filepath
         updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
@@ -562,28 +613,21 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 "server": run.server,
                 "logs":logs
             }
-            # Save validation result to database
-            ValidationResult.objects.create(
-                id=str(run.runId),
-                data_contract=data_contract,
-                data_product=data_product,
-                data_contract_version=run.dataContractVersion,
-                timestamp_start=run.timestampStart,
-                timestamp_end=run.timestampEnd,
-                result=run.result.value,
-                checks=checks_results,
-                details=details
-            )
-            return {
-                "runId": str(run.runId),
-                "dataContractId": run.dataContractId,
-                "dataProductId": data_product_id,
-                "timestampStart": run.timestampStart.isoformat(),
-                "timestampEnd": run.timestampEnd.isoformat(),
+            validation_result = {
+                "id": str(run.runId),
+                "data_contract": data_contract,
+                "data_product": data_product,
+                "data_contract_version": run.dataContractVersion,
+                "timestamp_start": run.timestampStart,
+                "timestamp_end": run.timestampEnd,
                 "result": run.result.value,
-                "checks": checks_results,	
+                "checks": checks_results,
                 "details": details,
             }
+
+            # Save validation result to database
+            ValidationResult.objects.create(**validation_result)
+            return validation_result
         finally:
             if os.path.exists(temp_file_path):
                 os.remove(temp_file_path)

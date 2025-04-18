@@ -485,7 +485,7 @@ class MinioWebhookView(APIView):
                     "filepath": object_key
                 }
                 # Extract user-id and data-product-name from object key
-                match = re.match(r'^([^/]+)/([^/]+)/', object_key) 
+                match = re.match(r'^([a-zA-Z0-9_\-]+)/([a-zA-Z0-9_\-]+)/', object_key)
                 if not match:
                     return Response({"error": "Invalid object key format"}, status=400)
                 user_id, data_product_name = match.groups()

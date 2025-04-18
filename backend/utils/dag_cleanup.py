@@ -14,6 +14,10 @@ def delete_druid_datasource(datasource_name):
             druid_url,
             auth=HTTPBasicAuth("admin", os.getenv("DRUID_ADMIN_PASSWORD"))
         )
+
+        if response.status_code == 404:
+            logger.warning(f"Druid datasource {datasource_name} not found")
+            return True
         return response.ok
     except Exception as e:
         logger.error(f"Error deleting Druid datasource: {str(e)}")
@@ -43,67 +47,116 @@ def delete_superset_dataset(dataset_name):
         search_response.raise_for_status()
         datasets = search_response.json().get("result", [])
 
+        if not datasets:
+            logger.info(f"No Superset dataset found: {dataset_name}")
+            return True
+
         for dataset in datasets:
             dataset_id = dataset["id"]
 
-            # check all charts using this dataset
-            charts_url = f"{superset_base}/api/v1/chart"
-            charts_params = {"q": json.dumps({
-                "filters": [
-                    {"col": "datasource_id", "opr": "eq", "value": dataset_id},
-                    {"col": "datasource_type", "opr": "eq", "value": "druid"}
-                ]
-            })}
+            try:
+                try:
+                    charts_response = requests.get(
+                        f"{superset_base}/api/v1/chart",
+                        headers=headers,
+                        params={"q": json.dumps({
+                            "filters": [
+                                {"col": "datasource_id", "opr": "eq", "value": dataset_id},
+                                {"col": "datasource_type", "opr": "eq", "value": "druid"}
+                            ]
+                        })}
+                    )
+                    charts_response.raise_for_status()
+                    charts = charts_response.json().get("result", [])
+                except requests.exceptions.HTTPError as e:
+                    if e.response.status_code == 404:
+                        logger.info(f"No charts endpoint found for dataset {dataset_id}")
+                        charts = []
+                    else:
+                        raise
 
-            charts_response = requests.get(charts_url, headers=headers, params=charts_params)
-            charts_response.raise_for_status()
-            charts = charts_response.json().get("result", [])
+                if not charts:
+                    logger.info(f"No charts found for dataset {dataset_id}")
 
-            for chart in charts:
-                chart_id = chart["id"]
+                for chart in charts:
+                    chart_id = chart["id"]
 
-                # Remove chart from all dashboards
-                dashboards_url = f"{superset_base}/api/v1/chart/{chart_id}/dashboards"
-                dashboards_response = requests.get(dashboards_url, headers=headers)
+                    try:
+                        dashboards_response = requests.get(
+                            f"{superset_base}/api/v1/chart/{chart_id}/dashboards",
+                            headers=headers
+                        )
+                        dashboards_response.raise_for_status()
+                        dashboards = dashboards_response.json().get("result", [])
+                    except requests.exceptions.HTTPError as e:
+                        if e.response.status_code == 404:
+                            logger.info(f"No dashboards found for chart {chart_id}")
+                            dashboards = []
+                        else:
+                            raise
 
-                if dashboards_response.ok:
-                    dashboards = dashboards_response.json().get("result", [])
+                    if not dashboards:
+                        logger.debug(f"No dashboards containing chart {chart_id}")
+
                     for dashboard in dashboards:
                         dashboard_id = dashboard["id"]
 
-                        dashboard_url = f"{superset_base}/api/v1/dashboard/{dashboard_id}"
-                        dashboard_resp = requests.get(dashboard_url, headers=headers)
-
-                        if dashboard_resp.ok:
-                            dashboard_data = dashboard_resp.json()
-                            positions = dashboard_data.get("positions", {})
-
-                            # Filter out positions referencing this chart
-                            new_positions = {
-                                key: val for key, val in positions.items()
-                                if not (isinstance(val, dict) and
-                                      val.get("type") == "CHART" and
-                                      val.get("meta", {}).get("chartId") == chart_id)
-                            }
-
-                            # Update dashboard
-                            update_url = f"{superset_base}/api/v1/dashboard/{dashboard_id}"
-                            requests.put(
-                                update_url,
-                                headers=headers,
-                                json={"positions": new_positions}
+                        try:
+                            # Dashboard position cleanup
+                            dashboard_resp = requests.get(
+                                f"{superset_base}/api/v1/dashboard/{dashboard_id}",
+                                headers=headers
                             )
+                            if dashboard_resp.ok:
+                                dashboard_data = dashboard_resp.json()
+                                positions = dashboard_data.get("positions", {})
 
-                # Delete the chart
-                delete_chart_url = f"{superset_base}/api/v1/chart/{chart_id}"
-                requests.delete(delete_chart_url, headers=headers)
+                                new_positions = {
+                                    key: val for key, val in positions.items()
+                                    if not (isinstance(val, dict) and
+                                        val.get("type") == "CHART" and
+                                        val.get("meta", {}).get("chartId") == chart_id)
+                                }
 
-            # delete the dataset
-            delete_dataset_url = f"{superset_base}/api/v1/dataset/{dataset_id}"
-            requests.delete(delete_dataset_url, headers=headers)
+                                requests.put(
+                                    f"{superset_base}/api/v1/dashboard/{dashboard_id}",
+                                    headers=headers,
+                                    json={"positions": new_positions}
+                                )
+                        except Exception as e:
+                            logger.warning(f"Failed to clean dashboard {dashboard_id}: {str(e)}")
 
-        return True
+                    # Chart deletion
+                    try:
+                        del_response = requests.delete(
+                            f"{superset_base}/api/v1/chart/{chart_id}",
+                            headers=headers
+                        )
+                        del_response.raise_for_status()
+                    except Exception as e:
+                        logger.warning(f"Failed to delete chart {chart_id}: {str(e)}")
+                        cleanup_success = False
 
+            except Exception as dataset_error:
+                logger.error(f"Dataset cleanup failed: {str(dataset_error)}")
+                cleanup_success = False
+
+            # Dataset deletion
+            try:
+                del_dataset_response = requests.delete(
+                    f"{superset_base}/api/v1/dataset/{dataset_id}",
+                    headers=headers
+                )
+                del_dataset_response.raise_for_status()
+            except Exception as e:
+                logger.warning(f"Failed to delete dataset {dataset_id}: {str(e)}")
+                cleanup_success = False
+
+        return cleanup_success
+
+    except requests.exceptions.HTTPError as http_err:
+        logger.error(f"HTTP error during Superset cleanup: {str(http_err)}")
+        return False
     except Exception as e:
-        logger.error(f"Error cleaning Superset resources: {str(e)}")
+        logger.error(f"General error during Superset cleanup: {str(e)}")
         return False

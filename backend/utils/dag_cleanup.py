@@ -31,14 +31,14 @@ def delete_superset_dataset(dataset_name):
         superset_pass = os.getenv("SUPERSET_PASS")
 
         auth_response = requests.post(
-            f"{superset_base}/api/v1/security/login",
+            f"{superset_base}/security/login",
             json={"username": superset_user, "password": superset_pass, "provider": "db"}
         )
         auth_response.raise_for_status()
         access_token = auth_response.json()["access_token"]
         headers = {"Authorization": f"Bearer {access_token}"}
 
-        search_url = f"{superset_base}/api/v1/dataset"
+        search_url = f"{superset_base}/dataset"
         search_params = {"q": json.dumps({
             "filters": [{"col": "table_name", "opr": "eq", "value": dataset_name}]
         })}
@@ -57,7 +57,7 @@ def delete_superset_dataset(dataset_name):
             try:
                 try:
                     charts_response = requests.get(
-                        f"{superset_base}/api/v1/chart",
+                        f"{superset_base}/chart",
                         headers=headers,
                         params={"q": json.dumps({
                             "filters": [
@@ -83,7 +83,7 @@ def delete_superset_dataset(dataset_name):
 
                     try:
                         dashboards_response = requests.get(
-                            f"{superset_base}/api/v1/chart/{chart_id}/dashboards",
+                            f"{superset_base}/chart/{chart_id}/dashboards",
                             headers=headers
                         )
                         dashboards_response.raise_for_status()
@@ -104,7 +104,7 @@ def delete_superset_dataset(dataset_name):
                         try:
                             # Dashboard position cleanup
                             dashboard_resp = requests.get(
-                                f"{superset_base}/api/v1/dashboard/{dashboard_id}",
+                                f"{superset_base}/dashboard/{dashboard_id}",
                                 headers=headers
                             )
                             if dashboard_resp.ok:
@@ -129,7 +129,7 @@ def delete_superset_dataset(dataset_name):
                     # Chart deletion
                     try:
                         del_response = requests.delete(
-                            f"{superset_base}/api/v1/chart/{chart_id}",
+                            f"{superset_base}/chart/{chart_id}",
                             headers=headers
                         )
                         del_response.raise_for_status()
@@ -144,7 +144,7 @@ def delete_superset_dataset(dataset_name):
             # Dataset deletion
             try:
                 del_dataset_response = requests.delete(
-                    f"{superset_base}/api/v1/dataset/{dataset_id}",
+                    f"{superset_base}/dataset/{dataset_id}",
                     headers=headers
                 )
                 del_dataset_response.raise_for_status()

@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 def delete_druid_datasource(datasource_name):
     """Delete Druid datasource"""
     try:
-        druid_url = f"{os.getenv("DRUID_URL")}/druid/coordinator/v1/datasources/{datasource_name}"
+        druid_url = f"{os.getenv('DRUID_URL')}/druid/coordinator/v1/datasources/{datasource_name}"
         response = requests.delete(
             druid_url,
             auth=HTTPBasicAuth("admin", os.getenv("DRUID_ADMIN_PASSWORD"))

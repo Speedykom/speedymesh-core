@@ -1,6 +1,6 @@
 from uuid import UUID
 from access_request.models import AccessRequest
-from backend.utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
+from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator

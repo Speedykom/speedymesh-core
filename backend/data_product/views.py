@@ -1,9 +1,4 @@
-from uuid import UUID
-from access_request.models import AccessRequest
-from core.settings import EMAIL_HOST_USER
-from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator
-from utils.keycloak_auth import get_current_user_name
 from urllib.parse import unquote
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
@@ -18,16 +13,12 @@ from utils.minio import client
 from .models import DataProduct, ValidationResult
 from .serializers import DataProductSerializer, ValidationResultSerializer
 from datetime import date
-from django.core.exceptions import ImproperlyConfigured
 import requests
 import logging
-from socket import error as socket_error
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions,  list_users_with_roles_on_data_product
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from utils.keycloak_auth import retrieve_current_user_id, assign_role_to_team, assign_role_to_user
+from utils.keycloak_auth import assign_role_to_team, assign_role_to_user
 from ruamel.yaml import YAML
-from yaml.parser import ParserError
-from yaml.scanner import ScannerError
 import os
 import io
 from tag.models import Tag

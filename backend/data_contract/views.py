@@ -9,7 +9,6 @@ from rest_framework.views import APIView
 from data_contract.models import DataContract as DataContractModel
 from data_product.models import DataProduct as DataProductModel, ValidationResult
 from django.utils import timezone
-from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.decorators import team_org_membership_required
@@ -19,14 +18,12 @@ import json
 import yaml
 import io
 import re
-import subprocess
 #from datacontract import DataContract  
 from datacontract.data_contract import DataContract as DataContractCLI
 import tempfile
 import os
 from utils.notification_service import NotificationService
 from urllib.parse import unquote
-from datetime import datetime
 
 # Define the MinIO bucket name as a global constant 
 BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")

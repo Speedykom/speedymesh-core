@@ -1,5 +1,6 @@
 from uuid import UUID
 from access_request.models import AccessRequest
+from backend.utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator
@@ -426,6 +427,7 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
+        """Delete related Airflow DAG, Druid Datasource and Superset dataset """
         current_user = get_current_user(request)
 
         try:
@@ -434,12 +436,19 @@ class DataProductViewSet(ViewSet):
             except DataProduct.DoesNotExist:
                 return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-            # Role and permission checks
-            if not (f"{data_product.id}_owner" in current_user["roles"]):
-                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-
+            resource_errors = []
             dag_id = data_product.name
+
+            # Delete Druid datasource
+            if not delete_druid_datasource(data_product.name):
+                resource_errors.append("Failed to delete Druid datasource")
+
+            # Delete Superset resources
+            if not delete_superset_dataset(data_product.name):
+                resource_errors.append("Failed to delete Superset dataset and related resources")
+
             # Delete Airflow DAG via API - metadata cleanup
+            airflow_metadata_success = True
             try:
                 airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
                 response = requests.delete(
@@ -448,10 +457,13 @@ class DataProductViewSet(ViewSet):
                 )
                 if response.status_code not in [200, 204, 404]:
                     logger.error(f"Failed to delete DAG {dag_id} metadata: {response.text}")
+                    airflow_metadata_success = False
             except Exception as e:
                 logger.error(f"Error deleting DAG {dag_id} metadata: {str(e)}")
+                airflow_metadata_success = False
 
             # Delete DAG file via Factory endpoint
+            airflow_file_success = True
             try:
                 airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
                 factory_response = requests.delete(
@@ -461,8 +473,14 @@ class DataProductViewSet(ViewSet):
                 )
                 if factory_response.status_code not in [200, 404]:
                     logger.error(f"Failed to delete DAG file: {factory_response.text}")
+                    airflow_file_success = False
             except Exception as e:
                 logger.error(f"Error deleting DAG file {dag_id}.py: {str(e)}")
+                airflow_file_success = False
+
+            if not airflow_metadata_success or not airflow_file_success:
+                resource_errors.append("Failed to delete Airflow DAG resources")
+
             owner_id = current_user["id"]
 
             # Delete all versions of the DataProduct from MinIO
@@ -494,6 +512,9 @@ class DataProductViewSet(ViewSet):
                 )
             # Delete the DataProduct from the database
             data_product.delete()
+            if resource_errors:
+                return Response({"warnings": resource_errors}, status=status.HTTP_207_MULTI_STATUS)
+
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Exception as e:

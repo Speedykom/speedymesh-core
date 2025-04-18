@@ -42,6 +42,12 @@ import pyarrow.parquet as pq
 from utils.decorators import team_org_membership_required
 from utils.notification_service import NotificationService
 
+logger = logging.getLogger(__name__)
+
+class AirflowInstance:
+    url = os.getenv("AIRFLOW_API")
+    username = os.getenv("AIRFLOW_USER")
+    password = os.getenv("AIRFLOW_PASSWORD")
 class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
@@ -89,7 +95,7 @@ class DataProductViewSet(ViewSet):
         else:
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
-        if tab_filter == "2":  
+        if tab_filter == "2":
             data_products = data_products.filter(owner_id=current_user["id"])
         elif tab_filter == "3":
             data_products = data_products.filter(team_id__in=current_user["teams"])
@@ -181,7 +187,7 @@ class DataProductViewSet(ViewSet):
                 team_name = request.data.get("team", "")
                 team_id = request.data.get("team_id", "")
                 access_type = request.data.get("access_type", "")
-                                
+
                 # Validate if the current user is member of team_id
                 if access_type != "private":
                     if not (team_id in current_user["teams"]):
@@ -303,7 +309,7 @@ class DataProductViewSet(ViewSet):
                             title="New Data Product",
                             notification_type="DataProductChanged"
                         )
-                
+
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
@@ -323,7 +329,7 @@ class DataProductViewSet(ViewSet):
                         )
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
-            
+
             # Notify owner
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
@@ -331,7 +337,7 @@ class DataProductViewSet(ViewSet):
                 title="Data Product Created",
                 notification_type="SUCCESS"
             )
-            
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -353,7 +359,7 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-        
+
         # If the data product is public, the user cannot edit it to become private or team only
         if data_product.access_type == "public" and request.data["access_type"] != "public":
             return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
@@ -361,16 +367,16 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-            
+
         try:
             updated_product = serializer.save(
                     last_update=date.today(),
                 )
         except Exception as e:
             logging.error(f"Error updating data product: {str(e)}")
-            return Response({"error": f"An error occurred during update: {str(e)}"}, 
+            return Response({"error": f"An error occurred during update: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
         try:
             # Retrieve owner information from Keycloak
             keycloak_admin = get_keycloak_admin()
@@ -382,24 +388,24 @@ class DataProductViewSet(ViewSet):
         except Exception as e:
             logging.error(f"Failed to get owner info: {str(e)}")
             owner_name = 'Unknown User'
-                
+
         # Generate and upload new YAML version to MinIO
         try:
-                    
+
             if not client.bucket_exists(bucket_name):
                 client.make_bucket(bucket_name)
 
             yaml_generator = DataProductYamlGenerator()
             owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
-                
+
             yaml_string = yaml_generator.generateDataProductYaml(updated_product, owner_name=owner_name)
-                    
+
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
             object_name = f"{updated_product.owner_id}/{updated_product.name}/{updated_product.name}.yaml"
             yaml_file.seek(0)
-                    
+
             client.put_object(
                 bucket_name=bucket_name,
                 object_name=object_name,
@@ -408,20 +414,20 @@ class DataProductViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
-                    
+
             logging.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
 
         except (S3Error, Exception) as e:
                 error_type = "S3Error" if isinstance(e, S3Error) else "Error"
                 logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
 
-        return Response(serializer.data, status=status.HTTP_200_OK)   
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
         current_user = get_current_user(request)
-    
+
         try:
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -431,7 +437,34 @@ class DataProductViewSet(ViewSet):
             # Role and permission checks
             if not (f"{data_product.id}_owner" in current_user["roles"]):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
+            dag_id = data_product.name
+            # Delete Airflow DAG via API - metadata cleanup
+            try:
+                airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
+                response = requests.delete(
+                    airflow_api_url,
+                    auth=(AirflowInstance.username, AirflowInstance.password),
+                )
+                if response.status_code not in [200, 204, 404]:
+                    logger.error(f"Failed to delete DAG {dag_id} metadata: {response.text}")
+            except Exception as e:
+                logger.error(f"Error deleting DAG {dag_id} metadata: {str(e)}")
+
+            # Delete DAG file via Factory endpoint
+            try:
+                airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
+                factory_response = requests.delete(
+                    airflow_factory_url,
+                    params={"dag_id": dag_id},
+                    auth=(AirflowInstance.username, AirflowInstance.password),
+                )
+                if factory_response.status_code not in [200, 404]:
+                    logger.error(f"Failed to delete DAG file: {factory_response.text}")
+            except Exception as e:
+                logger.error(f"Error deleting DAG file {dag_id}.py: {str(e)}")
             owner_id = current_user["id"]
+
             # Delete all versions of the DataProduct from MinIO
             try:
                 bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
@@ -449,7 +482,7 @@ class DataProductViewSet(ViewSet):
                 #keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
+
             # Notify team admins about the deleted data product
             team_admins = get_team_admins(data_product.team_id)
             for admin in team_admins:

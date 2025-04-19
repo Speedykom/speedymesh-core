@@ -119,38 +119,40 @@ const Footer: React.FC = () => {
           </div>
         </div>
       </footer>
-      {showElement && (isOwner() || isEditor() || isConsumer()) && aiModelAvailable && (
-        <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
-          {isChatOpen && (
-            <div
-              className={`mb-3 w-full max-w-sm md:w-[33rem] rounded-lg bg-white shadow-lg border border-gray-200
-                transition-all duration-300 ease-in-out transform 
+      {showElement &&
+        (isOwner() || isEditor() || isConsumer()) &&
+        aiModelAvailable && (
+          <div className="fixed bottom-4 right-4 flex flex-col items-end z-50">
+            {isChatOpen && (
+              <div
+                className={`mb-3 w-full max-w-sm md:w-[33rem] rounded-lg bg-white shadow-lg border border-gray-200
+                transition-all duration-300 ease-in-out transform
                 ${isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-8 opacity-0 scale-95'}
                 mx-4 md:mx-0 max-h-[70vh] overflow-auto`}
-            >
-              <DataProductChatUI />
-            </div>
-          )}
-          <button
-            onClick={handleToggle}
-            className="bg-primary hover:bg-primary/90 text-white rounded-full p-3.5 shadow-xl 
-              flex items-center justify-center transition-all duration-300 transform 
-              hover:scale-105 active:scale-95 hover:rotate-3 mr-4 md:mr-0"
-          >
-            {isChatOpen ? (
-              <MdOutlineCloseFullscreen
-                size={22}
-                className="transition-transform duration-300 rotate-180"
-              />
-            ) : (
-              <TbMessageChatbot
-                size={22}
-                className="transition-transform duration-300 hover:rotate-12"
-              />
+              >
+                <DataProductChatUI />
+              </div>
             )}
-          </button>
-        </div>
-      )}
+            <button
+              onClick={handleToggle}
+              className="bg-primary hover:bg-primary/90 text-white rounded-full p-3.5 shadow-xl
+              flex items-center justify-center transition-all duration-300 transform
+              hover:scale-105 active:scale-95 hover:rotate-3 mr-4 md:mr-0"
+            >
+              {isChatOpen ? (
+                <MdOutlineCloseFullscreen
+                  size={22}
+                  className="transition-transform duration-300 rotate-180"
+                />
+              ) : (
+                <TbMessageChatbot
+                  size={22}
+                  className="transition-transform duration-300 hover:rotate-12"
+                />
+              )}
+            </button>
+          </div>
+        )}
     </>
   );
 };

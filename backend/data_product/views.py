@@ -502,14 +502,18 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             # Notify team admins about the deleted data product
-            team_admins = get_team_admins(data_product.team_id)
-            for admin in team_admins:
-                self.notification_service.notify_user_sync(
-                    user_id=admin['id'],
-                    message=f"Data product '{data_product.name}' has been deleted.",
-                    title="Data Product Update",
-                    notification_type="DataProductChanged"
-                )
+            try:
+                team_admins = get_team_admins(data_product.team_id)
+                for admin in team_admins:
+                    self.notification_service.notify_user_sync(
+                        user_id=admin['id'],
+                        message=f"Data product '{data_product.name}' has been deleted.",
+                        title="Data Product Update",
+                        notification_type="DataProductChanged"
+                    )
+            except Exception as e:
+                logging.error(f"Error notifying team admins: {str(e)}")
+
             # Delete the DataProduct from the database
             data_product.delete()
             if resource_errors:

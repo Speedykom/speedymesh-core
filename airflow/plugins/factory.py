@@ -66,7 +66,10 @@ class Factory(AppBuilderBaseView):
             dag_id = request.args.get("dag_id")
             if not dag_id:
                 return Response("Dag ID is required", status=400)
-            return Response(status=200)
+            try:
+                return delete_dag(dag_id)
+            except:
+                return Response(status=502)
 
         else:
             return Response(status=405)

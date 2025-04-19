@@ -38,10 +38,11 @@ def delete_superset_dataset(dataset_name):
         superset_base = os.getenv("SUPERSET_BASE_URL")
         superset_user = os.getenv("SUPERSET_USER")
         superset_pass = os.getenv("SUPERSET_PASS")
+        superset_provider = os.getenv("SUPERSET_PROVIDER")
 
         auth_response = requests.post(
             f"{superset_base}/security/login",
-            json={"username": superset_user, "password": superset_pass, "provider": "db"}
+            json={"username": superset_user, "password": superset_pass, "provider": superset_provider}
         )
         auth_response.raise_for_status()
         access_token = auth_response.json()["access_token"]

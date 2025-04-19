@@ -278,34 +278,10 @@ export const ProfileSettings = () => {
             </div>
             <div className="mt-5">
               <span className="text-gray-500 leading-8 my-1">
-                {t('phoneNumber')}
-              </span>
-              <p id="emailId" className="">
-                {data?.attributes?.phone}
-              </p>
-            </div>
-            <div className="mt-5">
-              <span className="text-gray-500 leading-8 my-1">
                 {t('username')}
               </span>
               <p id="emailId" className="">
                 {data?.username}
-              </p>
-            </div>
-            <div className="mt-5">
-              <span className="text-gray-500 leading-8 my-1">
-                {t('gender')}
-              </span>
-              <p id="emailId" className="">
-                {data?.attributes?.gender}
-              </p>
-            </div>
-            <div className="mt-5 mb-8">
-              <span className="text-gray-500 leading-8 my-1">
-                {t('country')}
-              </span>
-              <p id="emailId" className="">
-                {data?.attributes?.country}
               </p>
             </div>
             <div className="">
@@ -392,22 +368,6 @@ export const ProfileSettings = () => {
                 )}
               />
 
-              <label htmlFor="phone">{t('phone')}</label>
-              <Controller
-                name="phone"
-                control={control}
-                render={({ field }) => (
-                  <input
-                    {...field}
-                    type="tel"
-                    id="phone"
-                    className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
-                    placeholder={t('phoneNumber')}
-                    pattern="^\+?\d{0,13}"
-                  />
-                )}
-              />
-
               <label htmlFor="email">{t('email')}</label>
               <Controller
                 name="email"
@@ -424,54 +384,6 @@ export const ProfileSettings = () => {
                     className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
                     placeholder={t('email')}
                   />
-                )}
-              />
-
-              <label htmlFor="country">{t('country2')}</label>
-              <Controller
-                name="country"
-                control={control}
-                render={({ field }) => (
-                  <SearchSelect
-                    {...field}
-                    id="country"
-                    onValueChange={field.onChange}
-                    className="bg-white"
-                  >
-                    {countries.map((item, index) => (
-                      <SearchSelectItem
-                        className="bg-white cursor-pointer"
-                        key={index}
-                        value={item.name}
-                      >
-                        {item.name}
-                      </SearchSelectItem>
-                    ))}
-                  </SearchSelect>
-                )}
-              />
-
-              <label htmlFor="gender">{t('gender2')}</label>
-              <Controller
-                name="gender"
-                control={control}
-                render={({ field }) => (
-                  <SearchSelect
-                    {...field}
-                    id="gender"
-                    onValueChange={field.onChange}
-                    className="bg-white"
-                  >
-                    {[t('male'), t('female')].map((gender, index) => (
-                      <SearchSelectItem
-                        className="bg-white cursor-pointer"
-                        key={index}
-                        value={gender}
-                      >
-                        {gender}
-                      </SearchSelectItem>
-                    ))}
-                  </SearchSelect>
                 )}
               />
 

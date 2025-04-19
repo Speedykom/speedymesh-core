@@ -61,105 +61,78 @@ def delete_superset_dataset(dataset_name):
             logger.info(f"No Superset dataset found: {dataset_name}")
             return True
 
+        cleanup_success = True
         for dataset in datasets:
             dataset_id = dataset["id"]
 
             try:
-                try:
-                    charts_response = requests.get(
-                        f"{superset_base}/chart",
-                        headers=headers,
-                        params={"q": json.dumps({
-                            "filters": [
-                                {"col": "datasource_id", "opr": "eq", "value": dataset_id},
-                                {"col": "datasource_type", "opr": "eq", "value": "druid"}
-                            ]
-                        })}
-                    )
-                    charts_response.raise_for_status()
-                    charts = charts_response.json().get("result", [])
-                except requests.exceptions.HTTPError as e:
-                    if e.response.status_code == 404:
-                        logger.info(f"No charts endpoint found for dataset {dataset_id}")
-                        charts = []
-                    else:
-                        raise
+                # Get all related objects to dataset
+                related_objects_response = requests.get(
+                    f"{superset_base}/dataset/{dataset_id}/related_objects",
+                    headers=headers
+                )
+                related_objects_response.raise_for_status()
+                related_data = related_objects_response.json()
 
+                charts = related_data.get("charts", {}).get("result", [])
                 if not charts:
                     logger.info(f"No charts found for dataset {dataset_id}")
 
-                for chart in charts:
-                    chart_id = chart["id"]
+                dashboards = related_data.get("dashboards", {}).get("result", [])
 
+                # Clean up dashboard positions
+                for dashboard in dashboards:
+                    dashboard_id = dashboard["id"]
                     try:
-                        dashboards_response = requests.get(
-                            f"{superset_base}/chart/{chart_id}/dashboards",
+                        dashboard_resp = requests.get(
+                            f"{superset_base}/dashboard/{dashboard_id}",
                             headers=headers
                         )
-                        dashboards_response.raise_for_status()
-                        dashboards = dashboards_response.json().get("result", [])
-                    except requests.exceptions.HTTPError as e:
-                        if e.response.status_code == 404:
-                            logger.info(f"No dashboards found for chart {chart_id}")
-                            dashboards = []
-                        else:
-                            raise
+                        if dashboard_resp.ok:
+                            dashboard_data = dashboard_resp.json()
+                            positions = dashboard_data.get("positions", {})
 
-                    if not dashboards:
-                        logger.debug(f"No dashboards containing chart {chart_id}")
+                            chart_ids = {chart["id"] for chart in charts}
+                            new_positions = {
+                                k: v for k, v in positions.items()
+                                if not (isinstance(v, dict) and
+                                      v.get("meta", {}).get("chartId") in chart_ids)
+                            }
 
-                    for dashboard in dashboards:
-                        dashboard_id = dashboard["id"]
-
-                        try:
-                            # Dashboard position cleanup
-                            dashboard_resp = requests.get(
-                                f"{superset_base}/dashboard/{dashboard_id}",
-                                headers=headers
+                            # Update dashboard
+                            update_resp = requests.put(
+                                f"{superset_base}/api/v1/dashboard/{dashboard_id}",
+                                headers=headers,
+                                json={"positions": new_positions}
                             )
-                            if dashboard_resp.ok:
-                                dashboard_data = dashboard_resp.json()
-                                positions = dashboard_data.get("positions", {})
+                            update_resp.raise_for_status()
+                    except Exception as e:
+                        logger.warning(f"Failed to clean dashboard {dashboard_id}: {str(e)}")
+                        cleanup_success = False
 
-                                new_positions = {
-                                    key: val for key, val in positions.items()
-                                    if not (isinstance(val, dict) and
-                                        val.get("type") == "CHART" and
-                                        val.get("meta", {}).get("chartId") == chart_id)
-                                }
-
-                                requests.put(
-                                    f"{superset_base}/api/v1/dashboard/{dashboard_id}",
-                                    headers=headers,
-                                    json={"positions": new_positions}
-                                )
-                        except Exception as e:
-                            logger.warning(f"Failed to clean dashboard {dashboard_id}: {str(e)}")
-
-                    # Chart deletion
+                for chart in charts:
                     try:
-                        del_response = requests.delete(
-                            f"{superset_base}/chart/{chart_id}",
+                        del_resp = requests.delete(
+                            f"{superset_base}/chart/{chart['id']}",
                             headers=headers
                         )
-                        del_response.raise_for_status()
+                        del_resp.raise_for_status()
                     except Exception as e:
-                        logger.warning(f"Failed to delete chart {chart_id}: {str(e)}")
+                        logger.warning(f"Failed to delete chart {chart['id']}: {str(e)}")
                         cleanup_success = False
+
+                try:
+                    del_resp = requests.delete(
+                        f"{superset_base}/dataset/{dataset_id}",
+                        headers=headers
+                    )
+                    del_resp.raise_for_status()
+                except Exception as e:
+                    logger.warning(f"Failed to delete dataset {dataset_id}: {str(e)}")
+                    cleanup_success = False
 
             except Exception as dataset_error:
                 logger.error(f"Dataset cleanup failed: {str(dataset_error)}")
-                cleanup_success = False
-
-            # Dataset deletion
-            try:
-                del_dataset_response = requests.delete(
-                    f"{superset_base}/dataset/{dataset_id}",
-                    headers=headers
-                )
-                del_dataset_response.raise_for_status()
-            except Exception as e:
-                logger.warning(f"Failed to delete dataset {dataset_id}: {str(e)}")
                 cleanup_success = False
 
         return cleanup_success

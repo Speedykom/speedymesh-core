@@ -5,16 +5,7 @@ import { useTranslation } from 'react-i18next';
 import getConfig from 'next/config';
 import { toast } from 'react-toastify';
 import { FaCamera } from 'react-icons/fa';
-import {
-  Badge,
-  Button,
-  Card,
-  Divider,
-  SearchSelect,
-  SearchSelectItem,
-  Text,
-  TextInput,
-} from '@tremor/react';
+import { Badge, Button, Card, Divider, Text, TextInput } from '@tremor/react';
 import { useDropzone } from 'react-dropzone';
 import { Dialog, Transition } from '@headlessui/react';
 import {
@@ -26,7 +17,6 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import CryptoJS from 'crypto-js';
-import { countries } from '@/common/utils/countries';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
   useGetUserQuery,

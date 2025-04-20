@@ -160,8 +160,17 @@ export const dataProductApi: any = createApi({
         body: { question, dataType, suggestion },
       }),
     }),
-    checkDataProductName: builder.query<{ available: boolean }, string>({
-      query: (name) => `/check-name/?name=${encodeURIComponent(name)}`,
+    checkDataProductName: builder.query<
+      {
+        available: boolean;
+        message?: string;
+      },
+      string
+    >({
+      query: (name) => ({
+        url: 'dataproduct/check-name/',
+        params: { name },
+      }),
     }),
   }),
 });

@@ -160,6 +160,9 @@ export const dataProductApi: any = createApi({
         body: { question, dataType, suggestion },
       }),
     }),
+    checkDataProductName: builder.query<{ available: boolean }, string>({
+      query: (name) => `/check-name/?name=${encodeURIComponent(name)}`,
+    }),
   }),
 });
 
@@ -181,4 +184,5 @@ export const {
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
+  useCheckDataProductNameQuery,
 } = dataProductApi;

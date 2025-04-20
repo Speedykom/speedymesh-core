@@ -16,11 +16,12 @@ import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { dataProductApi, useCreateDataProductMutation } from '../data-product';
+import { dataProductApi, useCheckDataProductNameQuery, useCreateDataProductMutation } from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
 import { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import { useDebounce } from 'use-debounce';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
@@ -75,6 +76,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createProcess] = useCreateProcessMutation();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
 
+
   const initialState = {
     name: '',
     description: '',
@@ -98,6 +100,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     tags: [] as string[],
   };
   const [formData, setFormData] = useState(initialState);
+  const [nameError, setNameError] = useState('');
+  const [debouncedName] = useDebounce(formData.name, 300);
+  const { data: nameCheck } = useCheckDataProductNameQuery(debouncedName, {
+    skip: !debouncedName,
+  });
 
   const handleOnClose = () => {
     setFormData(initialState);
@@ -124,6 +131,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldName: '',
     newFieldType: '',
   });
+
+  useEffect(() => {
+    if (formData.name && nameCheck) {
+      if (!nameCheck.available) {
+        setNameError(t('errors.nameExists'));
+      } else {
+        setNameError('');
+      }
+    }
+  }, [nameCheck, formData.name]);
 
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
@@ -296,6 +313,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     } else if (!permittedCharactersRegex.test(formData.name)) {
       newErrors.name = t('errors.invalidDataProductName');
       valid = false;
+    } else if (nameError) {
+      newErrors.name = nameError;
+      valid = false;
     }
 
     if (!formData.data_pipeline) {
@@ -343,6 +363,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handleSubmit = async () => {
+    if (nameError) {
+      toast.error(t('errors.nameExists'));
+      return;
+    }
     try {
       const formattedScheduleDate = formData.scheduleDate || undefined;
 
@@ -444,7 +468,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         );
       }
     } catch (error: any) {
-      toast.error(error.message || 'Error', {
+      if (error.status === 409) {
+        setNameError(t('errors.nameExists'));
+        toast.error(t('errors.nameExists'));
+      } else {
+        toast.error(error.message || 'Error', {
         position: 'top-right',
         autoClose: 5000,
         hideProgressBar: false,
@@ -453,10 +481,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         draggable: true,
         progress: undefined,
         theme: 'light',
-      });
+  })}};
     }
-  };
-
   if (isTagsLoading) {
     return <div>Loading tags...</div>;
   }
@@ -540,13 +566,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <TextInput
                     value={formData.name}
                     placeholder={t('addDataProduct.name')}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    onChange={(e) => {
+                      handleInputChange('name', e.target.value);
+                      setNameError('');
+                    }}
+                    error={!!errors.name || !!nameError}
+                    className={errors.name || nameError ? 'border-red-500' : ''}
                   />
-                  {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                  {(errors.name || nameError) && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.name || nameError}
+                    </p>
                   )}
                 </div>
-
                 {/* Schedule Date */}
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">

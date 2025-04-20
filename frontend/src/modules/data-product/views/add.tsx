@@ -16,7 +16,11 @@ import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { dataProductApi, useCheckDataProductNameQuery, useCreateDataProductMutation } from '../data-product';
+import {
+  dataProductApi,
+  useCheckDataProductNameQuery,
+  useCreateDataProductMutation,
+} from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
 import { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
@@ -76,7 +80,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createProcess] = useCreateProcessMutation();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
 
-
   const initialState = {
     name: '',
     description: '',
@@ -100,10 +103,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     tags: [] as string[],
   };
   const [formData, setFormData] = useState(initialState);
+  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [nameError, setNameError] = useState('');
   const [debouncedName] = useDebounce(formData.name, 300);
   const { data: nameCheck } = useCheckDataProductNameQuery(debouncedName, {
-    skip: !debouncedName,
+    skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
   });
 
   const handleOnClose = () => {
@@ -113,7 +117,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentPage(1);
     onClose();
   };
-  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
@@ -133,14 +136,22 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   });
 
   useEffect(() => {
-    if (formData.name && nameCheck) {
+    if (!formData.name) {
+      setNameError('');
+      return;
+    }
+    if (!permittedCharactersRegex.test(formData.name)) {
+      setNameError(t('errors.invalidDataProductName'));
+      return;
+    }
+    if (nameCheck) {
       if (!nameCheck.available) {
-        setNameError(t('errors.nameExists'));
+        setNameError(nameCheck.message || t('errors.nameExists'));
       } else {
         setNameError('');
       }
     }
-  }, [nameCheck, formData.name]);
+  }, [nameCheck, formData.name, t]);
 
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
@@ -306,7 +317,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newFieldName: '',
       newFieldType: '',
     };
-
+    newErrors.name = '';
+    setNameError('');
     if (!formData.name) {
       newErrors.name = t('errors.nameRequired');
       valid = false;
@@ -363,6 +375,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handleSubmit = async () => {
+    if (!permittedCharactersRegex.test(formData.name)) {
+      toast.error(t('errors.invalidDataProductName'));
+      return;
+    }
     if (nameError) {
       toast.error(t('errors.nameExists'));
       return;
@@ -473,16 +489,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         toast.error(t('errors.nameExists'));
       } else {
         toast.error(error.message || 'Error', {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-  })}};
+          position: 'top-right',
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: 'light',
+        });
+      }
     }
+  };
   if (isTagsLoading) {
     return <div>Loading tags...</div>;
   }
@@ -566,7 +584,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <TextInput
                     value={formData.name}
                     placeholder={t('addDataProduct.name')}
-                    onChange={(e) => {
+                    onChange={(e: { target: { value: any } }) => {
                       handleInputChange('name', e.target.value);
                       setNameError('');
                     }}

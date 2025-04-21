@@ -1,19 +1,50 @@
 import { useTranslation } from 'react-i18next';
-import { Button, TextInput } from '@tremor/react';
-import { useState } from 'react';
+import {
+  Button,
+  TextInput,
+  Card,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@tremor/react';
+import { useState, useEffect } from 'react';
 import { useDeleteDataProductMutation } from '../data-product';
 import { toast } from 'react-toastify';
 import router from 'next/router';
+import { Loader } from '@/common/components/Loader';
+import { useGetChartsQuery } from '../../superset/superset';
 
 interface ModalProps {
   handleCancel: () => void;
   hideModal: () => void;
   productId: string;
 }
+
 export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
   const { t } = useTranslation();
   const [confirmationText, setConfirmationText] = useState('');
   const [deleteDataProduct] = useDeleteDataProductMutation();
+  const {
+    data: charts,
+    isLoading: isChartsLoading,
+    isSuccess: isChartsSuccess,
+  } = useGetChartsQuery('');
+  const [associatedCharts, setAssociatedCharts] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (isChartsSuccess) {
+      const filtered =
+        charts?.result.filter((element: any) => {
+          const dagId = element.datasource_name_text?.split('druid.')[1];
+          return dagId === productId;
+        }) || [];
+      setAssociatedCharts(filtered);
+    }
+  }, [isChartsSuccess, charts, productId]);
+
   const handleOk = (productId: string) => {
     deleteDataProduct(productId).then((res: any) => {
       if (res.error) {
@@ -21,19 +52,56 @@ export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
           position: 'top-right',
         });
       } else {
-        // toast.success(`${t('deleteDataProduct.successMessage')}`, {
-        //   position: 'top-right',
-        // });
         router.push('/data-products');
       }
     });
     hideModal();
   };
+
   return (
     <div data-testid="delete-chart-modal">
       <div className="mb-6">
         <div className="border-t h-90 w-full">
-          <div className="mt-5"></div>
+          {associatedCharts.length > 0 && (
+            <p className="bg-yellow-200 px-3 py-2 rounded-md mt-3 text-gray-500">
+              {t('deleteDataProduct.chartsWarningMessage')}
+            </p>
+          )}
+
+          <div className="mt-5">
+            {isChartsLoading && (
+              <div className="flex h-32 items-center justify-center">
+                <Loader />
+              </div>
+            )}
+          </div>
+
+          {isChartsSuccess && associatedCharts.length > 0 && (
+            <Card className="bg-white mt-4">
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>
+                      {t('deleteDataProduct.chartName')}
+                    </TableHeaderCell>
+                    <TableHeaderCell>
+                      {t('deleteDataProduct.chartStatus')}
+                    </TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {associatedCharts.map((chart) => (
+                    <TableRow key={chart.id}>
+                      <TableCell className="font-sans">{chart.name}</TableCell>
+                      <TableCell className="font-sans">
+                        {chart.status ? t('active') : t('inactive')}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          )}
 
           <div>
             <p className="mt-12 text-gray-500">

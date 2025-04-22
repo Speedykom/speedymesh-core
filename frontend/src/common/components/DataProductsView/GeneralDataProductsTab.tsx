@@ -44,8 +44,9 @@ export default function GeneralDataProducts({
   // Display 'Validation in progress...' for up to 2 minutes to avoid alarming users with
   // an error message while the validation is still running and results are not yet available
   const [showTemporaryMessage, setShowTemporaryMessage] = useState(false);
+  const isValidationError = Boolean(validationError);
   useEffect(() => {
-    if (validationError) {
+    if (isValidationError) {
       setShowTemporaryMessage(true);
       const timer = setTimeout(() => {
         setShowTemporaryMessage(false);
@@ -54,7 +55,7 @@ export default function GeneralDataProducts({
     } else {
       setShowTemporaryMessage(false);
     }
-  }, [validationError]);
+  }, [isValidationError]);
 
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
@@ -147,11 +148,6 @@ export default function GeneralDataProducts({
           <p className="text-lg py-1">
             {t('dataProductDetails.fourthCardDataContractLabel')}
           </p>
-          {isValidationLoading && (
-            <p className="text-sm text-gray-700">
-              {t('dataProductDetails.loadingValidationResult')}
-            </p>
-          )}
           {validationError && showTemporaryMessage && (
             <p className="text-sm text-gray-700">
               {t('dataProductDetails.validationProgress')}

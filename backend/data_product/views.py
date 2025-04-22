@@ -299,11 +299,11 @@ class DataProductViewSet(ViewSet):
                             title="New Data Product",
                             notification_type="DataProductChanged"
                         )
+                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 if data_product.access_type == "public":
-                    assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                     keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
-                elif data_product.access_type == "teamonly":
-                    assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
+                
+                    
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data product: {data_product.name}",

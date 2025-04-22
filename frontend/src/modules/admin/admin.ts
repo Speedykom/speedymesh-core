@@ -15,6 +15,7 @@ import {
   TeamMemberOfTeamAdminResponse,
   UserResponse,
   UserWithNoTeams,
+  OrganizationMap,
 } from './interface';
 
 export const adminApi = createApi({
@@ -22,6 +23,10 @@ export const adminApi = createApi({
   baseQuery,
   tagTypes: ['admin'],
   endpoints: (builder) => ({
+    getOrganizationsMap: builder.query<OrganizationMap, void>({
+      query: () => `/map/`,
+      providesTags: ['admin'],
+    }),
     listTeams: builder.query<ListTeamsResponse, void>({
       query: () => '/teams/',
       providesTags: ['admin'],
@@ -227,4 +232,5 @@ export const {
   useGetRealmRoleOfUserQuery,
   useGetUsersWithNoTeamsMutation,
   useAddUsersToTeamMutation,
+  useGetOrganizationsMapQuery,
 } = adminApi;

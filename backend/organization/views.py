@@ -8,6 +8,9 @@ from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 import json
 from enum import Enum
+from data_product.models import DataProduct
+from data_contract.models import DataContract
+from access_request.models import AccessRequest
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -210,3 +213,65 @@ class UserRealmRole(APIView):
         
         except Exception as e:
             return JsonResponse({"error": f"{str(e)}"}, status=500)
+
+
+
+class OrganizationMap(APIView):
+    def get(self, request):
+        keycloak_admin = get_keycloak_admin()
+        groups = keycloak_admin.get_groups()
+        
+        if not groups:
+            return Response({"error": "no organizations found"}, status=status.HTTP_404_NOT_FOUND)
+        
+        organizations = [{"id": group["id"], "name": group["name"], "path": group["path"]} for group in groups]
+        dp_count = DataProduct.objects.count()
+        dc_count = DataContract.objects.count()
+        
+        agreements = list(AccessRequest.objects.filter(status="APPROVED").values())
+        
+        org_agreements = {}
+
+        for agreement in agreements:
+            requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
+            resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+            requester_org_name = requester_team['path'].split('/')[1]
+            resource_org_name = resource_team['path'].split('/')[1]
+            
+            org_pair = "--".join(sorted([requester_org_name, resource_org_name]))
+            
+            agreement_metadata = {
+                "resource": str(agreement["resource"]),
+                "resource_name": agreement["resource_name"],
+                "resource_type": agreement["resource_type"],
+                "requester": str(agreement["requester"]),
+                "status": agreement["status"],
+                "creation_date": agreement["creation_date"].isoformat(),
+                "access_scope": agreement["access_scope"],
+                "purpose": agreement["purpose"],
+                "direction": f"{requester_org_name} → {resource_org_name}",
+                "organizations": sorted([requester_org_name, resource_org_name])
+            }
+            
+            if org_pair not in org_agreements:
+                org_agreements[org_pair] = []
+                
+            org_agreements[org_pair].append(agreement_metadata)
+        
+        agreements_list = []
+        for org_pair, agreements_data in org_agreements.items():
+            org1, org2 = org_pair.split("--")
+            agreements_list.append({
+                "organization_pair": [org1, org2],
+                "agreements": agreements_data,
+                "count": len(agreements_data)
+            })
+            
+        data = {
+            "organizations": organizations,
+            "data_product_count": dp_count,
+            "data_contract_count": dc_count,
+            "agreements": agreements_list,
+        }
+        
+        return Response(data, status=status.HTTP_200_OK)

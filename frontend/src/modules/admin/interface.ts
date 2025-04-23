@@ -282,6 +282,12 @@ export interface UserWithNoTeams {
   email: string;
 }
 
+export interface UserRealmRoleResponse {
+  user_data: {
+    role: string;
+    realm_roles: string[];
+  };
+}
 export interface OrganizationMap {
   organizations: {
     id: string;

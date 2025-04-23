@@ -196,20 +196,30 @@ class UserRealmRole(APIView):
 
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
+        
         try:
-            id = retrieve_current_user_id(request)
-            
-            if not id:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
                 return JsonResponse({"error": "user ID is missing"}, status=400)
-            
-            realm_roles = keycloak_admin.get_realm_roles_of_user(id)
+
+            realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
             
             if not realm_roles:
                 return JsonResponse({"error": "no roles found for the user"}, status=404)
+
+            role_names = list(set(role["name"] for role in realm_roles))
             
-            role_names = {role["name"] for role in realm_roles}
-            current_role = [role for role in UserRole if role.value in role_names][0].value
-            return JsonResponse({"realm_role": current_role}, status=200)
+            current_role_obj = next(
+                (role for role in UserRole if role.value in role_names), None
+            )
+            
+            current_role = current_role_obj.value if current_role_obj else None
+
+            response_data = {
+                "role": current_role,
+                "realm_roles": role_names
+            }
+            return JsonResponse({"user_data": response_data}, status=200)
         
         except Exception as e:
             return JsonResponse({"error": f"{str(e)}"}, status=500)

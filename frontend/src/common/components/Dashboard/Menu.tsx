@@ -120,7 +120,7 @@ export const SideNavLinks = (prop: MenuProps) => {
   const isUserInTeamOrOrg = userData?.team_org_membership;
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const userRealmRole = roleData?.realm_role;
+  const userRealmRole = roleData?.user_data.role;
   const filteredManagementLinks = ManagementLinks.filter(
     (link) =>
       hasPermission(link.scope) &&

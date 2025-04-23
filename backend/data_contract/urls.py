@@ -1,6 +1,6 @@
 
 from django.urls import path
-from .views import DataContractViewSet
+from .views import DataContractViewSet, MinioWebhookView
 
 urlpatterns = [
     # Retrieve, update, or delete a specific DataContract by its ID
@@ -30,4 +30,7 @@ urlpatterns = [
     path("<str:pk>/trigger-validation/", DataContractViewSet.as_view({
         'post': 'trigger_validation'
     }), name='data-contract-validation'),
+
+    #Trigger validation on MinIO event
+    path("webhooks/minio/", MinioWebhookView.as_view(), name='minio-webhook'),
 ]

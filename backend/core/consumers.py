@@ -73,7 +73,7 @@ class Consumer(AsyncWebsocketConsumer):
             "notification_type": event_type
         }))
 
-    async def data_product_validation_update(self, event):
+    async def validation_update(self, event):
         await self.send(text_data=json.dumps({
             'type': 'VALIDATION_UPDATE',
             'data_product_id': event['data_product_id'],

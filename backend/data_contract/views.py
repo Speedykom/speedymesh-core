@@ -561,7 +561,7 @@ class MinioWebhookView(APIView):
                             async_to_sync(channel_layer.group_send)(
                                 f"data_product_{data_product.id}",
                                 {
-                                    "type": "data_product_validation_update",
+                                    "type": "validation_update",
                                     "data_product_id": data_product.id,
                                     "validation_id": validation_result["id"],
                                 }

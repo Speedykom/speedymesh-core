@@ -1,6 +1,6 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   DataProduct,
   Tag,
@@ -11,10 +11,10 @@ import {
   useGetTagsQuery,
   useGetLatestValidationResultQuery,
 } from '@/modules/data-product/data-product';
-// import { useSelector } from 'react-redux';
-// import { useGetUserQuery } from '@/modules/user/user';
-// import { selectCurrentUser } from '@/modules/auth/auth';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '@/modules/auth/auth';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/solid';
+import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
 }
@@ -23,6 +23,17 @@ export default function GeneralDataProducts({
   dataProduct,
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
+  const currentUser = useSelector(selectCurrentUser);
+  const userId = currentUser?.id || '';
+  const { subscribeToDataProduct } = useWebSocket();
+
+  // Subscribe to data-product notifications
+  useEffect(() => {
+    if (userId) {
+      subscribeToDataProduct(dataProduct.id);
+    }
+  }, [userId, dataProduct.id, subscribeToDataProduct]);
+
   // Fetch latest validation result
   const {
     data: validationResult,
@@ -31,14 +42,11 @@ export default function GeneralDataProducts({
   } = useGetLatestValidationResultQuery(
     {
       dataProductId: dataProduct.id,
-      dataContractId: dataProduct.output_ports?.[0]?.dataContractId,
     },
     {
-      // Keep validation results fresh: refetch on mount, focus, reconnect, and every 30s
       refetchOnMountOrArgChange: true,
       refetchOnFocus: true,
       refetchOnReconnect: true,
-      pollingInterval: 30000,
     }
   );
   // Display 'Validation in progress...' for up to 2 minutes to avoid alarming users with
@@ -69,9 +77,7 @@ export default function GeneralDataProducts({
   const dataProductTags = availableTags.filter((availableTag) =>
     dataProduct.tags.includes(availableTag.id)
   );
-  // const currentUser = useSelector(selectCurrentUser);
-  // const myId = currentUser?.id || '';
-  // const { data: userData } = useGetUserQuery(myId);
+
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
       <Card className=" row-span-2 col-span-1 space-y-1 m-0!">

@@ -6,7 +6,9 @@ export type WebSocketEventType =
   | 'HOP_JOIN_QUEUE'
   | 'HOP_QUEUE_POSITION'
   | 'HOP_ERROR'
-  | 'NOTIFICATION';
+  | 'NOTIFICATION'
+  | 'VALIDATION_UPDATE'
+  | 'SUBSCRIBE_DATA_PRODUCT';
 export interface WebSocketMessage {
   type: WebSocketEventType;
   payload: {

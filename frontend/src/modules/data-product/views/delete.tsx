@@ -16,6 +16,9 @@ import { toast } from 'react-toastify';
 import router from 'next/router';
 import { Loader } from '@/common/components/Loader';
 import { useGetChartsQuery } from '../../superset/superset';
+import MediaQuery from 'react-responsive';
+import Link from 'next/link';
+import getConfig from 'next/config';
 
 interface ModalProps {
   handleCancel: () => void;
@@ -23,6 +26,17 @@ interface ModalProps {
   productId: string;
   dagId: string;
 }
+
+const translateTimeDelta = (timeDelta: string, t: any): string => {
+  const parts = timeDelta.split(' ');
+  if (parts.length === 3) {
+    const [value, unit] = parts;
+    const singularUnit = unit.endsWith('s') ? unit.slice(0, -1) : unit;
+    const key = `supersetcharts.${singularUnit}ago`;
+    return t(key, { value });
+  }
+  return timeDelta;
+};
 
 export const Delete = ({
   handleCancel,
@@ -39,6 +53,7 @@ export const Delete = ({
     isSuccess: isChartsSuccess,
   } = useGetChartsQuery('');
   const [associatedCharts, setAssociatedCharts] = useState<any[]>([]);
+  const { publicRuntimeConfig } = getConfig();
 
   useEffect(() => {
     if (isChartsSuccess) {
@@ -87,20 +102,60 @@ export const Delete = ({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell>
-                      {t('deleteDataProduct.chartName')}
-                    </TableHeaderCell>
-                    <TableHeaderCell>
-                      {t('deleteDataProduct.chartStatus')}
+                    <TableHeaderCell>{t('chartTitle')}</TableHeaderCell>
+                    <MediaQuery minWidth={768}>
+                      <TableHeaderCell>{t('visualizationType')}</TableHeaderCell>
+                    </MediaQuery>
+                    <MediaQuery minWidth={1090}>
+                      <TableHeaderCell>{t('dataset')}</TableHeaderCell>
+                    </MediaQuery>
+                    <MediaQuery minWidth={1220}>
+                      <TableHeaderCell>{t('createdBy')}</TableHeaderCell>
+                    </MediaQuery>
+                    <MediaQuery minWidth={1350}>
+                      <TableHeaderCell>{t('createdOn')}</TableHeaderCell>
+                      <TableHeaderCell>{t('modifiedBy')}</TableHeaderCell>
+                    </MediaQuery>
+                    <TableHeaderCell className="text-right">
+                      {t('lastModified')}
                     </TableHeaderCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {associatedCharts.map((chart) => (
                     <TableRow key={chart.id}>
-                      <TableCell className="font-sans">{chart.name}</TableCell>
-                      <TableCell className="font-sans">
-                        {chart.status ? t('active') : t('inactive')}
+                      <TableCell>
+                        <Link
+                          style={{ textDecoration: 'underline' }}
+                          href={`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}${chart.slice_url || '#'}`}
+                          target="_blank"
+                        >
+                          {chart.slice_name}
+                        </Link>
+                      </TableCell>
+                      <MediaQuery minWidth={768}>
+                        <TableCell>{chart.viz_type}</TableCell>
+                      </MediaQuery>
+                      <MediaQuery minWidth={1090}>
+                        <TableCell>{chart.datasource_name_text}</TableCell>
+                      </MediaQuery>
+                      <MediaQuery minWidth={1220}>
+                        <TableCell>
+                          {chart.created_by?.first_name}{' '}
+                          {chart.created_by?.last_name}
+                        </TableCell>
+                      </MediaQuery>
+                      <MediaQuery minWidth={1350}>
+                        <TableCell>
+                          {translateTimeDelta(chart.created_on_delta_humanized, t)}
+                        </TableCell>
+                        <TableCell>
+                          {chart.changed_by?.first_name}{' '}
+                          {chart.changed_by?.last_name}
+                        </TableCell>
+                      </MediaQuery>
+                      <TableCell className="justify-end">
+                        {translateTimeDelta(chart.changed_on_delta_humanized, t)}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -327,24 +327,24 @@ class DataProductViewSet(ViewSet):
                 keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
 
             elif data_product.access_type == "teamonly":
-            if data_product.access_type != "private":
-                team_admins = get_team_admins(team_id)
-                for team_admin in team_admins:
-                    assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                    if team_admin['id'] != owner_id:  
-                        self.notification_service.notify_user_sync(
-                            user_id=team_admin['id'],
-                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
-                            title="New Data Product",
-                            notification_type="DataProductChanged"
-                        )
-                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
+                if data_product.access_type != "private":
+                    team_admins = get_team_admins(team_id)
+                    for team_admin in team_admins:
+                        assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                        if team_admin['id'] != owner_id:
+                            self.notification_service.notify_user_sync(
+                                user_id=team_admin['id'],
+                                message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                                title="New Data Product",
+                                notification_type="DataProductChanged"
+                            )
+                    assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
 
             # Notify owner
                 if data_product.access_type == "public":
                     keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
-                
-                    
+
+
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data product: {data_product.name}",
@@ -804,14 +804,14 @@ class UsersAccessOnDataProductView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+
 class ValidationResultView(APIView):
     def get(self, request):
         data_product_id = request.query_params.get('data_product_id')
         data_contract_id = request.query_params.get('data_contract_id')
         if not data_product_id or not data_contract_id:
             return Response({"error": "data_product_id and data_contract_id are required"}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             # Fetch the latest ValidationResult for the data product, ordered by timestamp_end
             latest_result = ValidationResult.objects.filter(
@@ -821,11 +821,11 @@ class ValidationResultView(APIView):
 
             if not latest_result:
                 return Response({"error": "No validation results found"}, status=status.HTTP_404_NOT_FOUND)
-            
+
             result_data = ValidationResultSerializer(latest_result).data
 
             return Response(result_data, status=status.HTTP_200_OK)
-        
+
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

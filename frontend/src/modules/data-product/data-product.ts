@@ -13,7 +13,7 @@ import {
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct', 'Tag'],
+  tagTypes: ['DataProduct', 'Tag', 'ValidationResult'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
@@ -163,15 +163,17 @@ export const dataProductApi: any = createApi({
     }),
     getLatestValidationResult: builder.query<
       ValidationResult,
-      { dataProductId: string; dataContractId: string }
+      { dataProductId: string }
     >({
-      query: ({ dataProductId, dataContractId }) => ({
+      query: ({ dataProductId }) => ({
         url: '/dataproduct/validation-result/latest/',
         params: {
           data_product_id: dataProductId,
-          data_contract_id: dataContractId,
         },
       }),
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationResult', id: dataProductId },
+      ],
     }),
   }),
 });

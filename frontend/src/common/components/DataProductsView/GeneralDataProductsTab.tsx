@@ -1,6 +1,6 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   DataProduct,
   Tag,

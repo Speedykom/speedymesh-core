@@ -104,7 +104,9 @@ export const Delete = ({
                   <TableRow>
                     <TableHeaderCell>{t('chartTitle')}</TableHeaderCell>
                     <MediaQuery minWidth={768}>
-                      <TableHeaderCell>{t('visualizationType')}</TableHeaderCell>
+                      <TableHeaderCell>
+                        {t('visualizationType')}
+                      </TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1090}>
                       <TableHeaderCell>{t('dataset')}</TableHeaderCell>
@@ -147,7 +149,10 @@ export const Delete = ({
                       </MediaQuery>
                       <MediaQuery minWidth={1350}>
                         <TableCell>
-                          {translateTimeDelta(chart.created_on_delta_humanized, t)}
+                          {translateTimeDelta(
+                            chart.created_on_delta_humanized,
+                            t
+                          )}
                         </TableCell>
                         <TableCell>
                           {chart.changed_by?.first_name}{' '}
@@ -155,7 +160,10 @@ export const Delete = ({
                         </TableCell>
                       </MediaQuery>
                       <TableCell className="justify-end">
-                        {translateTimeDelta(chart.changed_on_delta_humanized, t)}
+                        {translateTimeDelta(
+                          chart.changed_on_delta_humanized,
+                          t
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -40,13 +40,17 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const productId = Array.isArray(id) ? id[0] : id;
-  const showDataProductDeleteConfirmModal = (productId: string) => {
+  const showDataProductDeleteConfirmModal = (
+    productId: string,
+    dagId: string
+  ) => {
     showModal({
       title: `${t('deleteDataProduct.title')}`,
       Component: () => (
         <div>
           <Delete
             productId={productId}
+            dagId={dagId}
             hideModal={hideModal}
             handleCancel={handleCancel}
           />
@@ -178,7 +182,10 @@ export default function DataProductDetailsPage() {
                 className="hover:bg-transparent mt-2 sm:mt-0 text-[#3B82F6]"
                 size="md"
                 onClick={() =>
-                  showDataProductDeleteConfirmModal(productId ? productId : '')
+                  showDataProductDeleteConfirmModal(
+                    productId ? productId : '',
+                    dataProduct.name
+                  )
                 }
               >
                 {t('dataProductDetails.deleteButton')}

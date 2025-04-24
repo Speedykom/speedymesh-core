@@ -21,9 +21,15 @@ interface ModalProps {
   handleCancel: () => void;
   hideModal: () => void;
   productId: string;
+  dagId: string;
 }
 
-export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
+export const Delete = ({
+  handleCancel,
+  hideModal,
+  productId,
+  dagId,
+}: ModalProps) => {
   const { t } = useTranslation();
   const [confirmationText, setConfirmationText] = useState('');
   const [deleteDataProduct] = useDeleteDataProductMutation();
@@ -38,12 +44,12 @@ export const Delete = ({ handleCancel, hideModal, productId }: ModalProps) => {
     if (isChartsSuccess) {
       const filtered =
         charts?.result.filter((element: any) => {
-          const dagId = element.datasource_name_text?.split('druid.')[1];
-          return dagId === productId;
+          const chartdagId = element.datasource_name_text?.split('druid.')[1];
+          return chartdagId === dagId;
         }) || [];
       setAssociatedCharts(filtered);
     }
-  }, [isChartsSuccess, charts, productId]);
+  }, [isChartsSuccess, charts, dagId]);
 
   const handleOk = (productId: string) => {
     deleteDataProduct(productId).then((res: any) => {

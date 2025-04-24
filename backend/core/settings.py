@@ -214,6 +214,10 @@ MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
 MINIO_BUCKET_NAME = os.getenv("MINIO_BUCKET")
 MINIO_ENDPOINT = os.getenv("MINIO_URL")
 
+# MinIO bucket names
+DATA_CONTRACTS_BUCKET_NAME = os.getenv("DATA_CONTRACTS_BUCKET", "data-contracts")
+DATA_PRODUCTS_BUCKET_NAME = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+
 # EMAIL TRASMISSION SETTINGS
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

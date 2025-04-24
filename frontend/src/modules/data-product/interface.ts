@@ -100,3 +100,22 @@ export interface Team {
   id: string;
   name: string;
 }
+
+export interface ValidationResult {
+  id: string;
+  data_product_id: string;
+  data_contract_id: string;
+  data_contract_version: string;
+  timestamp_start: string;
+  timestamp_end: string;
+  result: string;
+  checks: ValidationCheck[];
+  details: any;
+}
+
+export interface ValidationCheck {
+  type: string;
+  name: string;
+  result: string;
+  reason: string;
+}

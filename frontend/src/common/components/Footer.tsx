@@ -77,7 +77,7 @@ const Footer: React.FC = () => {
   return (
     <>
       <footer
-        className={`${inter.className} bg-white py-2 md:py-2 sticky bottom-0 w-full z-40 shadow-md border-t border-gray-100`}
+        className={`${inter.className} bg-white py-2 md:py-2 sticky bottom-0 w-full z-0 shadow-md border-t border-gray-100`}
       >
         <div className="container mx-auto max-w-screen-lg px-4">
           <div className="flex items-center justify-between flex-wrap gap-y-2">

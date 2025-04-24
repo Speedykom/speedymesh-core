@@ -481,15 +481,27 @@ class DataProductViewSet(ViewSet):
 
             owner_id = current_user["id"]
 
-            # Delete all versions of the DataProduct from MinIO
+            # Delete all resource versions of the DataProduct from MinIO
             try:
                 bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
-                object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
+                base_path = f"{owner_id}/{data_product.name}/"
+                objects = client.list_objects(
+                bucket_name,
+                prefix=base_path,
+                recursive=True,
+                include_version=True
+            )
+                deletion_errors = []
+                for obj in objects:
+                    try:
+                        client.remove_object(bucket_name, obj.object_name, version_id=obj.version_id)
+                    except S3Error as e:
+                        deletion_errors.append(f"Failed to delete {obj.object_name}: {str(e)}")
+                        logger.error(f"MinIO deletion error: {obj.object_name} - {str(e)}")
 
-                # List and delete all versions of the object
-                versions = client.list_objects(bucket_name, prefix=object_name, include_version=True)
-                for version in versions:
-                    client.remove_object(bucket_name, version.object_name, version_id=version.version_id)
+                if deletion_errors:
+                    resource_errors.append("Partial failure deleting MinIO objects: " + "; ".join(deletion_errors))
+
                 # Delete associated Keycloak roles
                 #keycloak_admin = get_keycloak_admin()
                 #keycloak_admin.delete_realm_role(f"{data_product.id}_owner")

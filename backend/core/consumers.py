@@ -7,6 +7,7 @@ class Consumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.user_id = self.scope['url_route']['kwargs']['user_id']
         self.room_name = f'user_{self.user_id}'
+        self.data_product_groups = set()
         
         # Initialize handlers
         self.hop_handler = HopHandler(self)
@@ -36,6 +37,8 @@ class Consumer(AsyncWebsocketConsumer):
             'notifications',
             self.channel_name
         )
+        for group in self.data_product_groups:
+            await self.channel_layer.group_discard(group, self.channel_name)
         
         await self.hop_handler.cleanup_user_instance()
 
@@ -48,6 +51,13 @@ class Consumer(AsyncWebsocketConsumer):
             await self.hop_handler.handle_message(message_type[4:], payload)
         elif message_type.startswith('NOTIFICATION_'):
             await self.notification_handler.handle_message(message_type[13:], payload)
+        elif message_type == 'SUBSCRIBE_DATA_PRODUCT':
+            # Frontend requests to join a data-product group
+            data_product_id = payload.get('data_product_id')
+            if data_product_id:
+                group_name = f'data_product_{data_product_id}'
+                self.data_product_groups.add(group_name)
+                await self.channel_layer.group_add(group_name, self.channel_name)
 
     async def hop_message(self, event):
         await self.send(text_data=json.dumps(event['message']))
@@ -63,3 +73,9 @@ class Consumer(AsyncWebsocketConsumer):
             "notification_type": event_type
         }))
 
+    async def data_product_validation_update(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'VALIDATION_UPDATE',
+            'data_product_id': event['data_product_id'],
+            'validation_id': event['validation_id'],
+        }))

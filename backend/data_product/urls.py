@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import DataProductAssistantView, DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView
+from .views import DataProductAssistantView, DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView, ValidationResultView
 
 urlpatterns = [
     # Check uniqueness of DataProduct name
@@ -45,4 +45,7 @@ urlpatterns = [
     path("/<str:pk>/query-model/", DataProductAssistantView.as_view({
         'post': 'analyse_data'
     }), name='data-product-analyze-data'),
+
+    # Retrieve the latest ValidationResult of a data-product
+    path("/validation-result/latest/", ValidationResultView.as_view(), name='latest-validation-result'),
 ]

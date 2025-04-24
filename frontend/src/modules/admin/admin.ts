@@ -15,6 +15,7 @@ import {
   TeamMemberOfTeamAdminResponse,
   UserResponse,
   UserWithNoTeams,
+  UserRealmRoleResponse,
   OrganizationMap,
 } from './interface';
 
@@ -178,7 +179,7 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    getRealmRoleOfUser: builder.query<{ realm_role: string }, void>({
+    getRealmRoleOfUser: builder.query<UserRealmRoleResponse, void>({
       query: () => '/myrealmrole/',
       providesTags: ['admin'],
     }),

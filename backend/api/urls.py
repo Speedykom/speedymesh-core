@@ -13,6 +13,8 @@ from access_request import views as access_request_view
 from users import views as users_view
 
 urlpatterns = [
+    
+    path("map/", organizations_view.OrganizationMap.as_view()),
 
     ## ---------------------- Auth Endpoints -----------------------------------
     path("auth/token", auth_view.KeycloakTokenAPI.as_view()),
@@ -36,7 +38,9 @@ urlpatterns = [
     path("account/user/access_requests/<str:resource_id>", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view
 
     path("account/user/<str:id>/", views.UserDetailView.as_view()),  # get user
-    path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # delete user
+    path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # soft delete user
+    path("account/user/<str:id>/delete-permanently", views.UserDetailView.as_view()),  # permanent user delete
+    path("account/user/<str:id>/disable", views.UserDetailView.as_view()),  # disable user
     path("account/user/<str:id>/update", views.UserDetailView.as_view()),  # update user
     path("account/user/<str:id>/roles", views.UserRolesView.as_view()),  # assign user
     path("account/user/<str:id>/avatar", views.UserAvatarView.as_view()),  # get or update avatar
@@ -125,5 +129,5 @@ urlpatterns = [
     path("auth/roles", auth_view.Roles.as_view()),
     path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
   # ---------------------- Backup Management Endpoints -----------------
-    path("backup", include("backup.urls"))
+    path("backup", include("backup.urls")),
 ]

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import DataProduct
+from .models import DataProduct, ValidationResult
 
 class DataProductSerializer(serializers.ModelSerializer):
 
@@ -10,3 +10,8 @@ class DataProductSerializer(serializers.ModelSerializer):
             # still validation for owner_name but not strict
             'owner_name': {'required': False}
         }
+
+class ValidationResultSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ValidationResult
+        fields = '__all__'

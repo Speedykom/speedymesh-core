@@ -68,13 +68,6 @@ export const dataContractApi = createApi({
       query: ({ id, versionId, objectName }) =>
         `/datacontract/${id}/${objectName}/versions/${versionId}/`,
     }),
-
-    triggerValidation: builder.mutation({
-      query: (id) => ({
-        url: `/datacontract/${id}/trigger-validation/`,
-        method: 'POST',
-      }),
-    }),
   }),
 });
 
@@ -86,5 +79,4 @@ export const {
   useDeleteDataContractMutation,
   useListDataContractVersionsQuery,
   useGetDataContractYAMLVersionQuery,
-  useTriggerValidationMutation,
 } = dataContractApi;

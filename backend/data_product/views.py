@@ -313,9 +313,7 @@ class DataProductViewSet(ViewSet):
                                 notification_type="DataProductChanged"
                             )
                     assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
-
-            # Notify owner
-                if data_product.access_type == "public":
+                elif data_product.access_type == "public":
                     keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
 
 

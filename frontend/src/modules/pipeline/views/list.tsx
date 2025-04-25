@@ -178,8 +178,26 @@ export const MyPipelines = () => {
   };
   return (
     <div className="px-4">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mt-4 mb-2 gap-2">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center mt-4 mb-2 gap-2">
         <h2 className="text-2xl font-semibold">{t('dataPipelines.title')}</h2>
+        <div className='flex gap-x-2'>
+          {hasPermission('pipeline:add') && (
+            <div className="flex items-center gap-2">
+              <MdAddBox size={30} color="#00764B" />
+              <Button variant="light" onClick={showConfirmModal}>
+                {t('createPipeline')}
+              </Button>
+            </div>
+          )}
+          {hasPermission('pipeline:add') && (
+            <Button className="bg-primary" onClick={() => setUploadDrawer(true)}>
+              {t('uploadPipeline')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:justify-between sm:flex-row gap-2 my-5">
         <TextInput
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -187,22 +205,6 @@ export const MyPipelines = () => {
           placeholder={t('dataProduct.searchPlaceholder')}
           className="w-full md:w-96"
         />
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-2 mb-4">
-        {hasPermission('pipeline:add') && (
-          <div className="flex items-center gap-2">
-            <MdAddBox size={30} color="#00764B" />
-            <Button variant="light" onClick={showConfirmModal}>
-              {t('createPipeline')}
-            </Button>
-          </div>
-        )}
-        {hasPermission('pipeline:add') && (
-          <Button className="bg-primary" onClick={() => setUploadDrawer(true)}>
-            {t('uploadPipeline')}
-          </Button>
-        )}
         <Select className="w-40" defaultValue="">
           <SelectItem value="1">Consumers</SelectItem>
           <SelectItem value="2">Last Update</SelectItem>

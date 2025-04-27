@@ -785,431 +785,6 @@
   },
   "clients": [
     {
-      "id": "124138ae-d2f7-4d57-803c-4d239ba05e12",
-      "clientId": "${KEYCLOAK_CLIENT_ID}",
-      "name": "SpeedyMesh Staging",
-      "description": "",
-      "rootUrl": "${BACKEND_PUBLIC_URL}",
-      "adminUrl": "",
-      "baseUrl": "${BACKEND_PUBLIC_URL}",
-      "surrogateAuthRequired": false,
-      "enabled": true,
-      "alwaysDisplayInConsole": false,
-      "clientAuthenticatorType": "client-secret",
-      "secret": "${BACKEND_CLIENT_SECRET}",
-      "redirectUris": ["${BACKEND_PUBLIC_URL}/*"],
-      "webOrigins": ["${BACKEND_PUBLIC_URL}"],
-      "notBefore": 0,
-      "bearerOnly": false,
-      "consentRequired": false,
-      "standardFlowEnabled": true,
-      "implicitFlowEnabled": true,
-      "directAccessGrantsEnabled": true,
-      "serviceAccountsEnabled": true,
-      "authorizationServicesEnabled": true,
-      "publicClient": false,
-      "frontchannelLogout": true,
-      "protocol": "openid-connect",
-      "attributes": {
-        "oidc.ciba.grant.enabled": "false",
-        "client.secret.creation.time": "1686753393",
-        "backchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": "${BACKEND_PUBLIC_URL}/*",
-        "display.on.consent.screen": "false",
-        "oauth2.device.authorization.grant.enabled": "false",
-        "backchannel.logout.revoke.offline.tokens": "false"
-      },
-      "authenticationFlowBindingOverrides": {},
-      "fullScopeAllowed": true,
-      "nodeReRegistrationTimeout": -1,
-      "protocolMappers": [
-        {
-          "id": "3a71562f-8bce-4191-9062-e8114da4a7cd",
-          "name": "Client ID",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.session.note": "clientId",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "clientId",
-            "jsonType.label": "String",
-            "userinfo.token.claim": "true"
-          }
-        },
-        {
-          "id": "255e4127-7842-4bcf-9373-bc63dd583421",
-          "name": "Client Host",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.session.note": "clientHost",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "clientHost",
-            "jsonType.label": "String",
-            "userinfo.token.claim": "true"
-          }
-        },
-        {
-          "id": "fb889a50-2431-4c30-8c71-706e2d69e999",
-          "name": "Client IP Address",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.session.note": "clientAddress",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "clientAddress",
-            "jsonType.label": "String",
-            "userinfo.token.claim": "true"
-          }
-        }
-      ],
-      "defaultClientScopes": [
-        "web-origins",
-        "acr",
-        "roles",
-        "profile",
-        "email"
-      ],
-      "optionalClientScopes": [
-        "address",
-        "phone",
-        "offline_access",
-        "microprofile-jwt"
-      ],
-      "authorizationSettings": {
-        "allowRemoteResourceManagement": true,
-        "policyEnforcementMode": "ENFORCING",
-        "resources": [],
-        "policies": [
-          {
-            "name": "user_policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "fetchRoles": "false",
-              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/standard_user\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "organization_owner_policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "fetchRoles": "false",
-              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/organization_admin\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "team_owner_policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "fetchRoles": "false",
-              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/team_admin\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "super_admin_policy",
-            "description": "",
-            "type": "role",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "fetchRoles": "false",
-              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/super_admin\",\"required\":false}]"
-            }
-          },
-          {
-            "name": "Users Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "defaultResourceType": "",
-              "applyPolicies": "[\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
-              "scopes": "[\"user:add\",\"user:update\",\"user:read\",\"users:delete\"]"
-            }
-          },
-          {
-            "name": "Dashboard Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "defaultResourceType": "",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
-              "scopes": "[\"dashboard:read\"]"
-            }
-          },
-          {
-            "name": "Chart Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"chart:read\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Process Chain Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"process:delete\",\"process:run\",\"process:add\",\"process:update\",\"process:read\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Pipeline Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"pipeline:read\",\"pipeline:update\",\"pipeline:add\",\"pipeline:delete\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Account Management",
-            "description": "This permission allows users to manage their own accounts.",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"user:update\",\"user:read\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Data Product Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Data Contract Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
-              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Organization Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"organization:update\",\"team:read\",\"organization:read\",\"team:update\",\"team:add\",\"organization:add\",\"organization:remove\",\"team:remove\"]",
-              "applyPolicies": "[\"super_admin_policy\"]"
-            }
-          },
-          {
-            "name": "Team Management",
-            "description": "",
-            "type": "scope",
-            "logic": "POSITIVE",
-            "decisionStrategy": "UNANIMOUS",
-            "config": {
-              "scopes": "[\"team:read\",\"team:update\",\"team:add\",\"team:remove\"]",
-              "applyPolicies": "[\"organization_owner_policy\",\"super_admin_policy\"]"
-            }
-          }
-        ],
-        "scopes": [
-          {
-            "name": "organization:add",
-            "iconUri": "",
-            "displayName": "Add an organzation"
-          },
-          {
-            "name": "organization:update",
-            "iconUri": "",
-            "displayName": "Update an organization"
-          },
-          {
-            "name": "organization:remove",
-            "iconUri": "",
-            "displayName": "Delete an organization"
-          },
-          {
-            "name": "team:add",
-            "iconUri": "",
-            "displayName": "Add a team"
-          },
-          {
-            "name": "team:update",
-            "iconUri": "",
-            "displayName": "update a team"
-          },
-          {
-            "name": "team:remove",
-            "iconUri": "",
-            "displayName": "delete a team"
-          },
-          {
-            "name": "user:add",
-            "iconUri": "",
-            "displayName": "Add users"
-          },
-          {
-            "name": "user:read",
-            "iconUri": "",
-            "displayName": "Read users"
-          },
-          {
-            "name": "user:update",
-            "iconUri": "",
-            "displayName": "Update User"
-          },
-          {
-            "name": "users:delete",
-            "iconUri": "",
-            "displayName": "Delete User"
-          },
-          {
-            "name": "dashboard:read",
-            "iconUri": "",
-            "displayName": "View Dashboards"
-          },
-          {
-            "name": "chart:read",
-            "iconUri": "",
-            "displayName": "View Charts"
-          },
-          {
-            "name": "process:add",
-            "iconUri": "",
-            "displayName": "Create a process chain"
-          },
-          {
-            "name": "process:read",
-            "iconUri": "",
-            "displayName": "Read process chains"
-          },
-          {
-            "name": "process:update",
-            "iconUri": "",
-            "displayName": "Update a process chain"
-          },
-          {
-            "name": "process:delete",
-            "iconUri": "",
-            "displayName": "Delete a process chain"
-          },
-          {
-            "name": "process:run",
-            "iconUri": "",
-            "displayName": "Run a Process Chain"
-          },
-          {
-            "name": "pipeline:add",
-            "iconUri": "",
-            "displayName": "Add a pipeline"
-          },
-          {
-            "name": "pipeline:read",
-            "iconUri": "",
-            "displayName": "View pipelines"
-          },
-          {
-            "name": "pipeline:update",
-            "iconUri": "",
-            "displayName": "Update a pipeline"
-          },
-          {
-            "name": "pipeline:delete",
-            "iconUri": "",
-            "displayName": "Delete a pipeline"
-          },
-          {
-            "name": "data-product:read",
-            "iconUri": "",
-            "displayName": "data-product:read"
-          },
-          {
-            "name": "data-contract:read",
-            "iconUri": "",
-            "displayName": "data-contract:read"
-          },
-          {
-            "name": "data-contract:add",
-            "iconUri": "",
-            "displayName": "data-contract:add"
-          },
-          {
-            "name": "data-contract:delete",
-            "iconUri": "",
-            "displayName": "data-contract:delete"
-          },
-          {
-            "name": "data-contract:update",
-            "iconUri": "",
-            "displayName": "data-contract:update"
-          },
-          {
-            "name": "data-product:add",
-            "iconUri": "",
-            "displayName": "data-product:add"
-          },
-          {
-            "name": "data-product:delete",
-            "iconUri": "",
-            "displayName": "data-product:delete"
-          },
-          {
-            "name": "data-product:update",
-            "iconUri": "",
-            "displayName": "data-product:update"
-          },
-          {
-            "name": "organization:read",
-            "iconUri": "",
-            "displayName": "Read an organzation"
-          },
-          {
-            "name": "team:read",
-            "iconUri": "",
-            "displayName": "Read a team"
-          }
-        ],
-        "decisionStrategy": "UNANIMOUS"
-      },
-      "access": {
-        "view": true,
-        "configure": true,
-        "manage": true
-      }
-    },
-    {
       "id": "f92914f0-4a4f-4713-8415-ee74b92a98d5",
       "clientId": "account",
       "name": "${client_account}",
@@ -2136,6 +1711,431 @@
         "offline_access",
         "microprofile-jwt"
       ]
+    },
+    {
+      "id": "124138ae-d2f7-4d57-803c-4d239ba05e12",
+      "clientId": "${KEYCLOAK_CLIENT_ID}",
+      "name": "SpeedyMesh Staging",
+      "description": "",
+      "rootUrl": "${BACKEND_PUBLIC_URL}",
+      "adminUrl": "",
+      "baseUrl": "${BACKEND_PUBLIC_URL}",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${BACKEND_CLIENT_SECRET}",
+      "redirectUris": ["${BACKEND_PUBLIC_URL}/*"],
+      "webOrigins": ["${BACKEND_PUBLIC_URL}"],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "oidc.ciba.grant.enabled": "false",
+        "client.secret.creation.time": "1686753393",
+        "backchannel.logout.session.required": "true",
+        "post.logout.redirect.uris": "${BACKEND_PUBLIC_URL}/*",
+        "display.on.consent.screen": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "id": "3a71562f-8bce-4191-9062-e8114da4a7cd",
+          "name": "Client ID",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientId",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientId",
+            "jsonType.label": "String",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "id": "255e4127-7842-4bcf-9373-bc63dd583421",
+          "name": "Client Host",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientHost",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientHost",
+            "jsonType.label": "String",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "id": "fb889a50-2431-4c30-8c71-706e2d69e999",
+          "name": "Client IP Address",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientAddress",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientAddress",
+            "jsonType.label": "String",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": true,
+        "policyEnforcementMode": "ENFORCING",
+        "resources": [],
+        "policies": [
+          {
+            "name": "user_policy",
+            "description": "",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/standard_user\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "organization_owner_policy",
+            "description": "",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/organization_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "team_owner_policy",
+            "description": "",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/team_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "super_admin_policy",
+            "description": "",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "fetchRoles": "false",
+              "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/super_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "Users Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "",
+              "applyPolicies": "[\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
+              "scopes": "[\"user:add\",\"user:update\",\"user:read\",\"users:delete\"]"
+            }
+          },
+          {
+            "name": "Dashboard Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]",
+              "scopes": "[\"dashboard:read\"]"
+            }
+          },
+          {
+            "name": "Chart Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"chart:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Process Chain Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"process:delete\",\"process:run\",\"process:add\",\"process:update\",\"process:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Pipeline Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"pipeline:read\",\"pipeline:update\",\"pipeline:add\",\"pipeline:delete\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Account Management",
+            "description": "This permission allows users to manage their own accounts.",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"user:update\",\"user:read\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Data Product Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"data-product:read\",\"data-product:add\",\"data-product:delete\",\"data-product:update\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Data Contract Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"data-contract:delete\",\"data-contract:read\",\"data-contract:update\",\"data-contract:add\"]",
+              "applyPolicies": "[\"user_policy\",\"team_owner_policy\",\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Organization Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"organization:update\",\"team:read\",\"organization:read\",\"team:update\",\"team:add\",\"organization:add\",\"organization:remove\",\"team:remove\"]",
+              "applyPolicies": "[\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "Team Management",
+            "description": "",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "scopes": "[\"team:read\",\"team:update\",\"team:add\",\"team:remove\"]",
+              "applyPolicies": "[\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          }
+        ],
+        "scopes": [
+          {
+            "name": "organization:add",
+            "iconUri": "",
+            "displayName": "Add an organzation"
+          },
+          {
+            "name": "organization:update",
+            "iconUri": "",
+            "displayName": "Update an organization"
+          },
+          {
+            "name": "organization:remove",
+            "iconUri": "",
+            "displayName": "Delete an organization"
+          },
+          {
+            "name": "team:add",
+            "iconUri": "",
+            "displayName": "Add a team"
+          },
+          {
+            "name": "team:update",
+            "iconUri": "",
+            "displayName": "update a team"
+          },
+          {
+            "name": "team:remove",
+            "iconUri": "",
+            "displayName": "delete a team"
+          },
+          {
+            "name": "user:add",
+            "iconUri": "",
+            "displayName": "Add users"
+          },
+          {
+            "name": "user:read",
+            "iconUri": "",
+            "displayName": "Read users"
+          },
+          {
+            "name": "user:update",
+            "iconUri": "",
+            "displayName": "Update User"
+          },
+          {
+            "name": "users:delete",
+            "iconUri": "",
+            "displayName": "Delete User"
+          },
+          {
+            "name": "dashboard:read",
+            "iconUri": "",
+            "displayName": "View Dashboards"
+          },
+          {
+            "name": "chart:read",
+            "iconUri": "",
+            "displayName": "View Charts"
+          },
+          {
+            "name": "process:add",
+            "iconUri": "",
+            "displayName": "Create a process chain"
+          },
+          {
+            "name": "process:read",
+            "iconUri": "",
+            "displayName": "Read process chains"
+          },
+          {
+            "name": "process:update",
+            "iconUri": "",
+            "displayName": "Update a process chain"
+          },
+          {
+            "name": "process:delete",
+            "iconUri": "",
+            "displayName": "Delete a process chain"
+          },
+          {
+            "name": "process:run",
+            "iconUri": "",
+            "displayName": "Run a Process Chain"
+          },
+          {
+            "name": "pipeline:add",
+            "iconUri": "",
+            "displayName": "Add a pipeline"
+          },
+          {
+            "name": "pipeline:read",
+            "iconUri": "",
+            "displayName": "View pipelines"
+          },
+          {
+            "name": "pipeline:update",
+            "iconUri": "",
+            "displayName": "Update a pipeline"
+          },
+          {
+            "name": "pipeline:delete",
+            "iconUri": "",
+            "displayName": "Delete a pipeline"
+          },
+          {
+            "name": "data-product:read",
+            "iconUri": "",
+            "displayName": "data-product:read"
+          },
+          {
+            "name": "data-contract:read",
+            "iconUri": "",
+            "displayName": "data-contract:read"
+          },
+          {
+            "name": "data-contract:add",
+            "iconUri": "",
+            "displayName": "data-contract:add"
+          },
+          {
+            "name": "data-contract:delete",
+            "iconUri": "",
+            "displayName": "data-contract:delete"
+          },
+          {
+            "name": "data-contract:update",
+            "iconUri": "",
+            "displayName": "data-contract:update"
+          },
+          {
+            "name": "data-product:add",
+            "iconUri": "",
+            "displayName": "data-product:add"
+          },
+          {
+            "name": "data-product:delete",
+            "iconUri": "",
+            "displayName": "data-product:delete"
+          },
+          {
+            "name": "data-product:update",
+            "iconUri": "",
+            "displayName": "data-product:update"
+          },
+          {
+            "name": "organization:read",
+            "iconUri": "",
+            "displayName": "Read an organzation"
+          },
+          {
+            "name": "team:read",
+            "iconUri": "",
+            "displayName": "Read a team"
+          }
+        ],
+        "decisionStrategy": "UNANIMOUS"
+      },
+      "access": {
+        "view": true,
+        "configure": true,
+        "manage": true
+      }
     },
     {
       "id": "3a1ffc48-d57d-456a-ae3f-e7c806e12bab",

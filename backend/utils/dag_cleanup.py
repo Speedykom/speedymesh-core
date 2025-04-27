@@ -55,7 +55,7 @@ def delete_superset_dataset(dataset_name):
         superset_base = os.getenv("SUPERSET_BASE_URL")
 
         # Find dataset
-        search_url = f"{superset_base}/dataset"
+        search_url = f"{superset_base}/api/v1/dataset"
         search_params = {"q": json.dumps({
             "filters": [{"col": "table_name", "opr": "eq", "value": dataset_name}]
         })}
@@ -75,25 +75,43 @@ def delete_superset_dataset(dataset_name):
             dataset_id = dataset["id"]
 
             try:
-                # Get dependencies
-                relations_url = f"{superset_base}/dataset/{dataset_id}/related_objects"
+                relations_url = f"{superset_base}/api/v1/dataset/{dataset_id}/related_objects"
                 relations_response = requests.get(relations_url, headers=headers)
 
                 if relations_response.status_code == 200:
                     relations = relations_response.json()
-                    # Delete charts
-                    for chart in relations.get("charts", []):
-                        chart_response = requests.delete(
-                            f"{superset_base}/chart/{chart['id']}",
-                            headers=headers
-                        )
-                        if chart_response.status_code != 200:
-                            log.warning("Failed to delete chart %s: %s", chart['id'], chart_response.text)
+                    charts = relations.get("charts", [])
+
+                    for chart in charts:
+                        try:
+                            # Extract chart ID from different possible formats
+                            if isinstance(chart, dict):
+                                chart_id = str(chart.get('id', ''))
+                            elif isinstance(chart, (int, str)):
+                                chart_id = str(chart)
+                            else:
+                                log.warning("Unexpected chart format: %s", type(chart))
+                                continue
+
+                            # Validate ID format before deletion
+                            if not chart_id.isdigit():
+                                log.error("Invalid chart ID format: %s", chart_id)
+                                continue
+
+                            chart_url = f"{superset_base}/api/v1/chart/{chart_id}"
+                            chart_response = requests.delete(chart_url, headers=headers)
+
+                            if chart_response.status_code != 200:
+                                log.warning("Failed to delete chart %s: %s", chart_id, chart_response.text)
+                                cleanup_success = False
+
+                        except Exception as e:
+                            log.error("Chart deletion error: %s", str(e))
                             cleanup_success = False
 
                 # Delete dataset
                 delete_response = requests.delete(
-                    f"{superset_base}/dataset/{dataset_id}",
+                    f"{superset_base}/api/v1/dataset/{dataset_id}",
                     headers=headers
                 )
                 if delete_response.status_code != 200:

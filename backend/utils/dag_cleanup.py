@@ -54,82 +54,104 @@ def delete_superset_dataset(dataset_name):
         headers = superset_api.authorize({"Content-Type": "application/json"})
         superset_base = os.getenv("SUPERSET_BASE_URL")
 
-        # Find dataset
-        search_url = f"{superset_base}/api/v1/dataset"
-        search_params = {"q": json.dumps({
-            "filters": [{"col": "table_name", "opr": "eq", "value": dataset_name}]
-        })}
+        search_url = f"{superset_base}/dataset"
+        search_params = {
+            "q": json.dumps({
+                "filters": [{
+                    "col": "table_name",
+                    "opr": "eq",
+                    "value": dataset_name
+                }]
+            })
+        }
 
         search_response = requests.get(search_url, headers=headers, params=search_params)
+
         if search_response.status_code != 200:
-            log.error("Dataset search failed: %s", search_response.text)
+            log.error("Dataset search failed")
             return False
 
-        datasets = search_response.json().get("result", [])
+        try:
+            search_data = search_response.json()
+        except json.JSONDecodeError:
+            log.error("Failed to parse search response as JSON")
+            return False
+
+        if 'result' not in search_data:
+            log.error("Missing 'result' key in search response")
+            return False
+
+        datasets = search_data.get('result', [])
+
         if not datasets:
             log.info("No datasets found for '%s'", dataset_name)
             return True
 
         cleanup_success = True
         for dataset in datasets:
+            if 'id' not in dataset:
+                log.error("Dataset missing ID: %s", dataset)
+                cleanup_success = False
+                continue
+
             dataset_id = dataset["id"]
 
             try:
-                relations_url = f"{superset_base}/api/v1/dataset/{dataset_id}/related_objects"
+                relations_url = f"{superset_base}/dataset/{dataset_id}/related_objects"
                 relations_response = requests.get(relations_url, headers=headers)
 
                 if relations_response.status_code == 200:
-                    relations = relations_response.json()
-                    charts = relations.get("charts", [])
+                    try:
+                        relations = relations_response.json()
+                        charts = relations.get('charts', [])
+                        if isinstance(charts, dict):
+                            charts = charts.get('result', [])
 
-                    for chart in charts:
-                        try:
-                            # Extract chart ID from different possible formats
-                            if isinstance(chart, dict):
-                                chart_id = str(chart.get('id', ''))
-                            elif isinstance(chart, (int, str)):
-                                chart_id = str(chart)
-                            else:
-                                log.warning("Unexpected chart format: %s", type(chart))
-                                continue
+                        for chart in charts:
+                            try:
+                                if isinstance(chart, dict):
+                                    chart_id = str(chart.get('id', ''))
+                                elif isinstance(chart, (int, str)):
+                                    chart_id = str(chart)
+                                else:
+                                    log.warning("Unexpected chart format: %s", type(chart))
+                                    continue
 
-                            # Validate ID format before deletion
-                            if not chart_id.isdigit():
-                                log.error("Invalid chart ID format: %s", chart_id)
-                                continue
+                                if not chart_id.isdigit():
+                                    log.error("Invalid chart ID: %s", chart_id)
+                                    continue
 
-                            chart_url = f"{superset_base}/api/v1/chart/{chart_id}"
-                            chart_response = requests.delete(chart_url, headers=headers)
+                                chart_url = f"{superset_base}/chart/{chart_id}"
 
-                            if chart_response.status_code != 200:
-                                log.warning("Failed to delete chart %s: %s", chart_id, chart_response.text)
+                                chart_response = requests.delete(chart_url, headers=headers)
+                                if chart_response.status_code not in (200, 404):
+                                    cleanup_success = False
+
+                            except Exception as e:
+                                log.error("Chart deletion error", exc_info=True)
                                 cleanup_success = False
 
-                        except Exception as e:
-                            log.error("Chart deletion error: %s", str(e))
-                            cleanup_success = False
+                    except json.JSONDecodeError:
+                        log.error("Failed to parse relations response as JSON")
+                        cleanup_success = False
 
-                # Delete dataset
-                delete_response = requests.delete(
-                    f"{superset_base}/api/v1/dataset/{dataset_id}",
-                    headers=headers
-                )
-                if delete_response.status_code != 200:
-                    log.error("Dataset deletion failed: %s", delete_response.text)
+                delete_url = f"{superset_base}/dataset/{dataset_id}"
+
+                delete_response = requests.delete(delete_url, headers=headers)
+
+                if delete_response.status_code not in (200, 404):
+                    log.error("Dataset deletion failed")
                     cleanup_success = False
 
             except requests.exceptions.RequestException as e:
-                log.error("Request failed during cleanup: %s", str(e))
+                log.error("Request failed", exc_info=True)
                 cleanup_success = False
 
         return cleanup_success
 
     except KeycloakPostError as e:
-        log.error("Authorization failed: %s", str(e))
-        return False
-    except requests.exceptions.RequestException as e:
-        log.error("Network error during cleanup: %s", str(e))
+        log.error("Authorization failed", exc_info=True)
         return False
     except Exception as e:
-        log.exception("Unexpected error during Superset cleanup")
+        log.error("Unexpected error", exc_info=True)
         return False

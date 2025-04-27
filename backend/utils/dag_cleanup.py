@@ -3,6 +3,21 @@ import requests
 from requests.auth import HTTPBasicAuth
 import json
 import logging
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework import status
+from core.keycloak_impersonation import get_auth_token
+from keycloak import KeycloakPostError
+
+
+log = logging.getLogger("SupersetAPI")
+
+class SupersetAPI(APIView):
+    def authorize(self, headers):
+        token = get_auth_token()
+        headers['Authorization'] = f"Bearer {token['access_token']}"
+        log.debug("Added authorization header to Superset request")
+        return headers
 
 logger = logging.getLogger(__name__)
 
@@ -35,45 +50,24 @@ def delete_druid_datasource(datasource_name):
 def delete_superset_dataset(dataset_name):
     """Delete Superset dataset and related charts/dashboard components"""
     try:
-        # Keycloak configuration
-        keycloak_url = os.getenv("BASE_URL")
-        realm = os.getenv("APP_REALM")
-        client_id = os.getenv("SUPERSET_KEYCLOAK_CLIENT_ID")
-        client_secret = os.getenv("SUPERSET_KEYCLOAK_CLIENT_SECRET")
+        superset_api = SupersetAPI()
+        headers = superset_api.authorize({"Content-Type": "application/json"})
         superset_base = os.getenv("SUPERSET_BASE_URL")
 
-        token_url = f"{keycloak_url}/realms/{realm}/protocol/openid-connect/token"
-        token_data = {
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "grant_type": "client_credentials"
-        }
-
-        token_response = requests.post(
-            token_url,
-            data=token_data,
-            headers={"Content-Type": "application/x-www-form-urlencoded"}
-        )
-        token_response.raise_for_status()
-        access_token = token_response.json()["access_token"]
-
-        headers = {
-            "Authorization": f"Bearer {access_token}",
-            "Content-Type": "application/json"
-        }
-
-        # 3. Find dataset
-        search_url = f"{superset_base}/api/v1/dataset"
+        # Find dataset
+        search_url = f"{superset_base}/dataset"
         search_params = {"q": json.dumps({
             "filters": [{"col": "table_name", "opr": "eq", "value": dataset_name}]
         })}
 
         search_response = requests.get(search_url, headers=headers, params=search_params)
-        search_response.raise_for_status()
-        datasets = search_response.json().get("result", [])
+        if search_response.status_code != 200:
+            log.error("Dataset search failed: %s", search_response.text)
+            return False
 
+        datasets = search_response.json().get("result", [])
         if not datasets:
-            logger.info(f"No dataset found: {dataset_name}")
+            log.info("No datasets found for '%s'", dataset_name)
             return True
 
         cleanup_success = True
@@ -81,41 +75,43 @@ def delete_superset_dataset(dataset_name):
             dataset_id = dataset["id"]
 
             try:
-                # Get dataset dependencies
-                relations_url = f"{superset_base}/api/v1/dataset/{dataset_id}/related_objects"
+                # Get dependencies
+                relations_url = f"{superset_base}/dataset/{dataset_id}/related_objects"
                 relations_response = requests.get(relations_url, headers=headers)
-                relations_response.raise_for_status()
-                relations = relations_response.json()
 
-                # Delete charts
-                for chart in relations.get("charts", []):
-                    try:
-                        requests.delete(
-                            f"{superset_base}/api/v1/chart/{chart['id']}",
+                if relations_response.status_code == 200:
+                    relations = relations_response.json()
+                    # Delete charts
+                    for chart in relations.get("charts", []):
+                        chart_response = requests.delete(
+                            f"{superset_base}/chart/{chart['id']}",
                             headers=headers
-                        ).raise_for_status()
-                    except Exception as e:
-                        logger.warning(f"Failed to delete chart {chart['id']}: {str(e)}")
-                        cleanup_success = False
+                        )
+                        if chart_response.status_code != 200:
+                            log.warning("Failed to delete chart %s: %s", chart['id'], chart_response.text)
+                            cleanup_success = False
 
-                try:
-                    requests.delete(
-                        f"{superset_base}/api/v1/dataset/{dataset_id}",
-                        headers=headers
-                    ).raise_for_status()
-                except Exception as e:
-                    logger.warning(f"Failed to delete dataset {dataset_id}: {str(e)}")
+                # Delete dataset
+                delete_response = requests.delete(
+                    f"{superset_base}/dataset/{dataset_id}",
+                    headers=headers
+                )
+                if delete_response.status_code != 200:
+                    log.error("Dataset deletion failed: %s", delete_response.text)
                     cleanup_success = False
 
-            except Exception as e:
-                logger.error(f"Dataset cleanup failed: {str(e)}")
+            except requests.exceptions.RequestException as e:
+                log.error("Request failed during cleanup: %s", str(e))
                 cleanup_success = False
 
         return cleanup_success
 
-    except requests.exceptions.HTTPError as http_err:
-        logger.error(f"HTTP error during Superset cleanup: {str(http_err)}")
+    except KeycloakPostError as e:
+        log.error("Authorization failed: %s", str(e))
+        return False
+    except requests.exceptions.RequestException as e:
+        log.error("Network error during cleanup: %s", str(e))
         return False
     except Exception as e:
-        logger.error(f"General error during Superset cleanup: {str(e)}")
+        log.exception("Unexpected error during Superset cleanup")
         return False

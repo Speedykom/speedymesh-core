@@ -171,6 +171,8 @@ export const dataProductApi: any = createApi({
       query: (name) => ({
         url: 'dataproduct/check-name/',
         params: { name },
+      }),
+    }),
     getLatestValidationResult: builder.query<
       ValidationResult,
       { dataProductId: string; dataContractId: string }

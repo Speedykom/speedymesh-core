@@ -81,16 +81,16 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   };
 
   return (
-    <div>
-      <div className="flex flex-row justify-between">
+    <div className="p-4 md:p-0">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
         <nav className="mb-5">
-          <h2 className="text-3xl">
+          <h2 className="text-2xl md:text-3xl">
             {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}
           </h2>
         </nav>
         {!filterByDagId && (
           <Button
-            className="bg-primary border-0 h-10"
+            className="bg-primary border-0 h-10 w-full md:w-auto"
             onClick={() => {
               window.open(
                 `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/list`,
@@ -105,7 +105,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       <input
         type="text"
         placeholder={t('searchForCharts')}
-        className="w-full border border-gray-300 rounded-md p-2 mb-3"
+        className="w-full border border-gray-300 rounded-md p-2 mb-3 text-sm md:text-base"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
       />

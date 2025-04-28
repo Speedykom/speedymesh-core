@@ -27,12 +27,12 @@ export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
-  const [currentPageIndex, setCurrentPageIndex] = useState<number>(1);
+
+  const [currentPageIndex, setCurrentPageIndex] = useState(1);
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [activeTab, setActiveTab] = useState('1');
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
@@ -42,8 +42,8 @@ export default function DataProductList() {
   const [isModalOpen, setModalOpen] = useState(false);
 
   const itemsPerPage = 6;
-  const { t } = useTranslation();
 
+  const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
 
   const {
@@ -57,13 +57,12 @@ export default function DataProductList() {
     isError,
   } = useListDataProductsQuery({
     page: currentPageIndex,
-    filter: filter,
+    filter,
     tab: activeTab,
   });
-  if (isLoading) return <p>Loading...</p>;
-  if (isError) return <p>Error loading data.</p>;
-  if (rolesLoading) return <p>Loading roles...</p>;
-  if (rolesError) return <p>Error loading roles.</p>;
+
+  if (isLoading || rolesLoading) return <p>Loading...</p>;
+  if (isError || rolesError) return <p>Error loading data.</p>;
 
   const sortedProducts = [...(DataProduct.resources || [])].sort(
     (a, b) =>
@@ -71,41 +70,35 @@ export default function DataProductList() {
   );
 
   const filteredProducts = sortedProducts
-    .filter((product: any) =>
+    .filter((product) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
     )
-    .filter((product: any) => {
-      if (filter === 'All') return true; // Show all products
+    .filter((product) => {
+      if (filter === 'All') return true;
       if (filter === 'Public') return product.access_type === 'public';
       if (filter === 'Private') return product.access_type === 'private';
       if (filter === 'Team Only') return product.access_type === 'teamonly';
       return false;
     });
 
-  const tabFilteredProducts = filteredProducts.filter((product: any) => {
+  const tabFilteredProducts = filteredProducts.filter((product) => {
     if (activeTab === '1') return true;
-    if (activeTab === '2') {
-      return currentUser ? product.owner_id === currentUser.id : false;
-    }
-    if (activeTab === '3') {
-      return currentTeams.includes(product.team_id);
-    }
+    if (activeTab === '2') return currentUser?.id === product.owner_id;
+    if (activeTab === '3') return currentTeams.includes(product.team_id);
     return true;
   });
 
   const currentItems = tabFilteredProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    (currentPage - 1) * 6,
+    currentPage * 6
   );
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
-
-  function openEditSidebar(data: any) {
+  const openEditSidebar = (data: any) => {
     setEditSidebarOpen(true);
     setEditFormData(data);
-  }
-
+  };
   const closeEditSidebar = () => {
     setEditSidebarOpen(false);
     setEditFormData({});
@@ -131,7 +124,6 @@ export default function DataProductList() {
     const isEditor = hasRole(`${product.id}_editor`);
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
-
     if (
       product.access_type === 'private' ||
       product.owner_id === currentUserId
@@ -140,42 +132,56 @@ export default function DataProductList() {
     } else if (product.access_type === 'teamonly') {
       return isConsumer;
     } else if (product.access_type === 'public') {
-      return isEditor; // user acquires this role by applying for edit access
+      return isEditor;
     }
     return false;
   };
-
   const canViewProduct = (product: any) => {
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
-
-    if (product.access_type === 'private') {
-      return isOwner;
-    } else if (product.access_type === 'teamonly') {
-      return isConsumer;
-    } else if (
-      product.access_type === 'public' ||
-      product.owner_id === currentUserId
-    ) {
+    if (product.access_type === 'private') return isOwner;
+    if (product.access_type === 'teamonly') return isConsumer;
+    if (product.access_type === 'public' || product.owner_id === currentUserId)
       return true;
-    }
   };
 
   const handleOpenModal = () => setModalOpen(true);
   const handleCloseModal = () => setModalOpen(false);
 
   return (
-    <div>
-      <TextInput
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-        icon={RiSearchLine}
-        className="relative py-1 top-[-90px] max-w-md z-50"
-        placeholder={t('dataProduct.searchPlaceholder')}
-      />
-      <nav className="mb-5 flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl">{t('dataProduct.title')}</h2>
+    <div className="px-4 py-6">
+      <div className="mb-4 w-full sm:max-w-md">
+        <TextInput
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          icon={RiSearchLine}
+          className="w-full"
+          placeholder={t('dataProduct.searchPlaceholder')}
+        />
+      </div>
+      <nav className="mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h2 className="text-3xl">{t('dataProduct.title')}</h2>
+        <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+          <div
+            onClick={openSidebar}
+            className="flex items-center gap-2 cursor-pointer w-full sm:w-auto"
+          >
+            <MdAddBox size={40} color="00764B" className="flex-shrink-0" />
+            <Button className="w-4/5 sm:w-auto">
+              {t('addDataProduct.title')}
+            </Button>
+          </div>
+          <Select
+            className="w-full sm:w-48"
+            value={filter}
+            onValueChange={setFilter}
+            placeholder="Select..."
+          >
+            <SelectItem value="All">{t('menu.All')}</SelectItem>
+            <SelectItem value="Public">{t('menu.Public')}</SelectItem>
+            <SelectItem value="Team Only">{t('menu.teamOnly')}</SelectItem>
+            <SelectItem value="Private">{t('menu.Private')}</SelectItem>
+          </Select>
         </div>
       </nav>
       <div className="flex gap-4 mb-4">
@@ -195,10 +201,10 @@ export default function DataProductList() {
         )}
       </div>
       <TabGroup defaultIndex={0}>
-        <TabList variant="line">
+        <TabList variant="line" className="flex flex-wrap gap-2">
           <Tab
             value="1"
-            className="w-44 flex justify-center"
+            className="min-w-[100px] text-center"
             onClick={() => {
               setActiveTab('1');
               setCurrentPage(1);
@@ -208,7 +214,7 @@ export default function DataProductList() {
           </Tab>
           <Tab
             value="2"
-            className="w-44 flex justify-center"
+            className="min-w-[100px] text-center"
             onClick={() => {
               setActiveTab('2');
               setCurrentPage(1);
@@ -218,7 +224,7 @@ export default function DataProductList() {
           </Tab>
           <Tab
             value="3"
-            className="w-44 flex justify-center"
+            className="min-w-[100px] text-center"
             onClick={() => {
               setActiveTab('3');
               setCurrentPage(1);
@@ -228,43 +234,13 @@ export default function DataProductList() {
           </Tab>
         </TabList>
       </TabGroup>
-      <div className="flex flex-row justify-end w-full gap-x-10 my-3">
-        <div
-          onClick={openSidebar}
-          className="flex flex-row cursor-pointer items-center justify-center"
-        >
-          <MdAddBox
-            size={40}
-            color="00764B"
-            className="rounded-md flex-shrink-0"
-          />
-          <Button
-            variant="light"
-            className=" border-0 w-32 w-auto whitespace-nowrap"
-          >
-            {t('addDataProduct.title')}
-          </Button>
-        </div>
-        <Select
-          className="w-48"
-          value={filter}
-          onValueChange={(value) => setFilter(value)}
-          placeholder="Select..."
-        >
-          <SelectItem value="All">{t('menu.All')}</SelectItem>
-          <SelectItem value="Public">{t('menu.Public')}</SelectItem>
-          <SelectItem value="Team Only">{t('menu.teamOnly')}</SelectItem>
-          <SelectItem value="Private">{t('menu.Private')}</SelectItem>
-        </Select>
-      </div>
-
-      <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
         {currentItems.map((product: any) => {
           const canEdit = canEditProduct(product);
           const canView = canViewProduct(product);
 
           return (
-            <li key={product.id} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+            <li key={product.id}>
               <Link href={`/data-products/${product.id}`}>
                 <ProductCard
                   title={product.name}
@@ -287,7 +263,7 @@ export default function DataProductList() {
           );
         })}
       </ul>
-      <div className="flex justify-center">
+      <div className="flex justify-center mt-8">
         <PaginatedDataContracts
           page={DataProduct?.page}
           totalPages={DataProduct?.total_pages}

@@ -10,7 +10,6 @@ import { MdAddBox } from 'react-icons/md';
 
 export default function DataContractsList() {
   const [searchName, setSearchName] = useState('');
-
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -39,20 +38,18 @@ export default function DataContractsList() {
   );
 
   // @ts-ignore
-  const { data, isLoading } = useListDataContractsQuery({
-    searchName,
-  });
+  const { data, isLoading } = useListDataContractsQuery({ searchName });
 
   const renderPagination = () => {
-    if (!defaultPageSize || !data || data?.length == 0) return null;
+    if (!defaultPageSize || !data || data?.length === 0) return null;
 
     const totalPages = Math.ceil(data.length / defaultPageSize);
     const startItem = (currentPage - 1) * defaultPageSize + 1;
     const endItem = Math.min(currentPage * defaultPageSize, data.length);
 
     return (
-      <div className="flex justify-end items-center mt-4">
-        <div className="mr-4">
+      <div className="flex flex-col sm:flex-row justify-end items-center mt-4 space-y-2 sm:space-y-0">
+        <div className="mr-0 sm:mr-4">
           {t('showing')} {startItem} – {endItem} {t('of')} {data?.length}
         </div>
         <div className="flex space-x-2 p-2">
@@ -92,10 +89,7 @@ export default function DataContractsList() {
 
     return filteredContracts.map((response: DataContract, index: number) => {
       return (
-        <li
-          key={index}
-          className="w-full sm:w-full md:w-1/2 lg:w-1/3 px-2 mb-4"
-        >
+        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
           <ContractCard
             id={response?.id}
             title={response?.name}
@@ -108,11 +102,12 @@ export default function DataContractsList() {
       );
     });
   };
+
   return (
-    <div>
-      <nav className="mb-5 flex justify-between items-center">
+    <div className="p-4">
+      <nav className="mb-5 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
         <div>
-          <h2 className="text-3xl">{t('dataContract.title')}</h2>
+          <h2 className="text-2xl sm:text-3xl">{t('dataContract.title')}</h2>
         </div>
         <div>
           <div
@@ -129,32 +124,21 @@ export default function DataContractsList() {
             />
             <Button
               variant="light"
-              className=" border-0 w-32 w-auto whitespace-nowrap"
+              className="border-0 w-auto whitespace-nowrap"
             >
               {t('dataContract.createDataContract.addButton')}
             </Button>
           </div>
         </div>
       </nav>
-      <div className="flex flex-row gap-x-3 items-center my-2">
+      <div className="flex flex-col sm:flex-row gap-x-3 items-center my-2 space-y-4 sm:space-y-0">
         <TextInput
           value={searchName}
           onChange={(e) => setSearchName(e.target.value)}
           icon={RiSearchLine}
-          className="py-1 max-w-md z-50"
+          className="py-1 max-w-full sm:max-w-md z-50"
           placeholder={t('dataProduct.searchPlaceholder')}
         />
-        {/* Removed as the teams endpoint is not available */}
-        {/* <div>
-          <Select defaultValue="" placeholder={t('dataContract.team')}>
-            <SelectItem value="Health" onClick={() => setTeam('Health')}>
-              Health
-            </SelectItem>
-            <SelectItem value="Media" onClick={() => setTeam('Media')}>
-              Media
-            </SelectItem>
-          </Select>
-        </div> */}
       </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {isLoading ? (

@@ -1,8 +1,12 @@
-import { useCreateAccountMutation } from '@/modules/admin/admin';
+import {
+  useCreateAccountMutation,
+  useGetRealmRoleOfUserQuery,
+  useGetTeamsOfOrganizationAdminQuery,
+} from '@/modules/admin/admin';
 import { Button, Select, SelectItem, TextInput } from '@tremor/react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
+import { toast } from 'react-toastify';
 
 interface FormInputs {
   firstName: string;
@@ -11,6 +15,7 @@ interface FormInputs {
   email: string;
   password: string;
   realm_role: string;
+  team: string;
 }
 
 export function CreateUserSidebar({
@@ -19,8 +24,10 @@ export function CreateUserSidebar({
   setSidebar: React.Dispatch<React.SetStateAction<boolean>>;
 }): JSX.Element {
   const { t } = useTranslation();
+  const { data: teams } = useGetTeamsOfOrganizationAdminQuery({});
   const [createAccount, { isLoading }] = useCreateAccountMutation();
-  const [submitError] = useState<string | null>(null);
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const userRealmRole = roleData?.user_data.role;
 
   const {
     control,
@@ -35,6 +42,7 @@ export function CreateUserSidebar({
       email: '',
       password: '',
       realm_role: 'standard_user',
+      team: '',
     },
   });
 
@@ -48,14 +56,17 @@ export function CreateUserSidebar({
           email: data.email,
           password: data.password,
           realm_role: data.realm_role,
+          team: data.team,
         },
       }).unwrap();
+
+      toast.success(t('accounts.success'));
 
       reset();
       setSidebar(false);
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.log(err);
+      // Parse the error and show toast notification
+      toast.error(t('accounts.error'));
     }
   };
 
@@ -70,10 +81,6 @@ export function CreateUserSidebar({
     <div className="mx-3 space-y-2 mt-3 pb-48">
       <div className="font-semibold">{t('accounts.title')}</div>
       <p className="text-accent opacity-70">{t('accounts.label')}</p>
-
-      {submitError && (
-        <div className="text-red-500 text-sm py-2">{submitError}</div>
-      )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-y-3">
         <div>
@@ -224,16 +231,46 @@ export function CreateUserSidebar({
                 value={field.value}
                 onValueChange={field.onChange}
               >
-                <SelectItem value="super_admin">Super Admin</SelectItem>
-                <SelectItem value="organization_admin">
-                  Organization Admin
-                </SelectItem>
+                {!(userRealmRole === 'organization_admin') && (
+                  <SelectItem value="super_admin">Super Admin</SelectItem>
+                )}
+                {!(userRealmRole === 'organization_admin') && (
+                  <SelectItem value="organization_admin">
+                    Organization Admin
+                  </SelectItem>
+                )}
                 <SelectItem value="team_admin">Team Admin</SelectItem>
                 <SelectItem value="standard_user">Standard User</SelectItem>
               </Select>
             )}
           />
         </div>
+
+        {userRealmRole === 'organization_admin' && (
+          <div>
+            <label htmlFor="team">{t('accessManagement.team')}</label>
+            <Controller
+              name="team"
+              control={control}
+              rules={{
+                required: t('addMemberSidebar.validation.required'),
+              }}
+              render={({ field }) => (
+                <Select
+                  id="team"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                >
+                  {teams?.teams.map((team: { id: string; name: string }) => (
+                    <SelectItem key={team.id} value={String(team.id)}>
+                      {team.name}
+                    </SelectItem>
+                  ))}
+                </Select>
+              )}
+            />
+          </div>
+        )}
 
         <Button
           type="submit"

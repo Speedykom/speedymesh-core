@@ -151,160 +151,232 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     SubElement(info, "modified_user").text = "-"
     SubElement(info, "modified_date").text = "2025/02/26 12:00:00"
 
-    # ----- Notepad (Mandatory Notes) -----
+    # ----- Notepads -----
     notepads = SubElement(pipeline, "notepads")
-    notepad = SubElement(notepads, "notepad")
-    SubElement(notepad, "backgroundcolorblue").text = "90"
-    SubElement(notepad, "backgroundcolorgreen").text = "98"
-    SubElement(notepad, "backgroundcolorred").text = "188"
-    SubElement(notepad, "bordercolorblue").text = "90"
-    SubElement(notepad, "bordercolorgreen").text = "58"
-    SubElement(notepad, "bordercolorred").text = "14"
-    SubElement(notepad, "fontbold").text = "N"
-    SubElement(notepad, "fontcolorblue").text = "90"
-    SubElement(notepad, "fontcolorgreen").text = "58"
-    SubElement(notepad, "fontcolorred").text = "14"
-    SubElement(notepad, "fontitalic").text = "N"
-    SubElement(notepad, "fontname").text = ".AppleSystemUIFont"
-    SubElement(notepad, "fontsize").text = "13"
-    SubElement(notepad, "height").text = "138"
-    SubElement(notepad, "xloc").text = "944"
-    SubElement(notepad, "yloc").text = "256"
-    SubElement(notepad, "width").text = "333"
+
+    # First notepad
+    notepad1 = SubElement(notepads, "notepad")
+    SubElement(notepad1, "backgroundcolorblue").text = "251"
+    SubElement(notepad1, "backgroundcolorgreen").text = "232"
+    SubElement(notepad1, "backgroundcolorred").text = "201"
+    SubElement(notepad1, "bordercolorblue").text = "90"
+    SubElement(notepad1, "bordercolorgreen").text = "58"
+    SubElement(notepad1, "bordercolorred").text = "14"
+    SubElement(notepad1, "fontbold").text = "N"
+    SubElement(notepad1, "fontcolorblue").text = "90"
+    SubElement(notepad1, "fontcolorgreen").text = "58"
+    SubElement(notepad1, "fontcolorred").text = "14"
+    SubElement(notepad1, "fontitalic").text = "N"
+    SubElement(notepad1, "fontname").text = ".AppleSystemUIFont"
+    SubElement(notepad1, "fontsize").text = "13"
+    SubElement(notepad1, "height").text = "82"
+    SubElement(notepad1, "xloc").text = "0"
+    SubElement(notepad1, "yloc").text = "352"
+    SubElement(notepad1, "note").text = "Please open Get file names, head\nto edit, and specify the path to your\nparquet file, you should repeat this\nprocess for both the upper and lower trails"
+    SubElement(notepad1, "width").text = "325"
+
+    # Second notepad
+    notepad2 = SubElement(notepads, "notepad")
+    SubElement(notepad2, "backgroundcolorblue").text = "251"
+    SubElement(notepad2, "backgroundcolorgreen").text = "232"
+    SubElement(notepad2, "backgroundcolorred").text = "201"
+    SubElement(notepad2, "bordercolorblue").text = "90"
+    SubElement(notepad2, "bordercolorgreen").text = "58"
+    SubElement(notepad2, "bordercolorred").text = "14"
+    SubElement(notepad2, "fontbold").text = "N"
+    SubElement(notepad2, "fontcolorblue").text = "90"
+    SubElement(notepad2, "fontcolorgreen").text = "58"
+    SubElement(notepad2, "fontcolorred").text = "14"
+    SubElement(notepad2, "fontitalic").text = "N"
+    SubElement(notepad2, "fontname").text = ".AppleSystemUIFont"
+    SubElement(notepad2, "fontsize").text = "13"
+    SubElement(notepad2, "height").text = "82"
+    SubElement(notepad2, "xloc").text = "640"
+    SubElement(notepad2, "yloc").text = "352"
+    SubElement(notepad2, "note").text = "Use this transform to sort data ascending\nor descending. This transform is mandatory\nwhen trying to merge join different data\nfrom different sources."
+    SubElement(notepad2, "width").text = "337"
+
+    # Third notepad (mandatory note)
+    notepad3 = SubElement(notepads, "notepad")
+    SubElement(notepad3, "backgroundcolorblue").text = "90"
+    SubElement(notepad3, "backgroundcolorgreen").text = "98"
+    SubElement(notepad3, "backgroundcolorred").text = "188"
+    SubElement(notepad3, "bordercolorblue").text = "90"
+    SubElement(notepad3, "bordercolorgreen").text = "58"
+    SubElement(notepad3, "bordercolorred").text = "14"
+    SubElement(notepad3, "fontbold").text = "N"
+    SubElement(notepad3, "fontcolorblue").text = "90"
+    SubElement(notepad3, "fontcolorgreen").text = "58"
+    SubElement(notepad3, "fontcolorred").text = "14"
+    SubElement(notepad3, "fontitalic").text = "N"
+    SubElement(notepad3, "fontname").text = ".AppleSystemUIFont"
+    SubElement(notepad3, "fontsize").text = "13"
+    SubElement(notepad3, "height").text = "154"
+    SubElement(notepad3, "xloc").text = "1216"
+    SubElement(notepad3, "yloc").text = "480"
+    SubElement(notepad3, "note").text = "This is a mandatory transform! Please do not remove.\nOnly add the fields you want to process.\n\nSee the example fields provided for you when\nclick on edit transform\n\nTarget fields don't accept white spaces or\nspecefic characters"
+    SubElement(notepad3, "width").text = "410"
 
     # ----- Transforms -----
     transform_steps = []
-    step_id = 0
-    x_position = 100
-    y_position = 100
+    y_position = 240
+    y_increment = 256  
 
-    # 1. Read Parquet Files
+    # 1. Get File Names and Parquet Input for each data product
     input_steps = []
-    all_fields = set()
-    for source, path in minio_paths.items():
-        step = SubElement(pipeline, "transform")
-        SubElement(step, "name").text = f"Read {source}"
-        SubElement(step, "type").text = "ParquetFileInput"
-        SubElement(step, "description").text = f"Read data from {source}"
-        SubElement(step, "distribute").text = "Y"
-        SubElement(step, "copies").text = "1"
+    for i, (source, path) in enumerate(minio_paths.items()):
+        # Get File Names step
+        get_files_step = SubElement(pipeline, "transform")
+        SubElement(get_files_step, "name").text = f"Get file names {i+1}" if i > 0 else "Get file names"
+        SubElement(get_files_step, "type").text = "GetFileNames"
+        SubElement(get_files_step, "description")
+        SubElement(get_files_step, "distribute").text = "Y"
+        SubElement(get_files_step, "copies").text = "1"
 
-        # Define fields from schema
-        fields = SubElement(step, "fields")
+        partitioning = SubElement(get_files_step, "partitioning")
+        SubElement(partitioning, "method").text = "none"
+
+        file_elem = SubElement(get_files_step, "file")
+        SubElement(file_elem, "name").text = path
+        SubElement(file_elem, "include_subfolders").text = "N"
+
+        SubElement(get_files_step, "isaddresult").text = "Y"
+
+        gui = SubElement(get_files_step, "GUI")
+        SubElement(gui, "xloc").text = "144"
+        SubElement(gui, "yloc").text = str(y_position)
+        transform_steps.append(get_files_step)
+
+        # Parquet Input step
+        parquet_input_step = SubElement(pipeline, "transform")
+        SubElement(parquet_input_step, "name").text = f"Parquet File Input {i+1}" if i > 0 else "Parquet File Input"
+        SubElement(parquet_input_step, "type").text = "ParquetFileInput"
+        SubElement(parquet_input_step, "description")
+        SubElement(parquet_input_step, "distribute").text = "Y"
+        SubElement(parquet_input_step, "copies").text = "1"
+
+        fields = SubElement(parquet_input_step, "fields")
         for field in harmonized_schema["fields"]:
             field_elem = SubElement(fields, "field")
             SubElement(field_elem, "source_field").text = field["name"]
             SubElement(field_elem, "target_field").text = field["name"]
             SubElement(field_elem, "target_type").text = field["type"]
-            all_fields.add(field["name"])
 
-        SubElement(step, "filename_field").text = path
-        gui = SubElement(step, "GUI")
-        SubElement(gui, "xloc").text = str(x_position)
+        SubElement(parquet_input_step, "filename_field").text = "filename"
+
+        gui = SubElement(parquet_input_step, "GUI")
+        SubElement(gui, "xloc").text = "400"
         SubElement(gui, "yloc").text = str(y_position)
-        input_steps.append(step)
-        transform_steps.append(step)
-        step_id += 1
-        x_position += 200
+        transform_steps.append(parquet_input_step)
+        input_steps.append(parquet_input_step)
 
-    # 2. Stream Schema Merge Step
+        # Sort step
+        sort_step = SubElement(pipeline, "transform")
+        SubElement(sort_step, "name").text = f"Sort by value descending {i+1}" if i > 0 else "Sort by value descending"
+        SubElement(sort_step, "type").text = "SortRows"
+        SubElement(sort_step, "description")
+        SubElement(sort_step, "distribute").text = "Y"
+        SubElement(sort_step, "copies").text = "1"
+
+        fields = SubElement(sort_step, "fields")
+        for field in harmonized_schema["fields"]:
+            field_elem = SubElement(fields, "field")
+            SubElement(field_elem, "name").text = field["name"]
+            SubElement(field_elem, "ascending").text = "Y"
+            SubElement(field_elem, "case_sensitive").text = "N"
+            SubElement(field_elem, "collator_enabled").text = "N"
+
+        SubElement(sort_step, "directory").text = "${java.io.tmpdir}"
+        SubElement(sort_step, "sort_prefix").text = "srt"
+        SubElement(sort_step, "sort_size").text = "1000000"
+
+        gui = SubElement(sort_step, "GUI")
+        SubElement(gui, "xloc").text = "736"
+        SubElement(gui, "yloc").text = str(y_position)
+        transform_steps.append(sort_step)
+
+        y_position += y_increment
+
+    # 2. Merge Join Step
     merge_step = SubElement(pipeline, "transform")
-    SubElement(merge_step, "name").text = "Stream Schema Merge"
-    SubElement(merge_step, "type").text = "StreamSchema"
-    SubElement(merge_step, "description").text = "Merging schemas from all inputs"
+    SubElement(merge_step, "name").text = "Merge join"
+    SubElement(merge_step, "type").text = "MergeJoin"
+    SubElement(merge_step, "description")
     SubElement(merge_step, "distribute").text = "Y"
-    SubElement(merge_step, "custom_distribution")
     SubElement(merge_step, "copies").text = "1"
+    SubElement(merge_step, "join_type").text = "INNER"
 
-    partitioning = SubElement(merge_step, "partitioning")
-    SubElement(partitioning, "method").text = "none"
-    SubElement(partitioning, "schema_name")
+    keys_1 = SubElement(merge_step, "keys_1")
+    keys_2 = SubElement(merge_step, "keys_2")
+    for field in harmonized_schema["fields"]:
+        SubElement(keys_1, "key").text = field["name"]
+        SubElement(keys_2, "key").text = field["name"]
 
-    transforms_elem = SubElement(merge_step, "transforms")
-    for step in input_steps:
-        transform_elem = SubElement(transforms_elem, "transform")
-        name_elem = SubElement(transform_elem, "name")
-        name_elem.text = step.find("name").text
-    SubElement(merge_step, "attributes")
+    SubElement(merge_step, "transform1").text = "Sort by value descending"
+    if len(minio_paths) > 1:
+        SubElement(merge_step, "transform2").text = "Sort by value descending 2"
+
     gui = SubElement(merge_step, "GUI")
-    SubElement(gui, "xloc").text = str(x_position)
-    SubElement(gui, "yloc").text = str(y_position)
-
+    SubElement(gui, "xloc").text = "1136"
+    SubElement(gui, "yloc").text = "384"
     transform_steps.append(merge_step)
-    step_id += 1
-    x_position += 200
 
-    # Check if "delete" transform exists
-    delete_fields = []
-    for transform in transforms:
-        if transform["name"] == "delete":
-            delete_fields.append(transform["parameters"]["fields"])
-
-    # Select Values Step to Remove Fields
-    if delete_fields:
-        select_values_step = SubElement(pipeline, "transform")
-        SubElement(select_values_step, "name").text = "Select values"
-        SubElement(select_values_step, "type").text = "SelectValues"
-        SubElement(select_values_step, "description").text = "Remove specified fields"
-        SubElement(select_values_step, "copies").text = "1"
-
-        fields_elem = SubElement(select_values_step, "fields")
-        SubElement(fields_elem, "select_unspecified").text = "N"
-
-        # Add fields to be removed
-        remove_elem = SubElement(fields_elem, "remove")
-        for field in delete_fields:
-            field_elem = SubElement(remove_elem, "name")
-            field_elem.text = field
-
-        gui = SubElement(select_values_step, "GUI")
-        SubElement(gui, "xloc").text = str(x_position)
-        SubElement(gui, "yloc").text = str(y_position)
-
-        transform_steps.append(select_values_step)
-        x_position += 200
-
-    # 3. Write Output
+    # 3. Output Step
     output_step = SubElement(pipeline, "transform")
-    SubElement(output_step, "name").text = "Parquet File Output"
+    SubElement(output_step, "name").text = "Write data to parquet file"
     SubElement(output_step, "type").text = "ParquetFileOutput"
-    SubElement(output_step, "description").text = "Write merged data to Parquet"
-    SubElement(output_step, "filename_base").text = "merged_output"
+    SubElement(output_step, "description")
+    SubElement(output_step, "distribute").text = "Y"
     SubElement(output_step, "copies").text = "1"
+
+    SubElement(output_step, "compression_codec").text = "UNCOMPRESSED"
+    SubElement(output_step, "data_page_size").text = "1048576"
+    SubElement(output_step, "dictionary_page_size").text = "1048576"
+
+    fields = SubElement(output_step, "fields")
+    for field in harmonized_schema["fields"]:
+        field_elem = SubElement(fields, "field")
+        SubElement(field_elem, "source_field").text = field["name"]
+        SubElement(field_elem, "target_field").text = field["name"]
+
+    SubElement(output_step, "filename_base").text = "filename"
     SubElement(output_step, "filename_ext").text = "parquet"
+    SubElement(output_step, "row_group_size").text = "20000"
+
     gui = SubElement(output_step, "GUI")
-    SubElement(gui, "xloc").text = str(x_position)
-    SubElement(gui, "yloc").text = str(y_position)
+    SubElement(gui, "xloc").text = "1408"
+    SubElement(gui, "yloc").text = "384"
     transform_steps.append(output_step)
 
     # ----- Hops -----
     order = SubElement(pipeline, "order")
 
-    # Connect Reads -> Stream Schema Merge
-    for step in input_steps:
+    # Connect Get File Names -> Parquet Input
+    for i in range(len(minio_paths)):
         hop = SubElement(order, "hop")
-        SubElement(hop, "from").text = step.find("name").text
-        SubElement(hop, "to").text = merge_step.find("name").text
+        SubElement(hop, "from").text = f"Get file names {i+1}" if i > 0 else "Get file names"
+        SubElement(hop, "to").text = f"Parquet File Input {i+1}" if i > 0 else "Parquet File Input"
         SubElement(hop, "enabled").text = "Y"
 
-    # Connect Stream Schema Merge -> Select Values (if delete transform exists)
-    if delete_fields:
+    # Connect Parquet Input -> Sort
+    for i in range(len(minio_paths)):
         hop = SubElement(order, "hop")
-        SubElement(hop, "from").text = merge_step.find("name").text
-        SubElement(hop, "to").text = select_values_step.find("name").text
+        SubElement(hop, "from").text = f"Parquet File Input {i+1}" if i > 0 else "Parquet File Input"
+        SubElement(hop, "to").text = f"Sort by value descending {i+1}" if i > 0 else "Sort by value descending"
         SubElement(hop, "enabled").text = "Y"
 
-        # Connect Select Values -> Output
+    # Connect Sort -> Merge Join
+    for i in range(len(minio_paths)):
         hop = SubElement(order, "hop")
-        SubElement(hop, "from").text = select_values_step.find("name").text
-        SubElement(hop, "to").text = output_step.find("name").text
+        SubElement(hop, "from").text = f"Sort by value descending {i+1}" if i > 0 else "Sort by value descending"
+        SubElement(hop, "to").text = "Merge join"
         SubElement(hop, "enabled").text = "Y"
-    else:
-        # If no delete transform, connect Stream Schema Merge directly to Output
-        hop = SubElement(order, "hop")
-        SubElement(hop, "from").text = merge_step.find("name").text
-        SubElement(hop, "to").text = output_step.find("name").text
-        SubElement(hop, "enabled").text = "Y"
+
+    # Connect Merge Join -> Output
+    hop = SubElement(order, "hop")
+    SubElement(hop, "from").text = "Merge join"
+    SubElement(hop, "to").text = "Write data to parquet file"
+    SubElement(hop, "enabled").text = "Y"
 
     # ----- Error Handling & Attributes -----
     SubElement(pipeline, "transform_error_handling")

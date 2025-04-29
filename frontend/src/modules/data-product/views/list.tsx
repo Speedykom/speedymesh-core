@@ -41,8 +41,6 @@ export default function DataProductList() {
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
 
-  const itemsPerPage = 6;
-
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
 

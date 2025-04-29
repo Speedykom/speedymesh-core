@@ -24,6 +24,8 @@ from keycloak import KeycloakOpenID, KeycloakAdmin
 from superset.superset_typing import CacheConfig
 
 log = logging.getLogger(__name__)
+DEBUG = True
+log.setLevel(logging.DEBUG)
 
 # Superset Oauth2 Docs : https://superset.apache.org/docs/installation/configuring-superset/#custom-oauth2-configuration
 # https://flask-appbuilder.readthedocs.io/en/latest/security.html#authentication-oauth
@@ -122,6 +124,7 @@ class CustomAuthOAuthView(AuthOAuthView):
                         ]
                     }
                 })
+            log.debug("Access token (JWT): %s", resp.get("access_token"))
         except Exception as e:
             log.error("Error authorizing OAuth access token: {0}".format(e))
             flash("The request to sign in was denied.", "error")
@@ -202,19 +205,31 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                  client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                  client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET)
-            # Decode token to get the roles
+                # Decode token to get the roles
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(resp['access_token'], key=KEYCLOAK_PUBLIC_KEY, options=options)
-            #logger.debug("Full User info from Keycloak: %s", full_data)
+                full_data = keycloak_openid.decode_token(
+                    resp['access_token'],
+                    key=KEYCLOAK_PUBLIC_KEY,
+                    options=options,
+                )
+                # client‐scoped roles (superset-specific)
+                client_roles = full_data.get("resource_access", {}) \
+                            .get(SUPERSET_KEYCLOAK_CLIENT_ID, {}) \
+                            .get("roles", [])
+                # realm roles (your data-product roles)
+                realm_roles = full_data.get("realm_access", {}) \
+                                .get("roles", [])
+                all_roles   = client_roles + realm_roles
 
                 return {
                     "username": data.get("preferred_username", ""),
                     "first_name": data.get("given_name", ""),
                     "last_name": data.get("family_name", ""),
                     "email": data.get("email", ""),
-                    "role_keys": full_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
+                    "role_keys": all_roles,
                 }
+
             except Exception as e:
                 logger.error(f"Error getting OAuth user info: {str(e)}")
                 return {}
@@ -245,12 +260,20 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                         return user
                     else:
                         try:
+                            client_roles = (
+                                token_info
+                                .get("resource_access", {})
+                                .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                                .get("roles", [])
+                            )
+                            realm_roles = token_info.get("realm_access", {}).get("roles", [])
+                            all_roles   = client_roles + realm_roles
                             userinfo = {
                                 "username": token_info.get("preferred_username", ""),
                                 "first_name": token_info.get("given_name", ""),
                                 "last_name": token_info.get("family_name", ""),
                                 "email": token_info.get("email", ""),
-                                "role_keys": token_info["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
+                                "role_keys": all_roles,
                             }
                             logger.info(f"Creating user with info: {userinfo}")
                             created_user = self.auth_user_oauth(userinfo)
@@ -384,12 +407,19 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 logger.info(f"Successfully loaded user from JWT: {vars(user)}")
                 return user
             else:
+                client_roles = (
+                    jwt_data
+                    .get("resource_access", {})
+                    .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                    .get("roles", [])
+                )
+                realm_roles = jwt_data.get("realm_access", {}).get("roles", [])
                 userinfo = {
                     "username": jwt_data["preferred_username"],
                     "first_name": jwt_data.get("given_name", ""),
                     "last_name": jwt_data.get("family_name", ""),
                     "email": jwt_data.get("email", ""),
-                    "role_keys": jwt_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
+                    "role_keys": client_roles + realm_roles,
                 }
                 logger.info(f"Creating new user from JWT data: {userinfo}")
                 created_user = self.auth_user_oauth(userinfo)
@@ -403,6 +433,40 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         except Exception as e:
             logger.error(f"Error loading user from JWT: {str(e)}")
             return None
+        
+
+    def auth_user_oauth(self, userinfo):
+        user = super().auth_user_oauth(userinfo)
+
+        admin_role = self.find_role("Admin")
+        gamma_role = self.find_role("Gamma")
+
+        # 1) If they have the super_admin *realm* role, give them Admin (and stop)
+        if "super_admin" in userinfo.get("role_keys", []):
+            if admin_role not in user.roles:
+                user.roles.append(admin_role)
+            self.update_user(user)
+            return user
+
+        # 2) Otherwise, make sure *no one else* is Admin
+        if admin_role in user.roles:
+            user.roles.remove(admin_role)
+
+        # 3) Force‐map everyone else into Gamma
+        if gamma_role not in user.roles:
+            user.roles.append(gamma_role)
+
+        # 4) Sync your <product_id>_(viewer|consumer|owner) realm roles
+        for realm_role in userinfo.get("role_keys", []):
+            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner)$", realm_role):
+                sup_role = self.find_role(realm_role) or self.add_role(realm_role)
+                if sup_role not in user.roles:
+                    user.roles.append(sup_role)
+
+        # 5) Persist changes
+        self.update_user(user)
+        return user
+    
 
 
 # Enable MapBox maps

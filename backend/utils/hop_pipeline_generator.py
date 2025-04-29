@@ -220,14 +220,15 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     # ----- Transforms -----
     transform_steps = []
     y_position = 240
-    y_increment = 256  
+    y_increment = 256
 
     # 1. Get File Names and Parquet Input for each data product
     input_steps = []
     for i, (source, path) in enumerate(minio_paths.items()):
         # Get File Names step
         get_files_step = SubElement(pipeline, "transform")
-        SubElement(get_files_step, "name").text = f"Get file names {i+1}" if i > 0 else "Get file names"
+        step_name = f"Get file names {i+1}" if i > 0 else "Get file names"
+        SubElement(get_files_step, "name").text = step_name
         SubElement(get_files_step, "type").text = "GetFileNames"
         SubElement(get_files_step, "description")
         SubElement(get_files_step, "distribute").text = "Y"
@@ -236,11 +237,29 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
         partitioning = SubElement(get_files_step, "partitioning")
         SubElement(partitioning, "method").text = "none"
 
+        # File configuration
         file_elem = SubElement(get_files_step, "file")
         SubElement(file_elem, "name").text = path
+        SubElement(file_elem, "exclude_filemask")
+        SubElement(file_elem, "file_required").text = "N"
+        SubElement(file_elem, "filemask")
         SubElement(file_elem, "include_subfolders").text = "N"
 
+        # Filter configuration
+        filter_elem = SubElement(get_files_step, "filter")
+        SubElement(filter_elem, "filterfiletype").text = "all_files"
+
+        SubElement(get_files_step, "doNotFailIfNoFile").text = "N"
+        SubElement(get_files_step, "dynamic_include_subfolders").text = "N"
+        SubElement(get_files_step, "exclude_wildcard_Field")
+        SubElement(get_files_step, "filefield").text = "N"
+        SubElement(get_files_step, "filename_Field")
         SubElement(get_files_step, "isaddresult").text = "Y"
+        SubElement(get_files_step, "limit").text = "0"
+        SubElement(get_files_step, "raiseAnExceptionIfNoFile").text = "N"
+        SubElement(get_files_step, "rownum").text = "N"
+        SubElement(get_files_step, "rownum_field")
+        SubElement(get_files_step, "wildcard_Field")
 
         gui = SubElement(get_files_step, "GUI")
         SubElement(gui, "xloc").text = "144"

@@ -1,40 +1,24 @@
+run_id: "postgres-ingestion-quickstart"
+
 source:
-  type: postgresql
+  type: postgres
   config:
-    host: backend_db:5432
-    database: speedymesh
-    username: speedymesh
-    password: REDACTED
-
-    include_objects:
-      - tables
-      - views
-
-    schema_pattern:
-      allow:
-        - public
-
-    table_pattern:
-      allow: .*
-
-    view_pattern:
-      allow: .*
-
+    host_port: "backend_db:5432"
+    database: "speedymesh"
+    username: "speedymesh"
+    password: "REDACTED"
+    include_tables: true
+    include_views: true
     profiling:
-      enabled: false
+      enabled: true
       profile_table_level_only: true
-      max_workers: 2
-
     stateful_ingestion:
       enabled: true
-      remove_stale_metadata: true
-      state_provider:
-        type: datahub
-        config:
-          datahub_api:
-            server: "http://datahub-gms:8080"
 
 sink:
   type: datahub-rest
   config:
     server: "http://datahub-gms:8080"
+
+
+pipeline_name: "backend_ingestion_pipeline"

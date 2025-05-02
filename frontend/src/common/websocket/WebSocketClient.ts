@@ -6,9 +6,12 @@ export type WebSocketEventType =
   | 'HOP_JOIN_QUEUE'
   | 'HOP_QUEUE_POSITION'
   | 'HOP_ERROR'
-  | 'NOTIFICATION'
+  | 'NOTIFICATION';
+
+export type WebSocketDataProductEventType =
   | 'VALIDATION_UPDATE'
   | 'SUBSCRIBE_DATA_PRODUCT';
+
 export interface WebSocketMessage {
   type: WebSocketEventType;
   payload: {
@@ -20,9 +23,22 @@ export interface WebSocketMessage {
   };
 }
 
+// Interface for data product related messages
+export interface WebSocketDataProductMessage {
+  type: WebSocketDataProductEventType;
+  payload: {
+    data_product_id: string;
+    validation_id?: string; // Optional for SUBSCRIBE_DATA_PRODUCT event
+  };
+}
+
+export type WebSocketMessages = WebSocketMessage | WebSocketDataProductMessage;
+export type WebSocketEventTypes =
+  | WebSocketEventType
+  | WebSocketDataProductEventType;
 class WebSocketClient {
   private socket: WebSocket | null = null;
-  private eventHandlers: Map<WebSocketEventType, Set<Function>> = new Map();
+  private eventHandlers: Map<WebSocketEventTypes, Set<Function>> = new Map();
   private connectionHandlers: { open: Set<Function>; close: Set<Function> } = {
     open: new Set(),
     close: new Set(),
@@ -30,6 +46,11 @@ class WebSocketClient {
   private baseUrl: string;
   private userId: string | null = null;
   private messageHandlers: { [key: string]: ((data: any) => void)[] } = {};
+  private reconnectAttempts: number = 0;
+  private maxReconnectAttempts: number = 5;
+  private reconnectTimeout: number = 5000;
+  private isConnecting: boolean = false;
+  private dataProductSubscriptions: Set<string> = new Set();
 
   constructor() {
     const { publicRuntimeConfig } = getConfig();
@@ -40,37 +61,57 @@ class WebSocketClient {
   }
 
   connect(userId: string) {
-    if (!this.baseUrl || this.socket) return;
+    if (
+      !this.baseUrl ||
+      this.isConnecting ||
+      this.socket?.readyState === WebSocket.OPEN
+    )
+      return;
+
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      return;
+    }
 
     this.userId = userId;
     const wsUrl = `${this.baseUrl}/ws/${userId}/`;
-    this.socket = new WebSocket(wsUrl);
+    this.isConnecting = true;
+    try {
+      this.socket = new WebSocket(wsUrl);
+    } catch (error) {
+      this.isConnecting = false;
+      return;
+    }
 
     this.socket.onopen = () => {
+      this.isConnecting = false;
+      this.reconnectAttempts = 0;
       this.connectionHandlers.open.forEach((handler) => handler());
+      this.dataProductSubscriptions.forEach((dataProductId) => {
+        this.subscribeToDataProduct(dataProductId);
+      });
     };
 
     this.socket.onmessage = (event) => {
       try {
-        const data = JSON.parse(event.data);
-
-        const handlers = this.messageHandlers[data.type];
-        if (handlers) {
-          handlers.forEach((handler) => handler(data));
-        }
+        const data: WebSocketMessages = JSON.parse(event.data);
+        const handlers = this.messageHandlers[data.type] || [];
+        handlers.forEach((handler) => handler(data));
+        const eventHandlers = this.eventHandlers.get(data.type) || new Set();
+        eventHandlers.forEach((handler) => handler(data.payload));
       } catch (error) {}
-
-      const message: WebSocketMessage = JSON.parse(event.data);
-      const handlers = this.eventHandlers.get(message.type);
-      handlers?.forEach((handler) => handler(message.payload));
     };
 
     this.socket.onclose = () => {
-      this.connectionHandlers.close.forEach((handler) => handler());
       this.socket = null;
-      if (this.userId) {
-        setTimeout(() => this.connect(this.userId!), 5000);
+      this.isConnecting = false;
+      this.connectionHandlers.close.forEach((handler) => handler());
+      this.reconnectAttempts++;
+      if (this.reconnectAttempts < this.maxReconnectAttempts) {
+        setTimeout(() => this.connect(userId), this.reconnectTimeout);
       }
+    };
+    this.socket.onerror = () => {
+      this.isConnecting = false;
     };
   }
 
@@ -81,8 +122,49 @@ class WebSocketClient {
     this.messageHandlers[type].push(handler);
   }
 
-  unsubscribe(event: WebSocketEventType, handler: Function) {
-    this.eventHandlers.get(event)?.delete(handler);
+  unsubscribe(type: string, handler: (data: any) => void) {
+    const handlers = this.messageHandlers[type];
+    if (handlers) {
+      this.messageHandlers[type] = handlers.filter((h) => h !== handler);
+      if (this.messageHandlers[type].length === 0) {
+        delete this.messageHandlers[type];
+      }
+    }
+  }
+
+  subscribeToDataProduct(dataProductId: string) {
+    if (!dataProductId) {
+      return;
+    }
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      const message: WebSocketDataProductMessage = {
+        type: 'SUBSCRIBE_DATA_PRODUCT',
+        payload: {
+          data_product_id: dataProductId,
+        },
+      };
+      this.socket.send(JSON.stringify(message));
+    } else {
+    }
+    this.dataProductSubscriptions.add(dataProductId);
+  }
+
+  on(eventType: WebSocketEventTypes, handler: (payload: any) => void) {
+    const handlers = this.eventHandlers.get(eventType) || new Set();
+    handlers.add(handler);
+    this.eventHandlers.set(eventType, handlers);
+  }
+
+  off(eventType: WebSocketEventTypes, handler: Function) {
+    const handlers = this.eventHandlers.get(eventType);
+    if (handlers) {
+      handlers.delete(handler);
+      if (handlers.size === 0) {
+        this.eventHandlers.delete(eventType);
+      } else {
+        this.eventHandlers.set(eventType, handlers);
+      }
+    }
   }
 
   onOpen(handler: Function) {
@@ -101,7 +183,7 @@ class WebSocketClient {
     this.connectionHandlers.close.delete(handler);
   }
 
-  send(message: WebSocketMessage) {
+  send(message: WebSocketMessage | WebSocketDataProductMessage) {
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(JSON.stringify(message));
     }
@@ -117,6 +199,13 @@ class WebSocketClient {
     this.socket?.close();
     this.socket = null;
     this.userId = null;
+    this.isConnecting = false;
+    this.reconnectAttempts = 0;
+    this.dataProductSubscriptions.clear();
+  }
+
+  isConnected(): boolean {
+    return this.socket?.readyState === WebSocket.OPEN;
   }
 }
 

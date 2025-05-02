@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
@@ -10,6 +10,18 @@ import { notificationsApi } from '../redux/notificationsApi';
 interface WebSocketContextProps {
   isConnected: boolean;
   subscribeToDataProduct: (dataProductId: string) => void;
+  onValidationUpdate: (
+    handler: (payload: {
+      data_product_id: string;
+      validation_id: string;
+    }) => void
+  ) => void;
+  offValidationUpdate: (
+    handler: (payload: {
+      data_product_id: string;
+      validation_id: string;
+    }) => void
+  ) => void;
 }
 
 const WebSocketContext = createContext<WebSocketContextProps | undefined>(
@@ -24,9 +36,6 @@ export const WebSocketProvider = ({
   const [isConnected, setIsConnected] = useState(false);
   const userId = useSelector(selectCurrentUserId);
   const dispatch = useDispatch();
-  const [subscribedDataProducts, setSubscribedDataProducts] = useState<
-    Set<string>
-  >(new Set());
 
   useEffect(() => {
     if (!userId) return;
@@ -55,46 +64,42 @@ export const WebSocketProvider = ({
       );
     };
 
-    const handleValidationUpdate = (data: any) => {
-      if (
-        data.type === 'VALIDATION_UPDATE' &&
-        subscribedDataProducts.has(data.data_product_id)
-      ) {
-        dispatch(
-          dataProductApi.util.invalidateTags([
-            { type: 'ValidationResult', id: data.data_product_id },
-          ])
-        );
-      }
-    };
-
     websocketClient.connect(userId);
     websocketClient.onOpen(handleOpen);
     websocketClient.onClose(handleClose);
     websocketClient.subscribe('NOTIFICATION', handleNotification);
-    websocketClient.subscribe('VALIDATION_UPDATE', handleValidationUpdate);
 
     return () => {
       websocketClient.offOpen(handleOpen);
       websocketClient.offClose(handleClose);
       websocketClient.unsubscribe('NOTIFICATION', handleNotification);
-      websocketClient.unsubscribe('VALIDATION_UPDATE', handleValidationUpdate);
       websocketClient.disconnect();
     };
-  }, [userId, dispatch, subscribedDataProducts]);
+  }, [userId, dispatch]);
 
-  const subscribeToDataProduct = (dataProductId: string) => {
-    if (!subscribedDataProducts.has(dataProductId)) {
-      websocketClient.send({
-        type: 'SUBSCRIBE_DATA_PRODUCT',
-        payload: { data_product_id: dataProductId },
-      });
-      setSubscribedDataProducts((prev) => new Set(prev).add(dataProductId));
-    }
-  };
+  const contextValue = useMemo(
+    () => ({
+      isConnected,
+      subscribeToDataProduct: (dataProductId: string) =>
+        websocketClient.subscribeToDataProduct(dataProductId),
+      onValidationUpdate: (
+        handler: (payload: {
+          data_product_id: string;
+          validation_id: string;
+        }) => void
+      ) => websocketClient.on('VALIDATION_UPDATE', handler),
+      offValidationUpdate: (
+        handler: (payload: {
+          data_product_id: string;
+          validation_id: string;
+        }) => void
+      ) => websocketClient.off('VALIDATION_UPDATE', handler),
+    }),
+    [isConnected]
+  );
 
   return (
-    <WebSocketContext.Provider value={{ isConnected, subscribeToDataProduct }}>
+    <WebSocketContext.Provider value={contextValue}>
       {children}
     </WebSocketContext.Provider>
   );

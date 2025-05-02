@@ -512,14 +512,19 @@ class MinioWebhookView(APIView):
                         return Response({"error": validation_result["error"]}, status=400)
                     logger.info(f"Validation completed for data product {data_product_name}")
                     # Send WebSocket notification
-                    async_to_sync(channel_layer.group_send)(
-                        f"data_product_{data_product.id}",
-                        {
-                            "type": "validation_update",
-                            "data_product_id": data_product.id,
-                            "validation_id": validation_result["id"],
-                        }
-                    )
+                    try:
+                        async_to_sync(channel_layer.group_send)(
+                            f"data_product_{data_product.id}",
+                            {
+                                "type": "validation_update",
+                                "payload": {
+                                    "data_product_id": str(data_product.id),
+                                    "validation_id": str(validation_result["id"]),
+                                },
+                            }
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to send WebSocket notification: {str(e)}")
                     serializer = ValidationResultSerializer(validation_result)
                     return Response(serializer.data, status=200)  
                 except (DataProductModel.DoesNotExist):
@@ -558,14 +563,19 @@ class MinioWebhookView(APIView):
                         else: 
                             validation_results.append(validation_result)
                             # Send WebSocket notification
-                            async_to_sync(channel_layer.group_send)(
-                                f"data_product_{data_product.id}",
-                                {
-                                    "type": "validation_update",
-                                    "data_product_id": data_product.id,
-                                    "validation_id": validation_result["id"],
-                                }
-                            )
+                            try:
+                                async_to_sync(channel_layer.group_send)(
+                                    f"data_product_{data_product.id}",
+                                    {
+                                        "type": "validation_update",
+                                        "payload": {
+                                            "data_product_id": str(data_product.id),
+                                            "validation_id": str(validation_result["id"]),
+                                        },
+                                    }
+                                )
+                            except Exception as e:
+                                logger.error(f"Failed to send WebSocket notification: {str(e)}")
                     if errors:
                         return Response({"errors": errors}, status=400)
                     if validation_results:

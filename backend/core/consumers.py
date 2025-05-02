@@ -2,6 +2,7 @@ import json
 from channels.generic.websocket import AsyncWebsocketConsumer
 from .handlers.hop_handler import HopHandler
 from .handlers.notification_handler import NotificationHandler
+import logging
 
 class Consumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -58,6 +59,9 @@ class Consumer(AsyncWebsocketConsumer):
                 group_name = f'data_product_{data_product_id}'
                 self.data_product_groups.add(group_name)
                 await self.channel_layer.group_add(group_name, self.channel_name)
+                logging.info(f"User {self.user_id} subscribed to {group_name}")
+            else:
+                logging.error("Invalid SUBSCRIBE_DATA_PRODUCT payload: No data_product_id found.")
 
     async def hop_message(self, event):
         await self.send(text_data=json.dumps(event['message']))
@@ -74,8 +78,14 @@ class Consumer(AsyncWebsocketConsumer):
         }))
 
     async def validation_update(self, event):
-        await self.send(text_data=json.dumps({
-            'type': 'VALIDATION_UPDATE',
-            'data_product_id': event['data_product_id'],
-            'validation_id': event['validation_id'],
-        }))
+        try:
+            message = {
+                'type': 'VALIDATION_UPDATE',
+                'payload': {
+                    'data_product_id': event['payload']['data_product_id'],
+                    'validation_id': event['payload']['validation_id'],
+                }
+            }
+            await self.send(text_data=json.dumps(message))
+        except KeyError as e:
+            logging.error(f"KeyError in validation_update: {e}, event: {event}")

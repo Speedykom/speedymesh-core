@@ -1,6 +1,6 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   DataProduct,
   Tag,
@@ -14,6 +14,8 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/solid';
+import { dataProductApi } from '@/modules/data-product/data-product';
+import { useDispatch } from 'react-redux';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
@@ -24,16 +26,40 @@ export default function GeneralDataProducts({
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
-  const userId = currentUser?.id || '';
-  const { subscribeToDataProduct } = useWebSocket();
+  const dispatch = useDispatch();
+  const { subscribeToDataProduct, onValidationUpdate, offValidationUpdate } =
+    useWebSocket();
 
-  // Subscribe to data-product notifications
+  const handleValidationUpdate = useCallback(
+    (payload: { data_product_id: string; validation_id: string }) => {
+      if (payload.data_product_id === dataProduct.id) {
+        dispatch(
+          dataProductApi.util.invalidateTags([
+            { type: 'ValidationResult', id: payload.data_product_id },
+          ])
+        );
+      }
+    },
+    [dispatch, dataProduct.id]
+  );
+
   useEffect(() => {
-    if (userId) {
-      subscribeToDataProduct(dataProduct.id);
+    if (!currentUser?.id || !dataProduct?.id) {
+      return;
     }
-  }, [userId, dataProduct.id, subscribeToDataProduct]);
-
+    subscribeToDataProduct(dataProduct.id);
+    onValidationUpdate(handleValidationUpdate);
+    return () => {
+      offValidationUpdate(handleValidationUpdate);
+    };
+  }, [
+    currentUser?.id,
+    dataProduct?.id,
+    subscribeToDataProduct,
+    onValidationUpdate,
+    offValidationUpdate,
+    handleValidationUpdate,
+  ]);
   // Fetch latest validation result
   const {
     data: validationResult,

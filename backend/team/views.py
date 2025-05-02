@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams, get_all_teams_admins
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -12,7 +12,6 @@ from jinja2 import Template
 import os 
 from email.mime.text import MIMEText
 from enum import Enum
-from utils.keycloak_auth import get_current_user
 from organization.views import UserRole
 
 
@@ -386,33 +385,21 @@ class TeamMemberManagement(APIView):
 
 class TeamUsers(APIView):
     keycloak_scopes = {
-        "GET": "team:read",
+        "GET": "team:read", # get free team admins
     }
     
     def get(self, request):
         try:
             admin = get_keycloak_admin()
             users = admin.get_users()
-            not_free_team_admins = []
-            team_admins = []
+            free_team_admins = []
+            all_team_admins_ids = {admin_user["id"] for admin_user in get_all_teams_admins()}
             for user in users:
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
-                roles = [role["name"] for role in realm_roles]
-                is_team_lead = False
-                if UserRole.TEAM_ADMIN.value in roles:
-                    team_admins.append(user)
-                    user_groups = admin.get_user_groups(user_id=user_id)
-                    for group in user_groups:
-                        group_details = admin.get_group(group_id=group["id"])
-                        attributes = group_details.get("attributes", {})
-                        if "team_admin" in attributes:
-                            if attributes["team_admin"][3] == user_id:
-                                is_team_lead = True
-                                break 
-                if is_team_lead:
-                    not_free_team_admins.append(user)
-                free_team_admins = [user for user in team_admins if user not in not_free_team_admins]
+                roles = {role["name"] for role in realm_roles}
+                if UserRole.TEAM_ADMIN.value in roles and user_id not in all_team_admins_ids:
+                    free_team_admins.append(user)
             return JsonResponse({ "users": free_team_admins})
         except Exception as e:
             return JsonResponse({"error": f"error when listing users with organization, super admin and team admin roles/ {e}"}, status=500)

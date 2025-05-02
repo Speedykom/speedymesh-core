@@ -111,6 +111,17 @@ def get_team_admins(team_id):
             admins.append(member)
     return admins
 
+def get_all_teams_admins():
+    keycloak_admin = get_keycloak_admin()
+    teams = []
+    teams_admins = []
+    existing_groups = keycloak_admin.get_groups()
+    for group in existing_groups:
+        if 'subGroups' in group:
+            teams.extend(group['subGroups']) 
+    for team in teams:
+        teams_admins.append(get_team_admins(team["id"]))
+    return teams_admins
 
 def get_organization_admin(organization_id):
     keycloak_admin = get_keycloak_admin()

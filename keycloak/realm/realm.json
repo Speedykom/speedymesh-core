@@ -2753,11 +2753,15 @@
   },
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",
-  "eventsEnabled": false,
-  "eventsListeners": ["jboss-logging"],
-  "enabledEventTypes": [],
-  "adminEventsEnabled": false,
-  "adminEventsDetailsEnabled": false,
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging", "rest"],
+  "enabledEventTypes": [
+    "UPDATE_ROLE_MAPPING",
+    "CLIENT_ROLE_MAPPING",
+    "REMOVE_ROLE_MAPPING"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
   "identityProviders": [],
   "identityProviderMappers": [],
   "components": {

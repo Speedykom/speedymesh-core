@@ -39,6 +39,8 @@ SUPERSET_KEYCLOAK_ADMIN_USERNAME=os.getenv('SUPERSET_KEYCLOAK_ADMIN_USERNAME')
 SUPERSET_KEYCLOAK_ADMIN_PASSWORD=os.getenv('SUPERSET_KEYCLOAK_ADMIN_PASSWORD')
 SUPERSET_DATABASE_URI=os.getenv('SUPERSET_DATABASE_URI')
 SECRET_KEY = os.getenv('SUPERSET_SECRET_KEY')
+SUPERSET_PUBLIC_URL    = os.getenv("SUPERSET_PUBLIC_URL")
+KEYCLOAK_REST_SECRET  = os.getenv("KEYCLOAK_REST_SECRET")
 
 # Set the authentication type to OAuth
 AUTH_TYPE = AUTH_OAUTH
@@ -181,6 +183,51 @@ class CustomAuthOAuthView(AuthOAuthView):
                 # Need to run it through html.unescape because Flask will encode `&` in query params as `&amp;`
                 next_url = get_safe_redirect(html.unescape(state["next"][0]))
             return redirect(next_url)
+    
+    @expose("/oauth/keycloak-events", methods=["POST"])
+    def keycloak_events(self):
+        # 1) verify shared secret
+        sig = request.headers.get("X-KEYCLOAK-SIGNATURE")
+        if sig != KEYCLOAK_REST_SECRET:
+            return "unauthorized", 401
+
+        # 2) parse payload
+        payload = request.get_json(force=True)
+
+        # 3) extract user_id and detect admin vs user event
+        if payload.get("operationType"):
+            # admin event
+            kc_user_id = payload["authDetails"]["userId"]
+        else:
+            # user‐event (your earlier flow)
+            kc_user_id = payload.get("userId")
+
+        # 4) look up Superset user by username (not email!)
+        kc_admin = KeycloakAdmin(
+            server_url=f"{SUPERSET_KEYCLOAK_EXTERNAL_URL}/auth",
+            username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
+            password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
+            realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+            user_realm_name="master",
+            verify=False,
+        )
+        # fetch roles
+        realm_roles  = kc_admin.get_realm_roles_of_user(kc_user_id)
+        client_id    = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
+        client_roles = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
+        all_roles    = [r["name"] for r in realm_roles + client_roles]
+
+        # 5) find your Superset user (by username, not email)
+        #    e.g. if you mapped Keycloak preferred_username → Superset.username:
+        username = payload.get("username") or payload.get("authDetails", {}).get("username")
+        user = self.appbuilder.sm.find_user(username=username)
+        if not user:
+            return "user not found", 404
+
+        # 6) reconcile only your data_product_* roles
+        self.appbuilder.sm._sync_roles(user, all_roles)
+        return "", 204
+
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView
@@ -466,6 +513,24 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         # 5) Persist changes
         self.update_user(user)
         return user
+    
+    def _sync_roles(self, user: User, role_keys: list[str]) -> None:
+        """Reconcile user.roles so that only the *current* data_product_* realm roles stay in Superset."""
+        log.debug("Syncing roles for %s: %s", user.username, role_keys)
+        # 1) remove any stale data_product_* roles
+        for role in list(user.roles):
+            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner)$", role.name):
+                user.roles.remove(role)
+
+        # 2) add each current realm role matching the pattern
+        for key in role_keys:
+            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner)$", key):
+                sup_role = self.find_role(key) or self.add_role(key)
+                if sup_role not in user.roles:
+                    user.roles.append(sup_role)
+
+        # 3) persist only if there was a change
+        self.update_user(user)
     
 
 

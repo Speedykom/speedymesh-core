@@ -1,10 +1,11 @@
 FROM python:3.10-slim
 
-RUN pip install --no-cache-dir acryl-datahub
+WORKDIR /app
 
-RUN pip install --no-cache-dir 'acryl-datahub[datahub-rest,postgres]'
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
 
 RUN datahub version
 
-WORKDIR /app
 ENTRYPOINT ["sleep", "infinity"]

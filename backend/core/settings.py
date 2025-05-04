@@ -54,7 +54,8 @@ INSTALLED_APPS = [
     "data_contract",
     "access_request",
     "organization",
-    "backup"
+    "backup",
+    "datahub"
 ]
 
 MIDDLEWARE = [

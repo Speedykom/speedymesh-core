@@ -42,6 +42,9 @@ export default function UploadFilesModal({
           setUploadError(t('hopUploadModal.uploadError'));
         }
       },
+      onDropAccepted: () => {
+        setUploadError(null);
+      },
       validator: (file) => {
         if (!permittedCharactersRegex.test(file.name)) {
           return {
@@ -54,6 +57,7 @@ export default function UploadFilesModal({
     });
 
   const clearFiles = () => {
+    setUploadError(null);
     if (inputRef.current) {
       inputRef.current.value = '';
       inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));

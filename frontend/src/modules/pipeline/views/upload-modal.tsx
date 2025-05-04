@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog } from '@headlessui/react';
-import { useDropzone } from 'react-dropzone';
+import { useDropzone, type FileWithPath } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
 
@@ -60,7 +60,8 @@ export default function UploadFilesModal({
     setUploadError(null);
     if (inputRef.current) {
       inputRef.current.value = '';
-      inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+      const event = new Event('change', { bubbles: true });
+      inputRef.current.dispatchEvent(event);
     }
   };
 
@@ -72,7 +73,7 @@ export default function UploadFilesModal({
     }
   }, [isOpen]);
 
-  const files = acceptedFiles.map((file) => (
+  const files = acceptedFiles.map((file: FileWithPath) => (
     <li
       key={file.name}
       className={`text-sm ${

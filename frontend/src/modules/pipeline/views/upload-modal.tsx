@@ -21,10 +21,35 @@ export default function UploadFilesModal({
 
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
+  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+
   const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
     useDropzone({
-      onDropRejected: () => {
-        setUploadError(t('hopUploadModal.validationExtenstion'));
+      onDropRejected: (fileRejections) => {
+        const errors = fileRejections.flatMap((fr) => fr.errors);
+        const hasInvalidFilename = errors.some(
+          (e) => e.code === 'invalid-filename'
+        );
+        const hasInvalidType = errors.some(
+          (e) => e.code === 'file-invalid-type'
+        );
+
+        if (hasInvalidFilename) {
+          setUploadError(t('hopUploadModal.validationFilename'));
+        } else if (hasInvalidType) {
+          setUploadError(t('hopUploadModal.validationExtenstion'));
+        } else {
+          setUploadError(t('hopUploadModal.uploadError'));
+        }
+      },
+      validator: (file) => {
+        if (!permittedCharactersRegex.test(file.name)) {
+          return {
+            code: 'invalid-filename',
+            message: t('hopUploadModal.invalidFilenameMessage'),
+          };
+        }
+        return null;
       },
     });
 

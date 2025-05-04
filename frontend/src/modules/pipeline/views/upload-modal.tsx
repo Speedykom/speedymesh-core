@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog } from '@headlessui/react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
@@ -17,13 +17,13 @@ export default function UploadFilesModal({
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [fileStatuses] = useState<Record<string, string>>({});
+  const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
 
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
+  const { acceptedFiles, getRootProps, getInputProps, isDragActive, reset } =
     useDropzone({
       onDropRejected: (fileRejections) => {
         const errors = fileRejections.flatMap((fr) => fr.errors);
@@ -53,6 +53,14 @@ export default function UploadFilesModal({
       },
     });
 
+  useEffect(() => {
+    if (isOpen) {
+      setUploadError(null);
+      setFileStatuses({});
+      reset();
+    }
+  }, [isOpen, reset]);
+
   const files = acceptedFiles.map((file) => (
     <li
       key={file.name}
@@ -78,29 +86,34 @@ export default function UploadFilesModal({
     }
 
     setUploadError(null);
-    const updatedStatuses = { ...fileStatuses };
+    const newStatuses: Record<string, string> = {};
 
-    for (const file of acceptedFiles) {
-      try {
-        const formData = new FormData();
-        formData.append('uploadedFile', file);
-        formData.append('pipeline', selectedPipeline);
-        const response = await uploadExternalFiles(formData).unwrap();
+    try {
+      // Process all files
+      await Promise.all(
+        acceptedFiles.map(async (file) => {
+          try {
+            const formData = new FormData();
+            formData.append('uploadedFile', file);
+            formData.append('pipeline', selectedPipeline);
 
-        if (!response.success) {
-          updatedStatuses[file.name] = 'error';
-          throw new Error(`Upload failed for ${file.name}`);
-        }
+            const response = await uploadExternalFiles(formData).unwrap();
+            newStatuses[file.name] = response.success ? 'success' : 'error';
+          } catch (error) {
+            newStatuses[file.name] = 'error';
+            throw error;
+          }
+        })
+      );
 
-        updatedStatuses[file.name] = 'success';
-      } catch (error) {
-        updatedStatuses[file.name] = 'error';
-        setUploadError(t('hopUploadModal.uploadError', { file: file.name }));
-      }
+      uploadSuccess();
+    } catch (error) {
+      setUploadError(t('hopUploadModal.uploadError'));
+    } finally {
+      setFileStatuses(newStatuses);
+      reset();
+      setIsOpen(false);
     }
-
-    setIsOpen(false);
-    uploadSuccess();
   }
 
   return (
@@ -152,7 +165,10 @@ export default function UploadFilesModal({
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => {
+                    setIsOpen(false);
+                    reset();
+                  }}
                   disabled={isLoading}
                   className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
                 >

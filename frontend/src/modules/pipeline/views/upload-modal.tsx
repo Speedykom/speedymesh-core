@@ -23,7 +23,7 @@ export default function UploadFilesModal({
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const { acceptedFiles, getRootProps, getInputProps, isDragActive, reset } =
+  const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
     useDropzone({
       onDropRejected: (fileRejections) => {
         const errors = fileRejections.flatMap((fr) => fr.errors);
@@ -53,13 +53,20 @@ export default function UploadFilesModal({
       },
     });
 
+  const clearFiles = () => {
+    if (inputRef.current) {
+      inputRef.current.value = '';
+      inputRef.current.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       setUploadError(null);
       setFileStatuses({});
-      reset();
+      clearFiles();
     }
-  }, [isOpen, reset]);
+  }, [isOpen]);
 
   const files = acceptedFiles.map((file) => (
     <li
@@ -111,7 +118,7 @@ export default function UploadFilesModal({
       setUploadError(t('hopUploadModal.uploadError'));
     } finally {
       setFileStatuses(newStatuses);
-      reset();
+      clearFiles();
       setIsOpen(false);
     }
   }
@@ -167,7 +174,7 @@ export default function UploadFilesModal({
                   type="button"
                   onClick={() => {
                     setIsOpen(false);
-                    reset();
+                    clearFiles();
                   }}
                   disabled={isLoading}
                   className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"

@@ -364,8 +364,10 @@ class PipelineDetailView(APIView):
                     )
 
                 # Updating private user-specific content in /files/external_files/ folder from minio
+                user_hop_container.exec_run("rm -rf /files/external_files")
+                user_hop_container.exec_run(f"mkdir -p /files/external_files/")
                 user_hop_container.exec_run(
-                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/{name}/ -P /files/external_files/"
                 )
 
                 return Response(
@@ -600,7 +602,7 @@ class PipelineUploadExternalFilesView(APIView):
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
         name = uploaded_file.name
-
+        pipeline_name = request.data["pipeline"]
         file_extension = os.path.splitext(name)[1]
         if not file_extension:
             return Response(
@@ -611,7 +613,7 @@ class PipelineUploadExternalFilesView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        local_save_path = f"/hop/pipelines/external_files/{name}"
+        local_save_path = f"/hop/pipelines/external_files/{pipeline_name}/{name}"
 
         # Scan the file for viruses
         cd = pyclamd.ClamdNetworkSocket(host="clamav", port=3310)
@@ -642,7 +644,7 @@ class PipelineUploadExternalFilesView(APIView):
                 for chunk in uploaded_file.chunks():
                     local_file.write(chunk)
 
-            object_name = f"external_files/{user_id}/{name}"
+            object_name = f"external_files/{user_id}/{pipeline_name}/{name}"
             result = client.put_object(
                 bucket_name="pipelines",
                 object_name=object_name,
@@ -726,7 +728,6 @@ class PipelineDeleteView(APIView):
             print(objects)
             for obj in objects:
                 client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
-            return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception:
             return Response(
                 {
@@ -735,6 +736,24 @@ class PipelineDeleteView(APIView):
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+        try:
+            external_objects = client.list_objects(
+                "pipelines",
+                prefix=f"external_files/{user_id}/{name}/",
+                include_version=True
+            )
+            for obj in external_objects:
+                client.remove_object("pipelines", obj.object_name, version_id=obj.version_id)
+        except Exception:
+            return Response(
+                {
+                    "status": "error",
+                    "message": "Unable to delete external files of the pipeline",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return Response({"status": "success"}, status=status.HTTP_200_OK)
 
     def _deactivate_processes(self, dag_ids):
         if dag_ids is not None and dag_ids:

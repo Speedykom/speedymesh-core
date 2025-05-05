@@ -1,13 +1,27 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '../../modules/auth/auth';
 import { websocketClient } from './WebSocketClient';
 import { useDispatch } from 'react-redux';
 import { dataProductApi } from '@/modules/data-product/data-product';
 import { dataContractApi } from '@/modules/data-contract/data-contract';
+import { notificationsApi } from '../redux/notificationsApi';
 
 interface WebSocketContextProps {
   isConnected: boolean;
+  subscribeToDataProduct: (dataProductId: string) => void;
+  onValidationUpdate: (
+    handler: (payload: {
+      data_product_id: string;
+      validation_id: string;
+    }) => void
+  ) => void;
+  offValidationUpdate: (
+    handler: (payload: {
+      data_product_id: string;
+      validation_id: string;
+    }) => void
+  ) => void;
 }
 
 const WebSocketContext = createContext<WebSocketContextProps | undefined>(
@@ -45,6 +59,9 @@ export const WebSocketProvider = ({
       if (notificationType === 'DataContractChanged') {
         dispatch(dataContractApi.util.invalidateTags(['DataContract']));
       }
+      dispatch(
+        notificationsApi.util.invalidateTags(['Notifications', 'UnreadCount'])
+      );
     };
 
     websocketClient.connect(userId);
@@ -60,8 +77,29 @@ export const WebSocketProvider = ({
     };
   }, [userId, dispatch]);
 
+  const contextValue = useMemo(
+    () => ({
+      isConnected,
+      subscribeToDataProduct: (dataProductId: string) =>
+        websocketClient.subscribeToDataProduct(dataProductId),
+      onValidationUpdate: (
+        handler: (payload: {
+          data_product_id: string;
+          validation_id: string;
+        }) => void
+      ) => websocketClient.on('VALIDATION_UPDATE', handler),
+      offValidationUpdate: (
+        handler: (payload: {
+          data_product_id: string;
+          validation_id: string;
+        }) => void
+      ) => websocketClient.off('VALIDATION_UPDATE', handler),
+    }),
+    [isConnected]
+  );
+
   return (
-    <WebSocketContext.Provider value={{ isConnected }}>
+    <WebSocketContext.Provider value={contextValue}>
       {children}
     </WebSocketContext.Provider>
   );

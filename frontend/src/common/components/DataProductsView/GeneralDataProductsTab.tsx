@@ -1,45 +1,111 @@
 import { Badge, Card } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { DataProduct } from '@/modules/data-product/interface';
-import { useGetDagByIdQuery } from '@/modules/process/process';
-import { useGetTagsQuery } from '@/modules/data-product/data-product';
-import { Tag } from '@/modules/data-product/interface';
-// import { useSelector } from 'react-redux';
-// import { useGetUserQuery } from '@/modules/user/user';
-// import { selectCurrentUser } from '@/modules/auth/auth';
-import { Button } from '@tremor/react';
+import { useState, useEffect, useCallback } from 'react';
 import {
-  useUpdateDataContractMutation,
-  useTriggerValidationMutation,
-} from '@/modules/data-contract/data-contract';
-import { toast } from 'react-toastify';
-import { useState } from 'react';
+  DataProduct,
+  Tag,
+  ValidationCheck,
+} from '@/modules/data-product/interface';
+import { useGetDagByIdQuery } from '@/modules/process/process';
+import {
+  useGetTagsQuery,
+  useGetLatestValidationResultQuery,
+} from '@/modules/data-product/data-product';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '@/modules/auth/auth';
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/react/24/solid';
-import getConfig from 'next/config';
-const { publicRuntimeConfig } = getConfig();
+import { dataProductApi } from '@/modules/data-product/data-product';
+import { useDispatch } from 'react-redux';
+import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
-}
-interface ValidationResult {
-  runId: string;
-  dataContractId: string;
-  dataContractVersion: string;
-  server: string;
-  timestampStart: string;
-  timestampEnd: string;
-  result: string;
-  checks: { type: string; name: string; result: string }[];
 }
 
 export default function GeneralDataProducts({
   dataProduct,
 }: GeneralDataProductsProps) {
   const { t } = useTranslation();
-  const [triggerValidation, { isLoading: isTriggering }] =
-    useTriggerValidationMutation();
-  const [status, setStatus] = useState<string | null>(null);
-  const [validationResults, setValidationResults] =
-    useState<ValidationResult | null>(null);
+  const currentUser = useSelector(selectCurrentUser);
+  const dispatch = useDispatch();
+  const {
+    isConnected,
+    subscribeToDataProduct,
+    onValidationUpdate,
+    offValidationUpdate,
+  } = useWebSocket();
+  const [isValidationPending, setIsValidationPending] = useState(false);
+
+  const handleValidationUpdate = useCallback(
+    (payload: { data_product_id: string; validation_id: string }) => {
+      if (payload.data_product_id === dataProduct.id) {
+        setIsValidationPending(false);
+        dispatch(
+          dataProductApi.util.invalidateTags([
+            { type: 'ValidationResult', id: payload.data_product_id },
+          ])
+        );
+      }
+    },
+    [dispatch, dataProduct.id]
+  );
+
+  useEffect(() => {
+    if (!currentUser?.id || !dataProduct?.id || !isConnected) {
+      return;
+    }
+    subscribeToDataProduct(dataProduct.id);
+    onValidationUpdate(handleValidationUpdate);
+    setIsValidationPending(true);
+    return () => {
+      offValidationUpdate(handleValidationUpdate);
+      setIsValidationPending(false);
+    };
+  }, [
+    currentUser?.id,
+    dataProduct?.id,
+    isConnected,
+    subscribeToDataProduct,
+    onValidationUpdate,
+    offValidationUpdate,
+    handleValidationUpdate,
+  ]);
+  // Fetch latest validation result
+  const {
+    data: validationResult,
+    isLoading: isValidationLoading,
+    error: validationError,
+    refetch,
+  } = useGetLatestValidationResultQuery(
+    {
+      dataProductId: dataProduct.id,
+    },
+    {
+      skip: !dataProduct.id,
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
+    }
+  );
+
+  useEffect(() => {
+    if (validationResult) {
+      setIsValidationPending(false);
+    }
+    if (validationError && isValidationPending) {
+      // Force refetch if pending and error persists
+      refetch();
+    }
+  }, [validationResult, isValidationPending, validationError, refetch]);
+  useEffect(() => {
+    if (isValidationPending) {
+      const timeout = setTimeout(() => {
+        setIsValidationPending(false);
+        refetch();
+      }, 30000);
+      return () => clearTimeout(timeout);
+    }
+  }, [isValidationPending, refetch]);
+
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
     data?.next_dagrun === null || data?.next_dagrun === undefined
@@ -52,67 +118,6 @@ export default function GeneralDataProducts({
   const dataProductTags = availableTags.filter((availableTag) =>
     dataProduct.tags.includes(availableTag.id)
   );
-  // const currentUser = useSelector(selectCurrentUser);
-  // const myId = currentUser?.id || '';
-  // const { data: userData } = useGetUserQuery(myId);
-  const dataContractId = dataProduct.output_ports?.[0]?.dataContractId || null;
-  const [updateDataContract, { isLoading: isUpdating }] =
-    useUpdateDataContractMutation();
-  const serverData = {
-    servers: [
-      {
-        server: 'minio-server',
-        type: 's3',
-        format: 'parquet',
-        endpointUrl: `${publicRuntimeConfig.NEXT_PUBLIC_MINIO_ENDPOINT_URL}`,
-        location: `s3://${publicRuntimeConfig.NEXT_PUBLIC_DATA_PRODUCTS_BUCKET}/${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
-        bucket:
-          `${publicRuntimeConfig.NEXT_PUBLIC_DATA_PRODUCTS_BUCKET}` ||
-          'data-products',
-        filepath: `${dataProduct.owner_id}/${dataProduct.name}/${dataProduct.name}.parquet`,
-      },
-    ],
-  };
-
-  //function to validate a data-product using the data-contract
-  const handleValidate = async () => {
-    try {
-      // Step 1: Update the data contract with serverData
-      await updateDataContract({
-        id: dataContractId,
-        body: serverData,
-      }).unwrap();
-      // Step 2: Trigger validation
-      await validate(dataContractId);
-    } catch (error) {
-      setStatus(t('dataProductDetails.validationError'));
-      toast.error(t('dataProductDetails.validationError'), {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-      });
-    }
-  };
-
-  const validate = async (dataContractId: string) => {
-    setStatus(t('dataProductDetails.validationProgress'));
-    const result = await triggerValidation(dataContractId).unwrap();
-    setValidationResults(result);
-    setStatus(
-      result.result === 'passed'
-        ? t('dataProductDetails.validationPassed')
-        : result.result === 'failed'
-          ? t('dataProductDetails.validationFailed')
-          : result.result === 'error'
-            ? t('dataProductDetails.validationError')
-            : t('dataProductDetails.validationUnknown')
-    );
-  };
 
   return (
     <section className="grid grid-rows-2 grid-cols-3 gap-3 max-w-4xl my-3">
@@ -187,33 +192,82 @@ export default function GeneralDataProducts({
       </Card>
       <Card className="row-span-1 col-span-1 flex items-center">
         <div className="space-y-1">
-          <p className="text-lg py-1">Data Contract Validation</p>
-          <Button
-            onClick={handleValidate}
-            disabled={isUpdating || isTriggering}
-          >
-            {isUpdating || isTriggering
-              ? 'Validating...'
-              : 'Trigger Validation'}
-          </Button>
-          {status && <p className="text-sm text-gray-700 mt-2">{status}</p>}
+          <p className="text-lg py-1">
+            {t('dataProductDetails.fourthCardDataContractLabel')}
+          </p>
+          {(isValidationPending || isValidationLoading) && (
+            <p className="text-sm text-gray-700">
+              {t('dataProductDetails.validationProgress')}
+            </p>
+          )}
+          {validationResult && (
+            <p className="text-sm text-gray-700">
+              {validationResult.result === 'passed'
+                ? t('dataProductDetails.validationPassed')
+                : validationResult.result === 'failed'
+                  ? t('dataProductDetails.validationFailed')
+                  : validationResult.result === 'error'
+                    ? t('dataProductDetails.validationError')
+                    : t('dataProductDetails.validationUnknown')}
+            </p>
+          )}
+          {!isValidationLoading &&
+            !isValidationPending &&
+            !validationResult && (
+              <>
+                {validationError ? (
+                  <p className="text-sm text-red-500">
+                    {t('dataProductDetails.errorLoadingValidationResult')}
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-700">
+                    {t('dataProductDetails.noValidationResult')}
+                  </p>
+                )}
+              </>
+            )}
         </div>
       </Card>
 
-      {validationResults && (
+      {validationResult && (
         <Card className="col-span-3 p-4">
-          <p className="text-lg font-semibold mb-3">Validation Results</p>
+          <p className="text-lg font-semibold mb-3">
+            {t('dataProductDetails.validationResultLabel')}
+          </p>
+          <p className="text-sm text-gray-600 mb-2">
+            {t('dataProductDetails.lastValidated')}{' '}
+            {new Date(validationResult.timestamp_end).toLocaleString()}
+          </p>
           <div className="space-y-2">
-            {validationResults?.checks?.map((check, index) => (
-              <div key={index} className="flex items-center space-x-2">
-                {check.result === 'passed' ? (
-                  <CheckCircleIcon className="text-green-500 w-5 h-5" />
-                ) : (
-                  <XCircleIcon className="text-red-500  w-5 h-5" />
-                )}
-                <p className="text-sm text-gray-800">{check.name}</p>
-              </div>
-            ))}
+            {validationResult.checks?.map(
+              (check: ValidationCheck, index: number) => (
+                <div
+                  key={index}
+                  className={`flex items-start space-x-2 p-2 rounded-md ${
+                    check.result === 'failed' || check.result === 'error'
+                      ? 'bg-red-50 border-l-4 border-red-400'
+                      : ''
+                  }`}
+                >
+                  {check.result === 'passed' ? (
+                    <CheckCircleIcon className="text-green-500 w-5 h-5 mt-0.5" />
+                  ) : (
+                    <XCircleIcon className="text-red-500 w-5 h-5 mt-0.5" />
+                  )}
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">
+                      {check.name}
+                    </p>
+                    {(check.result === 'failed' || 'error') && check.reason && (
+                      <p className="text-sm text-red-700 mt-1 italic">
+                        {t('dataProductDetails.reason')}
+                        {check.reason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )
+            )}
           </div>
         </Card>
       )}

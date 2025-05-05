@@ -39,3 +39,20 @@ class DataProduct(models.Model):
     )
     class Meta:
         db_table = 'dataproduct_dataproduct'
+
+class ValidationResult(models.Model):
+    id = models.CharField(max_length=100,primary_key=True)
+    data_contract = models.ForeignKey('data_contract.DataContract', on_delete=models.CASCADE)
+    data_product = models.ForeignKey('DataProduct', on_delete=models.CASCADE)
+    data_contract_version = models.CharField(max_length=50)
+    timestamp_start = models.DateTimeField()
+    timestamp_end = models.DateTimeField()
+    result = models.CharField(max_length=50) 
+    checks = models.JSONField(default=list)
+    details = models.JSONField(default=dict, blank=True)  # Flexible field for extra validation metadata
+
+    class Meta:
+        db_table = 'dataproduct_validationresult'
+
+    def __str__(self):
+        return f"ValidationResult(run_id={self.run_id}, result={self.result})"

@@ -1,11 +1,4 @@
-import React, {
-  Dispatch,
-  Fragment,
-  SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   UserIcon,
@@ -14,11 +7,7 @@ import {
   GlobeAltIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/solid';
-import {
-  Bars3CenterLeftIcon,
-  BellIcon,
-  ClipboardDocumentIcon,
-} from '@heroicons/react/24/outline';
+import { BellIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -39,24 +28,14 @@ import {
 import { useGetUserAvatarQuery } from '@/modules/user/user';
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
+import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 interface LanguageOption {
   code: string;
   name: string;
   flag: string;
 }
 
-interface TopBarProps {
-  isOpen: boolean;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
-  isTabletOrMobile: boolean;
-  onNotificationClick?: () => void;
-}
-
-export default function TopBar({
-  isOpen,
-  setIsOpen,
-  isTabletOrMobile,
-}: TopBarProps) {
+export default function TopBar() {
   const myId = selectCurrentUserId(store.getState());
 
   const {
@@ -121,14 +100,31 @@ export default function TopBar({
   const currentLanguage =
     languages.find((lang) => lang.code === i18n.language) || languages[0];
 
-  const { data: notifData } = useGetNotificationsQuery(undefined, {
-    pollingInterval: 30000,
-  });
+  const { isConnected } = useWebSocket();
+  const pollingInterval = isConnected ? 0 : 30000;
 
-  const { data: unreadCountData } = useGetUnreadCountQuery(undefined, {
-    pollingInterval: 30000,
-  });
+  const {
+    data: notifData,
+    refetch: refetchNotifications,
+    isFetching: isNotificationsFetching,
+  } = useGetNotificationsQuery(undefined, { pollingInterval });
 
+  const {
+    data: unreadCountData,
+    refetch: refetchUnreadCount,
+    isFetching: isUnreadCountFetching,
+  } = useGetUnreadCountQuery(undefined, { pollingInterval });
+
+  useEffect(() => {
+    if (isConnected) {
+      if (!isNotificationsFetching) {
+        refetchNotifications();
+      }
+      if (!isUnreadCountFetching) {
+        refetchUnreadCount();
+      }
+    }
+  }, [isConnected, refetchNotifications, refetchUnreadCount]);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -150,16 +146,9 @@ export default function TopBar({
     };
   }, [showNotifications]);
   return (
-    <div className="absolute top-0 left-0 right-0 bg-transparent z-50 h-16">
-      <div className="flex justify-between items-center h-full px-4 md:px-8">
-        <div className="flex items-center space-x-5">
-          {isTabletOrMobile && (
-            <Bars3CenterLeftIcon
-              className="h-8 w-8 text-gray-700 cursor-pointer"
-              onClick={() => setIsOpen(!isOpen)}
-            />
-          )}
-        </div>
+    <div className="absolute top-0 left-0 right-0 bg-transparent z-[500] h-16">
+      <div className="flex justify-between items-center h-full md:px-8">
+        <div className="flex items-center space-x-5"></div>
         <div className="flex items-center space-x-4">
           <button
             ref={notificationButtonRef}
@@ -175,7 +164,7 @@ export default function TopBar({
           </button>
           <Menu as="div" className="relative inline-block text-left">
             <div>
-              <Menu.Button className="inline-flex items-center justify-center px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 transition-colors">
+              <Menu.Button className="inline-flex items-center justify-center md:px-3 py-2 rounded-md bg-gray-100 hover:bg-gray-200 transition-colors">
                 <div className="flex items-center">
                   <GlobeAltIcon className="h-5 w-5 text-gray-700" />
                   <span className="hidden md:block ml-2 text-sm font-medium text-gray-700">
@@ -197,7 +186,7 @@ export default function TopBar({
               leaveFrom="transform scale-100 opacity-100"
               leaveTo="transform scale-95 opacity-0"
             >
-              <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+              <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-0">
                 <div className="py-1">
                   {languages.map((language) => (
                     <Menu.Item key={language.code}>
@@ -226,7 +215,7 @@ export default function TopBar({
           <Menu as="div" className="relative inline-block text-left">
             <div>
               <Menu.Button className="inline-flex items-center justify-center">
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1 md:space-x-2">
                   <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#00764B] text-white">
                     {imageData != '' ? (
                       <Image
@@ -260,7 +249,7 @@ export default function TopBar({
               leaveFrom="transform scale-100 opacity-100"
               leaveTo="transform scale-95 opacity-0"
             >
-              <Menu.Items className="absolute right-0 w-56 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
+              <Menu.Items className="absolute right-0 w-56 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-0">
                 <div className="p-2 border-b border-gray-100">
                   <div className="flex items-center px-3 py-2">
                     <div className="flex-shrink-0">

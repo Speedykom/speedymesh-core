@@ -7,12 +7,13 @@ import {
   DataProductVersion,
   Tag,
   TagCreateRequest,
+  ValidationResult,
 } from './interface';
 
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct', 'Tag'],
+  tagTypes: ['DataProduct', 'Tag', 'ValidationResult'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
@@ -160,6 +161,20 @@ export const dataProductApi: any = createApi({
         body: { question, dataType, suggestion },
       }),
     }),
+    getLatestValidationResult: builder.query<
+      ValidationResult,
+      { dataProductId: string }
+    >({
+      query: ({ dataProductId }) => ({
+        url: '/dataproduct/validation-result/latest/',
+        params: {
+          data_product_id: dataProductId,
+        },
+      }),
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationResult', id: dataProductId },
+      ],
+    }),
   }),
 });
 
@@ -181,4 +196,5 @@ export const {
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
+  useGetLatestValidationResultQuery,
 } = dataProductApi;

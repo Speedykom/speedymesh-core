@@ -27,7 +27,7 @@ export function CreateUserSidebar({
   const { data: teams } = useGetTeamsOfOrganizationAdminQuery({});
   const [createAccount, { isLoading }] = useCreateAccountMutation();
   const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const userRealmRole = roleData?.realm_role;
+  const userRealmRole = roleData?.user_data.role;
 
   const {
     control,

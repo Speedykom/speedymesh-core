@@ -97,7 +97,7 @@
         "composites": {
           "client": {
             "realm-management": ["realm-admin"],
-            "superset": ["superset_admin"],
+            "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["organization_admin"],
             "airflow": ["airflow_admin"],
             "minio": ["consoleAdmin"]
@@ -115,7 +115,7 @@
         "composites": {
           "client": {
             "realm-management": ["realm-admin"],
-            "superset": ["superset_admin"],
+            "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["standard_user"],
             "airflow": ["airflow_admin"],
             "minio": ["consoleAdmin"]
@@ -151,7 +151,7 @@
         "composites": {
           "client": {
             "realm-management": ["realm-admin"],
-            "superset": ["superset_admin"],
+            "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["team_admin"],
             "airflow": ["airflow_admin"],
             "minio": ["consoleAdmin"]

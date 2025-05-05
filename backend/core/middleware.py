@@ -36,8 +36,15 @@ class KeycloakMiddleware(MiddlewareMixin):
         config = settings.KEYCLOAK_CONFIG
         client_id = config['KEYCLOAK_CLIENT_ID']
         keycloak_admin = get_keycloak_admin()
-        client_id = keycloak_admin.get_client_id(client_id)
-        self.client_authz_settings = keycloak_admin.get_client_authz_settings(client_id=client_id)
+        clients = keycloak_admin.get_clients()
+        client = next((c for c in clients if c['clientId'] == client_id), None)
+        if client:
+            self.client_authz_settings = keycloak_admin.get_client_authz_settings(
+                client_id=client['id']
+            )
+        else:
+            logger.error(f"Client '{client_id}' not found in Keycloak realm")
+            self.client_authz_settings = None
         # Django
         self.get_response = get_response
 

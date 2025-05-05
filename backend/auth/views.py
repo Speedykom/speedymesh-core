@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import requests
 import os
 import jwt
+import logging
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -25,6 +26,8 @@ from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
+
+logger = logging.getLogger(__name__)
 
 class KeycloakTokenAPI(APIView):
     permission_classes = [AllowAny]
@@ -158,19 +161,34 @@ class KeyCloakLoginAPI(APIView):
         try:
             config = settings.KEYCLOAK_CONFIG
             keycloak = get_keycloak_openid(request)
+
+            code = request.data.get("code", None)
+            if not code:
+                logger.error("Login failed: Authorization code missing")
+                return Response(
+                    {"result": "Login failed - missing authorization code"}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             credentials = keycloak.token(
                 grant_type='authorization_code',
-                code=request.data.get("code", None),
+                code=code,
                 redirect_uri=config["KEYCLOAK_REDIRECT_URI"] + "/",
                 scope="openid email profile offline_access roles",
             )
             if credentials:
+                logger.info(f"Successfully obtained credentials for authentication code")
                 keycloak_admin = get_keycloak_admin()
                 client_id = config['KEYCLOAK_CLIENT_ID']
                 client_id = keycloak_admin.get_client_id(client_id)
                 client_authz_settings = keycloak_admin.get_client_authz_settings(client_id=client_id)
                 keycloak.authorization.load_config(client_authz_settings)
                 user_permissions = keycloak.get_permissions(credentials['access_token'])
+                if user_permissions is None:
+                    logger.error("No permissions returned for user")
+                    return Response(
+                        {"result": "Authentication failed - no user permissions available"}, status=status.HTTP_401_UNAUTHORIZED
+                    )
                 credentials["permissions"] = map(lambda p: {'name': p.name, 'scopes': p.scopes}, user_permissions)
 
                 active_sessions = get_number_of_logged_in_users()
@@ -184,9 +202,10 @@ class KeyCloakLoginAPI(APIView):
                 
                 return Response(credentials, status=status.HTTP_200_OK)
 
-            return Response({"result": "Login Failed"}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({"result": "Authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
         except Exception as e:
-            return Response({"result": "Login Failed"}, status=status.HTTP_401_UNAUTHORIZED)
+            logger.error(f"Login failed with exception: {str(e)}")
+            return Response({"result": "Authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
 
     """API to refresh and update keycloak access token
     """

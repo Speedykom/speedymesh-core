@@ -37,7 +37,7 @@ export function ListDashboardCard({
 
   useEffect(() => {
     if (fetchedThumbnail) {
-      setThumbnailUrl(fetchedThumbnail.thumbnail_url);
+      setThumbnailUrl(fetchedThumbnail);
     }
   }, [fetchedThumbnail]);
   const getIsFavorite = (id: number) => {

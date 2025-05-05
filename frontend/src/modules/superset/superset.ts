@@ -56,14 +56,16 @@ export const thumbnailApi = createApi({
   reducerPath: 'thumbnailApi',
   baseQuery: staggeredBaseQuery,
   endpoints: (builder) => ({
-    getDashboardThumbnail: builder.query<
-      { thumbnail_url: string } | null,
-      string
-    >({
+    getDashboardThumbnail: builder.query<string, string>({
       query: (id) => ({
         url: `/superset/dashboard/${id}/thumbnail`,
+        responseHandler: async (response: Response) =>
+          new Promise(async (resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(await response.blob());
+          }),
         validateStatus: (response: Response) => {
-          if (response.status === 204) return true;
           return response.ok && response.status !== 202;
         },
       }),
@@ -71,11 +73,6 @@ export const thumbnailApi = createApi({
     }),
   }),
 });
-
-export type ThumbnailResponse = {
-  thumbnail_url?: string;
-  message?: string;
-};
 
 export const chartApi = createApi({
   reducerPath: 'chartApi',

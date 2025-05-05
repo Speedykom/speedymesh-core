@@ -30,7 +30,6 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       'sormas',
       'blank',
       'parquet',
-      'dualparquet',
       'xml',
     ];
 

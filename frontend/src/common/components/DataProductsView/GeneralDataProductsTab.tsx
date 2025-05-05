@@ -27,12 +27,18 @@ export default function GeneralDataProducts({
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
   const dispatch = useDispatch();
-  const { subscribeToDataProduct, onValidationUpdate, offValidationUpdate } =
-    useWebSocket();
+  const {
+    isConnected,
+    subscribeToDataProduct,
+    onValidationUpdate,
+    offValidationUpdate,
+  } = useWebSocket();
+  const [isValidationPending, setIsValidationPending] = useState(false);
 
   const handleValidationUpdate = useCallback(
     (payload: { data_product_id: string; validation_id: string }) => {
       if (payload.data_product_id === dataProduct.id) {
+        setIsValidationPending(false);
         dispatch(
           dataProductApi.util.invalidateTags([
             { type: 'ValidationResult', id: payload.data_product_id },
@@ -44,17 +50,20 @@ export default function GeneralDataProducts({
   );
 
   useEffect(() => {
-    if (!currentUser?.id || !dataProduct?.id) {
+    if (!currentUser?.id || !dataProduct?.id || !isConnected) {
       return;
     }
     subscribeToDataProduct(dataProduct.id);
     onValidationUpdate(handleValidationUpdate);
+    setIsValidationPending(true);
     return () => {
       offValidationUpdate(handleValidationUpdate);
+      setIsValidationPending(false);
     };
   }, [
     currentUser?.id,
     dataProduct?.id,
+    isConnected,
     subscribeToDataProduct,
     onValidationUpdate,
     offValidationUpdate,
@@ -65,31 +74,37 @@ export default function GeneralDataProducts({
     data: validationResult,
     isLoading: isValidationLoading,
     error: validationError,
+    refetch,
   } = useGetLatestValidationResultQuery(
     {
       dataProductId: dataProduct.id,
     },
     {
+      skip: !dataProduct.id,
       refetchOnMountOrArgChange: true,
       refetchOnFocus: true,
       refetchOnReconnect: true,
     }
   );
-  // Display 'Validation in progress...' for up to 2 minutes to avoid alarming users with
-  // an error message while the validation is still running and results are not yet available
-  const [showTemporaryMessage, setShowTemporaryMessage] = useState(false);
-  const isValidationError = Boolean(validationError);
+
   useEffect(() => {
-    if (isValidationError) {
-      setShowTemporaryMessage(true);
-      const timer = setTimeout(() => {
-        setShowTemporaryMessage(false);
-      }, 120000); // 2 minutes
-      return () => clearTimeout(timer);
-    } else {
-      setShowTemporaryMessage(false);
+    if (validationResult) {
+      setIsValidationPending(false);
     }
-  }, [isValidationError]);
+    if (validationError && isValidationPending) {
+      // Force refetch if pending and error persists
+      refetch();
+    }
+  }, [validationResult, isValidationPending, validationError, refetch]);
+  useEffect(() => {
+    if (isValidationPending) {
+      const timeout = setTimeout(() => {
+        setIsValidationPending(false);
+        refetch();
+      }, 30000);
+      return () => clearTimeout(timeout);
+    }
+  }, [isValidationPending, refetch]);
 
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
@@ -180,14 +195,9 @@ export default function GeneralDataProducts({
           <p className="text-lg py-1">
             {t('dataProductDetails.fourthCardDataContractLabel')}
           </p>
-          {validationError && showTemporaryMessage && (
+          {(isValidationPending || isValidationLoading) && (
             <p className="text-sm text-gray-700">
               {t('dataProductDetails.validationProgress')}
-            </p>
-          )}
-          {validationError && !showTemporaryMessage && (
-            <p className="text-sm text-red-500">
-              {t('dataProductDetails.errorLoadingValidationResult')}
             </p>
           )}
           {validationResult && (
@@ -201,11 +211,21 @@ export default function GeneralDataProducts({
                     : t('dataProductDetails.validationUnknown')}
             </p>
           )}
-          {!isValidationLoading && !validationError && !validationResult && (
-            <p className="text-sm text-gray-700">
-              {t('dataProductDetails.noValidationResult')}
-            </p>
-          )}
+          {!isValidationLoading &&
+            !isValidationPending &&
+            !validationResult && (
+              <>
+                {validationError ? (
+                  <p className="text-sm text-red-500">
+                    {t('dataProductDetails.errorLoadingValidationResult')}
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-700">
+                    {t('dataProductDetails.noValidationResult')}
+                  </p>
+                )}
+              </>
+            )}
         </div>
       </Card>
 

@@ -120,7 +120,7 @@ def get_all_teams_admins():
         if 'subGroups' in group:
             teams.extend(group['subGroups']) 
     for team in teams:
-        teams_admins.append(get_team_admins(team["id"]))
+        teams_admins.extend(get_team_admins(team["id"]))
     return teams_admins
 
 def get_organization_admin(organization_id):

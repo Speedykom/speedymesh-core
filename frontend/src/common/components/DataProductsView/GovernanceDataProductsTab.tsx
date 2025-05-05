@@ -85,7 +85,7 @@ export default function GovernanceDataProductsTab() {
               <p className="font-semibold">
                 {t('dataProductsGovernance.accessManagementUsersLabel')}
               </p>
-              <UsersTable />
+              <UsersTable data={usersData} isLoading={isUsersLoading} />
             </div>
             {!isUsersLoading && canViewAccessRequests && (
               <div>

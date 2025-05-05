@@ -59,8 +59,6 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
         return './images/sormas.jpg';
       case 'parquet':
         return './images/parquet.jpg';
-      case 'dualparquet':
-        return './images/parquet.jpg';
       case 'blank':
         return './images/blank.png';
       case 'xml':

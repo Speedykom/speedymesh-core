@@ -434,7 +434,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
         # Validate access requirements
-        if data_product.access_type not in ["private", "team"]:
+        if data_product.access_type not in ["private", "teamonly"]:
             return Response(
                 {"error": "Only private or team data products can be deleted"},
                 status=status.HTTP_403_FORBIDDEN
@@ -490,7 +490,7 @@ class DataProductViewSet(ViewSet):
             data_product.delete()
 
             # Send notifications for team-only deletions
-            if original_access == "team":
+            if original_access == "teamonly":
                 try:
                     # Get recipients (admins + members - owner)
                     keycloak_admin = get_keycloak_admin()

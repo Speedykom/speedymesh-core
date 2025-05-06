@@ -862,10 +862,7 @@ class ValidationResultView(APIView):
 
         try:
             # Fetch the latest ValidationResult for the data product, ordered by timestamp_end
-            latest_result = ValidationResult.objects.filter(
-                data_product_id=data_product_id,
-                data_contract_id=data_contract_id
-            ).order_by('-timestamp_end').first()
+            latest_result = ValidationResult.objects.filter(data_product_id=data_product_id).order_by('-timestamp_end').first()
 
             if not latest_result:
                 return Response({"error": "No validation results found"}, status=status.HTTP_404_NOT_FOUND)
@@ -875,5 +872,6 @@ class ValidationResultView(APIView):
             return Response(result_data, status=status.HTTP_200_OK)
 
         except Exception as e:
+            logging.error(f"Error fetching validation result: {str(e)}")
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

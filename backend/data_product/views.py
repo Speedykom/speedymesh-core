@@ -429,24 +429,30 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
 
         try:
-            try:
-                data_product = DataProduct.objects.get(id=pk)
-            except DataProduct.DoesNotExist:
-                return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+            data_product = DataProduct.objects.get(id=pk)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
-            resource_errors = []
+        try:
+            # 1. Delete Superset dataset and related elements
+            try:
+                if not delete_superset_dataset(data_product.name):
+                    return Response({"error": "Failed to delete Superset dataset"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            except Exception as e:
+                logger.error(f"Error deleting Superset dataset: {str(e)}")
+                return Response({"error": "Error occurred while deleting Superset dataset"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # 2. Delete Druid datasource
+            try:
+                if not delete_druid_datasource(data_product.name):
+                    return Response({"error": "Failed to delete Druid datasource"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            except Exception as e:
+                logger.error(f"Error deleting Druid datasource: {str(e)}")
+                return Response({"error": "Error occurred while deleting Druid datasource"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
             dag_id = data_product.name
 
-            # Delete Druid datasource
-            if not delete_druid_datasource(data_product.name):
-                resource_errors.append("Failed to delete Druid datasource")
-
-            # Delete Superset resources
-            if not delete_superset_dataset(data_product.name):
-                resource_errors.append("Failed to delete Superset dataset and related resources")
-
-            # Delete Airflow DAG via API - metadata cleanup
-            airflow_metadata_success = True
+            # 3. Delete Airflow DAG metadata
             try:
                 airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
                 response = requests.delete(
@@ -454,14 +460,13 @@ class DataProductViewSet(ViewSet):
                     auth=(AirflowInstance.username, AirflowInstance.password),
                 )
                 if response.status_code not in [200, 204, 404]:
-                    logger.error(f"Failed to delete DAG {dag_id} metadata: {response.text}")
-                    airflow_metadata_success = False
+                    logger.error(f"Failed to delete Airflow DAG metadata: {response.text}")
+                    return Response({"error": "Failed to delete Airflow DAG metadata"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             except Exception as e:
-                logger.error(f"Error deleting DAG {dag_id} metadata: {str(e)}")
-                airflow_metadata_success = False
+                logger.error(f"Error deleting Airflow DAG metadata: {str(e)}")
+                return Response({"error": "Error occurred while deleting Airflow DAG metadata"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # Delete DAG file via Factory endpoint
-            airflow_file_success = True
+            # 4. Delete Airflow DAG file via Factory endpoint
             try:
                 airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
                 factory_response = requests.delete(
@@ -470,48 +475,47 @@ class DataProductViewSet(ViewSet):
                     auth=(AirflowInstance.username, AirflowInstance.password),
                 )
                 if factory_response.status_code not in [200, 404]:
-                    logger.error(f"Failed to delete DAG file: {factory_response.text}")
-                    airflow_file_success = False
+                    logger.error(f"Failed to delete Airflow DAG file: {factory_response.text}")
+                    return Response({"error": "Failed to delete Airflow DAG file"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             except Exception as e:
-                logger.error(f"Error deleting DAG file {dag_id}.py: {str(e)}")
-                airflow_file_success = False
+                logger.error(f"Error deleting Airflow DAG file: {str(e)}")
+                return Response({"error": "Error occurred while deleting Airflow DAG file"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            if not airflow_metadata_success or not airflow_file_success:
-                resource_errors.append("Failed to delete Airflow DAG resources")
-
+            # 5. Delete all versions from MinIO
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
             owner_id = current_user["id"]
-
-            # Delete all resource versions of the DataProduct from MinIO
+            base_path = f"{owner_id}/{data_product.name}/"
             try:
-                bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
-                base_path = f"{owner_id}/{data_product.name}/"
                 objects = client.list_objects(
-                bucket_name,
-                prefix=base_path,
-                recursive=True,
-                include_version=True
-            )
-                deletion_errors = []
+                    bucket_name,
+                    prefix=base_path,
+                    recursive=True,
+                    include_version=True
+                )
                 for obj in objects:
-                    try:
-                        client.remove_object(bucket_name, obj.object_name, version_id=obj.version_id)
-                    except S3Error as e:
-                        deletion_errors.append(f"Failed to delete {obj.object_name}: {str(e)}")
-                        logger.error(f"MinIO deletion error: {obj.object_name} - {str(e)}")
-
-                if deletion_errors:
-                    resource_errors.append("Partial failure deleting MinIO objects: " + "; ".join(deletion_errors))
-
-                # Delete associated Keycloak roles
-                #keycloak_admin = get_keycloak_admin()
-                #keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
-                #keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
-                #keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
-                #keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+                    client.remove_object(bucket_name, obj.object_name, version_id=obj.version_id)
             except S3Error as e:
-                return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                logger.error(f"MinIO deletion error: {str(e)}")
+                return Response({"error": f"Failed to delete MinIO objects: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            except Exception as e:
+                logger.error(f"Error during MinIO deletion: {str(e)}")
+                return Response({"error": f"Error deleting MinIO objects: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # Notify team admins about the deleted data product
+            # 6. Delete Keycloak roles (if applicable, uncomment and adjust)
+            # try:
+            #     keycloak_admin = get_keycloak_admin()
+            #     keycloak_admin.delete_realm_role(f"{data_product.id}_owner")
+            #     keycloak_admin.delete_realm_role(f"{data_product.id}_consumer")
+            #     keycloak_admin.delete_realm_role(f"{data_product.id}_editor")
+            #     keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
+            # except Exception as e:
+            #     logger.error(f"Error deleting Keycloak roles: {str(e)}")
+            #     return Response({"error": "Failed to delete Keycloak roles"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # 7. Delete the DataProduct from the database
+            data_product.delete()
+
+            # Notify team admins (non-blocking)
             try:
                 team_admins = get_team_admins(data_product.team_id)
                 for admin in team_admins:
@@ -522,16 +526,12 @@ class DataProductViewSet(ViewSet):
                         notification_type="DataProductChanged"
                     )
             except Exception as e:
-                logging.error(f"Error notifying team admins: {str(e)}")
-
-            # Delete the DataProduct from the database
-            data_product.delete()
-            if resource_errors:
-                return Response({"warnings": resource_errors}, status=status.HTTP_207_MULTI_STATUS)
+                logger.error(f"Error notifying team admins: {str(e)}")
 
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Exception as e:
+            logger.error(f"Unexpected error during deletion process: {str(e)}", exc_info=True)
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def list_object_versions(self, request, object_name, pk=None):

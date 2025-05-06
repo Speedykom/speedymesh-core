@@ -3,10 +3,10 @@ run_id: "postgres-ingestion-quickstart"
 source:
   type: postgres
   config:
-    host_port: "backend_db:5432"
-    database: "speedymesh"
-    username: "speedymesh"
-    password: "REDACTED"
+    host_port: "${DATAHUB_BACKEND_POSTGRES_HOST_PORT}"
+    database: "${DATAHUB_BACKEND_POSTGRES_DATABASE}"
+    username: "${DATAHUB_BACKEND_POSTGRES_USERNAME}"
+    password: "${DATAHUB_BACKEND_POSTGRES_PASSWORD}"
     include_tables: true
     include_views: true
     profiling:

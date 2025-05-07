@@ -10,6 +10,9 @@ import {
   TabGroup,
   TabList,
   TextInput,
+  MultiSelect,
+  MultiSelectItem
+  
 } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
@@ -22,11 +25,16 @@ import { RiSearchLine } from 'react-icons/ri';
 import { MdAddBox } from 'react-icons/md';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
+import { useGetTagsQuery } from '../data-product';
+type Tag = {
+  id: string;
+  name: string;
+};
 export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
-
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [currentPageIndex, setCurrentPageIndex] = useState(1);
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
@@ -38,7 +46,9 @@ export default function DataProductList() {
   const [editFormData, setEditFormData] = useState({});
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
-
+  
+  const { data, isLoading: isTagsLoading } = useGetTagsQuery();
+  const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
   const {
     data: rolesData,
     isLoading: rolesLoading,
@@ -123,7 +133,7 @@ export default function DataProductList() {
   };
   return (
     <div className="px-4 py-6">
-      <div className="mb-4 w-full sm:max-w-md">
+      <div className="mb-4 w-full flex flex-col sm:flex-row sm:items-center sm:space-x-4">
         <TextInput
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -131,6 +141,19 @@ export default function DataProductList() {
           className="w-full"
           placeholder={t('dataProduct.searchPlaceholder')}
         />
+        <MultiSelect
+          value={selectedTags}
+          onValueChange={setSelectedTags}
+          placeholder={t('searchByTag')}
+          className="w-full sm:w-64"
+        >
+          {tags.map((tag: Tag) => (
+            <MultiSelectItem key={tag.id} value={tag.id}>
+              {tag.name}
+            </MultiSelectItem>
+          ))}
+        </MultiSelect>
+
       </div>
       <nav className="mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-3xl">{t('dataProduct.title')}</h2>

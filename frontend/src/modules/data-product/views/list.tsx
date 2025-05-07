@@ -133,13 +133,15 @@ export default function DataProductList() {
   return (
     <div className="px-4 py-6">
       <div className="mb-4 w-full flex flex-col sm:flex-row sm:items-center sm:space-x-4">
-        <TextInput
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          icon={RiSearchLine}
-          className="w-full"
-          placeholder={t('dataProduct.searchPlaceholder')}
-        />
+        <div className="w-full sm:max-w-md sm:mb-0 mb-4">
+          <TextInput
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            icon={RiSearchLine}
+            className="w-full"
+            placeholder={t('dataProduct.searchPlaceholder')}
+          />
+        </div>
         <MultiSelect
           value={selectedTags}
           onValueChange={(newTags) => setSelectedTags(newTags)}

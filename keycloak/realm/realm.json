@@ -2754,11 +2754,14 @@
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",
   "eventsEnabled": true,
-  "eventsListeners": ["jboss-logging", "rest"],
+  "eventsListeners": ["jboss-logging", "custom-event-listener"],
   "enabledEventTypes": [
-    "UPDATE_ROLE_MAPPING",
     "CLIENT_ROLE_MAPPING",
-    "REMOVE_ROLE_MAPPING"
+    "REALM_ROLE_MAPPING",
+    "UPDATE_PROFILE",
+    "CREATE",
+    "DELETE",
+    "UPDATE"
   ],
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": true,

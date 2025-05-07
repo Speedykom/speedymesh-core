@@ -186,45 +186,70 @@ class CustomAuthOAuthView(AuthOAuthView):
     
     @expose("/oauth/keycloak-events", methods=["POST"])
     def keycloak_events(self):
-        # 1) verify shared secret
-        sig = request.headers.get("X-KEYCLOAK-SIGNATURE")
-        if sig != KEYCLOAK_REST_SECRET:
-            return "unauthorized", 401
-
-        # 2) parse payload
         payload = request.get_json(force=True)
+        username = payload.get("username")
+        if not username:
+            log.error("No username found in event payload")
+            return "invalid event payload", 400
 
-        # 3) extract user_id and detect admin vs user event
-        if payload.get("operationType"):
-            # admin event
-            kc_user_id = payload["authDetails"]["userId"]
-        else:
-            # user‐event (your earlier flow)
-            kc_user_id = payload.get("userId")
-
-        # 4) look up Superset user by username (not email!)
+        # instantiate your admin client
         kc_admin = KeycloakAdmin(
-            server_url=f"{SUPERSET_KEYCLOAK_EXTERNAL_URL}/auth",
+            server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
             username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
             password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
             realm_name=SUPERSET_KEYCLOAK_APP_REALM,
             user_realm_name="master",
             verify=False,
         )
-        # fetch roles
-        realm_roles  = kc_admin.get_realm_roles_of_user(kc_user_id)
-        client_id    = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
-        client_roles = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
-        all_roles    = [r["name"] for r in realm_roles + client_roles]
 
-        # 5) find your Superset user (by username, not email)
-        #    e.g. if you mapped Keycloak preferred_username → Superset.username:
-        username = payload.get("username") or payload.get("authDetails", {}).get("username")
-        user = self.appbuilder.sm.find_user(username=username)
-        if not user:
+        # look up the Keycloak user
+        try:
+            kc_user_id = kc_admin.get_user_id(username)
+        except Exception as e:
+            log.error("Could not find user ID for %s: %s", username, e)
             return "user not found", 404
 
-        # 6) reconcile only your data_product_* roles
+        from keycloak.exceptions import KeycloakGetError
+        import time
+
+        # retry logic to give Keycloak time to apply recent role changes
+        MAX_RETRIES = 3
+        DELAY_SECONDS = 1
+
+        realm_roles = []
+        client_roles = []
+
+        try:
+            client_id = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
+        except Exception as e:
+            log.error("Failed to get client ID: %s", e)
+            return "client error", 500
+
+        for attempt in range(MAX_RETRIES):
+            try:
+                realm_roles = kc_admin.get_realm_roles_of_user(kc_user_id)
+            except KeycloakGetError:
+                realm_roles = []
+
+            try:
+                client_roles = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
+            except KeycloakGetError:
+                client_roles = []
+
+            all_roles = [r["name"] for r in realm_roles + client_roles]
+
+            # if expected data-product roles appear, stop retrying
+            if any("_owner" in r or "_viewer" in r or "_consumer" in r for r in all_roles):
+                break
+
+            log.debug(f"[Retry {attempt + 1}] Role not yet available for {username}. Waiting {DELAY_SECONDS}s.")
+            time.sleep(DELAY_SECONDS)
+
+        user = self.appbuilder.sm.find_user(username=username)
+        if not user:
+            log.error("Superset user not found: %s", username)
+            return "user not found", 404
+
         self.appbuilder.sm._sync_roles(user, all_roles)
         return "", 204
 

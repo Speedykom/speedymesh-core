@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
@@ -62,8 +62,8 @@ export default function DataProductList() {
     page: currentPageIndex,
     filter,
     tab: activeTab,
+    tags: selectedTags.join(',')
   });
-
   if (isLoading || rolesLoading) return <p>Loading...</p>;
   if (isError || rolesError) return <p>Error loading data.</p>;
 
@@ -71,7 +71,6 @@ export default function DataProductList() {
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
-
   const filteredProducts = sortedProducts
     .filter((product) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
@@ -143,7 +142,7 @@ export default function DataProductList() {
         />
         <MultiSelect
           value={selectedTags}
-          onValueChange={setSelectedTags}
+          onValueChange={(newTags) => setSelectedTags(newTags)}
           placeholder={t('searchByTag')}
           className="w-full sm:w-64"
         >

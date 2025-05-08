@@ -82,10 +82,13 @@ export const MyPipelines = () => {
 
   const showConfirmModal = () =>
     showModal({
-      title: t('hopTemplate'),
+      title: '',
       Component: () => (
         <TemplateModal onSelect={onSelect} hideModal={hideModal} />
       ),
+      props: {
+        width: "w-[550px]",
+      }
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>

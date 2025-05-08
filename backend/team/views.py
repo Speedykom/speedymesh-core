@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams, get_all_teams_admins
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -12,7 +12,6 @@ from jinja2 import Template
 import os 
 from email.mime.text import MIMEText
 from enum import Enum
-from utils.keycloak_auth import get_current_user
 from organization.views import UserRole
 
 
@@ -386,21 +385,22 @@ class TeamMemberManagement(APIView):
 
 class TeamUsers(APIView):
     keycloak_scopes = {
-        "GET": "team:read",
+        "GET": "team:read", # get free team admins
     }
     
     def get(self, request):
         try:
             admin = get_keycloak_admin()
             users = admin.get_users()
-            users_with_team_roles = []
+            free_team_admins = []
+            all_team_admins_ids = {admin_user["id"] for admin_user in get_all_teams_admins()}
             for user in users:
                 user_id = user["id"]
                 realm_roles = admin.get_realm_roles_of_user(user_id)
-                roles = [role["name"] for role in realm_roles]
-                if UserRole.TEAM_ADMIN.value in roles:
-                    users_with_team_roles.append(user)
-            return JsonResponse({"users": users_with_team_roles})
+                roles = {role["name"] for role in realm_roles}
+                if UserRole.TEAM_ADMIN.value in roles and user_id not in all_team_admins_ids:
+                    free_team_admins.append(user)
+            return JsonResponse({ "users": free_team_admins})
         except Exception as e:
             return JsonResponse({"error": f"error when listing users with organization, super admin and team admin roles/ {e}"}, status=500)
 
@@ -431,7 +431,14 @@ class AddTeamMembers(APIView):
             valid_users = []
             keycloak_admin = get_keycloak_admin()
             users = keycloak_admin.get_users()
-            
+            standard_users = []
+            for user in users:
+                id = user["id"]
+                roles_per_user = keycloak_admin.get_realm_roles_of_user(id)
+                role_names = [role["name"] for role in roles_per_user]
+                if "standard_user" in role_names:
+                    standard_users.append(user)
+            users = standard_users
             for user in users:
                 user_id = user["id"]
                 groups = keycloak_admin.get_user_groups(user_id=user_id)

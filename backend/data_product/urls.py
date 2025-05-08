@@ -38,3 +38,4 @@ urlpatterns = [
 
     # Retrieve the Validation Result(s) of a specific data-product
     path("/<str:pk>/validation-results/", ValidationResultsView.as_view(), name='data-product-validation-results'),
+]

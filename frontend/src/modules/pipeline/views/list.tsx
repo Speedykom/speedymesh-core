@@ -47,6 +47,7 @@ export const MyPipelines = () => {
   const [searchInput, setSearchInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
+  const [uploadPipelineName, setUploadPipelineName] = useState<string>('');
 
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
@@ -59,7 +60,9 @@ export const MyPipelines = () => {
 
   useEffect(() => {
     if (downloadData) {
-      const blob = new Blob([downloadData], { type: 'application/octet-stream' });
+      const blob = new Blob([downloadData], {
+        type: 'application/octet-stream',
+      });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -74,12 +77,18 @@ export const MyPipelines = () => {
   }, [downloadData, downloadError, selectedPipeline]);
 
   const formatDate = (timestamp: string) => timestamp.split('T')[0];
-  const formatTime = (timestamp: string) => timestamp.split('T')[1]?.split('.')[0];
+  const formatTime = (timestamp: string) =>
+    timestamp.split('T')[1]?.split('.')[0];
 
   const showConfirmModal = () =>
     showModal({
-      title: t('hopTemplate'),
-      Component: () => <TemplateModal onSelect={onSelect} hideModal={hideModal} />,
+      title: '',
+      Component: () => (
+        <TemplateModal onSelect={onSelect} hideModal={hideModal} />
+      ),
+      props: {
+        width: "w-[550px]",
+      }
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
@@ -91,15 +100,22 @@ export const MyPipelines = () => {
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
       if (res.error) {
-        toast.error(t('savePipelineAsTemplate.errorMessage'), { position: 'top-right' });
+        toast.error(t('savePipelineAsTemplate.errorMessage'), {
+          position: 'top-right',
+        });
       } else {
-        toast.success(t('savePipelineAsTemplate.successMessage'), { position: 'top-right' });
+        toast.success(t('savePipelineAsTemplate.successMessage'), {
+          position: 'top-right',
+        });
       }
     });
   };
 
   const downloadPipeline = (name: string) => setSelectedPipeline(name);
-  const onSelect = (res: any) => { if (res) setDrawer(true); setTemplate(res); };
+  const onSelect = (res: any) => {
+    if (res) setDrawer(true);
+    setTemplate(res);
+  };
 
   const renderCards = () => {
     const pipelines = data?.data || [];
@@ -113,14 +129,25 @@ export const MyPipelines = () => {
             <div className="flex justify-between items-center">
               <h3
                 className="text-lg font-semibold cursor-pointer"
-                onClick={() => router.push(`/pipelines/${encodeURIComponent(item.name)}`)}
+                onClick={() =>
+                  router.push(`/pipelines/${encodeURIComponent(item.name)}`)
+                }
               >
                 {item.name}
               </h3>
-              <Image src="/data-pipeline-icon.png" width={30} height={30} alt="icon" />
+              <Image
+                src="/data-pipeline-icon.png"
+                width={30}
+                height={30}
+                alt="icon"
+              />
             </div>
-            <p className="text-sm text-gray-500">{t('Creation date')}: {formatDate(item.created)}</p>
-            <p className="text-sm text-gray-500">{t('At')}: {formatTime(item.created)} UTC</p>
+            <p className="text-sm text-gray-500">
+              {t('Creation date')}: {formatDate(item.created)}
+            </p>
+            <p className="text-sm text-gray-500">
+              {t('At')}: {formatTime(item.created)} UTC
+            </p>
             <Callout
               title={
                 item.check_text === 'ValidPipeline'
@@ -128,7 +155,11 @@ export const MyPipelines = () => {
                   : t('dataPipelines.invalidB')
               }
               color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
-              icon={item.check_text === 'ValidPipeline' ? IoCheckmarkCircle : IoIosWarning}
+              icon={
+                item.check_text === 'ValidPipeline'
+                  ? IoCheckmarkCircle
+                  : IoIosWarning
+              }
               className="my-2"
             />
             <div className="flex flex-wrap gap-2">
@@ -139,13 +170,25 @@ export const MyPipelines = () => {
               >
                 {t('dataPipelines.saveBtn')}
               </Button>
-              <Button variant="light" onClick={() => setUploadModal(true)}>
+              <Button
+                variant="light"
+                onClick={() => {
+                  setUploadPipelineName(item.name);
+                  setUploadModal(true);
+                }}
+              >
                 <LuUploadCloud className="text-xl text-green-600" />
               </Button>
-              <Button variant="light" onClick={() => downloadPipeline(item.name)}>
+              <Button
+                variant="light"
+                onClick={() => downloadPipeline(item.name)}
+              >
                 <CiSaveDown2 className="text-xl text-green-600" />
               </Button>
-              <Button variant="light" onClick={() => showPipelineDeleteConfirmModal(item.name)}>
+              <Button
+                variant="light"
+                onClick={() => showPipelineDeleteConfirmModal(item.name)}
+              >
                 <RiDeleteBin6Line className="text-xl text-red-500" />
               </Button>
             </div>
@@ -166,10 +209,18 @@ export const MyPipelines = () => {
           {t('showing')} {start} – {end} {t('of')} {data.data.length}
         </div>
         <div className="flex gap-2">
-          <Button size="xs" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
+          <Button
+            size="xs"
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage((p) => p - 1)}
+          >
             &larr; {t('prev')}
           </Button>
-          <Button size="xs" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>
+          <Button
+            size="xs"
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage((p) => p + 1)}
+          >
             {t('next')} &rarr;
           </Button>
         </div>
@@ -178,8 +229,26 @@ export const MyPipelines = () => {
   };
   return (
     <div className="px-4">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mt-4 mb-2 gap-2">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center mt-4 mb-2 gap-2">
         <h2 className="text-2xl font-semibold">{t('dataPipelines.title')}</h2>
+        <div className='flex gap-x-2'>
+          {hasPermission('pipeline:add') && (
+            <div className="flex items-center gap-2">
+              <MdAddBox size={30} color="#00764B" />
+              <Button variant="light" onClick={showConfirmModal}>
+                {t('createPipeline')}
+              </Button>
+            </div>
+          )}
+          {hasPermission('pipeline:add') && (
+            <Button className="bg-primary" onClick={() => setUploadDrawer(true)}>
+              {t('uploadPipeline')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:justify-between sm:flex-row gap-2 my-5">
         <TextInput
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -187,22 +256,6 @@ export const MyPipelines = () => {
           placeholder={t('dataProduct.searchPlaceholder')}
           className="w-full md:w-96"
         />
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-2 mb-4">
-        {hasPermission('pipeline:add') && (
-          <div className="flex items-center gap-2">
-            <MdAddBox size={30} color="#00764B" />
-            <Button variant="light" onClick={showConfirmModal}>
-              {t('createPipeline')}
-            </Button>
-          </div>
-        )}
-        {hasPermission('pipeline:add') && (
-          <Button className="bg-primary" onClick={() => setUploadDrawer(true)}>
-            {t('uploadPipeline')}
-          </Button>
-        )}
         <Select className="w-40" defaultValue="">
           <SelectItem value="1">Consumers</SelectItem>
           <SelectItem value="2">Last Update</SelectItem>
@@ -214,9 +267,24 @@ export const MyPipelines = () => {
       {renderCards()}
       {renderPagination()}
 
-      <UploadFilesModal isOpen={uploadModal} setIsOpen={setUploadModal} uploadSuccess={() => router.push(`/pipelines/${selectedItem?.name}`)} />
-      <AddPipeline state={drawer} template={template} onClose={() => setDrawer(false)} refetch={refetch} />
-      <UploadPipeline state={uploadDrawer} template={template} onClose={() => setUploadDrawer(false)} refetch={refetch} />
+      <UploadFilesModal
+        isOpen={uploadModal}
+        setIsOpen={setUploadModal}
+        selectedPipeline={uploadPipelineName}
+        uploadSuccess={() => toast.success(t('FileUploadSuccess'))}
+      />
+      <AddPipeline
+        state={drawer}
+        template={template}
+        onClose={() => setDrawer(false)}
+        refetch={refetch}
+      />
+      <UploadPipeline
+        state={uploadDrawer}
+        template={template}
+        onClose={() => setUploadDrawer(false)}
+        refetch={refetch}
+      />
     </div>
   );
 };

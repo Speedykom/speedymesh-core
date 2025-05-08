@@ -13,7 +13,7 @@ import {
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct', 'Tag'],
+  tagTypes: ['DataProduct', 'Tag', 'ValidationResult'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
@@ -156,7 +156,7 @@ export const dataProductApi: any = createApi({
     }),
     analyzeDataProduct: builder.mutation<any, any>({
       query: ({ id, question, dataType, suggestion }) => ({
-        url: `/dataproduct/${id}/query-model/`,
+        url: `/ai_model/${id}/query-model/`,
         method: 'POST',
         body: { question, dataType, suggestion },
       }),
@@ -175,15 +175,17 @@ export const dataProductApi: any = createApi({
     }),
     getLatestValidationResult: builder.query<
       ValidationResult,
-      { dataProductId: string; dataContractId: string }
+      { dataProductId: string }
     >({
-      query: ({ dataProductId, dataContractId }) => ({
+      query: ({ dataProductId }) => ({
         url: '/dataproduct/validation-result/latest/',
         params: {
           data_product_id: dataProductId,
-          data_contract_id: dataContractId,
         },
       }),
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationResult', id: dataProductId },
+      ],
     }),
   }),
 });

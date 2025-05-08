@@ -161,6 +161,7 @@ export default function UploadFilesModal({
       setUploadError(t('hopUploadModal.uploadError'));
     } finally {
       clearInterval(progressInterval);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setFileStatuses(newStatuses);
       clearFiles();
       setIsOpen(false);

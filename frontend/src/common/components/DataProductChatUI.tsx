@@ -188,7 +188,7 @@ const SuggestionButton: React.FC<{
   <button
     onClick={onClick}
     disabled={disabled}
-    className="px-6 py-3 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm 
+    className="px-6 py-3 bg-white/80 backdrop-blur-sm border border-gray-200 rounded-xl shadow-sm
              hover:bg-blue-50 hover:border-blue-200 transition-all duration-300 w-3/4 text-gray-700
              disabled:opacity-50 disabled:cursor-not-allowed"
     style={{

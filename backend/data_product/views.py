@@ -142,14 +142,23 @@ class DataProductViewSet(ViewSet):
             )
         if not self.permitted_characters_regex.match(name):
             return Response(
-                {"available": False, "message": "Contains invalid characters"},
+                {
+                    "valid": False,
+                    "exists": None,
+                    "message": "Name contains invalid characters"
+                },
                 status=status.HTTP_200_OK
             )
-        exists = DataProduct.objects.filter(name__iexact=name).exists()
-        return Response({
-            "available": not exists,
-            "message": "Name already exists" if exists else "Name is available"
-        }, status=status.HTTP_200_OK)
+
+        name_exists = DataProduct.objects.filter(name__iexact=name).exists()
+        return Response(
+            {
+                "valid": True,
+                "exists": name_exists,
+                "message": "Name already taken" if name_exists else "Name is available"
+            },
+            status=status.HTTP_200_OK
+        )
 
     @team_org_membership_required
     def create(self, request):

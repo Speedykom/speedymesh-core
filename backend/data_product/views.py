@@ -81,7 +81,6 @@ class DataProductViewSet(ViewSet):
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
         if tab_filter == "2":
-        if tab_filter == "2":
             data_products = data_products.filter(owner_id=current_user["id"])
         elif tab_filter == "3":
             data_products = data_products.filter(team_id__in=current_user["teams"])
@@ -308,17 +307,12 @@ class DataProductViewSet(ViewSet):
             # Always assing the owner role to the current user
             assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
 
-            # Assing owner to admin
-            team_admins = get_team_admins(team_id)
-            if data_product.access_type == "public":
 
             # Assing owner to admin
             team_admins = get_team_admins(team_id)
             if data_product.access_type == "public":
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                    # Notify team admins
-                    if team_admin['id'] != owner_id:  # To not notify owner twice
                     # Notify team admins
                     if team_admin['id'] != owner_id:  # To not notify owner twice
                         self.notification_service.notify_user_sync(
@@ -403,7 +397,6 @@ class DataProductViewSet(ViewSet):
                 )
         except Exception as e:
             logging.error(f"Error updating data product: {str(e)}")
-            return Response({"error": f"An error occurred during update: {str(e)}"},
             return Response({"error": f"An error occurred during update: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

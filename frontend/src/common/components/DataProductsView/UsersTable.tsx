@@ -1,4 +1,3 @@
-import { useGetDataProductUsersQuery } from '@/modules/data-product/data-product';
 import {
   Table,
   TableBody,
@@ -8,7 +7,6 @@ import {
   TableRow,
 } from '@tremor/react';
 import Image from 'next/image';
-import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 
 interface DataProductUserInstance {
@@ -18,12 +16,13 @@ interface DataProductUserInstance {
   user_organizations: string[];
 }
 
-export default function UsersTable() {
+interface UsersTableProps {
+  data: DataProductUserInstance[] | undefined;
+  isLoading: boolean;
+}
+
+export default function UsersTable({ data, isLoading }: UsersTableProps) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const { data, isLoading } = useGetDataProductUsersQuery({
-    dp_id: router.query.id,
-  });
 
   if (isLoading) {
     return <></>;

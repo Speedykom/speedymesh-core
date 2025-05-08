@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog } from '@headlessui/react';
-import { useDropzone } from 'react-dropzone';
+import { useDropzone, type FileWithPath } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
 
@@ -17,18 +17,63 @@ export default function UploadFilesModal({
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [fileStatuses] = useState<Record<string, string>>({});
+  const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
 
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
-  const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
+  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+
+  const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
     useDropzone({
-      onDropRejected: () => {
-        setUploadError(t('hopUploadModal.validationExtenstion'));
+      onDropRejected: (fileRejections) => {
+        const errors = fileRejections.flatMap((fr) => fr.errors);
+        const hasInvalidFilename = errors.some(
+          (e) => e.code === 'invalid-filename'
+        );
+        const hasInvalidType = errors.some(
+          (e) => e.code === 'file-invalid-type'
+        );
+
+        if (hasInvalidFilename) {
+          setUploadError(t('hopUploadModal.validationFilename'));
+        } else if (hasInvalidType) {
+          setUploadError(t('hopUploadModal.validationExtenstion'));
+        } else {
+          setUploadError(t('hopUploadModal.uploadError'));
+        }
+      },
+      onDropAccepted: () => {
+        setUploadError(null);
+      },
+      validator: (file) => {
+        if (!permittedCharactersRegex.test(file.name)) {
+          return {
+            code: 'invalid-filename',
+            message: t('hopUploadModal.invalidFilenameMessage'),
+          };
+        }
+        return null;
       },
     });
 
-  const files = acceptedFiles.map((file) => (
+  const clearFiles = () => {
+    setUploadError(null);
+    if (inputRef.current) {
+      inputRef.current.value = '';
+      const event = new Event('change', { bubbles: true });
+      inputRef.current.dispatchEvent(event);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      setUploadError(null);
+      setFileStatuses({});
+      clearFiles();
+    }
+  }, [isOpen]);
+
+  const files = acceptedFiles.map((file: FileWithPath) => (
     <li
       key={file.name}
       className={`text-sm ${
@@ -53,29 +98,34 @@ export default function UploadFilesModal({
     }
 
     setUploadError(null);
-    const updatedStatuses = { ...fileStatuses };
+    const newStatuses: Record<string, string> = {};
 
-    for (const file of acceptedFiles) {
-      try {
-        const formData = new FormData();
-        formData.append('uploadedFile', file);
-        formData.append('pipeline', selectedPipeline);
-        const response = await uploadExternalFiles(formData).unwrap();
+    try {
+      // Process all files
+      await Promise.all(
+        acceptedFiles.map(async (file) => {
+          try {
+            const formData = new FormData();
+            formData.append('uploadedFile', file);
+            formData.append('pipeline', selectedPipeline);
 
-        if (!response.success) {
-          updatedStatuses[file.name] = 'error';
-          throw new Error(`Upload failed for ${file.name}`);
-        }
+            const response = await uploadExternalFiles(formData).unwrap();
+            newStatuses[file.name] = response.success ? 'success' : 'error';
+          } catch (error) {
+            newStatuses[file.name] = 'error';
+            throw error;
+          }
+        })
+      );
 
-        updatedStatuses[file.name] = 'success';
-      } catch (error) {
-        updatedStatuses[file.name] = 'error';
-        setUploadError(t('hopUploadModal.uploadError', { file: file.name }));
-      }
+      uploadSuccess();
+    } catch (error) {
+      setUploadError(t('hopUploadModal.uploadError'));
+    } finally {
+      setFileStatuses(newStatuses);
+      clearFiles();
+      setIsOpen(false);
     }
-
-    setIsOpen(false);
-    uploadSuccess();
   }
 
   return (
@@ -127,7 +177,10 @@ export default function UploadFilesModal({
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => {
+                    setIsOpen(false);
+                    clearFiles();
+                  }}
                   disabled={isLoading}
                   className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
                 >

@@ -13,7 +13,7 @@ import {
 } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
 
 interface DataProductRequestInstance {
@@ -27,13 +27,7 @@ interface DataProductRequestInstance {
   requester_team_name?: string;
 }
 
-interface AccessRequestsTableProps {
-  setUserForbidden: (forbidden: boolean) => void;
-}
-
-export default function AccessRequestsTable({
-  setUserForbidden,
-}: AccessRequestsTableProps) {
+export default function AccessRequestsTable() {
   const { t } = useTranslation();
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
@@ -42,12 +36,6 @@ export default function AccessRequestsTable({
     { skip: !router.query.id }
   );
   const [updateRequest] = useUpdateAccessRequestMutation();
-
-  useEffect(() => {
-    if (error?.status === 401 || error?.status === 403) {
-      setUserForbidden(true);
-    }
-  }, [error, setUserForbidden]);
 
   const handleRequestDecision = async (
     requestId: string,
@@ -72,12 +60,7 @@ export default function AccessRequestsTable({
     }
   };
 
-  if (
-    isLoading ||
-    error?.status === 401 ||
-    error?.status === 403 ||
-    !data?.access_requests?.length
-  ) {
+  if (isLoading || !data?.access_requests?.length || error) {
     return null;
   }
 

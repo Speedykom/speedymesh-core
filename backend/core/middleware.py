@@ -64,10 +64,10 @@ class KeycloakMiddleware(MiddlewareMixin):
         :param view_kwargs: view kwargs
         :return:
         """
-        
+
         if hasattr(settings, 'KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS'):
             path = request.path_info.lstrip('/')
- 
+
             if any(re.match(m, path) for m in
                    settings.KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS):
                 logger.debug('** exclude path found, skipping')
@@ -88,7 +88,7 @@ class KeycloakMiddleware(MiddlewareMixin):
         config = settings.KEYCLOAK_CONFIG
         default_access = config.get('KEYCLOAK_DEFAULT_ACCESS', "DENY")
         method_validate_token = config.get('KEYCLOAK_METHOD_VALIDATE_TOKEN', "INTROSPECT")
-        # This public key is commented since by default, the decode_token method will use the same method public_key() to generate the key 
+        # This public key is commented since by default, the decode_token method will use the same method public_key() to generate the key
         # client_public_key = "-----BEGIN PUBLIC KEY-----\n" + keycloak.public_key() + "\n-----END PUBLIC KEY-----"
 
         auth_header = request.META.get('HTTP_AUTHORIZATION').split()
@@ -130,3 +130,23 @@ class KeycloakMiddleware(MiddlewareMixin):
             # User Permission Denied
             return JsonResponse({"detail": PermissionDenied.default_detail},
                                 status=PermissionDenied.status_code)
+
+
+class AppControlMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        app_name = self._get_app_from_path(request.path)
+        if app_name and app_name not in settings.ENABLED_APPS:
+            return JsonResponse(
+                {"error": f"{app_name.replace('_', ' ').title()} service is disabled"},
+                status=503
+            )
+        return self.get_response(request)
+
+    def _get_app_from_path(self, path):
+        for app in settings.CONTROLLABLE_APPS:
+            if path.startswith(f'/api/{app}/'):
+                return app
+        return None

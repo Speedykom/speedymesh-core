@@ -145,8 +145,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       return;
     }
     if (nameCheck) {
-      if (!nameCheck.available) {
-        setNameError(t('errors.nameError') || t('errors.nameExists'));
+      if (!nameCheck.valid) {
+        setNameError(t('errors.invalidDataProductName'));
+      } else if (nameCheck.exists) {
+        setNameError(t('errors.nameExists'));
       } else {
         setNameError('');
       }
@@ -325,7 +327,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     } else if (!permittedCharactersRegex.test(formData.name)) {
       newErrors.name = t('errors.invalidDataProductName');
       valid = false;
-    } else if (nameError) {
+    } else if (nameCheck?.exists || !nameCheck?.valid) {
       newErrors.name = nameError;
       valid = false;
     }
@@ -375,11 +377,15 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!permittedCharactersRegex.test(formData.name)) {
+    if (
+      !permittedCharactersRegex.test(formData.name) ||
+      (nameCheck && !nameCheck.valid)
+    ) {
       toast.error(t('errors.invalidDataProductName'));
       return;
     }
-    if (nameError) {
+
+    if (nameCheck?.exists) {
       toast.error(t('errors.nameExists'));
       return;
     }

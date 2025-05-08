@@ -162,10 +162,7 @@ export const dataProductApi: any = createApi({
       }),
     }),
     checkDataProductName: builder.query<
-      {
-        available: boolean;
-        message?: string;
-      },
+      { valid: boolean; exists: boolean; message: string },
       string
     >({
       query: (name) => ({

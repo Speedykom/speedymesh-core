@@ -421,13 +421,15 @@ export default function GeneralDataProducts({
                             ).toLocaleString()}
                           </TableCell>
                           <TableCell>
-                            {validation.result === 'passed'
-                              ? t('dataProductDetails.validationPassedTitle')
-                              : validation.result === 'failed'
-                                ? t('dataProductDetails.validationFailedTitle')
-                                : validation.result === 'error'
-                                  ? t('dataProductDetails.validationErrorTitle')
-                                  : t('dataProductDetails.validationUnknown')}
+                            {t(
+                              validation.result === 'passed'
+                                ? 'dataProductDetails.validationPassedTitle'
+                                : validation.result === 'failed'
+                                  ? 'dataProductDetails.validationFailedTitle'
+                                  : validation.result === 'error'
+                                    ? 'dataProductDetails.validationErrorTitle'
+                                    : 'dataProductDetails.validationUnknown'
+                            )}
                           </TableCell>
                           <TableCell>
                             {validation.data_contract_version}

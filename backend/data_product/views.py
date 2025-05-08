@@ -690,7 +690,7 @@ class ValidationResultsView(APIView):
             # Fetch validation results for the data-product ordered by timestamp_end
             validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by('-timestamp_end')[:limit]
             if not validation_results.exists():
-                return Response({"error": "No validation results found for this data product"}, status=status.HTTP_404_NOT_FOUND)
+                return Response([], status=status.HTTP_200_OK)
             
             serializer = ValidationResultSerializer(validation_results, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)

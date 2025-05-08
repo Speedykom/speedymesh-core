@@ -146,7 +146,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
     if (nameCheck) {
       if (!nameCheck.available) {
-        setNameError(nameCheck.message || t('errors.nameExists'));
+        setNameError(t('errors.nameError') || t('errors.nameExists'));
       } else {
         setNameError('');
       }

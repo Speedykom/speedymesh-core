@@ -47,7 +47,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       case 'excel':
         return './images/excel.png';
       case 'fhir':
-        return './images/fhir.webp';
+        return './images/fhir2.png';
       case 'json':
         return './images/json.png';
       case 'api':
@@ -59,7 +59,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       case 'sormas':
         return './images/sormas.jpg';
       case 'parquet':
-        return './images/parquet.jpg';
+        return './images/parquet.png';
       case 'blank':
         return './images/blank.png';
       case 'xml':
@@ -87,7 +87,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
     <div className={`h-full w-full ${inter.className}`}>
       <div className="space-y-2">
         <div className="text-lg text-center font-medium text-gray-800">
-          Add Data Pipeline
+          {t('dataPipelines.addDataBtn')}
         </div>
         <div className="mx-auto w-[350px] text-xs font-medium text-gray-600">
           {t('largerPipelineNote')}

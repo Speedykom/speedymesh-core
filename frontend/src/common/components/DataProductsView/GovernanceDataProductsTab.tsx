@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Accordion,
   AccordionBody,
@@ -8,6 +8,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import UsersTable from './UsersTable';
 import AccessRequestsTable from './AccessRequestsTable';
+import { useSelector } from 'react-redux';
+import { useRouter } from 'next/router';
+import { selectCurrentUser } from '@/modules/auth/auth';
+import { useGetDataProductUsersQuery } from '@/modules/data-product/data-product';
 
 interface AccordionState {
   accessManagementOpen: boolean;
@@ -23,8 +27,21 @@ const defaultAccordionState: AccordionState = {
 
 export default function GovernanceDataProductsTab() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const currentUser = useSelector(selectCurrentUser);
   const [accordionState, setAccordionState] = useState<AccordionState>(
     defaultAccordionState
+  );
+  const [canViewAccessRequests, setCanViewAccessRequests] =
+    useState<boolean>(false);
+
+  const {
+    data: usersData,
+    isLoading: isUsersLoading,
+    error: usersError,
+  } = useGetDataProductUsersQuery(
+    { dp_id: router.query.id },
+    { skip: !router.query.id }
   );
 
   const toggleAccordion = (key: keyof AccordionState) => {
@@ -34,7 +51,19 @@ export default function GovernanceDataProductsTab() {
     }));
   };
 
-  const [userForbidden, setUserForbidden] = useState<boolean>(false);
+  useEffect(() => {
+    if (usersData && currentUser) {
+      const currentUserData = usersData.find(
+        (user: { user_id: string; permissions: string[] }) =>
+          user.user_id === currentUser.id
+      );
+      const hasOwnerPermission =
+        currentUserData?.permissions?.includes('owner');
+      setCanViewAccessRequests(!!hasOwnerPermission);
+    } else if (usersError || !usersData) {
+      setCanViewAccessRequests(false); // Hide AccessRequestsTable on error or no data
+    }
+  }, [usersData, usersError, currentUser]);
 
   return (
     <section className="my-2">
@@ -56,16 +85,16 @@ export default function GovernanceDataProductsTab() {
               <p className="font-semibold">
                 {t('dataProductsGovernance.accessManagementUsersLabel')}
               </p>
-              <UsersTable />
+              <UsersTable data={usersData} isLoading={isUsersLoading} />
             </div>
-            {!userForbidden && (
+            {!isUsersLoading && canViewAccessRequests && (
               <div>
                 <p className="font-semibold">
                   {t(
                     'dataProductsGovernance.accessManagementAccessRequestsLabel'
                   )}
                 </p>
-                <AccessRequestsTable setUserForbidden={setUserForbidden} />
+                <AccessRequestsTable />
               </div>
             )}
           </AccordionBody>

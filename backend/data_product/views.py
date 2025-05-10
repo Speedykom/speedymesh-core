@@ -55,6 +55,8 @@ class DataProductViewSet(ViewSet):
         listing_filter = request.GET.get("filter", "all")
         tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
+        tags_param = request.GET.get("tags", "")
+        tags = tags_param.split(",") if tags_param else []
         authorized_data_products = list_data_products_permissions(current_user)
         authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
         if listing_filter == "all":
@@ -89,7 +91,9 @@ class DataProductViewSet(ViewSet):
             data_products = data_products.filter(name__icontains=search_query)
 
         data_products = data_products.order_by('-creation_date')
-
+        if len(tags) > 0:
+            for tag_id in tags:
+                data_products = data_products.filter(tags__id=tag_id)
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)

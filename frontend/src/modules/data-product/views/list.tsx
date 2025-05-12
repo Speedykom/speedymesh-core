@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
@@ -11,8 +11,7 @@ import {
   TabList,
   TextInput,
   MultiSelect,
-  MultiSelectItem
-  
+  MultiSelectItem,
 } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
@@ -46,8 +45,8 @@ export default function DataProductList() {
   const [editFormData, setEditFormData] = useState({});
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
-  
-  const { data, isLoading: isTagsLoading } = useGetTagsQuery();
+
+  const { data } = useGetTagsQuery();
   const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
   const {
     data: rolesData,
@@ -62,7 +61,7 @@ export default function DataProductList() {
     page: currentPageIndex,
     filter,
     tab: activeTab,
-    tags: selectedTags.join(',')
+    tags: selectedTags.join(','),
   });
   if (isLoading || rolesLoading) return <p>Loading...</p>;
   if (isError || rolesError) return <p>Error loading data.</p>;
@@ -154,7 +153,6 @@ export default function DataProductList() {
             </MultiSelectItem>
           ))}
         </MultiSelect>
-
       </div>
       <nav className="mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-3xl">{t('dataProduct.title')}</h2>

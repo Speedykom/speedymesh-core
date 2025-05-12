@@ -213,7 +213,7 @@ class CustomAuthOAuthView(AuthOAuthView):
         import time
 
         # retry logic to give Keycloak time to apply recent role changes
-        MAX_RETRIES = 3
+        MAX_RETRIES = 10
         DELAY_SECONDS = 1
 
         realm_roles = []
@@ -227,22 +227,21 @@ class CustomAuthOAuthView(AuthOAuthView):
 
         for attempt in range(MAX_RETRIES):
             try:
-                realm_roles = kc_admin.get_realm_roles_of_user(kc_user_id)
+                realm_roles = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
             except KeycloakGetError:
                 realm_roles = []
 
             try:
-                client_roles = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
+                client_roles = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
             except KeycloakGetError:
                 client_roles = []
 
             all_roles = [r["name"] for r in realm_roles + client_roles]
 
-            # if expected data-product roles appear, stop retrying
             if any("_owner" in r or "_viewer" in r or "_consumer" in r for r in all_roles):
                 break
 
-            log.debug(f"[Retry {attempt + 1}] Role not yet available for {username}. Waiting {DELAY_SECONDS}s.")
+            log.debug(f"[Retry {attempt + 1}] Inherited roles not yet visible for {username}. Waiting {DELAY_SECONDS}s.")
             time.sleep(DELAY_SECONDS)
 
         user = self.appbuilder.sm.find_user(username=username)

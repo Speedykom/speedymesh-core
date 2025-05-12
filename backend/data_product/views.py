@@ -55,6 +55,8 @@ class DataProductViewSet(ViewSet):
         listing_filter = request.GET.get("filter", "all")
         tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
+        tags_param = request.GET.get("tags", "")
+        tags = tags_param.split(",") if tags_param else []
         authorized_data_products = list_data_products_permissions(current_user)
         authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
         if listing_filter == "all":
@@ -80,7 +82,7 @@ class DataProductViewSet(ViewSet):
         else:
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
-        if tab_filter == "2":  
+        if tab_filter == "2":
             data_products = data_products.filter(owner_id=current_user["id"])
         elif tab_filter == "3":
             data_products = data_products.filter(team_id__in=current_user["teams"])
@@ -89,7 +91,9 @@ class DataProductViewSet(ViewSet):
             data_products = data_products.filter(name__icontains=search_query)
 
         data_products = data_products.order_by('-creation_date')
-
+        if len(tags) > 0:
+            for tag_id in tags:
+                data_products = data_products.filter(tags__id=tag_id)
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -172,7 +176,7 @@ class DataProductViewSet(ViewSet):
                 team_name = request.data.get("team", "")
                 team_id = request.data.get("team_id", "")
                 access_type = request.data.get("access_type", "")
-                                
+
                 # Validate if the current user is member of team_id
                 if access_type != "private":
                     if not (team_id in current_user["teams"]):
@@ -279,29 +283,51 @@ class DataProductViewSet(ViewSet):
             keycloak_admin.add_composite_realm_roles_to_role(dp_consumer_role["name"], [dp_viewer_role])
             # Always assing the owner role to the current user
             assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
-            if data_product.access_type != "private":
-                team_admins = get_team_admins(team_id)
+
+            # Assing owner to admin
+            team_admins = get_team_admins(team_id)
+            if data_product.access_type == "public":
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                    if team_admin['id'] != owner_id:  
+                    # Notify team admins
+                    if team_admin['id'] != owner_id:  # To not notify owner twice
                         self.notification_service.notify_user_sync(
                             user_id=team_admin['id'],
                             message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
                             title="New Data Product",
                             notification_type="DataProductChanged"
                         )
+
+                # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
-                if data_product.access_type == "public":
+                # Assign the viewer role to all speedymesh users by adding
+                # the viewer role as composing role of public_dataproducts role
+                keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
+
+            elif data_product.access_type == "teamonly":
+                if data_product.access_type != "private":
+                    team_admins = get_team_admins(team_id)
+                    for team_admin in team_admins:
+                        assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
+                        if team_admin['id'] != owner_id:
+                            self.notification_service.notify_user_sync(
+                                user_id=team_admin['id'],
+                                message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
+                                title="New Data Product",
+                                notification_type="DataProductChanged"
+                            )
+                    assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
+                elif data_product.access_type == "public":
                     keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
-                
-                    
+
+
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data product: {data_product.name}",
                 title="Data Product Created",
                 notification_type="SUCCESS"
             )
-            
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -323,7 +349,7 @@ class DataProductViewSet(ViewSet):
             data_product = DataProduct.objects.get(id=pk)
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
-        
+
         # If the data product is public, the user cannot edit it to become private or team only
         if data_product.access_type == "public" and request.data["access_type"] != "public":
             return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
@@ -331,16 +357,16 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-            
+
         try:
             updated_product = serializer.save(
                     last_update=date.today(),
                 )
         except Exception as e:
             logging.error(f"Error updating data product: {str(e)}")
-            return Response({"error": f"An error occurred during update: {str(e)}"}, 
+            return Response({"error": f"An error occurred during update: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
         try:
             # Retrieve owner information from Keycloak
             keycloak_admin = get_keycloak_admin()
@@ -352,24 +378,24 @@ class DataProductViewSet(ViewSet):
         except Exception as e:
             logging.error(f"Failed to get owner info: {str(e)}")
             owner_name = 'Unknown User'
-                
+
         # Generate and upload new YAML version to MinIO
         try:
-                    
+
             if not client.bucket_exists(bucket_name):
                 client.make_bucket(bucket_name)
 
             yaml_generator = DataProductYamlGenerator()
             owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
-                
+
             yaml_string = yaml_generator.generateDataProductYaml(updated_product, owner_name=owner_name)
-                    
+
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
             object_name = f"{updated_product.owner_id}/{updated_product.name}/{updated_product.name}.yaml"
             yaml_file.seek(0)
-                    
+
             client.put_object(
                 bucket_name=bucket_name,
                 object_name=object_name,
@@ -378,20 +404,20 @@ class DataProductViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
-                    
+
             logging.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
 
         except (S3Error, Exception) as e:
                 error_type = "S3Error" if isinstance(e, S3Error) else "Error"
                 logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
 
-        return Response(serializer.data, status=status.HTTP_200_OK)   
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
         current_user = get_current_user(request)
-    
+
         try:
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -419,7 +445,7 @@ class DataProductViewSet(ViewSet):
                 #keycloak_admin.delete_realm_role(f"{data_product.id}_viewer")
             except S3Error as e:
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            
+
             # Notify team admins about the deleted data product
             team_admins = get_team_admins(data_product.team_id)
             for admin in team_admins:
@@ -580,106 +606,6 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-class DataProductAssistantView(ViewSet):
-    keycloak_scopes = {
-        "POST": "data-product:add",
-    }
-
-    @action(detail=True, methods=['post'], url_path='query-model')
-    def analyse_data(self, request, pk=None):
-        try:
-            data_product = DataProduct.objects.get(id=pk)
-            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-            minio_data = self.read_data_from_minio(str(data_product.owner_id), data_product.name)
-
-            minio_content = {}
-            for file_path in minio_data:
-                file_obj = client.get_object(bucket_name, file_path)
-                file_data = file_obj.read()
-                file_buffer = BytesIO(file_data)
-                extension = file_path.split('.')[-1].lower()
-
-                type_file = extension if extension in ['parquet', 'csv', 'yaml', 'yml', 'txt', 'json'] else ' '
-
-                key = f"{type_file}_data"
-
-                if extension == 'parquet':
-                    minio_content[key] = self.read_parquet(file_buffer)
-                # elif extension == 'csv':
-                #     minio_content[key] = self.read_csv(file_buffer)
-                elif extension in ['yaml', 'yml']:
-                    minio_content[key] = self.read_yaml(file_buffer)
-                # elif extension == 'txt':
-                #     minio_content[key] = self.read_txt(file_buffer)
-                # elif extension == 'json':
-                #     minio_content[key] = self.read_json(file_buffer)
-                else:
-                    pass
-
-        except ObjectDoesNotExist:
-            return JsonResponse({"error": "Data product not found"}, status=404)
-        except Exception as e:
-            return JsonResponse({"error": f"Failed to read data: {str(e)}"}, status=500)
-        question = request.data.get("question")
-
-        parquet_data = json.dumps(minio_content.get('parquet_data', {}), default=str)
-        # yaml_data = json.dumps(minio_content.get('yaml_data', {}))
-
-        try:
-            if request.data.get("suggestion"):
-                response = requests.post(
-                    "http://model_api:1111/query",
-                    json={"parquet_data": parquet_data, "data_type": request.data.get("dataType"), "suggestion": request.data.get("suggestion"), "product_name": data_product.name},
-                    timeout=60
-                )
-            else :
-                response = requests.post(
-                    "http://model_api:1111/query",
-                    json={"question": question, "parquet_data": parquet_data, "data_type": request.data.get("dataType"), "product_name": data_product.name},
-                    timeout=60
-                )
-            response.raise_for_status()
-        except requests.exceptions.RequestException as e:
-            return JsonResponse({"error": f"Failed to query model API: {str(e)}"}, status=500)
-
-        try:
-            model_response = response.json()
-            return JsonResponse(model_response)
-        except ValueError:
-            return JsonResponse({"error": "Invalid response from model API"}, status=500)
-
-    def read_data_from_minio(self, user_id, dp_name):
-        try:
-            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-            files = []
-            extensions = ('.parquet', '.csv', '.yaml', '.yml', '.xlsx', '.xls', '.txt', '.json')
-            objects = client.list_objects(
-                bucket_name,
-                prefix=f"{user_id}/{dp_name}/",
-            )
-            for obj in objects:
-                if not obj.object_name.endswith('/') and obj.object_name.lower().endswith(extensions):
-                    files.append(obj.object_name)
-            return files
-        except S3Error as e:
-            print(f"Error reading from MinIO: {e}")
-            return None
-    def read_parquet(self, file_obj):
-        table = pq.read_table(file_obj)
-        df = table.to_pandas()
-        df = df.replace({pd.NaT: None})
-        return df.to_dict()
-    def read_csv(self, file_obj):
-        df = pd.read_csv(file_obj)
-        return df.to_dict()
-    def read_yaml(self, file_obj):
-        return yaml.safe_load(file_obj)
-    def read_txt(self, file_obj):
-        return file_obj.read().decode('utf-8')
-    def read_json(self, file_obj):
-        return json.load(file_obj)
-
-
 # Endpoint for listing data products that the user have access_to
 # This endpoint will be used at a later stage
 # def list(self, request):
@@ -754,28 +680,28 @@ class UsersAccessOnDataProductView(APIView):
 
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-class ValidationResultView(APIView):
-    def get(self, request):
-        data_product_id = request.query_params.get('data_product_id')
-        data_contract_id = request.query_params.get('data_contract_id')
-        if not data_product_id or not data_contract_id:
-            return Response({"error": "data_product_id and data_contract_id are required"}, status=status.HTTP_400_BAD_REQUEST)
-        
+
+class ValidationResultsView(APIView):
+    def get(self, request, pk):
+        if not pk:
+            return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            # Fetch the latest ValidationResult for the data product, ordered by timestamp_end
-            latest_result = ValidationResult.objects.filter(
-                data_product_id=data_product_id,
-                data_contract_id=data_contract_id
-            ).order_by('-timestamp_end').first()
+            history = request.query_params.get('history', 'false').lower() == 'true'
+            limit = int(request.query_params.get('limit', 10)) if history else 1
+            if limit < 1 or limit > 50:
+                return Response({"error": "Limit must be between 1 and 50"}, status=400)
 
-            if not latest_result:
-                return Response({"error": "No validation results found"}, status=status.HTTP_404_NOT_FOUND)
+            # Fetch validation results for the data-product ordered by timestamp_end
+            validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by('-timestamp_end')[:limit]
+            if not validation_results.exists():
+                return Response([], status=status.HTTP_200_OK)
             
-            result_data = ValidationResultSerializer(latest_result).data
-
-            return Response(result_data, status=status.HTTP_200_OK)
+            serializer = ValidationResultSerializer(validation_results, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
         
+        except ValueError:
+            return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            logging.error(f"Error fetching validation results for data-product with id {pk}: {str(e)}")
+            return Response({"error": f"Unexpected error: {str(e)}"},  status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

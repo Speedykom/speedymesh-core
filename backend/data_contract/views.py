@@ -26,6 +26,11 @@ from utils.notification_service import NotificationService
 from urllib.parse import unquote
 from data_product.serializers import ValidationResultSerializer
 from django.conf import settings
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
+import logging
+
+logger = logging.getLogger(__name__)
 
 # MinIO bucket names as a global constant 
 DATA_CONTRACTS_BUCKET_NAME = settings.DATA_CONTRACTS_BUCKET_NAME
@@ -472,6 +477,7 @@ class DataContractViewSet(ViewSet):
 
 class MinioWebhookView(APIView):
     def post(self, request):
+        channel_layer = get_channel_layer()
         if not request.body:
             return Response({"error": "Empty payload"}, status=400)
         try:
@@ -504,6 +510,21 @@ class MinioWebhookView(APIView):
                     validation_result = trigger_validation(data_contract_id, parquet_file_storage_details, data_product.id)
                     if "error" in validation_result:
                         return Response({"error": validation_result["error"]}, status=400)
+                    logger.info(f"Validation completed for data product {data_product_name}")
+                    # Send WebSocket notification
+                    try:
+                        async_to_sync(channel_layer.group_send)(
+                            f"data_product_{data_product.id}",
+                            {
+                                "type": "validation_update",
+                                "payload": {
+                                    "data_product_id": str(data_product.id),
+                                    "validation_id": str(validation_result["id"]),
+                                },
+                            }
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to send WebSocket notification: {str(e)}")
                     serializer = ValidationResultSerializer(validation_result)
                     return Response(serializer.data, status=200)  
                 except (DataProductModel.DoesNotExist):
@@ -541,6 +562,20 @@ class MinioWebhookView(APIView):
                             errors.append(validation_result["error"])
                         else: 
                             validation_results.append(validation_result)
+                            # Send WebSocket notification
+                            try:
+                                async_to_sync(channel_layer.group_send)(
+                                    f"data_product_{data_product.id}",
+                                    {
+                                        "type": "validation_update",
+                                        "payload": {
+                                            "data_product_id": str(data_product.id),
+                                            "validation_id": str(validation_result["id"]),
+                                        },
+                                    }
+                                )
+                            except Exception as e:
+                                logger.error(f"Failed to send WebSocket notification: {str(e)}")
                     if errors:
                         return Response({"errors": errors}, status=400)
                     if validation_results:

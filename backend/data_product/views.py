@@ -55,6 +55,8 @@ class DataProductViewSet(ViewSet):
         listing_filter = request.GET.get("filter", "all")
         tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
+        tags_param = request.GET.get("tags", "")
+        tags = tags_param.split(",") if tags_param else []
         authorized_data_products = list_data_products_permissions(current_user)
         authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
         if listing_filter == "all":
@@ -89,7 +91,9 @@ class DataProductViewSet(ViewSet):
             data_products = data_products.filter(name__icontains=search_query)
 
         data_products = data_products.order_by('-creation_date')
-
+        if len(tags) > 0:
+            for tag_id in tags:
+                data_products = data_products.filter(tags__id=tag_id)
         paginator = Paginator(data_products.distinct(), 6)
         try:
             paginated_data_products = paginator.page(page_number)
@@ -658,8 +662,6 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
-
-
 # Endpoint for listing data products that the user have access_to
 # This endpoint will be used at a later stage
 # def list(self, request):
@@ -735,28 +737,25 @@ class UsersAccessOnDataProductView(APIView):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-
-class ValidationResultView(APIView):
-    def get(self, request):
-        data_product_id = request.query_params.get('data_product_id')
-        data_contract_id = request.query_params.get('data_contract_id')
-        if not data_product_id or not data_contract_id:
-            return Response({"error": "data_product_id and data_contract_id are required"}, status=status.HTTP_400_BAD_REQUEST)
-
+class ValidationResultsView(APIView):
+    def get(self, request, pk):
+        if not pk:
+            return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            # Fetch the latest ValidationResult for the data product, ordered by timestamp_end
-            latest_result = ValidationResult.objects.filter(data_product_id=data_product_id).order_by('-timestamp_end').first()
+            history = request.query_params.get('history', 'false').lower() == 'true'
+            limit = int(request.query_params.get('limit', 10)) if history else 1
+            if limit < 1 or limit > 50:
+                return Response({"error": "Limit must be between 1 and 50"}, status=400)
 
-            if not latest_result:
-                return Response({"error": "No validation results found"}, status=status.HTTP_404_NOT_FOUND)
+            # Fetch validation results for the data-product ordered by timestamp_end
+            validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by('-timestamp_end')[:limit]
+            if not validation_results.exists():
+                return Response([], status=status.HTTP_200_OK)
+            
+            serializer = ValidationResultSerializer(validation_results, many=True)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        
+        except ValueError:
+            return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
-
-            result_data = ValidationResultSerializer(latest_result).data
-
-            return Response(result_data, status=status.HTTP_200_OK)
-
-
-        except Exception as e:
-            logging.error(f"Error fetching validation result: {str(e)}")
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

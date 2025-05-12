@@ -13,15 +13,16 @@ import {
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct', 'Tag', 'ValidationResult'],
+  tagTypes: ['DataProduct', 'Tag', 'ValidationResult', 'ValidationHistory'],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
-      { page?: number; filter?: string; tab?: string }
+      { page?: number; filter?: string; tab?: string; tags?: string}
     >({
-      query: ({ page = 1, filter = 'All', tab = '1' }) => ({
+      query: ({ page = 1, filter = 'All', tab = '1', tags = ''}) => ({
+        
         url: '/dataproduct',
-        params: { page, filter, tab },
+        params: { page, filter, tab, tags },
       }),
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
@@ -175,13 +176,23 @@ export const dataProductApi: any = createApi({
       { dataProductId: string }
     >({
       query: ({ dataProductId }) => ({
-        url: '/dataproduct/validation-result/latest/',
-        params: {
-          data_product_id: dataProductId,
-        },
+        url: `/dataproduct/${dataProductId}/validation-results/`,
       }),
+      transformResponse: (response: ValidationResult[]) => response[0] || null,
       providesTags: (result, error, { dataProductId }) => [
         { type: 'ValidationResult', id: dataProductId },
+      ],
+    }),
+    getValidationHistory: builder.query<
+      ValidationResult[],
+      { dataProductId: string; limit: number }
+    >({
+      query: ({ dataProductId, limit }) => ({
+        url: `dataproduct/${dataProductId}/validation-results/`,
+        params: { history: true, limit },
+      }),
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'ValidationHistory', id: dataProductId },
       ],
     }),
   }),
@@ -207,4 +218,5 @@ export const {
   useGetDataProductUsersQuery,
   useCheckDataProductNameQuery,
   useGetLatestValidationResultQuery,
+  useGetValidationHistoryQuery,
 } = dataProductApi;

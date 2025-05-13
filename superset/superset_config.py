@@ -134,8 +134,6 @@ class CustomAuthOAuthView(AuthOAuthView):
         if resp is None:
             flash("You denied the request to sign in.", "warning")
             return redirect(self.appbuilder.get_url_for_login)
-        # log.debug("OAUTH Authorized resp: {0}".format(resp))
-        # Retrieves specific user info from the provider
         try:
             self.appbuilder.sm.set_oauth_session(provider, resp)
             userinfo = self.appbuilder.sm.oauth_user_info(provider, resp)
@@ -143,8 +141,6 @@ class CustomAuthOAuthView(AuthOAuthView):
             log.error("Error returning OAuth user info: {0}".format(e))
             user = None
         else:
-            # log.debug("User info retrieved from {0}: {1}".format(provider, userinfo))
-            # User email is not whitelisted
             if provider in self.appbuilder.sm.oauth_whitelists:
                 whitelist = self.appbuilder.sm.oauth_whitelists[provider]
                 allow = False
@@ -183,10 +179,12 @@ class CustomAuthOAuthView(AuthOAuthView):
                 # Need to run it through html.unescape because Flask will encode `&` in query params as `&amp;`
                 next_url = get_safe_redirect(html.unescape(state["next"][0]))
             return redirect(next_url)
-    
     @expose("/oauth/keycloak-events", methods=["POST"])
     def keycloak_events(self):
         payload = request.get_json(force=True)
+        log.debug("Received Keycloak event payload: %s", payload)
+        
+        # Build an admin client to talk back to Keycloak
         kc_admin = KeycloakAdmin(
             server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
             username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
@@ -196,19 +194,37 @@ class CustomAuthOAuthView(AuthOAuthView):
             verify=False,
         )
 
-        usernames = []
+        usernames: list[str] = []
+        new_roles: list[str] = []
 
-        # A) single‐user payload
+        # A) a simple user-sync event
         if "username" in payload:
             usernames = [payload["username"]]
 
-        # B) forwarded AdminEvent
+        # B) a forwarded AdminEvent from Java
         elif "adminEvent" in payload:
-            admin = payload["adminEvent"]
-            rtype = admin.get("resourceType")
-            path  = admin.get("resourcePath", "")
+            admin     = payload["adminEvent"]
+            rtype     = admin.get("resourceType")
+            path      = admin.get("resourcePath", "")
+            operation = admin.get("operationType")
 
-            # 1) user‐mapping
+            log.debug(f"Processing admin event: type={rtype}, path={path}, op={operation}")
+
+            # 1) If Keycloak gave us a `representation` array, grab every new role name
+            if admin.get("representation"):
+                try:
+                    new_roles = [r["name"] for r in admin["representation"]]
+                    log.debug("Detected new roles to wait for: %s", new_roles)
+                except Exception as e:
+                    log.warn(f"Couldn't parse representation array: {e}")
+
+            # 2) Otherwise fall back to URL‐based naming on a CREATE
+            elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and operation == "CREATE":
+                fallback = path.rsplit("/", 1)[-1]
+                new_roles = [fallback]
+                log.debug("Detected new role to wait for (fallback): %s", fallback)
+
+            # map to one or more usernames
             if rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and path.startswith("users/"):
                 user_id = path.split("/")[1]
                 try:
@@ -218,7 +234,6 @@ class CustomAuthOAuthView(AuthOAuthView):
                     log.error("Could not lookup userId %s: %s", user_id, e)
                     return "user not found", 404
 
-            # 2) group‐mapping
             elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and path.startswith("groups/"):
                 group_id = path.split("/")[1]
                 try:
@@ -229,35 +244,47 @@ class CustomAuthOAuthView(AuthOAuthView):
                     return "group error", 500
 
             else:
-                # ignore any other admin event
+                
+                log.debug("Ignoring admin event type %s op %s", rtype, operation)
                 return "", 204
 
         else:
             log.error("Invalid payload: %s", payload)
             return "invalid event payload", 400
 
-        # fetch client_id once
         try:
             client_id = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
         except Exception as e:
             log.error("Failed to get client ID: %s", e)
             return "client error", 500
 
-        # from keycloak.exceptions import KeycloakGetError
-        # MAX_RETRIES = 10
-        # DELAY_SECONDS = 1
+        log.debug("Syncing roles for users: %s", usernames)
 
-        # now sync each user
         for username in usernames:
             try:
                 kc_user_id = kc_admin.get_user_id(username)
             except Exception as e:
                 log.error("Could not find user ID for %s: %s", username, e)
                 continue
-            
-            realm_roles = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
+
+            if new_roles:
+                MAX_RETRIES, DELAY_SECONDS = 5, 1
+                for role in new_roles:
+                    for attempt in range(1, MAX_RETRIES + 1):
+                        realm  = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
+                        client = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
+                        all_names = {r["name"] for r in realm + client}
+                        if role in all_names:
+                            log.debug("Found %s for %s on attempt %d", role, username, attempt)
+                            break
+                        log.debug("[retry %d/%d] waiting %ds for %s on %s",
+                                  attempt, MAX_RETRIES, DELAY_SECONDS, role, username)
+                        time.sleep(DELAY_SECONDS)
+
+            realm_roles  = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
             client_roles = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
-            all_roles = [r["name"] for r in realm_roles + client_roles]
+            all_roles    = [r["name"] for r in realm_roles + client_roles]
+            log.debug("Final Keycloak roles for %s: %s", username, all_roles)
 
             user = self.appbuilder.sm.find_user(username=username)
             if not user:
@@ -265,8 +292,11 @@ class CustomAuthOAuthView(AuthOAuthView):
                 continue
 
             self.appbuilder.sm._sync_roles(user, all_roles)
+            log.debug("Reconciled Superset roles for %s → %s", username,
+                      [r.name for r in user.roles])
 
         return "", 204
+
 
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
@@ -277,7 +307,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         Since there are different OAuth API's with different ways to
         retrieve user info
         """
-        # for Keycloak
         if provider in ["keycloak", "keycloak_before_17"]:
             try:
                 me = self.appbuilder.sm.oauth_remotes[provider].get(
@@ -287,12 +316,10 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 me.raise_for_status()
                 data = me.json()
 
-                # Configure client
                 keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
                                                  client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                  client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET)
-                # Decode token to get the roles
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
                 full_data = keycloak_openid.decode_token(
@@ -300,11 +327,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     key=KEYCLOAK_PUBLIC_KEY,
                     options=options,
                 )
-                # client‐scoped roles (superset-specific)
                 client_roles = full_data.get("resource_access", {}) \
                             .get(SUPERSET_KEYCLOAK_CLIENT_ID, {}) \
                             .get("roles", [])
-                # realm roles (your data-product roles)
                 realm_roles = full_data.get("realm_access", {}) \
                                 .get("roles", [])
                 all_roles   = client_roles + realm_roles
@@ -324,7 +349,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             return {}
 
     def request_loader(self, request: Request) -> Optional[User]:
-        # pylint: disable=import-outside-toplevel
         from superset.extensions import feature_flag_manager
 
 
@@ -332,9 +356,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                 client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
-                                verify=False) # @todo : add env var for local dev
+                                verify=False)
 
-        # next, try to login using Basic Auth
         access_token = request.headers.get('X-KeycloakToken')
         if access_token:
             try:

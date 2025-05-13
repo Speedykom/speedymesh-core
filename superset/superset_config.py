@@ -187,12 +187,6 @@ class CustomAuthOAuthView(AuthOAuthView):
     @expose("/oauth/keycloak-events", methods=["POST"])
     def keycloak_events(self):
         payload = request.get_json(force=True)
-        username = payload.get("username")
-        if not username:
-            log.error("No username found in event payload")
-            return "invalid event payload", 400
-
-        # instantiate your admin client
         kc_admin = KeycloakAdmin(
             server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
             username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
@@ -202,54 +196,76 @@ class CustomAuthOAuthView(AuthOAuthView):
             verify=False,
         )
 
-        # look up the Keycloak user
-        try:
-            kc_user_id = kc_admin.get_user_id(username)
-        except Exception as e:
-            log.error("Could not find user ID for %s: %s", username, e)
-            return "user not found", 404
+        usernames = []
 
-        from keycloak.exceptions import KeycloakGetError
-        import time
+        # A) single‐user payload
+        if "username" in payload:
+            usernames = [payload["username"]]
 
-        # retry logic to give Keycloak time to apply recent role changes
-        MAX_RETRIES = 10
-        DELAY_SECONDS = 1
+        # B) forwarded AdminEvent
+        elif "adminEvent" in payload:
+            admin = payload["adminEvent"]
+            rtype = admin.get("resourceType")
+            path  = admin.get("resourcePath", "")
 
-        realm_roles = []
-        client_roles = []
+            # 1) user‐mapping
+            if rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and path.startswith("users/"):
+                user_id = path.split("/")[1]
+                try:
+                    user_repr = kc_admin.get_user(user_id)
+                    usernames = [user_repr["username"]]
+                except Exception as e:
+                    log.error("Could not lookup userId %s: %s", user_id, e)
+                    return "user not found", 404
 
+            # 2) group‐mapping
+            elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and path.startswith("groups/"):
+                group_id = path.split("/")[1]
+                try:
+                    members = kc_admin.get_group_members(group_id)
+                    usernames = [m["username"] for m in members]
+                except Exception as e:
+                    log.error("Failed listing members of group %s: %s", group_id, e)
+                    return "group error", 500
+
+            else:
+                # ignore any other admin event
+                return "", 204
+
+        else:
+            log.error("Invalid payload: %s", payload)
+            return "invalid event payload", 400
+
+        # fetch client_id once
         try:
             client_id = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
         except Exception as e:
             log.error("Failed to get client ID: %s", e)
             return "client error", 500
 
-        for attempt in range(MAX_RETRIES):
-            try:
-                realm_roles = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
-            except KeycloakGetError:
-                realm_roles = []
+        # from keycloak.exceptions import KeycloakGetError
+        # MAX_RETRIES = 10
+        # DELAY_SECONDS = 1
 
+        # now sync each user
+        for username in usernames:
             try:
-                client_roles = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
-            except KeycloakGetError:
-                client_roles = []
-
+                kc_user_id = kc_admin.get_user_id(username)
+            except Exception as e:
+                log.error("Could not find user ID for %s: %s", username, e)
+                continue
+            
+            realm_roles = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
+            client_roles = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
             all_roles = [r["name"] for r in realm_roles + client_roles]
 
-            if any("_owner" in r or "_viewer" in r or "_consumer" in r for r in all_roles):
-                break
+            user = self.appbuilder.sm.find_user(username=username)
+            if not user:
+                log.error("Superset user not found: %s", username)
+                continue
 
-            log.debug(f"[Retry {attempt + 1}] Inherited roles not yet visible for {username}. Waiting {DELAY_SECONDS}s.")
-            time.sleep(DELAY_SECONDS)
+            self.appbuilder.sm._sync_roles(user, all_roles)
 
-        user = self.appbuilder.sm.find_user(username=username)
-        if not user:
-            log.error("Superset user not found: %s", username)
-            return "user not found", 404
-
-        self.appbuilder.sm._sync_roles(user, all_roles)
         return "", 204
 
 
@@ -527,9 +543,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         if gamma_role not in user.roles:
             user.roles.append(gamma_role)
 
-        # 4) Sync your <product_id>_(viewer|consumer|owner) realm roles
+        # 4) Sync your <product_id>_(viewer|consumer|owner|editor) realm roles
         for realm_role in userinfo.get("role_keys", []):
-            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner)$", realm_role):
+            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner|editor)$", realm_role):
                 sup_role = self.find_role(realm_role) or self.add_role(realm_role)
                 if sup_role not in user.roles:
                     user.roles.append(sup_role)
@@ -543,12 +559,12 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         log.debug("Syncing roles for %s: %s", user.username, role_keys)
         # 1) remove any stale data_product_* roles
         for role in list(user.roles):
-            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner)$", role.name):
+            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner|editor)$", role.name):
                 user.roles.remove(role)
 
         # 2) add each current realm role matching the pattern
         for key in role_keys:
-            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner)$", key):
+            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner|editor)$", key):
                 sup_role = self.find_role(key) or self.add_role(key)
                 if sup_role not in user.roles:
                     user.roles.append(sup_role)

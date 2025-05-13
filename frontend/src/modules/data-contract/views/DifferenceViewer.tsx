@@ -12,6 +12,8 @@ import {
   useGetDataContractYAMLVersionQuery,
 } from '@/modules/data-contract/data-contract';
 import { Version } from '@/modules/data-contract/interface';
+import { RollbackButton } from '../components/RollbackButton';
+import { useGetDataContractQuery } from '../data-contract';
 
 interface DifferenceViewerProps {
   contractId: string;
@@ -26,6 +28,7 @@ export default function DifferenceViewer({
 }: DifferenceViewerProps) {
   const { t } = useTranslation();
 
+  const { data: contractData } = useGetDataContractQuery(contractId);
   const { data, isLoading: isLoadingVersions } =
     useListDataContractVersionsQuery(objectName || '');
 
@@ -158,6 +161,21 @@ export default function DifferenceViewer({
             className="bg-white border rounded shadow-sm"
           ></div>
         </div>
+        {currentVersionIndex > 0 && contractData && (
+          <div className="mt-6 p-4 border border-amber-100 bg-amber-50 rounded-lg">
+            <h3 className="text-lg font-medium text-amber-800 mb-2">
+              {t('dataContract.rollback.sectionTitle')}
+            </h3>
+            <p className="text-sm text-amber-700 mb-4">
+              {t('dataContract.rollback.sectionDescription')}
+            </p>
+            <RollbackButton
+              contractId={contractId}
+              versionId={versionId}
+              contractName={contractData.name}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

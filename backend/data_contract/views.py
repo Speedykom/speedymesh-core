@@ -474,7 +474,59 @@ class DataContractViewSet(ViewSet):
             return tuple(map(int, version_str.split('.')[:3]))
         except (ValueError, AttributeError):
             return (1, 0, 0) 
-
+    @team_org_membership_required
+    def rollback_version(self, request, pk=None):
+        """Roll back to a previous version of a DataContract"""
+        try:
+            data_contract = DataContractModel.objects.get(id=pk)
+            version_id = request.data.get('version_id')
+            if not version_id:
+                  return Response({"error": "Version ID is required"}, status=status.HTTP_400_BAD_REQUEST)
+            # Get the YAML content of the specified version
+            object_name = f"{data_contract.name}/{data_contract.name}.yaml"
+            obj = client.get_object(
+                DATA_CONTRACTS_BUCKET_NAME,
+                object_name,
+                version_id=version_id
+            )
+            yaml_content = obj.data.decode("utf-8")
+            contract_data = yaml.safe_load(yaml_content)
+            serializer = DataContractSerializer(
+                data_contract,
+                data=contract_data,
+                partial=True
+            )
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            updated_contract = serializer.save()
+            # Upload the rolled back version as the new latest version
+            yaml_bytes = yaml_content.encode('utf-8')
+            client.put_object(
+                bucket_name=DATA_CONTRACTS_BUCKET_NAME,
+                object_name=f"{updated_contract.name}/{updated_contract.name}.yaml",
+                data=io.BytesIO(yaml_bytes),
+                length=len(yaml_bytes),
+                content_type="application/x-yaml",
+                metadata={"uploaded": f"{timezone.now()}"}
+            )
+            owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
+            # Notify the owner about the successful rollback
+            self.notification_service.notify_user_sync(
+                user_id=owner_id,
+                message=f"Data contract '{data_contract.name}' has been rolled back to a previous version",
+                title="Data Contract Rollback",
+                notification_type="DataContractChanged"
+            )
+            return Response(
+                {"message": "DataContract rolled back successfully"},
+                status=status.HTTP_200_OK 
+            )
+        except DataContractModel.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+        except S3Error as e:
+            return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception as e:
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 class MinioWebhookView(APIView):
     def post(self, request):
         channel_layer = get_channel_layer()

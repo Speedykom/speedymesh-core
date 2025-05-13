@@ -22,6 +22,7 @@ from typing import Optional
 import logging
 from keycloak import KeycloakOpenID, KeycloakAdmin
 from superset.superset_typing import CacheConfig
+from superset.extensions import feature_flag_manager
 
 log = logging.getLogger(__name__)
 DEBUG = True
@@ -349,9 +350,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             return {}
 
     def request_loader(self, request: Request) -> Optional[User]:
-        from superset.extensions import feature_flag_manager
-
-
         keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,

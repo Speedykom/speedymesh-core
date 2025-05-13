@@ -40,7 +40,7 @@ ENV NEXT_PUBLIC_KEYCLOAK_CLIENT_ID=${NEXT_PUBLIC_KEYCLOAK_CLIENT_ID}
 ENV NEXT_PUBLIC_PASSWORD_HEX_KEY=${NEXT_PUBLIC_PASSWORD_HEX_KEY}
 ENV NEXT_PUBLIC_PASSWORD_IVHEX=${NEXT_PUBLIC_PASSWORD_IVHEX}
 
-RUN npm run build
+RUN npm run build --loglevel verbose
 
 # Production image, copy all the files and run next
 FROM node:18-alpine AS runner

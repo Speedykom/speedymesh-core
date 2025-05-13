@@ -482,10 +482,10 @@ class DataProductViewSet(ViewSet):
                 for obj in objects:
                     client.remove_object(bucket_name, obj.object_name, version_id=obj.version_id)
             except S3Error as e:
-=                logger.error(f"MinIO deletion failed: {str(e)}")
+                logger.error(f"MinIO deletion failed: {str(e)}")
                 return Response({"error": f"MinIO cleanup failed: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 6. Delete database entryn
+            # 6. Delete database entry
             data_product.delete()
 
             # Send notifications for team-only deletions

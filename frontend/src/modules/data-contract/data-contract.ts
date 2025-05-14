@@ -73,7 +73,7 @@ export const dataContractApi = createApi({
       { id: string; versionId: string }
     >({
       query: ({ id, versionId }) => ({
-        url: `/datacontract/${id}/versions/${versionId}/`,
+        url: `/datacontract/${id}/rollback/`,
         method: 'POST',
         body: { version_id: versionId },
       }),

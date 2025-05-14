@@ -16,8 +16,12 @@ interface ProductCardProps {
   calloutTitle: string;
   edit?: () => void;
   productId: string;
+  selectable?: boolean;
+  isSelected?: boolean;
+  onSelect?: (productId: string) => void;
   disabled?: boolean;
 }
+
 export default function ProductCard({
   title,
   organization,
@@ -27,18 +31,27 @@ export default function ProductCard({
   calloutTitle,
   edit,
   productId,
+  selectable = false,
+  isSelected = false,
+  onSelect,
   disabled = false,
 }: ProductCardProps) {
-  const disabledContent = 'XXX';
   const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
   const status =
     isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
+  const disabledContent = 'XXX';
+
+  const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
+    event.stopPropagation();
+    if (onSelect) onSelect(productId);
+  };
+
   return (
     <Card
-      className={`p-4 border border-gray-300 rounded shadow-sm bg-white ${
-        disabled ? 'opacity-60 cursor-not-allowed' : ''
-      }`}
+      className={`p-4 border rounded shadow-md bg-white relative ${
+        disabled ? 'opacity-60 cursor-not-allowed border-gray-300' : ''
+      } ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}`}
     >
       <div
         onClick={() => {
@@ -95,18 +108,16 @@ export default function ProductCard({
             Team: {disabled ? disabledContent : team}
           </h3>
         </div>
-
         {calloutTitle && !disabled && (
           <div className="w-full mb-4">
-            {status === 'running' && (
+            {status === 'running' ? (
               <Callout
                 icon={CheckCircleIcon}
                 title={calloutTitle}
                 color="green"
                 className="w-full"
               />
-            )}
-            {status !== 'running' && (
+            ) : (
               <Callout
                 icon={ExclamationTriangleIcon}
                 title={calloutTitle}
@@ -117,6 +128,16 @@ export default function ProductCard({
           </div>
         )}
       </div>
+
+      {selectable && (
+        <input
+          type="checkbox"
+          className="absolute bottom-4 right-4 w-5 h-5 cursor-pointer"
+          checked={isSelected}
+          onClick={handleCheckboxClick}
+          aria-label={`Select ${title}`}
+        />
+      )}
     </Card>
   );
 }

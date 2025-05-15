@@ -516,7 +516,7 @@ class AccessRequestsDataProducts(APIView):
         # Only return requests with PENDING status
         access_requests = AccessRequest.objects.filter(
             resource=dp_id,
-            status="Pending"
+            status="PENDING"
         ).all()
 
         result = []

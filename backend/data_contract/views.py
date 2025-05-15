@@ -475,7 +475,7 @@ class DataContractViewSet(ViewSet):
         except (ValueError, AttributeError):
             return (1, 0, 0) 
     @team_org_membership_required
-    def rollback_version(self, request, pk=None):
+    def rollback(self, request, pk=None):
         """Roll back to a previous version of a DataContract"""
         try:
             data_contract = DataContractModel.objects.get(id=pk)

@@ -8,12 +8,10 @@ export default function UploadFilesModal({
   isOpen,
   setIsOpen,
   uploadSuccess,
-  selectedPipeline,
 }: {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   uploadSuccess: () => void;
-  selectedPipeline: string;
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -144,7 +142,6 @@ export default function UploadFilesModal({
           try {
             const formData = new FormData();
             formData.append('uploadedFile', file);
-            formData.append('pipeline', selectedPipeline);
 
             const response = await uploadExternalFiles(formData).unwrap();
             newStatuses[file.name] = response.success ? 'success' : 'error';

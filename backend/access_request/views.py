@@ -169,6 +169,33 @@ class AccessRequests(APIView):
             self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
             self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
 
+            # Send in-app notification to the data product owner
+            try:
+                keycloak_admin = get_keycloak_admin()
+                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
+                owner_language = owner_keycloak_user.get('attributes', {}).get('locale', ['EN'])[0].upper()
+            except Exception as e:
+                logger.error(f"Error fetching owner's language: {str(e)}", exc_info=True)
+                owner_language = 'EN'
+
+            if owner_language == FRENCH:
+                notification_title = "Nouvelle demande d'accès"
+                notification_message = f"L'utilisateur {current_user_profile['firstName']} a demandé l'accès à votre produit de données {data_product_name}."
+            else:
+                notification_title = "New Access Request"
+                notification_message = f"User {current_user_profile['firstName']} has requested access to your data product {data_product_name}."
+
+            try:
+                self.notification_service.notify_user_sync(
+                    user_id=data_product.owner_id,
+                    message=notification_message,
+                    title=notification_title,
+                    notification_type='INFO'
+                )
+                logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
+            except Exception as e:
+                logger.error(f"Failed to send in-app notification to data product owner: {str(e)}", exc_info=True)
+
         except (ImproperlyConfigured, socket_error) as e:
             return Response({"status": "Fail", "message": f"Email notification failed: {str(e)}"},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)

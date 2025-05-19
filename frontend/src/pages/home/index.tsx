@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
+import getConfig from 'next/config';
 
 export default function Home() {
   const { t } = useTranslation();
@@ -24,6 +25,8 @@ export default function Home() {
   const section2InView = useInView(section2Ref, { once: true, amount: 0.3 });
   const section3InView = useInView(section3Ref, { once: true, amount: 0.3 });
   const footerInView = useInView(footerRef, { once: true, amount: 0.3 });
+
+  const { publicRuntimeConfig } = getConfig();
 
   const fadeInVariant = {
     hidden: { opacity: 0, y: 20 },
@@ -63,7 +66,11 @@ export default function Home() {
 
   const sections = [
     {
-      link: '/dashboards',
+      link: publicRuntimeConfig.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME.startsWith(
+        'http'
+      )
+        ? publicRuntimeConfig.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME
+        : `https://${publicRuntimeConfig.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME}`,
       title: t('LandingPage.decisionMakingTitle'),
       description: t('LandingPage.decisionMakingDescription'),
       imgSrc: '/speedymesh/speedymesh.png',

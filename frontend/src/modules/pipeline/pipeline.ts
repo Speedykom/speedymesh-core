@@ -29,7 +29,7 @@ export const pipelineApi = createApi({
     }),
     createPipeline: builder.mutation<any, string>({
       query: (body) => ({
-        url: '/pipeline',
+        url: '/pipeline/',
         method: 'POST',
         body,
       }),

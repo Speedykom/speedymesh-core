@@ -36,13 +36,13 @@ export default function Home() {
 
   const sections = [
     {
-      link: '/data-products',
-      title: t('LandingPage.dataIntegrationTitle'),
-      description: t('LandingPage.dataIntegrationDescription'),
+      link: '/dashboards',
+      title: t('LandingPage.decisionMakingTitle'),
+      description: t('LandingPage.decisionMakingDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
-      ref: section1Ref,
-      inView: section1InView,
+      ref: section3Ref,
+      inView: section3InView,
     },
     {
       link: '/pipelines',
@@ -54,13 +54,13 @@ export default function Home() {
       inView: section2InView,
     },
     {
-      link: '/dashboards',
-      title: t('LandingPage.decisionMakingTitle'),
-      description: t('LandingPage.decisionMakingDescription'),
+      link: '/data-products',
+      title: t('LandingPage.dataIntegrationTitle'),
+      description: t('LandingPage.dataIntegrationDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
-      ref: section3Ref,
-      inView: section3InView,
+      ref: section1Ref,
+      inView: section1InView,
     },
   ];
 

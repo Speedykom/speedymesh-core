@@ -514,6 +514,28 @@ export default function ContractDetailsPage() {
                                   >
                                     {t('dataContract.viewDiff')}
                                   </Button>
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    className="hover:text-white ml-2"
+                                    onClick={() => {
+                                      setSelectedVersionId(
+                                        version.version_id
+                                      );
+                                      setShowDifferenceViewer(true);
+                                      setTimeout(() => {
+                                        const rollbackSection =
+                                          document.getElementById(
+                                            'rollback-section'
+                                          );
+                                        rollbackSection?.scrollIntoView({
+                                          behavior: 'smooth',
+                                        });
+                                       }, 10);
+                                     }}
+                                  >
+                                    {t('dataContract.roll')}
+                                  </Button>
                                 </td>
                               </tr>
                             ))}

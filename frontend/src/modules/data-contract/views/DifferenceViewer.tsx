@@ -161,8 +161,11 @@ export default function DifferenceViewer({
             className="bg-white border rounded shadow-sm"
           ></div>
         </div>
-        {currentVersionIndex > 0 && contractData && (
-          <div className="mt-6 p-4 border border-amber-100 bg-amber-50 rounded-lg">
+        {contractData && (
+          <div
+            id="rollback-section"
+            className="mt-6 p-4 border border-amber-100 bg-amber-50 rounded-lg"
+          >
             <h3 className="text-lg font-medium text-amber-800 mb-2">
               {t('dataContract.rollback.sectionTitle')}
             </h3>

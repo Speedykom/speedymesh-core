@@ -34,6 +34,33 @@ export default function Home() {
     },
   };
 
+  const welcomeBannerVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, delay: 0.2 },
+    },
+  };
+
+  const mainTitleVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, delay: 0.4 },
+    },
+  };
+
+  const subtitleVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, delay: 0.6 },
+    },
+  };
+
   const sections = [
     {
       link: '/dashboards',
@@ -109,20 +136,32 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <motion.div
-        initial={{ opacity: 1 }}
-        className="bg-[#00764B1A] py-20 px-4 sm:px-6 flex flex-col space-y-6 items-center"
-      >
-        <div className="uppercase text-[#00764B] text-xs font-medium tracking-widest">
-          {t('LandingPage.welcomeBanner')}
-        </div>
-        <div className="font-bold text-3xl md:text-4xl lg:text-5xl max-w-xl text-center leading-tight md:leading-[60px] lg:leading-[70px]">
+      <div className="bg-[#00764B1A] py-20 px-4 sm:px-6 flex flex-col space-y-6 items-center">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={welcomeBannerVariant}
+          className="uppercase text-[#00764B] text-xs font-medium tracking-widest"
+        >
+          {t('LandingPage.welcomeBanner')}{' '}
+        </motion.div>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={mainTitleVariant}
+          className="font-bold text-3xl md:text-4xl lg:text-5xl max-w-xl text-center leading-tight md:leading-[60px] lg:leading-[70px]"
+        >
           {t('LandingPage.mainTitle')}
-        </div>
-        <div className="text-[#8F9BB7] text-center">
+        </motion.div>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={subtitleVariant}
+          className="text-[#8F9BB7] text-center"
+        >
           {t('LandingPage.subtitle')}
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
       <div className="px-4 sm:px-6">
         <motion.div
           ref={titleRef}

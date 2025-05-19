@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team, get_team_admins
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
@@ -195,6 +195,44 @@ class AccessRequests(APIView):
                 logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
             except Exception as e:
                 logger.error(f"Failed to send in-app notification to data product owner: {str(e)}", exc_info=True)
+
+            # Notify team admins of the data product's owning team
+            if data_product.team:
+                try:
+                    team_admins = get_team_admins(data_product.team_id)
+                    for admin in team_admins:
+                        if admin['id'] == data_product.owner_id:
+                            continue 
+
+                        # Get admin's language preference
+                        try:
+                            keycloak_admin = get_keycloak_admin()
+                            admin_keycloak_user = keycloak_admin.get_user(admin['id'])
+                            admin_language = admin_keycloak_user.get('attributes', {}).get('locale', ['EN'])[0].upper()
+                        except Exception as e:
+                            logger.error(f"Error fetching admin's language: {str(e)}", exc_info=True)
+                            admin_language = 'EN'
+
+                        if admin_language == FRENCH:
+                            team_title = "Nouvelle demande d'accès"
+                            team_message = f"Une demande d'accès a été effectuée pour le produit de données {data_product_name} par {current_user_profile['firstName']}."
+                        else:
+                            team_title = "New Access Request"
+                            team_message = f"An access request for data product {data_product_name} has been made by {current_user_profile['firstName']}."
+
+                        # Send notification to team admin
+                        try:
+                            self.notification_service.notify_user_sync(
+                                user_id=admin['id'],
+                                message=team_message,
+                                title=team_title,
+                                notification_type='INFO'
+                            )
+                            logger.info(f"Notified team admin {admin['id']} about access request.")
+                        except Exception as e:
+                            logger.error(f"Failed to notify team admin {admin['id']}: {str(e)}", exc_info=True)
+                except Exception as e:
+                    logger.error(f"Error notifying data product team admins: {str(e)}", exc_info=True)
 
         except (ImproperlyConfigured, socket_error) as e:
             return Response({"status": "Fail", "message": f"Email notification failed: {str(e)}"},

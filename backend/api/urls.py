@@ -79,7 +79,7 @@ urlpatterns = [
     ),  # remove dashboard from favorites
 
     # ---------------------- Pipeline  Endpoints ------------------------------------
-    path("pipeline", include("pipeline.urls")),
+    path("pipeline/", include("pipeline.urls")),
 
     # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),

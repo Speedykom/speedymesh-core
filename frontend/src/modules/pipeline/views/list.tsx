@@ -44,6 +44,7 @@ export const MyPipelines = () => {
   const [uploadDrawer, setUploadDrawer] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [selectedPipeline, setSelectedPipeline] = useState('');
+  const [filterValue, setFilterValue] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
@@ -118,9 +119,23 @@ export const MyPipelines = () => {
 
   const renderCards = () => {
     const pipelines = data?.data || [];
-    const startIndex = (currentPage - 1) * defaultPageSize;
-    const visible = pipelines.slice(startIndex, startIndex + defaultPageSize);
 
+    // Filter pipelines based on filterValue
+    const filteredPipelines = pipelines.filter((pipeline) => {
+      if (filterValue === '1') {
+        return pipeline.check_text === 'ValidPipeline';
+      }
+      if (filterValue === '0') {
+        return pipeline.check_text !== 'ValidPipeline';
+      }
+      return true; // Show all if no filter
+    });
+
+    const startIndex = (currentPage - 1) * defaultPageSize;
+    const visible = filteredPipelines.slice(
+      startIndex,
+      startIndex + defaultPageSize
+    );
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-4">
         {visible.map((item, index) => (
@@ -257,11 +272,19 @@ export const MyPipelines = () => {
           placeholder={t('dataProduct.searchPlaceholder')}
           className="w-full md:w-96"
         />
-        <Select className="w-40" defaultValue="">
-          <SelectItem value="1">Consumers</SelectItem>
-          <SelectItem value="2">Last Update</SelectItem>
-          <SelectItem value="3">Valid</SelectItem>
-          <SelectItem value="4">Invalid</SelectItem>
+        <Select
+          className="w-40"
+          defaultValue=""
+          value={filterValue}
+          placeholder={t('createProduct.placeholderSelect')}
+          onValueChange={(value) => {
+            setFilterValue(value);
+            setCurrentPage(1); // Reset to first page when filter changes
+          }}
+        >
+          <SelectItem value="2">{t('listPipeline.all')}</SelectItem>
+          <SelectItem value="1">{t('listPipeline.valid')}</SelectItem>
+          <SelectItem value="0">{t('listPipeline.invalid')}</SelectItem>
         </Select>
       </div>
 

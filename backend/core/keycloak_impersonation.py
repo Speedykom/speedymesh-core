@@ -19,14 +19,15 @@ class KeycloakImpersonationMiddleware:
         self.log_out_impersonated_sessions()
         return response
 
-    def log_out_impersonated_sessions():
+    def log_out_impersonated_sessions(self):
         sessions = getattr(_thread_locals, 'keycloak_sessions', None)
-        if sessions is None or len(sessions) == 0:
+        if not sessions:
             return
-        _log.debug("Logging out of %d impersonation sessions after request")
+        _log.debug("Logging out of %d impersonation sessions after request", len(sessions))
         oid = get_keycloak_openid()
         for session in sessions:
             oid.logout(session)
+        _thread_locals.keycloak_sessions = []
 
 def get_auth_token ():
     keycloak = get_keycloak_openid()
@@ -39,5 +40,5 @@ def get_auth_token ():
     )
     sessions = getattr(_thread_locals, "keycloak_sessions", [])
     sessions.append(tokens["refresh_token"])
-    _thread_locals.sessions = sessions
+    _thread_locals.keycloak_sessions = sessions
     return tokens

@@ -8,16 +8,17 @@ export default function UploadFilesModal({
   isOpen,
   setIsOpen,
   uploadSuccess,
-  selectedPipeline,
 }: {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   uploadSuccess: () => void;
-  selectedPipeline: string;
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
+    {}
+  );
 
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
 
@@ -74,18 +75,29 @@ export default function UploadFilesModal({
   }, [isOpen]);
 
   const files = acceptedFiles.map((file: FileWithPath) => (
-    <li
-      key={file.name}
-      className={`text-sm ${
-        fileStatuses[file.name] === 'success'
-          ? 'text-green-600'
-          : fileStatuses[file.name] === 'error'
-            ? 'text-red-600'
-            : 'text-gray-600'
-      }`}
-    >
-      {file.name} - {(file.size / 1024).toFixed(2)} KB (
-      {fileStatuses[file.name] || t('hopUploadModal.pending')})
+    <li key={file.name} className="mb-3">
+      <div
+        className={`text-sm ${
+          fileStatuses[file.name] === 'success'
+            ? 'text-green-600'
+            : fileStatuses[file.name] === 'error'
+              ? 'text-red-600'
+              : 'text-gray-600'
+        }`}
+      >
+        {file.name} - {(file.size / 1024).toFixed(2)} KB (
+        {fileStatuses[file.name] || t('hopUploadModal.pending')})
+      </div>
+      {uploadProgress[file.name] !== undefined && (
+        <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1">
+          <div
+            className={`bg-blue-600 h-1.5 rounded-full transition-all duration-300`}
+            style={{
+              width: `${uploadProgress[file.name]}%`,
+            }}
+          ></div>
+        </div>
+      )}
     </li>
   ));
 
@@ -99,6 +111,29 @@ export default function UploadFilesModal({
 
     setUploadError(null);
     const newStatuses: Record<string, string> = {};
+    const newProgress: Record<string, number> = {};
+
+    // Initialize progress for all files
+    acceptedFiles.forEach((file) => {
+      newProgress[file.name] = 0;
+    });
+    setUploadProgress(newProgress);
+
+    // Progress simulation interval
+    const progressInterval = setInterval(() => {
+      setUploadProgress((prev) => {
+        const updated = { ...prev };
+        Object.keys(updated).forEach((fileName) => {
+          if (updated[fileName] < 90) {
+            updated[fileName] = Math.min(
+              updated[fileName] + Math.random() * 10,
+              90
+            );
+          }
+        });
+        return updated;
+      });
+    }, 300);
 
     try {
       // Process all files
@@ -107,10 +142,10 @@ export default function UploadFilesModal({
           try {
             const formData = new FormData();
             formData.append('uploadedFile', file);
-            formData.append('pipeline', selectedPipeline);
 
             const response = await uploadExternalFiles(formData).unwrap();
             newStatuses[file.name] = response.success ? 'success' : 'error';
+            setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
           } catch (error) {
             newStatuses[file.name] = 'error';
             throw error;
@@ -122,6 +157,8 @@ export default function UploadFilesModal({
     } catch (error) {
       setUploadError(t('hopUploadModal.uploadError'));
     } finally {
+      clearInterval(progressInterval);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setFileStatuses(newStatuses);
       clearFiles();
       setIsOpen(false);

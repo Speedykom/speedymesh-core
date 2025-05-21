@@ -23,6 +23,11 @@ from django.http.response import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 from rest_framework.exceptions import PermissionDenied, AuthenticationFailed, NotAuthenticated
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
+import time
+import os
+from collections import deque
+import asyncio
+from django.utils.decorators import sync_and_async_middleware
 
 logger = logging.getLogger(__name__)
 
@@ -150,3 +155,30 @@ class AppControlMiddleware:
             if path.startswith(f'/api/{app}/'):
                 return app
         return None
+
+@sync_and_async_middleware
+def TooManyRequestsWatcher(get_response):
+    error_log = deque(maxlen=20)
+
+    def handle_429(response):
+        if response.status_code == 429:
+            now = time.time()
+            error_log.append(now)
+            recent = [t for t in error_log if now - t < 30]
+            if len(recent) >= 10:
+                print("Too many 429s. Restarting container.")
+                os._exit(1)
+
+    async def async_middleware(request):
+        response = await get_response(request)
+        handle_429(response)
+        return response
+
+    def sync_middleware(request):
+        response = get_response(request)
+        handle_429(response)
+        return response
+
+    if asyncio.iscoroutinefunction(get_response):
+        return async_middleware
+    return sync_middleware

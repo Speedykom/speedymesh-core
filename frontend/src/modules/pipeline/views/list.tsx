@@ -47,7 +47,6 @@ export const MyPipelines = () => {
   const [searchInput, setSearchInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
-  const [uploadPipelineName, setUploadPipelineName] = useState<string>('');
 
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
@@ -82,10 +81,13 @@ export const MyPipelines = () => {
 
   const showConfirmModal = () =>
     showModal({
-      title: t('hopTemplate'),
+      title: '',
       Component: () => (
         <TemplateModal onSelect={onSelect} hideModal={hideModal} />
       ),
+      props: {
+        width: 'w-[550px]',
+      },
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
@@ -170,7 +172,6 @@ export const MyPipelines = () => {
               <Button
                 variant="light"
                 onClick={() => {
-                  setUploadPipelineName(item.name);
                   setUploadModal(true);
                 }}
               >
@@ -228,7 +229,7 @@ export const MyPipelines = () => {
     <div className="px-4">
       <div className="flex flex-col md:flex-row md:justify-between md:items-center mt-4 mb-2 gap-2">
         <h2 className="text-2xl font-semibold">{t('dataPipelines.title')}</h2>
-        <div className='flex gap-x-2'>
+        <div className="flex gap-x-2">
           {hasPermission('pipeline:add') && (
             <div className="flex items-center gap-2">
               <MdAddBox size={30} color="#00764B" />
@@ -238,7 +239,10 @@ export const MyPipelines = () => {
             </div>
           )}
           {hasPermission('pipeline:add') && (
-            <Button className="bg-primary" onClick={() => setUploadDrawer(true)}>
+            <Button
+              className="bg-primary"
+              onClick={() => setUploadDrawer(true)}
+            >
               {t('uploadPipeline')}
             </Button>
           )}
@@ -267,7 +271,6 @@ export const MyPipelines = () => {
       <UploadFilesModal
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
-        selectedPipeline={uploadPipelineName}
         uploadSuccess={() => toast.success(t('FileUploadSuccess'))}
       />
       <AddPipeline

@@ -55,4 +55,4 @@ class ValidationResult(models.Model):
         db_table = 'dataproduct_validationresult'
 
     def __str__(self):
-        return f"ValidationResult(run_id={self.run_id}, result={self.result})"
+        return f"ValidationResult(run_id={self.id}, result={self.result})"

@@ -80,7 +80,8 @@ MIDDLEWARE = [
     "core.middleware.KeycloakMiddleware",
     "core.middleware.AppControlMiddleware",
     "core.user_id.UserIdMiddleware",
-    "django.middleware.gzip.GZipMiddleware"
+    "django.middleware.gzip.GZipMiddleware",
+    "core.middleware.TooManyRequestsWatcher"
 ]
 
 ROOT_URLCONF = "core.urls"

@@ -10,11 +10,14 @@ import {
   TabGroup,
   TabList,
   TextInput,
+  MultiSelect,
+  MultiSelectItem,
 } from '@tremor/react';
 import AddDataProduct from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import EditDataProduct from './edit';
+import MergeDataProduct from './merge';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
@@ -22,11 +25,16 @@ import { RiSearchLine } from 'react-icons/ri';
 import { MdAddBox } from 'react-icons/md';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
+import { useGetTagsQuery } from '../data-product';
+type Tag = {
+  id: string;
+  name: string;
+};
 export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
-
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [currentPageIndex, setCurrentPageIndex] = useState(1);
   const { data: pipelineList } = useGetAllPipelinesQuery('');
   const [searchInput, setSearchInput] = useState('');
@@ -36,9 +44,15 @@ export default function DataProductList() {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
+  const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
+  const [isMergeMode, setIsMergeMode] = useState(false);
+  const [isModalOpen, setModalOpen] = useState(false);
+
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
 
+  const { data } = useGetTagsQuery();
+  const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
   const {
     data: rolesData,
     isLoading: rolesLoading,
@@ -52,8 +66,8 @@ export default function DataProductList() {
     page: currentPageIndex,
     filter,
     tab: activeTab,
+    tags: selectedTags.join(','),
   });
-
   if (isLoading || rolesLoading) return <p>Loading...</p>;
   if (isError || rolesError) return <p>Error loading data.</p>;
 
@@ -61,7 +75,6 @@ export default function DataProductList() {
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
-
   const filteredProducts = sortedProducts
     .filter((product) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
@@ -96,6 +109,22 @@ export default function DataProductList() {
     setEditSidebarOpen(false);
     setEditFormData({});
   };
+
+  const toggleMergeMode = () => {
+    setIsMergeMode((prev) => !prev);
+    setSelectedProducts([]);
+  };
+
+  const toggleProductSelection = (product: any) => {
+    if (isMergeMode) {
+      setSelectedProducts((prevSelected) => {
+        const isSelected = prevSelected.some((item) => item.id === product.id);
+        return isSelected
+          ? prevSelected.filter((item) => item.id !== product.id)
+          : [...prevSelected, product];
+      });
+    }
+  };
   const hasRole = (role: string) => rolesData?.roles?.includes(role);
   const canEditProduct = (product: any) => {
     const isEditor = hasRole(`${product.id}_editor`);
@@ -121,16 +150,34 @@ export default function DataProductList() {
     if (product.access_type === 'public' || product.owner_id === currentUserId)
       return true;
   };
+
+  const handleOpenModal = () => setModalOpen(true);
+  const handleCloseModal = () => setModalOpen(false);
+
   return (
     <div className="px-4 py-6">
-      <div className="mb-4 w-full sm:max-w-md">
-        <TextInput
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          icon={RiSearchLine}
-          className="w-full"
-          placeholder={t('dataProduct.searchPlaceholder')}
-        />
+      <div className="mb-4 w-full flex flex-col sm:flex-row sm:items-center sm:space-x-4">
+        <div className="w-full sm:max-w-md sm:mb-0 mb-4">
+          <TextInput
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            icon={RiSearchLine}
+            className="w-full"
+            placeholder={t('dataProduct.searchPlaceholder')}
+          />
+        </div>
+        <MultiSelect
+          value={selectedTags}
+          onValueChange={(newTags) => setSelectedTags(newTags)}
+          placeholder={t('searchByTag')}
+          className="w-full sm:w-64"
+        >
+          {tags.map((tag: Tag) => (
+            <MultiSelectItem key={tag.id} value={tag.id}>
+              {tag.name}
+            </MultiSelectItem>
+          ))}
+        </MultiSelect>
       </div>
       <nav className="mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-3xl">{t('dataProduct.title')}</h2>
@@ -157,6 +204,22 @@ export default function DataProductList() {
           </Select>
         </div>
       </nav>
+      <div className="flex gap-4 mb-4">
+        <Button onClick={toggleMergeMode} className="bg-primary border-0 mt-4">
+          {isMergeMode
+            ? t('dataProductMerge.cancel')
+            : t('dataProductMerge.start')}
+        </Button>
+        {isMergeMode && (
+          <Button
+            onClick={handleOpenModal}
+            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
+            disabled={selectedProducts.length < 2}
+          >
+            {t('dataProductMerge.begin')}
+          </Button>
+        )}
+      </div>
       <TabGroup defaultIndex={0}>
         <TabList variant="line" className="flex flex-wrap gap-2">
           <Tab
@@ -209,6 +272,11 @@ export default function DataProductList() {
                   edit={canEdit ? () => openEditSidebar(product) : undefined}
                   productId={product.id}
                   disabled={!canView}
+                  selectable={isMergeMode}
+                  isSelected={selectedProducts.some(
+                    (item) => item.id === product.id
+                  )}
+                  onSelect={() => toggleProductSelection(product)}
                 />
               </Link>
             </li>
@@ -231,6 +299,13 @@ export default function DataProductList() {
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}
+      />
+      <MergeDataProduct
+        selectedProducts={selectedProducts}
+        isMergeButtonDisabled={selectedProducts.length < 2}
+        handleOpenModal={handleOpenModal}
+        isModalOpen={isModalOpen}
+        handleCloseModal={handleCloseModal}
       />
     </div>
   );

@@ -2,12 +2,9 @@ from rest_framework.views import APIView
 import requests
 from rest_framework.response import Response
 import os
-from dotenv import load_dotenv
 
-load_dotenv()
-
-base_url_gms = os.getenv("base_url_gms")
-token_gms = os.getenv("token_gms")
+base_url_gms = os.environ.get('DATAHUB_BASE_URL_GMS')
+token_gms = os.environ.get("DATAHUB_TOKEN_GMS")
 
 
 class DatahubView(APIView):

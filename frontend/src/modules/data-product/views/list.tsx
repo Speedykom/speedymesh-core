@@ -67,7 +67,7 @@ export default function DataProductList() {
   if (isLoading || rolesLoading) return <p>Loading...</p>;
   if (isError || rolesError) return <p>Error loading data.</p>;
 
-  const sortedProducts = [...(DataProduct.resources || [])].sort(
+  const sortedProducts = [...(DataProduct?.resources || [])].sort(
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );

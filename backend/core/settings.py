@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "access_request",
     "organization",
     "backup",
+    "datahub",
     *ENABLED_APPS,
 ]
 

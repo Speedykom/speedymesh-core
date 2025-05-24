@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
+// import getConfig from 'next/config';
 
 export default function Home() {
   const { t } = useTranslation();
@@ -25,6 +26,8 @@ export default function Home() {
   const section3InView = useInView(section3Ref, { once: true, amount: 0.3 });
   const footerInView = useInView(footerRef, { once: true, amount: 0.3 });
 
+  // const { publicRuntimeConfig } = getConfig();
+
   const fadeInVariant = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -34,15 +37,47 @@ export default function Home() {
     },
   };
 
+  const welcomeBannerVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, delay: 0.2 },
+    },
+  };
+
+  const mainTitleVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, delay: 0.4 },
+    },
+  };
+
+  const subtitleVariant = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, delay: 0.6 },
+    },
+  };
+
   const sections = [
     {
+      // link: publicRuntimeConfig.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME.startsWith(
+      //   'http'
+      // )
+      //   ? publicRuntimeConfig.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME
+      //   : `https://${publicRuntimeConfig.NEXT_PUBLIC_NGINX_DATAHUB_DOMAIN_NAME}`,
       link: '/data-products',
-      title: t('LandingPage.dataIntegrationTitle'),
-      description: t('LandingPage.dataIntegrationDescription'),
+      title: t('LandingPage.decisionMakingTitle'),
+      description: t('LandingPage.decisionMakingDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
-      ref: section1Ref,
-      inView: section1InView,
+      ref: section3Ref,
+      inView: section3InView,
     },
     {
       link: '/pipelines',
@@ -54,13 +89,13 @@ export default function Home() {
       inView: section2InView,
     },
     {
-      link: '/dashboards',
-      title: t('LandingPage.decisionMakingTitle'),
-      description: t('LandingPage.decisionMakingDescription'),
+      link: '/data-products',
+      title: t('LandingPage.dataIntegrationTitle'),
+      description: t('LandingPage.dataIntegrationDescription'),
       imgSrc: '/speedymesh/speedymesh.png',
       reverse: false,
-      ref: section3Ref,
-      inView: section3InView,
+      ref: section1Ref,
+      inView: section1InView,
     },
   ];
 
@@ -109,20 +144,32 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <motion.div
-        initial={{ opacity: 1 }}
-        className="bg-[#00764B1A] py-20 px-4 sm:px-6 flex flex-col space-y-6 items-center"
-      >
-        <div className="uppercase text-[#00764B] text-xs font-medium tracking-widest">
-          {t('LandingPage.welcomeBanner')}
-        </div>
-        <div className="font-bold text-3xl md:text-4xl lg:text-5xl max-w-xl text-center leading-tight md:leading-[60px] lg:leading-[70px]">
+      <div className="bg-[#00764B1A] py-20 px-4 sm:px-6 flex flex-col space-y-6 items-center">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={welcomeBannerVariant}
+          className="uppercase text-[#00764B] text-xs font-medium tracking-widest"
+        >
+          {t('LandingPage.welcomeBanner')}{' '}
+        </motion.div>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={mainTitleVariant}
+          className="font-bold text-3xl md:text-4xl lg:text-5xl max-w-xl text-center leading-tight md:leading-[60px] lg:leading-[70px]"
+        >
           {t('LandingPage.mainTitle')}
-        </div>
-        <div className="text-[#8F9BB7] text-center">
+        </motion.div>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={subtitleVariant}
+          className="text-[#8F9BB7] text-center"
+        >
           {t('LandingPage.subtitle')}
-        </div>
-      </motion.div>
+        </motion.div>
+      </div>
       <div className="px-4 sm:px-6">
         <motion.div
           ref={titleRef}

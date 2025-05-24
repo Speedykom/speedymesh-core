@@ -37,6 +37,8 @@ import yaml
 import pyarrow.parquet as pq
 from utils.decorators import team_org_membership_required
 from utils.notification_service import NotificationService
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,11 @@ class DataProductViewSet(ViewSet):
         self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
         self.notification_service = NotificationService()
 
+    @swagger_auto_schema(
+        operation_summary="List all data products",
+        tags=["Data Products"],
+        responses={200: DataProductSerializer(many=True)}
+    )
     @team_org_membership_required
     def list(self, request):
         """List all DataProducts"""
@@ -123,6 +130,25 @@ class DataProductViewSet(ViewSet):
         }
         return Response(response_data, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+            operation_summary="Retrieve a specific data product",
+            operation_description="Get detailed information about a data product by its ID.",
+            tags=["Data Products"],
+            responses={
+                200: DataProductSerializer,
+                404: "Data Product not found"
+            },
+            manual_parameters=[
+                openapi.Parameter(
+                    'id',
+                    openapi.IN_PATH,
+                    description="ID of the data product to retrieve",
+                    type=openapi.TYPE_STRING,
+                    required=True,
+                )
+            ],
+            security=[{"Bearer": []}],
+        )
     @team_org_membership_required
     def get(self, request, pk=None):
         """Retrieve a specific DataProduct by ID"""
@@ -175,6 +201,13 @@ class DataProductViewSet(ViewSet):
             status=status.HTTP_200_OK
         )
 
+    @swagger_auto_schema(
+        operation_summary="Create a new data product",
+        tags=["Data Products"],
+        request_body=DataProductSerializer,
+        responses={201: DataProductSerializer, 400: "Validation Error"},
+    )
+    
     @team_org_membership_required
     def create(self, request):
         current_user = get_current_user(request)

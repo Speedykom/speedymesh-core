@@ -51,18 +51,14 @@ export default function DataProductList() {
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
 
-  const { data } = useGetTagsQuery();
+  const { data, isLoading } = useGetTagsQuery();
   const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
   const {
     data: rolesData,
     isLoading: rolesLoading,
     isError: rolesError,
   } = useGetUserRolesQuery();
-  const {
-    data: DataProduct,
-    isLoading,
-    isError,
-  } = useListDataProductsQuery({
+  const { data: DataProduct, isError } = useListDataProductsQuery({
     page: currentPageIndex,
     filter,
     tab: activeTab,
@@ -71,7 +67,7 @@ export default function DataProductList() {
   if (isLoading || rolesLoading) return <p>Loading...</p>;
   if (isError || rolesError) return <p>Error loading data.</p>;
 
-  const sortedProducts = [...(DataProduct.resources || [])].sort(
+  const sortedProducts = [...(DataProduct?.resources || [])].sort(
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );

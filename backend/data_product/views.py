@@ -170,17 +170,54 @@ class DataProductViewSet(ViewSet):
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @team_org_membership_required
+    def check_name(self, request):
+        """
+        Check if a data product name is available
+        """
+        name = request.query_params.get('name', '').strip()
+        if not name:
+            return Response(
+                {"message": "Name parameter is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if not self.permitted_characters_regex.match(name):
+            return Response(
+                {
+                    "valid": False,
+                    "exists": None,
+                    "message": "Name contains invalid characters"
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        name_exists = DataProduct.objects.filter(name__iexact=name).exists()
+        return Response(
+            {
+                "valid": True,
+                "exists": name_exists,
+                "message": "Name already taken" if name_exists else "Name is available"
+            },
+            status=status.HTTP_200_OK
+        )
+
     @swagger_auto_schema(
         operation_summary="Create a new data product",
         tags=["Data Products"],
         request_body=DataProductSerializer,
         responses={201: DataProductSerializer, 400: "Validation Error"},
     )
+    
     @team_org_membership_required
     def create(self, request):
         current_user = get_current_user(request)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
         name = request.data.get('name', '')
+        if DataProduct.objects.filter(name__iexact=name).exists():
+            return Response(
+                {"message": f"DataProduct '{name}' already exists."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         if not self.permitted_characters_regex.match(name):
             return Response(
                 {"message": "DataProduct name contains invalid characters."},
@@ -218,6 +255,7 @@ class DataProductViewSet(ViewSet):
                 team_name = request.data.get("team", "")
                 team_id = request.data.get("team_id", "")
                 access_type = request.data.get("access_type", "")
+
 
                 # Validate if the current user is member of team_id
                 if access_type != "private":
@@ -326,6 +364,7 @@ class DataProductViewSet(ViewSet):
             # Always assing the owner role to the current user
             assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
 
+
             # Assing owner to admin
             team_admins = get_team_admins(team_id)
             if data_product.access_type == "public":
@@ -339,6 +378,8 @@ class DataProductViewSet(ViewSet):
                             title="New Data Product",
                             notification_type="DataProductChanged"
                         )
+
+                # Assing editor to the team
 
                 # Assing editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
@@ -364,12 +405,15 @@ class DataProductViewSet(ViewSet):
                     keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
 
 
+
+
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
                 message=f"You have successfully created the data product: {data_product.name}",
                 title="Data Product Created",
                 notification_type="SUCCESS"
             )
+
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
@@ -393,6 +437,7 @@ class DataProductViewSet(ViewSet):
         except DataProduct.DoesNotExist:
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
+
         # If the data product is public, the user cannot edit it to become private or team only
         if data_product.access_type == "public" and request.data["access_type"] != "public":
             return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
@@ -400,6 +445,7 @@ class DataProductViewSet(ViewSet):
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
         try:
             updated_product = serializer.save(
@@ -409,6 +455,7 @@ class DataProductViewSet(ViewSet):
             logging.error(f"Error updating data product: {str(e)}")
             return Response({"error": f"An error occurred during update: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
         try:
             # Retrieve owner information from Keycloak
@@ -422,8 +469,10 @@ class DataProductViewSet(ViewSet):
             logging.error(f"Failed to get owner info: {str(e)}")
             owner_name = 'Unknown User'
 
+
         # Generate and upload new YAML version to MinIO
         try:
+
 
             if not client.bucket_exists(bucket_name):
                 client.make_bucket(bucket_name)
@@ -431,13 +480,16 @@ class DataProductViewSet(ViewSet):
             yaml_generator = DataProductYamlGenerator()
             owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
 
+
             yaml_string = yaml_generator.generateDataProductYaml(updated_product, owner_name=owner_name)
+
 
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
             length = len(yaml_content)
             object_name = f"{updated_product.owner_id}/{updated_product.name}/{updated_product.name}.yaml"
             yaml_file.seek(0)
+
 
             client.put_object(
                 bucket_name=bucket_name,
@@ -448,12 +500,14 @@ class DataProductViewSet(ViewSet):
                 metadata={"uploaded": f"{timezone.now()}"}
             )
 
+
             logging.info(f"Successfully uploaded updated YAML to MinIO for {updated_product.name}")
 
         except (S3Error, Exception) as e:
                 error_type = "S3Error" if isinstance(e, S3Error) else "Error"
                 logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
 
+        return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @team_org_membership_required
@@ -787,13 +841,11 @@ class ValidationResultsView(APIView):
             validation_results = ValidationResult.objects.filter(data_product_id=pk).order_by('-timestamp_end')[:limit]
             if not validation_results.exists():
                 return Response([], status=status.HTTP_200_OK)
-            
+
             serializer = ValidationResultSerializer(validation_results, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        
+
         except ValueError:
             return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            logging.error(f"Error fetching validation results for data-product with id {pk}: {str(e)}")
-            return Response({"error": f"Unexpected error: {str(e)}"},  status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 

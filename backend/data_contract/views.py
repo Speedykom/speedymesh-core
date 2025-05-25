@@ -154,14 +154,6 @@ class DataContractViewSet(ViewSet):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        # Ensure user exists in Keycloak to maintain DataContract team data integrity
-        try:
-            keycloak_admin = get_keycloak_admin()
-            owner_info = keycloak_admin.get_user(owner_id)
-            owner_name = owner_info.get('username')
-        except Exception as e:
-            return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
-
         # Update user-provided fields
         updated_data = request.data.copy()
 

@@ -139,11 +139,33 @@ class DataContractViewSet(ViewSet):
             data_contract = DataContractModel.objects.get(id=pk)
         except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
-        
-        # updated user-provided fields 
+
+        # Ownership check
+        current_user_id = retrieve_current_user_id(request)
+        try:
+            # Retrieve the owner ID from the data-contract team property
+            owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
+        except (StopIteration, TypeError):
+            return Response({"error": "DataContract owner information is missing or invalid"},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        if current_user_id != owner_id:
+            return Response(
+                {"message": "Unauthorized: You do not have permission to update this DataContract."},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        # Ensure user exists in Keycloak to maintain DataContract team data integrity
+        try:
+            keycloak_admin = get_keycloak_admin()
+            owner_info = keycloak_admin.get_user(owner_id)
+            owner_name = owner_info.get('username')
+        except Exception as e:
+            return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Update user-provided fields
         updated_data = request.data.copy()
 
-        # updated backend-controlled fields
+        # Update backend-controlled fields
         major, minor, patch = self.parse_version(data_contract.version)
         new_version = f"{major}.{minor}.{patch + 1}"
         updated_data.update({
@@ -180,8 +202,15 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
+
             # Return the updated data-contract with success message and status code
-            return Response({"message": "DataContract updated successfully", "data": DataContractSerializer(updated_contract).data}, status=status.HTTP_200_OK)
+            return Response(
+                {
+                    "message": "DataContract updated successfully",
+                    "data": DataContractSerializer(updated_contract).data
+                },
+                status=status.HTTP_200_OK
+            )
 
         except S3Error as e:
             logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")

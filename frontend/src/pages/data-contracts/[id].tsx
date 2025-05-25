@@ -489,7 +489,7 @@ export default function ContractDetailsPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {versions.map((version: Version) => (
+                            {versions.map((version: Version, index: number) => (
                               <tr key={version.version_id} className="border-b">
                                 <td className="p-2 text-gray-600">
                                   {version.version_id}
@@ -514,28 +514,30 @@ export default function ContractDetailsPage() {
                                   >
                                     {t('dataContract.viewDiff')}
                                   </Button>
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    className="hover:text-white ml-2"
-                                    onClick={() => {
-                                      setSelectedVersionId(
-                                        version.version_id
-                                      );
-                                      setShowDifferenceViewer(true);
-                                      setTimeout(() => {
-                                        const rollbackSection =
-                                          document.getElementById(
-                                            'rollback-section'
-                                          );
-                                        rollbackSection?.scrollIntoView({
-                                          behavior: 'smooth',
-                                        });
-                                       }, 10);
-                                     }}
-                                  >
-                                    {t('dataContract.roll')}
-                                  </Button>
+                                  {index !== versions.length - 1 && (
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      className="hover:text-white"
+                                      onClick={() => {
+                                        setSelectedVersionId(
+                                          version.version_id
+                                        );
+                                        setShowDifferenceViewer(true);
+                                        setTimeout(() => {
+                                          const rollbackSection =
+                                            document.getElementById(
+                                              'rollback-section'
+                                            );
+                                          rollbackSection?.scrollIntoView({
+                                            behavior: 'smooth',
+                                          });
+                                        }, 10);
+                                      }}
+                                    >
+                                      {t('dataContract.roll')}
+                                    </Button>
+                                  )}
                                 </td>
                               </tr>
                             ))}

@@ -271,30 +271,30 @@ export default function ContractDetailsPage() {
             <h1 className="text-xl sm:text-3xl font-bold text-gray-800 text-center flex-1">
               {contract.name}
             </h1>
-            <div className="space-x-2 flex items-center">
-              <Button
-                size="md"
-                className="bg-primary border-0 mt-2 sm:mt-0"
-                onClick={handleEditClick}
-              >
-                {t('dataContract.dataProductDetails.editButton')}
-              </Button>
-              <Button
-                size="md"
-                className="bg-primary border-0 mt-2 sm:mt-0"
-                onClick={handleYamlEditClick}
-              >
-                Edit YAML
-              </Button>
-              {isOwner && (
+            {isOwner && (
+              <div className="space-x-2 flex items-center">
+                <Button
+                  size="md"
+                  className="bg-primary border-0 mt-2 sm:mt-0"
+                  onClick={handleEditClick}
+                >
+                  {t('dataContract.dataProductDetails.editButton')}
+                </Button>
+                <Button
+                  size="md"
+                  className="bg-primary border-0 mt-2 sm:mt-0"
+                  onClick={handleYamlEditClick}
+                >
+                  Edit YAML
+                </Button>
                 <button
                   onClick={triggerDeleteConfirmation}
                   className="focus:outline-none mt-2 sm:mt-0"
                 >
                   <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Contract Info Section */}

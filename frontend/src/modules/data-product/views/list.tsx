@@ -281,11 +281,21 @@ export default function DataProductList() {
                   edit={canEdit ? () => openEditSidebar(product) : undefined}
                   productId={product.id}
                   disabled={!canView}
-                  selectable={isMergeMode}
-                  isSelected={selectedProducts.some(
-                    (item) => item.id === product.id
-                  )}
-                  onSelect={() => toggleProductSelection(product)}
+                  selectable={
+                    isMergeMode &&
+                    (hasRole(`${product.id}_owner`) ||
+                      hasRole(`${product.id}_editor`) ||
+                      hasRole(`${product.id}_consumer`))
+                  }
+                  {...(isMergeMode &&
+                    (hasRole(`${product.id}_owner`) ||
+                      hasRole(`${product.id}_editor`) ||
+                      hasRole(`${product.id}_consumer`)) && {
+                      isSelected: selectedProducts.some(
+                        (item) => item.id === product.id
+                      ),
+                      onSelect: () => toggleProductSelection(product),
+                    })}
                 />
               </Link>
             </li>

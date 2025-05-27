@@ -1,5 +1,7 @@
 FROM python:3.10-slim
 
+RUN apt-get update && apt-get install -y cron && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY requirements.txt .
@@ -11,4 +13,6 @@ COPY datasources/ ./datasources/
 
 RUN chmod +x ingest_all_sources.sh
 
-CMD ["./ingest_all_sources.sh"]
+RUN echo "0 * * * * cd /app && ./ingest_all_sources.sh" | crontab -
+
+CMD cron && tail -f /dev/null

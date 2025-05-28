@@ -156,12 +156,16 @@ export const MyPipelines = () => {
                 alt="icon"
               />
             </div>
-            <p className="text-sm text-gray-500">
-              {t('Creation date')}: {formatDate(item.created)}
-            </p>
-            <p className="text-sm text-gray-500">
-              {t('At')}: {formatTime(item.created)} UTC
-            </p>
+            {item && item.created && (
+              <p className="text-sm text-gray-500">
+                {t('Creation date')}: {formatDate(item.created)}
+              </p>
+            )}
+            {item && item.created && (
+              <p className="text-sm text-gray-500">
+                {t('At')}: {formatTime(item.created)} UTC
+              </p>
+            )}
             <Callout
               title={
                 item.check_text === 'ValidPipeline'

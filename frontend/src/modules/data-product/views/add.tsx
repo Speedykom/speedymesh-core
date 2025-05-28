@@ -16,11 +16,16 @@ import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { dataProductApi, useCreateDataProductMutation } from '../data-product';
+import {
+  dataProductApi,
+  useCheckDataProductNameQuery,
+  useCreateDataProductMutation,
+} from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
 import { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
+import { useDebounce } from 'use-debounce';
 import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
 import { PipelineList } from '@/modules/pipeline/interface';
@@ -98,6 +103,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     tags: [] as string[],
   };
   const [formData, setFormData] = useState(initialState);
+  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+  const [nameError, setNameError] = useState('');
+  const [debouncedName] = useDebounce(formData.name, 300);
+  const { data: nameCheck } = useCheckDataProductNameQuery(debouncedName, {
+    skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
+  });
 
   const handleOnClose = () => {
     setFormData(initialState);
@@ -106,7 +117,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentPage(1);
     onClose();
   };
-  const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
   const [errors, setErrors] = useState({
     name: '',
     input_ports: '',
@@ -124,6 +134,26 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldName: '',
     newFieldType: '',
   });
+
+  useEffect(() => {
+    if (!formData.name) {
+      setNameError('');
+      return;
+    }
+    if (!permittedCharactersRegex.test(formData.name)) {
+      setNameError(t('errors.invalidDataProductName'));
+      return;
+    }
+    if (nameCheck) {
+      if (!nameCheck.valid) {
+        setNameError(t('errors.invalidDataProductName'));
+      } else if (nameCheck.exists) {
+        setNameError(t('errors.nameExists'));
+      } else {
+        setNameError('');
+      }
+    }
+  }, [nameCheck, formData.name, t]);
 
   const [callout, setCallout] = useState({ index: -1, valid: false });
   const calloutRef = useRef<HTMLDivElement | null>(null);
@@ -289,12 +319,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       newFieldName: '',
       newFieldType: '',
     };
-
+    newErrors.name = '';
+    setNameError('');
     if (!formData.name) {
       newErrors.name = t('errors.nameRequired');
       valid = false;
     } else if (!permittedCharactersRegex.test(formData.name)) {
       newErrors.name = t('errors.invalidDataProductName');
+      valid = false;
+    } else if (nameCheck?.exists || !nameCheck?.valid) {
+      newErrors.name = nameError;
       valid = false;
     }
 
@@ -343,6 +377,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handleSubmit = async () => {
+    if (
+      !permittedCharactersRegex.test(formData.name) ||
+      (nameCheck && !nameCheck.valid)
+    ) {
+      toast.error(t('errors.invalidDataProductName'));
+      return;
+    }
+
+    if (nameCheck?.exists) {
+      toast.error(t('errors.nameExists'));
+      return;
+    }
     try {
       const formattedScheduleDate = formData.scheduleDate || undefined;
 
@@ -444,19 +490,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         );
       }
     } catch (error: any) {
-      toast.error(error.message || 'Error', {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-      });
+      if (error.status === 409) {
+        setNameError(t('errors.nameExists'));
+        toast.error(t('errors.nameExists'));
+      } else {
+        toast.error(error.message || 'Error', {
+          position: 'top-right',
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: 'light',
+        });
+      }
     }
   };
-
   if (isTagsLoading) {
     return <div>Loading tags...</div>;
   }
@@ -540,13 +590,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <TextInput
                     value={formData.name}
                     placeholder={t('addDataProduct.name')}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    onChange={(e: { target: { value: any } }) => {
+                      handleInputChange('name', e.target.value);
+                      setNameError('');
+                    }}
+                    error={!!errors.name || !!nameError}
+                    className={errors.name || nameError ? 'border-red-500' : ''}
                   />
-                  {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                  {(errors.name || nameError) && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.name || nameError}
+                    </p>
                   )}
                 </div>
-
                 {/* Schedule Date */}
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">

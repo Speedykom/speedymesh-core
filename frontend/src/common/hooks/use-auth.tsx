@@ -25,14 +25,16 @@ export interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
-  const { refetch } = useMeQuery('');
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const { refetch } = useMeQuery('', {
+    skip: !isAuthenticated,
+  });
   const dispatch = useDispatch();
   const [login, { isLoading }] = useLoginMutation();
   const router = useRouter();
   const oauthRef = useRef<OAuthParams | null>(null);
   const currentUrl = window.location.href;
   const isLoginPage = router.pathname === '/';
-  const isAuthenticated = useSelector(selectIsAuthenticated);
 
   useEffect(() => {
     if (!isAuthenticated && router.asPath !== '/') {

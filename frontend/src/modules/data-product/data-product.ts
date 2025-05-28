@@ -161,6 +161,15 @@ export const dataProductApi: any = createApi({
         body: { question, dataType, suggestion },
       }),
     }),
+    checkDataProductName: builder.query<
+      { valid: boolean; exists: boolean; message: string },
+      string
+    >({
+      query: (name) => ({
+        url: 'dataproduct/check-name/',
+        params: { name },
+      }),
+    }),
     getLatestValidationResult: builder.query<
       ValidationResult,
       { dataProductId: string }
@@ -206,6 +215,7 @@ export const {
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
+  useCheckDataProductNameQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
 } = dataProductApi;

@@ -12,9 +12,10 @@ from organization import views as organizations_view
 from team import views as team_view
 from access_request import views as access_request_view
 from users import views as users_view
+from datahub import views as datahub_view
 
 urlpatterns = [
-    
+    path("datahub/", datahub_view.DatahubView.as_view()),
     path("map/", organizations_view.OrganizationMap.as_view()),
 
     ## ---------------------- Auth Endpoints -----------------------------------
@@ -79,7 +80,7 @@ urlpatterns = [
     ),  # remove dashboard from favorites
 
     # ---------------------- Pipeline  Endpoints ------------------------------------
-    path("pipeline", include("pipeline.urls")),
+    path("pipeline/", include("pipeline.urls")),
 
     # ---------------------- Process Chain  Endpoints -------------------------------
     path("process", include("process.urls")),

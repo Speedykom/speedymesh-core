@@ -6,6 +6,9 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN datahub version
+COPY ingest_all_sources.sh .
+COPY datasources/ ./datasources/
 
-ENTRYPOINT ["sleep", "infinity"]
+RUN chmod +x ingest_all_sources.sh
+
+CMD ["./ingest_all_sources.sh"]

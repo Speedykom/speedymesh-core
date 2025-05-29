@@ -71,6 +71,14 @@ export default function DataProductList() {
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
+  const hasRole = (role: string) => rolesData?.roles?.includes(role);
+  const mergeableProducts = sortedProducts.filter(
+    (product) =>
+      hasRole(`${product.id}_owner`) ||
+      hasRole(`${product.id}_editor`) ||
+      hasRole(`${product.id}_consumer`)
+  );
+  const canShowMergeButton = mergeableProducts.length >= 2;
   const filteredProducts = sortedProducts
     .filter((product) =>
       product.name.toLowerCase().includes(searchInput.toLowerCase())
@@ -121,7 +129,7 @@ export default function DataProductList() {
       });
     }
   };
-  const hasRole = (role: string) => rolesData?.roles?.includes(role);
+
   const canEditProduct = (product: any) => {
     const isEditor = hasRole(`${product.id}_editor`);
     const isOwner = hasRole(`${product.id}_owner`);
@@ -200,22 +208,27 @@ export default function DataProductList() {
           </Select>
         </div>
       </nav>
-      <div className="flex gap-4 mb-4">
-        <Button onClick={toggleMergeMode} className="bg-primary border-0 mt-4">
-          {isMergeMode
-            ? t('dataProductMerge.cancel')
-            : t('dataProductMerge.start')}
-        </Button>
-        {isMergeMode && (
+      {canShowMergeButton && (
+        <div className="flex gap-4 mb-4">
           <Button
-            onClick={handleOpenModal}
-            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
-            disabled={selectedProducts.length < 2}
+            onClick={toggleMergeMode}
+            className="bg-primary border-0 mt-4"
           >
-            {t('dataProductMerge.begin')}
+            {isMergeMode
+              ? t('dataProductMerge.cancel')
+              : t('dataProductMerge.start')}
           </Button>
-        )}
-      </div>
+          {isMergeMode && (
+            <Button
+              onClick={handleOpenModal}
+              className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
+              disabled={selectedProducts.length < 2}
+            >
+              {t('dataProductMerge.begin')}
+            </Button>
+          )}
+        </div>
+      )}
       <TabGroup defaultIndex={0}>
         <TabList variant="line" className="flex flex-wrap gap-2">
           <Tab
@@ -268,11 +281,21 @@ export default function DataProductList() {
                   edit={canEdit ? () => openEditSidebar(product) : undefined}
                   productId={product.id}
                   disabled={!canView}
-                  selectable={isMergeMode}
-                  isSelected={selectedProducts.some(
-                    (item) => item.id === product.id
-                  )}
-                  onSelect={() => toggleProductSelection(product)}
+                  selectable={
+                    isMergeMode &&
+                    (hasRole(`${product.id}_owner`) ||
+                      hasRole(`${product.id}_editor`) ||
+                      hasRole(`${product.id}_consumer`))
+                  }
+                  {...(isMergeMode &&
+                    (hasRole(`${product.id}_owner`) ||
+                      hasRole(`${product.id}_editor`) ||
+                      hasRole(`${product.id}_consumer`)) && {
+                      isSelected: selectedProducts.some(
+                        (item) => item.id === product.id
+                      ),
+                      onSelect: () => toggleProductSelection(product),
+                    })}
                 />
               </Link>
             </li>

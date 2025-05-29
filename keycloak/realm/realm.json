@@ -801,9 +801,7 @@
         "http://${NGINX_DATAHUB_DOMAIN_NAME}/*",
         "https://${NGINX_DATAHUB_DOMAIN_NAME}/*"
       ],
-      "webOrigins": [
-        ""
-      ],
+      "webOrigins": [""],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -2864,7 +2862,8 @@
     "UPDATE_PROFILE",
     "CREATE",
     "DELETE",
-    "UPDATE"
+    "UPDATE",
+    "GROUP_MEMBERSHIP"
   ],
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": true,

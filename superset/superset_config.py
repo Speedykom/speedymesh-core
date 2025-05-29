@@ -180,12 +180,12 @@ class CustomAuthOAuthView(AuthOAuthView):
                 # Need to run it through html.unescape because Flask will encode `&` in query params as `&amp;`
                 next_url = get_safe_redirect(html.unescape(state["next"][0]))
             return redirect(next_url)
+        
     @expose("/oauth/keycloak-events", methods=["POST"])
     def keycloak_events(self):
         payload = request.get_json(force=True)
         log.debug("Received Keycloak event payload: %s", payload)
-        
-        # Build an admin client to talk back to Keycloak
+
         kc_admin = KeycloakAdmin(
             server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
             username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
@@ -195,110 +195,120 @@ class CustomAuthOAuthView(AuthOAuthView):
             verify=False,
         )
 
+        # 1) figure out who we need to sync
         usernames: list[str] = []
         new_roles: list[str] = []
 
-        # A) a simple user-sync event
-        if "username" in payload:
-            usernames = [payload["username"]]
+        if "adminEvent" in payload:
+            admin = payload["adminEvent"]
+            rtype = admin.get("resourceType")
+            path = admin.get("resourcePath", "")
+            op = admin.get("operationType")
 
-        # B) a forwarded AdminEvent from Java
-        elif "adminEvent" in payload:
-            admin     = payload["adminEvent"]
-            rtype     = admin.get("resourceType")
-            path      = admin.get("resourcePath", "")
-            operation = admin.get("operationType")
-
-            log.debug(f"Processing admin event: type={rtype}, path={path}, op={operation}")
-
-            # 1) If Keycloak gave us a `representation` array, grab every new role name
-            if admin.get("representation"):
-                try:
-                    new_roles = [r["name"] for r in admin["representation"]]
-                    log.debug("Detected new roles to wait for: %s", new_roles)
-                except Exception as e:
-                    log.warn(f"Couldn't parse representation array: {e}")
-
-            # 2) Otherwise fall back to URL‐based naming on a CREATE
-            elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and operation == "CREATE":
-                fallback = path.rsplit("/", 1)[-1]
-                new_roles = [fallback]
-                log.debug("Detected new role to wait for (fallback): %s", fallback)
-
-            # map to one or more usernames
-            if rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and path.startswith("users/"):
-                user_id = path.split("/")[1]
-                try:
-                    user_repr = kc_admin.get_user(user_id)
-                    usernames = [user_repr["username"]]
-                except Exception as e:
-                    log.error("Could not lookup userId %s: %s", user_id, e)
-                    return "user not found", 404
-
-            elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and path.startswith("groups/"):
+            # if *any* change to a group's role‐mappings (add/remove), sync all its members
+            if path.startswith("groups/") and "/role-mappings/" in path:
                 group_id = path.split("/")[1]
-                try:
-                    members = kc_admin.get_group_members(group_id)
-                    usernames = [m["username"] for m in members]
-                except Exception as e:
-                    log.error("Failed listing members of group %s: %s", group_id, e)
-                    return "group error", 500
+                members = kc_admin.get_group_members(group_id)
+                usernames = [m["username"] for m in members]
+
+            # if direct group‐member add/remove
+            elif rtype == "GROUP" and "/members" in path:
+                group_id = path.split("/")[1]
+                members = kc_admin.get_group_members(group_id)
+                usernames = [m["username"] for m in members]
 
             else:
-                
-                log.debug("Ignoring admin event type %s op %s", rtype, operation)
-                return "", 204
+                # capture new‐role names so we can wait for composites
+                if admin.get("representation"):
+                    new_roles = [r["name"] for r in admin["representation"]]
+                elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and op == "CREATE":
+                    new_roles = [path.rsplit("/", 1)[-1]]
 
+                # user‐specific mapping change
+                if path.startswith("users/"):
+                    user_id = path.split("/")[1]
+                    u = kc_admin.get_user(user_id)
+                    usernames = [u["username"]]
+                # any other group path, fall back to all members
+                elif path.startswith("groups/"):
+                    group_id = path.split("/")[1]
+                    members = kc_admin.get_group_members(group_id)
+                    usernames = [m["username"] for m in members]
+                else:
+                    # not a user or group mapping we care about
+                    return "", 204
+
+        elif "username" in payload:
+            usernames = [payload["username"]]
         else:
             log.error("Invalid payload: %s", payload)
             return "invalid event payload", 400
 
+        # 2) look up our Superset client in KC
         try:
             client_id = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
         except Exception as e:
-            log.error("Failed to get client ID: %s", e)
+            log.error("Failed to get Superset client ID: %s", e)
             return "client error", 500
 
         log.debug("Syncing roles for users: %s", usernames)
-
         for username in usernames:
             try:
                 kc_user_id = kc_admin.get_user_id(username)
-            except Exception as e:
-                log.error("Could not find user ID for %s: %s", username, e)
+            except Exception:
+                log.error("Could not find user ID for %s", username)
                 continue
 
+            # 3) if we just created a role, wait for its composite‐grant to land
             if new_roles:
-                MAX_RETRIES, DELAY_SECONDS = 5, 1
                 for role in new_roles:
-                    for attempt in range(1, MAX_RETRIES + 1):
-                        realm  = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
-                        client = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
-                        all_names = {r["name"] for r in realm + client}
-                        if role in all_names:
-                            log.debug("Found %s for %s on attempt %d", role, username, attempt)
+                    for attempt in range(1, 6):
+                        dr = kc_admin.get_realm_roles_of_user(kc_user_id)
+                        dc = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
+                        cr = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
+                        cc = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
+                        names = {r["name"] for r in dr + dc + cr + cc}
+                        if role in names:
                             break
-                        log.debug("[retry %d/%d] waiting %ds for %s on %s",
-                                  attempt, MAX_RETRIES, DELAY_SECONDS, role, username)
-                        time.sleep(DELAY_SECONDS)
+                        log.debug("retry %d waiting for %s", attempt, role)
+                        time.sleep(1)
 
-            realm_roles  = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
-            client_roles = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
-            all_roles    = [r["name"] for r in realm_roles + client_roles]
-            log.debug("Final Keycloak roles for %s: %s", username, all_roles)
+            # 4) pull *all* direct+composite grants on the user
+            realm_direct    = kc_admin.get_realm_roles_of_user(kc_user_id)
+            realm_composite = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
+            client_direct   = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
+            client_composite= kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
 
+            all_names = {
+                r["name"]
+                for r in realm_direct + realm_composite
+                       + client_direct + client_composite
+            }
+
+            # 5) *also* pick up any roles assigned to any group the user is in
+            for grp in kc_admin.get_user_groups(kc_user_id):
+                grp_id = grp["id"]
+                for r in kc_admin.get_group_realm_roles(grp_id):
+                    all_names.add(r["name"])
+                for c in kc_admin.get_group_client_roles(grp_id, client_id):
+                    all_names.add(c["name"])
+
+            log.debug("Final Keycloak roles for %s: %s", username, all_names)
+
+            # 6) push that into Superset
             user = self.appbuilder.sm.find_user(username=username)
             if not user:
                 log.error("Superset user not found: %s", username)
                 continue
 
-            self.appbuilder.sm._sync_roles(user, all_roles)
-            log.debug("Reconciled Superset roles for %s → %s", username,
-                      [r.name for r in user.roles])
+            self.appbuilder.sm._sync_roles(user, list(all_names))
+            log.debug(
+                "Reconciled Superset roles for %s → %s",
+                username,
+                [r.name for r in user.roles],
+            )
 
         return "", 204
-
-
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView

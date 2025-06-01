@@ -2,9 +2,10 @@
 import { baseQuery } from '@/common/redux/api';
 import { createApi } from '@reduxjs/toolkit/query/react';
 import {
+  PaginatedResponse,
+  PaginationParams,
   PipelineData,
   PipelineDeleteRequest,
-  PipelineList,
   TemplateList,
 } from './interface';
 import { processApi } from '../process/process';
@@ -14,9 +15,21 @@ export const pipelineApi = createApi({
   baseQuery,
   tagTypes: ['pipelines'],
   endpoints: (builder) => ({
-    getAllPipelines: builder.query<PipelineList, string>({
-      query: (query) => `/pipeline/list/${query}`,
-      providesTags: ['pipelines'],
+    getAllPipelines: builder.query<
+      PaginatedResponse<PipelineData>,
+      PaginationParams
+    >({
+      query: (params) => ({
+        url: `pipeline/list/${params.search || ''}`,
+        method: 'GET',
+        params: {
+          page: params.page,
+          page_size: params.pageSize,
+          filter_field: params.filter_field,
+          filter_value: params.filter_value,
+        },
+        providesTags: ['pipelines'],
+      }),
     }),
     getPipeline: builder.query<PipelineData, string>({
       query: (name) => `/pipeline/${name}`,

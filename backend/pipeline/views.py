@@ -94,19 +94,34 @@ class PipelineListView(APIView):
         """Get pipelines with pagination and search"""
         user_id = get_current_user_id(request)
         page = int(request.query_params.get('page', 1))
-        page_size = min(int(request.query_params.get('page_size', 10)), 50)
+        page_size = request.query_params.get('page_size', 10)
+        # Special value -1 means get all items
+        if page_size != '-1':
+            page_size = min(int(page_size), 50)
         search_term = request.query_params.get('search', query)
+        filter_field = request.query_params.get('filter_field')
+        filter_value = request.query_params.get('filter_value')
 
         try:
             # Query from PostgreSQL using optimized indexes
             queryset = Pipeline.objects.filter(owner_id=user_id)
             if search_term:
                 queryset = queryset.filter(name__icontains=search_term)
+            if filter_field and filter_value:
+                # dynamic filter
+                filter_kwargs = {filter_field: filter_value}
+                queryset = queryset.filter(**filter_kwargs)
             queryset = queryset.order_by('-created')
             
             # Efficient pagination
-            paginator = Paginator(queryset, page_size)
-            page_obj = paginator.get_page(page)
+            if page_size == '-1':
+                # Return all items without pagination
+                page_obj = queryset
+                total_pages = 1
+            else:
+                paginator = Paginator(queryset, page_size)
+                page_obj = paginator.get_page(page)
+                total_pages = paginator.num_pages
             
             pipelines = [{
                 "name": p.name,

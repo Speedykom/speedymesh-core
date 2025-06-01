@@ -12,10 +12,10 @@ import Stepper from './Stepper';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 
-import { PipelineList } from '@/modules/pipeline/interface';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 interface ProcessCardProps {
   process: DagDetails;
-  pipelineList: PipelineList;
+  pipelineList: PaginatedResponse<PipelineData>;
   showDisabled: boolean;
   latest_dag_run_status: string | null;
 }

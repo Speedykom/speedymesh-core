@@ -10,15 +10,29 @@ export interface PipelineData {
   instance?: string;
 }
 
+export interface PaginationParams {
+  page: number;
+  pageSize: number | '-1'; // -1 means get all items
+  search?: string;
+  filter_field?: string;
+  filter_value?: string;
+}
+
+export interface PaginatedResponse<T> {
+  status: string;
+  data: T[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total_items: number;
+    total_pages: number;
+  };
+}
+
 export interface PipelineDeleteRequest {
   name: string;
   dags: string[];
 }
-
-export type PipelineList = {
-  status: string;
-  data: Array<PipelineData>;
-};
 
 export interface Template {
   name: string;

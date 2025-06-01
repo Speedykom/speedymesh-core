@@ -26,9 +26,8 @@ import { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useDebounce } from 'use-debounce';
-import { useGetAllPipelinesQuery } from './../../pipeline/pipeline';
 import { Controller, useForm } from 'react-hook-form';
-import { PipelineList } from '@/modules/pipeline/interface';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
 import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 import TagDialog from './TagDialog';
@@ -36,7 +35,7 @@ import TagDialog from './TagDialog';
 interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
-  pipelineList: PipelineList | undefined;
+  pipelineList: PaginatedResponse<PipelineData> | undefined;
 }
 
 type Tag = {

@@ -400,7 +400,7 @@ export default function ContractDetailsPage() {
                     </p>
 
                     {/* Schema Properties Table */}
-                    {contract.schema.properties?.length > 0 ? (
+                    {contract.schema.properties.length > 0 ? (
                       <table className="table-auto w-full text-left">
                         <thead>
                           <tr className="border-b-2">
@@ -514,7 +514,7 @@ export default function ContractDetailsPage() {
                                   >
                                     {t('dataContract.viewDiff')}
                                   </Button>
-                                  {index !== versions?.length - 1 && (
+                                  {index !== 0 && isOwner && (
                                     <Button
                                       variant="secondary"
                                       size="sm"
@@ -556,6 +556,7 @@ export default function ContractDetailsPage() {
                             contractId={contract.id}
                             objectName={contract.name}
                             versionId={selectedVersionId as string}
+                            isOwner={isOwner}
                           />
                         )}
                       </>

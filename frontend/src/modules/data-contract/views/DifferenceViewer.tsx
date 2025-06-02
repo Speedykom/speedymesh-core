@@ -19,12 +19,14 @@ interface DifferenceViewerProps {
   contractId: string;
   objectName: string;
   versionId: string;
+  isOwner: boolean;
 }
 
 export default function DifferenceViewer({
   contractId,
   objectName,
   versionId,
+  isOwner,
 }: DifferenceViewerProps) {
   const { t } = useTranslation();
 
@@ -161,7 +163,7 @@ export default function DifferenceViewer({
             className="bg-white border rounded shadow-sm"
           ></div>
         </div>
-        {contractData && (
+        {contractData && isOwner && (
           <div
             id="rollback-section"
             className="mt-6 p-4 border border-amber-100 bg-amber-50 rounded-lg"

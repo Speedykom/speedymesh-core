@@ -12,7 +12,6 @@ import {
   useGetDataContractYAMLVersionQuery,
 } from '@/modules/data-contract/data-contract';
 import { Version } from '@/modules/data-contract/interface';
-import { useGetDataContractQuery } from '../data-contract';
 
 interface DifferenceViewerProps {
   contractId: string;
@@ -27,7 +26,6 @@ export default function DifferenceViewer({
 }: DifferenceViewerProps) {
   const { t } = useTranslation();
 
-  const { data: contractData } = useGetDataContractQuery(contractId);
   const { data, isLoading: isLoadingVersions } =
     useListDataContractVersionsQuery(objectName || '');
 

@@ -37,7 +37,7 @@ import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query'; // Added for conditional querying
 import { HiArrowLeft } from 'react-icons/hi';
-
+import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 export default function ContractDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -503,41 +503,27 @@ export default function ContractDetailsPage() {
                                   {version.size} bytes
                                 </td>
                                 <td className="p-2">
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    className="hover:text-white"
-                                    onClick={() => {
-                                      setSelectedVersionId(version.version_id);
-                                      setShowDifferenceViewer(true);
-                                    }}
-                                  >
-                                    {t('dataContract.viewDiff')}
-                                  </Button>
-                                  {index !== 0 && isOwner && (
+                                  <div className="flex gap-2">
                                     <Button
                                       variant="secondary"
                                       size="sm"
-                                      className="hover:text-white"
                                       onClick={() => {
                                         setSelectedVersionId(
                                           version.version_id
                                         );
                                         setShowDifferenceViewer(true);
-                                        setTimeout(() => {
-                                          const rollbackSection =
-                                            document.getElementById(
-                                              'rollback-section'
-                                            );
-                                          rollbackSection?.scrollIntoView({
-                                            behavior: 'smooth',
-                                          });
-                                        }, 10);
                                       }}
                                     >
-                                      {t('dataContract.roll')}
+                                      {t('dataContract.viewDiff')}
                                     </Button>
-                                  )}
+                                    {index !== 0 && isOwner && (
+                                      <RollbackButton
+                                        contractId={contract.id}
+                                        versionId={version.version_id}
+                                        contractName={contract.name}
+                                      />
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             ))}
@@ -556,7 +542,6 @@ export default function ContractDetailsPage() {
                             contractId={contract.id}
                             objectName={contract.name}
                             versionId={selectedVersionId as string}
-                            isOwner={isOwner}
                           />
                         )}
                       </>

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 interface RollbackButtonProps {
   contractId: string;
-  versionId: string;
+  versionId: string | null;
   contractName: string;
   onSuccess?: () => void;
 }
@@ -40,10 +40,9 @@ export function RollbackButton({
   return (
     <>
       <Button
-        variant="light"
-        color="amber"
+        variant="secondary"
+        size="sm"
         onClick={() => setShowConfirmation(true)}
-        className="mt-4"
       >
         {t('dataContract.rollback.buttonText')}
       </Button>

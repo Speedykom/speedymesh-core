@@ -70,7 +70,7 @@ export const dataContractApi = createApi({
     }),
     rollbackDataContract: builder.mutation<
       { status: string },
-      { id: string; versionId: string }
+      { id: string; versionId: string | null }
     >({
       query: ({ id, versionId }) => ({
         url: `/datacontract/${id}/rollback/`,

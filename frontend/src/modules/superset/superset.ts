@@ -48,9 +48,13 @@ export const dashboardApi = createApi({
   }),
 });
 
+const staggeredBaseQuery = retry(baseQuery, {
+  maxRetries: 3,
+});
+
 export const thumbnailApi = createApi({
   reducerPath: 'thumbnailApi',
-  baseQuery: retry(baseQuery),
+  baseQuery: staggeredBaseQuery,
   endpoints: (builder) => ({
     getDashboardThumbnail: builder.query<string, string>({
       query: (id) => ({
@@ -61,8 +65,8 @@ export const thumbnailApi = createApi({
             reader.onloadend = () => resolve(reader.result);
             reader.readAsDataURL(await response.blob());
           }),
-        validateStatus(res: Response) {
-          return res.ok && res.status !== 202;
+        validateStatus: (response: Response) => {
+          return response.ok && response.status !== 202;
         },
       }),
       keepUnusedDataFor: 300,

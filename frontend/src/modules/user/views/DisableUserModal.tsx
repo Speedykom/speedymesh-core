@@ -22,8 +22,18 @@ export const DisableUserModal = ({
       await disableUser(userId).unwrap();
       toast.success(t('userDisabledSuccessfully'));
       onSuccess?.();
-    } catch (error) {
-      toast.error(t('userDisableError'));
+    } catch (error: any) {
+      // Check if the error is specifically about admin role assignment
+      const errorMessage = error?.data?.errorMessage || error?.message || '';
+      if (
+        errorMessage.includes(
+          'currently assigned as a Team or Organization Admin'
+        )
+      ) {
+        toast.error(t('userAdminDeleteError'));
+      } else {
+        toast.error(t('userDisableError'));
+      }
     } finally {
       onClose();
     }

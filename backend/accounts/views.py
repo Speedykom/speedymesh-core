@@ -33,7 +33,7 @@ from .serializers import *
 from .models import *
 
 from utils.generators import get_random_secret
-from utils.keycloak_auth import get_keycloak_admin
+from utils.keycloak_auth import get_keycloak_admin, is_user_active_admin
 from django.conf import settings
 from django.http import HttpResponseBadRequest, HttpResponseServerError, HttpResponseNotFound
 from utils.keycloak_auth import get_current_user_id, get_keycloak_admin
@@ -330,6 +330,14 @@ class UserDetailView(APIView):
         Endpoint for archiving a user (soft delete)
         """
         try:
+            user_id = kwargs['id']
+            
+            # Check if user is currently an active admin
+            if is_user_active_admin(user_id):
+                return Response({
+                    'errorMessage': 'This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
             keycloak_admin = get_keycloak_admin()
             user_data = {
                 'attributes': {
@@ -337,7 +345,7 @@ class UserDetailView(APIView):
                 },
                 'enabled': False
             }
-            keycloak_admin.update_user(kwargs['id'], user_data)
+            keycloak_admin.update_user(user_id, user_data)
             return Response({'message': 'User archived successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to archive the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -347,11 +355,19 @@ class UserDetailView(APIView):
         Endpoint for disabling a user
         """
         try:
+            user_id = kwargs['id']
+            
+            # Check if user is currently an active admin
+            if is_user_active_admin(user_id):
+                return Response({
+                    'errorMessage': 'This user cannot be disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
             keycloak_admin = get_keycloak_admin()
             user_data = {
                 'enabled': False
             }
-            keycloak_admin.update_user(kwargs['id'], user_data)
+            keycloak_admin.update_user(user_id, user_data)
             return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -372,8 +388,15 @@ class UserDetailView(APIView):
         Endpoint for permanently deleting a user
         """
         try:
-            keycloak_admin = get_keycloak_admin()
             user_id = kwargs['id']
+            
+            # Check if user is currently an active admin
+            if is_user_active_admin(user_id):
+                return Response({
+                    'errorMessage': 'This user cannot be deleted because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            keycloak_admin = get_keycloak_admin()
             
             keycloak_admin.delete_user(user_id)
             

@@ -113,34 +113,51 @@ class PipelineListView(APIView):
                 queryset = queryset.filter(**filter_kwargs)
             queryset = queryset.order_by('-created')
             
-            # Efficient pagination
+            # Handle pagination
             if page_size == '-1':
                 # Return all items without pagination
-                page_obj = queryset
-                total_pages = 1
+                total_items = queryset.count()
+                pipelines = [{
+                    "name": p.name,
+                    "description": p.description,
+                    "check_status": p.check_status,
+                    "check_text": p.check_text,
+                    "created": p.created.isoformat()
+                } for p in queryset]
+                
+                return Response({
+                    "status": "success",
+                    "data": pipelines,
+                    "pagination": {
+                        "page": 1,
+                        "page_size": total_items,
+                        "total_items": total_items,
+                        "total_pages": 1
+                    }
+                })
             else:
+                # Use pagination
                 paginator = Paginator(queryset, page_size)
                 page_obj = paginator.get_page(page)
-                total_pages = paginator.num_pages
-            
-            pipelines = [{
-                "name": p.name,
-                "description": p.description,
-                "check_status": p.check_status,
-                "check_text": p.check_text,
-                "created": p.created.isoformat()
-            } for p in page_obj]
-            
-            return Response({
-                "status": "success",
-                "data": pipelines,
-                "pagination": {
-                    "page": page,
-                    "page_size": page_size,
-                    "total_items": paginator.count,
-                    "total_pages": paginator.num_pages
-                }
-            })
+                
+                pipelines = [{
+                    "name": p.name,
+                    "description": p.description,
+                    "check_status": p.check_status,
+                    "check_text": p.check_text,
+                    "created": p.created.isoformat()
+                } for p in page_obj]
+                
+                return Response({
+                    "status": "success",
+                    "data": pipelines,
+                    "pagination": {
+                        "page": page,
+                        "page_size": page_size,
+                        "total_items": paginator.count,
+                        "total_pages": paginator.num_pages
+                    }
+                })
         except Exception as e:
             return Response(
                 {"status": "error", "message": str(e)},

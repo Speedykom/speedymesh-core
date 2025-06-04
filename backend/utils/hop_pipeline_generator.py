@@ -37,7 +37,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
         )
 
     # Check if pipeline exists in PostgreSQL
-    if Pipeline.objects.filter(user_id=user_id, name=name).exists():
+    if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
         return Response(
             {
                 "status": "Fail",
@@ -69,7 +69,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
         
         # Create pipeline record in PostgreSQL
         Pipeline.objects.create(
-            user_id=user_id,
+            owner_id=user_id,
             name=name,
             minio_path=new_pipeline_path,
             check_status="success" if valid_pipeline else "failed",

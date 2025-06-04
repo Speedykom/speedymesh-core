@@ -481,7 +481,7 @@ class DataContractViewSet(ViewSet):
             data_contract = DataContractModel.objects.get(id=pk)
             version_id = request.data.get('version_id')
             if not version_id:
-                  return Response({"error": "Version ID is required"}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"error": "Version ID is required"}, status=status.HTTP_400_BAD_REQUEST)
             # Get the YAML content of the specified version
             object_name = f"{data_contract.name}/{data_contract.name}.yaml"
             obj = client.get_object(
@@ -491,18 +491,10 @@ class DataContractViewSet(ViewSet):
             )
             yaml_content = obj.data.decode("utf-8")
             contract_data = yaml.safe_load(yaml_content)
-            with transaction.atomic():
-                contract_data.update({
-                    'id': str(data_contract.id),
-                    'name': data_contract.name,
-                    'version': str(uuid.uuid4()),
-                    'team': data_contract.team,
-                    'contractCreatedTs': data_contract.contractCreatedTs,
-                })
             serializer = DataContractSerializer(
                 data_contract,
                 data=contract_data,
-                partial=False
+                partial=True
             )
             if not serializer.is_valid():
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -517,16 +509,13 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={
                     "uploaded": f"{timezone.now()}"
-                    "postgres_id": str(updated_contract.id)
                     }
             )
-            # Explicitly update schema-related fields 
             DataContractModel.objects.filter(id=updated_contract.id).update(
                 schema=contract_data['schema'],
                 schema_properties=contract_data.get('schema', {}).get('properties', [])
             )
             updated_contract.refresh_from_db()
-
             # Notify the owner about the successful rollback
             owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
             self.notification_service.notify_user_sync(
@@ -536,11 +525,7 @@ class DataContractViewSet(ViewSet):
                 notification_type="DataContractChanged"
             )
             return Response(
-                {
-                    "message": "DataContract rolled back successfully",
-                    "new_version": updated_contract.version,
-                    "postgres_id": str(updated_contract.id)
-                },
+                {"message": "DataContract rolled back successfully"},
                 status=status.HTTP_200_OK 
             )
         except DataContractModel.DoesNotExist:

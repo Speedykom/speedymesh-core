@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team, get_team_admins
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
@@ -25,16 +25,23 @@ from django.core.exceptions import ImproperlyConfigured
 from socket import error as socket_error
 from utils.notification_service import NotificationService
 import logging
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+
 
 logger = logging.getLogger(__name__)
 
-
-# Create your views here.
 class AccessRequests(APIView):
 
     def __init__(self):
         self.notification_service = NotificationService()
 
+    @swagger_auto_schema(
+        operation_summary="List all access requests",
+        tags=["Access Requests"],
+        operation_description="Returns all access requests sent to the current user's team.",
+        responses={200: openapi.Response("List of access requests")},
+    )
     def get(self, request):
         '''endpoint for listing all the access requests for all users'''
         current_user = get_current_user(request)
@@ -84,7 +91,29 @@ class AccessRequests(APIView):
                 continue
 
         return JsonResponse({"access_requests": result}, safe=False)
-
+    
+    @swagger_auto_schema(
+        operation_summary="Request access to a data product",
+        tags=["Access Requests"],
+        operation_description="Submit a request for access to a specific data product, either for the current user or their team.",
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['dataproduct_id', 'access_scope', 'purpose'],
+            properties={
+                'dataproduct_id': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
+                'access_scope': openapi.Schema(type=openapi.TYPE_STRING, enum=['SINGLE_USER', 'TEAM']),
+                'purpose': openapi.Schema(type=openapi.TYPE_STRING),
+                'selected_team': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
+                'selected_team_name': openapi.Schema(type=openapi.TYPE_STRING)
+            },
+        ),
+        responses={
+            200: "Access request sent successfully",
+            400: "Bad request or missing parameters",
+            403: "Not authorized to perform this request",
+            404: "Data product not found",
+        }
+    )
     def post(self, request):
         '''Endpoint for requesting access to a resource'''
         try:
@@ -169,12 +198,96 @@ class AccessRequests(APIView):
             self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
             self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
 
+            # Send in-app notification to the data product owner
+            try:
+                keycloak_admin = get_keycloak_admin()
+                owner_keycloak_user = keycloak_admin.get_user(data_product.owner_id)
+                owner_language = owner_keycloak_user.get('attributes', {}).get('locale', ['EN'])[0].upper()
+            except Exception as e:
+                logger.error(f"Error fetching owner's language: {str(e)}", exc_info=True)
+                owner_language = 'EN'
+
+            if owner_language == FRENCH:
+                notification_title = "Nouvelle demande d'accès"
+                notification_message = f"L'utilisateur {current_user_profile['firstName']} a demandé l'accès à votre produit de données {data_product_name}."
+            else:
+                notification_title = "New Access Request"
+                notification_message = f"User {current_user_profile['firstName']} has requested access to your data product {data_product_name}."
+
+            try:
+                self.notification_service.notify_user_sync(
+                    user_id=data_product.owner_id,
+                    message=notification_message,
+                    title=notification_title,
+                    notification_type='INFO'
+                )
+                logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
+            except Exception as e:
+                logger.error(f"Failed to send in-app notification to data product owner: {str(e)}", exc_info=True)
+
+            # Notify team admins of the data product's owning team
+            if data_product.team:
+                try:
+                    team_admins = get_team_admins(data_product.team_id)
+                    for admin in team_admins:
+                        if admin['id'] == data_product.owner_id:
+                            continue 
+
+                        # Get admin's language preference
+                        try:
+                            keycloak_admin = get_keycloak_admin()
+                            admin_keycloak_user = keycloak_admin.get_user(admin['id'])
+                            admin_language = admin_keycloak_user.get('attributes', {}).get('locale', ['EN'])[0].upper()
+                        except Exception as e:
+                            logger.error(f"Error fetching admin's language: {str(e)}", exc_info=True)
+                            admin_language = 'EN'
+
+                        if admin_language == FRENCH:
+                            team_title = "Nouvelle demande d'accès"
+                            team_message = f"Une demande d'accès a été effectuée pour le produit de données {data_product_name} par {current_user_profile['firstName']}."
+                        else:
+                            team_title = "New Access Request"
+                            team_message = f"An access request for data product {data_product_name} has been made by {current_user_profile['firstName']}."
+
+                        # Send notification to team admin
+                        try:
+                            self.notification_service.notify_user_sync(
+                                user_id=admin['id'],
+                                message=team_message,
+                                title=team_title,
+                                notification_type='INFO'
+                            )
+                            logger.info(f"Notified team admin {admin['id']} about access request.")
+                        except Exception as e:
+                            logger.error(f"Failed to notify team admin {admin['id']}: {str(e)}", exc_info=True)
+                except Exception as e:
+                    logger.error(f"Error notifying data product team admins: {str(e)}", exc_info=True)
+
         except (ImproperlyConfigured, socket_error) as e:
             return Response({"status": "Fail", "message": f"Email notification failed: {str(e)}"},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         return Response({"message": "Access request sent successfully"}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Update access request status",
+        tags=["Access Requests"],
+        operation_description="Allows a data product owner to approve or deny an access request.",
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['request_id', 'request_decision'],
+            properties={
+                'request_id': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
+                'request_decision': openapi.Schema(type=openapi.TYPE_STRING, enum=['APPROVED', 'DENIED']),
+                'user_language': openapi.Schema(type=openapi.TYPE_STRING, enum=['EN', 'FR'])
+            },
+        ),
+        responses={
+            200: "Request updated successfully",
+            400: "Bad request or missing parameters",
+            401: "Unauthorized to approve/deny this request",
+        }
+    )
     def patch(self, request):
         '''endpoint for updating'''
         current_user = get_current_user(request)
@@ -345,8 +458,13 @@ class AccessRequests(APIView):
 
 class UserAccessRequests(APIView):
 
+    @swagger_auto_schema(
+        operation_summary="List my access requests",
+        tags=["Access Requests"],
+        operation_description="Returns non-revoked access requests submitted by the current user or their teams (if the user is a team admin).",
+        responses={200: openapi.Response("List of access requests")},
+    )
     def get(self, request):
-        '''Endpoint for listing non-revoked access requests issued by the current user'''
         current_user = get_current_user(request)
         user_id = current_user["id"]
         result = []
@@ -436,6 +554,27 @@ class UserAccessRequests(APIView):
                 status=500
             )
 
+    @swagger_auto_schema(
+        operation_summary="Cancel an access request",
+        tags=["Access Requests"],
+        operation_description="Cancel a pending access request by ID if the user is the requester or a team admin of the requesting team.",
+        manual_parameters=[
+            openapi.Parameter(
+                'request_id',
+                openapi.IN_PATH,
+                description="UUID of the access request to cancel",
+                type=openapi.TYPE_STRING,
+                required=True
+            )
+        ],
+        responses={
+            200: openapi.Response(description="Request canceled successfully"),
+            400: openapi.Response(description="Invalid request ID format"),
+            403: openapi.Response(description="User not authorized to cancel this request"),
+            404: openapi.Response(description="Request not found"),
+            500: openapi.Response(description="Internal server error")
+        }
+    )
     def delete(self, request, request_id):
         '''Endpoint for canceling/deleting an access request'''
         current_user = get_current_user(request)
@@ -488,8 +627,30 @@ class UserAccessRequests(APIView):
 
 
 class AccessRequestsDataProducts(APIView):
+
+    @swagger_auto_schema(
+        operation_summary="List access requests for a data product",
+        tags=["Access Requests"],
+        operation_description=(
+            "Returns all pending access requests for a given data product, "
+            "if the current user is the owner of the data product."
+        ),
+        manual_parameters=[
+            openapi.Parameter(
+                name='dp_id',
+                in_=openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=True,
+                description='ID of the data product'
+            )
+        ],
+        responses={
+            200: openapi.Response(description="List of access requests"),
+            400: openapi.Response(description="Missing or invalid data product ID"),
+            401: openapi.Response(description="User is not the owner of the data product"),
+        }
+    )
     def get(self, request):
-        '''endpoint for listing the access requests of a data product'''
         current_user = get_current_user(request)
 
         keycloak_admin = get_keycloak_admin()
@@ -516,7 +677,7 @@ class AccessRequestsDataProducts(APIView):
         # Only return requests with PENDING status
         access_requests = AccessRequest.objects.filter(
             resource=dp_id,
-            status="Pending"
+            status="PENDING"
         ).all()
 
         result = []
@@ -544,6 +705,18 @@ class AccessRequestHistory(APIView):
     def __init__(self):
         self.notification_service = NotificationService()
 
+    @swagger_auto_schema(
+        operation_summary="Get access request history for a data product",
+        tags=["Access Requests"],
+        operation_description=(
+            "Returns all historical (non-pending) access requests related to the given data product, "
+            "including approved, denied, and revoked ones. Only accessible by data product owners."
+        ),
+        responses={
+            200: openapi.Response("List of historical access requests"),
+            401: openapi.Response("Unauthorized access to this data product")
+        }
+    )
     def get(self, request, dp_id):
         '''Get all access requests history for a data product'''
         current_user = get_current_user(request)
@@ -576,6 +749,29 @@ class AccessRequestHistory(APIView):
 
         return JsonResponse({"history": result}, safe=False)
 
+    swagger_auto_schema(
+        operation_summary="Revoke access for a data product",
+        tags=["Access Requests"],
+        operation_description=(
+            "Revokes previously approved access to a data product. "
+            "Only the data product owner can perform this action. "
+            "Triggers email and in-app notifications upon revocation."
+        ),
+        manual_parameters=[
+            openapi.Parameter(
+                'user_language', openapi.IN_BODY,
+                description="Language of the user for the notification content (EN or FR)",
+                type=openapi.TYPE_STRING
+            )
+        ],
+        responses={
+            200: openapi.Response("Access revoked successfully"),
+            400: openapi.Response("Only approved requests can be revoked"),
+            401: openapi.Response("Unauthorized"),
+            404: openapi.Response("Request not found"),
+            500: openapi.Response("Failed to revoke access")
+        }
+    )
     def patch(self, request, dp_id, request_id):
         '''Revoke access for a data product'''
         current_user = get_current_user(request)

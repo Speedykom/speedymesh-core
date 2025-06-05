@@ -2,6 +2,11 @@ from django.urls import path
 from .views import DataProductViewSet, DataProductAccessViewSet, UsersAccessOnDataProductView, ValidationResultsView
 
 urlpatterns = [
+    # Check uniqueness of DataProduct name
+    path("/check-name/", DataProductViewSet.as_view(
+        {'get': 'check_name'
+    }), name='dataproduct-check-name'),
+
     # List all DataProducts or create a new one
     path("", DataProductViewSet.as_view({
         'get': 'list',

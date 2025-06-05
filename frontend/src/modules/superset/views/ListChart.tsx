@@ -43,12 +43,11 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   // Filter charts based on dagId if provided
   if (data?.result && filterByDagId) {
     const filtered = data.result.filter((element: any) => {
-      const dagId = element.datasource_name_text.split('druid.')[1];
-      return dagId === filterByDagId;
+      const datasource = element.datasource_name_text || '';
+      const [, extractedDagId] = datasource.split('druid.') || [];
+      return extractedDagId === filterByDagId;
     });
     filteredCharts = { ...data, result: filtered };
-  } else if (data?.result) {
-    filteredCharts = data;
   }
 
   const lastItemIndex = currentPage * itemsPerPage;

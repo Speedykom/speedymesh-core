@@ -1,3 +1,4 @@
+import os
 from airflow.plugins_manager import AirflowPlugin
 from flask import Blueprint, request
 from flask_appbuilder import expose, BaseView as AppBuilderBaseView
@@ -25,11 +26,22 @@ def update_dag(old_pipeline, new_pipeline, dag):
     with open(f"dags/{dag}.py", "w") as f:
         f.write(content)
 
+# Delete the DAG file (example.py)
+def delete_dag(dag_id):
+    file_path = f"/opt/airflow/dags/{dag_id}.py"
+    try:
+        os.remove(file_path)
+        return Response(status=200)
+    except FileNotFoundError:
+        return Response("DAG file not found", status=404)
+    except Exception as e:
+        return Response(f"Error deleting DAG file: {str(e)}", status=500)
+
 
 class Factory(AppBuilderBaseView):
     default_view = "factory"
 
-    @expose("/", methods=["GET", "POST", "PUT"])
+    @expose("/", methods=["GET", "POST", "PUT", "DELETE"])
     @csrf.exempt
     def factory(self):
         if request.method == "POST":
@@ -49,6 +61,18 @@ class Factory(AppBuilderBaseView):
                 return Response(status=201)
             except:
                 return Response(status=502)
+
+        elif request.method == "DELETE":
+            dag_id = request.args.get("dag_id")
+            if not dag_id:
+                return Response("Dag ID is required", status=400)
+            try:
+                return delete_dag(dag_id)
+            except:
+                return Response(status=502)
+
+        else:
+            return Response(status=405)
 
 
 v_appbuilder_view = Factory()

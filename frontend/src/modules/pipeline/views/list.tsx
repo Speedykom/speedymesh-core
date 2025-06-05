@@ -44,10 +44,10 @@ export const MyPipelines = () => {
   const [uploadDrawer, setUploadDrawer] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [selectedPipeline, setSelectedPipeline] = useState('');
+  const [filterValue, setFilterValue] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<PipelineData>();
-  const [uploadPipelineName, setUploadPipelineName] = useState<string>('');
 
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
@@ -87,8 +87,8 @@ export const MyPipelines = () => {
         <TemplateModal onSelect={onSelect} hideModal={hideModal} />
       ),
       props: {
-        width: "w-[550px]",
-      }
+        width: 'w-[550px]',
+      },
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
@@ -119,9 +119,23 @@ export const MyPipelines = () => {
 
   const renderCards = () => {
     const pipelines = data?.data || [];
-    const startIndex = (currentPage - 1) * defaultPageSize;
-    const visible = pipelines.slice(startIndex, startIndex + defaultPageSize);
 
+    // Filter pipelines based on filterValue
+    const filteredPipelines = pipelines.filter((pipeline) => {
+      if (filterValue === '1') {
+        return pipeline.check_text === 'ValidPipeline';
+      }
+      if (filterValue === '0') {
+        return pipeline.check_text !== 'ValidPipeline';
+      }
+      return true; // Show all if no filter
+    });
+
+    const startIndex = (currentPage - 1) * defaultPageSize;
+    const visible = filteredPipelines.slice(
+      startIndex,
+      startIndex + defaultPageSize
+    );
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-4">
         {visible.map((item, index) => (
@@ -142,12 +156,16 @@ export const MyPipelines = () => {
                 alt="icon"
               />
             </div>
-            <p className="text-sm text-gray-500">
-              {t('Creation date')}: {formatDate(item.created)}
-            </p>
-            <p className="text-sm text-gray-500">
-              {t('At')}: {formatTime(item.created)} UTC
-            </p>
+            {item && item.created && (
+              <p className="text-sm text-gray-500">
+                {t('Creation date')}: {formatDate(item.created)}
+              </p>
+            )}
+            {item && item.created && (
+              <p className="text-sm text-gray-500">
+                {t('At')}: {formatTime(item.created)} UTC
+              </p>
+            )}
             <Callout
               title={
                 item.check_text === 'ValidPipeline'
@@ -173,7 +191,6 @@ export const MyPipelines = () => {
               <Button
                 variant="light"
                 onClick={() => {
-                  setUploadPipelineName(item.name);
                   setUploadModal(true);
                 }}
               >
@@ -231,7 +248,7 @@ export const MyPipelines = () => {
     <div className="px-4">
       <div className="flex flex-col md:flex-row md:justify-between md:items-center mt-4 mb-2 gap-2">
         <h2 className="text-2xl font-semibold">{t('dataPipelines.title')}</h2>
-        <div className='flex gap-x-2'>
+        <div className="flex gap-x-2">
           {hasPermission('pipeline:add') && (
             <div className="flex items-center gap-2">
               <MdAddBox size={30} color="#00764B" />
@@ -241,7 +258,10 @@ export const MyPipelines = () => {
             </div>
           )}
           {hasPermission('pipeline:add') && (
-            <Button className="bg-primary" onClick={() => setUploadDrawer(true)}>
+            <Button
+              className="bg-primary"
+              onClick={() => setUploadDrawer(true)}
+            >
               {t('uploadPipeline')}
             </Button>
           )}
@@ -256,11 +276,19 @@ export const MyPipelines = () => {
           placeholder={t('dataProduct.searchPlaceholder')}
           className="w-full md:w-96"
         />
-        <Select className="w-40" defaultValue="">
-          <SelectItem value="1">Consumers</SelectItem>
-          <SelectItem value="2">Last Update</SelectItem>
-          <SelectItem value="3">Valid</SelectItem>
-          <SelectItem value="4">Invalid</SelectItem>
+        <Select
+          className="w-40"
+          defaultValue=""
+          value={filterValue}
+          placeholder={t('createProduct.placeholderSelect')}
+          onValueChange={(value) => {
+            setFilterValue(value);
+            setCurrentPage(1); // Reset to first page when filter changes
+          }}
+        >
+          <SelectItem value="2">{t('listPipeline.all')}</SelectItem>
+          <SelectItem value="1">{t('listPipeline.valid')}</SelectItem>
+          <SelectItem value="0">{t('listPipeline.invalid')}</SelectItem>
         </Select>
       </div>
 
@@ -270,7 +298,6 @@ export const MyPipelines = () => {
       <UploadFilesModal
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
-        selectedPipeline={uploadPipelineName}
         uploadSuccess={() => toast.success(t('FileUploadSuccess'))}
       />
       <AddPipeline

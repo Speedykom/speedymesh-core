@@ -756,7 +756,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
         # 4) Sync your <product_id>_(viewer|consumer|owner|editor) realm roles
         for realm_role in userinfo.get("role_keys", []):
-            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner|editor)$", realm_role):
+            if re.match(r"^[A-Za-z0-9_-]+_(consumer|owner|editor)$", realm_role):
                 sup_role = self.find_role(realm_role) or self.add_role(realm_role)
                 if sup_role not in user.roles:
                     user.roles.append(sup_role)
@@ -770,12 +770,12 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         log.debug("Syncing roles for %s: %s", user.username, role_keys)
         # 1) remove any stale data_product_* roles
         for role in list(user.roles):
-            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner|editor)$", role.name):
+            if re.match(r"^[A-Za-z0-9_-]+_(consumer|owner|editor)$", role.name):
                 user.roles.remove(role)
 
         # 2) add each current realm role matching the pattern
         for key in role_keys:
-            if re.match(r"^[A-Za-z0-9_-]+_(viewer|consumer|owner|editor)$", key):
+            if re.match(r"^[A-Za-z0-9_-]+_(consumer|owner|editor)$", key):
                 sup_role = self.find_role(key) or self.add_role(key)
                 if sup_role not in user.roles:
                     user.roles.append(sup_role)

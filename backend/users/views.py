@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.policy_team_manager import add_user_to_policy_team
 from django.http import JsonResponse
 from team.views import UserRole
 
@@ -125,6 +126,11 @@ class UsersView(APIView):
                     payload=user_payload
                 )
                 keycloak_admin.group_user_add(user_id=user_id, group_id=request.data["team"])
+                
+                # Auto-assign to policy team if user has admin role
+                if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:
+                    add_user_to_policy_team(user_id)
+                
                 return JsonResponse({"user_id": user_id})
 
             # super admin creator scenario
@@ -132,6 +138,11 @@ class UsersView(APIView):
                 user_id = keycloak_admin.create_user(user_payload)
                 role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
+                
+                # Auto-assign to policy team if user has admin role
+                if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:
+                    add_user_to_policy_team(user_id)
+                
                 return JsonResponse({"user_id": user_id})
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)

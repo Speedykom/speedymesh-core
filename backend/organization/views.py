@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin
+from utils.policy_team_manager import add_user_to_policy_team
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 import json
@@ -96,6 +97,10 @@ class OrganizationsView(APIView):
 
         try:
             keycloak_admin.group_user_add(user_id=admin_id, group_id=group_id)
+            
+            # Auto-assign organization admin to policy team
+            add_user_to_policy_team(admin_id)
+            
         except KeycloakPostError as e:
             error_message = f"Failed to assign user to organization, error: {e}"
             return JsonResponse({"error": error_message}, status=500)
@@ -123,8 +128,23 @@ class OrganizationsView(APIView):
             if not old_admin[0]["id"]:
                 return JsonResponse({"error": "failed to get the organization admin"}, status=400)
             
+            # Check if removal is allowed (policy team protection)
+            from utils.policy_team_manager import can_remove_from_group
+            from utils.keycloak_auth import retrieve_current_user_id
+            
+            current_user_id = retrieve_current_user_id(request)
+            removal_check = can_remove_from_group(old_admin[0]["id"], id, current_user_id)
+            
+            if not removal_check['allowed']:
+                return JsonResponse({
+                    'error': f"Cannot reassign organization admin: {removal_check['reason']}"
+                }, status=403)
+            
             admin.group_user_remove(user_id=old_admin[0]["id"], group_id=id)
             admin.group_user_add(user_id=organization_admin, group_id=id)
+            
+            # Auto-assign new organization admin to policy team
+            add_user_to_policy_team(organization_admin)
             
             group["name"] = organization_name
             group["path"] = f"/{organization_name}"

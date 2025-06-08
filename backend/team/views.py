@@ -223,6 +223,18 @@ class TeamsView(APIView):
 
             current_admins = admin.get_group_members(id)
             for admin_user in current_admins:
+                # Check if removal is allowed (policy team protection)
+                from utils.policy_team_manager import can_remove_from_group
+                from utils.keycloak_auth import retrieve_current_user_id
+                
+                current_user_id = retrieve_current_user_id(request)
+                removal_check = can_remove_from_group(admin_user['id'], id, current_user_id)
+                
+                if not removal_check['allowed']:
+                    return JsonResponse({
+                        'error': f"Cannot reassign team admin: {removal_check['reason']}"
+                    }, status=403)
+                    
                 admin.group_user_remove(user_id=admin_user['id'], group_id=id)
             admin.group_user_add(user_id=new_admin_id, group_id=id)
 
@@ -368,6 +380,8 @@ class TeamMemberManagement(APIView):
 
     def delete(self, request, team_id=None):
         try:
+            from utils.policy_team_manager import can_remove_from_group
+            from utils.keycloak_auth import retrieve_current_user_id
             
             keycloak_admin = get_keycloak_admin()
             
@@ -375,6 +389,13 @@ class TeamMemberManagement(APIView):
             
             if not user_id:
                 return JsonResponse({'error': 'user id is required'}, status=400)
+            
+            # Check if removal is allowed (policy team protection)
+            current_user_id = retrieve_current_user_id(request)
+            removal_check = can_remove_from_group(user_id, team_id, current_user_id)
+            
+            if not removal_check['allowed']:
+                return JsonResponse({'error': removal_check['reason']}, status=403)
             
             keycloak_admin.group_user_remove(user_id=user_id, group_id=team_id)
             

@@ -19,6 +19,21 @@ import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
 import { Dialog } from '@headlessui/react';
 
+// Helper function to check if user is an active admin based on roles
+const isActiveAdmin = (user: { realm_role?: string[] }): boolean => {
+  if (!user.realm_role || !Array.isArray(user.realm_role)) {
+    return false;
+  }
+
+  const roles = user.realm_role;
+  const isTeamAdmin = roles.includes('team_admin');
+  const isOrgAdmin = roles.includes('organization_admin');
+
+  // For team admins and org admins, we assume they're active if they have the role
+  // The backend will still do the proper validation to check actual assignments
+  return isTeamAdmin || isOrgAdmin;
+};
+
 export const UserList = () => {
   const { t } = useTranslation();
   const { data, refetch } = useListAccountsQuery();
@@ -167,8 +182,13 @@ export const UserList = () => {
                             : handleEnableClick(user.id)
                         }
                         title={
-                          user.enabled ? t('disableUser') : t('enableUser')
+                          user.enabled && isActiveAdmin(user)
+                            ? 'Cannot disable active admin'
+                            : user.enabled
+                              ? t('disableUser')
+                              : t('enableUser')
                         }
+                        disabled={user.enabled && isActiveAdmin(user)}
                       >
                         {user.enabled ? t('disable') : t('enable')}
                       </Button>
@@ -177,6 +197,12 @@ export const UserList = () => {
                         variant="light"
                         color="red"
                         onClick={() => handleDeleteClick(user.id)}
+                        title={
+                          isActiveAdmin(user)
+                            ? 'Cannot delete active admin'
+                            : t('delete')
+                        }
+                        disabled={isActiveAdmin(user)}
                       >
                         {t('delete')}
                       </Button>

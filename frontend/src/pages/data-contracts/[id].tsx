@@ -37,7 +37,7 @@ import { EditDataContract } from '../../modules/data-contract/views/edit';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query'; // Added for conditional querying
 import { HiArrowLeft } from 'react-icons/hi';
-
+import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 export default function ContractDetailsPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -469,7 +469,7 @@ export default function ContractDetailsPage() {
                     <h2 className="text-lg font-bold text-gray-800">
                       {t('dataContract.Versions')}
                     </h2>
-                    {versions && versions.length > 0 ? (
+                    {versions && versions?.length > 0 ? (
                       <>
                         <table className="table-auto w-full text-left">
                           <thead>
@@ -489,7 +489,7 @@ export default function ContractDetailsPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {versions.map((version: Version) => (
+                            {versions.map((version: Version, index: number) => (
                               <tr key={version.version_id} className="border-b">
                                 <td className="p-2 text-gray-600">
                                   {version.version_id}
@@ -503,17 +503,27 @@ export default function ContractDetailsPage() {
                                   {version.size} bytes
                                 </td>
                                 <td className="p-2">
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    className="hover:text-white"
-                                    onClick={() => {
-                                      setSelectedVersionId(version.version_id);
-                                      setShowDifferenceViewer(true);
-                                    }}
-                                  >
-                                    {t('dataContract.viewDiff')}
-                                  </Button>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => {
+                                        setSelectedVersionId(
+                                          version.version_id
+                                        );
+                                        setShowDifferenceViewer(true);
+                                      }}
+                                    >
+                                      {t('dataContract.viewDiff')}
+                                    </Button>
+                                    {index !== 0 && isOwner && (
+                                      <RollbackButton
+                                        contractId={contract.id}
+                                        versionId={version.version_id}
+                                        contractName={contract.name}
+                                      />
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             ))}

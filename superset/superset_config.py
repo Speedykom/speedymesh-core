@@ -24,6 +24,7 @@ import logging
 from keycloak import KeycloakOpenID, KeycloakAdmin
 from superset.superset_typing import CacheConfig
 from superset.extensions import feature_flag_manager
+import functools
 
 log = logging.getLogger(__name__)
 DEBUG = True
@@ -492,6 +493,32 @@ class CustomAuthOAuthView(AuthOAuthView):
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView
+    # a single admin‐client for looking up realm-roles
+    kc_admin = KeycloakAdmin(
+        server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
+        username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
+        password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
+        realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+        user_realm_name="master",
+        verify=False,
+    )
+
+    @functools.lru_cache(maxsize=512)
+    def get_dp_name(self, dp_id: str) -> str:
+        """
+        Look up the <dp_id>_owner realm-role in Keycloak and parse its
+        description ("…: {DataProductName}") to return the human name.
+        Fallback to dp_id on any failure.
+        """
+        try:
+            role = self.kc_admin.get_realm_role(f"{dp_id}_owner")
+            desc = role.get("description", "")
+            if ":" in desc:
+                # everything after the last colon is the friendly name
+                return desc.rsplit(":", 1)[1].strip()
+        except Exception:
+            pass
+        return dp_id
 
     def get_oauth_user_info(self, provider, resp):
         """
@@ -518,12 +545,23 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     key=KEYCLOAK_PUBLIC_KEY,
                     options=options,
                 )
-                client_roles = full_data.get("resource_access", {}) \
-                            .get(SUPERSET_KEYCLOAK_CLIENT_ID, {}) \
-                            .get("roles", [])
-                realm_roles = full_data.get("realm_access", {}) \
-                                .get("roles", [])
-                all_roles   = client_roles + realm_roles
+                # pull raw <dp_id>_suffix roles from both client & realm
+                raw = (
+                    full_data.get("resource_access", {})
+                              .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                              .get("roles", [])
+                    + full_data.get("realm_access", {}).get("roles", [])
+                )
+                # remap <dp_id>_suffix → <dp_name>_suffix
+                all_roles = []
+                for r in raw:
+                    m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
+                    if m:
+                        dp_id, suffix = m.groups()
+                        dp_name = self.get_dp_name(dp_id)
+                        all_roles.append(f"{dp_name}_{suffix}")
+                    else:
+                        all_roles.append(r)
 
                 return {
                     "username": data.get("preferred_username", ""),
@@ -732,57 +770,60 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             logger.error(f"Error loading user from JWT: {str(e)}")
             return None
         
-
     def auth_user_oauth(self, userinfo):
+        """On initial login, drop everything except data-product roles, remap them, and persist."""
         user = super().auth_user_oauth(userinfo)
 
-        admin_role = self.find_role("Admin")
-        gamma_role = self.find_role("Gamma")
+        # 1) build a list of only those dp_id_(consumer|owner|editor) roles
+        mapped = []
+        for r in userinfo.get("role_keys", []):
+            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
+            if m:
+                dp_id, suffix = m.groups()
+                dp_name = self.get_dp_name(dp_id)
+                mapped.append(f"{dp_name}_{suffix}")
 
-        # 1) If they have the super_admin *realm* role, give them Admin (and stop)
-        if "super_admin" in userinfo.get("role_keys", []):
-            if admin_role not in user.roles:
-                user.roles.append(admin_role)
-            self.update_user(user)
-            return user
-
-        # 2) Otherwise, make sure *no one else* is Admin
-        if admin_role in user.roles:
-            user.roles.remove(admin_role)
-
-        # 3) Force‐map everyone else into Gamma
-        if gamma_role not in user.roles:
-            user.roles.append(gamma_role)
-
-        # 4) Sync your <product_id>_(viewer|consumer|owner|editor) realm roles
-        for realm_role in userinfo.get("role_keys", []):
-            if re.match(r"^[A-Za-z0-9_-]+_(consumer|owner|editor)$", realm_role):
-                sup_role = self.find_role(realm_role) or self.add_role(realm_role)
-                if sup_role not in user.roles:
-                    user.roles.append(sup_role)
-
-        # 5) Persist changes
-        self.update_user(user)
-        return user
-    
-    def _sync_roles(self, user: User, role_keys: list[str]) -> None:
-        """Reconcile user.roles so that only the *current* data_product_* realm roles stay in Superset."""
-        log.debug("Syncing roles for %s: %s", user.username, role_keys)
-        # 1) remove any stale data_product_* roles
+        # 2) purge any stale dp_* roles
         for role in list(user.roles):
-            if re.match(r"^[A-Za-z0-9_-]+_(consumer|owner|editor)$", role.name):
+            if re.match(r".*_(consumer|owner|editor)$", role.name):
                 user.roles.remove(role)
 
-        # 2) add each current realm role matching the pattern
-        for key in role_keys:
-            if re.match(r"^[A-Za-z0-9_-]+_(consumer|owner|editor)$", key):
-                sup_role = self.find_role(key) or self.add_role(key)
-                if sup_role not in user.roles:
-                    user.roles.append(sup_role)
+        # 3) only add the freshly mapped ones
+        for name in mapped:
+            sup_role = self.find_role(name) or self.add_role(name)
+            if sup_role not in user.roles:
+                user.roles.append(sup_role)
 
-        # 3) persist only if there was a change
         self.update_user(user)
+        return user
+
     
+    def _sync_roles(self, user: User, role_keys: list[str]) -> None:
+        """On background sync, do exactly the same: only consumer|owner|editor, remapped."""
+        log.debug("Syncing roles for %s: %s", user.username, role_keys)
+
+        # 1) drop any existing consumer|owner|editor roles
+        for role in list(user.roles):
+            if re.match(r".*_(consumer|owner|editor)$", role.name):
+                user.roles.remove(role)
+
+        # 2) remap only those in role_keys
+        remapped = []
+        for key in role_keys:
+            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", key)
+            if m:
+                dp_id, suffix = m.groups()
+                dp_name = self.get_dp_name(dp_id)
+                remapped.append(f"{dp_name}_{suffix}")
+
+        # 3) add them back
+        for name in remapped:
+            sup_role = self.find_role(name) or self.add_role(name)
+            if sup_role not in user.roles:
+                user.roles.append(sup_role)
+
+        # 4) persist
+        self.update_user(user)
 
 
 # Enable MapBox maps

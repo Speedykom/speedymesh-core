@@ -331,28 +331,8 @@ class CustomAuthOAuthView(AuthOAuthView):
                 log.error("Could not find user ID for %s", username)
                 continue
 
-            # 3) if we just created a role, wait for its composite‐grant to land
-            if new_roles:
-                for role in new_roles:
-                    max_wait_attempts = 10  # Increased wait time
-                    for attempt in range(1, max_wait_attempts + 1):
-                        try:
-                            dr = kc_admin.get_realm_roles_of_user(kc_user_id)
-                            dc = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
-                            cr = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
-                            cc = kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
-                            names = {r["name"] for r in dr + dc + cr + cc}
-                            if role in names:
-                                log.debug("Role %s found for user %s after %d attempts", role, username, attempt)
-                                break
-                            log.debug("Attempt %d/%d waiting for role %s for user %s", attempt, max_wait_attempts, role, username)
-                            time.sleep(2)  # Increased sleep time
-                        except Exception as e:
-                            log.error("Error checking roles during wait for user %s: %s", username, e)
-                            break
-
             try:
-                # 4) pull *all* direct+composite grants on the user
+                # 3) pull *all* direct+composite grants on the user (no retry loop)
                 realm_direct    = kc_admin.get_realm_roles_of_user(kc_user_id)
                 realm_composite = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
                 client_direct   = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
@@ -361,15 +341,16 @@ class CustomAuthOAuthView(AuthOAuthView):
                 all_names = {
                     r["name"]
                     for r in realm_direct + realm_composite
-                           + client_direct + client_composite
+                        + client_direct + client_composite
                 }
 
-                # 5) force-add the brand-new roles from the ‘representation’
+                # 4) force-add the brand-new roles from the 'representation'
                 for role in new_roles:
                     all_names.add(role)
                 for comp in composite_children:
                     all_names.add(comp)
-                # 6) *also* pick up any roles assigned to any group the user is in
+                    
+                # 5) *also* pick up any roles assigned to any group the user is in
                 user_groups = kc_admin.get_user_groups(kc_user_id)
                 for grp in user_groups:
                     grp_id = grp["id"]
@@ -440,11 +421,9 @@ class CustomAuthOAuthView(AuthOAuthView):
                 except Exception as e:
                     log.error("Error expanding public_dataproducts composite for %s: %s", username, e)
 
-
-
                 log.debug("Final Keycloak roles for %s: %s", username, all_names)
 
-                # 7) push that into Superset
+                # 6) push that into Superset
                 user = self.appbuilder.sm.find_user(username=username)
                 if not user:
                     log.error("Superset user not found: %s", username)

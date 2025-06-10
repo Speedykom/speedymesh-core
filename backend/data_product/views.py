@@ -366,8 +366,8 @@ class DataProductViewSet(ViewSet):
 
 
             # Assing owner to admin
-            team_admins = get_team_admins(team_id)
             if data_product.access_type == "public":
+                team_admins = get_team_admins(team_id)
                 for team_admin in team_admins:
                     assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
                     # Notify team admins

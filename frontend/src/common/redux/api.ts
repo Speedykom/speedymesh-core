@@ -81,7 +81,7 @@ export const baseQuery: BaseQueryFn<
         type: 'auth/clearCredentials',
       });
       router.push('/');
-    } else {
+    } /*else {
       throw new Error(
         result.error.data &&
         typeof result.error.data === 'object' &&
@@ -89,7 +89,9 @@ export const baseQuery: BaseQueryFn<
           ? (result.error.data.message as string)
           : 'Unknown error'
       );
-    }
+    }*/
+    // For non-401 errors, return the error as-is so RTK Query can handle it properly
+    // This preserves the backend error response structure
   }
 
   return result;

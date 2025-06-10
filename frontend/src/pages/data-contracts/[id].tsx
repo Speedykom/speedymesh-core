@@ -400,7 +400,7 @@ export default function ContractDetailsPage() {
                     </p>
 
                     {/* Schema Properties Table */}
-                    {contract.schema.properties.length > 0 ? (
+                    {contract.schema?.properties?.length > 0 ? (
                       <table className="table-auto w-full text-left">
                         <thead>
                           <tr className="border-b-2">
@@ -504,18 +504,20 @@ export default function ContractDetailsPage() {
                                 </td>
                                 <td className="p-2">
                                   <div className="flex gap-2">
-                                    <Button
-                                      variant="secondary"
-                                      size="sm"
-                                      onClick={() => {
-                                        setSelectedVersionId(
-                                          version.version_id
-                                        );
-                                        setShowDifferenceViewer(true);
-                                      }}
-                                    >
-                                      {t('dataContract.viewDiff')}
-                                    </Button>
+                                    {index !== versions.length - 1 && (
+                                      <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => {
+                                          setSelectedVersionId(
+                                            version.version_id
+                                          );
+                                          setShowDifferenceViewer(true);
+                                        }}
+                                      >
+                                        {t('dataContract.viewDiff')}
+                                      </Button>
+                                    )}
                                     {index !== 0 && isOwner && (
                                       <RollbackButton
                                         contractId={contract.id}

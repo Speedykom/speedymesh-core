@@ -211,26 +211,9 @@ class CustomAuthOAuthView(AuthOAuthView):
             op = admin.get("operationType")
 
             log.debug("Processing admin event - Type: %s, Path: %s, Operation: %s", rtype, path, op)
-
-            if payload.get("type") == "composite_role_change":
-                role_name = payload.get("role") or payload.get("adminEvent", {}).get("role")
-                if role_name == "public_dataproducts":
-                    log.info("public_dataproducts composites changed → syncing ALL users")
-                    # pull *all* users
-                    all_users = kc_admin.get_users({})
-                    usernames = [u["username"] for u in all_users if u.get("username")]
-
-                    # **use the event representation** to get exactly the new child roles
-                    rep = payload["adminEvent"].get("representation", []) or []
-                    composite_children = [r["name"] for r in rep if "name" in r]
-                    log.debug("New public_dataproducts composites from event: %s", composite_children)
-                    
-                else:
-                    log.debug(f"Ignoring composite role change for role: {role_name}")
-                    return "", 204
                 
             # Enhanced group role mapping detection
-            elif ("groups/" in path and "/role-mappings/" in path) or (rtype == "GROUP" and "role-mappings" in path):
+            if ("groups/" in path and "/role-mappings/" in path) or (rtype == "GROUP" and "role-mappings" in path):
                 group_id = self._extract_group_id_from_path(path)
                 if group_id:
                     try:
@@ -246,29 +229,6 @@ class CustomAuthOAuthView(AuthOAuthView):
                             
                     except Exception as e:
                         log.error("Failed to get group members for group %s: %s", group_id, e)
-
-            # Enhanced group membership detection
-            elif (rtype == "GROUP" and "/members" in path) or (rtype == "GROUP_MEMBERSHIP"):
-                group_id = self._extract_group_id_from_path(path)
-                user_id = self._extract_user_id_from_path(path)
-                
-                if group_id:
-                    try:
-                        # Sync all group members when membership changes
-                        members = kc_admin.get_group_members(group_id)
-                        usernames = [m["username"] for m in members]
-                        log.debug("Group membership change - syncing %d members of group %s", len(usernames), group_id)
-                    except Exception as e:
-                        log.error("Failed to get group members for membership change: %s", e)
-                
-                # Also sync the specific user if we can identify them
-                if user_id:
-                    try:
-                        user = kc_admin.get_user(user_id)
-                        if user and user.get("username") not in usernames:
-                            usernames.append(user["username"])
-                    except Exception as e:
-                        log.error("Failed to get user for membership change: %s", e)
 
             else:
                 # capture new‐role names so we can wait for composites
@@ -375,51 +335,6 @@ class CustomAuthOAuthView(AuthOAuthView):
                             
                     except Exception as e:
                         log.error("Error getting group roles for group %s: %s", grp_id, e)
-                
-                # Always check for public_dataproducts composite, not just when it's in all_names
-                # This ensures we catch composite roles even if the user doesn't have direct assignment
-                try:
-                    user_has_public_dp = False
-                    
-                    # Check if user has public_dataproducts through any means (direct, group, composite)
-                    for grp in user_groups:
-                        grp_id = grp["id"]
-                        try:
-                            group_realm_roles = kc_admin.get_group_realm_roles(grp_id)
-                            if any(r["name"] == "public_dataproducts" for r in group_realm_roles):
-                                user_has_public_dp = True
-                                break
-                        except:
-                            pass
-                    
-                    # Also check direct assignment
-                    if "public_dataproducts" in all_names:
-                        user_has_public_dp = True
-                    
-                    if user_has_public_dp:
-                        try:
-                            composites = kc_admin.get_realm_role_composites("public_dataproducts")
-                        except AttributeError:
-                            path = (
-                                f"admin/realms/{SUPERSET_KEYCLOAK_APP_REALM}"
-                                f"/roles/public_dataproducts/composites"
-                            )
-                            try:
-                                result = kc_admin.raw_get(path)
-                                if hasattr(result, "json"):
-                                    composites = result.json()
-                                else:
-                                    composites = result
-                            except Exception as e:
-                                log.error("Failed raw_get fallback for public_dataproducts: %s", e)
-                                composites = []
-
-                        for comp in composites:
-                            all_names.add(comp["name"])
-                        log.debug("Expanded public_dataproducts for %s → %s", username, [c["name"] for c in composites])
-                        
-                except Exception as e:
-                    log.error("Error expanding public_dataproducts composite for %s: %s", username, e)
 
                 log.debug("Final Keycloak roles for %s: %s", username, all_names)
 

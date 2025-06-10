@@ -379,9 +379,7 @@ class DataProductViewSet(ViewSet):
                             notification_type="DataProductChanged"
                         )
 
-                # Assing editor to the team
-
-                # Assing editor to the team
+                # Assigning editor to the team
                 assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
                 # Assign the viewer role to all speedymesh users by adding
                 # the viewer role as composing role of public_dataproducts role

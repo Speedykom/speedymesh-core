@@ -94,11 +94,14 @@ export function RollbackButton({
                   </p>
                 </div>
                 <div className="mt-4 space-x-2">
-                  <Button color="amber" onClick={handleRollback}>
+                  <Button
+                    className="bg-primary border-0"
+                    onClick={handleRollback}
+                  >
                     {t('dataContract.rollback.confirmButton')}
                   </Button>
                   <Button
-                    variant="light"
+                    className="bg-gray-200 text-primary hover:text-white border-0"
                     onClick={() => setShowConfirmation(false)}
                   >
                     {t('dataContract.rollback.cancelButton')}

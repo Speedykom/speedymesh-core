@@ -1,4 +1,4 @@
-run_id: "driud-ingestion-quickstart"
+run_id: "druid-ingestion-quickstart"
 
 source:
     type: druid

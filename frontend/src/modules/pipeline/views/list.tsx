@@ -32,7 +32,7 @@ import { LuUploadCloud } from 'react-icons/lu';
 import { MdAddBox } from 'react-icons/md';
 import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
-import { PipelineData } from '../interface';
+import { useDebounce } from 'use-debounce';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -44,14 +44,21 @@ export const MyPipelines = () => {
   const [uploadDrawer, setUploadDrawer] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
   const [selectedPipeline, setSelectedPipeline] = useState('');
+  const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch] = useDebounce(searchInput, 500);
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedItem, setSelectedItem] = useState<PipelineData>();
 
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
-  const { data, refetch } = useGetAllPipelinesQuery(searchInput);
+  const { data, refetch, isFetching } = useGetAllPipelinesQuery({
+    page: currentPage,
+    pageSize: defaultPageSize,
+    search: debouncedSearch.length >= 2 ? debouncedSearch : undefined,
+    filter_field: filterField,
+    filter_value: filterValue,
+  });
   const [savePipelineAsTemplate] = useUploadTemplateMutation();
   const { data: downloadData, error: downloadError } = useDownloadPipelineQuery(
     selectedPipeline || skipToken,
@@ -119,26 +126,9 @@ export const MyPipelines = () => {
 
   const renderCards = () => {
     const pipelines = data?.data || [];
-
-    // Filter pipelines based on filterValue
-    const filteredPipelines = pipelines.filter((pipeline) => {
-      if (filterValue === '1') {
-        return pipeline.check_text === 'ValidPipeline';
-      }
-      if (filterValue === '0') {
-        return pipeline.check_text !== 'ValidPipeline';
-      }
-      return true; // Show all if no filter
-    });
-
-    const startIndex = (currentPage - 1) * defaultPageSize;
-    const visible = filteredPipelines.slice(
-      startIndex,
-      startIndex + defaultPageSize
-    );
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-4">
-        {visible.map((item, index) => (
+        {pipelines.map((item, index) => (
           <Card key={index} className="w-full p-4 space-y-2">
             <div className="flex justify-between items-center">
               <h3
@@ -215,27 +205,31 @@ export const MyPipelines = () => {
     );
   };
   const renderPagination = () => {
-    if (!data?.data?.length) return null;
-    const totalPages = Math.ceil(data.data.length / defaultPageSize);
-    const start = (currentPage - 1) * defaultPageSize + 1;
-    const end = Math.min(currentPage * defaultPageSize, data.data.length);
+    if (!data?.pagination?.total_items) return null;
+
+    const { page, page_size, total_items, total_pages } = data.pagination;
+    const start = (page - 1) * page_size + 1;
+    const end = Math.min(page * page_size, total_items);
 
     return (
       <div className="flex flex-col sm:flex-row justify-between items-center mt-4 space-y-2 sm:space-y-0">
         <div className="text-sm">
-          {t('showing')} {start} – {end} {t('of')} {data.data.length}
+          {start} – {end} {t('of')} {total_items}
         </div>
         <div className="flex gap-2">
           <Button
             size="xs"
-            disabled={currentPage === 1}
+            disabled={page === 1 || isFetching}
             onClick={() => setCurrentPage((p) => p - 1)}
           >
             &larr; {t('prev')}
           </Button>
+          <span className="mx-2">
+            {t('page')} {page} {t('of')} {total_pages}
+          </span>
           <Button
             size="xs"
-            disabled={currentPage === totalPages}
+            disabled={page === total_pages || isFetching}
             onClick={() => setCurrentPage((p) => p + 1)}
           >
             {t('next')} &rarr;
@@ -245,13 +239,13 @@ export const MyPipelines = () => {
     );
   };
   return (
-    <div className="px-4">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center mt-4 mb-2 gap-2">
-        <h2 className="text-2xl font-semibold">{t('dataPipelines.title')}</h2>
+    <div className="h-full flex flex-col overflow-hidden">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-1 px-3 flex-none">
+        <h2 className="text-xl font-semibold">{t('dataPipelines.title')}</h2>
         <div className="flex gap-x-2">
           {hasPermission('pipeline:add') && (
-            <div className="flex items-center gap-2">
-              <MdAddBox size={30} color="#00764B" />
+            <div className="flex items-center gap-1">
+              <MdAddBox size={24} color="#00764B" />
               <Button variant="light" onClick={showConfirmModal}>
                 {t('createPipeline')}
               </Button>
@@ -269,13 +263,28 @@ export const MyPipelines = () => {
       </div>
 
       <div className="flex flex-col sm:justify-between sm:flex-row gap-2 my-5">
-        <TextInput
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          icon={RiSearchLine}
-          placeholder={t('dataProduct.searchPlaceholder')}
-          className="w-full md:w-96"
-        />
+        <div className="flex items-center gap-2 flex-row">
+          <TextInput
+            value={searchInput}
+            onChange={(e) => {
+              setSearchInput(e.target.value);
+              setCurrentPage(1);
+            }}
+            icon={RiSearchLine}
+            placeholder={t('dataProduct.searchPlaceholder')}
+            className={`w-full md:w-96 ${isFetching ? 'opacity-70' : ''}`}
+          />
+          {isFetching && (
+            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-primary"></div>
+            </div>
+          )}
+          {searchInput.length === 1 && (
+            <div className="mt-1 text-xs text-gray-500">
+              {t('Type at least 2 characters')}
+            </div>
+          )}
+        </div>
         <Select
           className="w-40"
           defaultValue=""
@@ -283,12 +292,13 @@ export const MyPipelines = () => {
           placeholder={t('createProduct.placeholderSelect')}
           onValueChange={(value) => {
             setFilterValue(value);
+            setFilterField(value ? 'check_status' : '');
             setCurrentPage(1); // Reset to first page when filter changes
           }}
         >
-          <SelectItem value="2">{t('listPipeline.all')}</SelectItem>
-          <SelectItem value="1">{t('listPipeline.valid')}</SelectItem>
-          <SelectItem value="0">{t('listPipeline.invalid')}</SelectItem>
+          <SelectItem value="">{t('listPipeline.all')}</SelectItem>
+          <SelectItem value="success">{t('listPipeline.valid')}</SelectItem>
+          <SelectItem value="failed">{t('listPipeline.invalid')}</SelectItem>
         </Select>
       </div>
 

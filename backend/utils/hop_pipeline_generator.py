@@ -9,10 +9,7 @@ from minio import Minio
 from utils.minio import client
 from xml.etree.ElementTree import Element, SubElement, ElementTree, tostring
 from pipeline.validator import check_pipeline_validity
-from pipeline.metadata_helper import (
-    save_pipeline_metadata,
-)
-
+from pipeline.models import Pipeline
 
 def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_paths):
     """
@@ -39,8 +36,8 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    try:
-        client.get_object("pipelines", f"pipelines-created/{user_id}/{name}.hpl")
+    # Check if pipeline exists in PostgreSQL
+    if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
         return Response(
             {
                 "status": "Fail",
@@ -48,8 +45,6 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
             },
             status=status.HTTP_409_CONFLICT,
         )
-    except Exception:
-        pass
 
     schema_errors = validate_harmonized_schema(harmonized_schema, transforms)
     if schema_errors:
@@ -68,14 +63,19 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
     try:
         new_pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
         create_hop_pipeline(new_pipeline_path, harmonized_schema, transforms, input_paths, name)
-        # Create metadata for the new pipeline
+        
+        # Check pipeline validity
         valid_pipeline, check_text = check_pipeline_validity(name, user_id)
-        metadata = {
-            "created": datetime.utcnow().isoformat(),
-            "check_status": "success" if valid_pipeline else "failed",
-            "check_text": check_text,
-        }
-        save_pipeline_metadata(client, user_id, name, metadata)
+        
+        # Create pipeline record in PostgreSQL
+        Pipeline.objects.create(
+            owner_id=user_id,
+            name=name,
+            minio_path=new_pipeline_path,
+            check_status="success" if valid_pipeline else "failed",
+            check_text=check_text,
+            created=datetime.utcnow()
+        )
 
         return Response(
             {"status": "success", "message": f"Pipeline {name} created successfully."},

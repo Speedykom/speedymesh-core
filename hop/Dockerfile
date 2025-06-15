@@ -1,4 +1,5 @@
-FROM oussamask/hop-web-custom
+# hello@speedykom.de dockerhub account
+FROM speedykom/speedy-hop-custom:1.0
 
 # add installation of inotify tools
 USER root

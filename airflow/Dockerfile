@@ -4,5 +4,4 @@ RUN pip install python-jose
 RUN pip install Authlib
 RUN pip install python-keycloak==4.4.0 
 RUN pip install minio
-RUN pip install prometheus_client
 RUN airflow db upgrade

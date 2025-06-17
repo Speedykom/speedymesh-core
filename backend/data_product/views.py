@@ -17,6 +17,7 @@ from django.utils import timezone
 from utils.minio import client
 from .models import DataProduct, ValidationResult
 from .serializers import DataProductSerializer, ValidationResultSerializer
+from .tasks import trigger_keycloak_role_setup
 from datetime import date
 import requests
 import logging
@@ -321,100 +322,8 @@ class DataProductViewSet(ViewSet):
             except S3Error as e:
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-            # Defining OWNER role
-            dp_owner_role = {
-                "name": f"{data_product.id}_owner",
-                "description": f"With this role, the user can have full access to : {data_product.name}"
-            }
-            keycloak_admin.create_realm_role(dp_owner_role)
-            dp_owner_role = keycloak_admin.get_realm_role(dp_owner_role["name"])
 
-            # Defining VIEWER role
-            dp_viewer_role = {
-                "name": f"{data_product.id}_viewer",
-                "description": f"With this role, the user can view the data product: {data_product.name}"
-            }
-            keycloak_admin.create_realm_role(dp_viewer_role)
-            dp_viewer_role = keycloak_admin.get_realm_role(dp_viewer_role["name"])
-
-            # Defining EDITOR role
-            dp_editor_role = {
-                "name": f"{data_product.id}_editor",
-                "description": f"With this role, the user can edit the data product: {data_product.name}"
-            }
-            keycloak_admin.create_realm_role(dp_editor_role)
-            dp_editor_role = keycloak_admin.get_realm_role(dp_editor_role["name"])
-
-            # Defining CONSUMER role
-            dp_consumer_role = {
-                "name": f"{data_product.id}_consumer",
-                "description": f"With this role, the user can consume the data product: {data_product.name}"
-            }
-            keycloak_admin.create_realm_role(dp_consumer_role)
-            dp_consumer_role = keycloak_admin.get_realm_role(dp_consumer_role["name"])
-
-
-            # Defining the composite relationship between the role
-            # owner is composed of: editor - consumer - viewer
-            # editor is composed of: viewer - consumer
-            # consumer is composed of : viewer
-            keycloak_admin.add_composite_realm_roles_to_role(dp_owner_role["name"], [dp_editor_role, dp_consumer_role, dp_viewer_role])
-            keycloak_admin.add_composite_realm_roles_to_role(dp_editor_role["name"], [dp_consumer_role, dp_viewer_role])
-            keycloak_admin.add_composite_realm_roles_to_role(dp_consumer_role["name"], [dp_viewer_role])
-            # Always assing the owner role to the current user
-            assign_role_to_user(user_id= current_user["id"], role_name=dp_owner_role["name"])
-
-
-            # Assing owner to admin
-            team_admins = get_team_admins(team_id)
-            if data_product.access_type == "public":
-                for team_admin in team_admins:
-                    assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                    # Notify team admins
-                    if team_admin['id'] != owner_id:  # To not notify owner twice
-                        self.notification_service.notify_user_sync(
-                            user_id=team_admin['id'],
-                            message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
-                            title="New Data Product",
-                            notification_type="DataProductChanged"
-                        )
-
-                # Assing editor to the team
-
-                # Assing editor to the team
-                assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
-                # Assign the viewer role to all speedymesh users by adding
-                # the viewer role as composing role of public_dataproducts role
-                keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
-
-            elif data_product.access_type == "teamonly":
-                if data_product.access_type != "private":
-                    team_admins = get_team_admins(team_id)
-                    for team_admin in team_admins:
-                        assign_role_to_user(user_id=team_admin['id'], role_name=dp_owner_role["name"])
-                        if team_admin['id'] != owner_id:
-                            self.notification_service.notify_user_sync(
-                                user_id=team_admin['id'],
-                                message=f"New data product '{data_product.name}' has been created in your team by {owner_name}",
-                                title="New Data Product",
-                                notification_type="DataProductChanged"
-                            )
-                    assign_role_to_team(team_id=data_product.team_id, role_name=dp_editor_role["name"])
-
-                elif data_product.access_type == "public":
-                    keycloak_admin.add_composite_realm_roles_to_role("public_dataproducts", [dp_viewer_role])
-
-
-
-
-            self.notification_service.notify_user_sync(
-                user_id=owner_id,
-                message=f"You have successfully created the data product: {data_product.name}",
-                title="Data Product Created",
-                notification_type="SUCCESS"
-            )
-
-
+            trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -507,7 +416,6 @@ class DataProductViewSet(ViewSet):
                 error_type = "S3Error" if isinstance(e, S3Error) else "Error"
                 logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
 
-        return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @team_org_membership_required

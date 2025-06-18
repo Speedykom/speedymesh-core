@@ -14,6 +14,8 @@ COPY_HOP_FILES_DIR = os.path.abspath(
     os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", ""))
 )
 
+COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/shared-datasets/")
+
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
@@ -62,6 +64,7 @@ INSTALLED_APPS = [
     "organization",
     "backup",
     "datahub",
+    "shared_datasets",
     *ENABLED_APPS,
 ]
 

@@ -7,7 +7,11 @@ import {
   GlobeAltIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/solid';
-import { BellIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
+import {
+  BellIcon,
+  ClipboardDocumentIcon,
+  LinkIcon,
+} from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -308,6 +312,19 @@ export default function TopBar() {
                       >
                         <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
                         {t('accessRequests')}
+                      </Link>
+                    )}
+                  </Menu.Item>
+                  <Menu.Item>
+                    {({ active }) => (
+                      <Link
+                        href="/cohis-integration"
+                        className={`${
+                          active ? 'bg-[#00764B] text-white' : 'text-gray-700'
+                        } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                      >
+                        <LinkIcon className="h-4 w-4 mr-2" />
+                        {t('cohisIntegration.title')}
                       </Link>
                     )}
                   </Menu.Item>

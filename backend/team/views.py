@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams, get_all_teams_admins
+from utils.policy_team_manager import can_remove_from_group
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -224,9 +225,6 @@ class TeamsView(APIView):
             current_admins = admin.get_group_members(id)
             for admin_user in current_admins:
                 # Check if removal is allowed (policy team protection)
-                from utils.policy_team_manager import can_remove_from_group
-                from utils.keycloak_auth import retrieve_current_user_id
-                
                 current_user_id = retrieve_current_user_id(request)
                 removal_check = can_remove_from_group(admin_user['id'], id, current_user_id)
                 
@@ -380,9 +378,6 @@ class TeamMemberManagement(APIView):
 
     def delete(self, request, team_id=None):
         try:
-            from utils.policy_team_manager import can_remove_from_group
-            from utils.keycloak_auth import retrieve_current_user_id
-            
             keycloak_admin = get_keycloak_admin()
             
             user_id = request.data.get('user_id')

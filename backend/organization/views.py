@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_organization_admin
-from utils.policy_team_manager import add_user_to_policy_team
+from utils.policy_team_manager import add_user_to_policy_team, can_remove_from_group
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 import json
@@ -129,9 +129,6 @@ class OrganizationsView(APIView):
                 return JsonResponse({"error": "failed to get the organization admin"}, status=400)
             
             # Check if removal is allowed (policy team protection)
-            from utils.policy_team_manager import can_remove_from_group
-            from utils.keycloak_auth import retrieve_current_user_id
-            
             current_user_id = retrieve_current_user_id(request)
             removal_check = can_remove_from_group(old_admin[0]["id"], id, current_user_id)
             

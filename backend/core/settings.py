@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "data_contract",
     "access_request",
     "organization",
+    "policy_team",
     "backup",
     "datahub",
     *ENABLED_APPS,

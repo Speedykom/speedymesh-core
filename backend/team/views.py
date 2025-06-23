@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams, get_all_teams_admins
+from utils.policy_team_manager import can_remove_from_group
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -223,6 +224,15 @@ class TeamsView(APIView):
 
             current_admins = admin.get_group_members(id)
             for admin_user in current_admins:
+                # Check if removal is allowed (policy team protection)
+                current_user_id = retrieve_current_user_id(request)
+                removal_check = can_remove_from_group(admin_user['id'], id, current_user_id)
+                
+                if not removal_check['allowed']:
+                    return JsonResponse({
+                        'error': f"Cannot reassign team admin: {removal_check['reason']}"
+                    }, status=403)
+                    
                 admin.group_user_remove(user_id=admin_user['id'], group_id=id)
             admin.group_user_add(user_id=new_admin_id, group_id=id)
 
@@ -368,13 +378,19 @@ class TeamMemberManagement(APIView):
 
     def delete(self, request, team_id=None):
         try:
-            
             keycloak_admin = get_keycloak_admin()
             
             user_id = request.data.get('user_id')
             
             if not user_id:
                 return JsonResponse({'error': 'user id is required'}, status=400)
+            
+            # Check if removal is allowed (policy team protection)
+            current_user_id = retrieve_current_user_id(request)
+            removal_check = can_remove_from_group(user_id, team_id, current_user_id)
+            
+            if not removal_check['allowed']:
+                return JsonResponse({'error': removal_check['reason']}, status=403)
             
             keycloak_admin.group_user_remove(user_id=user_id, group_id=team_id)
             

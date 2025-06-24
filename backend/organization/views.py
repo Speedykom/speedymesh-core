@@ -31,10 +31,16 @@ class OrganizationsView(APIView):
             if current_user_id is None:
                 return JsonResponse({"message": "Unauthorized"}, status=404)
             groups = keycloak_admin.get_groups()
-            for group in groups:
+            
+            # Filter out the Governance Group from organization listing
+            # as it's not a real organization
+            organization_groups = [group for group in groups 
+                                 if group.get("name") != "Governance Group"]
+            
+            for group in organization_groups:
                 members = keycloak_admin.get_group_members(group["id"])
                 group["organization_admin"] = members[0] if members else None
-            data = {"organizations": groups}
+            data = {"organizations": organization_groups}
             return Response(data)
         else:
             keycloak_admin = get_keycloak_admin()
@@ -259,7 +265,13 @@ class OrganizationMap(APIView):
         if not groups:
             return Response({"error": "no organizations found"}, status=status.HTTP_404_NOT_FOUND)
         
-        organizations = [{"id": group["id"], "name": group["name"], "path": group["path"]} for group in groups]
+        # Filter out the Governance Group from organization mapping
+        # as it's not a real organization
+        organization_groups = [group for group in groups 
+                             if group.get("name") != "Governance Group"]
+        
+        organizations = [{"id": group["id"], "name": group["name"], "path": group["path"]} 
+                        for group in organization_groups]
         dp_count = DataProduct.objects.count()
         dc_count = DataContract.objects.count()
         

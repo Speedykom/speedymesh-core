@@ -116,6 +116,9 @@ def get_all_teams():
     teams = []
     existing_groups = keycloak_admin.get_groups()
     for group in existing_groups:
+        # Skip the Governance Group as it's not a real organization
+        if group.get("name") == "Governance Group":
+            continue
         if 'subGroups' in group:
             teams.extend(group['subGroups']) 
     return teams

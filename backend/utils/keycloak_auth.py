@@ -140,6 +140,10 @@ def is_user_active_admin(user_id):
     """
     Check if a user is currently an active Team Admin or Organization Admin.
     Returns True if the user is an admin, False otherwise.
+    
+    Note: Being a member of the "Governance Group" (Policy Team) alone does not 
+    count as being an active admin - this is an exception to allow deletion/disable 
+    of users who are only in the governance group.
     """
     try:
         keycloak_admin = get_keycloak_admin()
@@ -170,7 +174,9 @@ def is_user_active_admin(user_id):
             all_groups = keycloak_admin.get_groups()
             for group in all_groups:
                 # Organizations are top-level groups (path count is 1)
-                if group["path"].count("/") == 1:
+                # Exclude the "Governance Group" from blocking deletion/disable
+                if (group["path"].count("/") == 1 and 
+                    group.get("name") != "Governance Group"):
                     org_members = keycloak_admin.get_group_members(group["id"])
                     # First member is typically the admin
                     if org_members and org_members[0]["id"] == user_id:

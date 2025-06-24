@@ -78,7 +78,11 @@ class OrganizationsView(APIView):
 
         user_groups = keycloak_admin.get_user_groups(admin_id)
 
-        number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+        # Count top-level groups but exclude the "Governance Group" 
+        # as it's not a real organization
+        number_of_owned_orgs = sum(1 for e in user_groups 
+                                 if e["path"].count("/") == 1 and 
+                                 e.get("name") != "Governance Group")
         
         if number_of_owned_orgs >= 1:
             return JsonResponse({"validation": "user already owns an organization"})
@@ -119,7 +123,11 @@ class OrganizationsView(APIView):
             
             user_groups = admin.get_user_groups(organization_admin)
             
-            number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+            # Count top-level groups but exclude the "Governance Group" 
+            # as it's not a real organization
+            number_of_owned_orgs = sum(1 for e in user_groups 
+                                     if e["path"].count("/") == 1 and 
+                                     e.get("name") != "Governance Group")
             
             if number_of_owned_orgs >= 1:
                 return JsonResponse({"validation": "user already owns an organization"})

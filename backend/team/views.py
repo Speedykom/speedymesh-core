@@ -291,12 +291,17 @@ class TeamMemberManagement(APIView):
             else:
                 user_id = retrieve_current_user_id(request)
                 orgs = admin.get_groups()
+                
+                # Filter out the Governance Group as it's not a real organization
+                organization_groups = [org for org in orgs 
+                                     if org.get("name") != "Governance Group"]
+                
                 teams_ids = []
-                for org in orgs:
+                for org in organization_groups:
                     teams_ids.append(org['id'])
 
                 all_teams = []
-                for org in orgs:
+                for org in organization_groups:
                     if org.get('subGroups'):
                         for subgroup in org['subGroups']:
                             all_teams.append(subgroup)

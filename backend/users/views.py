@@ -37,7 +37,16 @@ class UsersView(APIView):
             if organization_admin_exists:
                 groups = keycloak_admin.get_user_groups(current_user_id)
                 
-                group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
+                # Get the organization group (top-level group that's not the Governance Group)
+                org_groups = [group for group in groups 
+                             if group['path'].count('/') == 1 and 
+                             group.get('name') != 'Governance Group']
+                
+                if not org_groups:
+                    # No organization found, return empty result
+                    return JsonResponse({"users": []}, status=200)
+                
+                group_id = org_groups[0]['id']
 
                 organization = keycloak_admin.get_group(group_id)
                 ids = [d['id'] for d in [organization] + organization.get('subGroups', [])]

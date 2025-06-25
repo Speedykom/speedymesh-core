@@ -756,13 +756,13 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 notification_service = NotificationService()
                 #Fetch users with consumer role (includes owner and editor due to composite roles)
                 user_roles = list_users_with_roles_on_data_product(data_product_id)
-                consumer_ids = [
-                    user["id"] for user in user_roles
-                    if any(role in [f"{data_product_id}_consumer", f"{data_product_id}_editor", f"{data_product_id}_owner"] for role in user.get("roles", []))
-                ]
-                data_contract_owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
-                if data_contract_owner_id and data_contract_owner_id not in consumer_ids:
-                    consumer_ids.append(data_contract_owner_id)  # Add data contract owner to notification list
+                consumer_ids = set()
+                for user in user_roles:
+                    if any(role in ["owner", "editor", "consumer"] for role in user.get("permissions", [])):
+                        consumer_ids.add(user["user_id"])
+                data_contract_owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'), None)
+                if data_contract_owner_id:
+                    consumer_ids.add(data_contract_owner_id)  # Add data contract owner to notification list
                 failure_reasons = [
                     f"{check['name']}: {check['reason'] or 'No reason provided'}"
                     for check in checks_results if check["result"] == "failed"
@@ -774,7 +774,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 formatted_message = (
                     f"DATA PRODUCT '{data_product.name}' (ID: {data_product_id}) failed validation.\n\n"
                     f"❌ FAILURE REASONS: \n{failure_message}\n\n"
-                    f"🕒 VALIDATED AT:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
+                    f"🕒 VALIDATED ON:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
                 )
                 # Send notification to each consumer
                 for user_id in consumer_ids:

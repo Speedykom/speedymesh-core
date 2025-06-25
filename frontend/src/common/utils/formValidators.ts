@@ -87,50 +87,44 @@ export const validateDummyData = (
     }
   });
 
-  // Perform uniqueness check only for the first row to avoid duplicate errors
-  if (rowIndex === 0) {
-    const uniqueValues: { [key: string]: Map<string, number[]> } = {};
-    properties.forEach((prop) => {
-      if (
-        prop.constraints?.includes('UNIQUE') ||
-        prop.constraints?.includes('PRIMARY KEY')
-      ) {
-        uniqueValues[prop.name] = new Map<string, number[]>();
-        allRows.forEach((row, idx) => {
-          const value = row[prop.name];
-          if (value !== undefined && value !== '') {
-            // Use case-sensitive comparison for all types
-            const normalizedValue = String(value);
-            const existingRows =
-              uniqueValues[prop.name].get(normalizedValue) || [];
-            uniqueValues[prop.name].set(normalizedValue, [
-              ...existingRows,
-              idx,
-            ]);
-          }
-        });
-      }
-    });
-
-    // Add uniqueness errors
-    Object.keys(uniqueValues).forEach((key) => {
-      const valueMap = uniqueValues[key];
-      valueMap.forEach((rows, value) => {
-        if (rows.length > 1) {
-          const isPrimaryKey = properties
-            .find((prop) => prop.name === key)
-            ?.constraints?.includes('PRIMARY KEY');
-          errors.push(
-            `Field ${key} must be ${
-              isPrimaryKey ? 'a unique primary key' : 'unique'
-            } but has duplicate value '${value}' in rows ${rows
-              .map((r) => r + 1)
-              .join(', ')}.`
-          );
+  const uniqueValues: { [key: string]: Map<string, number[]> } = {};
+  properties.forEach((prop) => {
+    if (
+      prop.constraints?.includes('UNIQUE') ||
+      prop.constraints?.includes('PRIMARY KEY')
+    ) {
+      uniqueValues[prop.name] = new Map<string, number[]>();
+      allRows.forEach((row, idx) => {
+        const value = row[prop.name];
+        if (value !== undefined && value !== '') {
+          // Use case-sensitive comparison for all types
+          const normalizedValue = String(value);
+          const existingRows =
+            uniqueValues[prop.name].get(normalizedValue) || [];
+          uniqueValues[prop.name].set(normalizedValue, [...existingRows, idx]);
         }
       });
+    }
+  });
+
+  // Add uniqueness errors
+  Object.keys(uniqueValues).forEach((key) => {
+    const valueMap = uniqueValues[key];
+    valueMap.forEach((rows, value) => {
+      if (rows.length > 1) {
+        const isPrimaryKey = properties
+          .find((prop) => prop.name === key)
+          ?.constraints?.includes('PRIMARY KEY');
+        errors.push(
+          `Field ${key} must be ${
+            isPrimaryKey ? 'a unique primary key' : 'unique'
+          } but has duplicate value '${value}' in rows ${rows
+            .map((r) => r + 1)
+            .join(', ')}.`
+        );
+      }
     });
-  }
+  });
 
   return { isValid: errors.length === 0, errors };
 };

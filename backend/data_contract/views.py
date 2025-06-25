@@ -756,13 +756,13 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 notification_service = NotificationService()
                 #Fetch users with consumer role (includes owner and editor due to composite roles)
                 user_roles = list_users_with_roles_on_data_product(data_product_id)
-                consumer_ids = set()
+                notifiedUserIds = set()
                 for user in user_roles:
                     if any(role in ["owner", "editor", "consumer"] for role in user.get("permissions", [])):
-                        consumer_ids.add(user["user_id"])
+                        notifiedUserIds.add(user["user_id"])
                 data_contract_owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'), None)
                 if data_contract_owner_id:
-                    consumer_ids.add(data_contract_owner_id)  # Add data contract owner to notification list
+                    notifiedUserIds.add(data_contract_owner_id)  # Add data contract owner to notification list
                 failure_reasons = [
                     f"{check['name']}: {check['reason'] or 'No reason provided'}"
                     for check in checks_results if check["result"] == "failed"
@@ -777,7 +777,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                     f"🕒 VALIDATED ON:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
                 )
                 # Send notification to each consumer
-                for user_id in consumer_ids:
+                for user_id in notifiedUserIds:
                     try:
                         notification_service.notify_user_sync(
                             user_id=user_id,

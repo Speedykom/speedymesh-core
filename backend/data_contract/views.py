@@ -774,7 +774,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                 formatted_message = (
                     f"DATA PRODUCT '{data_product.name}' (ID: {data_product_id}) failed validation.\n\n"
                     f"❌ FAILURE REASONS: \n{failure_message}\n\n"
-                    f"🕒 TIMESTAMP:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
+                    f"🕒 VALIDATED AT:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
                 )
                 # Send notification to each consumer
                 for user_id in consumer_ids:

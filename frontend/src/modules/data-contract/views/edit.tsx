@@ -8,6 +8,12 @@ import {
   TextInput,
   Select,
   SelectItem,
+  Table,
+  TableHead,
+  TableRow,
+  TableHeaderCell,
+  TableBody,
+  TableCell,
 } from '@tremor/react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
@@ -17,7 +23,10 @@ import {
   useGetDataContractQuery,
   useUpdateDataContractMutation,
 } from '@/modules/data-contract/data-contract';
-import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
+import {
+  isValidObjectOrPropertyName,
+  validateDummyData,
+} from '@/common/utils/formValidators';
 
 const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
 const DATA_OBJECT_TYPES: string[] = ['Table'];
@@ -68,8 +77,11 @@ export const EditDataContract = ({
         logicalType: string;
         constraints: string[];
       }[],
+      example: [] as Record<string, any>[],
     },
   });
+  const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
+  const [dummyDataErrors, setDummyDataErrors] = useState<string[]>([]);
 
   const [newProperty, setNewProperty] = useState({
     name: '',
@@ -80,6 +92,54 @@ export const EditDataContract = ({
   const [editingPropertyIndex, setEditingPropertyIndex] = useState<
     number | null
   >(null);
+
+  const handleDummyDataChange = (
+    rowIndex: number,
+    fieldName: string,
+    value: any
+  ) => {
+    const updatedRows = [...dummyRows];
+    updatedRows[rowIndex] = { ...updatedRows[rowIndex], [fieldName]: value };
+    setDummyRows(updatedRows);
+
+    const allErrors = new Set<string>();
+    updatedRows.forEach((row, idx) => {
+      const { isValid, errors } = validateDummyData(
+        row,
+        formData.schema.properties,
+        updatedRows,
+        idx
+      );
+      if (!isValid) {
+        errors.forEach((error) => allErrors.add(error));
+      }
+    });
+    setDummyDataErrors(Array.from(allErrors));
+  };
+
+  const addDummyRow = () => {
+    if (dummyRows.length < 10) {
+      setDummyRows([...dummyRows, {}]);
+    }
+  };
+
+  const removeDummyRow = (index: number) => {
+    const updatedRows = dummyRows.filter((_, i) => i !== index);
+    setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
+    const allErrors = new Set<string>();
+    updatedRows.forEach((row, idx) => {
+      const { isValid, errors } = validateDummyData(
+        row,
+        formData.schema.properties,
+        updatedRows,
+        idx
+      );
+      if (!isValid) {
+        errors.forEach((error) => allErrors.add(error));
+      }
+    });
+    setDummyDataErrors(Array.from(allErrors));
+  };
 
   const handleEditProperty = (index: number) => {
     setEditingPropertyIndex(index);
@@ -177,6 +237,11 @@ export const EditDataContract = ({
   };
 
   const isFormValid = () => {
+    const hasValidDummyData = dummyRows.some(
+      (row) =>
+        Object.keys(row).length > 0 &&
+        Object.values(row).some((value) => value !== '' && value != null)
+    );
     return (
       formData.name &&
       (formData.description.purpose ||
@@ -186,7 +251,9 @@ export const EditDataContract = ({
       formData.schema.name &&
       isValidObjectOrPropertyName(formData.schema.name) &&
       formData.schema.physicalType &&
-      formData.schema.properties.length > 0
+      formData.schema.properties.length > 0 &&
+      hasValidDummyData &&
+      dummyDataErrors.length === 0
     );
   };
 
@@ -210,6 +277,11 @@ export const EditDataContract = ({
         schema: {
           ...formData.schema,
           properties: transformConstraints(formData.schema.properties),
+          example: dummyRows.filter(
+            (row) =>
+              Object.keys(row).length > 0 &&
+              Object.values(row).some((value) => value !== '' && value != null)
+          ),
         },
       };
 
@@ -253,13 +325,16 @@ export const EditDataContract = ({
                         .trim(); //
                     }),
                 })) || [],
+              example: contractData.schema.example || [{}],
             }
           : {
               name: '',
               physicalType: '',
               properties: [],
+              example: [{}],
             },
       });
+      setDummyRows(contractData.schema?.example || [{}]);
     }
   }, [contractData]);
 
@@ -604,6 +679,80 @@ export const EditDataContract = ({
                   ? t('dataContract.editDataContract.savePropertyButton')
                   : t('dataContract.editDataContract.addNewPropertyButton')}
               </Button>
+              {/* Dummy Data Section */}
+              {formData.schema.properties.length > 0 && (
+                <div className="mt-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('dataContract.addDataContract.dummyDataLabel')}
+                  </label>
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        {formData.schema.properties.map((prop) => (
+                          <TableHeaderCell
+                            key={prop.name}
+                            className="text-center"
+                          >
+                            {prop.name} ({prop.logicalType})
+                          </TableHeaderCell>
+                        ))}
+                        {dummyRows.length > 1 && (
+                          <TableHeaderCell className="text-center">
+                            {t('dataContract.editDataContract.actionsLabel')}
+                          </TableHeaderCell>
+                        )}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {dummyRows.map((row, rowIndex) => (
+                        <TableRow key={rowIndex}>
+                          {formData.schema.properties.map((prop) => (
+                            <TableCell key={prop.name} className="p-2">
+                              <TextInput
+                                value={row[prop.name] || ''}
+                                onChange={(e) =>
+                                  handleDummyDataChange(
+                                    rowIndex,
+                                    prop.name,
+                                    e.target.value
+                                  )
+                                }
+                                placeholder={`Enter ${prop.logicalType} value`}
+                                className="w-full"
+                              />
+                            </TableCell>
+                          ))}
+                          {dummyRows.length > 1 && (
+                            <TableCell className="text-center">
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => removeDummyRow(rowIndex)}
+                              >
+                                {t('dataContract.addDataContract.removeRow')}
+                              </Button>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {dummyDataErrors.length > 0 && (
+                    <div className="mt-2 text-sm text-red-600">
+                      {dummyDataErrors.map((error, idx) => (
+                        <p key={idx}>{error}</p>
+                      ))}
+                    </div>
+                  )}
+                  <Button
+                    className="mt-4 bg-primary hover:bg-primary-dark text-white"
+                    onClick={addDummyRow}
+                    disabled={dummyRows.length >= 10}
+                  >
+                    {t('dataContract.addDataContract.addDummyRow')}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>

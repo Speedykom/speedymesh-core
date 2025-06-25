@@ -400,6 +400,9 @@ export default function ContractDetailsPage() {
                     </p>
 
                     {/* Schema Properties Table */}
+                    <p className="text-lg font-bold text-gray-800 mt-4">
+                      {t('dataContract.SchemaProperties')}
+                    </p>
                     {contract.schema?.properties?.length > 0 ? (
                       <table className="table-auto w-full text-left">
                         <thead>
@@ -448,6 +451,46 @@ export default function ContractDetailsPage() {
                     ) : (
                       <p className="text-gray-600">
                         {t('dataContract.noSchemaFields')}
+                      </p>
+                    )}
+                    {/* Example Data Table */}
+                    {contract.schema?.example?.length > 0 ? (
+                      <div className="mt-6">
+                        <p className="text-lg font-bold text-gray-800">
+                          {t('dataContract.addDataContract.dummyDataLabel')}
+                        </p>
+                        <table className="table-auto w-full text-left">
+                          <thead>
+                            <tr className="border-b-2">
+                              {contract.schema.properties.map((prop) => (
+                                <th
+                                  key={prop.name}
+                                  className="p-2 text-gray-800"
+                                >
+                                  {prop.name}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {contract.schema.example.map((row, index) => (
+                              <tr key={index} className="border-b">
+                                {contract.schema.properties.map((prop) => (
+                                  <td
+                                    key={prop.name}
+                                    className="p-2 text-gray-600"
+                                  >
+                                    {row[prop.name] ?? '-'}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="text-gray-600 mt-6">
+                        {t('dataContract.noExampleData')}
                       </p>
                     )}
                   </div>

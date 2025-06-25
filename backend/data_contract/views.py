@@ -776,7 +776,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                     f"❌ FAILURE REASONS: \n{failure_message}\n\n"
                     f"🕒 VALIDATED ON:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
                 )
-                # Send notification to each consumer
+                # Send notification
                 for user_id in notifiedUserIds:
                     try:
                         notification_service.notify_user_sync(

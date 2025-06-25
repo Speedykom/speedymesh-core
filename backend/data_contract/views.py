@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from data_contract.models import DataContract as DataContractModel
 from data_product.models import DataProduct as DataProductModel, ValidationResult
 from django.utils import timezone
-from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins
+from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins, list_users_with_roles_on_data_product
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.decorators import team_org_membership_required
 import logging
@@ -750,6 +750,44 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
 
             # Save validation result to database
             ValidationResult.objects.create(**validation_result)
+
+            # Notify consumers on validation failure
+            if run.result.value == "failed":
+                notification_service = NotificationService()
+                #Fetch users with consumer role (includes owner and editor due to composite roles)
+                user_roles = list_users_with_roles_on_data_product(data_product_id)
+                consumer_ids = [
+                    user["id"] for user in user_roles
+                    if any(role in [f"{data_product_id}_consumer", f"{data_product_id}_editor", f"{data_product_id}_owner"] for role in user.get("roles", []))
+                ]
+                data_contract_owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'))
+                if data_contract_owner_id and data_contract_owner_id not in consumer_ids:
+                    consumer_ids.append(data_contract_owner_id)  # Add data contract owner to notification list
+                failure_reasons = [
+                    f"{check['name']}: {check['reason'] or 'No reason provided'}"
+                    for check in checks_results if check["result"] == "failed"
+                ]  
+                failure_message = (
+                    "\n".join(failure_reasons) 
+                    if failure_reasons else "Validation failed without specific reasons."
+                )
+                formatted_message = (
+                    f"DATA PRODUCT '{data_product.name}' (ID: {data_product_id}) failed validation.\n\n"
+                    f"❌ FAILURE REASONS: \n{failure_message}\n\n"
+                    f"🕒 TIMESTAMP:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
+                )
+                # Send notification to each consumer
+                for user_id in consumer_ids:
+                    try:
+                        notification_service.notify_user_sync(
+                            user_id=user_id,
+                            message=formatted_message,
+                            title="Data Contract Validation Failure",
+                            notification_type="VALIDATION_FAILURE"
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to send notification to user {user_id}: {str(e)}")
+
             return validation_result
         finally:
             if os.path.exists(temp_file_path):

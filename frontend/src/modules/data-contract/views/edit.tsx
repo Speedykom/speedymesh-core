@@ -111,7 +111,7 @@ export const EditDataContract = ({
         idx
       );
       if (!isValid) {
-        errors.forEach((error) => allErrors.push(`Row ${idx + 1}: ${error}`));
+        errors.forEach((error) => allErrors.push(error));
       }
     });
     setDummyDataErrors(allErrors);
@@ -135,7 +135,7 @@ export const EditDataContract = ({
         idx
       );
       if (!isValid) {
-        errors.forEach((error) => allErrors.push(`Row ${idx + 1}: ${error}`));
+        errors.forEach((error) => allErrors.push(error));
       }
     });
     setDummyDataErrors(allErrors);

@@ -102,7 +102,7 @@ export const EditDataContract = ({
     updatedRows[rowIndex] = { ...updatedRows[rowIndex], [fieldName]: value };
     setDummyRows(updatedRows);
 
-    const allErrors: string[] = [];
+    const allErrors = new Set<string>();
     updatedRows.forEach((row, idx) => {
       const { isValid, errors } = validateDummyData(
         row,
@@ -111,10 +111,10 @@ export const EditDataContract = ({
         idx
       );
       if (!isValid) {
-        errors.forEach((error) => allErrors.push(error));
+        errors.forEach((error) => allErrors.add(error));
       }
     });
-    setDummyDataErrors(allErrors);
+    setDummyDataErrors(Array.from(allErrors));
   };
 
   const addDummyRow = () => {
@@ -126,7 +126,7 @@ export const EditDataContract = ({
   const removeDummyRow = (index: number) => {
     const updatedRows = dummyRows.filter((_, i) => i !== index);
     setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
-    const allErrors: string[] = [];
+    const allErrors = new Set<string>();
     updatedRows.forEach((row, idx) => {
       const { isValid, errors } = validateDummyData(
         row,
@@ -135,10 +135,10 @@ export const EditDataContract = ({
         idx
       );
       if (!isValid) {
-        errors.forEach((error) => allErrors.push(error));
+        errors.forEach((error) => allErrors.add(error));
       }
     });
-    setDummyDataErrors(allErrors);
+    setDummyDataErrors(Array.from(allErrors));
   };
 
   const handleEditProperty = (index: number) => {
@@ -237,6 +237,11 @@ export const EditDataContract = ({
   };
 
   const isFormValid = () => {
+    const hasValidDummyData = dummyRows.some(
+      (row) =>
+        Object.keys(row).length > 0 &&
+        Object.values(row).some((value) => value !== '' && value != null)
+    );
     return (
       formData.name &&
       (formData.description.purpose ||
@@ -246,7 +251,9 @@ export const EditDataContract = ({
       formData.schema.name &&
       isValidObjectOrPropertyName(formData.schema.name) &&
       formData.schema.physicalType &&
-      formData.schema.properties.length > 0
+      formData.schema.properties.length > 0 &&
+      hasValidDummyData &&
+      dummyDataErrors.length === 0
     );
   };
 
@@ -270,6 +277,11 @@ export const EditDataContract = ({
         schema: {
           ...formData.schema,
           properties: transformConstraints(formData.schema.properties),
+          example: dummyRows.filter(
+            (row) =>
+              Object.keys(row).length > 0 &&
+              Object.values(row).some((value) => value !== '' && value != null)
+          ),
         },
       };
 

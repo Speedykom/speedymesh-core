@@ -111,7 +111,7 @@ export const AddDataContract = ({
     setDummyRows(updatedRows);
 
     // Validate all rows
-    const allErrors: string[] = [];
+    const allErrors = new Set<string>();
     updatedRows.forEach((row, idx) => {
       const { isValid, errors } = validateDummyData(
         row,
@@ -120,10 +120,10 @@ export const AddDataContract = ({
         idx
       );
       if (!isValid) {
-        errors.forEach((error) => allErrors.push(error));
+        errors.forEach((error) => allErrors.add(error));
       }
     });
-    setDummyDataErrors(allErrors);
+    setDummyDataErrors(Array.from(allErrors));
   };
 
   const addDummyRow = () => {
@@ -136,7 +136,7 @@ export const AddDataContract = ({
     const updatedRows = dummyRows.filter((_, i) => i !== index);
     setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
     // Revalidate remaining rows
-    const allErrors: string[] = [];
+    const allErrors = new Set<string>();
     updatedRows.forEach((row, idx) => {
       const { isValid, errors } = validateDummyData(
         row,
@@ -145,10 +145,10 @@ export const AddDataContract = ({
         idx
       );
       if (!isValid) {
-        errors.forEach((error) => allErrors.push(error));
+        errors.forEach((error) => allErrors.add(error));
       }
     });
-    setDummyDataErrors(allErrors);
+    setDummyDataErrors(Array.from(allErrors));
   };
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
@@ -253,7 +253,11 @@ export const AddDataContract = ({
         schema: {
           ...formData.schema,
           properties: transformConstraints(formData.schema.properties),
-          example: dummyRows.filter((row) => Object.keys(row).length > 0),
+          example: dummyRows.filter(
+            (row) =>
+              Object.keys(row).length > 0 &&
+              Object.values(row).some((value) => value !== '' && value != null)
+          ),
         },
       };
 

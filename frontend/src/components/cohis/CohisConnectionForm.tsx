@@ -1,0 +1,221 @@
+import React from 'react';
+import { TextInput, Button, Card, Badge } from '@tremor/react';
+import { useTranslation } from 'react-i18next';
+import {
+  type CohisConnectionConfig,
+  type CohisValidationErrors,
+  type CohisDataset,
+} from '@/hooks/useCohisIntegration';
+
+interface CohisConnectionFormProps {
+  config: CohisConnectionConfig;
+  onConfigChange: (config: CohisConnectionConfig) => void;
+  onTestConnection: () => Promise<void>;
+  isConnecting: boolean;
+  isConnected: boolean;
+  validationErrors: CohisValidationErrors;
+  datasets: CohisDataset[];
+  selectedDataset?: string;
+  onDatasetSelect: (datasetId: string) => void;
+}
+
+export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
+  config,
+  onConfigChange,
+  onTestConnection,
+  isConnecting,
+  isConnected,
+  validationErrors,
+  datasets,
+  selectedDataset,
+  onDatasetSelect,
+}) => {
+  const { t } = useTranslation();
+
+  const handleEndpointChange = (value: string) => {
+    onConfigChange({ ...config, endpoint: value });
+  };
+
+  const handleTokenChange = (value: string) => {
+    onConfigChange({ ...config, token: value });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Connection Configuration */}
+      <Card className="p-6">
+        <h3 className="text-lg font-semibold text-gray-800 mb-4">
+          {t(
+            'cohisIntegration.connectionConfig',
+            'COHIS Connection Configuration'
+          )}
+        </h3>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {t('cohisIntegration.endpoint', 'COHIS API Endpoint')}
+              <span className="text-red-500 ml-1">*</span>
+            </label>
+            <TextInput
+              value={config.endpoint}
+              onChange={(e) => handleEndpointChange(e.target.value)}
+              placeholder="https://portal.example.org/api"
+              error={!!validationErrors.endpoint}
+              errorMessage={validationErrors.endpoint}
+              className="w-full"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              {t(
+                'cohisIntegration.endpointHelp',
+                'Enter the base URL of your COHIS API endpoint'
+              )}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {t('cohisIntegration.token', 'Authentication Token')}
+              <span className="text-red-500 ml-1">*</span>
+            </label>
+            <TextInput
+              type="password"
+              value={config.token}
+              onChange={(e) => handleTokenChange(e.target.value)}
+              placeholder="Enter your COHIS authentication token"
+              error={!!validationErrors.token}
+              errorMessage={validationErrors.token}
+              className="w-full"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              {t(
+                'cohisIntegration.tokenHelp',
+                'Bearer token with read permissions for datasets'
+              )}
+            </p>
+          </div>
+
+          {validationErrors.connection && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-3">
+              <p className="text-sm text-red-700">
+                {validationErrors.connection}
+              </p>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={onTestConnection}
+              disabled={isConnecting || !config.endpoint || !config.token}
+              loading={isConnecting}
+              className={`${
+                isConnected
+                  ? 'bg-green-600 hover:bg-green-700'
+                  : 'bg-blue-600 hover:bg-blue-700'
+              }`}
+            >
+              {isConnecting
+                ? t('cohisIntegration.connecting', 'Connecting...')
+                : isConnected
+                  ? t('cohisIntegration.reconnect', 'Reconnect')
+                  : t('cohisIntegration.testConnection', 'Test Connection')}
+            </Button>
+
+            {isConnected && (
+              <Badge color="green" size="lg">
+                {t('cohisIntegration.connected', 'Connected')}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      {/* Dataset Selection */}
+      {isConnected && datasets.length > 0 && (
+        <Card className="p-6">
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">
+            {t('cohisIntegration.datasetSelection', 'Select Dataset')}
+          </h3>
+
+          <div className="grid grid-cols-1 gap-3 max-h-60 overflow-y-auto">
+            {datasets.map((dataset) => (
+              <div
+                key={dataset.id}
+                onClick={() => onDatasetSelect(dataset.id)}
+                className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                  selectedDataset === dataset.id
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                }`}
+              >
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h4 className="font-medium text-gray-900">
+                      {dataset.name}
+                    </h4>
+                    {dataset.description && (
+                      <p className="text-sm text-gray-600 mt-1">
+                        {dataset.description}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                      {dataset.category && (
+                        <Badge color="gray" size="sm">
+                          {dataset.category}
+                        </Badge>
+                      )}
+                      {dataset.recordCount && (
+                        <span>{dataset.recordCount} records</span>
+                      )}
+                      {dataset.lastUpdated && (
+                        <span>
+                          Updated:{' '}
+                          {new Date(dataset.lastUpdated).toLocaleDateString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {selectedDataset === dataset.id && (
+                    <div className="text-blue-500">
+                      <svg
+                        className="w-5 h-5"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* No datasets found */}
+      {isConnected && datasets.length === 0 && (
+        <Card className="p-6">
+          <div className="text-center text-gray-500">
+            <p>
+              {t(
+                'cohisIntegration.noDatasetsFound',
+                'No datasets found in the COHIS system.'
+              )}
+            </p>
+            <p className="text-sm mt-1">
+              {t(
+                'cohisIntegration.checkPermissions',
+                'Please check your token permissions.'
+              )}
+            </p>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};

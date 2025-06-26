@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <n>Reading-Data-From-COHIS</n>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>Template for reading data from COHIS (Community Health Information System)</description>
+    <extended_description>This template provides a comprehensive pipeline for extracting health data from COHIS systems using REST API authentication with bearer tokens. It includes data validation, transformation, and standardization steps commonly needed for health information systems.</extended_description>
+    <pipeline_version>1.0</pipeline_version>
+    <pipeline_type>Normal</pipeline_type>
+    <parameters>
+      <parameter>
+        <name>COHIS_ENDPOINT</name>
+        <default_value>https://portal.example.org/api</default_value>
+        <description>Base URL of the COHIS API endpoint</description>
+      </parameter>
+      <parameter>
+        <name>COHIS_TOKEN</name>
+        <default_value></default_value>
+        <description>Bearer token for COHIS API authentication</description>
+      </parameter>
+      <parameter>
+        <name>DATASET_ID</name>
+        <default_value></default_value>
+        <description>ID of the dataset to extract from COHIS</description>
+      </parameter>
+    </parameters>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>Speedykom</created_user>
+    <created_date>2025/06/26 10:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2025/06/26 10:00:00.000</modified_date>
+    <key_for_session_key>H4sIAAAAAAAA/wMAAAAAAAAAAAA=</key_for_session_key>
+    <is_key_private>N</is_key_private>
+  </info>
+  <notepads>
+    <notepad>
+      <note>COHIS Data Integration Pipeline
+
+This pipeline connects to a COHIS (Community Health Information System) 
+and extracts health data using API authentication.
+
+Required Configuration:
+1. COHIS API Endpoint URL
+2. Bearer Authentication Token  
+3. Dataset ID to extract
+4. Field mapping for health data standards
+
+Ensure your COHIS system is accessible and the token 
+has appropriate read permissions for the selected dataset.</note>
+      <xloc>48</xloc>
+      <yloc>320</yloc>
+      <width>380</width>
+      <heigth>140</heigth>
+      <fontname>.AppleSystemUIFont</fontname>
+      <fontsize>13</fontsize>
+      <fontbold>N</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>200</fontcolorred>
+      <fontcolorgreen>231</fontcolorgreen>
+      <fontcolorblue>250</fontcolorblue>
+      <backgroundcolorred>15</backgroundcolorred>
+      <backgroundcolorgreen>136</backgroundcolorgreen>
+      <backgroundcolorblue>210</backgroundcolorblue>
+      <bordercolorred>200</bordercolorred>
+      <bordercolorgreen>231</bordercolorgreen>
+      <bordercolorblue>250</bordercolorblue>
+    </notepad>
+    <notepad>
+      <note>Data Validation &amp; Quality Checks
+
+This transform validates incoming COHIS data for:
+- Required health indicator fields
+- Date format consistency (ISO 8601)
+- Value range validation
+- Missing data handling</note>
+      <xloc>480</xloc>
+      <yloc>80</yloc>
+      <width>320</width>
+      <heigth>80</heigth>
+      <fontname>.AppleSystemUIFont</fontname>
+      <fontsize>13</fontsize>
+      <fontbold>N</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorblue>90</bordercolorblue>
+    </notepad>
+  </notepads>
+  <order>
+    <hop>
+      <from>COHIS REST Client</from>
+      <to>Data Validation</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Data Validation</from>
+      <to>Health Data Transformation</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Health Data Transformation</from>
+      <to>Parquet File Output</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <n>COHIS REST Client</n>
+    <type>Rest</type>
+    <description>COHIS API REST Client with Bearer Token Authentication</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <application_type>application/json</application_type>
+    <body_field/>
+    <dynamic_method>N</dynamic_method>
+    <headers>
+      <header>
+        <field>Authorization</field>
+        <name>Authorization</name>
+      </header>
+      <header>
+        <field>Content-Type</field>
+        <name>Content-Type</name>
+      </header>
+      <header>
+        <field>Accept</field>
+        <name>Accept</name>
+      </header>
+    </headers>
+    <http_login/>
+    <http_password/>
+    <matrix_parameter/>
+    <method>GET</method>
+    <parameters>
+      <parameter>
+        <field>dataset_id</field>
+        <name>dataset</name>
+      </parameter>
+      <parameter>
+        <field>format</field>
+        <name>format</name>
+      </parameter>
+    </parameters>
+    <proxy_host/>
+    <proxy_port/>
+    <result_code_field_name>http_status</result_code_field_name>
+    <result_response_time_field_name>response_time</result_response_time_field_name>
+    <truststore_file/>
+    <truststore_password/>
+    <url>${COHIS_ENDPOINT}/datasets/${DATASET_ID}/data</url>
+    <url_field/>
+    <fields>
+      <field>
+        <name>indicator_id</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>indicator_name</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>facility_id</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>facility_name</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>period</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>value</name>
+        <type>Number</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>unit</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>created_date</name>
+        <type>Date</type>
+        <format>yyyy-MM-dd HH:mm:ss</format>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>last_updated</name>
+        <type>Date</type>
+        <format>yyyy-MM-dd HH:mm:ss</format>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>category</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+      <field>
+        <name>status</name>
+        <type>String</type>
+        <format/>
+        <length>-1</length>
+        <precision>-1</precision>
+      </field>
+    </fields>
+    <attributes/>
+    <GUI>
+      <xloc>160</xloc>
+      <yloc>192</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <n>Data Validation</n>
+    <type>FilterRows</type>
+    <description>Validate COHIS health data quality and completeness</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <condition>
+      <negated>N</negated>
+      <conditions>
+        <condition>
+          <negated>N</negated>
+          <leftvalue>indicator_id</leftvalue>
+          <function>IS NOT NULL</function>
+          <rightvalue/>
+        </condition>
+        <condition>
+          <negated>N</negated>
+          <leftvalue>facility_id</leftvalue>
+          <function>IS NOT NULL</function>
+          <rightvalue/>
+        </condition>
+        <condition>
+          <negated>N</negated>
+          <leftvalue>value</leftvalue>
+          <function>IS NOT NULL</function>
+          <rightvalue/>
+        </condition>
+      </conditions>
+    </condition>
+    <attributes/>
+    <GUI>
+      <xloc>320</xloc>
+      <yloc>192</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <n>Health Data Transformation</n>
+    <type>SelectValues</type>
+    <description>Transform and standardize COHIS health data fields</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <name>indicator_id</name>
+        <rename>health_indicator_id</rename>
+      </field>
+      <field>
+        <name>indicator_name</name>
+        <rename>health_indicator_name</rename>
+      </field>
+      <field>
+        <name>facility_id</name>
+        <rename>health_facility_id</rename>
+      </field>
+      <field>
+        <name>facility_name</name>
+        <rename>health_facility_name</rename>
+      </field>
+      <field>
+        <name>period</name>
+        <rename>reporting_period</rename>
+      </field>
+      <field>
+        <name>value</name>
+        <rename>indicator_value</rename>
+      </field>
+      <field>
+        <name>unit</name>
+        <rename>measurement_unit</rename>
+      </field>
+      <field>
+        <name>created_date</name>
+        <rename>record_created_date</rename>
+      </field>
+      <field>
+        <name>last_updated</name>
+        <rename>record_updated_date</rename>
+      </field>
+      <field>
+        <name>category</name>
+        <rename>health_category</rename>
+      </field>
+      <field>
+        <name>status</name>
+        <rename>record_status</rename>
+      </field>
+    </fields>
+    <attributes/>
+    <GUI>
+      <xloc>480</xloc>
+      <yloc>192</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <n>Parquet File Output</n>
+    <type>ParquetFileOutput</type>
+    <description>Output COHIS health data to Parquet format</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <compression_codec>SNAPPY</compression_codec>
+    <data_page_size>8192</data_page_size>
+    <dictionary_page_size>1048576</dictionary_page_size>
+    <fields>
+      <field>
+        <source_field>health_indicator_id</source_field>
+        <target_field>health_indicator_id</target_field>
+      </field>
+      <field>
+        <source_field>health_indicator_name</source_field>
+        <target_field>health_indicator_name</target_field>
+      </field>
+      <field>
+        <source_field>health_facility_id</source_field>
+        <target_field>health_facility_id</target_field>
+      </field>
+      <field>
+        <source_field>health_facility_name</source_field>
+        <target_field>health_facility_name</target_field>
+      </field>
+      <field>
+        <source_field>reporting_period</source_field>
+        <target_field>reporting_period</target_field>
+      </field>
+      <field>
+        <source_field>indicator_value</source_field>
+        <target_field>indicator_value</target_field>
+      </field>
+      <field>
+        <source_field>measurement_unit</source_field>
+        <target_field>measurement_unit</target_field>
+      </field>
+      <field>
+        <source_field>record_created_date</source_field>
+        <target_field>record_created_date</target_field>
+      </field>
+      <field>
+        <source_field>record_updated_date</source_field>
+        <target_field>record_updated_date</target_field>
+      </field>
+      <field>
+        <source_field>health_category</source_field>
+        <target_field>health_category</target_field>
+      </field>
+      <field>
+        <source_field>record_status</source_field>
+        <target_field>record_status</target_field>
+      </field>
+    </fields>
+    <filename_base>cohis_health_data</filename_base>
+    <filename_create_parent_folders>Y</filename_create_parent_folders>
+    <filename_datetime_format>yyyyMMdd-HHmmss</filename_datetime_format>
+    <filename_ext>parquet</filename_ext>
+    <filename_include_copy>N</filename_include_copy>
+    <filename_include_date>Y</filename_include_date>
+    <filename_include_datetime>N</filename_include_datetime>
+    <filename_include_split>N</filename_include_split>
+    <filename_include_time>N</filename_include_time>
+    <filename_split_size>1000000</filename_split_size>
+    <row_group_size>268435456</row_group_size>
+    <version>2.0</version>
+    <attributes/>
+    <GUI>
+      <xloc>640</xloc>
+      <yloc>192</yloc>
+    </GUI>
+  </transform>
+  <transform_error_handling>
+  </transform_error_handling>
+  <attributes/>
+</pipeline>

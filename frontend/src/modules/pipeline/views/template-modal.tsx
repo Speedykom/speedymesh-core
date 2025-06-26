@@ -6,6 +6,7 @@ import { Template } from '../interface';
 import { useTranslation } from 'react-i18next';
 import { inter } from '@/lib/typography';
 import { IoIosSearch } from 'react-icons/io';
+import Image from 'next/image';
 
 type TemplateModalProps = {
   onSelect: (value: any) => void;
@@ -33,6 +34,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       'blank',
       'parquet',
       'xml',
+      'cohis',
     ];
 
     const checkIcon = icons.find((e) => name.toLowerCase().indexOf(e) != -1);
@@ -41,31 +43,33 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
 
     switch (icon) {
       case 'dhis2':
-        return './images/dhis2.png';
+        return '/images/dhis2.png';
       case 'csv':
-        return './images/csv.png';
+        return '/images/csv.png';
       case 'excel':
-        return './images/excel.png';
+        return '/images/excel.png';
       case 'fhir':
-        return './images/fhir2.png';
+        return '/images/fhir2.png';
       case 'json':
-        return './images/json.png';
+        return '/images/json.png';
       case 'api':
-        return './images/api.png';
+        return '/images/api.png';
       case 'postgresql':
-        return './images/postgresql.png';
+        return '/images/postgresql.png';
       case 'sheet':
-        return './images/sheet.png';
+        return '/images/sheet.png';
       case 'sormas':
-        return './images/sormas.jpg';
+        return '/images/sormas.jpg';
       case 'parquet':
-        return './images/parquet.png';
+        return '/images/parquet.png';
       case 'blank':
-        return './images/blank.png';
+        return '/images/blank.png';
       case 'xml':
-        return './images/xml.png';
+        return '/images/xml.png';
+      case 'cohis':
+        return '/images/cohis.png';
       default:
-        return './images/custom.png'; // Return custom icon if no match is found
+        return '/images/custom.png'; // Return custom icon if no match is found
     }
   };
 
@@ -127,10 +131,12 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
                   </p>
                 </div>
                 <div className="flex justify-center p-3">
-                  <img
+                  <Image
                     className="h-20"
                     src={getIcon(template?.name)}
                     alt="icon"
+                    width={80}
+                    height={80}
                   />
                 </div>
               </Card>

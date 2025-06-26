@@ -24,6 +24,8 @@ import { periods } from '@/common/utils/dhis2';
 import { Template, Period, Unit } from '../interface';
 import CryptoJS from 'crypto-js';
 import getConfig from 'next/config';
+import { useCohisIntegration } from '@/hooks/useCohisIntegration';
+import { CohisConnectionForm } from '@/components/cohis/CohisConnectionForm';
 
 interface AddPipelineProps {
   state: boolean;
@@ -78,10 +80,30 @@ export const AddPipeline = ({
     urlName: '',
   });
   const [disabledFields, setDisabledFields] = useState(true);
+
+  // COHIS integration
+  const {
+    isConnecting: cohisConnecting,
+    isConnected: cohisConnected,
+    datasets: cohisDatasets,
+    validationErrors: cohisValidationErrors,
+    testConnection: testCohisConnection,
+    fetchDatasets: fetchCohisDatasets,
+    reset: resetCohisConnection,
+  } = useCohisIntegration();
+
+  const [cohisConfig, setCohisConfig] = useState({
+    endpoint: '',
+    token: '',
+  });
+  const [selectedCohisDataset, setSelectedCohisDataset] = useState('');
+
   let condition = false;
+  let isCohis = false;
   if (template) {
     condition =
       false;
+    isCohis = template.name.toLowerCase().includes('cohis');
   }
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -160,6 +182,8 @@ export const AddPipeline = ({
       period: '',
       dataElements: '',
     };
+
+    // Basic validation for all templates
     if (!formData.name) {
       newErrors.name = t('pipelineNameRequired');
       valid = false;
@@ -167,10 +191,13 @@ export const AddPipeline = ({
       newErrors.name = t('pipelineInvalidName');
       valid = false;
     }
+
     if (!formData.description) {
       newErrors.description = t('descriptionRequired');
       valid = false;
     }
+
+    // DHIS2 specific validation
     if (condition && selectedTabIndex == 1) {
       if (!formData.urlName) {
         newErrors.urlName = t('urlRequired');
@@ -204,6 +231,28 @@ export const AddPipeline = ({
         valid = false;
       }
     }
+
+    // COHIS specific validation
+    if (isCohis) {
+      if (!cohisConnected) {
+        toast.error(
+          t(
+            'cohisIntegration.connectionRequired',
+            'Please establish COHIS connection first'
+          ),
+          { position: 'top-right' }
+        );
+        valid = false;
+      }
+      if (!selectedCohisDataset) {
+        toast.error(
+          t('cohisIntegration.datasetRequired', 'Please select a dataset'),
+          { position: 'top-right' }
+        );
+        valid = false;
+      }
+    }
+
     setErrors(newErrors);
     return valid;
   };
@@ -246,13 +295,16 @@ export const AddPipeline = ({
   const onFinish = () => {
     const validResponse = validateForm();
     if (!validResponse) return;
-    const encryptedPassword = encryptPassword(formData.password);
+
     const payload: any = {
       name: formData.name,
       description: formData.description,
       template: template.name,
     };
+
     if (condition) {
+      // DHIS2 configuration
+      const encryptedPassword = encryptPassword(formData.password);
       Object.assign(payload, {
         urlName: formData.urlName,
         userName: formData.userName,
@@ -261,7 +313,15 @@ export const AddPipeline = ({
         period: formData.period,
         dataElements: formData.dataElements,
       });
+    } else if (isCohis) {
+      // COHIS configuration
+      Object.assign(payload, {
+        cohisEndpoint: cohisConfig.endpoint,
+        cohisToken: cohisConfig.token,
+        cohisDataset: selectedCohisDataset,
+      });
     }
+
     addPipeline(payload).then((res: any) => {
       if (res.error) {
         if (
@@ -306,6 +366,14 @@ export const AddPipeline = ({
     });
     setDisabledFields(true);
     setSelectedTabIndex(0);
+
+    // Reset COHIS state
+    if (isCohis) {
+      setCohisConfig({ endpoint: '', token: '' });
+      setSelectedCohisDataset('');
+      resetCohisConnection();
+    }
+
     reset();
     onClose();
   };
@@ -315,7 +383,9 @@ export const AddPipeline = ({
       <Button
         type="submit"
         loading={isLoading}
-        disabled={isLoading}
+        disabled={
+          isLoading || (isCohis && (!cohisConnected || !selectedCohisDataset))
+        }
         className="bg-primary border-0 mt-4"
         onClick={handleSubmit(onFinish)}
       >
@@ -636,7 +706,7 @@ export const AddPipeline = ({
           </TabPanels>
         </TabGroup>
       )}
-      {!condition && (
+      {!condition && !isCohis && (
         <>
           <div className="w-96 px-3">
             <div className="relative w-full mb-3">
@@ -695,6 +765,89 @@ export const AddPipeline = ({
             </div>
           </div>
         </>
+      )}
+
+      {/* COHIS Integration Form */}
+      {isCohis && (
+        <div className="w-full px-3">
+          {/* Basic Pipeline Info */}
+          <div className="mb-6">
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="name"
+              >
+                {t('name')}*
+              </label>
+              <TextInput
+                type="text"
+                className="w-full h-12"
+                value={formData.name}
+                placeholder={t('enterName')}
+                onChange={(e) => handleInputChange('name', e.target.value)}
+              />
+              {errors.name && (
+                <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+              )}
+            </div>
+
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="template"
+              >
+                {t('template')}*
+              </label>
+              <TextInput
+                id="template"
+                disabled
+                placeholder={template?.name}
+                className="w-full"
+              />
+            </div>
+
+            <div className="relative w-full mb-3">
+              <label
+                className="block text-blueGray-600 text-xs font-bold mb-2"
+                htmlFor="description"
+              >
+                {t('description')}*
+              </label>
+              <TextInput
+                type="text"
+                className="w-full h-12"
+                value={formData.description}
+                placeholder={t('descPlaceholder')}
+                onChange={(e) =>
+                  handleInputChange('description', e.target.value)
+                }
+              />
+              {errors.description && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.description}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* COHIS Connection Form */}
+          <CohisConnectionForm
+            config={cohisConfig}
+            onConfigChange={setCohisConfig}
+            onTestConnection={async () => {
+              const success = await testCohisConnection(cohisConfig);
+              if (success) {
+                await fetchCohisDatasets(cohisConfig);
+              }
+            }}
+            isConnecting={cohisConnecting}
+            isConnected={cohisConnected}
+            validationErrors={cohisValidationErrors}
+            datasets={cohisDatasets}
+            selectedDataset={selectedCohisDataset}
+            onDatasetSelect={setSelectedCohisDataset}
+          />
+        </div>
       )}
     </Drawer>
   );

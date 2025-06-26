@@ -5,14 +5,13 @@
     <#elseif section = "form">
     <div class="bg-white">
         <div class="h-[10vh] mx-10 my-2">
-                <img src="${url.resourcesPath}/speedymesh-logo.png" width="170" height="170" alt="SpeedyMesh" />
+                <img src="${url.resourcesPath}/speedykom.png" width="170" height="170" alt="SpeedyMesh" />
             </div>
         <div class="flex min-h-screen flex-col items-center justify-center bg-white">
             <div class="flex flex-col md:flex-row items-center gap-4 md:gap-x-40 p-4 md:p-0">
                 <div class="max-w-2xl">
                     <div class="space-y-2 text-center md:text-left">
                         <h1 class="text-2xl md:text-3xl font-bold text-[#000000] overflow-hidden whitespace-nowrap">Welcome To SpeedyMesh</h1>
-                        <h3 class="text-lg text-[#8A8A8A]">SpeedyMesh Data Platform</h3>
                     </div>
                 </div>
                 <div class="w-full max-w-md">
@@ -48,7 +47,7 @@
 
                                     <div>
                                         <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>/>
-                                        <input tabindex="4" class="w-full bg-[#00764B] text-white py-2 rounded-md hover:bg-[#00764B] focus:outline-none focus:ring-2 focus:ring-[#00764B] transition cursor-pointer" name="login" id="kc-login" type="submit" value="${msg("doLogIn")}"/>
+                                        <input tabindex="4" class="w-full bg-[#3B81F5] text-white py-2 rounded-md hover:bg-[#3B81F5] focus:outline-none focus:ring-2 focus:ring-[#3B81F5] transition cursor-pointer" name="login" id="kc-login" type="submit" value="${msg("doLogIn")}"/>
                                     </div>
                                 </div>
                             </form>
@@ -71,7 +70,7 @@
                 </div>
             </div>
             <div class="flex h-[20vh] items-end justify-center mt-8">
-                <img src="${url.resourcesPath}/speedymesh-logo.png" width="300" height="300" alt="SpeedyMesh" />
+                <img src="${url.resourcesPath}/speedykom.png" width="300" height="300" alt="SpeedyMesh" />
             </div>
         </div>
         <#elseif section = "info" >

@@ -97,7 +97,7 @@
         "composites": {
           "client": {
             "realm-management": ["realm-admin"],
-            "superset": ["superset_admin"],
+            "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["organization_admin"],
             "airflow": ["airflow_admin"],
             "minio": ["consoleAdmin"]
@@ -115,7 +115,7 @@
         "composites": {
           "client": {
             "realm-management": ["realm-admin"],
-            "superset": ["superset_admin"],
+            "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["standard_user"],
             "airflow": ["airflow_admin"],
             "minio": ["consoleAdmin"]
@@ -151,7 +151,7 @@
         "composites": {
           "client": {
             "realm-management": ["realm-admin"],
-            "superset": ["superset_admin"],
+            "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["team_admin"],
             "airflow": ["airflow_admin"],
             "minio": ["consoleAdmin"]
@@ -801,9 +801,7 @@
         "http://${NGINX_DATAHUB_DOMAIN_NAME}/*",
         "https://${NGINX_DATAHUB_DOMAIN_NAME}/*"
       ],
-      "webOrigins": [
-        ""
-      ],
+      "webOrigins": [""],
       "notBefore": 0,
       "bearerOnly": false,
       "consentRequired": false,
@@ -2856,11 +2854,19 @@
   },
   "loginTheme": "speedymesh",
   "emailTheme": "speedymesh",
-  "eventsEnabled": false,
-  "eventsListeners": ["jboss-logging"],
-  "enabledEventTypes": [],
-  "adminEventsEnabled": false,
-  "adminEventsDetailsEnabled": false,
+  "eventsEnabled": true,
+  "eventsListeners": ["jboss-logging", "custom-event-listener"],
+  "enabledEventTypes": [
+    "CLIENT_ROLE_MAPPING",
+    "REALM_ROLE_MAPPING",
+    "UPDATE_PROFILE",
+    "CREATE",
+    "DELETE",
+    "UPDATE",
+    "GROUP_MEMBERSHIP"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
   "identityProviders": [],
   "identityProviderMappers": [],
   "components": {

@@ -7,6 +7,7 @@ import { DagDetails, DagDetailsResponse } from '../interface';
 import ProcessCard from '../components/ProcessCard';
 import { AddProcess } from './add';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@tremor/react';
 
@@ -17,9 +18,12 @@ export default function ProcessChainList() {
   const closePanel = () => {
     setAddComponent(false);
   };
-
-  const { data: pipelineList, isSuccess: isSuccessPipeline } =
-    useGetAllPipelinesQuery('');
+  //  pageSize = -1 means to get all the data
+  const {
+    data: pipelineList,
+    isSuccess: isSuccessPipeline,
+  }: { data?: PaginatedResponse<PipelineData>; isSuccess: boolean } =
+    useGetAllPipelinesQuery({ page: 1, pageSize: '-1' });
 
   const [searchInput, setSearchInput] = useState<string>('');
   const { data, isLoading, isSuccess, refetch } =
@@ -180,7 +184,7 @@ export default function ProcessChainList() {
           </div>
         )}
       </div>
-      {addComponent && isSuccessPipeline && (
+      {addComponent && isSuccessPipeline && pipelineList && (
         <AddProcess
           pipelineList={pipelineList}
           refetch={refetch}

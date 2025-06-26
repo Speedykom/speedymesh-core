@@ -11,14 +11,14 @@ import {
 import { useForm, Controller } from 'react-hook-form';
 import { useCreateProcessMutation } from '../process';
 import { DagForm } from '../interface';
-import { PipelineList } from '@/modules/pipeline/interface';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 
 interface AddProcessProps {
-  pipelineList: PipelineList;
+  pipelineList: PaginatedResponse<PipelineData>;
   refetch: () => QueryActionCreatorResult<any>;
   panelState: boolean;
   closePanel: () => void;

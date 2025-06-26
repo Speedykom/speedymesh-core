@@ -33,4 +33,9 @@ urlpatterns = [
 
     #Trigger validation on MinIO event
     path("webhooks/minio/", MinioWebhookView.as_view(), name='minio-webhook'),
+    
+    # Rollback a DataContract to a previous version
+    path("<str:pk>/rollback/", DataContractViewSet.as_view({
+        'post': 'rollback'
+    }), name='data-contract-rollback'),
 ]

@@ -1,0 +1,45 @@
+from django.db import models
+import uuid
+
+class Pipeline(models.Model):
+    """
+    Pipeline model optimized for read-heavy operations:
+    - Individual field indexes on frequently queried fields (name, owner_id)
+    - Composite indexes for common query patterns
+    - Minimal indexes to reduce write overhead while maintaining read performance
+    
+    Query patterns optimized for:
+    1. Listing user's pipelines by date (most common operation)
+    2. Looking up specific pipeline by name for a user
+    3. Filtering pipelines by status
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=255, db_index=True)
+    description = models.TextField(blank=True)
+    owner_id = models.UUIDField(db_index=True)  # Indexed for fast user-specific queries
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    # Minio storage information
+    minio_path = models.CharField(max_length=512)
+    
+    # Pipeline status and validation
+    check_status = models.CharField(max_length=50)
+    check_text = models.TextField()
+    
+    class Meta:
+        db_table = 'pipeline_pipeline'
+        indexes = [
+            models.Index(fields=['owner_id', 'name']),  # Composite index for user's pipeline lookups
+            models.Index(fields=['owner_id', '-created']),  # For listing user's pipelines by date
+        ]
+        index_together = [
+            ['owner_id', 'name', 'check_status'],  # for filtered views
+        ]
+        unique_together = [['owner_id', 'name']]  # Prevent duplicate names per user
+        
+    def __str__(self):
+        return f"Pipeline(name={self.name}, user={self.owner_id})"
+        
+    def get_absolute_url(self):
+        return f"/api/pipelines/{self.id}/"

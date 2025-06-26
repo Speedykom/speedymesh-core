@@ -19,6 +19,18 @@ import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
 import { Dialog } from '@headlessui/react';
 
+const mightBeActiveAdmin = (user: { realm_role?: string[] }): boolean => {
+  if (!user.realm_role || !Array.isArray(user.realm_role)) {
+    return false;
+  }
+
+  const roles = user.realm_role;
+  const isTeamAdmin = roles.includes('team_admin');
+  const isOrgAdmin = roles.includes('organization_admin');
+
+  return isTeamAdmin || isOrgAdmin;
+};
+
 export const UserList = () => {
   const { t } = useTranslation();
   const { data, refetch } = useListAccountsQuery();
@@ -167,7 +179,11 @@ export const UserList = () => {
                             : handleEnableClick(user.id)
                         }
                         title={
-                          user.enabled ? t('disableUser') : t('enableUser')
+                          user.enabled && mightBeActiveAdmin(user)
+                            ? 'User may be an active admin - click to attempt action'
+                            : user.enabled
+                              ? t('disableUser')
+                              : t('enableUser')
                         }
                       >
                         {user.enabled ? t('disable') : t('enable')}
@@ -177,6 +193,11 @@ export const UserList = () => {
                         variant="light"
                         color="red"
                         onClick={() => handleDeleteClick(user.id)}
+                        title={
+                          mightBeActiveAdmin(user)
+                            ? 'User may be an active admin - click to attempt action'
+                            : t('delete')
+                        }
                       >
                         {t('delete')}
                       </Button>

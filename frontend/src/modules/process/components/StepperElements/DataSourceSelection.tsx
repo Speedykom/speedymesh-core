@@ -9,7 +9,7 @@ import {
 } from '@tremor/react';
 import { useState } from 'react';
 import { useUpdateProcessPipelineByIdMutation } from '../../process';
-import { PipelineList } from '@/modules/pipeline/interface';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 interface DataSourceSelectionProps {
   dagId: string;
   pipeline: string;
-  pipelineList: PipelineList;
+  pipelineList: PaginatedResponse<PipelineData>;
   refetch: () => QueryActionCreatorResult<any>;
 }
 

@@ -21,6 +21,7 @@ import MergeDataProduct from './merge';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { RiSearchLine } from 'react-icons/ri';
 import { MdAddBox } from 'react-icons/md';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
@@ -36,7 +37,12 @@ export default function DataProductList() {
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [currentPageIndex, setCurrentPageIndex] = useState(1);
-  const { data: pipelineList } = useGetAllPipelinesQuery('');
+  //  pageSize = -1 means to get all the data
+  const { data: pipelineList }: { data?: PaginatedResponse<PipelineData> } =
+    useGetAllPipelinesQuery({
+      page: 1,
+      pageSize: '-1',
+    });
   const [searchInput, setSearchInput] = useState('');
   const [filter, setFilter] = useState('All');
   const [activeTab, setActiveTab] = useState('1');

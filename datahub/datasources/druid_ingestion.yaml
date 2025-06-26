@@ -1,0 +1,41 @@
+run_id: "druid-ingestion-quickstart"
+
+source:
+    type: druid
+    config:
+        host_port: "${NGINX_UPSTREAM_DRUID}:${DATAHUB_MAPPED_SCHEMA_REGISTRY_PORT}"
+        username: "${DRUID_ADMIN_USERNAME}"
+        password: "${DRUID_ADMIN_PASSWORD}"
+        schema_pattern:
+            allow:
+                - '.*'
+            deny:
+                - '^(lookup|sys|INFORMATION_SCHEMA).*'
+            ignoreCase: true
+        table_pattern:
+            allow:
+                - '.*'
+            deny: []
+            ignoreCase: true
+        include_tables: true
+        include_views: true
+        include_table_location_lineage: true
+        include_view_lineage: true
+        include_view_column_lineage: true
+        platform_instance: druid-prod
+        env: PROD
+        profiling:
+            enabled: false
+        stateful_ingestion:
+            enabled: true
+            remove_stale_metadata: true
+            fail_safe_threshold: 75
+
+sink:
+  type: datahub-rest
+  config:
+    server: "http://datahub-gms:8080"
+    token: "${DATAHUB_TOKEN_GMS}"
+
+
+pipeline_name: "druid_ingestion_pipeline"

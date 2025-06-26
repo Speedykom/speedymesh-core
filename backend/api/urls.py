@@ -135,6 +135,8 @@ urlpatterns = [
     
   # ---------------------- Backup Management Endpoints -----------------
     path("backup", include("backup.urls")),
+    path("shared-datasets/", include("shared_datasets.urls")),
+
 ]
   # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
 for app_name in settings.ENABLED_APPS:

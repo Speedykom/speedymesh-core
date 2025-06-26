@@ -68,6 +68,17 @@ export const dataContractApi = createApi({
       query: ({ id, versionId, objectName }) =>
         `/datacontract/${id}/${objectName}/versions/${versionId}/`,
     }),
+    rollbackDataContract: builder.mutation<
+      { status: string },
+      { id: string; versionId: string | null }
+    >({
+      query: ({ id, versionId }) => ({
+        url: `/datacontract/${id}/rollback/`,
+        method: 'POST',
+        body: { version_id: versionId },
+      }),
+      invalidatesTags: ['DataContract'],
+    }),
   }),
 });
 
@@ -79,4 +90,5 @@ export const {
   useDeleteDataContractMutation,
   useListDataContractVersionsQuery,
   useGetDataContractYAMLVersionQuery,
+  useRollbackDataContractMutation,
 } = dataContractApi;

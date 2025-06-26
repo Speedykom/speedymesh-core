@@ -10,13 +10,10 @@ export default function LoginForm() {
         <div className="space-y-10">
           <div className="space-y-2">
             <h1 className="font-bold text-5xl">Welcome To SpeedyMesh</h1>
-            <h3 className="text-[#8A8A8A] text-lg">
-              SpeedyMesh Data Platform.
-            </h3>
           </div>
           <Button
             type="button"
-            className="w-96 bg-[#00764B] hover:bg-[#00764B] text-white rounded-sm border-0 py-4 text-sm"
+            className="w-96 bg-[#3B81F5] hover:bg-[#3B81F5] text-white rounded-sm border-0 py-4 text-sm"
             onClick={signInWithKeyCloak}
           >
             Log In
@@ -24,17 +21,17 @@ export default function LoginForm() {
         </div>
         <div>
           <Image
-            src={'/speedymesh/speedymesh.png'}
+            src={'/speedykom/speedykom-logo.png'}
             width={360}
             height={360}
-            alt={'SpeedyMesh logo'}
+            alt={'Speedykom logo'}
           />
         </div>
       </div>
       <div className="flex md:hidden flex-col justify-center items-center h-[80vh] px-4">
         <div className="mb-8">
           <Image
-            src={'/speedymesh/speedymesh.png'}
+            src={'/speedykom/speedykom-logo.png'}
             width={240}
             height={240}
             alt={'SpeedyMesh logo'}
@@ -43,13 +40,10 @@ export default function LoginForm() {
         <div className="space-y-6 text-center">
           <div className="space-y-2">
             <h1 className="font-bold text-3xl">Welcome To SpeedyMesh</h1>
-            <h3 className="text-[#8A8A8A] text-base">
-              SpeedyMesh Data Platform.
-            </h3>
           </div>
           <Button
             type="button"
-            className="w-full max-w-xs bg-[#00764B] hover:bg-[#00764B] text-white rounded-sm border-0 py-3 text-sm"
+            className="w-full max-w-xs bg-[#3B81F5] hover:bg-[#3B81F5] text-white rounded-sm border-0 py-3 text-sm"
             onClick={signInWithKeyCloak}
           >
             Log In
@@ -58,7 +52,7 @@ export default function LoginForm() {
       </div>
       <div className="flex justify-center items-end h-[20vh]">
         <Image
-          src={'/speedymesh/speedymesh.png'}
+          src={'/speedykom/speedykom-logo.png'}
           width={300}
           height={300}
           alt="SpeedyMesh logo"

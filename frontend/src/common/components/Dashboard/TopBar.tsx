@@ -216,7 +216,7 @@ export default function TopBar() {
             <div>
               <Menu.Button className="inline-flex items-center justify-center">
                 <div className="flex items-center space-x-1 md:space-x-2">
-                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#00764B] text-white">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#3B81F5] text-white">
                     {imageData != '' ? (
                       <Image
                         src={imageData}
@@ -253,7 +253,7 @@ export default function TopBar() {
                 <div className="p-2 border-b border-gray-100">
                   <div className="flex items-center px-3 py-2">
                     <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded-full bg-[#00764B] flex items-center justify-center text-white">
+                      <div className="w-10 h-10 rounded-full bg-[#3B81F5] flex items-center justify-center text-white">
                         {imageData != '' ? (
                           <Image
                             src={imageData}
@@ -290,7 +290,7 @@ export default function TopBar() {
                       <Link
                         href="/users/myprofile"
                         className={`${
-                          active ? 'bg-[#00764B] text-white' : 'text-gray-700'
+                          active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
                         } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                       >
                         <UserIcon className="h-4 w-4 mr-2" />
@@ -303,7 +303,7 @@ export default function TopBar() {
                       <Link
                         href="/access-requests"
                         className={`${
-                          active ? 'bg-[#00764B] text-white' : 'text-gray-700'
+                          active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
                         } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                       >
                         <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
@@ -316,7 +316,7 @@ export default function TopBar() {
                       <button
                         onClick={handleLogout}
                         className={`${
-                          active ? 'bg-[#00764B] text-white' : 'text-gray-700'
+                          active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
                         } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                       >
                         <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-2" />

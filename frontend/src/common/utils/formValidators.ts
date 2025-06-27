@@ -133,15 +133,25 @@ export const validateDummyData = (
 export const validateCohisUrl = (url: string): boolean => {
   if (!url) return false;
 
-  try {
-    const normalizedUrl = normalizeUrl(url);
-    // Check if it's a valid URL format
-    new URL(normalizedUrl);
-    return true;
-  } catch {
-    // If not a full URL, check if it could be a valid hostname/path
-    return /^[a-zA-Z0-9.-]+(?:\.[a-zA-Z]{2,})?(?:\/[^\s]*)?$/.test(url);
+  const trimmed = url.trim();
+
+  // Remove protocol if present for validation
+  const urlWithoutProtocol = trimmed.replace(/^https?:\/\//, '');
+
+  // Must have at least one dot (domain.tld) or be localhost
+  if (
+    !urlWithoutProtocol.includes('.') &&
+    !urlWithoutProtocol.startsWith('localhost')
+  ) {
+    return false;
   }
+
+  // Allow URLs with or without protocol
+  // Must be: domain.tld[/path] or subdomain.domain.tld[/path] or localhost[:port][/path]
+  const urlPattern =
+    /^(https?:\/\/)?(([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|localhost(:\d+)?)(\/[^\s]*)?$/;
+
+  return urlPattern.test(trimmed);
 };
 
 export const validateCohisToken = (token: string): boolean => {

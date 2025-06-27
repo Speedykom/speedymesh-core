@@ -108,11 +108,7 @@ export const CohisConnectionForm: React.FC<CohisConnectionFormProps> = ({
               onClick={onTestConnection}
               disabled={isConnecting || !config.endpoint || !config.token}
               loading={isConnecting}
-              className={`${
-                isConnected
-                  ? 'bg-green-600 hover:bg-green-700'
-                  : 'bg-blue-600 hover:bg-blue-700'
-              }`}
+              className="bg-green-600 hover:bg-green-700"
             >
               {isConnecting
                 ? t('cohisIntegration.connecting', 'Connecting...')

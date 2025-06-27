@@ -1,10 +1,10 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
+import { useLazyListCohisDatasetsQuery } from '@/modules/pipeline/pipeline';
 import {
   validateCohisUrl,
   validateCohisToken,
-  normalizeUrl,
-} from '@/utils/validators';
+} from '@/common/utils/formValidators';
 
 export interface CohisDataset {
   id: string;
@@ -32,6 +32,8 @@ export const useCohisIntegration = () => {
   const [datasets, setDatasets] = useState<CohisDataset[]>([]);
   const [validationErrors, setValidationErrors] =
     useState<CohisValidationErrors>({});
+
+  const [listCohisDatasets] = useLazyListCohisDatasetsQuery();
 
   const validateConfig = useCallback(
     (config: CohisConnectionConfig): CohisValidationErrors => {
@@ -68,28 +70,11 @@ export const useCohisIntegration = () => {
       setIsConnected(false);
 
       try {
-        const normalizedUrl = normalizeUrl(config.endpoint);
+        // Use the backend API to test connection by trying to list datasets
+        const result = await listCohisDatasets({ token: config.token });
 
-        // Mock connection test - replace with actual API call when backend is ready
-        const response = await fetch(`${normalizedUrl}/api/v1/health`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${config.token}`,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            `Connection failed: ${response.status} ${response.statusText}`
-          );
-        }
-
-        const healthData = await response.json();
-
-        if (healthData.status !== 'healthy') {
-          throw new Error('COHIS system is not in a healthy state');
+        if (result.error) {
+          throw new Error('Failed to connect to COHIS system');
         }
 
         setIsConnected(true);
@@ -99,9 +84,7 @@ export const useCohisIntegration = () => {
       } catch (error) {
         let errorMessage = 'Failed to connect to COHIS system';
         if (error instanceof Error) {
-          if (error.message.includes('fetch')) {
-            errorMessage = 'Network error: Unable to reach COHIS endpoint';
-          } else if (error.message.includes('401')) {
+          if (error.message.includes('401')) {
             errorMessage = 'Authentication failed: Invalid token';
           } else if (error.message.includes('403')) {
             errorMessage = 'Access denied: Insufficient permissions';
@@ -121,7 +104,7 @@ export const useCohisIntegration = () => {
         setIsConnecting(false);
       }
     },
-    [validateConfig]
+    [validateConfig, listCohisDatasets]
   );
 
   const fetchDatasets = useCallback(
@@ -131,26 +114,23 @@ export const useCohisIntegration = () => {
       }
 
       try {
-        const normalizedUrl = normalizeUrl(config.endpoint);
+        const result = await listCohisDatasets({ token: config.token });
 
-        // Mock dataset fetch - replace with actual API call when backend is ready
-        const response = await fetch(`${normalizedUrl}/api/v1/datasets`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${config.token}`,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            `Failed to fetch datasets: ${response.status} ${response.statusText}`
-          );
+        if (result.error) {
+          throw new Error('Failed to fetch datasets from COHIS');
         }
 
-        const data = await response.json();
-        const fetchedDatasets: CohisDataset[] = data.datasets || [];
+        // Transform the backend response to match our interface
+        const fetchedDatasets: CohisDataset[] = (result.data || []).map(
+          (item: any, index: number) => ({
+            id: item.id || `dataset-${index}`,
+            name: item.name || item.filename || `Dataset ${index + 1}`,
+            description: item.description || '',
+            lastUpdated: item.lastUpdated || item.modified_date,
+            recordCount: item.recordCount || item.size,
+            category: item.category || 'health-data',
+          })
+        );
 
         setDatasets(fetchedDatasets);
         return fetchedDatasets;
@@ -159,7 +139,7 @@ export const useCohisIntegration = () => {
         throw error;
       }
     },
-    [isConnected]
+    [isConnected, listCohisDatasets]
   );
 
   const reset = useCallback(() => {

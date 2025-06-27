@@ -128,3 +128,38 @@ export const validateDummyData = (
 
   return { isValid: errors.length === 0, errors };
 };
+
+// COHIS Integration Validators
+export const validateCohisUrl = (url: string): boolean => {
+  if (!url) return false;
+
+  try {
+    const normalizedUrl = normalizeUrl(url);
+    // Check if it's a valid URL format
+    new URL(normalizedUrl);
+    return true;
+  } catch {
+    // If not a full URL, check if it could be a valid hostname/path
+    return /^[a-zA-Z0-9.-]+(?:\.[a-zA-Z]{2,})?(?:\/[^\s]*)?$/.test(url);
+  }
+};
+
+export const validateCohisToken = (token: string): boolean => {
+  if (!token) return false;
+  // Token should be at least 8 characters and contain only alphanumeric, dots, hyphens, underscores
+  return token.length >= 8 && /^[a-zA-Z0-9._-]+$/.test(token);
+};
+
+export const normalizeUrl = (url: string): string => {
+  if (!url) return '';
+
+  const trimmed = url.trim();
+
+  // If it already has a protocol, return as is
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+
+  // Default to https for security
+  return `https://${trimmed}`;
+};

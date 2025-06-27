@@ -181,7 +181,7 @@ export const SideNavLinks = (prop: MenuProps) => {
                   <a
                     className={`rounded-lg font-medium px-3 py-3 flex items-center w-full cursor-pointer transition-all duration-300 ${
                       active
-                        ? 'text-[#00764B] bg-[#00764B26]'
+                        ? 'text-[#3B81F5] bg-[#3B81F526]'
                         : 'text-gray-600 hover:bg-gray-100'
                     }`}
                     title={prop.isOpen ? '' : t(`menu.${item.title}`)}
@@ -192,7 +192,7 @@ export const SideNavLinks = (prop: MenuProps) => {
                       transition={{ duration: 0.2 }}
                     >
                       <item.icon
-                        className={`text-lg ${active ? 'text-[#00764B]' : 'text-gray-500'}`}
+                        className={`text-lg ${active ? 'text-[#3B81F5]' : 'text-gray-500'}`}
                       />
                     </motion.div>
 
@@ -218,7 +218,7 @@ export const SideNavLinks = (prop: MenuProps) => {
           <motion.div
             className={`rounded-lg font-medium px-3 py-3 flex items-center w-full cursor-pointer ${
               isManagementActive
-                ? 'text-[#00764B] bg-[#00764B26]'
+                ? 'text-[#3B81F5] bg-[#3B81F526]'
                 : 'text-gray-600 hover:bg-gray-100'
             }`}
             onClick={() => setSubMenu(!subMenu)}
@@ -231,7 +231,7 @@ export const SideNavLinks = (prop: MenuProps) => {
               transition={{ duration: 0.2 }}
             >
               <MdOutlineAdminPanelSettings
-                className={`text-lg ${isManagementActive ? 'text-[#00764B]' : 'text-gray-500'}`}
+                className={`text-lg ${isManagementActive ? 'text-[#3B81F5]' : 'text-gray-500'}`}
               />
             </motion.div>
             {prop.isOpen && (
@@ -242,7 +242,7 @@ export const SideNavLinks = (prop: MenuProps) => {
                 animate="open"
               >
                 <span
-                  className={`ml-3 text-sm truncate ${isManagementActive ? 'text-[#00764B]' : 'text-gray-600'}`}
+                  className={`ml-3 text-sm truncate ${isManagementActive ? 'text-[#3B81F5]' : 'text-gray-600'}`}
                 >
                   {t('managementSidebarMenu.managementBtn')}
                 </span>
@@ -252,7 +252,7 @@ export const SideNavLinks = (prop: MenuProps) => {
                 >
                   <IoIosArrowDown
                     className={
-                      isManagementActive ? 'text-[#00764B]' : 'text-gray-500'
+                      isManagementActive ? 'text-[#3B81F5]' : 'text-gray-500'
                     }
                   />
                 </motion.div>
@@ -287,7 +287,7 @@ export const SideNavLinks = (prop: MenuProps) => {
                         <a
                           className={`py-2 block transition-colors duration-200 ${
                             active
-                              ? 'text-[#00764B] font-medium'
+                              ? 'text-[#3B81F5] font-medium'
                               : 'text-gray-500 hover:text-gray-700'
                           }`}
                         >

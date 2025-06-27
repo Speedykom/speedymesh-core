@@ -50,14 +50,6 @@ export default function LoginForm() {
           </Button>
         </div>
       </div>
-      <div className="flex justify-center items-end h-[20vh]">
-        <Image
-          src={'/speedykom/speedykom-logo.png'}
-          width={300}
-          height={300}
-          alt="SpeedyMesh logo"
-        />
-      </div>
     </>
   );
 }

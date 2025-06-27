@@ -69,9 +69,6 @@
                     </#if>
                 </div>
             </div>
-            <div class="flex h-[20vh] items-end justify-center mt-8">
-                <img src="${url.resourcesPath}/speedykom.png" width="300" height="300" alt="SpeedyMesh" />
-            </div>
         </div>
         <#elseif section = "info" >
             <#if realm.password && realm.registrationAllowed && !registrationDisabled??>

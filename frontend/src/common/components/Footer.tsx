@@ -81,28 +81,28 @@ const Footer: React.FC = () => {
       >
         <div className="container mx-auto max-w-screen-lg px-4">
           <div className="flex items-center justify-between flex-wrap gap-y-2">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:text-xs text-primary">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] md:text-xs text-blue-500">
               <Link
                 href="/footer/learn-more"
-                className="hover:text-primary/80 whitespace-nowrap"
+                className="hover:text-blue-600 whitespace-nowrap"
               >
                 {t('footer.learnMore')}
               </Link>
               <Link
                 href="/footer/privacy"
-                className="hover:text-primary/80 whitespace-nowrap"
+                className="hover:text-blue-600 whitespace-nowrap"
               >
                 {t('footer.privacy')}
               </Link>
               <Link
                 href="/footer/terms-of-service"
-                className="hover:text-primary/80 whitespace-nowrap"
+                className="hover:text-blue-600 whitespace-nowrap"
               >
                 {t('footer.termsOfService')}
               </Link>
               <Link
                 href="/footer/business-agreement"
-                className="hover:text-primary/80 whitespace-nowrap"
+                className="hover:text-blue-600 whitespace-nowrap"
               >
                 {t('footer.businessAgreement')}
               </Link>
@@ -135,7 +135,7 @@ const Footer: React.FC = () => {
             )}
             <button
               onClick={handleToggle}
-              className="bg-primary hover:bg-primary/90 text-white rounded-full p-3.5 shadow-xl
+              className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-3.5 shadow-xl
               flex items-center justify-center transition-all duration-300 transform
               hover:scale-105 active:scale-95 hover:rotate-3 mr-4 md:mr-0"
             >

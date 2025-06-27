@@ -25,29 +25,38 @@
                                             <#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if>
                                         </label>
                                         <#if usernameEditDisabled??>
-                                            <input tabindex="1" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-gray-800 placeholder:text-gray-400" name="username" value="${(login.username!'')}" type="text" disabled placeholder="${msg("username")}" />
+                                            <input tabindex="1" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#3B81F5] focus:outline-none text-gray-800 placeholder:text-gray-400" name="username" value="${(login.username!'')}" type="text" disabled placeholder="${msg("username")}" />
                                         <#else>
-                                            <input tabindex="1" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-gray-800 placeholder:text-gray-400" name="username" value="${(login.username!'')}" type="text" autocomplete="off" placeholder="${msg("username")}" />
+                                            <input tabindex="1" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#3B81F5] focus:outline-none text-gray-800 placeholder:text-gray-400" name="username" value="${(login.username!'')}" type="text" autocomplete="off" placeholder="${msg("username")}" />
                                         </#if>
                                     </div>
                                     <div>
                                         <label for="password" class="block font-medium mb-2 text-[#8A8A8A]">${msg("password")}</label>
-                                        <input tabindex="2" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#00764B] focus:outline-none text-black" name="password" type="password" autocomplete="off" placeholder="${msg("password")}" />
+                                        <input tabindex="2" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-[#3B81F5] focus:outline-none text-black" name="password" type="password" autocomplete="off" placeholder="${msg("password")}" />
                                     </div>
 
                                     <#if realm.rememberMe && !usernameEditDisabled??>
                                         <div class="flex items-center">
                                             <#if login.rememberMe??>
-                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked class="h-4 w-4 text-[#00764B] focus:ring-[#00764B]">
+                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" checked class="h-4 w-4 text-[#3B81F5] focus:ring-[#3B81F5]">
                                             <#else>
-                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" class="h-4 w-4 text-[#00764B] focus:ring-[#00764B]">
+                                                <input tabindex="3" id="rememberMe" name="rememberMe" type="checkbox" class="h-4 w-4 text-[#3B81F5] focus:ring-[#3B81F5]">
                                             </#if>
                                         </div>
                                     </#if>
 
                                     <div>
                                         <input type="hidden" id="id-hidden-input" name="credentialId" <#if auth.selectedCredential?has_content>value="${auth.selectedCredential}"</#if>/>
-                                        <input tabindex="4" class="w-full bg-[#3B81F5] text-white py-2 rounded-md hover:bg-[#3B81F5] focus:outline-none focus:ring-2 focus:ring-[#3B81F5] transition cursor-pointer" name="login" id="kc-login" type="submit" value="${msg("doLogIn")}"/>
+
+                                        <input 
+                                            tabindex="4"
+                                            class="w-full bg-[#3B81F5] text-white py-2.5 px-5 text-sm font-medium rounded-lg shadow-sm hover:bg-[#2F6DE4] focus:outline-none focus:ring-2 focus:ring-[#82ACFA] transition-all duration-200 ease-in-out"
+                                            name="login"
+                                            id="kc-login"
+                                            type="submit"
+                                            value="${msg("doLogIn")}"
+                                        />
+
                                     </div>
                                 </div>
                             </form>
@@ -73,7 +82,7 @@
         <#elseif section = "info" >
             <#if realm.password && realm.registrationAllowed && !registrationDisabled??>
                 <div class="text-center mt-4">
-                    <span>${msg("noAccount")} <a tabindex="6" href="${url.registrationUrl}" class="text-[#00764B] hover:underline">${msg("doRegister")}</a></span>
+                    <span>${msg("noAccount")} <a tabindex="6" href="${url.registrationUrl}" class="text-[#3B81F5] hover:underline">${msg("doRegister")}</a></span>
                 </div>
             </#if>
         </#if>

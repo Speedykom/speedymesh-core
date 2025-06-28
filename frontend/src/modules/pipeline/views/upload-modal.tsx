@@ -79,7 +79,7 @@ export default function UploadFilesModal({
       <div
         className={`text-sm ${
           fileStatuses[file.name] === 'success'
-            ? 'text-green-600'
+            ? 'text-primary'
             : fileStatuses[file.name] === 'error'
               ? 'text-red-600'
               : 'text-gray-600'

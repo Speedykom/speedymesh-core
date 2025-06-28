@@ -321,7 +321,7 @@ export default function GeneralDataProducts({
                   }`}
                 >
                   {check.result === 'passed' ? (
-                    <CheckCircleIcon className="text-green-500 w-5 h-5 mt-0.5" />
+                    <CheckCircleIcon className="text-primary w-5 h-5 mt-0.5" />
                   ) : (
                     <XCircleIcon className="text-red-500 w-5 h-5 mt-0.5" />
                   )}
@@ -504,7 +504,7 @@ export default function GeneralDataProducts({
                     }`}
                   >
                     {check.result === 'passed' ? (
-                      <CheckCircleIcon className="text-green-500 w-5 h-5 mt-0.5" />
+                      <CheckCircleIcon className="text-primary w-5 h-5 mt-0.5" />
                     ) : (
                       <XCircleIcon className="text-red-500 w-5 h-5 mt-0.5" />
                     )}

@@ -184,13 +184,13 @@ export const MyPipelines = () => {
                   setUploadModal(true);
                 }}
               >
-                <LuUploadCloud className="text-xl text-green-600" />
+                <LuUploadCloud className="text-xl text-primary" />
               </Button>
               <Button
                 variant="light"
                 onClick={() => downloadPipeline(item.name)}
               >
-                <CiSaveDown2 className="text-xl text-green-600" />
+                <CiSaveDown2 className="text-xl text-primary" />
               </Button>
               <Button
                 variant="light"

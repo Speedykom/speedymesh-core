@@ -30,12 +30,12 @@ module.exports = {
         // light mode
         tremor: {
           brand: {
-            primary: '#00764B',
-            faint: '#e0f2f1',
-            muted: '#a7e1d1',
-            subtle: '#4caf9e',
-            DEFAULT: '#00764B',
-            emphasis: '#00583a',
+            primary: '#3B82F6',
+            faint: '#dbeafe',
+            muted: '#93c5fd',
+            subtle: '#60a5fa',
+            DEFAULT: '#3B82F6',
+            emphasis: '#1d4ed8',
             inverted: '#ffffff', // white
           },
           background: {
@@ -59,18 +59,18 @@ module.exports = {
           },
         },
         primary: {
-          DEFAULT: '#00764B',
-          hover: '#00583a',
+          DEFAULT: '#3B82F6',
+          hover: '#1d4ed8',
         },
         secondary: {
-          DEFAULT: '#275297',
+          DEFAULT: '#1e40af',
         },
         bright: {
-          DEFAULT: '#d1dee8',
-          hover: '#aab5bd',
+          DEFAULT: '#dbeafe',
+          hover: '#bfdbfe',
         },
         accent: {
-          DEFAULT: '#00764B',
+          DEFAULT: '#3B82F6',
         },
         success: {
           DEFAULT: '#28a745', // green
@@ -85,8 +85,8 @@ module.exports = {
           hover: '#c82333',
         },
         info: {
-          DEFAULT: '#17a2b8', // cyan
-          hover: '#138496',
+          DEFAULT: '#3B82F6',
+          hover: '#1d4ed8',
         },
       },
 

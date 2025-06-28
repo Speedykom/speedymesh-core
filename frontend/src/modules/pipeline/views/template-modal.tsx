@@ -92,7 +92,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
         <div className="mx-auto w-[350px] text-xs font-medium text-gray-600">
           {t('largerPipelineNote')}
         </div>
-        <p className="bg-green-200 px-3 py-2 rounded-md mt-3 text-xs text-green-700">
+        <p className="bg-green-200 px-3 py-2 rounded-md mt-3 text-xs text-primary">
           {t('addPipelineNote')}
         </p>
         <div className="relative w-full text-sm mt-1 px-1">
@@ -101,7 +101,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
             placeholder={t('searchForTemplate')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="placeholder:font-light placeholder:text-xs w-full h-10 border-[1px] bg-gray-100 rounded-md p-2 pr-10 focus:outline-none focus:ring-1 focus:ring-green-300 transition-shadow"
+            className="placeholder:font-light placeholder:text-xs w-full h-10 border-[1px] bg-gray-100 rounded-md p-2 pr-10 focus:outline-none focus:ring-1 focus:ring-primary transition-shadow"
           />
           <IoIosSearch
             className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"
@@ -141,7 +141,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       <div className="flex justify-end space-x-2 py-2 b-0">
         <Button
           type="button"
-          className="font-light h-[35px] px-7 text-center bg-white text-green-800 hover:bg-transparent"
+          className="font-light h-[35px] px-7 text-center bg-white text-primary hover:bg-transparent"
           onClick={handleCancel}
         >
           {t('cancel')}

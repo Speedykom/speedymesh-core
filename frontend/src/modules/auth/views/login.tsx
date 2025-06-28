@@ -6,7 +6,7 @@ export default function LoginForm() {
   const { signInWithKeyCloak } = useAuth();
   return (
     <>
-      <div className="hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-40">
+      <div className="bg-white hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-40">
         <div className="space-y-10">
           <div className="space-y-2">
             <h1 className="font-bold text-5xl">Welcome To SpeedyMesh</h1>

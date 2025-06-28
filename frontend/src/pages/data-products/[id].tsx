@@ -149,7 +149,7 @@ export default function DataProductDetailsPage() {
             </p>
             <div className="flex items-center space-x-2">
               {isViewer() && isPublic && (
-                <span className="text-sm text-green-600 font-medium bg-green-50 px-2 py-1 rounded-md">
+                <span className="text-sm text-primary font-medium bg-green-50 px-2 py-1 rounded-md">
                   {t('accessType.public')}
                 </span>
               )}

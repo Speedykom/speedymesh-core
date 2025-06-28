@@ -140,14 +140,14 @@ export const UserList = () => {
                   <TableCell className="whitespace-nowrap text-sm text-gray-500">
                     {user.email}
                     {user.emailVerified ? (
-                      <span className="ml-2 text-green-600 text-xs">✓</span>
+                      <span className="ml-2 text-primary text-xs">✓</span>
                     ) : (
                       <span className="ml-2 text-red-600 text-xs">✗</span>
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {user.enabled ? (
-                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-primary">
                         Active
                       </span>
                     ) : (

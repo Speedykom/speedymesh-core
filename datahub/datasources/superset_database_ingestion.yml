@@ -1,0 +1,24 @@
+run_id: "superset-database-ingestion-quickstart"
+
+source:
+  type: postgres
+  config:
+    host_port: "${SUPERSET_POSTGRES_HOST}:${BACKEND_DB_PORT}"
+    database: "${SUPERSET_POSTGRES_DB}"
+    username: "${SUPERSET_POSTGRES_USER}"
+    password: "${SUPERSET_POSTGRES_PASSWORD}"
+    include_tables: true
+    include_views: true
+    profiling:
+      enabled: true
+      profile_table_level_only: true
+    stateful_ingestion:
+      enabled: true
+
+sink:
+  type: datahub-rest
+  config:
+    server: "http://datahub-gms:8080"
+    token: "${DATAHUB_TOKEN_GMS}"
+
+pipeline_name: "backend_ingestion_pipeline"

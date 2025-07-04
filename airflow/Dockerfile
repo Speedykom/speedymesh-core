@@ -4,4 +4,7 @@ RUN pip install python-jose
 RUN pip install Authlib
 RUN pip install python-keycloak==4.4.0 
 RUN pip install minio
+RUN pip install 'acryl-datahub-airflow-plugin[plugin-v2]'
 RUN airflow db upgrade
+
+ENTRYPOINT [ "/init-airflow-connections.sh" ]

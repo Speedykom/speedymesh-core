@@ -7,7 +7,7 @@ import {
   EnvelopeIcon,
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/solid';
-import { BellIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
+import { ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -251,14 +251,14 @@ export default function TopBar({ route = '' }: TopBarProps) {
               <div>
                 <Menu.Button className="inline-flex items-center justify-center focus:outline-none">
                   <div className="flex items-center space-x-2">
-                    <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-[#3B81F5] text-white overflow-hidden">
+                    <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary text-white overflow-hidden">
                       {imageData ? (
                         <Image
                           src={imageData}
                           width={32}
                           height={32}
                           alt=""
-                          className="w-full h-full rounded-full object-cover"
+                          className="w-full h-full rounded object-cover"
                         />
                       ) : (
                         <span className="text-xs lg:text-sm font-semibold">
@@ -289,14 +289,14 @@ export default function TopBar({ route = '' }: TopBarProps) {
                   <div className="p-2 ">
                     <div className="flex items-center px-3 py-2">
                       <div className="flex-shrink-0">
-                        <div className="w-10 h-10 rounded-full bg-[#3B81F5] flex items-center justify-center text-white overflow-hidden">
+                        <div className="w-10 h-10 rounded bg-primary flex items-center justify-center text-white overflow-hidden">
                           {imageData ? (
                             <Image
                               src={imageData}
                               width={40}
                               height={40}
                               alt=""
-                              className="w-full h-full rounded-full object-cover"
+                              className="w-full h-full rounded object-cover"
                             />
                           ) : (
                             <span className="text-sm font-semibold">
@@ -326,7 +326,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         <Link
                           href="/users/myprofile"
                           className={`${
-                            active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
+                            active ? 'bg-primary text-white' : 'text-gray-700'
                           } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                         >
                           <UserIcon className="h-4 w-4 mr-2" />
@@ -339,7 +339,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         <Link
                           href="/access-requests"
                           className={`${
-                            active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
+                            active ? 'bg-primary text-white' : 'text-gray-700'
                           } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                         >
                           <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
@@ -352,7 +352,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         <button
                           onClick={handleLogout}
                           className={`${
-                            active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
+                            active ? 'bg-primary text-white' : 'text-gray-700'
                           } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                         >
                           <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-2" />
@@ -445,7 +445,13 @@ export default function TopBar({ route = '' }: TopBarProps) {
               onClick={() => setShowNotifications(!showNotifications)}
               className="p-1.5 lg:p-2 hover:bg-gray-100 rounded-full relative"
             >
-              <BellIcon className="h-5 w-5 lg:h-6 lg:w-6 text-gray-600" />
+              <Image
+                src="/speedymesh/notification.png"
+                width={30}
+                height={30}
+                alt="Notifications"
+                className="h-6 w-6 lg:h-9 lg:w-9"
+              />
               {unreadCountData?.count > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full text-xs w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
                   {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
@@ -458,14 +464,14 @@ export default function TopBar({ route = '' }: TopBarProps) {
             <div>
               <Menu.Button className="inline-flex items-center justify-center focus:outline-none">
                 <div className="flex items-center space-x-2">
-                  <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-[#3B81F5] text-white overflow-hidden">
+                  <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded bg-primary text-white overflow-hidden">
                     {imageData ? (
                       <Image
                         src={imageData}
                         width={32}
                         height={32}
                         alt=""
-                        className="w-full h-full rounded-full object-cover"
+                        className="w-full h-full rounded object-cover"
                       />
                     ) : (
                       <span className="text-xs lg:text-sm font-semibold">
@@ -496,14 +502,15 @@ export default function TopBar({ route = '' }: TopBarProps) {
                 <div className="p-2">
                   <div className="flex items-center px-3 py-2">
                     <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded-full bg-[#3B81F5] flex items-center justify-center text-white overflow-hidden">
+                      <div className="w-10 h-10 rounded bg-primary flex items-center justify-center text-white overflow-hidden">
+                        {' '}
                         {imageData ? (
                           <Image
                             src={imageData}
                             width={40}
                             height={40}
                             alt=""
-                            className="w-full h-full rounded-full object-cover"
+                            className="w-full h-full rounded object-cover"
                           />
                         ) : (
                           <span className="text-sm font-semibold">
@@ -533,7 +540,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       <Link
                         href="/users/myprofile"
                         className={`${
-                          active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
+                          active ? 'bg-primary text-white' : 'text-gray-700'
                         } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                       >
                         <UserIcon className="h-4 w-4 mr-2" />
@@ -546,7 +553,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       <Link
                         href="/access-requests"
                         className={`${
-                          active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
+                          active ? 'bg-primary text-white' : 'text-gray-700'
                         } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                       >
                         <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
@@ -559,7 +566,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       <button
                         onClick={handleLogout}
                         className={`${
-                          active ? 'bg-[#3B81F5] text-white' : 'text-gray-700'
+                          active ? 'bg-primary text-white' : 'text-gray-700'
                         } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
                       >
                         <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-2" />

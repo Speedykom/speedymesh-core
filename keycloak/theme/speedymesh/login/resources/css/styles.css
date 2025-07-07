@@ -7,7 +7,7 @@
   --baseColor: #f3f4f6;
   --baseDarkColor: #ffffff;
   --baseLightColor: #ffffff;
-  --secColor: #3B81F5;
+  --secColor: #56A09A;
 }
 
 body {
@@ -109,16 +109,40 @@ body {
 
 #kc-login {
   border: none;
-  padding: 22px 30px;
-  font-size: 18px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 500;
   color: #ffffff;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--secColor);
-  transition: background 0.3s ease;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+  outline: none;
+  position: relative;
+  overflow: hidden;
 }
 
 #kc-login:hover {
-  background: #2F6DE4;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.08);
+  filter: brightness(1.05);
+}
+
+#kc-login:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+#kc-login:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2), 0 0 0 4px var(--secColor);
+}
+
+#kc-login:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 #kc-form-options input:checked+.toggle {

@@ -132,7 +132,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
                 </div>
                 <div className="flex justify-center p-3">
                   <Image
-                    className="h-20"
+                    className="w-28 h-28 object-contain"
                     src={getIcon(template?.name)}
                     alt="icon"
                     width={80}

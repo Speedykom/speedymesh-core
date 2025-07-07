@@ -373,7 +373,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
   return (
     <div className="fixed top-0 left-0 right-0 bg-white z-0 h-20 shadow-sm">
       <div className="flex justify-between items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
-        <div className="flex items-center px-4">
+        <div className="flex items-center justify-center px-4 flex-1 md:justify-start">
           <h1 className="ml-6 text-xl lg:text-3xl font-semibold text-gray-800">
             {currentConfig.title}
           </h1>

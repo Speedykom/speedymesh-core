@@ -172,6 +172,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
         refetchUnreadCount();
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnected, refetchNotifications, refetchUnreadCount]);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 

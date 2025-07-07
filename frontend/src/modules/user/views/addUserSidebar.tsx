@@ -61,11 +61,9 @@ export function CreateUserSidebar({
       }).unwrap();
 
       toast.success(t('accounts.success'));
-
       reset();
       setSidebar(false);
-    } catch (err) {
-      // Parse the error and show toast notification
+    } catch {
       toast.error(t('accounts.error'));
     }
   };
@@ -78,91 +76,71 @@ export function CreateUserSidebar({
   ];
 
   return (
-    <div className="mx-3 space-y-2 mt-3 pb-48">
-      <div className="font-semibold">{t('accounts.title')}</div>
-      <p className="text-accent opacity-70">{t('accounts.label')}</p>
+    <div className="h-screen overflow-y-auto bg-white px-4 py-6 shadow-inner">
+      <div className="text-xl font-semibold mb-1">{t('accounts.title')}</div>
+      <p className="text-sm text-gray-500 mb-4">{t('accounts.label')}</p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-y-3">
-        <div>
-          <label htmlFor="firstName">{t('addMemberSidebar.firstNLabel')}</label>
-          <Controller
-            name="firstName"
-            control={control}
-            rules={{
-              required: t('addMemberSidebar.validation.required'),
-              minLength: {
-                value: 2,
-                message: t('addMemberSidebar.validation.minLength', {
-                  count: 2,
-                }),
-              },
-            }}
-            render={({ field }) => (
-              <TextInput
-                id="firstName"
-                placeholder={t('addMemberSidebar.firstNPlaceholder')}
-                error={!!errors.firstName}
-                errorMessage={errors.firstName?.message}
-                {...field}
-              />
-            )}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="lastName">{t('addMemberSidebar.lastNLabel')}</label>
-          <Controller
-            name="lastName"
-            control={control}
-            rules={{
-              required: t('addMemberSidebar.validation.required'),
-              minLength: {
-                value: 2,
-                message: t('addMemberSidebar.validation.minLength', {
-                  count: 2,
-                }),
-              },
-            }}
-            render={({ field }) => (
-              <TextInput
-                id="lastName"
-                placeholder={t('addMemberSidebar.lastNPlaceholder')}
-                error={!!errors.lastName}
-                errorMessage={errors.lastName?.message}
-                {...field}
-              />
-            )}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="username">{t('addMemberSidebar.userLabel')}</label>
-          <Controller
-            name="username"
-            control={control}
-            rules={{
-              required: t('addMemberSidebar.validation.required'),
-              minLength: {
-                value: 3,
-                message: t('addMemberSidebar.validation.minLength', {
-                  count: 3,
-                }),
-              },
-            }}
-            render={({ field }) => (
-              <TextInput
-                id="username"
-                placeholder={t('addMemberSidebar.userPlaceholder')}
-                error={!!errors.username}
-                errorMessage={errors.username?.message}
-                {...field}
-              />
-            )}
-          />
-        </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {[
+          {
+            name: 'firstName',
+            label: 'addMemberSidebar.firstNLabel',
+            placeholder: 'addMemberSidebar.firstNPlaceholder',
+            minLength: 2,
+          },
+          {
+            name: 'lastName',
+            label: 'addMemberSidebar.lastNLabel',
+            placeholder: 'addMemberSidebar.lastNPlaceholder',
+            minLength: 2,
+          },
+          {
+            name: 'username',
+            label: 'addMemberSidebar.userLabel',
+            placeholder: 'addMemberSidebar.userPlaceholder',
+            minLength: 3,
+          },
+        ].map((field) => (
+          <div key={field.name}>
+            <label
+              htmlFor={field.name}
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              {t(field.label)}
+            </label>
+            <Controller
+              name={field.name as keyof FormInputs}
+              control={control}
+              rules={{
+                required: t('addMemberSidebar.validation.required'),
+                minLength: {
+                  value: field.minLength!,
+                  message: t('addMemberSidebar.validation.minLength', {
+                    count: field.minLength!,
+                  }),
+                },
+              }}
+              render={({ field: controllerField }) => (
+                <TextInput
+                  id={field.name}
+                  placeholder={t(field.placeholder)}
+                  className="rounded-none"
+                  error={!!errors[field.name as keyof FormInputs]}
+                  errorMessage={errors[field.name as keyof FormInputs]?.message}
+                  {...controllerField}
+                />
+              )}
+            />
+          </div>
+        ))}
 
         <div>
-          <label htmlFor="email">{t('addMemberSidebar.emailLabel')}</label>
+          <label
+            htmlFor="email"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            {t('addMemberSidebar.emailLabel')}
+          </label>
           <Controller
             name="email"
             control={control}
@@ -177,6 +155,7 @@ export function CreateUserSidebar({
               <TextInput
                 id="email"
                 placeholder={t('addMemberSidebar.emailPlaceholder')}
+                className="rounded-none"
                 error={!!errors.email}
                 errorMessage={errors.email?.message}
                 {...field}
@@ -186,7 +165,10 @@ export function CreateUserSidebar({
         </div>
 
         <div>
-          <label htmlFor="password">
+          <label
+            htmlFor="password"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
             {t('addMemberSidebar.passwordLabel')}
           </label>
           <Controller
@@ -206,6 +188,7 @@ export function CreateUserSidebar({
                 id="password"
                 type="password"
                 placeholder={t('addMemberSidebar.passwordPlaceholder')}
+                className="rounded-none"
                 error={!!errors.password}
                 errorMessage={errors.password?.message}
                 {...field}
@@ -215,7 +198,12 @@ export function CreateUserSidebar({
         </div>
 
         <div>
-          <label htmlFor="realm_role">{t('addMemberSidebar.roleL')}</label>
+          <label
+            htmlFor="realm_role"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            {t('addMemberSidebar.roleL')}
+          </label>
           <Controller
             name="realm_role"
             control={control}
@@ -230,6 +218,7 @@ export function CreateUserSidebar({
                 id="realm_role"
                 value={field.value}
                 onValueChange={field.onChange}
+                className="rounded-none"
               >
                 {!(userRealmRole === 'organization_admin') && (
                   <SelectItem value="super_admin">Super Admin</SelectItem>
@@ -248,18 +237,22 @@ export function CreateUserSidebar({
 
         {userRealmRole === 'organization_admin' && (
           <div>
-            <label htmlFor="team">{t('accessManagement.team')}</label>
+            <label
+              htmlFor="team"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              {t('accessManagement.team')}
+            </label>
             <Controller
               name="team"
               control={control}
-              rules={{
-                required: t('addMemberSidebar.validation.required'),
-              }}
+              rules={{ required: t('addMemberSidebar.validation.required') }}
               render={({ field }) => (
                 <Select
                   id="team"
                   value={field.value}
                   onValueChange={field.onChange}
+                  className="rounded-none"
                 >
                   {teams?.teams.map((team: { id: string; name: string }) => (
                     <SelectItem key={team.id} value={String(team.id)}>
@@ -274,7 +267,7 @@ export function CreateUserSidebar({
 
         <Button
           type="submit"
-          className="mb-5"
+          className="mt-4 rounded-none"
           loading={isLoading}
           disabled={isLoading}
         >

@@ -1,5 +1,6 @@
 import { Unauthorized } from '@/common/components/common/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
+import TopBar from '@/common/components/Dashboard/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import DataContractList from '@/modules/data-contract/views/list';
 import { useMeQuery } from '@modules/auth/auth';
@@ -17,7 +18,10 @@ export default function DataContracts() {
   return (
     <Layout>
       {hasPermission('data-contract:read') && isMemberOfTeamOrOrg ? (
-        <DataContractList />
+        <>
+          <TopBar route="data-contracts" />
+          <DataContractList />
+        </>
       ) : (
         <div>
           {!isMemberOfTeamOrOrg && (

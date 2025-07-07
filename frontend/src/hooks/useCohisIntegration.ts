@@ -1,10 +1,7 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useLazyListCohisDatasetsQuery } from '@/modules/pipeline/pipeline';
-import {
-  validateCohisUrl,
-  validateCohisToken,
-} from '@/common/utils/formValidators';
+import { validateCohisToken } from '@/common/utils/formValidators';
 
 export interface CohisDataset {
   id: string;
@@ -16,12 +13,10 @@ export interface CohisDataset {
 }
 
 export interface CohisConnectionConfig {
-  endpoint: string;
   token: string;
 }
 
 export interface CohisValidationErrors {
-  endpoint?: string;
   token?: string;
   connection?: string;
 }
@@ -38,12 +33,6 @@ export const useCohisIntegration = () => {
   const validateConfig = useCallback(
     (config: CohisConnectionConfig): CohisValidationErrors => {
       const errors: CohisValidationErrors = {};
-
-      if (!config.endpoint?.trim()) {
-        errors.endpoint = 'COHIS endpoint URL is required';
-      } else if (!validateCohisUrl(config.endpoint)) {
-        errors.endpoint = 'Please enter a valid COHIS endpoint URL';
-      }
 
       if (!config.token?.trim()) {
         errors.token = 'Authentication token is required';
@@ -79,6 +68,21 @@ export const useCohisIntegration = () => {
 
         setIsConnected(true);
         setValidationErrors({});
+
+        // Fetch and set datasets immediately after successful connection
+        const datasets = result.data || [];
+        const fetchedDatasets: CohisDataset[] = datasets.map(
+          (fileName: string) => ({
+            id: fileName,
+            name: fileName.replace('.parquet', ''),
+            description: `Parquet dataset: ${fileName}`,
+            lastUpdated: new Date().toISOString(),
+            recordCount: undefined,
+            category: 'parquet-file',
+          })
+        );
+        setDatasets(fetchedDatasets);
+
         toast.success('Successfully connected to COHIS system');
         return true;
       } catch (error) {
@@ -107,40 +111,11 @@ export const useCohisIntegration = () => {
     [validateConfig, listCohisDatasets]
   );
 
-  const fetchDatasets = useCallback(
-    async (config: CohisConnectionConfig): Promise<CohisDataset[]> => {
-      if (!isConnected) {
-        throw new Error('Must establish connection before fetching datasets');
-      }
-
-      try {
-        const result = await listCohisDatasets({ token: config.token });
-
-        if (result.error) {
-          throw new Error('Failed to fetch datasets from COHIS');
-        }
-
-        // Transform the backend response to match our interface
-        const fetchedDatasets: CohisDataset[] = (result.data || []).map(
-          (item: any, index: number) => ({
-            id: item.id || `dataset-${index}`,
-            name: item.name || item.filename || `Dataset ${index + 1}`,
-            description: item.description || '',
-            lastUpdated: item.lastUpdated || item.modified_date,
-            recordCount: item.recordCount || item.size,
-            category: item.category || 'health-data',
-          })
-        );
-
-        setDatasets(fetchedDatasets);
-        return fetchedDatasets;
-      } catch (error) {
-        toast.error('Failed to fetch available datasets from COHIS');
-        throw error;
-      }
-    },
-    [isConnected, listCohisDatasets]
-  );
+  const fetchDatasets = useCallback(async (): Promise<CohisDataset[]> => {
+    // This function is now mainly for manual refresh if needed
+    // The main dataset fetching is done in testConnection
+    return datasets;
+  }, [datasets]);
 
   const reset = useCallback(() => {
     setIsConnecting(false);

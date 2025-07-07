@@ -129,19 +129,20 @@ export const pipelineApi = createApi({
       }),
     }),
     // COHIS Integration APIs
-    listCohisDatasets: builder.query<any[], { token: string }>({
+    listCohisDatasets: builder.query<string[], { token: string }>({
       query: ({ token }) => ({
-        url: `/shared_datasets/`,
+        url: `/shared-datasets/`,
         params: { token },
       }),
     }),
     downloadCohisDataset: builder.query<
-      any,
+      Blob,
       { token: string; fileName: string }
     >({
       query: ({ token, fileName }) => ({
-        url: `/shared_datasets/download/${fileName}/`,
+        url: `/shared-datasets/download/${fileName}/`,
         params: { token },
+        responseHandler: (response) => response.blob(),
       }),
     }),
   }),

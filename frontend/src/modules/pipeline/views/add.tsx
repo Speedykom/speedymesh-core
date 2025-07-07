@@ -88,15 +88,15 @@ export const AddPipeline = ({
     datasets: cohisDatasets,
     validationErrors: cohisValidationErrors,
     testConnection: testCohisConnection,
-    fetchDatasets: fetchCohisDatasets,
     reset: resetCohisConnection,
   } = useCohisIntegration();
 
   const [cohisConfig, setCohisConfig] = useState({
-    endpoint: '',
     token: '',
   });
-  const [selectedCohisDataset, setSelectedCohisDataset] = useState('');
+  const [selectedCohisDatasets, setSelectedCohisDatasets] = useState<string[]>(
+    []
+  );
 
   let condition = false;
   let isCohis = false;
@@ -244,9 +244,12 @@ export const AddPipeline = ({
         );
         valid = false;
       }
-      if (!selectedCohisDataset) {
+      if (selectedCohisDatasets.length === 0) {
         toast.error(
-          t('cohisIntegration.datasetRequired', 'Please select a dataset'),
+          t(
+            'cohisIntegration.datasetRequired',
+            'Please select at least one dataset'
+          ),
           { position: 'top-right' }
         );
         valid = false;
@@ -316,9 +319,13 @@ export const AddPipeline = ({
     } else if (isCohis) {
       // COHIS configuration
       Object.assign(payload, {
-        cohisEndpoint: cohisConfig.endpoint,
         cohisToken: cohisConfig.token,
-        cohisDataset: selectedCohisDataset,
+        cohisDatasets: selectedCohisDatasets,
+        // Keep backward compatibility
+        cohisDataset:
+          selectedCohisDatasets.length > 0
+            ? selectedCohisDatasets[0]
+            : undefined,
       });
     }
 
@@ -369,8 +376,8 @@ export const AddPipeline = ({
 
     // Reset COHIS state
     if (isCohis) {
-      setCohisConfig({ endpoint: '', token: '' });
-      setSelectedCohisDataset('');
+      setCohisConfig({ token: '' });
+      setSelectedCohisDatasets([]);
       resetCohisConnection();
     }
 
@@ -384,7 +391,8 @@ export const AddPipeline = ({
         type="submit"
         loading={isLoading}
         disabled={
-          isLoading || (isCohis && (!cohisConnected || !selectedCohisDataset))
+          isLoading ||
+          (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0))
         }
         className="bg-primary border-0 mt-4"
         onClick={handleSubmit(onFinish)}
@@ -835,17 +843,14 @@ export const AddPipeline = ({
             config={cohisConfig}
             onConfigChange={setCohisConfig}
             onTestConnection={async () => {
-              const success = await testCohisConnection(cohisConfig);
-              if (success) {
-                await fetchCohisDatasets(cohisConfig);
-              }
+              await testCohisConnection(cohisConfig);
             }}
             isConnecting={cohisConnecting}
             isConnected={cohisConnected}
             validationErrors={cohisValidationErrors}
             datasets={cohisDatasets}
-            selectedDataset={selectedCohisDataset}
-            onDatasetSelect={setSelectedCohisDataset}
+            selectedDatasets={selectedCohisDatasets}
+            onDatasetSelect={setSelectedCohisDatasets}
           />
         </div>
       )}

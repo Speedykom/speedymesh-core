@@ -13,23 +13,26 @@ import 'react-quill/dist/quill.snow.css';
 import '@xyflow/react/dist/style.css';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { inter } from '@/lib/typography';
+import { SearchProvider } from '@/common/context/SearchContext';
 
 function CsrApp({ Component, pageProps }: AppProps) {
   return (
     <div className={inter.className}>
       <Provider store={store}>
-        <ModalProvider>
-          <AuthProvider>
-            <I18nextProvider i18n={i18n}>
-              <WebSocketProvider>
-                <div>
-                  <Component {...pageProps} />
-                </div>
-              </WebSocketProvider>
-            </I18nextProvider>
-            <ToastContainer />
-          </AuthProvider>
-        </ModalProvider>
+        <SearchProvider>
+          <ModalProvider>
+            <AuthProvider>
+              <I18nextProvider i18n={i18n}>
+                <WebSocketProvider>
+                  <div>
+                    <Component {...pageProps} />
+                  </div>
+                </WebSocketProvider>
+              </I18nextProvider>
+              <ToastContainer />
+            </AuthProvider>
+          </ModalProvider>
+        </SearchProvider>
       </Provider>
     </div>
   );

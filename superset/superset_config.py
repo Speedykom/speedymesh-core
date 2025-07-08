@@ -481,8 +481,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     def request_loader(self, request: Request) -> Optional[User]:
         """token extraction and validation"""
         
-        access_token = None
-        
         access_token = request.headers.get('X-KeycloakToken')
         
         if not access_token:

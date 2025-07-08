@@ -1,21 +1,20 @@
-import React, { useState } from 'react';
-import {
-  Button,
-  Card,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-} from '@tremor/react';
+'use client';
+
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import MediaQuery from 'react-responsive';
-import { useGetChartsQuery } from '../superset';
-import { useTranslation } from 'react-i18next';
 import getConfig from 'next/config';
+import { useTranslation } from 'react-i18next';
+import DatePicker from 'react-datepicker';
+import { Calendar, ChevronDown } from 'lucide-react';
+import { Button } from '@tremor/react';
+
+import 'react-datepicker/dist/react-datepicker.css';
+
+import { useGetChartsQuery } from '../superset';
+import { useSearch } from '@/common/context/SearchContext';
 
 type ChartItem = {
+  id: number;
   slice_url?: string;
   slice_name: string;
   viz_type: string;
@@ -24,6 +23,13 @@ type ChartItem = {
   created_on_delta_humanized: string;
   changed_by: { first_name: string; last_name: string };
   changed_on_delta_humanized: string;
+  changed_on_dttm: number;
+  created_on_dttm?: number;
+  description?: string;
+  thumbnail_url?: string;
+  dashboards?: Array<{ id: number; dashboard_title: string }>;
+  edit_url?: string;
+  tags?: Array<{ id: number; name: string; type: string }>;
 };
 
 interface ChartListProps {
@@ -32,41 +38,36 @@ interface ChartListProps {
 
 const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   const { t } = useTranslation();
-  const [searchInput, setSearchInput] = useState<string>('');
-  const { data } = useGetChartsQuery(searchInput);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(5);
+  const { searchQuery } = useSearch();
+  const { data } = useGetChartsQuery(searchQuery);
   const { publicRuntimeConfig } = getConfig();
 
-  let filteredCharts: any = { result: [] };
+  const [startDate, setStartDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
-  // Filter charts based on dagId if provided
-  if (data?.result && filterByDagId) {
-    const filtered = data.result.filter((element: any) => {
-      const datasource = element.datasource_name_text || '';
-      const [, extractedDagId] = datasource.split('druid.') || [];
-      return extractedDagId === filterByDagId;
-    });
-    filteredCharts = { ...data, result: filtered };
-  }
+  const finalCharts = useMemo((): { result: ChartItem[] } => {
+    if (!data?.result) return { result: [] };
 
-  const lastItemIndex = currentPage * itemsPerPage;
-  const firstItemIndex = lastItemIndex - itemsPerPage;
-  const currentItems = filteredCharts.result.slice(
-    firstItemIndex,
-    lastItemIndex
-  );
-  const totalPages = Math.ceil(
-    (filteredCharts.result.length || 0) / itemsPerPage
-  );
+    let charts: ChartItem[] = data.result as unknown as ChartItem[];
 
-  const nextPage = () => {
-    setCurrentPage((prev) => (prev < totalPages ? prev + 1 : prev));
-  };
+    if (filterByDagId) {
+      charts = charts.filter((element: any) => {
+        const datasource = element.datasource_name_text || '';
+        const [, extractedDagId] = datasource.split('druid.') || [];
+        return extractedDagId === filterByDagId;
+      });
+    }
 
-  const prevPage = () => {
-    setCurrentPage((prev) => (prev > 1 ? prev - 1 : prev));
-  };
+    if (startDate && endDate) {
+      charts = charts.filter((chart: ChartItem) => {
+        const chartDate = new Date(chart.changed_on_dttm);
+        return chartDate >= startDate && chartDate <= endDate;
+      });
+    }
+
+    return { result: charts };
+  }, [data, filterByDagId, startDate, endDate]);
 
   const translateTimeDelta = (timeDelta: string): string => {
     const parts = timeDelta.split(' ');
@@ -79,13 +80,82 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     return timeDelta;
   };
 
+  const formatDateRange = () => {
+    if (!startDate && !endDate) return 'Select date range';
+    if (startDate && endDate) {
+      return `${startDate.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })} - ${endDate.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })}`;
+    }
+    if (startDate) {
+      return `From ${startDate.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })}`;
+    }
+    return 'Select date range';
+  };
+
+  const clearDateFilter = () => {
+    setStartDate(null);
+    setEndDate(null);
+  };
+
+  const ChartPlaceholder = () => (
+    <div className="w-full h-full bg-gray-50 rounded-lg flex items-center justify-center relative overflow-hidden">
+      <svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 200 120"
+        className="absolute inset-0"
+      >
+        <defs>
+          <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.1" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M20,80 Q40,50 60,60 T100,55 T140,65 T180,45"
+          stroke="#3b82f6"
+          strokeWidth="2"
+          fill="none"
+        />
+        <path
+          d="M20,80 Q40,50 60,60 T100,55 T140,65 T180,45 L180,100 L20,100 Z"
+          fill="url(#gradient)"
+        />
+      </svg>
+      <div className="absolute bottom-2 left-2 right-2 flex justify-between text-xs text-gray-400">
+        <span>2016</span>
+        <span>2018</span>
+        <span>2020</span>
+        <span>2022</span>
+      </div>
+    </div>
+  );
+
+  const chartsExist = finalCharts?.result?.length > 0;
+
   return (
-    <div className="p-4 md:p-0">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-        <nav className="mb-5">
-          <h2 className="text-2xl md:text-3xl">
+    <div className="p-4 md:p-6 min-h-screen">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+        <nav className="mb-5 md:mb-0">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
             {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}
           </h2>
+          <p className="text-gray-600 mt-1">
+            {finalCharts?.result?.length || 0}{' '}
+            {(finalCharts?.result?.length || 0) === 1 ? 'chart' : 'charts'}{' '}
+            available
+          </p>
         </nav>
         {!filterByDagId && (
           <Button
@@ -101,111 +171,195 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           </Button>
         )}
       </div>
-      <input
-        type="text"
-        placeholder={t('searchForCharts')}
-        className="w-full border border-gray-300 rounded-md p-2 mb-3 text-sm md:text-base"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
 
-      {filteredCharts.result.length === 0 ? (
-        <div className="text-center p-4">
-          {filterByDagId
-            ? t('noChartsForDagId', { dagId: filterByDagId })
-            : t('noChartsAvailable')}
+      <div className="flex justify-end mb-6">
+        <div className="relative w-full sm:w-auto">
+          <button
+            className="bg-white rounded-2xl shadow-sm border border-gray-200 px-4 py-3 flex items-center gap-3 hover:shadow-md transition-shadow duration-200 w-full sm:w-auto"
+            onClick={() => setIsDatePickerOpen(!isDatePickerOpen)}
+          >
+            <div className="w-12 h-12 bg-teal-100 rounded-2xl flex items-center justify-center flex-shrink-0">
+              <Calendar className="w-6 h-6 text-teal-600" />
+            </div>
+            <div className="text-left flex-1 min-w-0">
+              <div className="text-gray-700 font-medium text-sm">
+                Filter Periode
+              </div>
+              <div className="text-gray-500 text-sm truncate sm:whitespace-normal">
+                {formatDateRange()}
+              </div>
+            </div>
+            <ChevronDown
+              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${
+                isDatePickerOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+          {isDatePickerOpen && (
+            <div className="absolute top-full right-0 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 p-4 z-50 w-full sm:min-w-[300px] sm:w-auto">
+              <div className="flex flex-col gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Start Date
+                  </label>
+                  <DatePicker
+                    selected={startDate}
+                    onChange={(date) => setStartDate(date)}
+                    selectsStart
+                    startDate={startDate}
+                    endDate={endDate}
+                    placeholderText="Select start date"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    dateFormat="dd/MM/yyyy"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    End Date
+                  </label>
+                  <DatePicker
+                    selected={endDate}
+                    onChange={(date) => setEndDate(date)}
+                    selectsEnd
+                    startDate={startDate}
+                    endDate={endDate}
+                    minDate={startDate ?? undefined}
+                    placeholderText="Select end date"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    dateFormat="dd/MM/yyyy"
+                  />
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    onClick={clearDateFilter}
+                    className="flex-1 px-3 py-2 text-sm text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    onClick={() => setIsDatePickerOpen(false)}
+                    className="flex-1 px-3 py-2 text-sm bg-teal-600 text-white rounded-md hover:bg-teal-700"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {!chartsExist ? (
+        <div className="text-center p-12 bg-white rounded-lg shadow-sm">
+          <div className="text-6xl mb-4">📊</div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            {startDate && endDate
+              ? 'No charts found for selected date range'
+              : filterByDagId
+                ? 'No charts found for this DAG'
+                : 'No charts available'}
+          </h3>
+          <p className="text-gray-600">
+            {startDate && endDate
+              ? 'Try adjusting your date range or clear the filter'
+              : filterByDagId
+                ? t('noChartsForDagId', { dagId: filterByDagId })
+                : t('noChartsAvailable')}
+          </p>
+          {startDate && endDate && (
+            <button
+              onClick={clearDateFilter}
+              className="mt-4 px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700"
+            >
+              Clear Date Filter
+            </button>
+          )}
         </div>
       ) : (
-        <>
-          <Card className="bg-white">
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>{t('chartTitle')}</TableHeaderCell>
-                  <MediaQuery minWidth={768}>
-                    <TableHeaderCell>{t('visualizationType')}</TableHeaderCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1090}>
-                    <TableHeaderCell>{t('dataset')}</TableHeaderCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1220}>
-                    <TableHeaderCell>{t('createdBy')}</TableHeaderCell>
-                  </MediaQuery>
-                  <MediaQuery minWidth={1350}>
-                    <TableHeaderCell>{t('createdOn')}</TableHeaderCell>
-                    <TableHeaderCell>{t('modifiedBy')}</TableHeaderCell>
-                  </MediaQuery>
-                  <TableHeaderCell className="text-right">
-                    {t('lastModified')}
-                  </TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {currentItems.map((item: ChartItem, index: number) => (
-                  <TableRow key={index}>
-                    <TableCell>
-                      <Link
-                        style={{ textDecoration: 'underline' }}
-                        href={`${process.env.NEXT_PUBLIC_SUPERSET_URL}${
-                          item.slice_url || '#'
-                        }`}
-                        target="_blank"
-                      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {finalCharts.result.map((item: ChartItem) => {
+            const thumbnailUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.thumbnail_url}`;
+            const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
+
+            return (
+              <div
+                key={item.id}
+                className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md"
+              >
+                <div className="flex flex-col sm:flex-row h-auto sm:h-48">
+                  <div className="w-full sm:w-1/2 p-4 flex items-center justify-center h-48 sm:h-auto relative">
+                    {item.thumbnail_url ? (
+                      <>
+                        <img
+                          src={thumbnailUrl}
+                          alt={item.slice_name}
+                          className="w-full h-full object-cover rounded-lg bg-gray-100"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            target.style.display = 'none';
+                            const fallback =
+                              target.nextElementSibling as HTMLElement;
+                            if (fallback) fallback.classList.remove('hidden');
+                          }}
+                        />
+                        <div className="hidden w-full h-full">
+                          <ChartPlaceholder />
+                        </div>
+                      </>
+                    ) : (
+                      <ChartPlaceholder />
+                    )}
+                  </div>
+
+                  <div className="w-full sm:w-1/2 p-4 flex flex-col justify-between">
+                    <div className="mb-3">
+                      <h3 className="text-lg font-semibold text-gray-900 line-clamp-2">
                         {item.slice_name}
+                      </h3>
+                    </div>
+
+                    <div className="mb-4 flex-1">
+                      {item.description ? (
+                        <p className="text-sm text-gray-600 line-clamp-3">
+                          {item.description}
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
+                            {item.viz_type.replace('_', ' ')}
+                          </span>
+                          <p className="text-sm text-gray-500">
+                            {item.datasource_name_text}
+                          </p>
+                          <p className="text-xs text-gray-400">
+                            {item.created_by?.first_name}{' '}
+                            {item.created_by?.last_name} •{' '}
+                            {translateTimeDelta(
+                              item.created_on_delta_humanized
+                            )}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-auto">
+                      <Link
+                        href={chartUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block w-full"
+                      >
+                        <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-lg text-sm font-medium">
+                          View Details
+                        </Button>
                       </Link>
-                    </TableCell>
-
-                    <MediaQuery minWidth={768}>
-                      <TableCell>{item.viz_type}</TableCell>
-                    </MediaQuery>
-                    <MediaQuery minWidth={1090}>
-                      <TableCell>{item.datasource_name_text}</TableCell>
-                    </MediaQuery>
-                    <MediaQuery minWidth={1220}>
-                      <TableCell>
-                        {item.created_by?.first_name}{' '}
-                        {item.created_by?.last_name}
-                      </TableCell>
-                    </MediaQuery>
-                    <MediaQuery minWidth={1350}>
-                      <TableCell>
-                        {translateTimeDelta(item.created_on_delta_humanized)}
-                      </TableCell>
-                      <TableCell>
-                        {item.changed_by?.first_name}{' '}
-                        {item.changed_by?.last_name}
-                      </TableCell>
-                    </MediaQuery>
-                    <TableCell className="justify-end">
-                      {translateTimeDelta(item.changed_on_delta_humanized)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-
-          <div className="flex justify-end items-center mt-4">
-            <div className="space-x-2 p-2">
-              <Button
-                onClick={prevPage}
-                variant="primary"
-                size="xs"
-                disabled={currentPage === 1}
-              >
-                ← {t('prev')}
-              </Button>
-              <Button
-                onClick={nextPage}
-                variant="primary"
-                size="xs"
-                disabled={currentPage === totalPages}
-              >
-                {t('next')} →
-              </Button>
-            </div>
-          </div>
-        </>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );

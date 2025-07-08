@@ -1,4 +1,7 @@
-import React, { Fragment, useEffect, useRef, useState } from 'react';
+'use client';
+
+import type React from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   UserIcon,
@@ -29,6 +32,7 @@ import { useGetUserAvatarQuery } from '@/modules/user/user';
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
+import { useSearch } from '@/common/context/SearchContext';
 
 interface LanguageOption {
   code: string;
@@ -50,7 +54,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
   } = useGetUserAvatarQuery(myId ?? '', { skip: !myId });
 
   const [imageData, setImageData] = useState(avatarData || '');
-  const [searchQuery, setSearchQuery] = useState('');
+  const { searchQuery, setSearchQuery } = useSearch();
 
   useEffect(() => {
     if (!isLoading && !isError && avatarData) {
@@ -254,7 +258,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary text-white overflow-hidden">
                       {imageData ? (
                         <Image
-                          src={imageData}
+                          src={imageData || '/placeholder.svg'}
                           width={32}
                           height={32}
                           alt=""
@@ -292,7 +296,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         <div className="w-10 h-10 rounded bg-primary flex items-center justify-center text-white overflow-hidden">
                           {imageData ? (
                             <Image
-                              src={imageData}
+                              src={imageData || '/placeholder.svg'}
                               width={40}
                               height={40}
                               alt=""
@@ -467,7 +471,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                   <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded bg-primary text-white overflow-hidden">
                     {imageData ? (
                       <Image
-                        src={imageData}
+                        src={imageData || '/placeholder.svg'}
                         width={32}
                         height={32}
                         alt=""
@@ -506,7 +510,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         {' '}
                         {imageData ? (
                           <Image
-                            src={imageData}
+                            src={imageData || '/placeholder.svg'}
                             width={40}
                             height={40}
                             alt=""

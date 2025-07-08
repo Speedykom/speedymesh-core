@@ -4,6 +4,7 @@ from rest_framework import status
 from . import cohis_api
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from django.http import HttpResponse
 
 class ListParquetFilesView(APIView):
     @swagger_auto_schema(
@@ -62,7 +63,7 @@ class DownloadParquetFileView(APIView):
             return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
             file_content = cohis_api.download_parquet_file_content(token, file_name)
-            response = Response(file_content, content_type='application/octet-stream')
+            response = HttpResponse(file_content, content_type='application/octet-stream')
             response['Content-Disposition'] = f'attachment; filename="{file_name}.parquet"'
             return response
         except Exception as e:

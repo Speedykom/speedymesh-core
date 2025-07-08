@@ -9,6 +9,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY datasources/ ./datasources/
 COPY ingest_all_sources.sh .
 COPY run_periodic.sh .
 

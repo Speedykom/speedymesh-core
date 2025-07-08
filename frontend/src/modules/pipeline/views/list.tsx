@@ -98,10 +98,21 @@ export const MyPipelines = () => {
       },
     });
 
+  const handleDeleteSuccess = (deletedPipelineId: string) => {
+    // Refetch the pipelines list to get the updated data
+    refetch();
+  };
+
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
       title: `${t('deletePipeline.title')} ${name}`,
-      Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
+      Component: () => (
+        <DeletePipeline
+          hideModal={hideModal}
+          taskId={name}
+          onDeleteSuccess={handleDeleteSuccess}
+        />
+      ),
     });
 
   const saveAsTemplate = (name: string) => {

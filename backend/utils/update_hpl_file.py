@@ -33,4 +33,38 @@ def update_hpl_file_data(xml_content, dataElements, period, orgUnitLevel):
                         print(f"Item text after: {item.text}")
                         found = True
                         break 
-    return ET.tostring(root, encoding="unicode")  
+    return ET.tostring(root, encoding="unicode")
+
+
+def update_cohis_pipeline_template(xml_content, cohis_token, cohis_datasets):
+    """Update COHIS pipeline template with token and dataset parameters"""
+    import xml.etree.ElementTree as ET
+    
+    try:
+        root = ET.fromstring(xml_content)
+    except ET.ParseError as e:
+        raise ValueError(f"Invalid XML content: {e}")
+    
+    # Update pipeline parameters
+    parameters = root.find('info/parameters')
+    if parameters is not None:
+        for param in parameters.findall('parameter'):
+            name_elem = param.find('name')
+            if name_elem is not None:
+                if name_elem.text == 'COHIS_TOKEN':
+                    default_value = param.find('default_value')
+                    if default_value is not None:
+                        default_value.text = cohis_token
+                elif name_elem.text == 'COHIS_DATASET':
+                    default_value = param.find('default_value')
+                    if default_value is not None:
+                        # For multiple datasets, join them with semicolon or use the first one
+                        if isinstance(cohis_datasets, list):
+                            if len(cohis_datasets) == 1:
+                                default_value.text = cohis_datasets[0]
+                            else:
+                                default_value.text = ";".join(cohis_datasets)
+                        else:
+                            default_value.text = cohis_datasets
+    
+    return ET.tostring(root, encoding="unicode")

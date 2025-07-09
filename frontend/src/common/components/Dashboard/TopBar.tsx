@@ -124,7 +124,13 @@ export default function TopBar() {
         refetchUnreadCount();
       }
     }
-  }, [isConnected, refetchNotifications, refetchUnreadCount]);
+  }, [
+    isConnected,
+    isNotificationsFetching,
+    isUnreadCountFetching,
+    refetchNotifications,
+    refetchUnreadCount,
+  ]);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {

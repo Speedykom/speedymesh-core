@@ -14,7 +14,7 @@ COPY_HOP_FILES_DIR = os.path.abspath(
     os.path.join(BASE_DIR, os.getenv("HOP_PIPELINE_PATH", ""))
 )
 
-COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/shared-datasets/")
+COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 

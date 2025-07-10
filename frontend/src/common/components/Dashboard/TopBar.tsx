@@ -46,13 +46,11 @@ interface TopBarProps {
 
 export default function TopBar({ route = '' }: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
-
   const {
     data: avatarData,
     isLoading,
     isError,
   } = useGetUserAvatarQuery(myId ?? '', { skip: !myId });
-
   const [imageData, setImageData] = useState(avatarData || '');
   const { searchQuery, setSearchQuery } = useSearch();
 
@@ -130,7 +128,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
     logout()
       .then(() => {
         return logoutFromHop().catch((err) => {
-          /* eslint-disable no-console */
+          // eslint-disable-next-line no-console
           console.warn(err);
         });
       })
@@ -138,9 +136,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
         dispatch(clearCredentials());
         router.push('/');
       })
-      .catch((err) => {
-        /* eslint-disable no-console */
-        console.log(err);
+      .catch(() => {
         toast.error(t('somethingWentWrong'), { position: 'top-right' });
       });
   };
@@ -176,8 +172,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
         refetchUnreadCount();
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnected, refetchNotifications, refetchUnreadCount]);
+
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -205,15 +201,17 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
   if (isMinimalView) {
     return (
-      <div className="fixed top-0 left-0 right-0 bg-white z-[500] h-16 shadow-sm">
+      <div className="fixed top-0 left-0 right-0 bg-white z-30 h-16 ">
         <div className="flex justify-end items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
-          <div className="flex items-center space-x-2 lg:space-x-4">
+          <div className="flex items-center space-x-3 lg:space-x-4">
             <Menu as="div" className="relative inline-block text-left">
               <div>
-                <Menu.Button className="inline-flex items-center justify-center px-2 lg:px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-none">
-                  <span className="fi fi-us mr-1 lg:mr-2 text-sm"></span>
+                <Menu.Button className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
+                  <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center mr-2">
+                    <span className="text-xs font-bold text-blue-600">EN</span>
+                  </div>
                   <span className="hidden sm:inline">Eng (US)</span>
-                  <ChevronDownIcon className="ml-1 h-4 w-4" />
+                  <ChevronDownIcon className="ml-2 h-4 w-4 transition-transform duration-200" />
                 </Menu.Button>
               </div>
               <Transition
@@ -225,20 +223,20 @@ export default function TopBar({ route = '' }: TopBarProps) {
                 leaveFrom="transform scale-100 opacity-100"
                 leaveTo="transform scale-95 opacity-0"
               >
-                <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
-                  <div className="py-1">
+                <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 border border-gray-100">
+                  <div className="py-2">
                     {languages.map((language) => (
                       <Menu.Item key={language.code}>
                         {({ active }) => (
                           <button
                             onClick={() => changeLanguage(language.code)}
-                            className={`${active ? 'bg-gray-100' : ''} ${
+                            className={`${active ? 'bg-blue-50 text-primary' : 'text-gray-700'} ${
                               currentLanguage.code === language.code
-                                ? 'bg-gray-50'
+                                ? 'bg-blue-50 text-primary font-medium'
                                 : ''
-                            } flex items-center w-full px-4 py-2 text-sm text-gray-700`}
+                            } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                           >
-                            <div className="mr-3 w-5 h-5 flex items-center justify-center rounded bg-gray-100 text-xs font-bold">
+                            <div className="mr-3 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 text-xs font-bold">
                               {language.flag}
                             </div>
                             {language.name}
@@ -253,28 +251,30 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
             <Menu as="div" className="relative inline-block text-left">
               <div>
-                <Menu.Button className="inline-flex items-center justify-center focus:outline-none">
-                  <div className="flex items-center space-x-2">
-                    <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary text-white overflow-hidden">
+                <Menu.Button className="inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-lg p-1 hover:bg-gray-50 transition-all duration-200">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-primary text-white overflow-hidden shadow-md">
                       {imageData ? (
                         <Image
                           src={imageData || '/placeholder.svg'}
-                          width={32}
-                          height={32}
+                          width={36}
+                          height={36}
                           alt=""
-                          className="w-full h-full rounded object-cover"
+                          className="w-full h-full rounded-full object-cover"
                         />
                       ) : (
-                        <span className="text-xs lg:text-sm font-semibold">
+                        <span className="text-sm font-semibold">
                           {username?.charAt(0).toUpperCase() || 'X'}
                         </span>
                       )}
                     </div>
                     <div className="hidden md:flex flex-col items-start">
-                      <span className="font-medium text-gray-700 text-sm">
+                      <span className="font-semibold text-gray-800 text-sm">
                         {username || t('user')}
                       </span>
-                      <span className="text-xs text-gray-500">Admin</span>
+                      <span className="text-xs text-blue-600 font-medium">
+                        Admin
+                      </span>
                     </div>
                     <ChevronDownIcon className="h-4 w-4 text-gray-500" />
                   </div>
@@ -289,34 +289,34 @@ export default function TopBar({ route = '' }: TopBarProps) {
                 leaveFrom="transform scale-100 opacity-100"
                 leaveTo="transform scale-95 opacity-0"
               >
-                <Menu.Items className="absolute right-0 w-56 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
-                  <div className="p-2 ">
-                    <div className="flex items-center px-3 py-2">
+                <Menu.Items className="absolute right-0 w-64 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 border border-gray-100">
+                  <div className="p-4 border-b border-gray-100">
+                    <div className="flex items-center">
                       <div className="flex-shrink-0">
-                        <div className="w-10 h-10 rounded bg-primary flex items-center justify-center text-white overflow-hidden">
+                        <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white overflow-hidden shadow-md">
                           {imageData ? (
                             <Image
                               src={imageData || '/placeholder.svg'}
-                              width={40}
-                              height={40}
+                              width={48}
+                              height={48}
                               alt=""
-                              className="w-full h-full rounded object-cover"
+                              className="w-full h-full rounded-full object-cover"
                             />
                           ) : (
-                            <span className="text-sm font-semibold">
+                            <span className="text-lg font-semibold">
                               {username?.charAt(0).toUpperCase() || 'X'}
                             </span>
                           )}
                         </div>
                       </div>
-                      <div className="ml-3">
-                        <p className="text-sm font-medium text-gray-700">
+                      <div className="ml-4">
+                        <p className="text-sm font-semibold text-gray-800">
                           {username || t('user')}
                         </p>
                         {currentUser?.email && (
-                          <div className="flex items-center text-xs text-gray-500">
+                          <div className="flex items-center text-xs text-gray-500 mt-1">
                             <EnvelopeIcon className="w-3 h-3 mr-1" />
-                            <span className="truncate max-w-[130px] whitespace-nowrap">
+                            <span className="truncate max-w-[140px]">
                               {currentUser.email}
                             </span>
                           </div>
@@ -324,16 +324,16 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       </div>
                     </div>
                   </div>
-                  <div className="py-1">
+                  <div className="py-2">
                     <Menu.Item>
                       {({ active }) => (
                         <Link
                           href="/users/myprofile"
                           className={`${
-                            active ? 'bg-primary text-white' : 'text-gray-700'
-                          } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                            active ? 'bg-blue-50 text-primary' : 'text-gray-700'
+                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
-                          <UserIcon className="h-4 w-4 mr-2" />
+                          <UserIcon className="h-4 w-4 mr-3" />
                           {t('yourProfile')}
                         </Link>
                       )}
@@ -343,10 +343,10 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         <Link
                           href="/access-requests"
                           className={`${
-                            active ? 'bg-primary text-white' : 'text-gray-700'
-                          } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                            active ? 'bg-blue-50 text-primary' : 'text-gray-700'
+                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
-                          <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
+                          <ClipboardDocumentIcon className="h-4 w-4 mr-3" />
                           {t('accessRequests')}
                         </Link>
                       )}
@@ -356,10 +356,10 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         <button
                           onClick={handleLogout}
                           className={`${
-                            active ? 'bg-primary text-white' : 'text-gray-700'
-                          } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                            active ? 'bg-red-50 text-red-700' : 'text-gray-700'
+                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
-                          <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-2" />
+                          <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-3" />
                           {t('logOut')}
                         </button>
                       )}
@@ -375,37 +375,40 @@ export default function TopBar({ route = '' }: TopBarProps) {
   }
 
   return (
-    <div className="fixed top-0 left-0 right-0 bg-white z-0 h-20 shadow-sm">
+    <div className="fixed top-0 left-0 right-0 bg-white z-30 h-20 shadow-lg border-b border-gray-100">
       <div className="flex justify-between items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
         <div className="flex items-center justify-center px-4 flex-1 md:justify-start">
-          <h1 className="ml-6 text-xl lg:text-3xl font-semibold text-gray-800">
+          <h1 className="ml-6 text-xl lg:text-3xl font-bold text-gray-800 bg-primary bg-clip-text text-transparent">
             {currentConfig.title}
           </h1>
         </div>
+
         {currentConfig.hasSearch && (
           <div className="flex-1 max-w-md mx-4 lg:mx-8">
             <form onSubmit={handleSearchSubmit} className="relative">
               <div className="relative">
-                <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <MagnifyingGlassIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   type="text"
                   placeholder={currentConfig.searchPlaceholder}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-all duration-200 shadow-sm"
                 />
               </div>
             </form>
           </div>
         )}
 
-        <div className="flex items-center space-x-2 lg:space-x-4">
+        <div className="flex items-center space-x-3 lg:space-x-4">
           <Menu as="div" className="relative inline-block text-left">
             <div>
-              <Menu.Button className="inline-flex items-center justify-center px-2 lg:px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 focus:outline-none">
-                <span className="fi fi-us mr-1 lg:mr-2 text-sm"></span>
+              <Menu.Button className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
+                <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center mr-2">
+                  <span className="text-xs font-bold text-blue-600">EN</span>
+                </div>
                 <span className="hidden sm:inline">Eng (US)</span>
-                <ChevronDownIcon className="ml-1 h-4 w-4" />
+                <ChevronDownIcon className="ml-2 h-4 w-4 transition-transform duration-200" />
               </Menu.Button>
             </div>
             <Transition
@@ -417,20 +420,20 @@ export default function TopBar({ route = '' }: TopBarProps) {
               leaveFrom="transform scale-100 opacity-100"
               leaveTo="transform scale-95 opacity-0"
             >
-              <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
-                <div className="py-1">
+              <Menu.Items className="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 border border-gray-100">
+                <div className="py-2">
                   {languages.map((language) => (
                     <Menu.Item key={language.code}>
                       {({ active }) => (
                         <button
                           onClick={() => changeLanguage(language.code)}
-                          className={`${active ? 'bg-gray-100' : ''} ${
+                          className={`${active ? 'bg-blue-50 text-primary' : 'text-gray-700'} ${
                             currentLanguage.code === language.code
-                              ? 'bg-gray-50'
+                              ? 'bg-blue-50 text-primary font-medium'
                               : ''
-                          } flex items-center w-full px-4 py-2 text-sm text-gray-700`}
+                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
-                          <div className="mr-3 w-5 h-5 flex items-center justify-center rounded bg-gray-100 text-xs font-bold">
+                          <div className="mr-3 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 text-xs font-bold">
                             {language.flag}
                           </div>
                           {language.name}
@@ -447,17 +450,17 @@ export default function TopBar({ route = '' }: TopBarProps) {
             <button
               ref={notificationButtonRef}
               onClick={() => setShowNotifications(!showNotifications)}
-              className="p-1.5 lg:p-2 hover:bg-gray-100 rounded-full relative"
+              className="p-2 lg:p-3 hover:bg-gray-50 rounded-xl relative transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
             >
               <Image
                 src="/speedymesh/notification.png"
-                width={30}
-                height={30}
+                width={24}
+                height={24}
                 alt="Notifications"
-                className="h-6 w-6 lg:h-9 lg:w-9"
+                className="h-6 w-6 lg:h-7 lg:w-7"
               />
               {unreadCountData?.count > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full text-xs w-4 h-4 lg:w-5 lg:h-5 flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 bg-primary text-white rounded-full text-xs w-5 h-5 lg:w-6 lg:h-6 flex items-center justify-center font-semibold shadow-lg animate-pulse">
                   {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
                 </span>
               )}
@@ -466,28 +469,30 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
           <Menu as="div" className="relative inline-block text-left">
             <div>
-              <Menu.Button className="inline-flex items-center justify-center focus:outline-none">
-                <div className="flex items-center space-x-2">
-                  <div className="flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded bg-primary text-white overflow-hidden">
+              <Menu.Button className="inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded-lg p-1 hover:bg-gray-50 transition-all duration-200">
+                <div className="flex items-center space-x-3">
+                  <div className="flex items-center justify-center w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-primary text-white overflow-hidden shadow-md">
                     {imageData ? (
                       <Image
                         src={imageData || '/placeholder.svg'}
-                        width={32}
-                        height={32}
+                        width={36}
+                        height={36}
                         alt=""
-                        className="w-full h-full rounded object-cover"
+                        className="w-full h-full rounded-full object-cover"
                       />
                     ) : (
-                      <span className="text-xs lg:text-sm font-semibold">
+                      <span className="text-sm font-semibold">
                         {username?.charAt(0).toUpperCase() || 'X'}
                       </span>
                     )}
                   </div>
                   <div className="hidden md:flex flex-col items-start">
-                    <span className="font-medium text-gray-700 text-sm">
+                    <span className="font-semibold text-gray-800 text-sm">
                       {username || t('user')}
                     </span>
-                    <span className="text-xs text-gray-500">Admin</span>
+                    <span className="text-xs text-blue-600 font-medium">
+                      Admin
+                    </span>
                   </div>
                   <ChevronDownIcon className="h-4 w-4 text-gray-500" />
                 </div>
@@ -502,35 +507,34 @@ export default function TopBar({ route = '' }: TopBarProps) {
               leaveFrom="transform scale-100 opacity-100"
               leaveTo="transform scale-95 opacity-0"
             >
-              <Menu.Items className="absolute right-0 w-56 mt-2 origin-top-right bg-white rounded-md shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50">
-                <div className="p-2">
-                  <div className="flex items-center px-3 py-2">
+              <Menu.Items className="absolute right-0 w-64 mt-2 origin-top-right bg-white rounded-xl shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-50 border border-gray-100">
+                <div className="p-4 border-b border-gray-100">
+                  <div className="flex items-center">
                     <div className="flex-shrink-0">
-                      <div className="w-10 h-10 rounded bg-primary flex items-center justify-center text-white overflow-hidden">
-                        {' '}
+                      <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white overflow-hidden shadow-md">
                         {imageData ? (
                           <Image
                             src={imageData || '/placeholder.svg'}
-                            width={40}
-                            height={40}
+                            width={48}
+                            height={48}
                             alt=""
-                            className="w-full h-full rounded object-cover"
+                            className="w-full h-full rounded-full object-cover"
                           />
                         ) : (
-                          <span className="text-sm font-semibold">
+                          <span className="text-lg font-semibold">
                             {username?.charAt(0).toUpperCase() || 'X'}
                           </span>
                         )}
                       </div>
                     </div>
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-700">
+                    <div className="ml-4">
+                      <p className="text-sm font-semibold text-gray-800">
                         {username || t('user')}
                       </p>
                       {currentUser?.email && (
-                        <div className="flex items-center text-xs text-gray-500">
+                        <div className="flex items-center text-xs text-gray-500 mt-1">
                           <EnvelopeIcon className="w-3 h-3 mr-1" />
-                          <span className="truncate max-w-[130px] whitespace-nowrap">
+                          <span className="truncate max-w-[140px]">
                             {currentUser.email}
                           </span>
                         </div>
@@ -538,16 +542,16 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     </div>
                   </div>
                 </div>
-                <div className="py-1">
+                <div className="py-2">
                   <Menu.Item>
                     {({ active }) => (
                       <Link
                         href="/users/myprofile"
                         className={`${
-                          active ? 'bg-primary text-white' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                          active ? 'bg-blue-50 text-primary' : 'text-gray-700'
+                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
-                        <UserIcon className="h-4 w-4 mr-2" />
+                        <UserIcon className="h-4 w-4 mr-3" />
                         {t('yourProfile')}
                       </Link>
                     )}
@@ -557,10 +561,10 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       <Link
                         href="/access-requests"
                         className={`${
-                          active ? 'bg-primary text-white' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                          active ? 'bg-blue-50 text-primary' : 'text-gray-700'
+                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
-                        <ClipboardDocumentIcon className="h-4 w-4 mr-2" />
+                        <ClipboardDocumentIcon className="h-4 w-4 mr-3" />
                         {t('accessRequests')}
                       </Link>
                     )}
@@ -570,10 +574,10 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       <button
                         onClick={handleLogout}
                         className={`${
-                          active ? 'bg-primary text-white' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-2 text-sm group transition-colors`}
+                          active ? 'bg-red-50 text-red-700' : 'text-gray-700'
+                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
-                        <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-2" />
+                        <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-3" />
                         {t('logOut')}
                       </button>
                     )}

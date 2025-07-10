@@ -4,11 +4,11 @@ import { useGetOrganizationQuery } from '@/modules/admin/admin';
 import { Card } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
-import { IoReturnUpBack } from 'react-icons/io5';
+import { ArrowLeft, Users, Building, Activity } from 'lucide-react';
+import TopBar from '@/common/components/Dashboard/TopBar';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
-
   const router = useRouter();
   const id = router.query.id as string;
   const { data: teams } = useGetOrganizationQuery({ id });
@@ -19,48 +19,77 @@ export default function OrganizationDetails() {
 
   return (
     <Layout>
-      <div className="flex flex-row gap-x-2 justify-between py-3">
-        <button
-          onClick={handleGoBack}
-          className="flex items-center text-accent font-medium text-sm hover:underline gap-x-2"
-        >
-          <IoReturnUpBack size={25} /> {t('back')}
-        </button>
-        <div className="font-bold text-xl text-accent">
-          {t('organizationDetails.orgDetailsHeader')}
+      <TopBar route="" />
+      <div className="p-6 max-w-7xl mx-auto">
+        <div className="flex flex-row items-center justify-between py-4 mb-6">
+          <button
+            onClick={handleGoBack}
+            className="inline-flex items-center px-4 py-2 text-primary font-medium text-sm hover:bg-primary/10 rounded-lg transition-all duration-200 gap-x-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          >
+            <ArrowLeft size={20} />
+            {t('back')}
+          </button>
+          <div className="text-2xl font-bold text-primary">
+            {t('organizationDetails.orgDetailsHeader')}
+          </div>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card className="p-6 border border-gray-200 rounded-xl shadow-md hover:shadow-lg transition-shadow duration-200 bg-gradient-to-br from-primary/5 to-primary/10">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-gray-600 font-medium text-sm mb-2">
+                  {t('organizationDetails.orgAdminLabel')}
+                </div>
+                <div className="font-bold text-primary text-xl">
+                  {teams?.organization_admin?.[0]?.firstName}{' '}
+                  {teams?.organization_admin?.[0]?.lastName}
+                </div>
+              </div>
+              <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
+                <Users className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 border border-gray-200 rounded-xl shadow-md hover:shadow-lg transition-shadow duration-200 bg-gradient-to-br from-primary/5 to-primary/10">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-gray-600 font-medium text-sm mb-2">
+                  {t('organizationDetails.orgNameLabel')}
+                </div>
+                <div className="font-bold text-primary text-xl">
+                  {teams?.organization_name}
+                </div>
+              </div>
+              <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
+                <Building className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6 border border-gray-200 rounded-xl shadow-md hover:shadow-lg transition-shadow duration-200 bg-gradient-to-br from-primary/5 to-primary/10">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-gray-600 font-medium text-sm mb-2">
+                  {t('organizationDetails.activeTeamsLabel')}
+                </div>
+                <div className="font-bold text-primary text-xl">
+                  {teams?.teams_count}
+                </div>
+              </div>
+              <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
+                <Activity className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <TeamManagement
+          teams={teams?.teams || []}
+          organization_name={teams?.organization_name || ''}
+        />
       </div>
-      <div className="flex flex-wrap gap-4 my-7 max-w-5xl">
-        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
-          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
-            {t('organizationDetails.orgAdminLabel')}
-          </div>
-          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
-            {teams?.organization_admin?.[0]?.firstName}{' '}
-            {teams?.organization_admin?.[0]?.lastName}
-          </div>
-        </Card>
-        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
-          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
-            {t('organizationDetails.orgNameLabel')}
-          </div>
-          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
-            {teams?.organization_name}
-          </div>
-        </Card>
-        <Card className="p-4 flex flex-col items-center justify-center border-dashed border-gray-300 border-[2px] w-full sm:w-[calc(33%-1rem)] min-h-[150px]">
-          <div className="text-gray-500 font-light text-center text-sm sm:text-lg">
-            {t('organizationDetails.activeTeamsLabel')}
-          </div>
-          <div className="font-bold text-accent text-base sm:text-xl text-center whitespace-normal break-words">
-            {teams?.teams_count}
-          </div>
-        </Card>
-      </div>
-      <TeamManagement
-        teams={teams?.teams || []}
-        organization_name={teams?.organization_name || ''}
-      />
     </Layout>
   );
 }

@@ -1,20 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import Drawer from '@/common/components/common/Drawer';
-import {
-  Button,
-  MultiSelect,
-  MultiSelectItem,
-  Textarea,
-  TextInput,
-  Select,
-  SelectItem,
-  Table,
-  TableHead,
-  TableRow,
-  TableHeaderCell,
-  TableBody,
-  TableCell,
-} from '@tremor/react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +11,20 @@ import {
   isValidObjectOrPropertyName,
   validateDummyData,
 } from '@/common/utils/formValidators';
+import {
+  X,
+  Plus,
+  Minus,
+  Edit3,
+  Trash2,
+  Database,
+  Tag,
+  AlertCircle,
+  CheckCircle,
+  Loader2,
+  FileText,
+  Info,
+} from 'lucide-react';
 
 const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
 const DATA_OBJECT_TYPES: string[] = ['Table'];
@@ -80,15 +78,14 @@ export const EditDataContract = ({
       example: [] as Record<string, any>[],
     },
   });
+
   const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
   const [dummyDataErrors, setDummyDataErrors] = useState<string[]>([]);
-
   const [newProperty, setNewProperty] = useState({
     name: '',
     logicalType: '',
     constraints: [] as string[],
   });
-
   const [editingPropertyIndex, setEditingPropertyIndex] = useState<
     number | null
   >(null);
@@ -126,6 +123,7 @@ export const EditDataContract = ({
   const removeDummyRow = (index: number) => {
     const updatedRows = dummyRows.filter((_, i) => i !== index);
     setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
+
     const allErrors = new Set<string>();
     updatedRows.forEach((row, idx) => {
       const { isValid, errors } = validateDummyData(
@@ -189,7 +187,6 @@ export const EditDataContract = ({
         properties: [...prevData.schema.properties, { ...newProperty }],
       },
     }));
-
     setNewProperty({ name: '', logicalType: '', constraints: [] });
   };
 
@@ -219,9 +216,8 @@ export const EditDataContract = ({
         (acc: { [key: string]: boolean }, constraint: string) => {
           const formattedConstraint = constraint
             .toLowerCase()
-            .replace(/\s+(\w)/g, (_: any, letter: any) => letter.toUpperCase()) // Convert spaces to camelCase
+            .replace(/\s+(\w)/g, (_: any, letter: any) => letter.toUpperCase())
             .replace(/\s+/g, '');
-
           acc[formattedConstraint] = true;
           return acc;
         },
@@ -231,7 +227,7 @@ export const EditDataContract = ({
       return {
         ...property,
         ...constraintsObject,
-        constraints: undefined, // Remove the constraints array
+        constraints: undefined,
       };
     });
   };
@@ -242,6 +238,7 @@ export const EditDataContract = ({
         Object.keys(row).length > 0 &&
         Object.values(row).some((value) => value !== '' && value != null)
     );
+
     return (
       formData.name &&
       (formData.description.purpose ||
@@ -289,13 +286,13 @@ export const EditDataContract = ({
         id: id as string,
         body: transformedFormData,
       }).unwrap();
+
       toast.success(t('dataContract.editDataContract.successMessage'));
       closePanel();
     } catch (err) {
       toast.error(t('dataContract.editDataContract.errorMessage'));
     }
   };
-
   // Load existing contract data
   useEffect(() => {
     if (contractData) {
@@ -318,11 +315,10 @@ export const EditDataContract = ({
                   constraints: Object.keys(property)
                     .filter((k) => k !== 'name' && k !== 'logicalType')
                     .map((constraint) => {
-                      // Transform camelCase to uppercase with spaces
                       return constraint
                         .replace(/([A-Z])/g, ' $1')
                         .toUpperCase()
-                        .trim(); //
+                        .trim();
                     }),
                 })) || [],
               example: contractData.schema.example || [{}],
@@ -339,424 +335,557 @@ export const EditDataContract = ({
   }, [contractData]);
 
   if (isLoading) {
-    return <p>{t('dataContract.loading')}</p>;
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div className="bg-white rounded-lg p-6 flex items-center space-x-3">
+          <Loader2 className="w-6 h-6 animate-spin text-primary-600" />
+          <span className="text-lg font-medium">
+            {t('dataContract.loading')}
+          </span>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
-    return <p>{t('dataContract.errorLoadingContract')}</p>;
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div className="bg-white rounded-lg p-6 flex items-center space-x-3">
+          <AlertCircle className="w-6 h-6 text-red-600" />
+          <span className="text-lg font-medium text-red-600">
+            {t('dataContract.errorLoadingContract')}
+          </span>
+        </div>
+      </div>
+    );
   }
 
+  if (!panelState) return null;
+
   return (
-    <Drawer
-      title={t('dataContract.editDataContract.drawerTitle')}
-      isOpen={panelState}
-      onClose={closePanel}
-      placement="right"
-      width={450}
-      footer={
-        <div className="space-x-2 p-2">
-          <Button
-            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
-            onClick={closePanel}
-          >
-            {t('dataContract.editDataContract.cancelButton')}
-          </Button>
-          <Button
-            className="bg-primary border-0 mt-4"
-            disabled={!isFormValid()}
-            onClick={handleSubmit(handleSave)}
-          >
-            {t('dataContract.editDataContract.saveButton')}
-          </Button>
-        </div>
-      }
-    >
-      <div className="w-96 px-3">
-        <div className="flex flex-col space-y-5">
-          {/* Name */}
-          <div className="flex flex-col space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.dataContractNameLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
-            <TextInput
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              type="text"
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary bg-gray-100 cursor-not-allowed"
-              placeholder={t(
-                'dataContract.addDataContract.dataContractNameLabel'
-              )}
-              readOnly
-            />
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-[1000] flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+        <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gray-50">
+          <div className="flex items-center space-x-3">
+            <Edit3 className="w-6 h-6 text-primary-600" />
+            <h2 className="text-xl font-semibold text-gray-900">
+              {t('dataContract.editDataContract.drawerTitle')}
+            </h2>
           </div>
+          <button
+            onClick={closePanel}
+            className="p-2 hover:bg-gray-200 rounded-lg transition-colors duration-200"
+          >
+            <X className="w-5 h-5 text-gray-500" />
+          </button>
+        </div>
 
-          {/* Description Group */}
-          <div className="flex flex-col space-y-4">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.dataContractDescriptionLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
+        <div className="overflow-y-auto max-h-[calc(90vh-140px)]">
+          <div className="p-6 space-y-8">
+            <div className="space-y-6">
+              <div className="flex items-center space-x-2">
+                <Info className="w-5 h-5 text-primary-600" />
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Basic Information
+                </h3>
+              </div>
 
-            <div className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white space-y-6">
-              {/* Purpose */}
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  {t('dataContract.addDataContract.descriptionPurposeLabel')}
+              {/* Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('dataContract.addDataContract.dataContractNameLabel')}
+                  <span className="text-red-500 ml-1">*</span>
                 </label>
-                <Textarea
-                  value={formData.description.purpose}
-                  onChange={(e) =>
-                    handleDescriptionChange('purpose', e.target.value)
-                  }
-                  maxLength={300}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
                   placeholder={t(
-                    'dataContract.addDataContract.descriptionPurposePlaceholder'
+                    'dataContract.addDataContract.dataContractNameLabel'
                   )}
+                  readOnly
                 />
               </div>
 
-              {/* Limitations */}
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  {t(
-                    'dataContract.addDataContract.descriptionLimitationsLabel'
-                  )}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  {t('dataContract.addDataContract.dataContractStatusLabel')}
+                  <span className="text-red-500 ml-1">*</span>
                 </label>
-                <Textarea
-                  value={formData.description.limitations}
-                  onChange={(e) =>
-                    handleDescriptionChange('limitations', e.target.value)
-                  }
-                  maxLength={300}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
-                  placeholder={t(
-                    'dataContract.addDataContract.descriptionLimitationsPlaceholder'
-                  )}
-                />
-              </div>
-
-              {/* Usage */}
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  {t('dataContract.addDataContract.descriptionUsageLabel')}
-                </label>
-                <Textarea
-                  value={formData.description.usage}
-                  onChange={(e) =>
-                    handleDescriptionChange('usage', e.target.value)
-                  }
-                  maxLength={300}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
-                  placeholder={t(
-                    'dataContract.addDataContract.descriptionUsagePlaceholder'
-                  )}
-                />
+                <select
+                  value={formData.status}
+                  onChange={(e) => handleInputChange('status', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
+                >
+                  <option value="">Select status...</option>
+                  {STATUS_OPTIONS.map((status) => (
+                    <option key={status} value={status.toLowerCase()}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          </div>
 
-          {/* Status */}
-          <div className="flex flex-col space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.dataContractStatusLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
-            <Select
-              value={formData.status}
-              onValueChange={(value) => handleInputChange('status', value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-            >
-              {STATUS_OPTIONS.map((status) => (
-                <SelectItem key={status} value={status.toLowerCase()}>
-                  {status}
-                </SelectItem>
-              ))}
-            </Select>
-          </div>
-
-          {/* Schema */}
-          {/* Schema */}
-          <div className="flex flex-col space-y-4">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.schemaLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
-
-            <div className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white">
-              {/* Data Object Name */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('dataContract.addDataContract.ObjectNameLabel')}
-                </label>
-                <TextInput
-                  value={formData.schema.name}
-                  onChange={(e) =>
-                    handleInputChange('schema', {
-                      ...formData.schema,
-                      name: e.target.value,
-                    })
-                  }
-                  type="text"
-                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
-                    formData.schema.name &&
-                    !isValidObjectOrPropertyName(formData.schema.name)
-                      ? 'border-red-500'
-                      : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.addDataContract.objectNamePlaceholder'
-                  )}
-                />
-                {formData.schema.name &&
-                  !isValidObjectOrPropertyName(formData.schema.name) && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {t('dataContract.addDataContract.invalidTableNameError')}
-                    </p>
-                  )}
+            <div className="space-y-6">
+              <div className="flex items-center space-x-2">
+                <FileText className="w-5 h-5 text-primary-600" />
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Description
+                </h3>
               </div>
 
-              {/* Data Object Physical Type */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('dataContract.addDataContract.physicalTypeLabel')}
-                </label>
-                <Select
-                  value={formData.schema.physicalType}
-                  onValueChange={(value) =>
-                    handleInputChange('schema', {
-                      ...formData.schema,
-                      physicalType: value,
-                    })
-                  }
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-                >
-                  {DATA_OBJECT_TYPES.map((type) => (
-                    <SelectItem key={type} value={type.toLowerCase()}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </Select>
+              <div className="grid grid-cols-1 gap-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('dataContract.addDataContract.descriptionPurposeLabel')}
+                  </label>
+                  <textarea
+                    value={formData.description.purpose}
+                    onChange={(e) =>
+                      handleDescriptionChange('purpose', e.target.value)
+                    }
+                    maxLength={300}
+                    rows={3}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 resize-none"
+                    placeholder={t(
+                      'dataContract.addDataContract.descriptionPurposePlaceholder'
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t(
+                      'dataContract.addDataContract.descriptionLimitationsLabel'
+                    )}
+                  </label>
+                  <textarea
+                    value={formData.description.limitations}
+                    onChange={(e) =>
+                      handleDescriptionChange('limitations', e.target.value)
+                    }
+                    maxLength={300}
+                    rows={3}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 resize-none"
+                    placeholder={t(
+                      'dataContract.addDataContract.descriptionLimitationsPlaceholder'
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('dataContract.addDataContract.descriptionUsageLabel')}
+                  </label>
+                  <textarea
+                    value={formData.description.usage}
+                    onChange={(e) =>
+                      handleDescriptionChange('usage', e.target.value)
+                    }
+                    maxLength={300}
+                    rows={3}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 resize-none"
+                    placeholder={t(
+                      'dataContract.addDataContract.descriptionUsagePlaceholder'
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="flex items-center space-x-2">
+                <Database className="w-5 h-5 text-primary-600" />
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Schema Configuration
+                </h3>
               </div>
 
-              {/* Properties Table */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('dataContract.addDataContract.ObjectNameLabel')}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.schema.name}
+                    onChange={(e) =>
+                      handleInputChange('schema', {
+                        ...formData.schema,
+                        name: e.target.value,
+                      })
+                    }
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 ${
+                      formData.schema.name &&
+                      !isValidObjectOrPropertyName(formData.schema.name)
+                        ? 'border-red-300 bg-red-50'
+                        : 'border-gray-300'
+                    }`}
+                    placeholder={t(
+                      'dataContract.addDataContract.objectNamePlaceholder'
+                    )}
+                  />
+                  {formData.schema.name &&
+                    !isValidObjectOrPropertyName(formData.schema.name) && (
+                      <p className="mt-1 text-sm text-red-600 flex items-center">
+                        <AlertCircle className="w-4 h-4 mr-1" />
+                        {t(
+                          'dataContract.addDataContract.invalidTableNameError'
+                        )}
+                      </p>
+                    )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t('dataContract.addDataContract.physicalTypeLabel')}
+                  </label>
+                  <select
+                    value={formData.schema.physicalType}
+                    onChange={(e) =>
+                      handleInputChange('schema', {
+                        ...formData.schema,
+                        physicalType: e.target.value,
+                      })
+                    }
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
+                  >
+                    <option value="">Select type...</option>
+                    {DATA_OBJECT_TYPES.map((type) => (
+                      <option key={type} value={type.toLowerCase()}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-4">
                   {t('dataContract.addDataContract.propertiesLabel')}
                 </label>
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t('dataContract.addDataContract.propertyNameLabel')}
-                      </th>
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t(
-                          'dataContract.addDataContract.propertyLogicalTypeLabel'
+
+                {formData.schema.properties.length > 0 && (
+                  <div className="mb-6 overflow-hidden border border-gray-200 rounded-lg">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Property Name
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Type
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Constraints
+                          </th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {formData.schema.properties.map((property, index) => (
+                          <tr
+                            key={index}
+                            className="hover:bg-gray-50 transition-colors duration-150"
+                          >
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex items-center">
+                                <Tag className="w-4 h-4 text-gray-400 mr-2" />
+                                <span className="text-sm font-medium text-gray-900">
+                                  {property.name}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
+                                {property.logicalType}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <div className="flex flex-wrap gap-1">
+                                {property.constraints?.map(
+                                  (constraint, idx) => (
+                                    <span
+                                      key={idx}
+                                      className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-800"
+                                    >
+                                      {constraint}
+                                    </span>
+                                  )
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                              <div className="flex items-center space-x-2">
+                                <button
+                                  onClick={() => handleEditProperty(index)}
+                                  className="text-primary-600 hover:text-primary-900 transition-colors duration-200"
+                                >
+                                  <Edit3 className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteProperty(index)}
+                                  className="text-red-600 hover:text-red-900 transition-colors duration-200"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Add/Edit Property Form */}
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
+                  <h4 className="text-sm font-medium text-gray-900 mb-4">
+                    {editingPropertyIndex !== null
+                      ? 'Edit Property'
+                      : 'Add New Property'}
+                  </h4>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Property Name
+                      </label>
+                      <input
+                        type="text"
+                        value={newProperty.name}
+                        onChange={(e) =>
+                          setNewProperty({
+                            ...newProperty,
+                            name: e.target.value,
+                          })
+                        }
+                        className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 ${
+                          newProperty.name &&
+                          !isValidObjectOrPropertyName(newProperty.name)
+                            ? 'border-red-300 bg-red-50'
+                            : 'border-gray-300'
+                        }`}
+                        placeholder="Enter property name"
+                      />
+                      {newProperty.name &&
+                        !isValidObjectOrPropertyName(newProperty.name) && (
+                          <p className="mt-1 text-sm text-red-600 flex items-center">
+                            <AlertCircle className="w-3 h-3 mr-1" />
+                            {t(
+                              'dataContract.addDataContract.invalidPropertyNameError'
+                            )}
+                          </p>
                         )}
-                      </th>
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t(
-                          'dataContract.addDataContract.propertyConstraintsLabel'
-                        )}
-                      </th>
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t('dataContract.editDataContract.actionsLabel')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {formData.schema.properties.map((property, index) => (
-                      <tr
-                        key={index}
-                        className="hover:bg-gray-50 transition-colors"
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Data Type
+                      </label>
+                      <select
+                        value={newProperty.logicalType}
+                        onChange={(e) =>
+                          setNewProperty({
+                            ...newProperty,
+                            logicalType: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
                       >
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
-                          {property.name}
-                        </td>
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
-                          {property.logicalType}
-                        </td>
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
-                          {property.constraints?.join(', ')}
-                        </td>
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center space-x-2">
-                          <button
-                            onClick={() => handleEditProperty(index)}
-                            className="text-blue-500 hover:text-blue-700"
-                          >
-                            {t('dataContract.editDataContract.editButton')}
-                          </button>
-                          <button
-                            onClick={() => handleDeleteProperty(index)}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            {t('dataContract.editDataContract.deleteButton')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        <option value="">Select type...</option>
+                        {LOGICAL_TYPES.map((type) => (
+                          <option key={type} value={type.toLowerCase()}>
+                            {type}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Constraints
+                      </label>
+                      <select
+                        multiple
+                        value={newProperty.constraints}
+                        onChange={(e) => {
+                          const values = Array.from(
+                            e.target.selectedOptions,
+                            (option) => option.value
+                          );
+                          setNewProperty({
+                            ...newProperty,
+                            constraints: values,
+                          });
+                        }}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
+                        size={3}
+                      >
+                        {AVAILABLE_CONSTRAINTS.map((constraint) => (
+                          <option key={constraint} value={constraint}>
+                            {constraint}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex justify-end">
+                    <button
+                      onClick={
+                        editingPropertyIndex !== null
+                          ? handleSaveProperty
+                          : handleAddProperty
+                      }
+                      disabled={!isPropertyValid()}
+                      className="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors duration-200 font-medium"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      {editingPropertyIndex !== null
+                        ? 'Save Property'
+                        : 'Add Property'}
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              {/* Add/Edit Property Form */}
-              <div className="space-y-4">
-                <TextInput
-                  value={newProperty.name}
-                  onChange={(e) =>
-                    setNewProperty({ ...newProperty, name: e.target.value })
-                  }
-                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
-                    newProperty.name &&
-                    !isValidObjectOrPropertyName(newProperty.name)
-                      ? 'border-red-500'
-                      : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.addDataContract.propertyNameLabel'
-                  )}
-                />
-                {newProperty.name &&
-                  !isValidObjectOrPropertyName(newProperty.name) && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {t(
-                        'dataContract.addDataContract.invalidPropertyNameError'
-                      )}
-                    </p>
-                  )}
-                <Select
-                  value={newProperty.logicalType}
-                  onValueChange={(value) =>
-                    setNewProperty({ ...newProperty, logicalType: value })
-                  }
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-                >
-                  {LOGICAL_TYPES.map((type) => (
-                    <SelectItem key={type} value={type.toLowerCase()}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </Select>
-                <MultiSelect
-                  value={newProperty.constraints}
-                  onValueChange={(values: any) => {
-                    setNewProperty({
-                      ...newProperty,
-                      constraints: values,
-                    });
-                  }}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-                >
-                  {AVAILABLE_CONSTRAINTS.map((constraint) => (
-                    <MultiSelectItem key={constraint} value={constraint}>
-                      {constraint}
-                    </MultiSelectItem>
-                  ))}
-                </MultiSelect>
-              </div>
-
-              {/* Add/Edit Property Button */}
-              <Button
-                className="w-full mt-4 bg-primary hover:bg-primary-dark text-white font-medium py-2 rounded-md transition-colors"
-                onClick={
-                  editingPropertyIndex !== null
-                    ? handleSaveProperty
-                    : handleAddProperty
-                }
-                disabled={!isPropertyValid()}
-              >
-                {editingPropertyIndex !== null
-                  ? t('dataContract.editDataContract.savePropertyButton')
-                  : t('dataContract.editDataContract.addNewPropertyButton')}
-              </Button>
               {/* Dummy Data Section */}
               {formData.schema.properties.length > 0 && (
-                <div className="mt-6">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-4">
                     {t('dataContract.addDataContract.dummyDataLabel')}
                   </label>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        {formData.schema.properties.map((prop) => (
-                          <TableHeaderCell
-                            key={prop.name}
-                            className="text-center"
-                          >
-                            {prop.name} ({prop.logicalType})
-                          </TableHeaderCell>
-                        ))}
-                        {dummyRows.length > 1 && (
-                          <TableHeaderCell className="text-center">
-                            {t('dataContract.editDataContract.actionsLabel')}
-                          </TableHeaderCell>
-                        )}
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {dummyRows.map((row, rowIndex) => (
-                        <TableRow key={rowIndex}>
+
+                  <div className="overflow-hidden border border-gray-200 rounded-lg">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
                           {formData.schema.properties.map((prop) => (
-                            <TableCell key={prop.name} className="p-2">
-                              <TextInput
-                                value={row[prop.name] || ''}
-                                onChange={(e) =>
-                                  handleDummyDataChange(
-                                    rowIndex,
-                                    prop.name,
-                                    e.target.value
-                                  )
-                                }
-                                placeholder={`Enter ${prop.logicalType} value`}
-                                className="w-full"
-                              />
-                            </TableCell>
+                            <th
+                              key={prop.name}
+                              className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                            >
+                              <div className="flex items-center">
+                                <Tag className="w-3 h-3 mr-1" />
+                                {prop.name}
+                                <span className="ml-1 text-xs text-gray-400">
+                                  ({prop.logicalType})
+                                </span>
+                              </div>
+                            </th>
                           ))}
                           {dummyRows.length > 1 && (
-                            <TableCell className="text-center">
-                              <Button
-                                variant="secondary"
-                                size="xs"
-                                onClick={() => removeDummyRow(rowIndex)}
-                              >
-                                {t('dataContract.addDataContract.removeRow')}
-                              </Button>
-                            </TableCell>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                              Actions
+                            </th>
                           )}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {dummyRows.map((row, rowIndex) => (
+                          <tr
+                            key={rowIndex}
+                            className="hover:bg-gray-50 transition-colors duration-150"
+                          >
+                            {formData.schema.properties.map((prop) => (
+                              <td
+                                key={prop.name}
+                                className="px-6 py-4 whitespace-nowrap"
+                              >
+                                <input
+                                  type="text"
+                                  value={row[prop.name] || ''}
+                                  onChange={(e) =>
+                                    handleDummyDataChange(
+                                      rowIndex,
+                                      prop.name,
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder={`Enter ${prop.logicalType} value`}
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
+                                />
+                              </td>
+                            ))}
+                            {dummyRows.length > 1 && (
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <button
+                                  onClick={() => removeDummyRow(rowIndex)}
+                                  className="inline-flex items-center px-2 py-1 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors duration-200 text-sm"
+                                >
+                                  <Minus className="w-3 h-3 mr-1" />
+                                  Remove
+                                </button>
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
                   {dummyDataErrors.length > 0 && (
-                    <div className="mt-2 text-sm text-red-600">
-                      {dummyDataErrors.map((error, idx) => (
-                        <p key={idx}>{error}</p>
-                      ))}
+                    <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <div className="flex items-center mb-2">
+                        <AlertCircle className="w-4 h-4 text-red-600 mr-2" />
+                        <span className="text-sm font-medium text-red-800">
+                          Validation Errors:
+                        </span>
+                      </div>
+                      <ul className="text-sm text-red-700 space-y-1">
+                        {dummyDataErrors.map((error, idx) => (
+                          <li key={idx}>• {error}</li>
+                        ))}
+                      </ul>
                     </div>
                   )}
-                  <Button
-                    className="mt-4 bg-primary hover:bg-primary-dark text-white"
-                    onClick={addDummyRow}
-                    disabled={dummyRows.length >= 10}
-                  >
-                    {t('dataContract.addDataContract.addDummyRow')}
-                  </Button>
+
+                  <div className="mt-4 flex justify-between items-center">
+                    <button
+                      onClick={addDummyRow}
+                      disabled={dummyRows.length >= 10}
+                      className="inline-flex items-center px-4 py-2 bg-primary-100 text-primary-700 rounded-lg hover:bg-primary-200 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors duration-200 font-medium"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Row
+                    </button>
+                    <span className="text-sm text-gray-500">
+                      {dummyRows.length} / 10 rows
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        <div className="flex items-center justify-end space-x-3 p-6 border-t border-gray-200 bg-gray-50">
+          <button
+            onClick={closePanel}
+            className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors duration-200 font-medium"
+          >
+            <X className="w-4 h-4 mr-2" />
+            {t('dataContract.editDataContract.cancelButton')}
+          </button>
+          <button
+            onClick={handleSubmit(handleSave)}
+            disabled={!isFormValid()}
+            className="inline-flex items-center px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors duration-200 font-medium"
+          >
+            {isFormValid() ? (
+              <CheckCircle className="w-4 h-4 mr-2" />
+            ) : (
+              <AlertCircle className="w-4 h-4 mr-2" />
+            )}
+            {t('dataContract.editDataContract.saveButton')}
+          </button>
+        </div>
       </div>
-    </Drawer>
+    </div>
   );
 };

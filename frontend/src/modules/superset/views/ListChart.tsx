@@ -257,7 +257,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               ? 'No charts found for selected date range'
               : filterByDagId
                 ? 'No charts found for this DAG'
-                : 'No charts available'}
+                : ''}
           </h3>
           <p className="text-gray-600">
             {startDate && endDate

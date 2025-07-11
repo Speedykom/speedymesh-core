@@ -4,7 +4,7 @@ import { FiX } from 'react-icons/fi';
 
 interface DrawerProps {
   children: ReactNode;
-  title: string;
+  title: string | React.ReactNode;
   isOpen: boolean;
   onClose: () => void;
   placement?: 'left' | 'right' | 'top' | 'bottom';

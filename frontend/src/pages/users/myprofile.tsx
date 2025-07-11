@@ -159,18 +159,18 @@ export const ProfileSettings = () => {
   useEffect(() => {
     if (data) {
       reset({
-        firstName: data.firstName || '',
-        lastName: data.lastName || '',
-        phone: Array.isArray(data.attributes?.phone)
-          ? data.attributes.phone[0] || ''
-          : data.attributes?.phone || '',
-        country: Array.isArray(data.attributes?.country)
-          ? data.attributes.country[0] || ''
-          : data.attributes?.country || '',
-        gender: Array.isArray(data.attributes?.gender)
-          ? data.attributes.gender[0] || ''
-          : data.attributes?.gender || '',
-        email: data.email || '',
+        firstName: data?.firstName || '',
+        lastName: data?.lastName || '',
+        phone: Array.isArray(data?.attributes?.phone)
+          ? data?.attributes?.phone[0] || ''
+          : data?.attributes?.phone || '',
+        country: Array.isArray(data?.attributes?.country)
+          ? data?.attributes?.country[0] || ''
+          : data?.attributes?.country || '',
+        gender: Array.isArray(data?.attributes?.gender)
+          ? data?.attributes?.gender[0] || ''
+          : data?.attributes?.gender || '',
+        email: data?.email || '',
       });
     }
   }, [data, reset]);
@@ -294,7 +294,7 @@ export const ProfileSettings = () => {
                       <p className="text-sm text-gray-500">Phone</p>
                       <p className="font-medium text-gray-900">
                         {Array.isArray(data?.attributes?.phone)
-                          ? data.attributes.phone[0] || 'Not provided'
+                          ? data?.attributes?.phone?.[0] || 'Not provided'
                           : data?.attributes?.phone || 'Not provided'}
                       </p>
                     </div>
@@ -306,7 +306,7 @@ export const ProfileSettings = () => {
                       <p className="text-sm text-gray-500">Country</p>
                       <p className="font-medium text-gray-900">
                         {Array.isArray(data?.attributes?.country)
-                          ? data.attributes.country[0] || 'Not provided'
+                          ? data?.attributes?.country[0] || 'Not provided'
                           : data?.attributes?.country || 'Not provided'}
                       </p>
                     </div>

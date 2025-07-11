@@ -4,18 +4,30 @@ import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import getConfig from 'next/config';
 import { toast } from 'react-toastify';
-import { FaCamera } from 'react-icons/fa';
-import { Badge, Button, Card, Divider, Text, TextInput } from '@tremor/react';
+import { Badge, Button, Card, Divider, TextInput } from '@tremor/react';
 import { useDropzone } from 'react-dropzone';
 import { Dialog, Transition } from '@headlessui/react';
 import {
-  CheckIcon,
-  PencilSquareIcon,
-  PlusCircleIcon,
-  SignalSlashIcon,
-  WifiIcon,
-  XMarkIcon,
-} from '@heroicons/react/24/outline';
+  Camera,
+  Upload,
+  User,
+  Mail,
+  Phone,
+  MapPin,
+  Shield,
+  CheckCircle,
+  XCircle,
+  Wifi,
+  WifiOff,
+  Edit3,
+  Save,
+  X,
+  Lock,
+  Eye,
+  EyeOff,
+  UserCheck,
+  Settings,
+} from 'lucide-react';
 import CryptoJS from 'crypto-js';
 import Layout from '@/common/components/Dashboard/Layout';
 import {
@@ -31,6 +43,8 @@ export const ProfileSettings = () => {
   const [changePassword, setChangePassword] = useState(false);
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const currentUser = useSelector(selectCurrentUser);
   const { t } = useTranslation();
   const { publicRuntimeConfig } = getConfig();
@@ -68,6 +82,7 @@ export const ProfileSettings = () => {
   const triggerPasswordChange = () => {
     setChangePassword(!changePassword);
   };
+
   const onChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!currentUser?.id) {
@@ -96,10 +111,13 @@ export const ProfileSettings = () => {
       }).unwrap();
       toast.success(t('passwordChangeSuccess'), { position: 'top-right' });
       setChangePassword(false);
+      setNewPass('');
+      setConfirmPass('');
     } catch (error) {
       toast.error(t('passwordChangeError'), { position: 'top-right' });
     }
   };
+
   useEffect(() => {
     if (!isLoading && !isError && avatarData) {
       setImageUrl(avatarData);
@@ -137,6 +155,7 @@ export const ProfileSettings = () => {
       toast.error(t('uploadMessages.uploadError'));
     }
   };
+
   useEffect(() => {
     if (data) {
       reset({
@@ -162,7 +181,6 @@ export const ProfileSettings = () => {
       return;
     }
 
-    // Get updated values from the form
     const updatedValues = getValues();
 
     const formData = {
@@ -196,230 +214,362 @@ export const ProfileSettings = () => {
   };
 
   return (
-    <div className="my-5 w-full lg:w-8/12 px-4 mx-auto">
-      <div className="md:flex no-wrap">
-        {/* Left Side */}
-        <div className="w-full md:w-2/3">
-          {/* Profile Card */}
-          <Card className="mb-6 bg-white p-5">
-            <div className="flex flex-col items-center justify-center p-4">
-              <div
-                {...getRootProps()}
-                className="w-64 h-64 rounded-lg overflow-hidden border-2 border-dashed border-gray-400 cursor-pointer hover:border-blue-500 transition-all relative"
-              >
-                <input {...getInputProps()} />
-                <div className="flex flex-col items-center justify-center h-full">
-                  {imageUrl ? (
-                    <div className="relative w-full h-full">
-                      <img
-                        src={imageUrl}
-                        alt="Profile avatar"
-                        className={`object-cover w-full h-full ${
-                          isDragActive ? 'opacity-50' : 'opacity-100'
-                        }`}
-                      />
-                      {/* Button for changing the profile picture */}
-                      <Button
-                        onClick={handleUpload}
-                        className="absolute bottom-0 right-0 mb-2 mr-2 bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-2 rounded"
-                        style={{ zIndex: 10 }}
+    <div className="min-h-screen  py-8 px-4">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            Profile Settings
+          </h1>
+          <p className="text-gray-600">
+            Manage your account settings and preferences
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-1">
+            <Card className="bg-white shadow-lg border-0 overflow-hidden">
+              <div className="p-6">
+                <div className="flex flex-col items-center mb-6">
+                  <div
+                    {...getRootProps()}
+                    className="relative w-32 h-32 mb-4 group cursor-pointer"
+                  >
+                    <input {...getInputProps()} />
+                    <div className="w-full h-full rounded-full overflow-hidden border-4 border-primary-200 hover:border-primary-400 transition-all duration-300">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt="Profile avatar"
+                          className={`object-cover w-full h-full ${isDragActive ? 'opacity-50' : 'opacity-100'}`}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-primary-100 flex items-center justify-center">
+                          <User className="w-12 h-12 text-primary-400" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded-full flex items-center justify-center transition-all duration-300">
+                      <Camera className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    </div>
+                    {isDragActive && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-primary-500 bg-opacity-75 rounded-full">
+                        <p className="text-white text-sm font-medium">
+                          Drop here
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <Button
+                    onClick={handleUpload}
+                    disabled={!selectedFile}
+                    className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-50"
+                    icon={Upload}
+                  >
+                    {t('uploadPicture')}
+                  </Button>
+                </div>
+
+                <div className="text-center mb-6">
+                  <h2 className="text-xl font-bold text-gray-900 mb-1">
+                    {data?.firstName} {data?.lastName}
+                  </h2>
+                  <p className="text-primary-600 font-medium">
+                    @{data?.username}
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                    <Mail className="w-5 h-5 text-primary-600" />
+                    <div>
+                      <p className="text-sm text-gray-500">Email</p>
+                      <p className="font-medium text-gray-900">{data?.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                    <Phone className="w-5 h-5 text-primary-600" />
+                    <div>
+                      <p className="text-sm text-gray-500">Phone</p>
+                      <p className="font-medium text-gray-900">
+                        {Array.isArray(data?.attributes?.phone)
+                          ? data.attributes.phone[0] || 'Not provided'
+                          : data?.attributes?.phone || 'Not provided'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                    <MapPin className="w-5 h-5 text-primary-600" />
+                    <div>
+                      <p className="text-sm text-gray-500">Country</p>
+                      <p className="font-medium text-gray-900">
+                        {Array.isArray(data?.attributes?.country)
+                          ? data.attributes.country[0] || 'Not provided'
+                          : data?.attributes?.country || 'Not provided'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <div className="flex items-center space-x-2 mb-3">
+                    <Shield className="w-5 h-5 text-primary-600" />
+                    <span className="text-sm font-medium text-gray-700">
+                      Access Roles
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {data?.roles?.map((role, index) => (
+                      <Badge
+                        key={index}
+                        color="blue"
+                        className="bg-primary-100 text-primary-800 border-primary-200"
                       >
-                        <FaCamera className="inline mr-2" />
-                        {t('changePicture')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="text-center">
-                      <FaCamera className="mx-auto h-12 w-12 text-gray-400" />
-                      <p className="mt-1 text-sm text-gray-600">
-                        Click or drag profile picture to upload
-                      </p>
-                    </div>
-                  )}
-                  {isDragActive && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-25">
-                      <p className="text-white text-lg">
-                        Drop the files here...
-                      </p>
-                    </div>
-                  )}
+                        {role?.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">Email Status</span>
+                    {data?.emailVerified ? (
+                      <Badge color="green" icon={CheckCircle}>
+                        Verified
+                      </Badge>
+                    ) : (
+                      <Badge color="red" icon={XCircle}>
+                        Unverified
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">
+                      Account Status
+                    </span>
+                    {data?.enabled ? (
+                      <Badge color="green" icon={Wifi}>
+                        Active
+                      </Badge>
+                    ) : (
+                      <Badge color="red" icon={WifiOff}>
+                        Inactive
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-            <Button
-              onClick={handleUpload}
-              disabled={!selectedFile}
-              className="mt-4 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-            >
-              {t('uploadPicture')}
-            </Button>
-            <div className="">
-              <h1 className="text-gray-900 font-bold text-xl leading-8 my-1">
-                {data?.firstName} {data?.lastName}
-              </h1>
-            </div>
-            <div>
-              <span className="text-gray-500 leading-8 my-1">
-                {t('emailAddress')}
-              </span>
-              <p id="emailId" className="">
-                {data?.email}
-              </p>
-            </div>
-            <div className="mt-5">
-              <span className="text-gray-500 leading-8 my-1">
-                {t('username')}
-              </span>
-              <p id="emailId" className="">
-                {data?.username}
-              </p>
-            </div>
-            <div className="">
-              <span className="text-gray-500 leading-8 my-1">
-                {t('accessRoles')}
-              </span>
-              <div>
-                <div className="flex">
-                  {data?.roles.map((role, index) => (
-                    <Text
-                      className="bg-gray-200 px-2 text-black rounded-md"
-                      key={index}
-                    >
-                      {role?.name}
-                    </Text>
-                  ))}
+            </Card>
+          </div>
+
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="bg-white shadow-lg border-0">
+              <div className="p-6">
+                <div className="flex items-center space-x-3 mb-6">
+                  <UserCheck className="w-6 h-6 text-primary-600" />
+                  <h3 className="text-xl font-bold text-gray-900">
+                    Profile Information
+                  </h3>
                 </div>
-              </div>
-            </div>
-            <div className="mt-5">
-              <span className="text-gray-500 leading-8 my-1">
-                {t('emailStatus')}
-              </span>
-              <p>
-                {data?.emailVerified ? (
-                  <Badge color="indigo" icon={CheckIcon}>
-                    Enable
-                  </Badge>
-                ) : (
-                  <Badge color="red" icon={XMarkIcon}>
-                    Disabled
-                  </Badge>
-                )}
-              </p>
-            </div>
-            <div className="mt-5">
-              <span className="text-gray-500 leading-8 my-1">
-                {t('myStatus')}
-              </span>
-              <p>
-                {data?.enabled ? (
-                  <Badge color="green" icon={WifiIcon}>
-                    {t('active')}
-                  </Badge>
-                ) : (
-                  <Badge color="red" icon={SignalSlashIcon}>
-                    {t('inactive')}{' '}
-                  </Badge>
-                )}
-              </p>
-            </div>
-          </Card>
-        </div>
-        {/* Right Side */}
-        <div className="w-full md:w-2/3">
-          {/* Profile Card */}
-          <Card className="bg-white mb-8">
-            <form onSubmit={handleSubmit(saveChanges)}>
-              <label htmlFor="firstName">{t('firstName')}</label>
-              <Controller
-                name="firstName"
-                control={control}
-                render={({ field }) => (
-                  <TextInput
-                    {...field}
-                    id="firstName"
-                    placeholder={t('givenNames')}
-                    className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
-                  />
-                )}
-              />
 
-              <label htmlFor="lastName">{t('lastName2')}</label>
-              <Controller
-                name="lastName"
-                control={control}
-                render={({ field }) => (
-                  <TextInput
-                    {...field}
-                    id="lastName"
-                    placeholder={t('lastName')}
-                    className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
-                  />
-                )}
-              />
-
-              <label htmlFor="email">{t('email')}</label>
-              <Controller
-                name="email"
-                control={control}
-                rules={{
-                  required: true,
-                  pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
-                }}
-                render={({ field }) => (
-                  <input
-                    {...field}
-                    type="email"
-                    id="email"
-                    className="h-10 border mt-1 rounded px-4 w-full bg-gray-50"
-                    placeholder={t('email')}
-                  />
-                )}
-              />
-
-              <Divider className="border border-gray-200" />
-              <Button
-                type="submit"
-                className="flex items-center text-white"
-                icon={PlusCircleIcon}
-              >
-                {t('saveChanges')}
-              </Button>
-            </form>
-          </Card>
-          <Card className="bg-white">
-            <div className="mt-1 border-b-2 mb-6 flex items-center justify-between">
-              <h1 className="">{t('credentialSettings')}</h1>
-              <div className="flex items-center justify-center mt-4 mb-4">
-                <Button
-                  onClick={triggerPasswordChange}
-                  className="flex items-center border-0 text-sm"
-                  icon={PencilSquareIcon}
+                <form
+                  onSubmit={handleSubmit(saveChanges)}
+                  className="space-y-6"
                 >
-                  {t('changePassword')}
-                </Button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label
+                        htmlFor="firstName"
+                        className="block text-sm font-medium text-gray-700 mb-2"
+                      >
+                        {t('firstName')}
+                      </label>
+                      <Controller
+                        name="firstName"
+                        control={control}
+                        render={({ field }) => (
+                          <TextInput
+                            {...field}
+                            id="firstName"
+                            placeholder={t('givenNames')}
+                            className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
+                            icon={User}
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="lastName"
+                        className="block text-sm font-medium text-gray-700 mb-2"
+                      >
+                        {t('lastName2')}
+                      </label>
+                      <Controller
+                        name="lastName"
+                        control={control}
+                        render={({ field }) => (
+                          <TextInput
+                            {...field}
+                            id="lastName"
+                            placeholder={t('lastName')}
+                            className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
+                            icon={User}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="email"
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                    >
+                      {t('email')}
+                    </label>
+                    <Controller
+                      name="email"
+                      control={control}
+                      rules={{
+                        required: true,
+                        pattern: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
+                      }}
+                      render={({ field }) => (
+                        <TextInput
+                          {...field}
+                          type="email"
+                          id="email"
+                          placeholder={t('email')}
+                          className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
+                          icon={Mail}
+                        />
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label
+                        htmlFor="phone"
+                        className="block text-sm font-medium text-gray-700 mb-2"
+                      >
+                        Phone Number
+                      </label>
+                      <Controller
+                        name="phone"
+                        control={control}
+                        render={({ field }) => (
+                          <TextInput
+                            {...field}
+                            id="phone"
+                            placeholder="Enter phone number"
+                            className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
+                            icon={Phone}
+                          />
+                        )}
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="country"
+                        className="block text-sm font-medium text-gray-700 mb-2"
+                      >
+                        Country
+                      </label>
+                      <Controller
+                        name="country"
+                        control={control}
+                        render={({ field }) => (
+                          <TextInput
+                            {...field}
+                            id="country"
+                            placeholder="Enter country"
+                            className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
+                            icon={MapPin}
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  <Divider className="border-gray-200" />
+
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 px-6"
+                      icon={Save}
+                    >
+                      {t('saveChanges')}
+                    </Button>
+                  </div>
+                </form>
               </div>
-            </div>
-            <div className="mt-3">
-              <div className="flex mb-3 space-x-1 md:justify-between">
-                <p> {t('email')}</p>
-                <p>{data?.email}</p>
+            </Card>
+
+            <Card className="bg-white shadow-lg border-0">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center space-x-3">
+                    <Settings className="w-6 h-6 text-primary-600" />
+                    <h3 className="text-xl font-bold text-gray-900">
+                      Security Settings
+                    </h3>
+                  </div>
+                  <Button
+                    onClick={triggerPasswordChange}
+                    className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300"
+                    icon={Edit3}
+                  >
+                    {t('changePassword')}
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      <Mail className="w-5 h-5 text-gray-600" />
+                      <span className="font-medium text-gray-900">Email</span>
+                    </div>
+                    <span className="text-gray-600">{data?.email}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      <User className="w-5 h-5 text-gray-600" />
+                      <span className="font-medium text-gray-900">
+                        Username
+                      </span>
+                    </div>
+                    <span className="text-gray-600">{data?.username}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      <Lock className="w-5 h-5 text-gray-600" />
+                      <span className="font-medium text-gray-900">
+                        Password
+                      </span>
+                    </div>
+                    <span className="text-gray-600">••••••••••••</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex space-x-2 mb-3 md:justify-between">
-                <p> {t('username')}</p>
-                <p>{data?.username}</p>
-              </div>
-              <div className="flex mb-3 justify-between">
-                <p> {t('password')}</p>
-                <p>*************</p>
-              </div>
-            </div>
-          </Card>
+            </Card>
+          </div>
         </div>
+
         <Transition appear show={changePassword} as={Fragment}>
           <Dialog
             as="div"
-            className="relative z-10"
+            className="relative z-50"
             onClose={() => setChangePassword(false)}
           >
             <Transition.Child
@@ -431,11 +581,11 @@ export const ProfileSettings = () => {
               leaveFrom="opacity-100"
               leaveTo="opacity-0"
             >
-              <div className="fixed inset-0 bg-black bg-opacity-25" />
+              <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm" />
             </Transition.Child>
 
             <div className="fixed inset-0 overflow-y-auto">
-              <div className="flex min-h-full items-center justify-center p-4 text-center">
+              <div className="flex min-h-full items-center justify-center p-4">
                 <Transition.Child
                   as={Fragment}
                   enter="ease-out duration-300"
@@ -445,71 +595,102 @@ export const ProfileSettings = () => {
                   leaveFrom="opacity-100 scale-100"
                   leaveTo="opacity-0 scale-95"
                 >
-                  <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-gray-100 p-6 text-left align-middle shadow-xl transition-all">
-                    <Dialog.Title
-                      as="h3"
-                      className="text-lg font-medium leading-6 text-gray-900"
-                    >
-                      {t('changePassword')}
-                    </Dialog.Title>
-                    <div className="mt-5 flex-auto px-4 py-10 pt-0">
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          onChangePassword(e);
-                        }}
+                  <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all">
+                    <div className="flex items-center justify-between mb-6">
+                      <Dialog.Title className="text-xl font-bold text-gray-900 flex items-center space-x-2">
+                        <Lock className="w-6 h-6 text-primary-600" />
+                        <span>{t('changePassword')}</span>
+                      </Dialog.Title>
+                      <button
+                        onClick={() => setChangePassword(false)}
+                        className="text-gray-400 hover:text-gray-600 transition-colors"
                       >
-                        <div className="relative w-full mb-3">
-                          <label
-                            className="block text-blueGray-600 text-xs font-bold mb-2"
-                            htmlFor="newPassword"
-                          >
-                            {t('newPass')}
-                          </label>
+                        <X className="w-6 h-6" />
+                      </button>
+                    </div>
+
+                    <form onSubmit={onChangePassword} className="space-y-4">
+                      <div>
+                        <label
+                          htmlFor="newPassword"
+                          className="block text-sm font-medium text-gray-700 mb-2"
+                        >
+                          {t('newPass')}
+                        </label>
+                        <div className="relative">
                           <TextInput
                             id="newPassword"
-                            type="password"
+                            type={showNewPassword ? 'text' : 'password'}
                             value={newPass}
                             onChange={(e) => setNewPass(e.currentTarget.value)}
                             placeholder={t('newPass')}
-                            className="mt-1 bg-gray-50"
+                            className="pr-10 border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                           />
-                        </div>
-                        <div className="relative w-full mb-3">
-                          <label
-                            className="block text-blueGray-600 text-xs font-bold mb-2"
-                            htmlFor="confirmPassword"
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword(!showNewPassword)}
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                           >
-                            {t('confirmPass')}
-                          </label>
+                            {showNewPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="confirmPassword"
+                          className="block text-sm font-medium text-gray-700 mb-2"
+                        >
+                          {t('confirmPass')}
+                        </label>
+                        <div className="relative">
                           <TextInput
                             id="confirmPassword"
-                            type="password"
+                            type={showConfirmPassword ? 'text' : 'password'}
                             value={confirmPass}
                             onChange={(e) =>
                               setConfirmPass(e.currentTarget.value)
                             }
                             placeholder={t('confirmPass')}
-                            className="mt-1 bg-gray-50"
+                            className="pr-10 border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                           />
-                        </div>
-                        <div className="mt-16 flex justify-end space-x-2">
-                          <Button
+                          <button
                             type="button"
-                            className="inline-flex justify-center rounded-md border border-transparent bg-blue-100 px-4 py-2 text-sm font-medium text-blue-900 hover:bg-blue-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                            onClick={() => setChangePassword(false)}
+                            onClick={() =>
+                              setShowConfirmPassword(!showConfirmPassword)
+                            }
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                           >
-                            Cancel
-                          </Button>
-                          <Button
-                            type="submit"
-                            className="inline-flex justify-center rounded-md border border-transparent bg-primary px-4 py-2 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                          >
-                            {t('saveChanges')}
-                          </Button>
+                            {showConfirmPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
                         </div>
-                      </form>
-                    </div>
+                      </div>
+
+                      <div className="flex justify-end space-x-3 pt-4">
+                        <Button
+                          type="button"
+                          onClick={() => setChangePassword(false)}
+                          className="bg-gray-200 hover:bg-gray-300 text-gray-700 border-0"
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300"
+                          icon={Save}
+                        >
+                          {t('saveChanges')}
+                        </Button>
+                      </div>
+                    </form>
                   </Dialog.Panel>
                 </Transition.Child>
               </div>
@@ -520,7 +701,6 @@ export const ProfileSettings = () => {
     </div>
   );
 };
-
 export default function ProfileLayout() {
   return (
     <Layout>

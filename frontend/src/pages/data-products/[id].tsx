@@ -1,5 +1,5 @@
 import { Tab, TabGroup, TabList, Button } from '@tremor/react';
-import { HiUser } from 'react-icons/hi';
+import { ArrowLeft } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
@@ -18,18 +18,19 @@ import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary
 import { useGetDataProductQuery } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
-import { DagDetails } from '@/modules/process/interface';
+import type { DagDetails } from '@/modules/process/interface';
 import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
-import { HiArrowLeft } from 'react-icons/hi';
+import { motion, AnimatePresence } from 'framer-motion';
+import TopBar from '@/common/components/Dashboard/TopBar';
 
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
 }
+
 export default function DataProductDetailsPage() {
   const { showModal, hideModal } = useModal();
-
   const router = useRouter();
   const { id } = router.query;
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
@@ -40,6 +41,7 @@ export default function DataProductDetailsPage() {
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
   const productId = Array.isArray(id) ? id[0] : id;
+
   const showDataProductDeleteConfirmModal = (
     productId: string,
     dagId: string
@@ -58,6 +60,7 @@ export default function DataProductDetailsPage() {
       ),
     });
   };
+
   const {
     data: dataProduct,
     error: productError,
@@ -65,6 +68,7 @@ export default function DataProductDetailsPage() {
   } = useGetDataProductQuery(productId || '', {
     skip: !productId,
   });
+
   const { data: processResponse } = useGetProcessQuery(dataProduct?.name);
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
@@ -73,6 +77,7 @@ export default function DataProductDetailsPage() {
   const handleCancel = () => {
     hideModal();
   };
+
   const {
     data: userRoles,
     isLoading: rolesLoading,
@@ -103,6 +108,7 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+
   if (productError) {
     return (
       <Layout>
@@ -112,6 +118,7 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+
   if (!dataProduct) {
     return (
       <Layout>
@@ -121,11 +128,14 @@ export default function DataProductDetailsPage() {
       </Layout>
     );
   }
+
   if (rolesLoading) return <p>Loading roles...</p>;
   if (rolesError) return <p>Error loading roles.</p>;
+
   return (
     <Layout>
-      <div className="shadow-inner shadow-black">
+      <TopBar route="" />
+      <div className="shadow-inner shadow-black/10">
         <AccessManagementDataProductDialog
           isAccessManagementDialogOpen={isAccessManagementDialogOpen}
           setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}
@@ -134,52 +144,80 @@ export default function DataProductDetailsPage() {
         />
       </div>
       <div className="mx-2">
-        <div className="flex justify-between items-center my-1">
-          <div className="flex items-center space-x-2">
-            <button
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
+          <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+            <motion.button
               onClick={() => router.push('/data-products')}
-              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg"
+              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-all duration-200 ease-in-out"
               title={t('dataProduct.backTitle')}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
             >
-              <HiArrowLeft className="h-6 w-6" />
+              <ArrowLeft className="h-6 w-6" />
               <span className="hidden sm:inline">{t('dataProduct.back')}</span>
-            </button>
-            <p className="text-xl text-gray-800 font-medium">
+            </motion.button>
+            <p className="text-2xl text-gray-800 font-bold ml-4">
               {dataProduct.name}
             </p>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 ml-4">
               {isViewer() && isPublic && (
-                <span className="text-sm text-primary font-medium bg-green-50 px-2 py-1 rounded-md">
+                <motion.span
+                  className="text-sm text-primary font-medium bg-green-100 px-2 py-1 rounded-md"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
                   {t('accessType.public')}
-                </span>
+                </motion.span>
               )}
               {isViewer() && isPrivate && (
-                <span className="text-sm text-red-600 font-medium bg-red-50 px-2 py-1 rounded-md">
+                <motion.span
+                  className="text-sm text-red-600 font-medium bg-red-100 px-2 py-1 rounded-md"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.1 }}
+                >
                   {t('accessType.private')}
-                </span>
+                </motion.span>
               )}
               {isViewer() && isTeamOnly && (
-                <span className="text-sm text-blue-600 font-medium bg-blue-50 px-2 py-1 rounded-md">
+                <motion.span
+                  className="text-sm text-blue-600 font-medium bg-blue-100 px-2 py-1 rounded-md"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: 0.2 }}
+                >
                   {t('accessType.teamOnly')}
-                </span>
+                </motion.span>
               )}
             </div>
             {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
-              <Button
-                variant="light"
-                size="xs"
-                onClick={() => setIsAccessManagementDialogOpen(true)}
-                className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:mr-2"
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: 0.3 }}
               >
-                {t('accessManagement.requestAccessBtn')}
-              </Button>
+                <Button
+                  variant="light"
+                  size="xs"
+                  onClick={() => setIsAccessManagementDialogOpen(true)}
+                  className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
+                >
+                  {t('accessManagement.requestAccessBtn')}
+                </Button>
+              </motion.div>
             )}
           </div>
           {isOwner() && (
-            <div className="flex items-center space-x-2">
+            <motion.div
+              className="flex items-center space-x-2"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, delay: 0.4 }}
+            >
               <Button
                 variant="secondary"
-                className="hover:bg-transparent mt-2 sm:mt-0 text-[#3B82F6]"
+                className="hover:bg-transparent mt-2 sm:mt-0 text-[#3B82F6] hover:text-blue-700 transition-all duration-200 ease-in-out"
                 size="md"
                 onClick={() =>
                   showDataProductDeleteConfirmModal(
@@ -190,44 +228,38 @@ export default function DataProductDetailsPage() {
               >
                 {t('dataProductDetails.deleteButton')}
               </Button>
-            </div>
+            </motion.div>
           )}
         </div>
-        <nav>
-          <div className="mx-auto space-y-12">
+        <nav className="mb-6">
+          <div className="mx-auto space-y-4">
             <TabGroup
               defaultIndex={selectedTabs.tabsListOne}
               className="w-full overflow-x-auto"
               index={selectedTabs.tabsListOne}
             >
-              <TabList variant="line" className="flex items-stretch w-max">
-                {' '}
+              <TabList
+                variant="line"
+                className="flex items-stretch w-max border-b border-gray-200"
+              >
                 <Tab
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 0 }))
                   }
                   value="general"
-                  className="flex flex-col items-center flex-shrink-0 px-4"
+                  className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                 >
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
                   <p className="inline-block whitespace-nowrap">
                     {t('dataProductDetails.firstTabGeneral')}
                   </p>
                 </Tab>
                 <Tab
                   value="general"
-                  className="flex flex-col items-center flex-shrink-0 px-4"
+                  className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                   onClick={() =>
                     setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
                   }
                 >
-                  <HiUser
-                    size={17}
-                    className="inline-block relative bottom-[0.1rem] mr-2"
-                  />
                   <p className="inline-block whitespace-nowrap">
                     {t('dataProductDetails.firstTabInputPorts')}
                   </p>
@@ -239,15 +271,11 @@ export default function DataProductDetailsPage() {
                   <>
                     <Tab
                       value="general"
-                      className="flex flex-col items-center flex-shrink-0 px-4"
+                      className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                       onClick={() =>
                         setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
                       }
                     >
-                      <HiUser
-                        size={17}
-                        className="inline-block relative bottom-[0.1rem] mr-2"
-                      />
                       <p className="inline-block whitespace-nowrap">
                         {t('dataProductDetails.firstTabOutputPorts')}
                       </p>
@@ -261,12 +289,8 @@ export default function DataProductDetailsPage() {
                             tabsListOne: 3,
                           }))
                         }
-                        className="flex flex-col items-center flex-shrink-0 px-4"
+                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                       >
-                        <HiUser
-                          size={17}
-                          className="inline-block relative bottom-[0.1rem] mr-2"
-                        />
                         <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabAuditTrail')}
                         </p>
@@ -275,7 +299,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center flex-shrink-0 px-4"
+                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,
@@ -283,10 +307,6 @@ export default function DataProductDetailsPage() {
                           }))
                         }
                       >
-                        <HiUser
-                          size={17}
-                          className="inline-block relative bottom-[0.1rem] mr-2"
-                        />
                         <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabGovernance')}
                         </p>
@@ -295,7 +315,7 @@ export default function DataProductDetailsPage() {
                     {(isOwner() || isEditor()) && (
                       <Tab
                         value="general"
-                        className="flex flex-col items-center flex-shrink-0 px-4"
+                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                         onClick={() =>
                           setSelectedTabs((prevState) => ({
                             ...prevState,
@@ -303,10 +323,6 @@ export default function DataProductDetailsPage() {
                           }))
                         }
                       >
-                        <HiUser
-                          size={17}
-                          className="inline-block relative bottom-[0.1rem] mr-2"
-                        />
                         <p className="inline-block whitespace-nowrap">
                           {t('dataProductDetails.firstTabAccessRequestHistory')}
                         </p>
@@ -318,28 +334,39 @@ export default function DataProductDetailsPage() {
             </TabGroup>
           </div>
         </nav>
-        {selectedTabs.tabsListOne === 0 && (
-          <GeneralDataProducts dataProduct={dataProduct} />
-        )}
-        {selectedTabs.tabsListOne === 1 && (
-          <InputPorts dataProduct={dataProduct} />
-        )}
-        {selectedTabs.tabsListOne === 3 && (isOwner() || isEditor()) && (
-          <AuditTrail dataProduct={dataProduct} />
-        )}
-        {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
-          <GovernanceDataProductsTab />
-        )}
-        {selectedTabs.tabsListOne === 5 && isOwner() && (
-          <AccessRequestHistoryTab dpId={dataProduct.id} />
-        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={selectedTabs.tabsListOne}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            {selectedTabs.tabsListOne === 0 && (
+              <GeneralDataProducts dataProduct={dataProduct} />
+            )}
+            {selectedTabs.tabsListOne === 1 && (
+              <InputPorts dataProduct={dataProduct} />
+            )}
+            {selectedTabs.tabsListOne === 3 && (isOwner() || isEditor()) && (
+              <AuditTrail dataProduct={dataProduct} />
+            )}
+            {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
+              <GovernanceDataProductsTab />
+            )}
+            {selectedTabs.tabsListOne === 5 && isOwner() && (
+              <AccessRequestHistoryTab dpId={dataProduct.id} />
+            )}
+          </motion.div>
+        </AnimatePresence>
 
-        <TabGroup defaultIndex={selectedTabs.tabsListTwo}>
-          <TabList>
+        <TabGroup defaultIndex={selectedTabs.tabsListTwo} className="mt-6">
+          <TabList className="flex items-stretch w-max border-b border-gray-200">
             <Tab
               onClick={() =>
                 setSelectedTabs({ ...selectedTabs, tabsListTwo: 0 })
               }
+              className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
             >
               {t('dataProductDetails.secondTabMap')}
             </Tab>
@@ -348,6 +375,7 @@ export default function DataProductDetailsPage() {
                 onClick={() =>
                   setSelectedTabs({ ...selectedTabs, tabsListTwo: 1 })
                 }
+                className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
               >
                 {t('dataProductDetails.secondTabExecution')}
               </Tab>
@@ -356,6 +384,7 @@ export default function DataProductDetailsPage() {
               onClick={() =>
                 setSelectedTabs({ ...selectedTabs, tabsListTwo: 2 })
               }
+              className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
             >
               {t('dataProductDetails.secondTabDataModel')}
             </Tab>
@@ -364,6 +393,7 @@ export default function DataProductDetailsPage() {
                 onClick={() =>
                   setSelectedTabs({ ...selectedTabs, tabsListTwo: 3 })
                 }
+                className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
               >
                 {t('dataProductDetails.secondTabChart')}
               </Tab>
@@ -373,37 +403,48 @@ export default function DataProductDetailsPage() {
                 onClick={() =>
                   setSelectedTabs({ ...selectedTabs, tabsListTwo: 4 })
                 }
+                className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
               >
                 {t('dataProductDetails.secondTabHistory')}
               </Tab>
             )}
           </TabList>
         </TabGroup>
-
-        {selectedTabs.tabsListTwo === 0 && (
-          <MapDataProductsTab
-            dataProduct={dataProduct}
-            setSelectedTabs={setSelectedTabs}
-          />
-        )}
-        {selectedTabs.tabsListTwo === 1 &&
-          (isOwner() || isEditor() || isConsumer()) && (
-            <ExecutionSummary processId={dataProduct.name} />
-          )}
-        {selectedTabs.tabsListTwo === 2 && (
-          <AnalyticsDataModel dataSourceName={dataProduct.name} />
-        )}
-        {selectedTabs.tabsListTwo === 3 &&
-          (isOwner() || isEditor() || isConsumer()) && (
-            <Charts
-              createChartUrl={process?.dataset_url ?? null}
-              dagId={dataProduct.name}
-            />
-          )}
-        {selectedTabs.tabsListTwo === 4 &&
-          (isOwner() || isEditor() || isConsumer()) && (
-            <ExecutionHistory dagId={dataProduct.name} />
-          )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={selectedTabs.tabsListTwo + 'second'}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="mt-4"
+          >
+            {selectedTabs.tabsListTwo === 0 && (
+              <MapDataProductsTab
+                dataProduct={dataProduct}
+                setSelectedTabs={setSelectedTabs}
+              />
+            )}
+            {selectedTabs.tabsListTwo === 1 &&
+              (isOwner() || isEditor() || isConsumer()) && (
+                <ExecutionSummary processId={dataProduct.name} />
+              )}
+            {selectedTabs.tabsListTwo === 2 && (
+              <AnalyticsDataModel dataSourceName={dataProduct.name} />
+            )}
+            {selectedTabs.tabsListTwo === 3 &&
+              (isOwner() || isEditor() || isConsumer()) && (
+                <Charts
+                  createChartUrl={process?.dataset_url ?? null}
+                  dagId={dataProduct.name}
+                />
+              )}
+            {selectedTabs.tabsListTwo === 4 &&
+              (isOwner() || isEditor() || isConsumer()) && (
+                <ExecutionHistory dagId={dataProduct.name} />
+              )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </Layout>
   );

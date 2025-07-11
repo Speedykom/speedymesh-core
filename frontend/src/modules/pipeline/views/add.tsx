@@ -359,7 +359,7 @@ export const AddPipeline = ({
       isOpen={state}
       onClose={cancel}
       placement="right"
-      width={200}
+      width={400}
       footer={footer}
       customHeader={customHeader}
     >

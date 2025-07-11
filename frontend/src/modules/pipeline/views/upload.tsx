@@ -124,7 +124,7 @@ export const UploadPipeline = ({
       isOpen={state}
       onClose={cancel}
       placement="right"
-      width={200}
+      width={400}
       footer={footer}
     >
       <div className="p-6">

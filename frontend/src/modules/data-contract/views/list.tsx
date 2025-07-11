@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import ContractCard from '../components/ContractCard';
-import { Button, TextInput } from '@tremor/react';
+import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
-import { DataContract } from '../interface';
-import { RiSearchLine } from 'react-icons/ri';
-import { MdAddBox } from 'react-icons/md';
+import type { DataContract } from '../interface';
+import { Plus } from 'lucide-react';
+import { useSearch } from '@/common/context/SearchContext';
 
 export default function DataContractsList() {
-  const [searchName, setSearchName] = useState('');
+  const { searchQuery } = useSearch();
   const [addComponent, setAddComponent] = useState(false);
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -38,11 +38,12 @@ export default function DataContractsList() {
   );
 
   // @ts-ignore
-  const { data, isLoading } = useListDataContractsQuery({ searchName });
+  const { data, isLoading } = useListDataContractsQuery({
+    searchName: searchQuery,
+  });
 
   const renderPagination = () => {
     if (!defaultPageSize || !data || data?.length === 0) return null;
-
     const totalPages = Math.ceil(data.length / defaultPageSize);
     const startItem = (currentPage - 1) * defaultPageSize + 1;
     const endItem = Math.min(currentPage * defaultPageSize, data.length);
@@ -117,29 +118,17 @@ export default function DataContractsList() {
             }}
             className="flex flex-row cursor-pointer items-center justify-center"
           >
-            <MdAddBox
-              size={40}
-              color="00764B"
-              className="rounded-md flex-shrink-0"
-            />
-            <Button
-              variant="light"
-              className="border-0 w-auto whitespace-nowrap"
-            >
-              {t('dataContract.createDataContract.addButton')}
-            </Button>
+            <button className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200">
+              <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
+                <Plus size={50} className="text-primary" strokeWidth={2.5} />
+              </div>
+              <span className="text-base font-medium text-primary-600">
+                {t('dataContract.createDataContract.addButton')}
+              </span>
+            </button>
           </div>
         </div>
       </nav>
-      <div className="flex flex-col sm:flex-row gap-x-3 items-center my-2 space-y-4 sm:space-y-0">
-        <TextInput
-          value={searchName}
-          onChange={(e) => setSearchName(e.target.value)}
-          icon={RiSearchLine}
-          className="py-1 max-w-full sm:max-w-md z-50"
-          placeholder={t('dataProduct.searchPlaceholder')}
-        />
-      </div>
       <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
         {isLoading ? (
           renderSkeletons()
@@ -153,7 +142,9 @@ export default function DataContractsList() {
           <p>{t('dataContract.noContractsAvailableMessage')}</p>
         )}
       </ul>
+
       {renderPagination()}
+
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />
       )}

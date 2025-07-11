@@ -153,9 +153,9 @@ export const SideNavLinks = (prop: MenuProps) => {
 
   const handleSignOut = async () => {
     try {
-      await logout().unwrap();
+      await logout();
       try {
-        await logoutFromHop().unwrap();
+        await logoutFromHop();
       } catch (err) {
         // eslint-disable-next-line no-console
         console.warn(err);

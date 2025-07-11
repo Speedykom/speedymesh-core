@@ -220,7 +220,7 @@ export const MyPipelines = () => {
                 <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
                   <Plus size={50} className="text-primary" strokeWidth={2.5} />
                 </div>
-                <span className="text-base font-medium text-teal-600">{t("createPipeline")}</span>
+                <span className="text-base font-medium text-primary-600">{t("createPipeline")}</span>
               </button>
             </>
           )}

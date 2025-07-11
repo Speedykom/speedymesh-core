@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
 from utils.decrypt_password import decrypt_password
-from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data
+from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
 from .models import Pipeline
 from django.core.paginator import Paginator
 
@@ -174,6 +174,15 @@ class PipelineListView(APIView):
         dataElements = request.data.get("dataElements")
         period = request.data.get("period")
         orgUnitLevel = request.data.get("orgUnitLevel")
+        
+        # COHIS integration parameters
+        cohis_token = request.data.get("cohisToken")
+        cohis_datasets = request.data.get("cohisDatasets", [])  # Support multiple datasets
+        
+        # Backward compatibility: if cohisDataset is provided, use it as a single-item list
+        cohis_dataset = request.data.get("cohisDataset")
+        if cohis_dataset and not cohis_datasets:
+            cohis_datasets = [cohis_dataset]
         if not self.permitted_characters_regex.search(name):
             return Response(
                 {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
@@ -245,6 +254,66 @@ class PipelineListView(APIView):
                     pipeline.delete()  # Cleanup on failure
                     return Response(
                         {"status": "error", "message": "Updating file in Minio failed"},
+                    )
+
+            # Handle COHIS integration
+            if cohis_token and cohis_datasets:
+                try:
+                    # Import COHIS API function
+                    from shared_datasets.cohis_api import download_parquet_file_content
+                    
+                    print(f"DEBUG: Starting COHIS integration for {len(cohis_datasets)} datasets: {cohis_datasets}")
+                    
+                    downloaded_files = []
+                    
+                    # Download each parquet file from COHIS
+                    for cohis_dataset in cohis_datasets:
+                        print(f"DEBUG: Processing dataset: {cohis_dataset}")
+                        
+                        # Download the parquet file from COHIS
+                        file_content = download_parquet_file_content(cohis_token, cohis_dataset)
+                        print(f"DEBUG: Downloaded file content for {cohis_dataset}, size: {len(file_content)} bytes")
+                        
+                        # Save the parquet file to MinIO in the pipeline folder
+                        parquet_file_path = f"{pipeline_folder}{cohis_dataset}"
+                        if not parquet_file_path.endswith('.parquet'):
+                            parquet_file_path += '.parquet'
+                        
+                        parquet_bytes_io = BytesIO(file_content)
+                        client.put_object(
+                            "pipelines",
+                            parquet_file_path,
+                            data=parquet_bytes_io,
+                            length=len(file_content),
+                            content_type="application/octet-stream"
+                        )
+                        print(f"DEBUG: Saved parquet file to: {parquet_file_path}")
+                        downloaded_files.append(cohis_dataset)
+                    
+                    # Update the pipeline template with COHIS parameters
+                    response = client.get_object("pipelines", hpl_file_path)
+                    xml_content = response.read()
+                    updated_content = update_cohis_pipeline_template(xml_content, cohis_token, downloaded_files)
+                    
+                    updated_bytes_io = BytesIO(updated_content.encode("utf-8"))
+                    length = len(updated_bytes_io.getvalue())
+                    client.put_object(
+                        "pipelines",
+                        hpl_file_path,
+                        data=updated_bytes_io,
+                        length=length,
+                        content_type="application/xml"
+                    )
+                    print(f"DEBUG: Updated pipeline template successfully with {len(downloaded_files)} files")
+                    
+                except Exception as e:
+                    print(f"DEBUG: COHIS integration error: {str(e)}")
+                    import traceback
+                    traceback.print_exc()
+                    pipeline.delete()  # Cleanup on failure
+                    return Response(
+                        {"status": "error", "message": f"COHIS integration failed: {str(e)}"},
+                        status=status.HTTP_500_INTERNAL_SERVER_ERROR
                     )
 
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)

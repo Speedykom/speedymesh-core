@@ -20,9 +20,14 @@ import { useDeletePipelineMutation } from '../pipeline';
 type DeletePipelineProps = {
   hideModal: () => void;
   taskId: any;
+  onDeleteSuccess?: (deletedPipelineId: string) => void;
 };
 
-export const DeletePipeline = ({ hideModal, taskId }: DeletePipelineProps) => {
+export const DeletePipeline = ({
+  hideModal,
+  taskId,
+  onDeleteSuccess,
+}: DeletePipelineProps) => {
   const { t } = useTranslation();
 
   const { data, isLoading, isSuccess } = useGetProcessByTaskIdQuery(taskId);
@@ -68,26 +73,30 @@ export const DeletePipeline = ({ hideModal, taskId }: DeletePipelineProps) => {
     );
   };
 
-  const handleOk = () => {
+  const handleOk = async () => {
     const dagIdList = activatedProcesses.map(
       (dag: { dag_id: any }) => dag.dag_id
     );
     //delete pipeline
-    deleteTask({
-      name: taskId,
-      dags: dagIdList,
-    }).then((res: any) => {
-      if (res.error) {
-        toast.error(`${t('deletePipeline.deletionErrorMessage')}`, {
-          position: 'top-right',
-        });
-      } else {
-        toast.success(`${t('deletePipeline.successMessage')}`, {
-          position: 'top-right',
-        });
-      }
+    try {
+      await deleteTask({
+        name: taskId,
+        dags: dagIdList,
+      }).unwrap();
+
+      toast.success(`${t('deletePipeline.successMessage')}`, {
+        position: 'top-right',
+      });
+
+      // Call the onDeleteSuccess callback if provided
+      onDeleteSuccess?.(taskId);
+    } catch (error) {
+      toast.error(`${t('deletePipeline.deletionErrorMessage')}`, {
+        position: 'top-right',
+      });
+    } finally {
       hideModal();
-    });
+    }
   };
 
   const handleCancel = () => {

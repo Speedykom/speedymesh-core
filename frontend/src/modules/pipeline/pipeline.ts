@@ -128,6 +128,23 @@ export const pipelineApi = createApi({
         params: { base_url, username, password },
       }),
     }),
+    // COHIS Integration APIs
+    listCohisDatasets: builder.query<string[], { token: string }>({
+      query: ({ token }) => ({
+        url: `/shared-datasets/`,
+        params: { token },
+      }),
+    }),
+    downloadCohisDataset: builder.query<
+      Blob,
+      { token: string; fileName: string }
+    >({
+      query: ({ token, fileName }) => ({
+        url: `/shared-datasets/download/${fileName}/`,
+        params: { token },
+        responseHandler: (response) => response.blob(),
+      }),
+    }),
   }),
 });
 
@@ -145,4 +162,8 @@ export const {
   useDeletePipelineMutation,
   useGetRessourcesQuery,
   useLazyGetRessourcesQuery,
+  useListCohisDatasetsQuery,
+  useLazyListCohisDatasetsQuery,
+  useDownloadCohisDatasetQuery,
+  useLazyDownloadCohisDatasetQuery,
 } = pipelineApi;

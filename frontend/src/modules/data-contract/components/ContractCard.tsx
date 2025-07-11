@@ -1,16 +1,20 @@
-import { GoAlert, GoVersions } from 'react-icons/go';
-import React, { useState, Fragment } from 'react';
+import type React from 'react';
+import { useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
-import { Card, Button } from '@tremor/react';
-import { TrashIcon } from '@heroicons/react/24/outline';
 import { Dialog, Transition } from '@headlessui/react';
 import { useDeleteDataContractMutation } from '../data-contract';
-import { Description, TeamMember } from '../interface';
-import { IoDocumentOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
-import { HiUsers } from 'react-icons/hi';
+import type { Description, TeamMember } from '../interface';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
+import {
+  FileText,
+  ShieldCheck,
+  Users,
+  AlertCircle,
+  GitBranch,
+  Trash2,
+} from 'lucide-react';
 
 interface ContractCardProps {
   id: string;
@@ -33,9 +37,9 @@ export default function ContractCard({
   const [deleteDataContract] = useDeleteDataContractMutation();
   const router = useRouter();
   const owner = team.find((member: TeamMember) => member.role === 'owner');
-
   const currentUserId = useSelector(selectCurrentUserId);
   const isOwner = owner?.userID === currentUserId;
+
   const triggerDeleteConfirmation = (
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
@@ -58,10 +62,10 @@ export default function ContractCard({
     filter: 'All',
     tab: '1',
   });
+
   // Todo: implementation should be done in the backend
   // Please use the field data-contract.consumers (still not implemented yes!) instead of iterating over all the data products
   const dataProducts = dataProductsResponse?.resources;
-
   const consumerCount = dataProducts
     ? dataProducts.filter(
         (product: any) =>
@@ -73,57 +77,65 @@ export default function ContractCard({
     : 0;
 
   return (
-    <Card className="w-full h-full p-6 border border-gray-200 rounded-lg shadow-sm bg-white relative flex flex-col">
+    <div className="relative flex h-full w-full flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md">
       <div onClick={navigateToDetails} className="cursor-pointer">
-        <div className="flex justify-between items-center ">
-          <h2 className="text-2xl font-medium pr-10 break-all">{title}</h2>
+        <div className="flex items-start justify-between">
+          <h2 className="break-all pr-10 text-2xl font-medium text-gray-800">
+            {title}
+          </h2>
           {isOwner && (
             <button
               onClick={triggerDeleteConfirmation}
-              className="absolute top-6 right-6 focus:outline-none"
+              className="absolute right-6 top-6 rounded-md p-1 text-red-500 outline-none transition-colors duration-200 hover:bg-red-50 hover:text-red-600 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+              aria-label="Delete contract"
             >
-              <TrashIcon className="h-6 w-6 text-red-500 cursor-pointer" />
+              <Trash2 className="h-6 w-6" />
             </button>
           )}
         </div>
-        <h2 className="text-sm text-gray-500">{owner?.username}</h2>
-        <div className="space-y-1 py-3">
+        <p className="text-sm text-gray-500">{owner?.username}</p>
+
+        <div className="space-y-2 py-4">
           <div
-            className={`flex text-xs flex-row gap-x-1 items-center w-full rounded-md shadow-sm py-2 px-1 font-medium ${
+            className={`flex w-full items-center justify-center gap-x-2 rounded-md px-3 py-2 text-xs font-medium ${
               status === 'draft'
                 ? 'bg-gray-100 text-gray-600'
-                : 'bg-[#d7fff6] text-[#0F766E]'
+                : 'bg-primary-100 text-primary-700' // Primary variant for active status
             }`}
           >
             {status === 'draft' ? (
-              <IoDocumentOutline size={20} />
+              <FileText className="h-4 w-4" />
             ) : (
-              <IoShieldCheckmarkOutline size={20} />
+              <ShieldCheck className="h-4 w-4" />
             )}
-            {status}
+            <span>{status}</span>
           </div>
-          <div
-            className={`flex flex-row text-xs gap-x-1 items-center w-full rounded-md shadow-sm py-2 px-1 font-medium bg-[#C5DAFD] text-[#00764B]`}
-          >
-            <HiUsers size={20} />
-            {consumerCount > 0
-              ? `${consumerCount} Consumer${consumerCount > 1 ? 's' : ''}`
-              : 'No Consumers'}
+
+          <div className="flex w-full items-center justify-center gap-x-2 rounded-md bg-primary-50 py-2 text-xs font-medium text-primary-600">
+            <Users className="h-4 w-4" />
+            <span>
+              {consumerCount > 0
+                ? `${consumerCount} Consumer${consumerCount > 1 ? 's' : ''}`
+                : 'No Consumers'}
+            </span>
           </div>
-          <div className="flex items-center text-gray-600 text-xs bg-amber-50 px-3 py-2 rounded-md border border-amber-200">
-            <GoAlert className="w-5 h-5 mr-2 text-amber-500" />
-            <span className="text-amber-700">{description.purpose}</span>
+
+          <div className="flex items-center rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            <AlertCircle className="mr-2 h-5 w-5 text-amber-500" />
+            <span>{description.purpose}</span>
           </div>
-          <div className="flex items-center text-gray-600 p-1">
-            <GoVersions className="w-5 h-5 mr-2 text-gray-400" />
-            <span className="text-xs">{version}</span>
+
+          <div className="flex items-center p-1 text-xs text-gray-600">
+            <GitBranch className="mr-2 h-5 w-5 text-gray-400" />
+            <span>{version}</span>
           </div>
         </div>
       </div>
+
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"
-          className="fixed inset-0 z-10 overflow-y-auto"
+          className="fixed inset-0 z-50 overflow-y-auto"
           onClose={setShowDeleteConfirmation}
         >
           <div className="min-h-screen px-4 text-center">
@@ -154,7 +166,7 @@ export default function ContractCard({
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+              <div className="my-8 inline-block w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
                 <Dialog.Title
                   as="h3"
                   className="text-lg font-medium leading-6 text-gray-900"
@@ -167,25 +179,28 @@ export default function ContractCard({
                     cannot be undone.
                   </p>
                 </div>
-                <div className="space-x-2 p-2">
-                  <Button
-                    className="bg-primary border-0 mt-4"
+
+                <div className="mt-4 flex justify-end space-x-2">
+                  <button
+                    type="button"
+                    className="inline-flex justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
                     onClick={handleDelete}
                   >
                     Delete
-                  </Button>
-                  <Button
-                    className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                     onClick={() => setShowDeleteConfirmation(false)}
                   >
                     Cancel
-                  </Button>
+                  </button>
                 </div>
               </div>
             </Transition.Child>
           </div>
         </Dialog>
       </Transition>
-    </Card>
+    </div>
   );
 }

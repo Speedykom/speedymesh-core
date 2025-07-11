@@ -1,8 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import type React from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog } from '@headlessui/react';
 import { useDropzone, type FileWithPath } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
+import {
+  X,
+  Upload,
+  File,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+} from 'lucide-react';
 
 export default function UploadFilesModal({
   isOpen,
@@ -19,9 +28,7 @@ export default function UploadFilesModal({
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
     {}
   );
-
   const [uploadExternalFiles, { isLoading }] = useUploadExternalFilesMutation();
-
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
   const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
@@ -34,7 +41,6 @@ export default function UploadFilesModal({
         const hasInvalidType = errors.some(
           (e) => e.code === 'file-invalid-type'
         );
-
         if (hasInvalidFilename) {
           setUploadError(t('hopUploadModal.validationFilename'));
         } else if (hasInvalidType) {
@@ -74,28 +80,73 @@ export default function UploadFilesModal({
     }
   }, [isOpen]);
 
+  const getFileIcon = (fileName: string) => {
+    const status = fileStatuses[fileName];
+    if (status === 'success') {
+      return <CheckCircle className="w-4 h-4 text-green-500" />;
+    } else if (status === 'error') {
+      return <XCircle className="w-4 h-4 text-red-500" />;
+    }
+    return <File className="w-4 h-4 text-gray-400" />;
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return (
+      Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+    );
+  };
+
   const files = acceptedFiles.map((file: FileWithPath) => (
-    <li key={file.name} className="mb-3">
-      <div
-        className={`text-sm ${
-          fileStatuses[file.name] === 'success'
-            ? 'text-primary'
-            : fileStatuses[file.name] === 'error'
-              ? 'text-red-600'
-              : 'text-gray-600'
-        }`}
-      >
-        {file.name} - {(file.size / 1024).toFixed(2)} KB (
-        {fileStatuses[file.name] || t('hopUploadModal.pending')})
+    <li
+      key={file.name}
+      className="bg-gray-50 rounded-lg p-3 border border-gray-200"
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          {getFileIcon(file.name)}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-gray-900 truncate">
+              {file.name}
+            </p>
+            <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-xs px-2 py-1 rounded-full font-medium ${
+              fileStatuses[file.name] === 'success'
+                ? 'bg-green-100 text-green-700'
+                : fileStatuses[file.name] === 'error'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            {fileStatuses[file.name] === 'success'
+              ? 'Uploaded'
+              : fileStatuses[file.name] === 'error'
+                ? 'Failed'
+                : t('hopUploadModal.pending')}
+          </span>
+        </div>
       </div>
       {uploadProgress[file.name] !== undefined && (
-        <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1">
-          <div
-            className={`bg-blue-600 h-1.5 rounded-full transition-all duration-300`}
-            style={{
-              width: `${uploadProgress[file.name]}%`,
-            }}
-          ></div>
+        <div className="mt-2">
+          <div className="flex justify-between text-xs text-gray-600 mb-1">
+            <span>Uploading...</span>
+            <span>{Math.round(uploadProgress[file.name])}%</span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div
+              className="bg-primary h-2 rounded-full transition-all duration-300 ease-out"
+              style={{
+                width: `${uploadProgress[file.name]}%`,
+              }}
+            />
+          </div>
         </div>
       )}
     </li>
@@ -103,7 +154,6 @@ export default function UploadFilesModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-
     if (acceptedFiles.length === 0) {
       setUploadError(t('hopUploadModal.validationEmpty'));
       return;
@@ -142,7 +192,6 @@ export default function UploadFilesModal({
           try {
             const formData = new FormData();
             formData.append('uploadedFile', file);
-
             const response = await uploadExternalFiles(formData).unwrap();
             newStatuses[file.name] = response.success ? 'success' : 'error';
             setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
@@ -152,7 +201,6 @@ export default function UploadFilesModal({
           }
         })
       );
-
       uploadSuccess();
     } catch (error) {
       setUploadError(t('hopUploadModal.uploadError'));
@@ -165,77 +213,133 @@ export default function UploadFilesModal({
     }
   }
 
-  return (
-    <Dialog
-      open={isOpen}
-      onClose={() => !isLoading && setIsOpen(false)}
-      className="relative z-50"
-    >
-      <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
+  const handleClose = () => {
+    if (!isLoading) {
+      setIsOpen(false);
+      clearFiles();
+    }
+  };
 
+  return (
+    <Dialog open={isOpen} onClose={handleClose} className="relative z-50">
+      <div
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+        aria-hidden="true"
+      />
       <div className="fixed inset-0 overflow-y-auto">
         <div className="flex min-h-full items-center justify-center p-4">
-          <Dialog.Panel className="bg-white rounded-lg shadow-xl w-full max-w-md">
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <Dialog.Title className="text-lg font-medium">
-                {t('hopUploadModal.uploadHeader')}
-              </Dialog.Title>
+          <Dialog.Panel className="bg-white rounded-xl shadow-2xl w-full max-w-lg border border-gray-100">
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Upload className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <Dialog.Title className="text-lg font-semibold text-gray-900">
+                    {t('hopUploadModal.uploadHeader')}
+                  </Dialog.Title>
+                  <p className="text-sm text-gray-500">
+                    Upload your files to the system
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleClose}
+                disabled={isLoading}
+                className="p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
 
+            <form onSubmit={handleSubmit} className="p-6">
               <div
                 {...getRootProps()}
-                className={`border-2 border-dashed rounded-lg p-6 cursor-pointer transition-colors
-                  ${
-                    isDragActive
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-300 hover:border-gray-400'
-                  }`}
+                className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all duration-200 ${
+                  isDragActive
+                    ? 'border-primary bg-primary/5 scale-[1.02]'
+                    : 'border-gray-300 hover:border-primary/50 hover:bg-gray-50'
+                } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
               >
                 <input {...getInputProps()} />
-                <p className="text-center text-gray-600">
-                  {isDragActive
-                    ? t('hopUploadModal.drag')
-                    : t('hopUploadModal.dragAndDrop')}
-                </p>
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Upload
+                      className={`w-8 h-8 ${isDragActive ? 'text-primary' : 'text-gray-400'}`}
+                    />
+                  </div>
+                  <p className="text-lg font-medium text-gray-900 mb-2">
+                    {isDragActive ? 'Drop files here' : 'Upload files'}
+                  </p>
+                  <p className="text-sm text-gray-500 mb-4">
+                    {isDragActive
+                      ? t('hopUploadModal.drag')
+                      : 'Drag and drop files here, or click to browse'}
+                  </p>
+                  <div className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors duration-200">
+                    Choose Files
+                  </div>
+                  <p className="text-xs text-gray-400 mt-3">
+                    Supported formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG
+                  </p>
+                </div>
               </div>
 
               {acceptedFiles.length > 0 && (
-                <div className="mt-4">
-                  <h4 className="font-medium mb-2">
-                    {t('hopUploadModal.selectedFilesLabel')}
-                  </h4>
-                  <ul className="space-y-1">{files}</ul>
+                <div className="mt-6">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-medium text-gray-900">
+                      Selected Files
+                    </h4>
+                    <span className="text-sm text-gray-500">
+                      {acceptedFiles.length} file(s)
+                    </span>
+                  </div>
+                  <ul className="space-y-2 max-h-48 overflow-y-auto">
+                    {files}
+                  </ul>
                 </div>
               )}
 
               {uploadError && (
-                <div className="text-red-500 text-sm">{uploadError}</div>
+                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-medium text-red-800">
+                      Upload Error
+                    </p>
+                    <p className="text-sm text-red-600">{uploadError}</p>
+                  </div>
+                </div>
               )}
 
-              <div className="flex justify-end gap-3 mt-6">
+              {/* Enhanced Footer */}
+              <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-200">
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    clearFiles();
-                  }}
+                  onClick={handleClose}
                   disabled={isLoading}
-                  className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {t('hopUploadModal.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isLoading || acceptedFiles.length === 0}
-                  className={`px-4 py-2 text-sm text-white rounded-md
-                    ${
-                      isLoading
-                        ? 'bg-blue-400 cursor-not-allowed'
-                        : 'bg-blue-600 hover:bg-blue-700'
-                    }`}
+                  className={`px-6 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 ${
+                    isLoading || acceptedFiles.length === 0
+                      ? 'bg-gray-400 cursor-not-allowed'
+                      : 'bg-primary hover:bg-primary/90 shadow-sm hover:shadow-md'
+                  }`}
                 >
-                  {isLoading
-                    ? t('hopUploadModal.uploading')
-                    : t('hopUploadModal.uploadBtn')}
+                  {isLoading ? (
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      {t('hopUploadModal.uploading')}
+                    </div>
+                  ) : (
+                    t('hopUploadModal.uploadBtn')
+                  )}
                 </button>
               </div>
             </form>

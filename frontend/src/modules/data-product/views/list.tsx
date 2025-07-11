@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
@@ -9,7 +9,6 @@ import {
   Tab,
   TabGroup,
   TabList,
-  TextInput,
   MultiSelect,
   MultiSelectItem,
 } from '@tremor/react';
@@ -21,29 +20,37 @@ import MergeDataProduct from './merge';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
-import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
-import { RiSearchLine } from 'react-icons/ri';
-import { MdAddBox } from 'react-icons/md';
+import type {
+  PaginatedResponse,
+  PipelineData,
+} from '@/modules/pipeline/interface';
+import { Plus } from 'lucide-react';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
+import { useSearch } from '@/common/context/SearchContext';
+
 type Tag = {
   id: string;
   name: string;
 };
+
 export default function DataProductList() {
   const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [currentPageIndex, setCurrentPageIndex] = useState(1);
+
+  const { searchQuery } = useSearch();
+
   //  pageSize = -1 means to get all the data
   const { data: pipelineList }: { data?: PaginatedResponse<PipelineData> } =
     useGetAllPipelinesQuery({
       page: 1,
       pageSize: '-1',
     });
-  const [searchInput, setSearchInput] = useState('');
+
   const [filter, setFilter] = useState('All');
   const [activeTab, setActiveTab] = useState('1');
   const [currentPage, setCurrentPage] = useState(1);
@@ -53,23 +60,25 @@ export default function DataProductList() {
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
-
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
 
   const { data, isLoading } = useGetTagsQuery();
   const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
+
   const {
     data: rolesData,
     isLoading: rolesLoading,
     isError: rolesError,
   } = useGetUserRolesQuery();
+
   const { data: DataProduct, isError } = useListDataProductsQuery({
     page: currentPageIndex,
     filter,
     tab: activeTab,
     tags: selectedTags.join(','),
   });
+
   if (isLoading || rolesLoading) return <p>Loading...</p>;
   if (isError || rolesError) return <p>Error loading data.</p>;
 
@@ -77,17 +86,22 @@ export default function DataProductList() {
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
+
   const hasRole = (role: string) => rolesData?.roles?.includes(role);
+
   const mergeableProducts = sortedProducts.filter(
     (product) =>
       hasRole(`${product.id}_owner`) ||
       hasRole(`${product.id}_editor`) ||
       hasRole(`${product.id}_consumer`)
   );
+
   const canShowMergeButton = mergeableProducts.length >= 2;
+
+  // Updated filtering logic to use searchQuery from context
   const filteredProducts = sortedProducts
     .filter((product) =>
-      product.name.toLowerCase().includes(searchInput.toLowerCase())
+      product.name.toLowerCase().includes(searchQuery.toLowerCase())
     )
     .filter((product) => {
       if (filter === 'All') return true;
@@ -111,10 +125,12 @@ export default function DataProductList() {
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
+
   const openEditSidebar = (data: any) => {
     setEditSidebarOpen(true);
     setEditFormData(data);
   };
+
   const closeEditSidebar = () => {
     setEditSidebarOpen(false);
     setEditFormData({});
@@ -140,6 +156,7 @@ export default function DataProductList() {
     const isEditor = hasRole(`${product.id}_editor`);
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
+
     if (
       product.access_type === 'private' ||
       product.owner_id === currentUserId
@@ -152,9 +169,11 @@ export default function DataProductList() {
     }
     return false;
   };
+
   const canViewProduct = (product: any) => {
     const isOwner = hasRole(`${product.id}_owner`);
     const isConsumer = hasRole(`${product.id}_consumer`);
+
     if (product.access_type === 'private') return isOwner;
     if (product.access_type === 'teamonly') return isConsumer;
     if (product.access_type === 'public' || product.owner_id === currentUserId)
@@ -167,15 +186,6 @@ export default function DataProductList() {
   return (
     <div className="px-4 py-6">
       <div className="mb-4 w-full flex flex-col sm:flex-row sm:items-center sm:space-x-4">
-        <div className="w-full sm:max-w-md sm:mb-0 mb-4">
-          <TextInput
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            icon={RiSearchLine}
-            className="w-full"
-            placeholder={t('dataProduct.searchPlaceholder')}
-          />
-        </div>
         <MultiSelect
           value={selectedTags}
           onValueChange={(newTags) => setSelectedTags(newTags)}
@@ -189,18 +199,21 @@ export default function DataProductList() {
           ))}
         </MultiSelect>
       </div>
+
       <nav className="mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-3xl">{t('dataProduct.title')}</h2>
         <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-          <div
+          <button
             onClick={openSidebar}
-            className="flex items-center gap-2 cursor-pointer w-full sm:w-auto"
+            className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200"
           >
-            <MdAddBox size={40} color="00764B" className="flex-shrink-0" />
-            <Button className="w-4/5 sm:w-auto">
+            <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
+              <Plus size={50} className="text-primary" strokeWidth={2.5} />
+            </div>
+            <span className="text-base font-medium text-primary-600">
               {t('addDataProduct.title')}
-            </Button>
-          </div>
+            </span>
+          </button>
           <Select
             className="w-full sm:w-48"
             value={filter}
@@ -214,6 +227,7 @@ export default function DataProductList() {
           </Select>
         </div>
       </nav>
+
       {canShowMergeButton && (
         <div className="flex gap-4 mb-4">
           <Button
@@ -235,6 +249,7 @@ export default function DataProductList() {
           )}
         </div>
       )}
+
       <TabGroup defaultIndex={0}>
         <TabList variant="line" className="flex flex-wrap gap-2">
           <Tab
@@ -269,11 +284,11 @@ export default function DataProductList() {
           </Tab>
         </TabList>
       </TabGroup>
+
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
         {currentItems.map((product: any) => {
           const canEdit = canEditProduct(product);
           const canView = canViewProduct(product);
-
           return (
             <li key={product.id}>
               <Link href={`/data-products/${product.id}`}>
@@ -308,6 +323,7 @@ export default function DataProductList() {
           );
         })}
       </ul>
+
       <div className="flex justify-center mt-8">
         <PaginatedDataContracts
           page={DataProduct?.page}
@@ -315,16 +331,19 @@ export default function DataProductList() {
           setCurrentPageIndex={setCurrentPageIndex}
         />
       </div>
+
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
         pipelineList={pipelineList}
       />
+
       <EditDataProduct
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}
       />
+
       <MergeDataProduct
         selectedProducts={selectedProducts}
         isMergeButtonDisabled={selectedProducts.length < 2}

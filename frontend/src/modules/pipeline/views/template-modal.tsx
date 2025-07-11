@@ -1,8 +1,7 @@
-import Tooltip from '@/common/components/common/Tooltip';
 import { Button, Card } from '@tremor/react';
 import { useState } from 'react';
 import { useGetAllTemplatesQuery } from '../pipeline';
-import { Template } from '../interface';
+import type { Template } from '../interface';
 import { useTranslation } from 'react-i18next';
 import { inter } from '@/lib/typography';
 import { IoIosSearch } from 'react-icons/io';
@@ -14,7 +13,6 @@ type TemplateModalProps = {
 
 export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
   const { t } = useTranslation();
-
   const [selected, setSelected] = useState<Template>();
   const [searchQuery, setSearchQuery] = useState<string>(''); // Step 1
   const { data: templates } = useGetAllTemplatesQuery(searchQuery);
@@ -34,11 +32,8 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       'parquet',
       'xml',
     ];
-
     const checkIcon = icons.find((e) => name.toLowerCase().indexOf(e) != -1);
-
     const icon = checkIcon;
-
     switch (icon) {
       case 'dhis2':
         return './images/dhis2.png';
@@ -111,8 +106,8 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       </div>
       <div className="grid grid-cols-2 gap-4 m-2 p-2 h-[330px] overflow-auto">
         {(templates?.data || []).map((template, index) => (
-          <div key={index} className="relative z-[99999]">
-            <Tooltip position="top" fontSize="16px">
+          <div key={index} className="relative">
+            <div style={{ zIndex: 999999 }}>
               <Card
                 key={index}
                 title={template?.name}
@@ -129,12 +124,12 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
                 <div className="flex justify-center p-3">
                   <img
                     className="h-20"
-                    src={getIcon(template?.name)}
+                    src={getIcon(template?.name) || '/placeholder.svg'}
                     alt="icon"
                   />
                 </div>
               </Card>
-            </Tooltip>
+            </div>
           </div>
         ))}
       </div>

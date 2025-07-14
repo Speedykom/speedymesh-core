@@ -250,7 +250,7 @@ export const MyPipelines = () => {
     );
   };
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div className="h-full flex flex-col overflow-visible">
       <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-1 px-3 flex-none">
         <h2 className="text-xl font-semibold">{t('dataPipelines.title')}</h2>
         <div className="flex gap-x-2">

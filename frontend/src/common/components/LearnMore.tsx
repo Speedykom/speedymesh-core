@@ -6,7 +6,7 @@ const LearnMore: React.FC = () => {
 
   return (
     <div className="m-4 p-4 bg-gray-200 border border-gray-300 rounded">
-      <h2 className="text-xl font-bold text-green-600 mb-2">
+      <h2 className="text-xl font-bold text-primary mb-2">
         {' '}
         {t('learnMoreText')}
       </h2>

@@ -30,12 +30,12 @@ module.exports = {
         // light mode
         tremor: {
           brand: {
-            primary: '#00764B',
-            faint: '#e0f2f1',
-            muted: '#a7e1d1',
-            subtle: '#4caf9e',
-            DEFAULT: '#00764B',
-            emphasis: '#00583a',
+            primary: '#56A09A',
+            faint: '#e6f2f1',
+            muted: '#a8c8c5',
+            subtle: '#7db4af',
+            DEFAULT: '#56A09A',
+            emphasis: '#3d6e69',
             inverted: '#ffffff', // white
           },
           background: {
@@ -59,18 +59,42 @@ module.exports = {
           },
         },
         primary: {
-          DEFAULT: '#00764B',
-          hover: '#00583a',
+          50: '#f0f9f8',
+          100: '#dbf0ee',
+          200: '#bae0dc',
+          300: '#8dc9c2',
+          400: '#5daca5',
+          500: '#56A09A',
+          600: '#3d7972',
+          700: '#35645f',
+          800: '#2e524e',
+          900: '#294542',
+          950: '#162826',
+          DEFAULT: '#56A09A',
+          hover: '#3d7972',
         },
         secondary: {
-          DEFAULT: '#275297',
+          50: '#f5f5f7',
+          100: '#eaeaee',
+          200: '#d9d9e1',
+          300: '#bfbfcc',
+          400: '#9f9fb2',
+          500: '#737791',
+          600: '#676882',
+          700: '#5a5a6d',
+          800: '#4c4c5b',
+          900: '#42424d',
+          950: '#2a2a32',
+          DEFAULT: '#737791',
+          hover: '#5a5a6d',
         },
         bright: {
-          DEFAULT: '#d1dee8',
-          hover: '#aab5bd',
+          DEFAULT: '#e6f2f1',
+          hover: '#dbf0ee',
         },
         accent: {
-          DEFAULT: '#00764B',
+          DEFAULT: '#56A09A',
+          hover: '#3d7972',
         },
         success: {
           DEFAULT: '#28a745', // green
@@ -85,8 +109,8 @@ module.exports = {
           hover: '#c82333',
         },
         info: {
-          DEFAULT: '#17a2b8', // cyan
-          hover: '#138496',
+          DEFAULT: '#56A09A',
+          hover: '#3d7972',
         },
       },
 

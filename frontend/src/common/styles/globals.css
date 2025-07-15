@@ -29,3 +29,57 @@ body {
 .react-flow__handle {
   opacity: 0;
 }
+
+
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__input-container input {
+  width: 100%;
+}
+
+.react-datepicker {
+  font-family: inherit;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.react-datepicker__header {
+  background-color: #0d9488;
+  border-bottom: 1px solid #0d9488;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.react-datepicker__current-month,
+.react-datepicker__day-name {
+  color: white;
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--in-selecting-range,
+.react-datepicker__day--in-range {
+  background-color: #0d9488;
+  color: white;
+}
+
+.react-datepicker__day--keyboard-selected {
+  background-color: #14b8a6;
+  color: white;
+}
+
+.react-datepicker__day:hover {
+  background-color: #5eead4;
+  color: #0f172a;
+}
+
+.react-datepicker__navigation--previous,
+.react-datepicker__navigation--next {
+  border-color: white;
+}
+
+.react-datepicker__navigation--previous:hover,
+.react-datepicker__navigation--next:hover {
+  border-color: #f0fdfa;
+}

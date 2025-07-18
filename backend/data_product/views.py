@@ -774,15 +774,15 @@ class DataProductTokenViewSet(ViewSet):
         "POST": "data-product:add",
     }
     
-    def read_parquet_from_minio(self, dp_id):
+    def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"
         try:
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
             extensions = ('.parquet',)
             files = []
-
-            objects = client.list_objects(bucket_name, prefix=f"{dp_id}/", recursive=True)
-
+                                    
+            prefix = f"{dp_owner_id}/{dp_name}/"
+            objects = client.list_objects(bucket_name, prefix=prefix, recursive=True)
             for obj in objects:
                 if obj.object_name.lower().endswith(extensions):
                     files.append(obj.object_name)
@@ -804,31 +804,31 @@ class DataProductTokenViewSet(ViewSet):
             return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
 
         data_product_id = kwargs.get("data_product_id")
-        owner_id = request.data.get('owner_id')
         token_name = request.data.get('token_name')
-
-        if not all([data_product_id, owner_id, token_name]):
+        data_product = DataProduct.objects.get(id=data_product_id)
+        
+        if not data_product:
             return Response(
-                {"error": "missing required fields"},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "data product not found"},
+                status=status.HTTP_404_NOT_FOUND
             )
 
         token = secrets.token_urlsafe(32)
         created_at = now()
         expires_at = created_at + timedelta(hours=24)
 
-        files = self.read_parquet_from_minio(data_product_id)
+        files = self.read_parquet_from_minio(data_product.owner_id, data_product.name)
         if not files:
             return Response(
                 {"error": "no files found"},
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        download_url = f"/api/download/{token}"
+        download_url = f"/api/external/v1/dataproduct/download/{token}"
 
         access_token = AccessToken.objects.create(
-            owner_id=owner_id,
-            data_product_id=data_product_id,
+            owner_id=data_product.owner_id,
+            data_product_id=data_product.id,
             token_name=token_name,
             token_value=token,
             download_url=download_url,
@@ -867,9 +867,16 @@ class DataProductTokenViewSet(ViewSet):
                 return Response(
                     {"error": "token expired"}, 
                     status=status.HTTP_401_UNAUTHORIZED
+                )            
+            try:
+                data_product = DataProduct.objects.get(id=access_token.data_product_id)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {"error": "the data product associated with this token no longer exists"}, 
+                    status=status.HTTP_404_NOT_FOUND
                 )
             
-            file_path = self.read_parquet_from_minio(access_token.data_product_id)
+            file_path = self.read_parquet_from_minio(data_product.owner_id, data_product.name)
             if not file_path:
                 return Response(
                     {"error": "file not found"}, 

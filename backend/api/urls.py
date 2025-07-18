@@ -13,6 +13,7 @@ from team import views as team_view
 from access_request import views as access_request_view
 from users import views as users_view
 from datahub import views as datahub_view
+from data_product.views import DataProductTokenViewSet
 
 urlpatterns = [
     path("datahub/", datahub_view.DatahubView.as_view()),
@@ -93,6 +94,24 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),
+    path(
+        "external/v1/dataproduct/<uuid:data_product_id>/", 
+        DataProductTokenViewSet.as_view({
+            'get': 'list',
+            'post': 'create'
+        }), 
+        name="external-data-product-token"
+    ),
+    path(
+        "external/v1/dataproduct/download/<str:token>/", 
+        DataProductTokenViewSet.as_view({'get': 'download'}), 
+        name="external-data-product-download"
+    ),
+    path(
+        "external/v1/dataproduct/generate-link/<uuid:token_id>/", 
+        DataProductTokenViewSet.as_view({'get': 'generate_download_link'}), 
+        name="external-data-product-generate-link"
+    ),
     # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")),
 

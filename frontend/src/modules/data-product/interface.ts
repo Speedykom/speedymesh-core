@@ -119,3 +119,29 @@ export interface ValidationCheck {
   result: string;
   reason: string;
 }
+
+export interface DataProductToken {
+  id: string;
+  owner_id: string;
+  data_product_id: string;
+  token_name: string;
+  token_value: string;
+  download_url: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface GenerateDownloadLinkResponse {
+  download_link: string;
+  expires_at: string;
+  token_name: string;
+}
+
+export interface CreateTokenRequest {
+  ownerId: string;
+  token_name: string;
+}
+
+export interface TokenError {
+  error: string;
+}

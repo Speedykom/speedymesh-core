@@ -1,10 +1,13 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
 import {
+  CreateTokenRequest,
   DataProduct,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
+  DataProductToken,
   DataProductVersion,
+  GenerateDownloadLinkResponse,
   Tag,
   TagCreateRequest,
   ValidationResult,
@@ -194,6 +197,32 @@ export const dataProductApi: any = createApi({
         { type: 'ValidationHistory', id: dataProductId },
       ],
     }),
+    createDownloadToken: builder.mutation<
+      DataProductToken,
+      { ownerId: string; request: CreateTokenRequest }
+    >({
+      query: ({ ownerId, request }) => ({
+        url: `/external/v1/dataproduct/${ownerId}/`,
+        method: 'POST',
+        params: { key: 'test123' },
+        body: request,
+      }),
+    }),
+
+    listDownloadTokens: builder.query<DataProductToken[], string>({
+      query: (dataProductId) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/`,
+      }),
+    }),
+
+    generateDownloadLink: builder.query<
+      GenerateDownloadLinkResponse,
+      { tokenId: string }
+    >({
+      query: ({ tokenId }) => ({
+        url: `/external/v1/dataproduct/generate-link/${tokenId}/`,
+      }),
+    }),
   }),
 });
 
@@ -218,4 +247,7 @@ export const {
   useCheckDataProductNameQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
+  useCreateDownloadTokenMutation,
+  useListDownloadTokensQuery,
+  useGenerateDownloadLinkQuery,
 } = dataProductApi;

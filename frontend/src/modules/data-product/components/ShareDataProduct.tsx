@@ -13,6 +13,7 @@ import {
   Download,
   AlertCircle,
   Loader2,
+  ExternalLink,
 } from 'lucide-react';
 import {
   useCreateDownloadTokenMutation,
@@ -44,12 +45,9 @@ const getTimeRemaining = (expiresAt: string) => {
   const now = new Date();
   const expiry = new Date(expiresAt);
   const diff = expiry.getTime() - now.getTime();
-
   if (diff <= 0) return 'Expired';
-
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
   if (hours > 0) {
     return `${hours}h ${minutes}m remaining`;
   }
@@ -71,6 +69,7 @@ export default function ShareDataProductModal({
   const [generatingLinks, setGeneratingLinks] = useState<Set<string>>(
     new Set()
   );
+  const [newlyCreatedToken, setNewlyCreatedToken] = useState<string>('');
 
   const [
     createDownloadToken,
@@ -81,9 +80,11 @@ export default function ShareDataProductModal({
     isLoading: isLoadingTokens,
     error: listError,
     refetch: refetchTokens,
-  } = useListDownloadTokensQuery(ownerId, {
+  } = useListDownloadTokensQuery(dataProductId, {
     skip: !isVisible || !dataProductId,
   });
+
+  const reversedTokens = [...tokens].reverse();
 
   const handleCreateNewToken = async () => {
     if (!keyName.trim()) return;
@@ -94,12 +95,14 @@ export default function ShareDataProductModal({
         token_name: keyName.trim(),
       };
 
-      await createDownloadToken({
+      const result = await createDownloadToken({
         ownerId: dataProductId,
         request,
       }).unwrap();
 
       setKeyName('');
+      setNewlyCreatedToken(result.id);
+      setTimeout(() => setNewlyCreatedToken(''), 3000);
       refetchTokens();
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -107,9 +110,13 @@ export default function ShareDataProductModal({
     }
   };
 
+  const handleDirectDownload = (token: any) => {
+    const fullDownloadUrl = `${process.env.NEXT_PUBLIC_API_BASE_URL || 'https://backend.speedymesh.local'}${token.download_url}`;
+    window.open(fullDownloadUrl, '_blank');
+  };
+
   const handleGenerateDownloadLink = async (tokenId: string) => {
     setGeneratingLinks((prev) => new Set(prev).add(tokenId));
-
     try {
       const token = tokens.find((t: { id: string }) => t.id === tokenId);
       if (token) {
@@ -164,6 +171,7 @@ export default function ShareDataProductModal({
     setKeyName('');
     setVisibleTokens(new Set());
     setGeneratingLinks(new Set());
+    setNewlyCreatedToken('');
     onClose();
   };
 
@@ -385,13 +393,13 @@ export default function ShareDataProductModal({
                   </span>
                 </motion.div>
               )}
-
               <div className="space-y-3 max-h-64 overflow-y-auto">
                 <AnimatePresence>
-                  {tokens.map((token: any, index: number) => {
+                  {reversedTokens.map((token: any, index: number) => {
                     const isVisible = visibleTokens.has(token.id);
                     const isGenerating = generatingLinks.has(token.id);
                     const isExpired = new Date(token.expires_at) <= new Date();
+                    const isNewlyCreated = newlyCreatedToken === token.id;
 
                     return (
                       <motion.div
@@ -400,180 +408,248 @@ export default function ShareDataProductModal({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -20 }}
                         transition={{ delay: index * 0.1 }}
-                        className={`bg-white border rounded-lg p-3 ${
+                        className={`relative overflow-hidden rounded-lg p-3 border transition-all duration-300 ${
                           isExpired
                             ? 'border-red-200 bg-red-50/30'
-                            : 'border-gray-200'
+                            : isNewlyCreated
+                              ? 'border-primary/30 bg-primary/5'
+                              : 'border-gray-200 bg-white'
                         }`}
                       >
-                        <div className="flex items-start justify-between mb-2">
-                          <div className="flex-1">
-                            <h5
-                              className={`text-sm font-medium mb-1 ${isExpired ? 'text-red-700' : 'text-gray-800'}`}
-                            >
-                              {token.token_name}
-                            </h5>
-                            <div className="flex items-center gap-3 text-xs text-gray-500">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                Created {formatDate(token.created_at)}
-                              </span>
-                              <span
-                                className={`flex items-center gap-1 ${isExpired ? 'text-red-500' : ''}`}
+                        {isNewlyCreated && (
+                          <motion.div
+                            className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent"
+                            initial={{ x: '-100%' }}
+                            animate={{ x: '100%' }}
+                            transition={{
+                              duration: 2,
+                              repeat: 2,
+                              ease: 'easeInOut',
+                            }}
+                          />
+                        )}
+
+                        <div className="relative z-10">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <h5
+                                className={`text-sm font-medium mb-1 ${
+                                  isExpired
+                                    ? 'text-red-700'
+                                    : isNewlyCreated
+                                      ? 'text-primary font-semibold'
+                                      : 'text-gray-800'
+                                }`}
                               >
+                                {token.token_name}
+                                {isNewlyCreated && (
+                                  <motion.span
+                                    initial={{ opacity: 0, scale: 0 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"
+                                  >
+                                    New
+                                  </motion.span>
+                                )}
+                              </h5>
+                              <div className="flex items-center gap-3 text-xs text-gray-500">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  Created {formatDate(token.created_at)}
+                                </span>
                                 <span
-                                  className={`w-1.5 h-1.5 rounded-full ${isExpired ? 'bg-red-400' : 'bg-orange-400'}`}
-                                ></span>
-                                {isExpired
-                                  ? 'Expired'
-                                  : getTimeRemaining(token.expires_at)}
-                              </span>
+                                  className={`flex items-center gap-1 ${isExpired ? 'text-red-500' : ''}`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${isExpired ? 'bg-red-400' : 'bg-orange-400'}`}
+                                  ></span>
+                                  {isExpired
+                                    ? 'Expired'
+                                    : getTimeRemaining(token.expires_at)}
+                                </span>
+                              </div>
                             </div>
+                            <motion.button
+                              onClick={() =>
+                                handleToggleTokenVisibility(token.id)
+                              }
+                              className="p-1 text-gray-400 hover:text-primary hover:bg-primary/10 rounded transition-colors"
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              title={
+                                isVisible
+                                  ? 'Hide token details'
+                                  : 'Show token details'
+                              }
+                            >
+                              {isVisible ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </motion.button>
                           </div>
 
-                          <motion.button
-                            onClick={() =>
-                              handleToggleTokenVisibility(token.id)
-                            }
-                            className="p-1 text-gray-400 hover:text-primary hover:bg-primary/10 rounded transition-colors"
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            title={
-                              isVisible
-                                ? 'Hide token details'
-                                : 'Show token details'
-                            }
-                          >
-                            {isVisible ? (
-                              <EyeOff className="h-4 w-4" />
-                            ) : (
-                              <Eye className="h-4 w-4" />
-                            )}
-                          </motion.button>
-                        </div>
+                          <AnimatePresence>
+                            {isVisible && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ duration: 0.2 }}
+                                className="overflow-hidden"
+                              >
+                                <div className="space-y-3 mt-2">
+                                  <div>
+                                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                                      Token Value
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                      <motion.code
+                                        className="flex-1 text-xs font-mono bg-gray-50 border rounded px-2 py-1.5 text-gray-800 break-all select-all"
+                                        whileHover={{ scale: 1.01 }}
+                                        transition={{ duration: 0.1 }}
+                                      >
+                                        {token.token_value}
+                                      </motion.code>
+                                      <motion.button
+                                        onClick={() =>
+                                          handleCopyToClipboard(
+                                            token.id,
+                                            token.token_value
+                                          )
+                                        }
+                                        className={`flex items-center justify-center w-8 h-8 rounded text-xs font-medium transition-all duration-200 ${
+                                          isCopied === token.id
+                                            ? 'bg-green-100 text-green-700 border border-green-200'
+                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        }`}
+                                        whileHover={{ scale: 1.05 }}
+                                        whileTap={{ scale: 0.95 }}
+                                        disabled={isCopied === token.id}
+                                        title="Copy token value"
+                                      >
+                                        <AnimatePresence mode="wait">
+                                          {isCopied === token.id ? (
+                                            <motion.div
+                                              key="check"
+                                              initial={{ scale: 0 }}
+                                              animate={{ scale: 1 }}
+                                              exit={{ scale: 0 }}
+                                            >
+                                              <Check className="h-3 w-3" />
+                                            </motion.div>
+                                          ) : (
+                                            <motion.div
+                                              key="copy"
+                                              initial={{ scale: 0 }}
+                                              animate={{ scale: 1 }}
+                                              exit={{ scale: 0 }}
+                                            >
+                                              <Copy className="h-3 w-3" />
+                                            </motion.div>
+                                          )}
+                                        </AnimatePresence>
+                                      </motion.button>
+                                    </div>
+                                  </div>
 
-                        <AnimatePresence>
-                          {isVisible && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="overflow-hidden"
-                            >
-                              <div className="space-y-2 mt-2">
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                                    Token Value
-                                  </label>
-                                  <div className="flex items-center gap-2">
-                                    <motion.code
-                                      className="flex-1 text-xs font-mono bg-gray-50 border rounded px-2 py-1.5 text-gray-800 break-all select-all"
-                                      whileHover={{ scale: 1.01 }}
-                                      transition={{ duration: 0.1 }}
-                                    >
-                                      {token.token_value}
-                                    </motion.code>
-                                    <motion.button
-                                      onClick={() =>
-                                        handleCopyToClipboard(
-                                          token.id,
-                                          token.token_value
-                                        )
-                                      }
-                                      className={`flex items-center gap-1 px-2 py-1.5 rounded text-xs font-medium transition-all duration-200 ${
-                                        isCopied === token.id
-                                          ? 'bg-green-100 text-green-700 border border-green-200'
-                                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                                      }`}
-                                      whileHover={{ scale: 1.05 }}
-                                      whileTap={{ scale: 0.95 }}
-                                      disabled={isCopied === token.id}
-                                    >
-                                      <AnimatePresence mode="wait">
-                                        {isCopied === token.id ? (
-                                          <motion.div
-                                            key="check"
-                                            initial={{ scale: 0 }}
-                                            animate={{ scale: 1 }}
-                                            exit={{ scale: 0 }}
-                                            className="flex items-center gap-1"
-                                          >
-                                            <Check className="h-3 w-3" />
-                                            <span>Copied!</span>
-                                          </motion.div>
+                                  <div>
+                                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                                      Actions
+                                    </label>
+                                    <div className="flex gap-2">
+                                      <motion.button
+                                        onClick={() =>
+                                          handleDirectDownload(token)
+                                        }
+                                        disabled={isExpired}
+                                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded text-xs font-medium transition-all duration-200 ${
+                                          isExpired
+                                            ? 'bg-red-100 text-red-400 cursor-not-allowed'
+                                            : 'bg-primary text-white hover:bg-primary/90'
+                                        }`}
+                                        whileHover={
+                                          isExpired ? {} : { scale: 1.02 }
+                                        }
+                                        whileTap={
+                                          isExpired ? {} : { scale: 0.98 }
+                                        }
+                                        title={
+                                          isExpired
+                                            ? 'Token expired'
+                                            : 'Download file directly'
+                                        }
+                                      >
+                                        {isExpired ? (
+                                          <>
+                                            <AlertCircle className="h-3 w-3" />
+                                            Expired
+                                          </>
                                         ) : (
-                                          <motion.div
-                                            key="copy"
-                                            initial={{ scale: 0 }}
-                                            animate={{ scale: 1 }}
-                                            exit={{ scale: 0 }}
-                                            className="flex items-center gap-1"
-                                          >
-                                            <Copy className="h-3 w-3" />
-                                            <span>Copy</span>
-                                          </motion.div>
+                                          <>
+                                            <ExternalLink className="h-3 w-3" />
+                                            Download
+                                          </>
                                         )}
-                                      </AnimatePresence>
-                                    </motion.button>
+                                      </motion.button>
+                                      <motion.button
+                                        onClick={() =>
+                                          handleGenerateDownloadLink(token.id)
+                                        }
+                                        disabled={isExpired || isGenerating}
+                                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded text-xs font-medium transition-all duration-200 ${
+                                          isExpired
+                                            ? 'bg-red-100 text-red-400 cursor-not-allowed'
+                                            : isGenerating
+                                              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        }`}
+                                        whileHover={
+                                          isExpired || isGenerating
+                                            ? {}
+                                            : { scale: 1.02 }
+                                        }
+                                        whileTap={
+                                          isExpired || isGenerating
+                                            ? {}
+                                            : { scale: 0.98 }
+                                        }
+                                        title={
+                                          isExpired
+                                            ? 'Token expired'
+                                            : 'Copy download link'
+                                        }
+                                      >
+                                        {isGenerating ? (
+                                          <>
+                                            <Loader2 className="h-3 w-3 animate-spin" />
+                                            Copying...
+                                          </>
+                                        ) : isExpired ? (
+                                          <>
+                                            <AlertCircle className="h-3 w-3" />
+                                            Expired
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Download className="h-3 w-3" />
+                                            Copy Link
+                                          </>
+                                        )}
+                                      </motion.button>
+                                    </div>
                                   </div>
                                 </div>
-
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                                    Download Link
-                                  </label>
-                                  <motion.button
-                                    onClick={() =>
-                                      handleGenerateDownloadLink(token.id)
-                                    }
-                                    disabled={isExpired || isGenerating}
-                                    className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded text-xs font-medium transition-all duration-200 ${
-                                      isExpired
-                                        ? 'bg-red-100 text-red-400 cursor-not-allowed'
-                                        : isGenerating
-                                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                          : 'bg-primary text-white hover:bg-primary/90'
-                                    }`}
-                                    whileHover={
-                                      isExpired || isGenerating
-                                        ? {}
-                                        : { scale: 1.02 }
-                                    }
-                                    whileTap={
-                                      isExpired || isGenerating
-                                        ? {}
-                                        : { scale: 0.98 }
-                                    }
-                                  >
-                                    {isGenerating ? (
-                                      <>
-                                        <Loader2 className="h-3 w-3 animate-spin" />
-                                        Copying Download Link...
-                                      </>
-                                    ) : isExpired ? (
-                                      <>
-                                        <AlertCircle className="h-3 w-3" />
-                                        Token Expired
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Download className="h-3 w-3" />
-                                        Copy Download Link
-                                      </>
-                                    )}
-                                  </motion.button>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
                       </motion.div>
                     );
                   })}
                 </AnimatePresence>
               </div>
-
               {!isLoadingTokens && tokens.length === 0 && (
                 <motion.div
                   className="text-center py-8 text-gray-500"

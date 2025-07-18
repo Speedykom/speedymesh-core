@@ -4,6 +4,7 @@ import uuid
 
 from tag.models import Tag
 
+from datetime import timedelta
 
 
 
@@ -56,3 +57,23 @@ class ValidationResult(models.Model):
 
     def __str__(self):
         return f"ValidationResult(run_id={self.id}, result={self.result})"
+
+class AccessToken(models.Model):
+    owner_id = models.UUIDField()
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    data_product_id = models.UUIDField(null=True, blank=True)
+    token_name = models.CharField(max_length=255, blank=True, null=True, unique=True)
+    token_value = models.TextField()
+    download_url = models.URLField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    def save(self, *args, **kwargs):
+        if not self.expires_at:
+            self.expires_at = self.created_at + timedelta(hours=24)
+        super().save(*args, **kwargs)
+
+    def is_expired(self):
+        from django.utils.timezone import now
+        return now() > self.expires_at
+

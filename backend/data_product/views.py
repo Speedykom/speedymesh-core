@@ -40,6 +40,17 @@ from utils.decorators import team_org_membership_required
 from utils.notification_service import NotificationService
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from django.utils.timezone import now
+from datetime import timedelta
+from .models import AccessToken
+from .serializers import AccessTokenSerializer
+from django.http import HttpResponse, Http404
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+import secrets
+from rest_framework.decorators import permission_classes
+
 
 logger = logging.getLogger(__name__)
 
@@ -757,3 +768,175 @@ class ValidationResultsView(APIView):
             return Response({"error": "Invalid limit parameter"}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class DataProductTokenViewSet(ViewSet):
+    keycloak_scopes = {
+        "GET": "data-product:read",
+        "POST": "data-product:add",
+    }
+    
+    def read_parquet_from_minio(self, dp_id):
+        "read the Parquet file associated with the data product id"
+        try:
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            extensions = ('.parquet',)
+            files = []
+
+            objects = client.list_objects(bucket_name, prefix=f"{dp_id}/", recursive=True)
+
+            for obj in objects:
+                if obj.object_name.lower().endswith(extensions):
+                    files.append(obj.object_name)
+
+            if files:
+                return files[0]
+            else:
+                return None
+
+        except S3Error as e:
+            return None
+
+
+    def create(self, request, *args, **kwargs):
+        "create an access token to share a data product with one click"
+        api_key = request.query_params.get("key")
+
+        if api_key != "test123":
+            return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
+
+        data_product_id = kwargs.get("data_product_id")
+        owner_id = request.data.get('owner_id')
+        token_name = request.data.get('token_name')
+
+        if not all([data_product_id, owner_id, token_name]):
+            return Response(
+                {"error": "missing required fields"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        token = secrets.token_urlsafe(32)
+        created_at = now()
+        expires_at = created_at + timedelta(hours=24)
+
+        files = self.read_parquet_from_minio(data_product_id)
+        if not files:
+            return Response(
+                {"error": "no files found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        download_url = f"/api/download/{token}"
+
+        access_token = AccessToken.objects.create(
+            owner_id=owner_id,
+            data_product_id=data_product_id,
+            token_name=token_name,
+            token_value=token,
+            download_url=download_url,
+            created_at=created_at,
+            expires_at=expires_at
+        )
+
+        serializer = AccessTokenSerializer(access_token)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def list(self, request, *args, **kwargs):
+        "list access tokens for shared products by product ID"
+        data_product_id = kwargs.get('data_product_id')
+
+        if not data_product_id:
+            return Response(
+                {"error": "data_product_id is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        access_tokens = AccessToken.objects.filter(data_product_id=data_product_id)
+        serializer = AccessTokenSerializer(access_tokens, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    @action(detail=False, methods=['get'], url_path='download/(?P<token>[^/.]+)')
+    @permission_classes([AllowAny])
+    def download(self, request, token=None):
+        """
+        public download endpoint that accepts token
+        """
+        try:
+            access_token = AccessToken.objects.get(token_value=token)
+            
+            if access_token.is_expired():
+                return Response(
+                    {"error": "token expired"}, 
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+            
+            file_path = self.read_parquet_from_minio(access_token.data_product_id)
+            if not file_path:
+                return Response(
+                    {"error": "file not found"}, 
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            try:
+                response = client.get_object(bucket_name, file_path)
+                
+                http_response = HttpResponse(
+                    response.read(), 
+                    content_type='application/octet-stream'
+                )
+                http_response['Content-Disposition'] = f'attachment; filename="{os.path.basename(file_path)}"'
+                return http_response
+                
+            except S3Error as e:
+                print(f"Error downloading file: {e}")
+                return Response(
+                    {"error": "download failed"}, 
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+            
+        except AccessToken.DoesNotExist:
+            return Response(
+                {"error": "invalid token"}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            print(f"Unexpected error: {e}")
+            return Response(
+                {"error": "internal server error"}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+    @action(detail=False, methods=['get'], url_path='generate-link/(?P<token_id>[^/.]+)')
+    def generate_download_link(self, request, token_id=None):
+        """
+        generate a download link for a given access token ID
+        """
+        try:
+            access_token = AccessToken.objects.get(id=token_id)
+            
+            if access_token.is_expired():
+                return Response(
+                    {"error": "token expired"}, 
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+            
+            base_url = request.build_absolute_uri('/').rstrip('/')
+            download_link = f"{base_url}/api/external/v1/dataproduct/download/{access_token.token_value}/"
+            
+            return Response({
+                "download_link": download_link,
+                "expires_at": access_token.expires_at,
+                "token_name": access_token.token_name
+            })
+            
+        except AccessToken.DoesNotExist:
+            return Response(
+                {"error": "token not found"}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            print(f"Unexpected error: {e}")
+            return Response(
+                {"error": "internal server error"}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

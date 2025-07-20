@@ -73,7 +73,7 @@ export const DashboardList = () => {
           </div>
         ) : (
           <div className="text-sm text-gray-500">
-            {t('Use the top bar search to find dashboards')}
+            {t('searchDashboardMessage')}
           </div>
         )}
       </div>

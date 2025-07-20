@@ -75,8 +75,9 @@ export default function DataProductList() {
     tags: selectedTags.join(','),
   });
 
-  if (isLoading || rolesLoading) return <p>Loading...</p>;
-  if (isError || rolesError) return <p>Error loading data.</p>;
+  if (isLoading || rolesLoading) return <p>{t('dataProductList.loading')}</p>;
+  if (isError || rolesError)
+    return <p>{t('dataProductList.errorLoadingData')}</p>;
 
   const sortedProducts = [...(DataProduct?.resources || [])].sort(
     (a, b) =>
@@ -186,10 +187,10 @@ export default function DataProductList() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2">
               <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
-                {t('dataProduct.title')}
+                {t('dataProductList.title')}
               </h1>
               <p className="text-gray-600 text-lg">
-                Manage and explore your data products ecosystem
+                {t('dataProductList.description')}
               </p>
             </div>
 
@@ -202,7 +203,7 @@ export default function DataProductList() {
                   <Plus size={50} className="text-primary" strokeWidth={2.5} />
                 </div>
                 <span className="text-base font-medium text-primary-600">
-                  {t('addDataProduct.title')}
+                  {t('dataProductList.addNewDataProduct')}
                 </span>
               </button>
 
@@ -210,7 +211,7 @@ export default function DataProductList() {
                 <button
                   onClick={toggleMergeMode}
                   className="inline-flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all duration-200 text-sm font-medium border border-gray-200 hover:border-gray-300"
-                  title="Merge multiple data products"
+                  title={t('dataProductList.mergeProductsTitle')}
                 >
                   <svg
                     className="w-4 h-4"
@@ -225,7 +226,9 @@ export default function DataProductList() {
                       d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
                     />
                   </svg>
-                  <span className="hidden sm:inline">Merge</span>
+                  <span className="hidden sm:inline">
+                    {t('dataProductList.mergeButton')}
+                  </span>
                 </button>
               )}
             </div>
@@ -238,13 +241,13 @@ export default function DataProductList() {
               <div className="flex items-center gap-2 mb-3">
                 <TagIcon className="w-4 h-4 text-gray-500" />
                 <label className="text-sm font-medium text-gray-700">
-                  Filter by Tags
+                  {t('dataProductList.filterByTagsLabel')}
                 </label>
               </div>
               <MultiSelect
                 value={selectedTags}
                 onValueChange={(newTags) => setSelectedTags(newTags)}
-                placeholder={t('searchByTag')}
+                placeholder={t('dataProductList.searchByTagPlaceholder')}
                 className="w-full"
               >
                 {tags.map((tag) => (
@@ -259,19 +262,25 @@ export default function DataProductList() {
               <div className="flex items-center gap-2 mb-3">
                 <Filter className="w-4 h-4 text-gray-500" />
                 <label className="text-sm font-medium text-gray-700">
-                  Access Type
+                  {t('dataProductList.accessTypeLabel')}
                 </label>
               </div>
               <Select
                 className="w-full"
                 value={filter}
                 onValueChange={setFilter}
-                placeholder="Select access type..."
+                placeholder={t('dataProductList.selectAccessTypePlaceholder')}
               >
-                <SelectItem value="All">{t('menu.All')}</SelectItem>
-                <SelectItem value="Public">{t('menu.Public')}</SelectItem>
-                <SelectItem value="Team Only">{t('menu.teamOnly')}</SelectItem>
-                <SelectItem value="Private">{t('menu.Private')}</SelectItem>
+                <SelectItem value="All">{t('dataProductList.all')}</SelectItem>
+                <SelectItem value="Public">
+                  {t('dataProductList.public')}
+                </SelectItem>
+                <SelectItem value="Team Only">
+                  {t('dataProductList.teamOnly')}
+                </SelectItem>
+                <SelectItem value="Private">
+                  {t('dataProductList.private')}
+                </SelectItem>
               </Select>
             </div>
           </div>
@@ -282,14 +291,15 @@ export default function DataProductList() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="flex-1">
                 <h3 className="font-medium text-amber-900 mb-1">
-                  Merge Mode Active
+                  {t('dataProductList.mergeModeActive')}
                 </h3>
                 <p className="text-sm text-amber-700">
-                  Select{' '}
-                  {selectedProducts.length >= 2
-                    ? selectedProducts.length
-                    : 'at least 2'}{' '}
-                  products to merge them together
+                  {t('dataProductList.selectProductsToMerge', {
+                    count:
+                      selectedProducts.length >= 2
+                        ? selectedProducts.length
+                        : 2,
+                  })}
                 </p>
               </div>
               <div className="flex gap-3">
@@ -297,14 +307,16 @@ export default function DataProductList() {
                   onClick={toggleMergeMode}
                   className="bg-gray-500 hover:bg-gray-600 border-0 text-white font-medium px-4 py-2 rounded-lg transition-colors text-sm"
                 >
-                  Cancel
+                  {t('dataProductList.cancelButton')}
                 </Button>
                 <Button
                   onClick={handleOpenModal}
                   className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                   disabled={selectedProducts.length < 2}
                 >
-                  Merge Selected ({selectedProducts.length})
+                  {t('dataProductList.mergeSelectedButton', {
+                    count: selectedProducts.length,
+                  })}
                 </Button>
               </div>
             </div>
@@ -326,7 +338,7 @@ export default function DataProductList() {
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('menu.All')}
+                  {t('dataProductList.all')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {sortedProducts.length}
                   </span>
@@ -341,7 +353,7 @@ export default function DataProductList() {
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('menu.CreatedByMe')}
+                  {t('dataProductList.createdByMe')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter(
@@ -360,7 +372,7 @@ export default function DataProductList() {
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('menu.CreatedByTeam')}
+                  {t('dataProductList.createdByTeam')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter((p) =>
@@ -380,7 +392,7 @@ export default function DataProductList() {
               <span className="font-semibold">
                 {tabFilteredProducts.length}
               </span>{' '}
-              results found for{' '}
+              {t('dataProductList.resultsFoundFor')}{' '}
               <span className="font-semibold">"{searchQuery}"</span>
             </p>
           </div>
@@ -451,12 +463,12 @@ export default function DataProductList() {
                 <Plus className="w-12 h-12 text-gray-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                No data products found
+                {t('dataProductList.noDataProductsFound')}
               </h3>
               <p className="text-gray-600 mb-6 max-w-md mx-auto">
                 {searchQuery
-                  ? `No data products match your search for "${searchQuery}". Try adjusting your filters or search terms.`
-                  : 'Get started by creating your first data product to organize and manage your data assets.'}
+                  ? t('dataProductList.noSearchResults', { searchQuery })
+                  : t('dataProductList.getStartedCreating')}
               </p>
               {!searchQuery && (
                 <button
@@ -464,7 +476,7 @@ export default function DataProductList() {
                   className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors"
                 >
                   <Plus size={16} />
-                  Create Data Product
+                  {t('dataProductList.createDataProductButton')}
                 </button>
               )}
             </div>

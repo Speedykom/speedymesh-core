@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Share2,
   Copy,
@@ -41,19 +42,6 @@ const formatDate = (dateString: string) => {
   });
 };
 
-const getTimeRemaining = (expiresAt: string) => {
-  const now = new Date();
-  const expiry = new Date(expiresAt);
-  const diff = expiry.getTime() - now.getTime();
-  if (diff <= 0) return 'Expired';
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  if (hours > 0) {
-    return `${hours}h ${minutes}m remaining`;
-  }
-  return `${minutes}m remaining`;
-};
-
 export default function ShareDataProductModal({
   isVisible,
   onClose,
@@ -63,6 +51,7 @@ export default function ShareDataProductModal({
   dataProductName = 'Data Product',
   ownerId,
 }: ShareDataProductModalProps) {
+  const { t } = useTranslation();
   const [keyName, setKeyName] = useState<string>('');
   const [isCopied, setIsCopied] = useState<string>('');
   const [visibleTokens, setVisibleTokens] = useState<Set<string>>(new Set());
@@ -85,6 +74,22 @@ export default function ShareDataProductModal({
   });
 
   const reversedTokens = [...tokens].reverse();
+
+  const getTimeRemaining = (expiresAt: string) => {
+    const now = new Date();
+    const expiry = new Date(expiresAt);
+    const diff = expiry.getTime() - now.getTime();
+    if (diff <= 0) return t('shareDataProduct.timeRemaining.expired');
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    if (hours > 0) {
+      return t('shareDataProduct.timeRemaining.hoursMinutes', {
+        hours,
+        minutes,
+      });
+    }
+    return t('shareDataProduct.timeRemaining.minutes', { minutes });
+  };
 
   const handleCreateNewToken = async () => {
     if (!keyName.trim()) return;
@@ -243,7 +248,7 @@ export default function ShareDataProductModal({
                   <Share2 className="h-5 w-5 text-primary" />
                 </motion.div>
                 <h3 className="text-lg font-semibold text-gray-800">
-                  Share Externally
+                  {t('shareDataProduct.title')}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -252,7 +257,11 @@ export default function ShareDataProductModal({
                   className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-md transition-all duration-200"
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  title={isSticky ? 'Unpin from view' : 'Pin to stay visible'}
+                  title={
+                    isSticky
+                      ? t('shareDataProduct.unpinFromView')
+                      : t('shareDataProduct.pinToStayVisible')
+                  }
                 >
                   <motion.div
                     animate={{ rotate: isSticky ? 180 : 0 }}
@@ -270,7 +279,7 @@ export default function ShareDataProductModal({
                   className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all duration-200"
                   whileHover={{ scale: 1.1, rotate: 90 }}
                   whileTap={{ scale: 0.9 }}
-                  title="Close share panel"
+                  title={t('shareDataProduct.closeSharePanel')}
                 >
                   <X className="h-4 w-4" />
                 </motion.button>
@@ -284,7 +293,7 @@ export default function ShareDataProductModal({
               transition={{ delay: 0.1 }}
             >
               <span className="w-2 h-2 bg-primary rounded-full animate-pulse"></span>
-              Generate download tokens for "{dataProductName}"
+              {t('shareDataProduct.generateTokensFor')} "{dataProductName}"
             </motion.p>
 
             <motion.div
@@ -296,14 +305,14 @@ export default function ShareDataProductModal({
               <div className="flex items-center gap-2 mb-3">
                 <Plus className="h-4 w-4 text-primary" />
                 <h4 className="text-sm font-medium text-gray-800">
-                  Create New Download Token
+                  {t('shareDataProduct.createNewToken.title')}
                 </h4>
               </div>
 
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Token Name
+                    {t('shareDataProduct.createNewToken.tokenNameLabel')}
                   </label>
                   <input
                     type="text"
@@ -318,7 +327,9 @@ export default function ShareDataProductModal({
                         handleCreateNewToken();
                       }
                     }}
-                    placeholder="e.g., Analytics Team Access"
+                    placeholder={t(
+                      'shareDataProduct.createNewToken.tokenNamePlaceholder'
+                    )}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     disabled={isCreatingToken}
                     autoFocus
@@ -332,7 +343,9 @@ export default function ShareDataProductModal({
                     className="flex items-center gap-2 text-red-600 text-xs bg-red-50 p-2 rounded-md"
                   >
                     <AlertCircle className="h-3 w-3" />
-                    <span>Failed to create token. Please try again.</span>
+                    <span>
+                      {t('shareDataProduct.createNewToken.createError')}
+                    </span>
                   </motion.div>
                 )}
 
@@ -354,12 +367,12 @@ export default function ShareDataProductModal({
                   {isCreatingToken ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      Creating Token...
+                      {t('shareDataProduct.createNewToken.creatingButton')}
                     </>
                   ) : (
                     <>
                       <Plus className="h-4 w-4" />
-                      Generate Download Token
+                      {t('shareDataProduct.createNewToken.generateButton')}
                     </>
                   )}
                 </motion.button>
@@ -374,7 +387,7 @@ export default function ShareDataProductModal({
               <div className="flex items-center gap-2 mb-4">
                 <Hash className="h-4 w-4 text-primary" />
                 <h4 className="text-sm font-medium text-gray-800">
-                  Download Tokens ({tokens.length})
+                  {t('shareDataProduct.tokensList.title')} ({tokens.length})
                 </h4>
                 {isLoadingTokens && (
                   <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
@@ -388,9 +401,7 @@ export default function ShareDataProductModal({
                   className="flex items-center gap-2 text-red-600 text-xs bg-red-50 p-3 rounded-md mb-4"
                 >
                   <AlertCircle className="h-4 w-4" />
-                  <span>
-                    Failed to load tokens. Please refresh to try again.
-                  </span>
+                  <span>{t('shareDataProduct.tokensList.loadError')}</span>
                 </motion.div>
               )}
               <div className="space-y-3 max-h-64 overflow-y-auto">
@@ -448,14 +459,18 @@ export default function ShareDataProductModal({
                                     animate={{ opacity: 1, scale: 1 }}
                                     className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"
                                   >
-                                    New
+                                    {t(
+                                      'shareDataProduct.tokensList.newTokenBadge'
+                                    )}
                                   </motion.span>
                                 )}
                               </h5>
                               <div className="flex items-center gap-3 text-xs text-gray-500">
                                 <span className="flex items-center gap-1">
                                   <Calendar className="h-3 w-3" />
-                                  Created {formatDate(token.created_at)}
+                                  {t('shareDataProduct.dateFormat.created', {
+                                    date: formatDate(token.created_at),
+                                  })}
                                 </span>
                                 <span
                                   className={`flex items-center gap-1 ${isExpired ? 'text-red-500' : ''}`}
@@ -464,7 +479,9 @@ export default function ShareDataProductModal({
                                     className={`w-1.5 h-1.5 rounded-full ${isExpired ? 'bg-red-400' : 'bg-orange-400'}`}
                                   ></span>
                                   {isExpired
-                                    ? 'Expired'
+                                    ? t(
+                                        'shareDataProduct.timeRemaining.expired'
+                                      )
                                     : getTimeRemaining(token.expires_at)}
                                 </span>
                               </div>
@@ -478,8 +495,12 @@ export default function ShareDataProductModal({
                               whileTap={{ scale: 0.9 }}
                               title={
                                 isVisible
-                                  ? 'Hide token details'
-                                  : 'Show token details'
+                                  ? t(
+                                      'shareDataProduct.tokensList.hideTokenDetails'
+                                    )
+                                  : t(
+                                      'shareDataProduct.tokensList.showTokenDetails'
+                                    )
                               }
                             >
                               {isVisible ? (
@@ -502,7 +523,9 @@ export default function ShareDataProductModal({
                                 <div className="space-y-3 mt-2">
                                   <div>
                                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                                      Token Value
+                                      {t(
+                                        'shareDataProduct.tokensList.tokenValue'
+                                      )}
                                     </label>
                                     <div className="flex items-center gap-2">
                                       <motion.code
@@ -527,7 +550,9 @@ export default function ShareDataProductModal({
                                         whileHover={{ scale: 1.05 }}
                                         whileTap={{ scale: 0.95 }}
                                         disabled={isCopied === token.id}
-                                        title="Copy token value"
+                                        title={t(
+                                          'shareDataProduct.tokensList.copyTokenValue'
+                                        )}
                                       >
                                         <AnimatePresence mode="wait">
                                           {isCopied === token.id ? (
@@ -556,7 +581,7 @@ export default function ShareDataProductModal({
 
                                   <div>
                                     <label className="block text-xs font-medium text-gray-700 mb-1">
-                                      Actions
+                                      {t('shareDataProduct.tokensList.actions')}
                                     </label>
                                     <div className="flex gap-2">
                                       <motion.button
@@ -577,19 +602,27 @@ export default function ShareDataProductModal({
                                         }
                                         title={
                                           isExpired
-                                            ? 'Token expired'
-                                            : 'Download file directly'
+                                            ? t(
+                                                'shareDataProduct.tokensList.tokenExpired'
+                                              )
+                                            : t(
+                                                'shareDataProduct.tokensList.downloadDirectly'
+                                              )
                                         }
                                       >
                                         {isExpired ? (
                                           <>
                                             <AlertCircle className="h-3 w-3" />
-                                            Expired
+                                            {t(
+                                              'shareDataProduct.tokensList.expiredButton'
+                                            )}
                                           </>
                                         ) : (
                                           <>
                                             <ExternalLink className="h-3 w-3" />
-                                            Download
+                                            {t(
+                                              'shareDataProduct.tokensList.downloadButton'
+                                            )}
                                           </>
                                         )}
                                       </motion.button>
@@ -617,24 +650,34 @@ export default function ShareDataProductModal({
                                         }
                                         title={
                                           isExpired
-                                            ? 'Token expired'
-                                            : 'Copy download link'
+                                            ? t(
+                                                'shareDataProduct.tokensList.tokenExpired'
+                                              )
+                                            : t(
+                                                'shareDataProduct.tokensList.copyDownloadLink'
+                                              )
                                         }
                                       >
                                         {isGenerating ? (
                                           <>
                                             <Loader2 className="h-3 w-3 animate-spin" />
-                                            Copying...
+                                            {t(
+                                              'shareDataProduct.tokensList.copyingButton'
+                                            )}
                                           </>
                                         ) : isExpired ? (
                                           <>
                                             <AlertCircle className="h-3 w-3" />
-                                            Expired
+                                            {t(
+                                              'shareDataProduct.tokensList.expiredButton'
+                                            )}
                                           </>
                                         ) : (
                                           <>
                                             <Download className="h-3 w-3" />
-                                            Copy Link
+                                            {t(
+                                              'shareDataProduct.tokensList.copyLinkButton'
+                                            )}
                                           </>
                                         )}
                                       </motion.button>
@@ -658,9 +701,11 @@ export default function ShareDataProductModal({
                   transition={{ delay: 0.4 }}
                 >
                   <Hash className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-                  <p className="text-sm">No download tokens yet</p>
+                  <p className="text-sm">
+                    {t('shareDataProduct.tokensList.noTokensTitle')}
+                  </p>
                   <p className="text-xs">
-                    Create your first download token above
+                    {t('shareDataProduct.tokensList.noTokensSubtitle')}
                   </p>
                 </motion.div>
               )}

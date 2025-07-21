@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 from data_contract.models import DataContract as DataContractModel
 from data_product.models import DataProduct as DataProductModel, ValidationResult
 from django.utils import timezone
-from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins
+from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins, list_users_with_roles_on_data_product
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.decorators import team_org_membership_required
 import logging
@@ -28,6 +28,8 @@ from data_product.serializers import ValidationResultSerializer
 from django.conf import settings
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from minio.commonconfig import CopySource
+from django.db import transaction
 import logging
 
 logger = logging.getLogger(__name__)
@@ -241,7 +243,7 @@ class DataContractViewSet(ViewSet):
             try:
                 object_name = f"{data_contract.name}/{data_contract.name}.yaml"
 
-               # List and delete all versions of the object
+                # List and delete all versions of the object
                 versions = client.list_objects(DATA_CONTRACTS_BUCKET_NAME, prefix=object_name, include_version=True)
                 for version in versions:
                     client.remove_object(DATA_CONTRACTS_BUCKET_NAME, version.object_name, version_id=version.version_id)
@@ -496,6 +498,71 @@ class DataContractViewSet(ViewSet):
         except (ValueError, AttributeError):
             return (1, 0, 0) 
 
+    @team_org_membership_required
+    def rollback(self, request, pk=None):
+        """Roll back to a previous version of a DataContract"""
+        try:
+            version_id = request.data.get('version_id')
+            if not version_id:
+                return Response({"error": "Version ID is required"}, status=status.HTTP_400_BAD_REQUEST)
+            
+            with transaction.atomic():
+                data_contract = DataContractModel.objects.select_for_update().get(id=pk)
+
+                # 1. Restore old version by copying it as latest
+                try:
+                    client.copy_object(
+                        bucket_name=DATA_CONTRACTS_BUCKET_NAME,
+                        object_name=f"{data_contract.name}/{data_contract.name}.yaml",
+                        source=CopySource(
+                            bucket_name=DATA_CONTRACTS_BUCKET_NAME,
+                            object_name=f"{data_contract.name}/{data_contract.name}.yaml",
+                            version_id=version_id
+                        )
+                    )
+                except S3Error as e:
+                    if e.code == "NoSuchVersion":
+                        return Response({"error": "Specified version does not exist"}, status=status.HTTP_404_NOT_FOUND)
+                    raise
+
+                # 2. Fetch restored (latest) version content
+                obj = client.get_object(
+                    DATA_CONTRACTS_BUCKET_NAME,
+                    f"{data_contract.name}/{data_contract.name}.yaml"
+                )
+                yaml_content = obj.data.decode("utf-8")
+                contract_data = yaml.safe_load(yaml_content)
+                
+                # 3. Normalize schema field
+                schema = contract_data.get('schema', {})
+                if isinstance(schema, list) and schema:
+                    schema = schema[0]
+                contract_data['schema'] = schema
+                
+                # 4. Update DB accordingly
+                serializer = DataContractSerializer(
+                    data_contract,
+                    data=contract_data,
+                    partial=False
+                )
+            
+                if not serializer.is_valid():
+                    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+                serializer.save()
+
+                return Response(
+                    {"message": "DataContract rolled back successfully"},
+                    status=status.HTTP_200_OK 
+                )
+        except DataContractModel.DoesNotExist:
+            return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+        except S3Error as e:
+            logger.error(f"MinIO error during rollback: {str(e)}")
+            return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception as e:
+            logger.error(f"Unexpected error during rollback: {str(e)}", exc_info=True)
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 class MinioWebhookView(APIView):
     def post(self, request):
         channel_layer = get_channel_layer()
@@ -683,6 +750,44 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
 
             # Save validation result to database
             ValidationResult.objects.create(**validation_result)
+
+            # Notify consumers on validation failure
+            if run.result.value == "failed":
+                notification_service = NotificationService()
+                #Fetch users with consumer role (includes owner and editor due to composite roles)
+                user_roles = list_users_with_roles_on_data_product(data_product_id)
+                notifiedUserIds = set()
+                for user in user_roles:
+                    if any(role in ["owner", "editor", "consumer"] for role in user.get("permissions", [])):
+                        notifiedUserIds.add(user["user_id"])
+                data_contract_owner_id = next((member.get('userID') for member in data_contract.team if member.get('role') == 'owner'), None)
+                if data_contract_owner_id:
+                    notifiedUserIds.add(data_contract_owner_id)  # Add data contract owner to notification list
+                failure_reasons = [
+                    f"{check['name']}: {check['reason'] or 'No reason provided'}"
+                    for check in checks_results if check["result"] == "failed"
+                ]  
+                failure_message = (
+                    "\n".join(failure_reasons) 
+                    if failure_reasons else "Validation failed without specific reasons."
+                )
+                formatted_message = (
+                    f"DATA PRODUCT '{data_product.name}' (ID: {data_product_id}) failed validation.\n\n"
+                    f"❌ FAILURE REASONS: \n{failure_message}\n\n"
+                    f"🕒 VALIDATED ON:  {run.timestampEnd.strftime('%B %d, %Y at %H:%M UTC')}"
+                )
+                # Send notification
+                for user_id in notifiedUserIds:
+                    try:
+                        notification_service.notify_user_sync(
+                            user_id=user_id,
+                            message=formatted_message,
+                            title="Data Contract Validation Failure",
+                            notification_type="VALIDATION_FAILURE"
+                        )
+                    except Exception as e:
+                        logger.error(f"Failed to send notification to user {user_id}: {str(e)}")
+
             return validation_result
         finally:
             if os.path.exists(temp_file_path):

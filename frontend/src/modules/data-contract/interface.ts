@@ -26,6 +26,7 @@ export interface Schema {
   name: string;
   physicalType: string;
   properties: Property[];
+  example: Record<string, any>[];
 }
 
 export interface Property {

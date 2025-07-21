@@ -1,4 +1,5 @@
 import Layout from '@/common/components/Dashboard/Layout';
+import TopBar from '@/common/components/Dashboard/TopBar';
 import { Unauthorized } from '@/common/components/common/unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
@@ -17,7 +18,10 @@ export default function Dashboard() {
   return (
     <Layout>
       {hasPermission('dashboard:read') && isMemberOfTeamOrOrg ? (
-        <DashboardList />
+        <>
+          <TopBar route="dashboards" />
+          <DashboardList />
+        </>
       ) : (
         <div>
           {!isMemberOfTeamOrOrg && (

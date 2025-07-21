@@ -18,6 +18,7 @@ import {
   Title,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
+import { motion } from 'framer-motion';
 
 interface AccessRequestHistoryItem {
   id: string;
@@ -50,52 +51,71 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
     }
   };
 
-  if (isLoading) return <div>{t('dataProductAccessHistory.loading')}</div>;
+  if (isLoading)
+    return (
+      <div className="text-gray-600 p-4">
+        {t('dataProductAccessHistory.loading')}
+      </div>
+    );
 
   return (
-    <Card className="mt-6">
-      <Title className="mb-4">{t('dataProductAccessHistory.title')}</Title>
+    <Card className="mt-6 p-6 shadow-md rounded-lg">
+      <Title className="mb-6 text-2xl font-bold text-gray-900">
+        {t('dataProductAccessHistory.title')}
+      </Title>
       <div className="overflow-x-auto">
-        <Table>
-          <TableHead>
+        <Table className="min-w-full divide-y divide-gray-200">
+          <TableHead className="bg-gray-50">
             <TableRow>
-              <TableHeaderCell className="font-semibold">
+              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataProductAccessHistory.requester')}
               </TableHeaderCell>
-              <TableHeaderCell className="font-semibold">
+              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataProductAccessHistory.type')}
               </TableHeaderCell>
-              <TableHeaderCell className="font-semibold">
+              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataProductAccessHistory.purpose')}
               </TableHeaderCell>
-              <TableHeaderCell className="font-semibold">
+              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataProductAccessHistory.status')}
               </TableHeaderCell>
-              <TableHeaderCell className="font-semibold">
+              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataProductAccessHistory.date')}
               </TableHeaderCell>
-              <TableHeaderCell className="font-semibold">
+              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 {t('dataProductAccessHistory.actions')}
               </TableHeaderCell>
             </TableRow>
           </TableHead>
-          <TableBody>
+          <TableBody className="bg-white divide-y divide-gray-200">
             {data?.history
               ?.filter(
                 (request: { status: string }) => request.status !== 'PENDING'
               )
-              ?.map((request: AccessRequestHistoryItem) => (
-                <TableRow key={request.id}>
-                  <TableCell>
-                    <Text>{request.requester_name}</Text>
+              ?.map((request: AccessRequestHistoryItem, index: number) => (
+                <motion.tr
+                  key={request.id}
+                  className="hover:bg-gray-50 transition-colors duration-150"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: index * 0.05 }}
+                >
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <Text className="text-sm text-gray-900">
+                      {request.requester_name}
+                    </Text>
                   </TableCell>
-                  <TableCell>
-                    <Text>{request.requester_type}</Text>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <Text className="text-sm text-gray-900">
+                      {request.requester_type}
+                    </Text>
                   </TableCell>
-                  <TableCell>
-                    <Text>{request.purpose}</Text>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <Text className="text-sm text-gray-900">
+                      {request.purpose}
+                    </Text>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
                     <Badge
                       color={
                         request.status === 'APPROVED'
@@ -106,26 +126,30 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                               ? 'orange'
                               : 'yellow'
                       }
+                      className="px-2 py-1 rounded-full text-xs font-semibold"
                     >
                       {request.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
-                    <Text>{request.created_at}</Text>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
+                    <Text className="text-sm text-gray-900">
+                      {request.created_at}
+                    </Text>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-6 py-4 whitespace-nowrap">
                     {request.status === 'APPROVED' && (
                       <Button
                         size="xs"
                         variant="primary"
                         color="red"
                         onClick={() => handleRevokeClick(request.id)}
+                        className="bg-red-600 hover:bg-red-700 text-white transition-all duration-200 ease-in-out"
                       >
                         {t('dataProductAccessHistory.revoke')}
                       </Button>
                     )}
                   </TableCell>
-                </TableRow>
+                </motion.tr>
               ))}
           </TableBody>
         </Table>
@@ -150,7 +174,6 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
             >
               <Dialog.Overlay className="fixed inset-0 bg-black opacity-30" />
             </Transition.Child>
-
             <span
               className="inline-block h-screen align-middle"
               aria-hidden="true"
@@ -166,7 +189,13 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.2 }}
+                className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl"
+              >
                 <Dialog.Title
                   as="h3"
                   className="text-lg font-medium leading-6 text-gray-900"
@@ -179,7 +208,12 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                   </p>
                 </div>
                 <div className="mt-4 flex space-x-3">
-                  <Button variant="primary" color="red" onClick={confirmRevoke}>
+                  <Button
+                    variant="primary"
+                    color="red"
+                    onClick={confirmRevoke}
+                    className="bg-red-600 hover:bg-red-700 text-white transition-all duration-200 ease-in-out"
+                  >
                     {t(
                       'dataProductAccessHistory.revokeConfirmation.confirmButton'
                     )}
@@ -187,13 +221,14 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                   <Button
                     variant="secondary"
                     onClick={() => setShowRevokeConfirmation(false)}
+                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
                   >
                     {t(
                       'dataProductAccessHistory.revokeConfirmation.cancelButton'
                     )}
                   </Button>
                 </div>
-              </div>
+              </motion.div>
             </Transition.Child>
           </div>
         </Dialog>

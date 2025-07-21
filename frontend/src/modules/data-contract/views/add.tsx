@@ -1,32 +1,95 @@
-import React, { useState } from 'react';
-import Drawer from '@/common/components/common/Drawer';
 import {
-  Button,
-  Textarea,
-  TextInput,
-  Select,
-  SelectItem,
-  MultiSelect,
-  MultiSelectItem,
-} from '@tremor/react';
+  JSXElementConstructor,
+  Key,
+  ReactElement,
+  ReactFragment,
+  useState,
+} from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
-import { Property } from '../interface';
-import { isValidObjectOrPropertyName } from '@/common/utils/formValidators';
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Settings,
+  Database,
+  Plus,
+  Trash2,
+  Check,
+  AlertCircle,
+  TableIcon,
+  Columns,
+  Shield,
+  Hash,
+  Type,
+  Calendar,
+  ToggleLeft,
+  X,
+  Edit3,
+  Save,
+  Eye,
+  Zap,
+  Star,
+  Lock,
+  Key as KeyIcon,
+} from 'lucide-react';
 
-const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
-const DATA_OBJECT_TYPES: string[] = ['Table'];
-const LOGICAL_TYPES: string[] = [
-  'STRING',
-  'INTEGER',
-  'DOUBLE',
-  'TIMESTAMP',
-  'DATETIME',
-  'BOOLEAN',
+// Import the API hook and validation functions
+import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
+import type { Property } from '../interface';
+import {
+  isValidObjectOrPropertyName,
+  validateDummyData,
+} from '@/common/utils/formValidators';
+
+const STATUS_OPTIONS = [
+  { value: 'draft', label: 'Draft', color: 'bg-yellow-500', icon: Edit3 },
+  { value: 'active', label: 'Active', color: 'bg-green-500', icon: Zap },
+  { value: 'deprecated', label: 'Deprecated', color: 'bg-red-500', icon: Lock },
 ];
-const AVAILABLE_CONSTRAINTS: string[] = ['PRIMARY KEY', 'REQUIRED', 'UNIQUE'];
+
+const DATA_OBJECT_TYPES = [
+  { value: 'table', label: 'Table', icon: TableIcon },
+  { value: 'view', label: 'View', icon: Eye },
+  { value: 'index', label: 'Index', icon: Hash },
+];
+
+const LOGICAL_TYPES = [
+  { value: 'string', label: 'STRING', icon: Type, color: 'bg-blue-500' },
+  { value: 'integer', label: 'INTEGER', icon: Hash, color: 'bg-green-500' },
+  { value: 'double', label: 'DOUBLE', icon: Hash, color: 'bg-purple-500' },
+  {
+    value: 'timestamp',
+    label: 'TIMESTAMP',
+    icon: Calendar,
+    color: 'bg-orange-500',
+  },
+  { value: 'datetime', label: 'DATETIME', icon: Calendar, color: 'bg-red-500' },
+  {
+    value: 'boolean',
+    label: 'BOOLEAN',
+    icon: ToggleLeft,
+    color: 'bg-indigo-500',
+  },
+];
+
+const AVAILABLE_CONSTRAINTS = [
+  {
+    value: 'PRIMARY KEY',
+    label: 'Primary Key',
+    icon: KeyIcon,
+    color: 'bg-yellow-500',
+  },
+  {
+    value: 'REQUIRED',
+    label: 'Required',
+    icon: AlertCircle,
+    color: 'bg-red-500',
+  },
+  { value: 'UNIQUE', label: 'Unique', icon: Star, color: 'bg-blue-500' },
+];
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -39,8 +102,12 @@ export const AddDataContract = ({
 }: AddDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
-
   const [createDataContract] = useCreateDataContractMutation();
+
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isAddingProperty, setIsAddingProperty] = useState(false);
+  const [editingProperty, setEditingProperty] = useState<number | null>(null);
+  const [dummyDataErrors, setDummyDataErrors] = useState<string[]>([]);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -53,37 +120,35 @@ export const AddDataContract = ({
     schema: {
       name: '',
       physicalType: '',
-      properties: [] as {
-        name: string;
-        logicalType: string;
-        constraints: string[];
-      }[],
+      properties: [] as Property[],
+      example: [],
     },
   });
 
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      description: {
-        purpose: '',
-        limitations: '',
-        usage: '',
-      },
-      status: '',
-      schema: {
-        name: '',
-        physicalType: '',
-        properties: [],
-      },
-    });
-    setNewProperty({ name: '', logicalType: '', constraints: [] });
-  };
-
+  const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
   const [newProperty, setNewProperty] = useState({
     name: '',
     logicalType: '',
     constraints: [] as string[],
   });
+
+  const steps = [
+    {
+      title: 'Basic Info',
+      icon: FileText,
+      color: 'from-blue-500 to-blue-600',
+    },
+    {
+      title: 'Schema',
+      icon: Database,
+      color: 'from-purple-500 to-purple-600',
+    },
+    {
+      title: 'Sample Data',
+      icon: TableIcon,
+      color: 'from-green-500 to-green-600',
+    },
+  ];
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -106,39 +171,100 @@ export const AddDataContract = ({
   };
 
   const handleAddProperty = () => {
+    if (editingProperty !== null) {
+      setFormData((prevData) => ({
+        ...prevData,
+        schema: {
+          ...prevData.schema,
+          properties: prevData.schema.properties.map((prop, index) =>
+            index === editingProperty ? { ...newProperty } : prop
+          ),
+        },
+      }));
+      setEditingProperty(null);
+    } else {
+      setFormData((prevData) => ({
+        ...prevData,
+        schema: {
+          ...prevData.schema,
+          properties: [...prevData.schema.properties, { ...newProperty }],
+        },
+      }));
+    }
+
+    setNewProperty({ name: '', logicalType: '', constraints: [] });
+    setIsAddingProperty(false);
+  };
+
+  const startEditProperty = (index: number) => {
+    const property = formData.schema.properties[index];
+    setNewProperty({ ...property, constraints: property.constraints || [] });
+    setEditingProperty(index);
+    setIsAddingProperty(true);
+  };
+
+  const removeProperty = (index: number) => {
     setFormData((prevData) => ({
       ...prevData,
       schema: {
         ...prevData.schema,
-        properties: [...prevData.schema.properties, { ...newProperty }],
+        properties: prevData.schema.properties.filter((_, i) => i !== index),
       },
     }));
-
-    setNewProperty({ name: '', logicalType: '', constraints: [] });
   };
 
-  // function to transform the constraints array into an object with camelCase keys and boolean values
+  const toggleConstraint = (constraint: string) => {
+    setNewProperty((prev) => ({
+      ...prev,
+      constraints: prev.constraints.includes(constraint)
+        ? prev.constraints.filter((c) => c !== constraint)
+        : [...prev.constraints, constraint],
+    }));
+  };
+
   const transformConstraints = (properties: Property[]) => {
     return properties.map((property) => {
       const constraintsObject = property.constraints.reduce(
         (acc: { [key: string]: boolean }, constraint: string) => {
           const formattedConstraint = constraint
             .toLowerCase()
-            .replace(/\s+(\w)/g, (_: any, letter: any) => letter.toUpperCase()) // Convert spaces to camelCase
+            .replace(/\s+(\w)/g, (_: any, letter: any) => letter.toUpperCase())
             .replace(/\s+/g, '');
-
           acc[formattedConstraint] = true;
           return acc;
         },
         {} as { [key: string]: boolean }
       );
-
       return {
         ...property,
         ...constraintsObject,
-        constraints: undefined, // Remove the constraints array
+        constraints: undefined,
       };
     });
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      description: {
+        purpose: '',
+        limitations: '',
+        usage: '',
+      },
+      status: '',
+      schema: {
+        name: '',
+        physicalType: '',
+        properties: [],
+        example: [],
+      },
+    });
+    setNewProperty({ name: '', logicalType: '', constraints: [] });
+    setDummyRows([{}]);
+    setDummyDataErrors([]);
+    setCurrentStep(0);
+    setIsAddingProperty(false);
+    setEditingProperty(null);
   };
 
   const handleClosePanel = () => {
@@ -146,7 +272,90 @@ export const AddDataContract = ({
     closePanel();
   };
 
+  const handleDummyDataChange = (
+    rowIndex: number,
+    fieldName: string,
+    value: any
+  ) => {
+    const updatedRows = [...dummyRows];
+    updatedRows[rowIndex] = { ...updatedRows[rowIndex], [fieldName]: value };
+    setDummyRows(updatedRows);
+
+    const allErrors = new Set<string>();
+    updatedRows.forEach((row, idx) => {
+      const { isValid, errors } = validateDummyData(
+        row,
+        formData.schema.properties,
+        updatedRows,
+        idx
+      );
+      if (!isValid) {
+        errors.forEach((error) => allErrors.add(error));
+      }
+    });
+    setDummyDataErrors(Array.from(allErrors));
+  };
+
+  const addDummyRow = () => {
+    if (dummyRows.length < 10) {
+      setDummyRows([...dummyRows, {}]);
+    }
+  };
+
+  const removeDummyRow = (index: number) => {
+    const updatedRows = dummyRows.filter((_, i) => i !== index);
+    setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
+    // Revalidate remaining rows
+    const allErrors = new Set<string>();
+    updatedRows.forEach((row, idx) => {
+      const { isValid, errors } = validateDummyData(
+        row,
+        formData.schema.properties,
+        updatedRows,
+        idx
+      );
+      if (!isValid) {
+        errors.forEach((error) => allErrors.add(error));
+      }
+    });
+    setDummyDataErrors(Array.from(allErrors));
+  };
+
+  const isStepValid = (step: number) => {
+    switch (step) {
+      case 0:
+        return (
+          formData.name &&
+          (formData.description.purpose ||
+            formData.description.limitations ||
+            formData.description.usage) &&
+          formData.status
+        );
+      case 1:
+        return (
+          formData.schema.name &&
+          isValidObjectOrPropertyName(formData.schema.name) &&
+          formData.schema.physicalType &&
+          formData.schema.properties.length > 0
+        );
+      case 2:
+        const hasValidDummyData = dummyRows.some(
+          (row) =>
+            Object.keys(row).length > 0 &&
+            Object.values(row).some((value) => value !== '' && value != null)
+        );
+        return hasValidDummyData && dummyDataErrors.length === 0;
+      default:
+        return false;
+    }
+  };
+
   const isFormValid = () => {
+    const hasValidDummyData = dummyRows.some(
+      (row) =>
+        Object.keys(row).length > 0 &&
+        Object.values(row).some((value) => value !== '' && value != null)
+    );
     return (
       formData.name &&
       (formData.description.purpose ||
@@ -156,15 +365,9 @@ export const AddDataContract = ({
       formData.schema.name &&
       isValidObjectOrPropertyName(formData.schema.name) &&
       formData.schema.physicalType &&
-      formData.schema.properties.length > 0
-    );
-  };
-
-  const isPropertyValid = (): boolean => {
-    return (
-      isValidObjectOrPropertyName(newProperty.name) &&
-      newProperty.name.trim() !== '' &&
-      newProperty.logicalType !== ''
+      formData.schema.properties.length > 0 &&
+      hasValidDummyData &&
+      dummyDataErrors.length === 0
     );
   };
 
@@ -173,336 +376,1082 @@ export const AddDataContract = ({
       toast.error(t('dataContract.addDataContract.validationError'));
       return;
     }
-
     try {
       const transformedFormData = {
         ...formData,
         schema: {
           ...formData.schema,
           properties: transformConstraints(formData.schema.properties),
+          example: dummyRows.filter(
+            (row) =>
+              Object.keys(row).length > 0 &&
+              Object.values(row).some((value) => value !== '' && value != null)
+          ),
         },
       };
-
       await createDataContract(transformedFormData).unwrap();
-      // toast.success(t('dataContract.addDataContract.successMessage'));
+      toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
     } catch (err) {
       toast.error(t('dataContract.addDataContract.errorMessage'));
     }
   };
 
+  const prevStep = () => {
+    setCurrentStep((prev) => Math.max(0, prev - 1));
+  };
+
+  const nextStep = () => {
+    setCurrentStep((prev) => Math.min(steps.length - 1, prev + 1));
+  };
+
+  if (!panelState) return null;
+
   return (
-    <Drawer
-      title={t('dataContract.addDataContract.drawerTitle')}
-      isOpen={panelState}
-      onClose={closePanel}
-      placement="right"
-      width={450}
-      footer={
-        <div className="space-x-2 p-2">
-          <Button
-            className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
-            onClick={closePanel}
-          >
-            {t('dataContract.addDataContract.cancelButton')}
-          </Button>
-          <Button
-            className="bg-primary border-0 mt-4"
-            disabled={!isFormValid()}
-            onClick={handleSubmit(handleSave)}
-          >
-            {t('dataContract.addDataContract.saveButton')}
-          </Button>
-        </div>
-      }
-    >
-      <div className="w-96 px-3">
-        <div className="flex flex-col space-y-5">
-          {/* Name */}
-          <div className="flex flex-col space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.dataContractNameLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
-            <TextInput
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              type="text"
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-              placeholder={t(
-                'dataContract.addDataContract.dataContractNameLabel'
-              )}
-            />
-          </div>
-
-          {/* Description Group */}
-          <div className="flex flex-col space-y-4">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.dataContractDescriptionLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
-
-            <div className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white space-y-6">
-              {/* Purpose */}
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  {t('dataContract.addDataContract.descriptionPurposeLabel')}
-                </label>
-                <Textarea
-                  value={formData.description.purpose}
-                  onChange={(e) =>
-                    handleDescriptionChange('purpose', e.target.value)
-                  }
-                  maxLength={300}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
-                  placeholder={t(
-                    'dataContract.addDataContract.descriptionPurposePlaceholder'
-                  )}
-                />
-              </div>
-
-              {/* Limitations */}
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  {t(
-                    'dataContract.addDataContract.descriptionLimitationsLabel'
-                  )}
-                </label>
-                <Textarea
-                  value={formData.description.limitations}
-                  onChange={(e) =>
-                    handleDescriptionChange('limitations', e.target.value)
-                  }
-                  maxLength={300}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
-                  placeholder={t(
-                    'dataContract.addDataContract.descriptionLimitationsPlaceholder'
-                  )}
-                />
-              </div>
-
-              {/* Usage */}
-              <div className="flex flex-col space-y-2">
-                <label className="text-sm font-medium text-gray-700">
-                  {t('dataContract.addDataContract.descriptionUsageLabel')}
-                </label>
-                <Textarea
-                  value={formData.description.usage}
-                  onChange={(e) =>
-                    handleDescriptionChange('usage', e.target.value)
-                  }
-                  maxLength={300}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary resize-none"
-                  placeholder={t(
-                    'dataContract.addDataContract.descriptionUsagePlaceholder'
-                  )}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Status */}
-          <div className="flex flex-col space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.dataContractStatusLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
-            <Select
-              value={formData.status}
-              onValueChange={(value) => handleInputChange('status', value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+    <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="bg-white rounded-xl sm:rounded-2xl shadow-2xl w-full h-full sm:h-[95vh] lg:h-[90vh] max-w-sm sm:max-w-4xl lg:max-w-6xl xl:max-w-7xl 2xl:max-w-[90rem] flex flex-col overflow-hidden"
+      >
+        <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-white p-3 sm:p-4 lg:p-6 border-b border-primary/10">
+          <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <motion.div
+              initial={{ x: -20, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              transition={{ delay: 0.1 }}
             >
-              {STATUS_OPTIONS.map((status) => (
-                <SelectItem key={status} value={status.toLowerCase()}>
-                  {status}
-                </SelectItem>
-              ))}
-            </Select>
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
+                Create Data Contract
+              </h2>
+              <p className="text-gray-600 text-xs sm:text-sm lg:text-base">
+                Define your data structure and governance
+              </p>
+            </motion.div>
+            <button
+              onClick={handleClosePanel}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
           </div>
 
-          {/* Schema */}
-          <div className="flex flex-col space-y-4">
-            <label className="text-sm font-medium text-gray-700">
-              {t('dataContract.addDataContract.schemaLabel')}{' '}
-              <span className="text-red-500">
-                {t('dataContract.starIndicator')}
-              </span>
-            </label>
+          <div className="flex items-center justify-center space-x-4 sm:space-x-6 lg:space-x-8">
+            {steps.map((step, index) => {
+              const StepIcon = step.icon;
+              const isActive = index === currentStep;
+              const isCompleted = index < currentStep || isStepValid(index);
 
-            <div className="p-6 border border-gray-200 rounded-lg shadow-sm bg-white">
-              {/* Data Object Name */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('dataContract.addDataContract.ObjectNameLabel')}
-                </label>
-                <TextInput
-                  value={formData.schema.name}
-                  onChange={(e) =>
-                    handleInputChange('schema', {
-                      ...formData.schema,
-                      name: e.target.value,
-                    })
-                  }
-                  type="text"
-                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
-                    formData.schema.name &&
-                    !isValidObjectOrPropertyName(formData.schema.name)
-                      ? 'border-red-500'
-                      : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.addDataContract.objectNamePlaceholder'
-                  )}
-                />
-                {formData.schema.name &&
-                  !isValidObjectOrPropertyName(formData.schema.name) && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {t('dataContract.addDataContract.invalidTableNameError')}
-                    </p>
-                  )}
-              </div>
-
-              {/* Data Object Physical Type */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {t('dataContract.addDataContract.physicalTypeLabel')}
-                </label>
-                <Select
-                  value={formData.schema.physicalType}
-                  onValueChange={(value) =>
-                    handleInputChange('schema', {
-                      ...formData.schema,
-                      physicalType: value,
-                    })
-                  }
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+              return (
+                <motion.div
+                  key={index}
+                  className="flex items-center"
+                  initial={{ y: 10, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: index * 0.1 }}
                 >
-                  {DATA_OBJECT_TYPES.map((type) => (
-                    <SelectItem key={type} value={type.toLowerCase()}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </Select>
-              </div>
-
-              {/* Properties Table */}
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('dataContract.addDataContract.propertiesLabel')}
-                </label>
-                <table className="w-full border-collapse">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t('dataContract.addDataContract.propertyNameLabel')}
-                      </th>
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t(
-                          'dataContract.addDataContract.propertyLogicalTypeLabel'
-                        )}
-                      </th>
-                      <th className="p-2 border border-gray-200 text-sm font-medium text-gray-600 text-center">
-                        {t(
-                          'dataContract.addDataContract.propertyConstraintsLabel'
-                        )}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {formData.schema.properties.map((property, index) => (
-                      <tr
-                        key={index}
-                        className="hover:bg-gray-50 transition-colors"
-                      >
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
-                          {property.name}
-                        </td>
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
-                          {property.logicalType}
-                        </td>
-                        <td className="p-2 border border-gray-200 text-sm text-gray-700 text-center">
-                          {property.constraints.join(', ')}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Add New Property Form */}
-              <div className="space-y-4">
-                <TextInput
-                  value={newProperty.name}
-                  onChange={(e) =>
-                    setNewProperty({ ...newProperty, name: e.target.value })
-                  }
-                  className={`w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary ${
-                    newProperty.name &&
-                    !isValidObjectOrPropertyName(newProperty.name)
-                      ? 'border-red-500'
-                      : ''
-                  }`}
-                  placeholder={t(
-                    'dataContract.addDataContract.propertyNameLabel'
-                  )}
-                />
-                {newProperty.name &&
-                  !isValidObjectOrPropertyName(newProperty.name) && (
-                    <p className="mt-1 text-sm text-red-600">
-                      {t(
-                        'dataContract.addDataContract.invalidPropertyNameError'
+                  <div className="flex flex-col items-center space-y-1 sm:space-y-2">
+                    <motion.div
+                      className={`relative w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-full flex items-center justify-center border-2 transition-all duration-500 ${
+                        isActive
+                          ? `bg-gradient-to-r ${step.color} text-white border-transparent shadow-lg shadow-primary/30`
+                          : isCompleted
+                            ? 'border-green-500 bg-green-50 text-green-600'
+                            : 'border-gray-300 bg-gray-50 text-gray-400'
+                      }`}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                    >
+                      {isCompleted && !isActive ? (
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 500,
+                            damping: 30,
+                          }}
+                        >
+                          <Check className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5" />
+                        </motion.div>
+                      ) : (
+                        <StepIcon className="w-3 h-3 sm:w-4 sm:h-4 lg:w-5 lg:h-5" />
                       )}
-                    </p>
-                  )}
-                <Select
-                  value={newProperty.logicalType}
-                  onValueChange={(value) =>
-                    setNewProperty({ ...newProperty, logicalType: value })
-                  }
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-                >
-                  {LOGICAL_TYPES.map((type) => (
-                    <SelectItem key={type} value={type.toLowerCase()}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </Select>
-                <MultiSelect
-                  value={newProperty.constraints}
-                  onValueChange={(values: any) => {
-                    setNewProperty({
-                      ...newProperty,
-                      constraints: values,
-                    });
-                  }}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
-                >
-                  {AVAILABLE_CONSTRAINTS.map((constraint) => (
-                    <MultiSelectItem key={constraint} value={constraint}>
-                      {constraint}
-                    </MultiSelectItem>
-                  ))}
-                </MultiSelect>
-              </div>
 
-              {/* Add Property Button */}
-              <Button
-                className="w-full mt-4 bg-primary hover:bg-primary-dark text-white font-medium py-2 rounded-md transition-colors"
-                onClick={handleAddProperty}
-                disabled={!isPropertyValid()}
-              >
-                {t('dataContract.addDataContract.addNewPropertyButton')}
-              </Button>
-            </div>
+                      {isActive && (
+                        <motion.div
+                          className="absolute inset-0 rounded-full border-2 border-white/30"
+                          animate={{ scale: [1, 1.2, 1] }}
+                          transition={{
+                            duration: 2,
+                            repeat: Number.POSITIVE_INFINITY,
+                          }}
+                        />
+                      )}
+                    </motion.div>
+
+                    <p
+                      className={`text-xs sm:text-sm font-semibold text-center ${
+                        isActive
+                          ? 'text-primary'
+                          : isCompleted
+                            ? 'text-green-600'
+                            : 'text-gray-500'
+                      }`}
+                    >
+                      {step.title}
+                    </p>
+                  </div>
+
+                  {index < steps.length - 1 && (
+                    <motion.div
+                      className={`w-8 sm:w-12 lg:w-16 h-0.5 mx-2 sm:mx-3 lg:mx-4 rounded-full transition-all duration-500 ${
+                        index < currentStep ? 'bg-green-500' : 'bg-gray-200'
+                      }`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ delay: index * 0.1 + 0.2 }}
+                    />
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
-      </div>
-    </Drawer>
+
+        <div className="flex-1 overflow-hidden relative">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStep}
+              initial={{ x: 300, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -300, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              className="absolute inset-0 p-3 sm:p-4 lg:p-6 overflow-y-auto"
+            >
+              {currentStep === 0 && (
+                <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
+                  <motion.div
+                    className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.1 }}
+                  >
+                    <div className="lg:col-span-1 xl:col-span-2 bg-gradient-to-br from-white to-blue-50 border border-blue-200 rounded-xl p-4 sm:p-5 shadow-sm">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-blue-100 rounded-lg">
+                          <FileText className="w-4 h-4 text-blue-600" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                          Contract Name
+                        </h3>
+                      </div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Data Contract Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.name}
+                        onChange={(e) =>
+                          handleInputChange('name', e.target.value)
+                        }
+                        placeholder="Enter contract name"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                      />
+                    </div>
+
+                    <div className="lg:col-span-1 xl:col-span-1 2xl:col-span-2 bg-gradient-to-br from-white to-green-50 border border-green-200 rounded-xl p-4 sm:p-5 shadow-sm">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-green-100 rounded-lg">
+                          <Settings className="w-4 h-4 text-green-600" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                          Status
+                        </h3>
+                      </div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Contract Status *
+                      </label>
+                      <div className="grid grid-cols-1 2xl:grid-cols-3 gap-2">
+                        {STATUS_OPTIONS.map((status) => {
+                          const StatusIcon = status.icon;
+                          return (
+                            <motion.button
+                              key={status.value}
+                              onClick={() =>
+                                handleInputChange('status', status.value)
+                              }
+                              className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg border-2 transition-all ${
+                                formData.status === status.value
+                                  ? 'border-primary bg-primary/10 text-primary'
+                                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                              }`}
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                            >
+                              <div
+                                className={`w-3 h-3 rounded-full ${status.color}`}
+                              />
+                              <StatusIcon className="w-3 h-3 sm:w-4 sm:h-4" />
+                              <span className="font-medium text-sm sm:text-base">
+                                {status.label}
+                              </span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    className="bg-gradient-to-br from-white to-purple-50 border border-purple-200 rounded-xl p-4 sm:p-5 shadow-sm"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.2 }}
+                  >
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">
+                      Description *
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+                      {[
+                        {
+                          key: 'purpose',
+                          label: 'Purpose',
+                          placeholder: 'Describe the purpose...',
+                        },
+                        {
+                          key: 'limitations',
+                          label: 'Limitations',
+                          placeholder: 'Describe limitations...',
+                        },
+                        {
+                          key: 'usage',
+                          label: 'Usage',
+                          placeholder: 'Describe usage...',
+                        },
+                      ].map((field, index) => (
+                        <motion.div
+                          key={field.key}
+                          initial={{ y: 20, opacity: 0 }}
+                          animate={{ y: 0, opacity: 1 }}
+                          transition={{ delay: 0.3 + index * 0.1 }}
+                        >
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            {field.label}
+                          </label>
+                          <textarea
+                            value={
+                              formData.description[
+                                field.key as keyof typeof formData.description
+                              ]
+                            }
+                            onChange={(e) =>
+                              handleDescriptionChange(
+                                field.key as keyof typeof formData.description,
+                                e.target.value
+                              )
+                            }
+                            placeholder={field.placeholder}
+                            rows={3}
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                          />
+                        </motion.div>
+                      ))}
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+
+              {currentStep === 1 && (
+                <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
+                  <motion.div
+                    className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.1 }}
+                  >
+                    <div className="xl:col-span-2 bg-gradient-to-br from-white to-blue-50 border border-blue-200 rounded-xl p-4 sm:p-5 shadow-sm">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-blue-100 rounded-lg">
+                          <Database className="w-4 h-4 text-blue-600" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                          Object Name
+                        </h3>
+                      </div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Data Object Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.schema.name}
+                        onChange={(e) =>
+                          handleInputChange('schema', {
+                            ...formData.schema,
+                            name: e.target.value,
+                          })
+                        }
+                        placeholder="Enter object name"
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
+                          formData.schema.name &&
+                          !isValidObjectOrPropertyName(formData.schema.name)
+                            ? 'border-red-500'
+                            : 'border-gray-300'
+                        }`}
+                      />
+                      {formData.schema.name &&
+                        !isValidObjectOrPropertyName(formData.schema.name) && (
+                          <p className="mt-1 text-sm text-red-600">
+                            {t(
+                              'dataContract.addDataContract.invalidTableNameError'
+                            )}
+                          </p>
+                        )}
+                    </div>
+
+                    <div className="bg-gradient-to-br from-white to-purple-50 border border-purple-200 rounded-xl p-4 sm:p-5 shadow-sm">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 bg-purple-100 rounded-lg">
+                          <Columns className="w-4 h-4 text-purple-600" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                          Physical Type
+                        </h3>
+                      </div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Physical Type *
+                      </label>
+                      <div className="space-y-2">
+                        {DATA_OBJECT_TYPES.map((type) => {
+                          const TypeIcon = type.icon;
+                          return (
+                            <motion.button
+                              key={type.value}
+                              onClick={() =>
+                                handleInputChange('schema', {
+                                  ...formData.schema,
+                                  physicalType: type.value,
+                                })
+                              }
+                              className={`flex items-center gap-3 w-full p-2 sm:p-3 rounded-lg border-2 transition-all ${
+                                formData.schema.physicalType === type.value
+                                  ? 'border-primary bg-primary/10 text-primary'
+                                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                              }`}
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                            >
+                              <TypeIcon className="w-4 h-4" />
+                              <span className="font-medium">{type.label}</span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    className="bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.2 }}
+                  >
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-gray-100 rounded-lg">
+                          <TableIcon className="w-4 h-4 text-gray-600" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                          Properties
+                        </h3>
+                      </div>
+
+                      <motion.button
+                        onClick={() => setIsAddingProperty(true)}
+                        className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors w-full sm:w-auto justify-center"
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Property
+                      </motion.button>
+                    </div>
+
+                    <AnimatePresence>
+                      {formData.schema.properties.length > 0 && (
+                        <motion.div
+                          className="mb-4"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                        >
+                          <div className="bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg p-3 sm:p-4">
+                            {/* Desktop Table View */}
+                            <div className="hidden lg:block">
+                              <div className="grid grid-cols-12 gap-4 font-medium text-sm text-gray-700 mb-3 px-2">
+                                <div className="col-span-4 flex items-center gap-2">
+                                  <Hash className="w-4 h-4 text-primary" />
+                                  Property Name
+                                </div>
+                                <div className="col-span-3 flex items-center gap-2">
+                                  <Database className="w-4 h-4 text-primary" />
+                                  Type
+                                </div>
+                                <div className="col-span-4 flex items-center gap-2">
+                                  <Shield className="w-4 h-4 text-primary" />
+                                  Constraints
+                                </div>
+                                <div className="col-span-1 text-center">
+                                  Actions
+                                </div>
+                              </div>
+
+                              {formData.schema.properties.map(
+                                (property, index) => {
+                                  const typeInfo = LOGICAL_TYPES.find(
+                                    (t) => t.value === property.logicalType
+                                  );
+                                  const TypeIcon = typeInfo?.icon || Hash;
+
+                                  return (
+                                    <motion.div
+                                      key={index}
+                                      className="grid grid-cols-12 gap-4 items-center py-3 px-2 bg-white rounded-lg mb-2 shadow-sm border border-primary/10"
+                                      initial={{ opacity: 0, y: 20 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{ delay: index * 0.1 }}
+                                      whileHover={{ scale: 1.01 }}
+                                    >
+                                      <div className="col-span-4 font-semibold text-gray-900 flex items-center gap-2">
+                                        <Hash className="w-4 h-4 text-gray-400" />
+                                        {property.name}
+                                      </div>
+                                      <div className="col-span-3">
+                                        <div
+                                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-white text-sm font-medium ${typeInfo?.color || 'bg-gray-500'}`}
+                                        >
+                                          <TypeIcon className="w-3 h-3" />
+                                          {property.logicalType.toUpperCase()}
+                                        </div>
+                                      </div>
+                                      <div className="col-span-4">
+                                        <div className="flex flex-wrap gap-1">
+                                          {property.constraints.map(
+                                            (
+                                              constraint:
+                                                | string
+                                                | number
+                                                | boolean
+                                                | ReactElement<
+                                                    any,
+                                                    | string
+                                                    | JSXElementConstructor<any>
+                                                  >
+                                                | ReactFragment
+                                                | null
+                                                | undefined,
+                                              idx: Key | null | undefined
+                                            ) => {
+                                              const constraintInfo =
+                                                AVAILABLE_CONSTRAINTS.find(
+                                                  (c) => c.value === constraint
+                                                );
+                                              const ConstraintIcon =
+                                                constraintInfo?.icon || Shield;
+
+                                              return (
+                                                <div
+                                                  key={idx}
+                                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs font-medium ${constraintInfo?.color || 'bg-gray-500'}`}
+                                                >
+                                                  <ConstraintIcon className="w-3 h-3" />
+                                                  {constraint}
+                                                </div>
+                                              );
+                                            }
+                                          )}
+                                        </div>
+                                      </div>
+                                      <div className="col-span-1 flex justify-center gap-1">
+                                        <motion.button
+                                          onClick={() =>
+                                            startEditProperty(index)
+                                          }
+                                          className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
+                                          whileHover={{ scale: 1.1 }}
+                                          whileTap={{ scale: 0.9 }}
+                                        >
+                                          <Edit3 className="w-4 h-4" />
+                                        </motion.button>
+                                        <motion.button
+                                          onClick={() => removeProperty(index)}
+                                          className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
+                                          whileHover={{ scale: 1.1 }}
+                                          whileTap={{ scale: 0.9 }}
+                                        >
+                                          <Trash2 className="w-4 h-4" />
+                                        </motion.button>
+                                      </div>
+                                    </motion.div>
+                                  );
+                                }
+                              )}
+                            </div>
+
+                            <div className="lg:hidden space-y-3">
+                              {formData.schema.properties.map(
+                                (property, index) => {
+                                  const typeInfo = LOGICAL_TYPES.find(
+                                    (t) => t.value === property.logicalType
+                                  );
+                                  const TypeIcon = typeInfo?.icon || Hash;
+
+                                  return (
+                                    <motion.div
+                                      key={index}
+                                      className="bg-white rounded-lg p-4 shadow-sm border border-primary/10"
+                                      initial={{ opacity: 0, y: 20 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{ delay: index * 0.1 }}
+                                    >
+                                      <div className="flex items-center justify-between mb-3">
+                                        <div className="font-semibold text-gray-900 flex items-center gap-2">
+                                          <Hash className="w-4 h-4 text-gray-400" />
+                                          {property.name}
+                                        </div>
+                                        <div className="flex gap-1">
+                                          <motion.button
+                                            onClick={() =>
+                                              startEditProperty(index)
+                                            }
+                                            className="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
+                                            whileHover={{ scale: 1.1 }}
+                                            whileTap={{ scale: 0.9 }}
+                                          >
+                                            <Edit3 className="w-4 h-4" />
+                                          </motion.button>
+                                          <motion.button
+                                            onClick={() =>
+                                              removeProperty(index)
+                                            }
+                                            className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
+                                            whileHover={{ scale: 1.1 }}
+                                            whileTap={{ scale: 0.9 }}
+                                          >
+                                            <Trash2 className="w-4 h-4" />
+                                          </motion.button>
+                                        </div>
+                                      </div>
+                                      <div className="space-y-2">
+                                        <div
+                                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-white text-sm font-medium ${typeInfo?.color || 'bg-gray-500'}`}
+                                        >
+                                          <TypeIcon className="w-3 h-3" />
+                                          {property.logicalType.toUpperCase()}
+                                        </div>
+                                        {property.constraints.length > 0 && (
+                                          <div className="flex flex-wrap gap-1">
+                                            {property.constraints.map(
+                                              (
+                                                constraint:
+                                                  | string
+                                                  | number
+                                                  | boolean
+                                                  | ReactElement<
+                                                      any,
+                                                      | string
+                                                      | JSXElementConstructor<any>
+                                                    >
+                                                  | ReactFragment
+                                                  | null
+                                                  | undefined,
+                                                idx: Key | null | undefined
+                                              ) => {
+                                                const constraintInfo =
+                                                  AVAILABLE_CONSTRAINTS.find(
+                                                    (c) =>
+                                                      c.value === constraint
+                                                  );
+                                                const ConstraintIcon =
+                                                  constraintInfo?.icon ||
+                                                  Shield;
+
+                                                return (
+                                                  <div
+                                                    key={idx}
+                                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs font-medium ${constraintInfo?.color || 'bg-gray-500'}`}
+                                                  >
+                                                    <ConstraintIcon className="w-3 h-3" />
+                                                    {constraint}
+                                                  </div>
+                                                );
+                                              }
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </motion.div>
+                                  );
+                                }
+                              )}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <AnimatePresence>
+                      {isAddingProperty && (
+                        <motion.div
+                          className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 300,
+                            damping: 30,
+                          }}
+                        >
+                          <div className="flex items-center justify-between mb-4">
+                            <h4 className="font-semibold text-gray-900 flex items-center gap-2">
+                              <Plus className="w-4 h-4 text-primary" />
+                              {editingProperty !== null
+                                ? 'Edit Property'
+                                : 'Add New Property'}
+                            </h4>
+                            <button
+                              onClick={() => {
+                                setIsAddingProperty(false);
+                                setEditingProperty(null);
+                                setNewProperty({
+                                  name: '',
+                                  logicalType: '',
+                                  constraints: [],
+                                });
+                              }}
+                              className="p-1 hover:bg-gray-200 rounded"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <div className="space-y-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Property Name *
+                              </label>
+                              <input
+                                type="text"
+                                value={newProperty.name}
+                                onChange={(e) =>
+                                  setNewProperty({
+                                    ...newProperty,
+                                    name: e.target.value,
+                                  })
+                                }
+                                placeholder="Enter property name"
+                                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
+                                  newProperty.name &&
+                                  !isValidObjectOrPropertyName(newProperty.name)
+                                    ? 'border-red-500'
+                                    : 'border-gray-300'
+                                }`}
+                              />
+                              {newProperty.name &&
+                                !isValidObjectOrPropertyName(
+                                  newProperty.name
+                                ) && (
+                                  <p className="mt-1 text-sm text-red-600">
+                                    {t(
+                                      'dataContract.addDataContract.invalidPropertyNameError'
+                                    )}
+                                  </p>
+                                )}
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Logical Type *
+                              </label>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+                                {LOGICAL_TYPES.map((type) => {
+                                  const TypeIcon = type.icon;
+                                  return (
+                                    <motion.button
+                                      key={type.value}
+                                      onClick={() =>
+                                        setNewProperty({
+                                          ...newProperty,
+                                          logicalType: type.value,
+                                        })
+                                      }
+                                      className={`flex flex-col sm:flex-row items-center gap-2 p-2 sm:p-3 rounded-lg border-2 transition-all ${
+                                        newProperty.logicalType === type.value
+                                          ? 'border-primary bg-primary/10 text-primary'
+                                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                                      }`}
+                                      whileHover={{ scale: 1.02 }}
+                                      whileTap={{ scale: 0.98 }}
+                                    >
+                                      <div
+                                        className={`p-1 rounded ${type.color} text-white`}
+                                      >
+                                        <TypeIcon className="w-3 h-3" />
+                                      </div>
+                                      <span className="text-xs sm:text-sm font-medium text-center">
+                                        {type.label}
+                                      </span>
+                                    </motion.button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Constraints
+                              </label>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+                                {AVAILABLE_CONSTRAINTS.map((constraint) => {
+                                  const ConstraintIcon = constraint.icon;
+                                  const isSelected =
+                                    newProperty.constraints.includes(
+                                      constraint.value
+                                    );
+
+                                  return (
+                                    <motion.button
+                                      key={constraint.value}
+                                      onClick={() =>
+                                        toggleConstraint(constraint.value)
+                                      }
+                                      className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg border-2 transition-all ${
+                                        isSelected
+                                          ? 'border-primary bg-primary/10 text-primary'
+                                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                                      }`}
+                                      whileHover={{ scale: 1.02 }}
+                                      whileTap={{ scale: 0.98 }}
+                                    >
+                                      <div
+                                        className={`p-1 rounded ${constraint.color} text-white`}
+                                      >
+                                        <ConstraintIcon className="w-3 h-3" />
+                                      </div>
+                                      <span className="text-sm font-medium">
+                                        {constraint.label}
+                                      </span>
+                                      {isSelected && (
+                                        <motion.div
+                                          initial={{ scale: 0 }}
+                                          animate={{ scale: 1 }}
+                                          className="ml-auto"
+                                        >
+                                          <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
+                                        </motion.div>
+                                      )}
+                                    </motion.button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                              <motion.button
+                                onClick={handleAddProperty}
+                                disabled={
+                                  !newProperty.name || !newProperty.logicalType
+                                }
+                                className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                              >
+                                <Save className="w-4 h-4" />
+                                {editingProperty !== null ? 'Update' : 'Add'}
+                              </motion.button>
+
+                              <button
+                                onClick={() => {
+                                  setIsAddingProperty(false);
+                                  setEditingProperty(null);
+                                  setNewProperty({
+                                    name: '',
+                                    logicalType: '',
+                                    constraints: [],
+                                  });
+                                }}
+                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                </div>
+              )}
+
+              {currentStep === 2 && (
+                <div className="max-w-7xl mx-auto">
+                  <motion.div
+                    className="bg-gradient-to-br from-white to-green-50 border border-green-200 rounded-xl p-4 sm:p-5 shadow-sm"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.1 }}
+                  >
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-green-100 rounded-lg">
+                          <TableIcon className="w-4 h-4 text-green-600" />
+                        </div>
+                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                          Sample Data
+                        </h3>
+                      </div>
+
+                      <motion.button
+                        onClick={addDummyRow}
+                        disabled={dummyRows.length >= 10}
+                        className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto justify-center"
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Row
+                      </motion.button>
+                    </div>
+
+                    {formData.schema.properties.length > 0 ? (
+                      <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-3 sm:p-4">
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-full">
+                            <thead>
+                              <tr className="border-b-2 border-primary/20">
+                                {formData.schema.properties.map(
+                                  (prop, index) => {
+                                    const typeInfo = LOGICAL_TYPES.find(
+                                      (t) => t.value === prop.logicalType
+                                    );
+                                    const TypeIcon = typeInfo?.icon || Hash;
+
+                                    return (
+                                      <motion.th
+                                        key={prop.name}
+                                        className="text-left p-2 sm:p-3 font-semibold text-gray-900 min-w-[120px]"
+                                        initial={{ opacity: 0, y: -10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: index * 0.1 }}
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          <div
+                                            className={`p-1 rounded ${typeInfo?.color || 'bg-gray-500'} text-white`}
+                                          >
+                                            <TypeIcon className="w-3 h-3" />
+                                          </div>
+                                          <div>
+                                            <div className="font-semibold text-sm sm:text-base">
+                                              {prop.name}
+                                            </div>
+                                            <div className="text-xs text-gray-500 font-normal">
+                                              {prop.logicalType.toUpperCase()}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </motion.th>
+                                    );
+                                  }
+                                )}
+                                {dummyRows.length > 1 && (
+                                  <th className="text-center p-2 sm:p-3 font-semibold text-gray-900 min-w-[80px]">
+                                    Actions
+                                  </th>
+                                )}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <AnimatePresence>
+                                {dummyRows.map((row, rowIndex) => (
+                                  <motion.tr
+                                    key={rowIndex}
+                                    className="border-b border-gray-100 hover:bg-white/70 transition-colors"
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: 20 }}
+                                    transition={{ delay: rowIndex * 0.05 }}
+                                  >
+                                    {formData.schema.properties.map((prop) => (
+                                      <td key={prop.name} className="p-2">
+                                        <input
+                                          type="text"
+                                          value={row[prop.name] || ''}
+                                          onChange={(e) => {
+                                            handleDummyDataChange(
+                                              rowIndex,
+                                              prop.name,
+                                              e.target.value
+                                            );
+                                          }}
+                                          placeholder={`Enter ${prop.logicalType.toLowerCase()} value`}
+                                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white text-sm"
+                                        />
+                                      </td>
+                                    ))}
+                                    {dummyRows.length > 1 && (
+                                      <td className="text-center p-2">
+                                        <motion.button
+                                          onClick={() =>
+                                            removeDummyRow(rowIndex)
+                                          }
+                                          className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                                          whileHover={{ scale: 1.1 }}
+                                          whileTap={{ scale: 0.9 }}
+                                        >
+                                          <Trash2 className="w-4 h-4" />
+                                        </motion.button>
+                                      </td>
+                                    )}
+                                  </motion.tr>
+                                ))}
+                              </AnimatePresence>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 text-gray-500">
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 200,
+                            damping: 20,
+                          }}
+                        >
+                          <Database className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 opacity-50" />
+                          <p className="text-base sm:text-lg font-medium">
+                            No properties defined
+                          </p>
+                          <p className="text-sm">
+                            Please define schema properties first
+                          </p>
+                        </motion.div>
+                      </div>
+                    )}
+                    {dummyDataErrors.length > 0 && (
+                      <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <div className="text-sm text-red-600">
+                          {dummyDataErrors.map((error, idx) => (
+                            <p key={idx} className="flex items-center gap-2">
+                              <AlertCircle className="w-4 h-4" />
+                              {error}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <motion.div
+          className="bg-gradient-to-r from-primary/5 via-white to-primary/5 p-3 sm:p-4 border-t border-primary/10"
+          initial={{ y: 50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.3 }}
+        >
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
+            <motion.button
+              onClick={prevStep}
+              disabled={currentStep === 0}
+              className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto order-2 sm:order-1"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Previous
+            </motion.button>
+
+            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto order-1 sm:order-2">
+              <button
+                onClick={handleClosePanel}
+                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors text-center"
+              >
+                Cancel
+              </button>
+
+              {currentStep < steps.length - 1 ? (
+                <motion.button
+                  onClick={nextStep}
+                  disabled={!isStepValid(currentStep)}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4" />
+                </motion.button>
+              ) : (
+                <motion.button
+                  onClick={() => {
+                    handleSubmit(handleSave)();
+                  }}
+                  disabled={!isStepValid(currentStep)}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg w-full sm:w-auto"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <Check className="w-4 h-4" />
+                  Create Contract
+                </motion.button>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </div>
   );
 };
+
+export default function Component() {
+  const [panelState, setPanelState] = useState(false);
+
+  return (
+    <div className="p-4 sm:p-8 bg-gray-100 min-h-screen">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-4xl font-bold text-gray-900 mb-4">
+            Data Contract Management
+          </h1>
+          <p className="text-gray-600 text-base sm:text-lg">
+            Create and manage your data contracts with ease
+          </p>
+        </div>
+
+        <div className="flex justify-center">
+          <motion.button
+            onClick={() => setPanelState(true)}
+            className="flex items-center gap-3 px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-primary to-primary/80 text-white rounded-xl shadow-lg hover:shadow-xl transition-all text-base sm:text-lg font-semibold w-full sm:w-auto justify-center"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
+            Create New Data Contract
+          </motion.button>
+        </div>
+      </div>
+
+      <AddDataContract
+        panelState={panelState}
+        closePanel={() => setPanelState(false)}
+      />
+    </div>
+  );
+}

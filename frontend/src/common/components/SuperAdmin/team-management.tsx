@@ -1,4 +1,4 @@
-import { OrganizationResponse } from '@/modules/admin/interface';
+import type { OrganizationResponse } from '@/modules/admin/interface';
 import {
   Card,
   Table,
@@ -9,9 +9,9 @@ import {
   TableRow,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { IoArrowDown } from 'react-icons/io5';
+import { ChevronDown, Plus, Edit3, Eye, Trash2 } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import AddTeam from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
 import Link from 'next/link';
@@ -29,107 +29,148 @@ export default function TeamManagement({
   const [addTeamSidebar, setAddTeamSidebar] = useState<boolean>(false);
   const [editSidebar, setEditSidebar] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (addTeamSidebar || editSidebar) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [addTeamSidebar, editSidebar]);
+
   return (
-    <div>
-      <div className="flex flex-row gap-x-2 justify-end py-3">
-        <div
-          className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${addTeamSidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
+    <div className="relative">
+      <div className="flex flex-row gap-x-4 justify-between items-center py-4 mb-6">
+        <h2 className="text-2xl font-bold text-primary">Team Management</h2>
+        <button
+          onClick={() => setAddTeamSidebar(true)}
+          className="inline-flex items-center px-4 py-2 bg-primary text-white font-medium rounded-lg hover:bg-primary/90 transition-all duration-200 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
         >
+          <Plus size={16} className="mr-2" />
+          {t('organizationDetails.addTeamBtn')}
+        </button>
+      </div>
+
+      <div
+        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+          addTeamSidebar ? 'translate-x-0 w-96' : 'translate-x-full w-0'
+        }`}
+      >
+        <div className="h-full overflow-y-auto">
           <AddTeam
             setSidebar={setAddTeamSidebar}
             organization_name={organization_name}
           />
         </div>
-        <div
-          className={`overflow-x-hidden bg-white absolute top-16 right-0 z-40 transform transition-transform duration-300 ease-in-out ${editSidebar ? 'w-[340px] h-screen translate-x-0' : 'w-0 h-0 translate-x-full'}`}
-        >
+      </div>
+
+      <div
+        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+          editSidebar ? 'translate-x-0 w-96' : 'translate-x-full w-0'
+        }`}
+      >
+        <div className="h-full overflow-y-auto">
           <EditTeam setEditSidebar={setEditSidebar} selectedTeam={teamId} />
         </div>
-
-        {addTeamSidebar && (
-          <div
-            onClick={() => setAddTeamSidebar(false)}
-            className="fixed inset-0 bg-black bg-opacity-30 z-30"
-          ></div>
-        )}
-        {editSidebar && (
-          <div
-            onClick={() => setEditSidebar(false)}
-            className="fixed inset-0 bg-black bg-opacity-30 z-30"
-          ></div>
-        )}
-        <button
-          onClick={() => setAddTeamSidebar(true)}
-          className="text-primary font-medium underline text-sm"
-        >
-          {t('organizationDetails.addTeamBtn')}
-        </button>
       </div>
+
+      {addTeamSidebar && (
+        <div
+          onClick={() => setAddTeamSidebar(false)}
+          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+        />
+      )}
+
+      {editSidebar && (
+        <div
+          onClick={() => setEditSidebar(false)}
+          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+        />
+      )}
+
       <DeleteTeamModal
         isOpen={isOpen}
         setIsOpen={setIsOpen}
         teamId={teamId}
         orgId={null}
       />
-      <Card className="px-0 pb-6 pt-0">
+
+      <Card className="px-0 pt-0 shadow-lg border border-gray-100 rounded-xl overflow-hidden">
         <Table className="mt-0">
-          <TableHead className="">
-            <TableRow className="bg-gray-100 ">
-              <TableHeaderCell className="pr-60">
-                <div className="flex flex-row gap-x-2 items-center">
-                  <div className="text-accent flex items-center gap-x-1">
-                    {t('organizationDetails.teamHeader')}{' '}
-                    <IoArrowDown size={17} />
-                  </div>
+          <TableHead>
+            <TableRow className="bg-gradient-to-r from-gray-50 to-gray-100">
+              <TableHeaderCell className="text-gray-800 font-semibold">
+                <div className="flex items-center gap-x-2">
+                  {t('organizationDetails.teamHeader')}
+                  <ChevronDown size={16} className="text-gray-500" />
                 </div>
               </TableHeaderCell>
-              <TableHeaderCell className="text-black">
+              <TableHeaderCell className="text-gray-800 font-semibold">
                 {t('teamDetails.teamAdminLabel')}
               </TableHeaderCell>
-              <TableHeaderCell></TableHeaderCell>
+              <TableHeaderCell className="text-gray-800 font-semibold">
+                Actions
+              </TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody className="border-[1px]">
-            {teams.map((item) => (
-              <>
-                <TableRow>
-                  <TableCell>
-                    <div className="flex items-center gap-x-2 font-semibold text-sm text-accent max-w-[200px]">
+            {teams.map((item, index) => (
+              <TableRow
+                key={item.id}
+                className={`hover:bg-gray-50 transition-colors duration-150 ${
+                  index % 2 === 0 ? 'bg-white' : 'bg-gray-25'
+                }`}
+              >
+                <TableCell>
+                  <div className="flex items-center gap-x-3">
+                    <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm">
+                      {item.name?.charAt(0) || 'T'}
+                    </div>
+                    <div className="font-semibold text-gray-800 max-w-[200px]">
                       {item.name}
                     </div>
-                  </TableCell>
-                  <TableHeaderCell>
-                    <p className="text-black">
-                      {item.attributes.team_admin[0]}
-                    </p>
-                  </TableHeaderCell>
-                  <TableCell>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-gray-800 font-medium">
+                    {item.attributes.team_admin[0]}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
                     <button
                       onClick={() => {
                         setIsOpen(true);
                         setTeamId(item?.id);
                       }}
-                      className="px-2 py-1 font-semibold text-accent"
+                      className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-150"
                     >
+                      <Trash2 size={14} className="mr-1" />
                       {t('organizationDetails.deleteBtn')}
                     </button>
-                    <button className="px-2 py-1 font-semibold text-primary">
-                      <Link href={`/organizations/users/${item.id}/`}>
-                        {t('organizationDetails.viewBtn')}
-                      </Link>
-                    </button>
+                    <Link
+                      href={`/organizations/users/${item.id}/`}
+                      className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-all duration-150"
+                    >
+                      <Eye size={14} className="mr-1" />
+                      {t('organizationDetails.viewBtn')}
+                    </Link>
                     <button
                       onClick={() => {
                         setEditSidebar(true);
                         setTeamId(item?.id);
                       }}
-                      className="px-2 py-1 font-semibold text-black"
+                      className="inline-flex items-center px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-all duration-150"
                     >
+                      <Edit3 size={14} className="mr-1" />
                       {t('dataContract.editDataContract.editButton')}
                     </button>
-                  </TableCell>
-                </TableRow>
-              </>
+                  </div>
+                </TableCell>
+              </TableRow>
             ))}
           </TableBody>
         </Table>

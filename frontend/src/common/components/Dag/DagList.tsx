@@ -124,7 +124,7 @@ export default function DagList({ dag }: Props) {
                     <div>
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
                         <ArrowUpOnSquareIcon
-                          className="h-6 w-6 text-green-600"
+                          className="h-6 w-6 text-primary"
                           aria-hidden="true"
                         />
                       </div>
@@ -216,7 +216,7 @@ export default function DagList({ dag }: Props) {
         </button>
         <button
           onClick={run}
-          className="px-3 py-1 border border-green-500 text-green-500 rounded-md hover:bg-green-500 hover:text-white focus:outline-none focus:bg-green-500 focus:text-white"
+          className="px-3 py-1 border border-green-500 text-primary rounded-md hover:bg-green-500 hover:text-white focus:outline-none focus:bg-green-500 focus:text-white"
         >
           Run
         </button>

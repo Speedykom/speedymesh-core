@@ -1,5 +1,9 @@
+import jose.exceptions
+import time
+from datetime import timedelta
 import os
 import re
+import json
 from flask_appbuilder.security.manager import AUTH_OAUTH
 from superset.security import SupersetSecurityManager
 from flask_appbuilder.security.sqla.models import (
@@ -22,12 +26,20 @@ from typing import Optional
 import logging
 from keycloak import KeycloakOpenID, KeycloakAdmin
 from superset.superset_typing import CacheConfig
+from superset.extensions import feature_flag_manager
+import functools
 
 log = logging.getLogger(__name__)
+DEBUG = True
+log.setLevel(logging.DEBUG)
 
 # Superset Oauth2 Docs : https://superset.apache.org/docs/installation/configuring-superset/#custom-oauth2-configuration
 # https://flask-appbuilder.readthedocs.io/en/latest/security.html#authentication-oauth
 
+JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
+JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=30)
+JWT_BLACKLIST_ENABLED = True
+JWT_BLACKLIST_TOKEN_CHECKS = ['access', 'refresh']
 SUPERSET_KEYCLOAK_APP_REALM = os.getenv('SUPERSET_KEYCLOAK_APP_REALM', 'speedymesh')
 SUPERSET_KEYCLOAK_CLIENT_ID=os.getenv('SUPERSET_KEYCLOAK_CLIENT_ID')
 SUPERSET_KEYCLOAK_CLIENT_SECRET=os.getenv('SUPERSET_KEYCLOAK_CLIENT_SECRET')
@@ -37,6 +49,8 @@ SUPERSET_KEYCLOAK_ADMIN_USERNAME=os.getenv('SUPERSET_KEYCLOAK_ADMIN_USERNAME')
 SUPERSET_KEYCLOAK_ADMIN_PASSWORD=os.getenv('SUPERSET_KEYCLOAK_ADMIN_PASSWORD')
 SUPERSET_DATABASE_URI=os.getenv('SUPERSET_DATABASE_URI')
 SECRET_KEY = os.getenv('SUPERSET_SECRET_KEY')
+SUPERSET_PUBLIC_URL    = os.getenv("SUPERSET_PUBLIC_URL")
+KEYCLOAK_REST_SECRET  = os.getenv("KEYCLOAK_REST_SECRET")
 
 # Set the authentication type to OAuth
 AUTH_TYPE = AUTH_OAUTH
@@ -64,7 +78,7 @@ OAUTH_PROVIDERS = [
 # convincing Superset of using that subclass there does not appear to be a way to have a dynamic
 # property in the config for the `JWT_PUBLIC_KEY`. Therefore, we read the key from Keycloak once
 # here, even though that strips us of the ability to replace the public key at runtime.
-JWT_ALGORITHM="RS256"
+JWT_ALGORITHM="HS256"
 keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
@@ -122,6 +136,7 @@ class CustomAuthOAuthView(AuthOAuthView):
                         ]
                     }
                 })
+            log.debug("Access token (JWT): %s", resp.get("access_token"))
         except Exception as e:
             log.error("Error authorizing OAuth access token: {0}".format(e))
             flash("The request to sign in was denied.", "error")
@@ -129,8 +144,6 @@ class CustomAuthOAuthView(AuthOAuthView):
         if resp is None:
             flash("You denied the request to sign in.", "warning")
             return redirect(self.appbuilder.get_url_for_login)
-        # log.debug("OAUTH Authorized resp: {0}".format(resp))
-        # Retrieves specific user info from the provider
         try:
             self.appbuilder.sm.set_oauth_session(provider, resp)
             userinfo = self.appbuilder.sm.oauth_user_info(provider, resp)
@@ -138,8 +151,6 @@ class CustomAuthOAuthView(AuthOAuthView):
             log.error("Error returning OAuth user info: {0}".format(e))
             user = None
         else:
-            # log.debug("User info retrieved from {0}: {1}".format(provider, userinfo))
-            # User email is not whitelisted
             if provider in self.appbuilder.sm.oauth_whitelists:
                 whitelist = self.appbuilder.sm.oauth_whitelists[provider]
                 allow = False
@@ -178,16 +189,243 @@ class CustomAuthOAuthView(AuthOAuthView):
                 # Need to run it through html.unescape because Flask will encode `&` in query params as `&amp;`
                 next_url = get_safe_redirect(html.unescape(state["next"][0]))
             return redirect(next_url)
+        
+    @expose("/oauth/keycloak-events", methods=["POST"])
+    def keycloak_events(self):
+        payload = request.get_json(force=True)
+        log.debug("Received Keycloak event payload: %s", payload)
+
+        kc_admin = KeycloakAdmin(
+            server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
+            username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
+            password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
+            realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+            user_realm_name="master",
+            verify=False,
+        )
+
+        # 1) figure out who we need to sync
+        usernames: list[str] = []
+        composite_children: list[str] = []
+        # grab whatever roles Keycloak just mapped (user or group)
+        rep = payload.get("adminEvent", {}).get("representation") or []
+        new_roles: list[str] = [r["name"] for r in rep if isinstance(r, dict) and "name" in r]
+
+        if "adminEvent" in payload:
+            admin = payload["adminEvent"]
+            rtype = admin.get("resourceType")
+            path = admin.get("resourcePath", "")
+            op = admin.get("operationType")
+
+            log.debug("Processing admin event - Type: %s, Path: %s, Operation: %s", rtype, path, op)
+                
+            # Enhanced group role mapping detection
+            if ("groups/" in path and "/role-mappings/" in path) or (rtype == "GROUP" and "role-mappings" in path):
+                group_id = self._extract_group_id_from_path(path)
+                if group_id:
+                    try:
+                        members = kc_admin.get_group_members(group_id)
+                        usernames = [m["username"] for m in members]
+                        log.debug("Group role mapping change - syncing %d members of group %s", len(usernames), group_id)
+                        
+                        # Also get members from subgroups
+                        subgroups = kc_admin.get_group_children(group_id)
+                        for subgroup in subgroups:
+                            sub_members = kc_admin.get_group_members(subgroup['id'])
+                            usernames.extend([m["username"] for m in sub_members])
+                            
+                    except Exception as e:
+                        log.error("Failed to get group members for group %s: %s", group_id, e)
+
+            else:
+                # capture new‐role names so we can wait for composites
+                if admin.get("representation"):
+                    new_roles = [r["name"] for r in admin["representation"] if isinstance(r, dict) and "name" in r]
+                elif rtype in ("REALM_ROLE_MAPPING", "CLIENT_ROLE_MAPPING") and op == "CREATE":
+                    role_name = path.rsplit("/", 1)[-1] if "/" in path else path
+                    new_roles = [role_name]
+                    log.debug("Detected new role creation: %s", role_name)
+
+                # user‐specific mapping change
+                if path.startswith("users/"):
+                    user_id = path.split("/")[1]
+                    try:
+                        u = kc_admin.get_user(user_id)
+                        usernames = [u["username"]]
+                        log.debug("User-specific role change for: %s", u["username"])
+                    except Exception as e:
+                        log.error("Failed to get user for role change: %s", e)
+                        
+                # any other group path, fall back to all members
+                elif path.startswith("groups/"):
+                    group_id = path.split("/")[1]
+                    try:
+                        members = kc_admin.get_group_members(group_id)
+                        usernames = [m["username"] for m in members]
+                        log.debug("General group change - syncing %d members", len(usernames))
+                    except Exception as e:
+                        log.error("Failed to get group members for general change: %s", e)
+                else:
+                    # not a user or group mapping we care about
+                    log.debug("Ignoring event - not a user/group role mapping")
+                    return "", 204
+
+        elif "username" in payload:
+            usernames = [payload["username"]]
+            log.debug("Direct user sync request for: %s", payload["username"])
+        else:
+            log.error("Invalid payload: %s", payload)
+            return "invalid event payload", 400
+
+        if not usernames:
+            log.debug("No users to sync")
+            return "", 204
+
+        # 2) look up our Superset client in KC
+        try:
+            client_id = kc_admin.get_client_id(SUPERSET_KEYCLOAK_CLIENT_ID)
+        except Exception as e:
+            log.error("Failed to get Superset client ID: %s", e)
+            return "client error", 500
+
+        log.debug("Syncing roles for users: %s", usernames)
+        successfully_synced = 0
+        
+        for username in usernames:
+            try:
+                kc_user_id = kc_admin.get_user_id(username)
+            except Exception:
+                log.error("Could not find user ID for %s", username)
+                continue
+
+            try:
+                # 3) pull *all* direct+composite grants on the user (no retry loop)
+                realm_direct    = kc_admin.get_realm_roles_of_user(kc_user_id)
+                realm_composite = kc_admin.get_composite_realm_roles_of_user(kc_user_id)
+                client_direct   = kc_admin.get_client_roles_of_user(kc_user_id, client_id)
+                client_composite= kc_admin.get_composite_client_roles_of_user(kc_user_id, client_id)
+
+                all_names = {
+                    r["name"]
+                    for r in realm_direct + realm_composite
+                        + client_direct + client_composite
+                }
+
+                # 4) force-add the brand-new roles from the 'representation'
+                for role in new_roles:
+                    all_names.add(role)
+                for comp in composite_children:
+                    all_names.add(comp)
+                    
+                # 5) *also* pick up any roles assigned to any group the user is in
+                user_groups = kc_admin.get_user_groups(kc_user_id)
+                for grp in user_groups:
+                    grp_id = grp["id"]
+                    try:
+                        # Get realm roles for the group
+                        group_realm_roles = kc_admin.get_group_realm_roles(grp_id)
+                        for r in group_realm_roles:
+                            all_names.add(r["name"])
+                        
+                        # Get client roles for the group
+                        group_client_roles = kc_admin.get_group_client_roles(grp_id, client_id)
+                        for c in group_client_roles:
+                            all_names.add(c["name"])
+                            
+                        # Also get composite roles
+                        try:
+                            composite_realm = kc_admin.get_composite_group_realm_roles(grp_id)
+                            for r in composite_realm:
+                                all_names.add(r["name"])
+                        except:
+                            pass
+                            
+                    except Exception as e:
+                        log.error("Error getting group roles for group %s: %s", grp_id, e)
+
+                log.debug("Final Keycloak roles for %s: %s", username, all_names)
+
+                # 6) push that into Superset
+                user = self.appbuilder.sm.find_user(username=username)
+                if not user:
+                    log.error("Superset user not found: %s", username)
+                    continue
+
+                self.appbuilder.sm._sync_roles(user, list(all_names))
+                successfully_synced += 1
+                log.debug(
+                    "Reconciled Superset roles for %s → %s",
+                    username,
+                    [r.name for r in user.roles],
+                )
+                
+            except Exception as e:
+                log.error("Error syncing roles for user %s: %s", username, e)
+                continue
+
+        log.info("Successfully synced roles for %d/%d users", successfully_synced, len(usernames))
+        return "", 204
+
+    def _extract_group_id_from_path(self, path):
+        """Extract group ID from various path formats"""
+        if not path:
+            return None
+
+        if path.startswith("groups/"):
+            parts = path.split("/")
+            if len(parts) >= 2:
+                return parts[1]
+        return None
+
+    def _extract_user_id_from_path(self, path):
+        """Extract user ID from various path formats"""
+        if not path:
+            return None
+            
+        if path.startswith("users/"):
+            parts = path.split("/")
+            if len(parts) >= 2:
+                return parts[1]
+        elif "/members/" in path:
+            parts = path.split("/members/")
+            if len(parts) >= 2:
+                return parts[1].split("/")[0]
+        return None
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView
+    # a single admin‐client for looking up realm-roles
+    kc_admin = KeycloakAdmin(
+        server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
+        username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
+        password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
+        realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+        user_realm_name="master",
+        verify=False,
+    )
+
+    @functools.lru_cache(maxsize=512)
+    def get_dp_name(self, dp_id: str) -> str:
+        """
+        Look up the <dp_id>_owner realm-role in Keycloak and parse its
+        description ("…: {DataProductName}") to return the human name.
+        Fallback to dp_id on any failure.
+        """
+        try:
+            role = self.kc_admin.get_realm_role(f"{dp_id}_owner")
+            desc = role.get("description", "")
+            if ":" in desc:
+                # everything after the last colon is the friendly name
+                return desc.rsplit(":", 1)[1].strip()
+        except Exception:
+            pass
+        return dp_id
 
     def get_oauth_user_info(self, provider, resp):
         """
         Since there are different OAuth API's with different ways to
         retrieve user info
         """
-        # for Keycloak
         if provider in ["keycloak", "keycloak_before_17"]:
             try:
                 me = self.appbuilder.sm.oauth_remotes[provider].get(
@@ -197,24 +435,43 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 me.raise_for_status()
                 data = me.json()
 
-                # Configure client
                 keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
                                                  client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                  client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET)
-            # Decode token to get the roles
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(resp['access_token'], key=KEYCLOAK_PUBLIC_KEY, options=options)
-            #logger.debug("Full User info from Keycloak: %s", full_data)
+                full_data = keycloak_openid.decode_token(
+                    resp['access_token'],
+                    key=KEYCLOAK_PUBLIC_KEY,
+                    options=options,
+                )
+                # pull raw <dp_id>_suffix roles from both client & realm
+                raw = (
+                    full_data.get("resource_access", {})
+                              .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                              .get("roles", [])
+                    + full_data.get("realm_access", {}).get("roles", [])
+                )
+                # remap <dp_id>_suffix → <dp_name>_suffix
+                all_roles = []
+                for r in raw:
+                    m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
+                    if m:
+                        dp_id, suffix = m.groups()
+                        dp_name = self.get_dp_name(dp_id)
+                        all_roles.append(f"{dp_name}_{suffix}")
+                    else:
+                        all_roles.append(r)
 
                 return {
                     "username": data.get("preferred_username", ""),
                     "first_name": data.get("given_name", ""),
                     "last_name": data.get("family_name", ""),
                     "email": data.get("email", ""),
-                    "role_keys": full_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
+                    "role_keys": all_roles,
                 }
+
             except Exception as e:
                 logger.error(f"Error getting OAuth user info: {str(e)}")
                 return {}
@@ -222,110 +479,180 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             return {}
 
     def request_loader(self, request: Request) -> Optional[User]:
-        # pylint: disable=import-outside-toplevel
-        from superset.extensions import feature_flag_manager
-
-
-        keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
-                                client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
-                                realm_name=SUPERSET_KEYCLOAK_APP_REALM,
-                                client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
-                                verify=False) # @todo : add env var for local dev
-
-        # next, try to login using Basic Auth
+        """token extraction and validation"""
+        
         access_token = request.headers.get('X-KeycloakToken')
-        if access_token:
-            try:
-                token_info = keycloak_openid.introspect(access_token)
-                logger.info("Keycloak Introspect")
-                if token_info['active']:
-                    user = self.find_user(username=token_info['preferred_username'])
-                    if user:
-                        logger.info("Keycloak auth success {}".format(vars(user)))
-                        return user
-                    else:
-                        try:
-                            userinfo = {
-                                "username": token_info.get("preferred_username", ""),
-                                "first_name": token_info.get("given_name", ""),
-                                "last_name": token_info.get("family_name", ""),
-                                "email": token_info.get("email", ""),
-                                "role_keys": token_info["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
-                            }
-                            logger.info(f"Creating user with info: {userinfo}")
-                            created_user = self.auth_user_oauth(userinfo)
-                            if created_user:
-                                logger.info(f"User created successfully: {vars(created_user)}")
-                                new_user = self.find_user(username=token_info['preferred_username'])
-                                if new_user:
-                                    logger.info("Created new user: {}".format(vars(new_user)))
-                                    return new_user
-                                else:
-                                    logger.error(f"User creation failed, user not found after creation: {token_info['preferred_username']}")
-                            else:
-                                logger.error(f"User creation failed: {userinfo}")
-                            return None
-                        except Exception as e:
-                            logger.error(f"Error creating user: {str(e)}")
-                            return None
-                else:
-                    logger.error("Keycloak Token is invalid")
-                    raise ValueError("Keycloak Token is invalid")
-            except Exception as e:
-                logger.error(f"Error during Keycloak introspection or user lookup: {str(e)}")
+        
+        if not access_token:
+            auth_header = request.headers.get('Authorization')
+            if auth_header and auth_header.startswith('Bearer '):
+                access_token = auth_header.split(' ')[1]
+        
+        if not access_token:
+            access_token = request.args.get('access_token')
+        
+        if not access_token:
+            if feature_flag_manager.is_feature_enabled("EMBEDDED_SUPERSET"):
+                return self.get_guest_user_from_request(request)
+            return None
+
+        keycloak_openid = KeycloakOpenID(
+            server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
+            client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
+            realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+            client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
+            verify=False
+        )
+
+        try:
+            KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
+            options = {
+                "verify_signature": True,
+                "verify_aud": False,
+                "verify_exp": True,
+                "verify_iss": True
+            }
+            
+            token_info = keycloak_openid.decode_token(
+                access_token, 
+                key=KEYCLOAK_PUBLIC_KEY, 
+                options=options
+            )
+            
+            logger.info("Token decoded successfully")
+            
+            if not token_info.get('exp', 0) > int(time.time()):
+                logger.error("Token has expired")
                 return None
-
-        if feature_flag_manager.is_feature_enabled("EMBEDDED_SUPERSET"):
-            return self.get_guest_user_from_request(request)
-
-        # finally, return None if both methods did not login the user
-        return None
-
+                
+            username = token_info.get('preferred_username')
+            if not username:
+                logger.error("No preferred_username in token")
+                return None
+                
+            user = self.find_user(username=username)
+            if user:
+                logger.info(f"Found existing user: {username}")
+                return user
+            else:
+                try:
+                    client_roles = (
+                        token_info
+                        .get("resource_access", {})
+                        .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                        .get("roles", [])
+                    )
+                    realm_roles = token_info.get("realm_access", {}).get("roles", [])
+                    
+                    userinfo = {
+                        "username": token_info.get("preferred_username", ""),
+                        "first_name": token_info.get("given_name", ""),
+                        "last_name": token_info.get("family_name", ""),
+                        "email": token_info.get("email", ""),
+                        "role_keys": client_roles + realm_roles,
+                    }
+                    
+                    logger.info(f"Creating user with info: {userinfo}")
+                    created_user = self.auth_user_oauth(userinfo)
+                    
+                    if created_user:
+                        logger.info(f"User created successfully: {username}")
+                        return created_user
+                    else:
+                        logger.error(f"User creation failed: {username}")
+                        return None
+                        
+                except Exception as e:
+                    logger.error(f"Error creating user: {str(e)}")
+                    return None
+                    
+        except jose.exceptions.ExpiredSignatureError:
+            logger.error("Token has expired")
+            return None
+        except jose.exceptions.JWTError as e:
+            logger.error(f"JWT validation error: {str(e)}")
+            return None
+        except Exception as e:
+            logger.error(f"Error during token validation: {str(e)}")
+            return None
+        
     @staticmethod
     def before_request():
+        """Enhanced before_request with better token handling"""
         from superset import security_manager as sm
         g.user = current_user
+        
+        api_token = None
         api_token = request.headers.get('X-KeycloakToken')
+        
+        if not api_token:
+            auth_header = request.headers.get('Authorization')
+            if auth_header and auth_header.startswith('Bearer '):
+                api_token = auth_header.split(' ')[1]
+        
+        if not api_token:
+            api_token = request.args.get('access_token')
+        
         if api_token:
-            # Register user if he did his first sign-in via frontend
             try:
-                keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
-                                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
-                                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
-                                                 client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
-                                                 verify=False)
+                keycloak_openid = KeycloakOpenID(
+                    server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
+                    client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
+                    realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+                    client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
+                    verify=False
+                )
+                
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
-                options = {"verify_signature": True,
-                           "verify_aud": False, "verify_exp": True}
-                full_data = keycloak_openid.decode_token(api_token, key=KEYCLOAK_PUBLIC_KEY, options=options)
+                options = {
+                    "verify_signature": True,
+                    "verify_aud": False, 
+                    "verify_exp": True,
+                    "verify_iss": True
+                }
+                
+                full_data = keycloak_openid.decode_token(
+                    api_token, 
+                    key=KEYCLOAK_PUBLIC_KEY, 
+                    options=options
+                )
 
                 user = sm.find_user(username=full_data['preferred_username'])
                 if not user:
                     try:
+                        client_roles = (
+                            full_data
+                            .get("resource_access", {})
+                            .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                            .get("roles", [])
+                        )
+                        realm_roles = full_data.get("realm_access", {}).get("roles", [])
+                        
                         userinfo = {
                             "username": full_data.get("preferred_username", ""),
                             "first_name": full_data.get("given_name", ""),
                             "last_name": full_data.get("family_name", ""),
                             "email": full_data.get("email", ""),
-                            "role_keys": full_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
+                            "role_keys": client_roles + realm_roles
                         }
-                        logger.info(f"Creating user in before_request with info: {userinfo}")
+                        
+                        logger.info(f"Creating user in before_request: {userinfo}")
                         created_user = sm.auth_user_oauth(userinfo)
+                        
                         if created_user:
-                            logger.info(f"User created successfully in before_request: {vars(created_user)}")
-                            new_user = sm.find_user(username=full_data['preferred_username'])
-                            if new_user:
-                                logger.info("Created new user in before_request: {}".format(vars(new_user)))
-                            else:
-                                logger.error(f"User creation failed in before_request, user not found after creation: {full_data['preferred_username']}")
+                            logger.info(f"User created successfully: {full_data['preferred_username']}")
                         else:
-                            logger.error(f"User creation failed in before_request: {userinfo}")
+                            logger.error(f"User creation failed: {userinfo}")
                     except Exception as e:
                         logger.error(f"Error creating user in before_request: {str(e)}")
                 else:
                     logger.info(f"User already exists: {user.username}")
+                    
+            except jose.exceptions.ExpiredSignatureError:
+                logger.error("Token expired in before_request")
             except Exception as e:
                 logger.error(f"Error in before_request: {str(e)}")
+                
         elif current_user.is_authenticated and not api_token and session.get('oauth', ""):
             access_token, _ = session.get('oauth', "")
             ts = time.time()
@@ -384,12 +711,19 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 logger.info(f"Successfully loaded user from JWT: {vars(user)}")
                 return user
             else:
+                client_roles = (
+                    jwt_data
+                    .get("resource_access", {})
+                    .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
+                    .get("roles", [])
+                )
+                realm_roles = jwt_data.get("realm_access", {}).get("roles", [])
                 userinfo = {
                     "username": jwt_data["preferred_username"],
                     "first_name": jwt_data.get("given_name", ""),
                     "last_name": jwt_data.get("family_name", ""),
                     "email": jwt_data.get("email", ""),
-                    "role_keys": jwt_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
+                    "role_keys": client_roles + realm_roles,
                 }
                 logger.info(f"Creating new user from JWT data: {userinfo}")
                 created_user = self.auth_user_oauth(userinfo)
@@ -403,6 +737,61 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         except Exception as e:
             logger.error(f"Error loading user from JWT: {str(e)}")
             return None
+        
+    def auth_user_oauth(self, userinfo):
+        """On initial login, drop everything except data-product roles, remap them, and persist."""
+        user = super().auth_user_oauth(userinfo)
+
+        # 1) build a list of only those dp_id_(consumer|owner|editor) roles
+        mapped = []
+        for r in userinfo.get("role_keys", []):
+            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
+            if m:
+                dp_id, suffix = m.groups()
+                dp_name = self.get_dp_name(dp_id)
+                mapped.append(f"{dp_name}_{suffix}")
+
+        # 2) purge any stale dp_* roles
+        for role in list(user.roles):
+            if re.match(r".*_(consumer|owner|editor)$", role.name):
+                user.roles.remove(role)
+
+        # 3) only add the freshly mapped ones
+        for name in mapped:
+            sup_role = self.find_role(name) or self.add_role(name)
+            if sup_role not in user.roles:
+                user.roles.append(sup_role)
+
+        self.update_user(user)
+        return user
+
+    
+    def _sync_roles(self, user: User, role_keys: list[str]) -> None:
+        """On background sync, do exactly the same: only consumer|owner|editor, remapped."""
+        log.debug("Syncing roles for %s: %s", user.username, role_keys)
+
+        # 1) drop any existing consumer|owner|editor roles
+        for role in list(user.roles):
+            if re.match(r".*_(consumer|owner|editor)$", role.name):
+                user.roles.remove(role)
+
+        # 2) remap only those in role_keys
+        remapped = []
+        for key in role_keys:
+            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", key)
+            if m:
+                dp_id, suffix = m.groups()
+                dp_name = self.get_dp_name(dp_id)
+                remapped.append(f"{dp_name}_{suffix}")
+
+        # 3) add them back
+        for name in remapped:
+            sup_role = self.find_role(name) or self.add_role(name)
+            if sup_role not in user.roles:
+                user.roles.append(sup_role)
+
+        # 4) persist
+        self.update_user(user)
 
 
 # Enable MapBox maps
@@ -423,6 +812,18 @@ FEATURE_FLAGS = {
 
 REDIS_HOST = "superset_cache"
 REDIS_PORT = "6379"
+
+RATELIMIT_ENABLED = os.environ.get("SUPERSET_ENV") in ("prod", "dev")
+
+# General application rate limit
+RATELIMIT_APPLICATION = "100 per minute"
+
+# Authentication limits
+AUTH_RATE_LIMITED = True
+AUTH_RATE_LIMIT = "5 per minute"
+
+# Redis storage for distributed rate limiting
+RATELIMIT_STORAGE_URI = 'redis://%s:%s/0' % (REDIS_HOST, REDIS_PORT)
 
 GLOBAL_ASYNC_QUERIES_TRANSPORT = "polling"
 GLOBAL_ASYNC_QUERIES_REDIS_CONFIG = {

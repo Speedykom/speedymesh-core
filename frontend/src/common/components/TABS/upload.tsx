@@ -102,7 +102,7 @@ export default function LoadData({ state, onClose }: prop) {
                   <div>
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
                       <ArrowUpOnSquareIcon
-                        className="h-6 w-6 text-green-600"
+                        className="h-6 w-6 text-primary"
                         aria-hidden="true"
                       />
                     </div>

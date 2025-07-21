@@ -1,5 +1,6 @@
 import { Unauthorized } from '@/common/components/common/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
+import TopBar from '@/common/components/Dashboard/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import { ChartList } from '@/modules/superset/views/ListChart';
 import { useMeQuery } from '@modules/auth/auth';
@@ -17,7 +18,10 @@ export default function Charts() {
   return (
     <Layout>
       {hasPermission('chart:read') && isMemberOfTeamOrOrg ? (
-        <ChartList />
+        <>
+          <TopBar route="charts" />
+          <ChartList />
+        </>
       ) : (
         <div>
           {!isMemberOfTeamOrOrg && (

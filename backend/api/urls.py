@@ -129,8 +129,14 @@ urlpatterns = [
 
     path("auth/roles", auth_view.Roles.as_view()),
     path("myrealmrole/", organizations_view.UserRealmRole.as_view()),
+    
+    # ---------------------- Policy Team Management Endpoints ------------------
+    path("policy-team/", include("policy_team.urls")),
+    
   # ---------------------- Backup Management Endpoints -----------------
     path("backup", include("backup.urls")),
+    path("shared-datasets/", include("shared_datasets.urls")),
+
 ]
   # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
 for app_name in settings.ENABLED_APPS:

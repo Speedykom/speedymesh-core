@@ -58,7 +58,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
             <TableCell className="my-auto">
               {e?.status ? (
                 <>
-                  <span className="text-2xl text-green-700 relative top-[3.5px]">
+                  <span className="text-2xl text-primary relative top-[3.5px]">
                     •
                   </span>{' '}
                   <span className="!font-medium">
@@ -78,7 +78,7 @@ const BackupCard: React.FC<BackupCardProps> = ({
             </TableCell>
             <TableCell>
               {e.latest_dag_run_status === 'success' ? (
-                <span className="bg-transparent py-3 text-green-700 border-green-700 w-32">
+                <span className="bg-transparent py-3 text-primary border-primary w-32">
                   {t('backupRestoreDialog.success')}
                 </span>
               ) : e.latest_dag_run_status === 'failed' ? (

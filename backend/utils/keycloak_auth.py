@@ -116,6 +116,9 @@ def get_all_teams():
     teams = []
     existing_groups = keycloak_admin.get_groups()
     for group in existing_groups:
+        # Skip the Governance Group as it's not a real organization
+        if group.get("name") == "Governance Group":
+            continue
         if 'subGroups' in group:
             teams.extend(group['subGroups']) 
     return teams
@@ -134,6 +137,59 @@ def get_organization_admin(organization_id):
     organization_admin = keycloak_admin.get_group_members(organization_id)[0]
     return organization_admin
 
+
+
+def is_user_active_admin(user_id):
+    """
+    Check if a user is currently an active Team Admin or Organization Admin.
+    Returns True if the user is an admin, False otherwise.
+    
+    Note: Being a member of the "Governance Group" (Policy Team) alone does not 
+    count as being an active admin - this is an exception to allow deletion/disable 
+    of users who are only in the governance group.
+    """
+    try:
+        keycloak_admin = get_keycloak_admin()
+        
+        # Check if user has admin roles
+        user_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+        user_role_names = [role["name"] for role in user_realm_roles]
+        
+        is_team_admin = "team_admin" in user_role_names
+        is_org_admin = "organization_admin" in user_role_names
+        
+        if not (is_team_admin or is_org_admin):
+            return False
+        
+        # For Team Admins: Check if they are currently assigned to any team
+        if is_team_admin:
+            # Get all teams and check if this user is the admin of any team
+            teams = get_all_teams()
+            for team in teams:
+                team_admins = get_team_admins(team["id"])
+                for admin in team_admins:
+                    if admin["id"] == user_id:
+                        return True
+        
+        # For Organization Admins: Check if they are currently assigned to any organization
+        if is_org_admin:
+            # Get all organizations (top-level groups) and check if this user is the admin
+            all_groups = keycloak_admin.get_groups()
+            for group in all_groups:
+                # Organizations are top-level groups (path count is 1)
+                # Exclude the "Governance Group" from blocking deletion/disable
+                if (group["path"].count("/") == 1 and 
+                    group.get("name") != "Governance Group"):
+                    org_members = keycloak_admin.get_group_members(group["id"])
+                    # First member is typically the admin
+                    if org_members and org_members[0]["id"] == user_id:
+                        return True
+        
+        return False
+        
+    except Exception as e:
+        # If there's an error, assume user might be an admin to be safe
+        return True
 
 
 def list_data_products_permissions(current_user):

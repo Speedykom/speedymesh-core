@@ -18,8 +18,19 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
       await deleteUserPermanently(userId).unwrap();
       toast.success(t('userDeletedSuccessfully'));
       onSuccess?.();
-    } catch (error) {
-      toast.error(t('userDeletionError'));
+    } catch (error: any) {
+      // Check if the error is specifically about admin role assignment
+      // RTK Query error structure: error.data contains the backend response
+      const errorMessage = error?.data?.errorMessage || error?.message || '';
+      if (
+        errorMessage.includes(
+          'currently assigned as a Team or Organization Admin'
+        )
+      ) {
+        toast.error(t('userAdminDeleteError'));
+      } else {
+        toast.error(t('userDeletionError'));
+      }
     } finally {
       onClose();
     }

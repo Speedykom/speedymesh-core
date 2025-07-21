@@ -46,7 +46,7 @@ const AddDag: React.FC = () => {
           name="hopFilePath"
           value={formData.hopFilePath}
           onChange={handleChange}
-          className="block w-full px-1 py-3  rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
+          className="block w-full px-1 py-3  rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
         />
       </div>
       <div className="my-4">
@@ -58,7 +58,7 @@ const AddDag: React.FC = () => {
           name="hopProjectFolder"
           value={formData.hopProjectFolder}
           onChange={handleChange}
-          className="block w-full px-1 rounded-md py-3  border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
+          className="block w-full px-1 rounded-md py-3  border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
         />
       </div>
       <div className="my-4">
@@ -70,7 +70,7 @@ const AddDag: React.FC = () => {
           name="hopProjectName"
           value={formData.hopProjectName}
           onChange={handleChange}
-          className="block w-full px-1 py-3  rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
+          className="block w-full px-1 py-3  rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
         />
       </div>
       <div className="my-4">
@@ -82,7 +82,7 @@ const AddDag: React.FC = () => {
           name="hopEnvName"
           value={formData.hopEnvName}
           onChange={handleChange}
-          className="block w-full px-1 py-3 rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
+          className="block w-full px-1 py-3 rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
         />
       </div>
       <div className="my-4">
@@ -97,7 +97,7 @@ const AddDag: React.FC = () => {
           name="hopEnvConfigFileNamePaths"
           value={formData.hopEnvConfigFileNamePaths}
           onChange={handleChange}
-          className="block w-full px-1 py-3 rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
+          className="block w-full px-1 py-3 rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
         />
       </div>
       <div className="my-4">
@@ -109,7 +109,7 @@ const AddDag: React.FC = () => {
           name="hopRunConfig"
           value={formData.hopRunConfig}
           onChange={handleChange}
-          className="block w-full px-1 py-3 rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500"
+          className="block w-full px-1 py-3 rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
         />
       </div>
       <div className="flex justify-between">

@@ -21,9 +21,10 @@ import {
 } from '../pipeline';
 import { useTranslation } from 'react-i18next';
 import { periods } from '@/common/utils/dhis2';
-import { Template, Period, Unit } from '../interface';
+import type { Template, Period, Unit } from '../interface';
 import CryptoJS from 'crypto-js';
 import getConfig from 'next/config';
+import { X, Upload, FileText } from 'lucide-react';
 
 interface AddPipelineProps {
   state: boolean;
@@ -311,376 +312,461 @@ export const AddPipeline = ({
   };
 
   const footer = (
-    <div className="flex justify-start space-x-2 px-3 mb-3">
+    <div className="flex flex-col sm:flex-row justify-start space-y-2 sm:space-y-0 sm:space-x-2 px-6 py-4 bg-gray-50 border-t border-gray-200">
       <Button
         type="submit"
         loading={isLoading}
         disabled={isLoading}
-        className="bg-primary border-0 mt-4"
+        className="w-full sm:w-auto bg-primary hover:bg-primary/90 border-0 text-white font-medium px-6 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
         onClick={handleSubmit(onFinish)}
       >
         {t('submit')}
       </Button>
       <Button
         onClick={cancel}
-        className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
+        className="w-full sm:w-auto bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-6 py-2.5 rounded-lg transition-colors duration-200"
       >
         {t('cancel')}
       </Button>
     </div>
   );
 
+  const customHeader = (
+    <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-white">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
+          <FileText className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900">
+            {t('addPipeline')}
+          </h2>
+          <p className="text-sm text-gray-500">Create a new data pipeline</p>
+        </div>
+      </div>
+      <button
+        onClick={cancel}
+        className="p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200 group"
+      >
+        <X className="w-5 h-5 text-gray-400 group-hover:text-gray-600" />
+      </button>
+    </div>
+  );
+
   return (
     <Drawer
-      title={t('addPipeline')}
+      title=""
       isOpen={state}
       onClose={cancel}
       placement="right"
-      width={200}
+      width={400}
       footer={footer}
+      customHeader={customHeader}
     >
-      {condition && (
-        <TabGroup index={selectedTabIndex} onIndexChange={setSelectedTabIndex}>
-          <TabList className="flex border-b border-gray-300">
-            <Tab className="flex-1 flex items-center justify-center px-4 py-2 text-gray-600  focus:outline-none text-center ">
-              {t('simplePipeline')}
-            </Tab>
-            <Tab className="flex-1 flex items-center justify-center px-4 py-2 text-gray-600  focus:outline-none text-center">
-              {t('advancedPipeline')}
-            </Tab>
-          </TabList>
-          <TabPanels>
-            {/* Simple Pipeline Tab */}
-            <TabPanel>
-              <div className="w-96 px-3">
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="name"
-                  >
-                    {t('name')}*
-                  </label>
-                  <TextInput
-                    type="text"
-                    className="w-full h-12"
-                    value={formData.name}
-                    placeholder={t('enterName')}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                  />
-                  {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                  )}
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="template"
-                  >
-                    {t('template')}*
-                  </label>
-                  <TextInput
-                    id="template"
-                    disabled
-                    placeholder={template?.name}
-                    className="w-full"
-                  />
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="descriptiond"
-                  >
-                    Description*
-                  </label>
-                  <TextInput
-                    type="text"
-                    className="w-full h-12"
-                    value={formData.description}
-                    placeholder={t('descPlaceholder')}
-                    onChange={(e) =>
-                      handleInputChange('description', e.target.value)
-                    }
-                  />
-                  {errors.description && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.description}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </TabPanel>
-            {/* Advanced Pipeline Tab */}
-            <TabPanel>
-              <div className="w-96 px-3">
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="name"
-                  >
-                    {t('name')}*
-                  </label>
-                  <TextInput
-                    type="text"
-                    className="w-full h-12"
-                    value={formData.name}
-                    placeholder={t('enterName')}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                  />
-                  {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                  )}
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="template"
-                  >
-                    {t('template')}*
-                  </label>
-                  <TextInput
-                    id="template"
-                    disabled
-                    placeholder={template?.name}
-                    className="w-full"
-                  />
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="descriptiond"
-                  >
-                    Description*
-                  </label>
-                  <TextInput
-                    type="text"
-                    className="w-full h-12"
-                    value={formData.description}
-                    placeholder={t('descPlaceholder')}
-                    onChange={(e) =>
-                      handleInputChange('description', e.target.value)
-                    }
-                  />
-                  {errors.description && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.description}
-                    </p>
-                  )}
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="urlName"
-                  >
-                    {t('urlName')}*
-                  </label>
-                  <TextInput
-                    type="text"
-                    className="w-full h-12"
-                    value={formData.urlName}
-                    placeholder={t('enterURL')}
-                    onChange={(e) =>
-                      handleInputChange('urlName', e.target.value)
-                    }
-                  />
-                  {(errors.urlName || connexionErrors.urlName) && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.urlName || connexionErrors.urlName}
-                    </p>
-                  )}
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="userName"
-                  >
-                    {t('user.username')}*
-                  </label>
-                  <TextInput
-                    type="text"
-                    className="w-full h-12"
-                    value={formData.userName}
-                    placeholder={t('enterUserName')}
-                    onChange={(e) =>
-                      handleInputChange('userName', e.target.value)
-                    }
-                  />
-                  {(errors.userName || connexionErrors.userName) && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.userName || connexionErrors.userName}
-                    </p>
-                  )}
-                </div>
-                <div className="relative w-full mb-3">
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="password"
-                  >
-                    {t('password')}*
-                  </label>
-                  <TextInput
-                    type="password"
-                    className="w-full h-12"
-                    value={formData.password}
-                    placeholder={t('enterPassword')}
-                    onChange={(e) =>
-                      handleInputChange('password', e.target.value)
-                    }
-                  />
-                  {(errors.password || connexionErrors.password) && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.password || connexionErrors.password}
-                    </p>
-                  )}
-                </div>
-                <div className="flex justify-center">
-                  <Button
-                    type="button"
-                    loading={resourcesIsLoading}
-                    disabled={resourcesIsLoading}
-                    className="bg-primary border-0 mb-2"
-                    onClick={onConnexion}
-                  >
-                    Connexion
-                  </Button>
-                </div>
-                <div>
-                  {' '}
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2"
-                    htmlFor="orgUnitLevel"
-                  >
-                    {t('orgUnitLevel')}*
-                  </label>
-                  <Select
-                    disabled={disabledFields}
-                    placeholder={t('selectOrgUnit')}
-                    value={formData.orgUnitLevel}
-                    onValueChange={(value) =>
-                      handleInputChange('orgUnitLevel', value)
-                    }
-                  >
-                    {allResourcesData?.organisationUnitLevels?.map(
-                      (unit: Unit) => (
-                        <SelectItem key={unit.id} value={unit.id}>
-                          {t(unit.displayName)}
-                        </SelectItem>
-                      )
+      <div className="p-6">
+        {condition && (
+          <TabGroup
+            index={selectedTabIndex}
+            onIndexChange={setSelectedTabIndex}
+          >
+            <TabList className="flex border border-gray-200 rounded-lg p-1 bg-gray-50 mb-6">
+              <Tab className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 focus:outline-none rounded-md transition-colors duration-200 data-[selected]:bg-white data-[selected]:text-primary data-[selected]:shadow-sm">
+                {t('simplePipeline')}
+              </Tab>
+              <Tab className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 focus:outline-none rounded-md transition-colors duration-200 data-[selected]:bg-white data-[selected]:text-primary data-[selected]:shadow-sm">
+                {t('advancedPipeline')}
+              </Tab>
+            </TabList>
+            <TabPanels>
+              {/* Simple Pipeline Tab */}
+              <TabPanel>
+                <div className="space-y-6">
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="name"
+                    >
+                      {t('name')} <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="text"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.name}
+                      placeholder={t('enterName')}
+                      onChange={(e) =>
+                        handleInputChange('name', e.target.value)
+                      }
+                    />
+                    {errors.name && (
+                      <p className="text-red-500 text-sm mt-1">{errors.name}</p>
                     )}
-                  </Select>
-                  {errors.orgUnitLevel && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.orgUnitLevel}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  {' '}
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
-                    htmlFor="period"
-                  >
-                    {t('period')}*
-                  </label>
-                  <Select
-                    disabled={disabledFields}
-                    className="mb-3"
-                    placeholder={t('selectPeriod')}
-                    value={formData.period}
-                    onValueChange={(value) =>
-                      handleInputChange('period', value)
-                    }
-                  >
-                    {periods.map((period: Period) => (
-                      <SelectItem key={period.value} value={period.value}>
-                        {t(period.label)}
-                      </SelectItem>
-                    ))}
-                  </Select>
-                  {errors.period && (
-                    <p className="text-red-500 text-xs mt-1 mb-4">
-                      {errors.period}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label
-                    className="block text-blueGray-600 text-xs font-bold mb-2 mt-2"
-                    htmlFor="dataElements"
-                  >
-                    {t('dataElements')}*
-                  </label>
-                  <MultiSelect
-                    disabled={disabledFields}
-                    placeholder={t('selectDataElements')}
-                    value={formData.dataElements}
-                    onValueChange={(value: any) =>
-                      handleInputChange('dataElements', value)
-                    }
-                    className="w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary mb-2"
-                  >
-                    {allResourcesData?.dataElements?.map((unit: Unit) => (
-                      <MultiSelectItem key={unit.id} value={unit.id}>
-                        {t(unit.displayName)}
-                      </MultiSelectItem>
-                    ))}
-                  </MultiSelect>
+                  </div>
 
-                  {errors.dataElements && (
-                    <p className="text-red-500 text-xs mt-1 mb-4">
-                      {errors.dataElements}
-                    </p>
-                  )}
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="template"
+                    >
+                      {t('template')} <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      id="template"
+                      disabled
+                      placeholder={template?.name}
+                      className="w-full rounded-lg bg-gray-50 border-gray-200"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="description"
+                    >
+                      Description <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="text"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.description}
+                      placeholder={t('descPlaceholder')}
+                      onChange={(e) =>
+                        handleInputChange('description', e.target.value)
+                      }
+                    />
+                    {errors.description && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Upload Files
+                    </label>
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
+                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                        <Upload className="w-6 h-6 text-primary" />
+                      </div>
+                      <p className="text-sm text-gray-600 mb-2">
+                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
+                          Click to upload
+                        </span>{' '}
+                        or drag and drop
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        PNG, JPG, PDF up to 10MB
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </TabPanel>
-          </TabPanels>
-        </TabGroup>
-      )}
-      {!condition && (
-        <>
-          <div className="w-96 px-3">
-            <div className="relative w-full mb-3">
+              </TabPanel>
+
+              <TabPanel>
+                <div className="space-y-6">
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="name"
+                    >
+                      {t('name')} <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="text"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.name}
+                      placeholder={t('enterName')}
+                      onChange={(e) =>
+                        handleInputChange('name', e.target.value)
+                      }
+                    />
+                    {errors.name && (
+                      <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="template"
+                    >
+                      {t('template')} <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      id="template"
+                      disabled
+                      placeholder={template?.name}
+                      className="w-full rounded-lg bg-gray-50 border-gray-200"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="description"
+                    >
+                      Description <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="text"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.description}
+                      placeholder={t('descPlaceholder')}
+                      onChange={(e) =>
+                        handleInputChange('description', e.target.value)
+                      }
+                    />
+                    {errors.description && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="urlName"
+                    >
+                      {t('urlName')} <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="text"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.urlName}
+                      placeholder={t('enterURL')}
+                      onChange={(e) =>
+                        handleInputChange('urlName', e.target.value)
+                      }
+                    />
+                    {(errors.urlName || connexionErrors.urlName) && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.urlName || connexionErrors.urlName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="userName"
+                    >
+                      {t('user.username')}{' '}
+                      <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="text"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.userName}
+                      placeholder={t('enterUserName')}
+                      onChange={(e) =>
+                        handleInputChange('userName', e.target.value)
+                      }
+                    />
+                    {(errors.userName || connexionErrors.userName) && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.userName || connexionErrors.userName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="password"
+                    >
+                      {t('password')} <span className="text-red-500">*</span>
+                    </label>
+                    <TextInput
+                      type="password"
+                      className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                      value={formData.password}
+                      placeholder={t('enterPassword')}
+                      onChange={(e) =>
+                        handleInputChange('password', e.target.value)
+                      }
+                    />
+                    {(errors.password || connexionErrors.password) && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.password || connexionErrors.password}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex justify-center">
+                    <Button
+                      type="button"
+                      loading={resourcesIsLoading}
+                      disabled={resourcesIsLoading}
+                      className="bg-primary hover:bg-primary/90 border-0 text-white font-medium px-8 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
+                      onClick={onConnexion}
+                    >
+                      {resourcesIsLoading ? 'Connecting...' : 'Test Connection'}
+                    </Button>
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="orgUnitLevel"
+                    >
+                      {t('orgUnitLevel')}{' '}
+                      <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      disabled={disabledFields}
+                      placeholder={t('selectOrgUnit')}
+                      value={formData.orgUnitLevel}
+                      onValueChange={(value) =>
+                        handleInputChange('orgUnitLevel', value)
+                      }
+                      className="rounded-lg"
+                    >
+                      {allResourcesData?.organisationUnitLevels?.map(
+                        (unit: Unit) => (
+                          <SelectItem key={unit.id} value={unit.id}>
+                            {t(unit.displayName)}
+                          </SelectItem>
+                        )
+                      )}
+                    </Select>
+                    {errors.orgUnitLevel && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.orgUnitLevel}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="period"
+                    >
+                      {t('period')} <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      disabled={disabledFields}
+                      placeholder={t('selectPeriod')}
+                      value={formData.period}
+                      onValueChange={(value) =>
+                        handleInputChange('period', value)
+                      }
+                      className="rounded-lg"
+                    >
+                      {periods.map((period: Period) => (
+                        <SelectItem key={period.value} value={period.value}>
+                          {t(period.label)}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                    {errors.period && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.period}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-sm font-medium text-gray-700 mb-2"
+                      htmlFor="dataElements"
+                    >
+                      {t('dataElements')}{' '}
+                      <span className="text-red-500">*</span>
+                    </label>
+                    <MultiSelect
+                      disabled={disabledFields}
+                      placeholder={t('selectDataElements')}
+                      value={formData.dataElements}
+                      onValueChange={(value: any) =>
+                        handleInputChange('dataElements', value)
+                      }
+                      className="w-full rounded-lg border-gray-300 shadow-sm focus:border-primary focus:ring-primary"
+                    >
+                      {allResourcesData?.dataElements?.map((unit: Unit) => (
+                        <MultiSelectItem key={unit.id} value={unit.id}>
+                          {t(unit.displayName)}
+                        </MultiSelectItem>
+                      ))}
+                    </MultiSelect>
+                    {errors.dataElements && (
+                      <p className="text-red-500 text-sm mt-1">
+                        {errors.dataElements}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Upload Configuration Files
+                    </label>
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
+                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                        <Upload className="w-6 h-6 text-primary" />
+                      </div>
+                      <p className="text-sm text-gray-600 mb-2">
+                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
+                          Click to upload
+                        </span>{' '}
+                        or drag and drop
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        JSON, XML, CSV up to 10MB
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </TabPanel>
+            </TabPanels>
+          </TabGroup>
+        )}
+
+        {!condition && (
+          <div className="space-y-6">
+            <div>
               <label
-                className="block text-blueGray-600 text-xs font-bold mb-2"
+                className="block text-sm font-medium text-gray-700 mb-2"
                 htmlFor="name"
               >
-                {t('name')}*
+                {t('name')} <span className="text-red-500">*</span>
               </label>
               <TextInput
                 type="text"
-                className="w-full h-12"
+                className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
                 value={formData.name}
                 placeholder={t('enterName')}
                 onChange={(e) => handleInputChange('name', e.target.value)}
               />
               {errors.name && (
-                <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                <p className="text-red-500 text-sm mt-1">{errors.name}</p>
               )}
             </div>
-            <div className="relative w-full mb-3">
+
+            <div>
               <label
-                className="block text-blueGray-600 text-xs font-bold mb-2"
+                className="block text-sm font-medium text-gray-700 mb-2"
                 htmlFor="template"
               >
-                {t('template')}*
+                {t('template')} <span className="text-red-500">*</span>
               </label>
               <TextInput
                 id="template"
                 disabled
                 placeholder={template?.name}
-                className="w-full"
+                className="w-full rounded-lg bg-gray-50 border-gray-200"
               />
             </div>
-            <div className="relative w-full mb-3">
+
+            <div>
               <label
-                className="block text-blueGray-600 text-xs font-bold mb-2"
-                htmlFor="descriptiond"
+                className="block text-sm font-medium text-gray-700 mb-2"
+                htmlFor="description"
               >
-                Description*
+                Description <span className="text-red-500">*</span>
               </label>
               <TextInput
                 type="text"
-                className="w-full h-12"
+                className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
                 value={formData.description}
                 placeholder={t('descPlaceholder')}
                 onChange={(e) =>
@@ -688,14 +774,34 @@ export const AddPipeline = ({
                 }
               />
               {errors.description && (
-                <p className="text-red-500 text-xs mt-1">
+                <p className="text-red-500 text-sm mt-1">
                   {errors.description}
                 </p>
               )}
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Upload Files
+              </label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                  <Upload className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-sm text-gray-600 mb-2">
+                  <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
+                    Click to upload
+                  </span>{' '}
+                  or drag and drop
+                </p>
+                <p className="text-xs text-gray-500">
+                  PNG, JPG, PDF up to 10MB
+                </p>
+              </div>
+            </div>
           </div>
-        </>
-      )}
+        )}
+      </div>
     </Drawer>
   );
 };

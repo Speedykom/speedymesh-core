@@ -57,7 +57,7 @@ export default function AgreementEdge({
         y={labelY - 17}
         onClick={handleEdgeClick}
       >
-        <div className="text-[10px] rounded text-center shadow-sm font-semibold text-green-900">
+        <div className="text-[10px] rounded text-center shadow-sm font-semibold text-primary">
           {(data as AgreementEdgeData).agreements?.length || 0} Agreements
         </div>
       </foreignObject>

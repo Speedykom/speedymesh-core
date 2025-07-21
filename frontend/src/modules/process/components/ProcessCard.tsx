@@ -12,10 +12,10 @@ import Stepper from './Stepper';
 import { useTranslation } from 'react-i18next';
 import punycode from 'punycode';
 
-import { PipelineList } from '@/modules/pipeline/interface';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 interface ProcessCardProps {
   process: DagDetails;
-  pipelineList: PipelineList;
+  pipelineList: PaginatedResponse<PipelineData>;
   showDisabled: boolean;
   latest_dag_run_status: string | null;
 }
@@ -119,7 +119,7 @@ export default function ProcessCard({
                           latest_dag_run_status === 'failed'
                             ? 'bg-red-100 text-red-500'
                             : latest_dag_run_status === 'success'
-                              ? 'bg-green-100 text-green-500'
+                              ? 'bg-green-100 text-primary'
                               : 'bg-gray-100 text-gray-500'
                         }`}
                       >

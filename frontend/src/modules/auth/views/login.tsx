@@ -1,68 +1,80 @@
+'use client';
+
 import { useAuth } from '@/common/hooks/use-auth';
 import { Button } from '@tremor/react';
 import Image from 'next/image';
 
 export default function LoginForm() {
   const { signInWithKeyCloak } = useAuth();
+
   return (
     <>
-      <div className="hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-40">
-        <div className="space-y-10">
-          <div className="space-y-2">
-            <h1 className="font-bold text-5xl">Welcome To SpeedyMesh</h1>
-            <h3 className="text-[#8A8A8A] text-lg">
-              SpeedyMesh Data Platform.
-            </h3>
+      <div className="font-poppins bg-white hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-40">
+        <div className="space-y-8">
+          <div className="space-y-4">
+            <h1 className="font-bold text-5xl text-gray-900">
+              Welcome to SpeedyMesh
+            </h1>
+            <div className="max-w-xl">
+              <p className="text-gray-600 text-lg leading-relaxed">
+                A secure and scalable platform for decentralized data sharing.
+              </p>
+              <p className="text-gray-600 text-lg leading-relaxed">
+                Built for trust, interoperability, and cross-sector
+                collaboration.
+              </p>
+            </div>
           </div>
           <Button
             type="button"
-            className="w-96 bg-[#00764B] hover:bg-[#00764B] text-white rounded-sm border-0 py-4 text-sm"
+            className="w-80 bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
             onClick={signInWithKeyCloak}
           >
-            Log In
+            Login
           </Button>
         </div>
         <div>
           <Image
             src={'/speedymesh/speedymesh.png'}
-            width={360}
-            height={360}
+            width={400}
+            height={400}
             alt={'SpeedyMesh logo'}
           />
         </div>
       </div>
-      <div className="flex md:hidden flex-col justify-center items-center h-[80vh] px-4">
-        <div className="mb-8">
+
+      <div className="flex md:hidden flex-col justify-center items-center h-[80vh] px-6">
+        <div className="mb-10">
           <Image
             src={'/speedymesh/speedymesh.png'}
-            width={240}
-            height={240}
+            width={280}
+            height={280}
             alt={'SpeedyMesh logo'}
           />
         </div>
-        <div className="space-y-6 text-center">
-          <div className="space-y-2">
-            <h1 className="font-bold text-3xl">Welcome To SpeedyMesh</h1>
-            <h3 className="text-[#8A8A8A] text-base">
-              SpeedyMesh Data Platform.
-            </h3>
+        <div className="space-y-8 text-center">
+          <div className="space-y-4">
+            <h1 className="font-bold text-3xl text-gray-900">
+              Welcome to SpeedyMesh
+            </h1>
+            <div>
+              <p className="text-gray-600 text-sm leading-relaxed">
+                A secure and scalable platform for decentralized data sharing.
+              </p>
+              <p className="text-gray-600 text-sm leading-relaxed">
+                Built for trust, interoperability, and cross-sector
+                collaboration.
+              </p>
+            </div>
           </div>
           <Button
             type="button"
-            className="w-full max-w-xs bg-[#00764B] hover:bg-[#00764B] text-white rounded-sm border-0 py-3 text-sm"
+            className="w-full max-w-xs bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
             onClick={signInWithKeyCloak}
           >
-            Log In
+            Login
           </Button>
         </div>
-      </div>
-      <div className="flex justify-center items-end h-[20vh]">
-        <Image
-          src={'/speedymesh/speedymesh.png'}
-          width={300}
-          height={300}
-          alt="SpeedyMesh logo"
-        />
       </div>
     </>
   );

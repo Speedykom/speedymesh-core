@@ -3,7 +3,7 @@ import { AiOutlineSchedule } from 'react-icons/ai';
 import React, { useState } from 'react';
 import DataSourceSelection from './StepperElements/DataSourceSelection';
 import Orchestration from './StepperElements/Orchestration';
-import { PipelineList } from '@/modules/pipeline/interface';
+import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/buildInitiate';
 import AnalyticsDataModel from './StepperElements/AnalyticsDataModel';
 import Charts from './StepperElements/Charts';
@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 interface StepperProps {
   pipeline: string;
-  pipelineList: PipelineList;
+  pipelineList: PaginatedResponse<PipelineData>;
   dagId: string;
   refetch: () => QueryActionCreatorResult<any>;
   description: string;

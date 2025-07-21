@@ -2,22 +2,23 @@ import React, { ReactNode, useRef } from 'react';
 import ReactDom from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
-interface props {
+interface DrawerProps {
   children: ReactNode;
-  title: string;
+  title: string | React.ReactNode;
   isOpen: boolean;
   onClose: () => void;
-  placement?: string;
+  placement?: 'left' | 'right' | 'top' | 'bottom';
   width?: number;
   footer?: ReactNode;
   createContractIndex?: number;
+  customHeader?: ReactNode;
 }
 
-const Portal = ({ children }: Pick<props, 'children'>) => {
+const Portal = ({ children }: Pick<DrawerProps, 'children'>) => {
   return ReactDom.createPortal(children, document.body);
 };
 
-const Drawer = ({
+const Drawer: React.FC<DrawerProps> = ({
   children,
   title,
   isOpen,
@@ -25,17 +26,18 @@ const Drawer = ({
   createContractIndex,
   placement = 'left',
   footer,
-}: props) => {
-  const drawerRef = useRef<any>();
+  customHeader,
+  width,
+}) => {
+  const drawerRef = useRef<HTMLDivElement>(null);
 
-  const checkAndCloseDrawer = (e: any) => {
-    if (drawerRef?.current?.contains(e.target)) return;
+  const checkAndCloseDrawer = (e: React.MouseEvent) => {
+    if (drawerRef.current?.contains(e.target as Node)) return;
     onClose();
   };
 
   const wrapperClasses = () => {
     if (isOpen) return 'top-0 bottom-0 left-0 right-0';
-
     switch (placement) {
       case 'right':
         return 'w-0 top-0 bottom-0 right-0';
@@ -51,42 +53,52 @@ const Drawer = ({
   const drawerClasses = () => {
     switch (placement) {
       case 'right':
-        return `right-0  h-full ${!isOpen ? ' translate-x-full' : ''}`;
+        return `right-0 h-full ${!isOpen ? 'translate-x-full' : ''}`;
       case 'left':
-        return `left-0  h-full ${!isOpen ? ' -translate-x-full' : ''}`;
+        return `left-0 h-full ${!isOpen ? '-translate-x-full' : ''}`;
       case 'top':
-        return `top-0  ${!isOpen ? ' -translate-y-full' : ''}`;
+        return `top-0 w-full ${!isOpen ? '-translate-y-full' : ''}`;
       case 'bottom':
-        return `bottom-0  w-full ${!isOpen ? ' translate-y-full' : ''}`;
+        return `bottom-0 w-full ${!isOpen ? 'translate-y-full' : ''}`;
     }
   };
 
   return (
-    <>
-      <Portal>
+    <Portal>
+      <div
+        className={`fixed z-[1000] mt-16 ${wrapperClasses()}`}
+        onClick={checkAndCloseDrawer}
+      >
+        <div className="absolute w-full h-full bg-black bg-opacity-30" />
         <div
-          className={`fixed z-[1000] mt-16 ${wrapperClasses()}`}
-          onClick={checkAndCloseDrawer}
+          ref={drawerRef}
+          className={`
+            absolute flex
+            ${createContractIndex === 51 ? 'w-[620px]' : 'w-[420px]'}
+            flex-col bg-white transition duration-500 overflow-auto
+            ${drawerClasses()}
+          `}
+          style={width ? { width } : undefined}
         >
-          <div className="absolute w-full h-full bg-black bg-opacity-30" />
-          <div
-            ref={drawerRef}
-            className={`absolute flex ${
-              createContractIndex === 51 ? 'w-[620px]' : 'w-[420px]'
-            } flex-col bg-white transition duration-500 overflow-auto ${drawerClasses()}`}
-          >
+          {customHeader ? (
+            <div className="p-0">{customHeader}</div>
+          ) : (
             <div className="flex justify-between items-center p-6">
               <div className="font-semibold text-lg">{title}</div>
               <button onClick={onClose}>
                 <FiX />
               </button>
             </div>
-            <div>{children}</div>
-            <footer className="mt-auto border-t py-2">{footer}</footer>
-          </div>
+          )}
+
+          <div className="p-6 flex-1 overflow-auto">{children}</div>
+
+          {footer && (
+            <footer className="mt-auto border-t py-2 px-6">{footer}</footer>
+          )}
         </div>
-      </Portal>
-    </>
+      </div>
+    </Portal>
   );
 };
 

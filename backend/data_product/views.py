@@ -805,9 +805,10 @@ class DataProductTokenViewSet(ViewSet):
 
         data_product_id = kwargs.get("data_product_id")
         token_name = request.data.get('token_name')
-        data_product = DataProduct.objects.get(id=data_product_id)
         
-        if not data_product:
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
             return Response(
                 {"error": "data product not found"},
                 status=status.HTTP_404_NOT_FOUND

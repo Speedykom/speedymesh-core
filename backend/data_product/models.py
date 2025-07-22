@@ -70,6 +70,9 @@ class AccessToken(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.expires_at:
+            from django.utils.timezone import now
+            if not self.created_at:
+                self.created_at = now()
             self.expires_at = self.created_at + timedelta(hours=24)
         super().save(*args, **kwargs)
 

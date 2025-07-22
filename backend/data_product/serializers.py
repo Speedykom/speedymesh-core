@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import DataProduct, ValidationResult
 from .models import AccessToken
 from django.utils.timezone import now
+from datetime import timedelta
 
 
 class DataProductSerializer(serializers.ModelSerializer):

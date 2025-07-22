@@ -59,6 +59,7 @@ const DATA_OBJECT_TYPES = [
 const LOGICAL_TYPES = [
   { value: 'string', label: 'STRING', icon: Type, color: 'bg-blue-500' },
   { value: 'integer', label: 'INTEGER', icon: Hash, color: 'bg-green-500' },
+  { value: 'bigint', label: 'BIGINT', icon: Hash, color: 'bg-emerald-700' },
   { value: 'double', label: 'DOUBLE', icon: Hash, color: 'bg-purple-500' },
   {
     value: 'timestamp',

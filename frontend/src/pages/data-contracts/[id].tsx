@@ -586,7 +586,7 @@ export default function ContractDetailsPage() {
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                           {contract.schema.properties.map(
-                            (field: any, index: number) => {
+                            (field: Record<string, any>, index: number) => {
                               const constraints = Object.keys(field)
                                 .filter(
                                   (key) =>
@@ -754,7 +754,10 @@ export default function ContractDetailsPage() {
                                         key !== 'type' &&
                                         key !== 'query'
                                     )
-                                    .map((key) => `${key}: ${(qc as any)[key]}`)
+                                    .map(
+                                      (key) =>
+                                        `${key}: ${JSON.stringify((qc as any)[key])}`
+                                    )
                                     .join(', ')}
                                 </td>
                               </tr>
@@ -787,7 +790,8 @@ export default function ContractDetailsPage() {
                                             key !== 'query'
                                         )
                                         .map(
-                                          (key) => `${key}: ${(qc as any)[key]}`
+                                          (key) =>
+                                            `${key}: ${JSON.stringify((qc as any)[key])}`
                                         )
                                         .join(', ')}
                                     </td>

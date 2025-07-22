@@ -39,7 +39,7 @@ import {
 } from '@tremor/react';
 import { motion } from 'framer-motion';
 import {
-  ConstraintValue,
+  ConstraintValueType,
   QualityCheck,
   TransformedDataContract,
   YamlProperty,
@@ -132,7 +132,7 @@ export const EditDataContract = ({
     property?: string;
     type: string;
     query: string;
-    constraints: { operator: string; value: ConstraintValue }[];
+    constraints: { operator: string; value: ConstraintValueType }[];
   }>({
     name: '',
     level: '',
@@ -175,7 +175,7 @@ export const EditDataContract = ({
           } else {
             return {
               operator: c.operator,
-              value: parseConstraintValue(c.operator, String(c.value)),
+              value: parseConstraintValue(c.operator, c.value),
             };
           }
         }),
@@ -316,8 +316,8 @@ export const EditDataContract = ({
 
   const parseConstraintValue = (
     operator: string,
-    value: string | [string, string] | number | boolean
-  ): ConstraintValue => {
+    value: ConstraintValueType
+  ): ConstraintValueType => {
     if (operator === 'mustBeBetween' || operator === 'mustNotBeBetween') {
       if (Array.isArray(value)) {
         const [min, max] = value;
@@ -620,8 +620,8 @@ export const EditDataContract = ({
                     ),
                   quality: property.quality?.map((qc: QualityCheck) => ({
                     name: qc.name,
-                    level: qc.property ? 'Property' : 'Object',
-                    property: qc.property,
+                    level: 'Property',
+                    property: property.name,
                     type: qc.type.toUpperCase(),
                     query: qc.query,
                     constraints: Object.keys(qc)

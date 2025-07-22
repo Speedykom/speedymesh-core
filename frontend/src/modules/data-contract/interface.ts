@@ -50,10 +50,10 @@ export interface QualityCheck {
 
 export interface Constraint {
   operator: string;
-  value: ConstraintValue;
+  value: ConstraintValueType;
 }
 
-export type ConstraintValue =
+export type ConstraintValueType =
   | number
   | string
   | boolean
@@ -69,7 +69,7 @@ export interface YamlProperty
 
 export interface YamlQualityCheck
   extends Omit<QualityCheck, 'constraints' | 'level' | 'property'> {
-  [key: string]: ConstraintValue | undefined; // For quality check constraints as keys
+  [key: string]: ConstraintValueType | undefined; // For quality check constraints as keys
 }
 
 export interface YamlSchema {

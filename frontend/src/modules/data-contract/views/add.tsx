@@ -51,11 +51,11 @@ import { useCreateDataContractMutation } from '@/modules/data-contract/data-cont
 import type {
   Property,
   QualityCheck,
-  ConstraintValue,
   YamlSchema,
   YamlProperty,
   YamlQualityCheck,
   TransformedDataContract,
+  ConstraintValueType,
 } from '../interface';
 import {
   isValidObjectOrPropertyName,
@@ -152,7 +152,7 @@ export const AddDataContract = ({
     property?: string;
     type: string;
     query: string;
-    constraints: { operator: string; value: ConstraintValue }[];
+    constraints: { operator: string; value: ConstraintValueType }[];
   }>({
     name: '',
     level: '',
@@ -309,7 +309,7 @@ export const AddDataContract = ({
           } else {
             return {
               operator: c.operator,
-              value: parseConstraintValue(c.operator, String(c.value)),
+              value: parseConstraintValue(c.operator, c.value),
             };
           }
         }),
@@ -449,8 +449,8 @@ export const AddDataContract = ({
 
   const parseConstraintValue = (
     operator: string,
-    value: string | [string, string] | number | boolean
-  ): ConstraintValue => {
+    value: ConstraintValueType
+  ): ConstraintValueType => {
     if (operator === 'mustBeBetween' || operator === 'mustNotBeBetween') {
       if (Array.isArray(value)) {
         const [min, max] = value;

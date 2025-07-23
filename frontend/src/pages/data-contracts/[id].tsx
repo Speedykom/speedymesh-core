@@ -1,4 +1,5 @@
-import React, { useState, Fragment } from 'react';
+import type React from 'react';
+import { useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
 import {
   useGetDataContractQuery,
@@ -10,7 +11,7 @@ import {
 import DifferenceViewer from '../../modules/data-contract/views/DifferenceViewer';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useSelector } from 'react-redux';
-import {
+import type {
   DataContract,
   TeamMember,
   Version,
@@ -43,6 +44,7 @@ import {
   Clock,
   Loader2,
 } from 'lucide-react';
+import TopBar from '@/common/components/Dashboard/TopBar';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -175,9 +177,9 @@ export default function ContractDetailsPage() {
 
       await refetch();
       setShowYamlEditor(false);
-      toast.success(t('dataContract.yamlSaveSuccess'));
+      toast.success(t('dataContractDetails.yamlSaveSuccess'));
     } catch (e) {
-      toast.error(t('dataContract.yamlInvalidError'));
+      toast.error(t('dataContractDetails.yamlInvalidError'));
     }
   };
 
@@ -208,10 +210,10 @@ export default function ContractDetailsPage() {
   };
 
   const tabs = [
-    { id: 0, name: t('dataContract.GeneralInformation'), icon: Info },
-    { id: 1, name: t('dataContract.Schema'), icon: Database },
-    { id: 2, name: t('dataContract.YAMLRepresentation'), icon: Code2 },
-    { id: 3, name: t('dataContract.Versions'), icon: History },
+    { id: 0, name: t('dataContractDetails.generalInformation'), icon: Info },
+    { id: 1, name: t('dataContractDetails.schema'), icon: Database },
+    { id: 2, name: t('dataContractDetails.yamlRepresentation'), icon: Code2 },
+    { id: 3, name: t('dataContractDetails.versionsTab'), icon: History },
   ];
 
   if (isLoading || isLoadingVersions) {
@@ -221,7 +223,7 @@ export default function ContractDetailsPage() {
           <div className="flex items-center space-x-3 text-primary-600">
             <Loader2 className="w-8 h-8 animate-spin" />
             <div className="text-xl font-medium">
-              {t('dataContract.loading')}
+              {t('dataContractDetails.loading')}
             </div>
           </div>
         </div>
@@ -236,7 +238,7 @@ export default function ContractDetailsPage() {
           <div className="flex items-center space-x-3 text-red-600">
             <AlertTriangle className="w-8 h-8" />
             <div className="text-xl font-medium">
-              {t('dataContract.errorLoadingContractDetails')}
+              {t('dataContractDetails.errorLoadingContractDetails')}
             </div>
           </div>
         </div>
@@ -251,7 +253,7 @@ export default function ContractDetailsPage() {
           <div className="flex items-center space-x-3 text-gray-600">
             <FileText className="w-8 h-8" />
             <div className="text-xl font-medium">
-              {t('dataContract.contractNotFound')}
+              {t('dataContractDetails.contractNotFound')}
             </div>
           </div>
         </div>
@@ -261,6 +263,7 @@ export default function ContractDetailsPage() {
 
   return (
     <Layout>
+      <TopBar route="" />
       {showEditForm ? (
         <EditDataContract
           panelState={showEditForm}
@@ -274,7 +277,7 @@ export default function ContractDetailsPage() {
                 <div className="flex items-center space-x-3">
                   <Code2 className="w-6 h-6 text-primary-600" />
                   <h2 className="text-xl font-semibold text-gray-900">
-                    YAML Editor
+                    {t('dataContractDetails.yamlEditor')}
                   </h2>
                 </div>
                 <div className="flex items-center space-x-3">
@@ -283,14 +286,14 @@ export default function ContractDetailsPage() {
                     className="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 font-medium"
                   >
                     <Save className="w-4 h-4 mr-2" />
-                    Save YAML
+                    {t('dataContractDetails.saveYaml')}
                   </button>
                   <button
                     onClick={() => setShowYamlEditor(false)}
                     className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors duration-200 font-medium"
                   >
                     <X className="w-4 h-4 mr-2" />
-                    Cancel
+                    {t('dataContractDetails.cancel')}
                   </button>
                 </div>
               </div>
@@ -313,10 +316,10 @@ export default function ContractDetailsPage() {
               <button
                 onClick={() => router.push('/data-contracts')}
                 className="inline-flex items-center px-4 py-2 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors duration-200 font-medium"
-                title={t('dataContract.backTitle')}
+                title={t('dataContractDetails.backTitle')}
               >
                 <ArrowLeft className="w-5 h-5 mr-2" />
-                {t('dataContract.back')}
+                {t('dataContractDetails.back')}
               </button>
 
               {isOwner && (
@@ -326,14 +329,14 @@ export default function ContractDetailsPage() {
                     className="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 font-medium"
                   >
                     <Edit3 className="w-4 h-4 mr-2" />
-                    {t('dataContract.dataProductDetails.editButton')}
+                    {t('dataContractDetails.editButton')}
                   </button>
                   <button
                     onClick={handleYamlEditClick}
                     className="inline-flex items-center px-4 py-2 bg-primary-100 text-primary-700 rounded-lg hover:bg-primary-200 transition-colors duration-200 font-medium"
                   >
                     <Code2 className="w-4 h-4 mr-2" />
-                    Edit YAML
+                    {t('dataContractDetails.editYaml')}
                   </button>
                   <button
                     onClick={triggerDeleteConfirmation}
@@ -377,12 +380,12 @@ export default function ContractDetailsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="md:col-span-2">
                   <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                    Description
+                    {t('dataContractDetails.description')}
                   </h3>
                   <div className="space-y-3">
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Purpose:
+                        {t('dataContractDetails.purpose')}
                       </span>
                       <p className="text-gray-700 mt-1">
                         {contract.description.purpose}
@@ -390,7 +393,7 @@ export default function ContractDetailsPage() {
                     </div>
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Limitations:
+                        {t('dataContractDetails.limitations')}
                       </span>
                       <p className="text-gray-700 mt-1">
                         {contract.description.limitations}
@@ -398,7 +401,7 @@ export default function ContractDetailsPage() {
                     </div>
                     <div>
                       <span className="text-sm font-medium text-gray-500">
-                        Usage:
+                        {t('dataContractDetails.usage')}
                       </span>
                       <p className="text-gray-700 mt-1">
                         {contract.description.usage}
@@ -408,12 +411,12 @@ export default function ContractDetailsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                    Quick Stats
+                    {t('dataContractDetails.quickStats')}
                   </h3>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                       <span className="text-sm font-medium text-gray-600">
-                        Schema Type
+                        {t('dataContractDetails.schemaType')}
                       </span>
                       <span className="text-sm text-gray-900">
                         {contract.schema.physicalType}
@@ -421,7 +424,7 @@ export default function ContractDetailsPage() {
                     </div>
                     <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                       <span className="text-sm font-medium text-gray-600">
-                        Properties
+                        {t('dataContractDetails.properties')}
                       </span>
                       <span className="text-sm text-gray-900">
                         {contract.schema?.properties?.length || 0}
@@ -429,7 +432,7 @@ export default function ContractDetailsPage() {
                     </div>
                     <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                       <span className="text-sm font-medium text-gray-600">
-                        Versions
+                        {t('dataContractDetails.versions')}
                       </span>
                       <span className="text-sm text-gray-900">
                         {versions.length}
@@ -473,7 +476,7 @@ export default function ContractDetailsPage() {
                     <div className="space-y-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Contract Name
+                          {t('dataContractDetails.contractName')}
                         </label>
                         <div className="p-3 bg-gray-50 rounded-lg border">
                           <p className="text-gray-900">{contract.name}</p>
@@ -481,7 +484,7 @@ export default function ContractDetailsPage() {
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Status
+                          {t('dataContractDetails.status')}
                         </label>
                         <div
                           className={`inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium border ${getStatusColor(contract.status)}`}
@@ -496,7 +499,7 @@ export default function ContractDetailsPage() {
                     <div className="space-y-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Created Date
+                          {t('dataContractDetails.createdDate')}
                         </label>
                         <div className="p-3 bg-gray-50 rounded-lg border">
                           <p className="text-gray-900">
@@ -508,7 +511,7 @@ export default function ContractDetailsPage() {
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Owner
+                          {t('dataContractDetails.owner')}
                         </label>
                         <div className="p-3 bg-gray-50 rounded-lg border">
                           <p className="text-gray-900">
@@ -518,15 +521,14 @@ export default function ContractDetailsPage() {
                       </div>
                     </div>
                   </div>
-
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Description Details
+                      {t('dataContractDetails.descriptionDetails')}
                     </label>
                     <div className="space-y-4">
                       <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
                         <h4 className="font-medium text-blue-900 mb-2">
-                          Purpose
+                          {t('dataContractDetails.purpose')}
                         </h4>
                         <p className="text-blue-800">
                           {contract.description.purpose}
@@ -534,7 +536,7 @@ export default function ContractDetailsPage() {
                       </div>
                       <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
                         <h4 className="font-medium text-yellow-900 mb-2">
-                          Limitations
+                          {t('dataContractDetails.limitations')}
                         </h4>
                         <p className="text-yellow-800">
                           {contract.description.limitations}
@@ -542,7 +544,7 @@ export default function ContractDetailsPage() {
                       </div>
                       <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                         <h4 className="font-medium text-green-900 mb-2">
-                          Usage
+                          {t('dataContractDetails.usage')}
                         </h4>
                         <p className="text-green-800">
                           {contract.description.usage}
@@ -558,7 +560,7 @@ export default function ContractDetailsPage() {
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-gray-900">
-                      Schema Information
+                      {t('dataContractDetails.schemaInformation')}
                     </h3>
                     <div className="flex items-center space-x-2 text-sm text-gray-500">
                       <Database className="w-4 h-4" />
@@ -572,13 +574,13 @@ export default function ContractDetailsPage() {
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Column Name
+                              {t('dataContractDetails.columnName')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Data Type
+                              {t('dataContractDetails.dataType')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Constraints
+                              {t('dataContractDetails.constraints')}
                             </th>
                           </tr>
                         </thead>
@@ -592,7 +594,6 @@ export default function ContractDetailsPage() {
                               .map((key) =>
                                 key.replace(/([A-Z])/g, ' $1').trim()
                               );
-
                             return (
                               <tr
                                 key={index}
@@ -637,7 +638,7 @@ export default function ContractDetailsPage() {
                     <div className="text-center py-12">
                       <Database className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-500">
-                        {t('dataContract.noSchemaFields')}
+                        {t('dataContractDetails.noSchemaFields')}
                       </p>
                     </div>
                   )}
@@ -645,7 +646,7 @@ export default function ContractDetailsPage() {
                   {contract.schema?.example?.length > 0 && (
                     <div className="mt-8">
                       <h4 className="text-lg font-semibold text-gray-900 mb-4">
-                        Example Data
+                        {t('dataContractDetails.exampleData')}
                       </h4>
                       <div className="overflow-hidden border border-gray-200 rounded-lg">
                         <table className="min-w-full divide-y divide-gray-200">
@@ -689,7 +690,7 @@ export default function ContractDetailsPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-gray-900">
-                      YAML Representation
+                      {t('dataContractDetails.yamlRepresentation')}
                     </h3>
                     {isOwner && (
                       <button
@@ -697,7 +698,7 @@ export default function ContractDetailsPage() {
                         className="inline-flex items-center px-3 py-2 bg-primary-100 text-primary-700 rounded-lg hover:bg-primary-200 transition-colors duration-200 text-sm font-medium"
                       >
                         <Edit3 className="w-4 h-4 mr-2" />
-                        Edit YAML
+                        {t('dataContractDetails.editYaml')}
                       </button>
                     )}
                   </div>
@@ -714,11 +715,13 @@ export default function ContractDetailsPage() {
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-gray-900">
-                      Version History
+                      {t('dataContractDetails.versionHistory')}
                     </h3>
                     <div className="flex items-center space-x-2 text-sm text-gray-500">
                       <History className="w-4 h-4" />
-                      <span>{versions.length} versions</span>
+                      <span>
+                        {versions.length} {t('dataContractDetails.versions')}
+                      </span>
                     </div>
                   </div>
 
@@ -728,16 +731,16 @@ export default function ContractDetailsPage() {
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Version ID
+                              {t('dataContractDetails.versionId')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Last Modified
+                              {t('dataContractDetails.lastModified')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Size
+                              {t('dataContractDetails.size')}
                             </th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                              Actions
+                              {t('dataContractDetails.actions')}
                             </th>
                           </tr>
                         </thead>
@@ -755,7 +758,7 @@ export default function ContractDetailsPage() {
                                   </span>
                                   {index === 0 && (
                                     <span className="ml-2 inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
-                                      Current
+                                      {t('dataContractDetails.current')}
                                     </span>
                                   )}
                                 </div>
@@ -784,7 +787,7 @@ export default function ContractDetailsPage() {
                                       className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors duration-200 text-xs font-medium"
                                     >
                                       <Eye className="w-3 h-3 mr-1" />
-                                      View Diff
+                                      {t('dataContractDetails.viewDiff')}
                                     </button>
                                   )}
                                   {index !== 0 && isOwner && (
@@ -805,16 +808,15 @@ export default function ContractDetailsPage() {
                     <div className="text-center py-12">
                       <History className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-500">
-                        {t('dataContract.noVersionsAvailable')}
+                        {t('dataContractDetails.noVersionsAvailable')}
                       </p>
                     </div>
                   )}
-
                   {isLoadingYamlVersion && (
                     <div className="flex items-center justify-center py-4">
                       <Loader2 className="w-5 h-5 animate-spin text-primary-600 mr-2" />
                       <span className="text-sm text-gray-600">
-                        {t('dataContract.loadingYaml')}
+                        {t('dataContractDetails.loadingYaml')}
                       </span>
                     </div>
                   )}
@@ -823,7 +825,7 @@ export default function ContractDetailsPage() {
                     <div className="flex items-center justify-center py-4 text-red-600">
                       <AlertTriangle className="w-5 h-5 mr-2" />
                       <span className="text-sm">
-                        {t('dataContract.errorLoadingYaml')}
+                        {t('dataContractDetails.errorLoadingYaml')}
                       </span>
                     </div>
                   )}
@@ -888,14 +890,13 @@ export default function ContractDetailsPage() {
                           as="h3"
                           className="text-lg font-medium leading-6 text-gray-900"
                         >
-                          {t('dataContract.deleteConfirmation.title')}
+                          {t('dataContractDetails.deleteConfirmation.title')}
                         </Dialog.Title>
                       </div>
                     </div>
-
                     <div className="mt-2">
                       <p className="text-sm text-gray-500">
-                        {t('dataContract.deleteConfirmation.message')}
+                        {t('dataContractDetails.deleteConfirmation.message')}
                       </p>
                     </div>
 
@@ -904,14 +905,18 @@ export default function ContractDetailsPage() {
                         onClick={() => setShowDeleteConfirmation(false)}
                         className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors duration-200 font-medium"
                       >
-                        {t('dataContract.deleteConfirmation.cancelButton')}
+                        {t(
+                          'dataContractDetails.deleteConfirmation.cancelButton'
+                        )}
                       </button>
                       <button
                         onClick={handleDelete}
                         className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200 font-medium"
                       >
                         <Trash2 className="w-4 h-4 mr-2" />
-                        {t('dataContract.deleteConfirmation.deleteButton')}
+                        {t(
+                          'dataContractDetails.deleteConfirmation.deleteButton'
+                        )}
                       </button>
                     </div>
                   </div>

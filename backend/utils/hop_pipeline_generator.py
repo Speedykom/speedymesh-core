@@ -10,6 +10,8 @@ from utils.minio import client
 from xml.etree.ElementTree import Element, SubElement, ElementTree, tostring
 from pipeline.validator import check_pipeline_validity
 from pipeline.models import Pipeline
+import logging
+logger = logging.getLogger(__name__)
 
 def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_paths):
     """
@@ -20,34 +22,27 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
         name (str): Name of the new pipeline.
         harmonized_schema (dict): Harmonized schema with field names and types.
         transforms (list): List of transformation dictionaries.
-        minio_paths (dict): Dictionary containing the paths for each DAG's input files.
+        input_paths (dict): Dictionary containing the paths for each DAG's input files.
 
     Returns:
         Response: API response indicating success or failure.
     """
     validation_errors = validate_harmonized_schema(harmonized_schema, transforms)
     if validation_errors:
+        logger.error(f"Validation errors in harmonized schema: {validation_errors}")
         return Response({"status": "Fail", "message": validation_errors}, status=status.HTTP_400_BAD_REQUEST)
 
     permitted_characters_regex = re.compile(r"^[a-zA-Z0-9_-]+$")
     if not permitted_characters_regex.search(name):
+        logger.error("Pipeline name contains unpermitted characters")
         return Response(
             {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # Check if pipeline exists in PostgreSQL
-    if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
-        return Response(
-            {
-                "status": "Fail",
-                "message": f"A pipeline with the name '{name}' already exists.",
-            },
-            status=status.HTTP_409_CONFLICT,
-        )
-
     schema_errors = validate_harmonized_schema(harmonized_schema, transforms)
     if schema_errors:
+        logger.error(f"Invalid harmonized schema, errors: {schema_errors}")
         return Response(
             {"status": "Fail", "message": "Invalid harmonized schema.", "errors": schema_errors},
             status=status.HTTP_400_BAD_REQUEST
@@ -55,6 +50,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
 
     validation_errors = validate_transforms(transforms)
     if validation_errors:
+        logger.error(f"Invalid transforms, errors: {validation_errors}")
         return Response(
             {"status": "Fail", "message": "Invalid transforms.", "errors": validation_errors},
             status=status.HTTP_400_BAD_REQUEST
@@ -74,7 +70,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
             minio_path=new_pipeline_path,
             check_status="success" if valid_pipeline else "failed",
             check_text=check_text,
-            created=datetime.utcnow()
+            created=datetime.now(datetime.timezone.utc)
         )
 
         return Response(
@@ -82,6 +78,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
             status=status.HTTP_200_OK
         )
     except Exception as e:
+        logger.error(f"Exception in generate_hop_pipeline: {str(e)}", exc_info=True)
         return Response(
             {"status": "Fail", "message": str(e)},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -360,6 +357,12 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
 
     SubElement(output_step, "filename_base").text = "filename"
     SubElement(output_step, "filename_ext").text = "parquet"
+    SubElement(output_step, "filename_include_copy").text = "N"
+    SubElement(output_step, "filename_include_date").text = "N"
+    SubElement(output_step, "filename_include_datetime").text = "N"
+    SubElement(output_step, "filename_include_split").text = "N"
+    SubElement(output_step, "filename_include_time").text = "N"
+    SubElement(output_step, "filename_create_parent_folders").text = "Y"
     SubElement(output_step, "row_group_size").text = "20000"
 
     gui = SubElement(output_step, "GUI")
@@ -407,8 +410,11 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     with open(local_pipeline_path, "w", encoding="utf-8") as f:
         f.write(xml_str)
     file_size = os.stat(local_pipeline_path).st_size
-    with open(local_pipeline_path, "rb") as file_data:
-        client.put_object("pipelines", pipeline_path, file_data, file_size, content_type="application/xml")
+    try:
+        with open(local_pipeline_path, "rb") as file_data:
+            client.put_object("pipelines", pipeline_path, file_data, file_size, content_type="application/xml")
+    finally:
+        os.remove(local_pipeline_path)
 
 def validate_transforms(user_transforms):
     """

@@ -150,10 +150,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     <div className="p-4 md:p-6 min-h-screen">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
         <nav className="mb-5 md:mb-0">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
-            {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}
-          </h2>
-          <p className="text-gray-600 mt-1">
+          <p className="text-gray-600 mt-1 text-base md:text-xl">
             {t('charts.chartsAvailable', {
               count: finalCharts?.result?.length || 0,
             })}

@@ -30,10 +30,7 @@ export const DashboardList = () => {
     <div className="p-4 md:p-8 lg:p-10 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 md:mb-8">
         <div className="mb-4 md:mb-0">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
-            {t('supersetDashboards')}
-          </h2>
-          <p className="mt-2 text-gray-600 text-sm md:text-base">
+          <p className="mt-2 text-gray-600 text-sm md:text-xl">
             {t('dashboardListCreatedOnSuperset')}
           </p>
         </div>

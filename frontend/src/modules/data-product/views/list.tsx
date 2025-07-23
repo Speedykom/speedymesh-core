@@ -186,10 +186,7 @@ export default function DataProductList() {
         <div className="mb-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2">
-              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
-                {t('dataProductList.title')}
-              </h1>
-              <p className="text-gray-600 text-lg">
+              <p className="text-gray-600 text-lg md:text-xl">
                 {t('dataProductList.description')}
               </p>
             </div>

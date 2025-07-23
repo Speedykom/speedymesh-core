@@ -57,6 +57,13 @@ export const validateDummyData = (
             );
           }
           break;
+        case 'BIGINT':
+          if (typeof value !== 'bigint' || isNaN(Number(value))) {
+            errors.push(
+              `Field ${prop.name} must be a bigint in row ${rowIndex + 1}.`
+            );
+          }
+          break;
         case 'DOUBLE':
           if (isNaN(Number(value))) {
             errors.push(

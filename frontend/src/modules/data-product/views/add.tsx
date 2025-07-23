@@ -59,7 +59,6 @@ interface AddDataProductProps {
   isOpen: boolean;
   onClose: () => void;
   pipelineList: PaginatedResponse<PipelineData> | undefined;
-  onCreationSuccess?: () => void;
 }
 
 type Tag = {
@@ -71,7 +70,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   isOpen,
   onClose,
   pipelineList,
-  onCreationSuccess,
 }) => {
   const { data, isLoading: isTagsLoading } = useGetTagsQuery();
   const tags = data && Array.isArray(data.tags) ? data.tags : [];
@@ -501,11 +499,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           progress: undefined,
           theme: 'light',
         });
-
-        if (onCreationSuccess) {
-          onCreationSuccess();
-        }
-
         handleOnClose();
         await dispatch(
           dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })

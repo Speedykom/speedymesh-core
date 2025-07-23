@@ -18,7 +18,7 @@ import { RiDeleteBin6Line } from "react-icons/ri"
 import { CiSaveDown2 } from "react-icons/ci"
 import { IoIosWarning } from "react-icons/io"
 import { IoCheckmarkCircle } from "react-icons/io5"
-import { LuUploadCloud } from "react-icons/lu"
+import { CloudUploadIcon as LuUploadCloud } from "lucide-react"
 import Image from "next/image"
 import UploadFilesModal from "./upload-modal"
 import { useDebounce } from "use-debounce"
@@ -95,8 +95,20 @@ export const MyPipelines = () => {
 
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
-      title: `${t("deletePipeline.title")} ${name}`,
-      Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
+      title: "",
+      Component: () => (
+        <DeletePipeline
+          hideModal={hideModal}
+          taskId={name}
+          onDeleteSuccess={() => {
+          }}
+        />
+      ),
+      props: {
+        width: "w-[420px]",
+        height: "h-[280px]",
+        className: "p-0",
+      },
     })
 
   const saveAsTemplate = (name: string) => {
@@ -125,7 +137,7 @@ export const MyPipelines = () => {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-4">
         {pipelines.map((item, index) => (
-          <Card key={index} className="w-full p-4 space-y-2">
+          <Card key={`${item.name}-${index}`} className="w-full p-4 space-y-2">
             <div className="flex justify-between items-center">
               <h3
                 className="text-lg font-semibold cursor-pointer"
@@ -159,12 +171,7 @@ export const MyPipelines = () => {
               >
                 {t("dataPipelines.saveBtn")}
               </Button>
-              <Button
-                variant="light"
-                onClick={() => {
-                  setUploadModal(true)
-                }}
-              >
+              <Button variant="light" onClick={() => setUploadModal(true)}>
                 <LuUploadCloud className="text-xl text-primary" />
               </Button>
               <Button variant="light" onClick={() => downloadPipeline(item.name)}>

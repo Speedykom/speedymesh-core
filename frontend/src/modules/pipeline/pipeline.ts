@@ -1,7 +1,7 @@
 // Need to use the React-specific entry point to import createApi
 import { baseQuery } from '@/common/redux/api';
 import { createApi } from '@reduxjs/toolkit/query/react';
-import {
+import type {
   PaginatedResponse,
   PaginationParams,
   PipelineData,
@@ -13,7 +13,7 @@ import { processApi } from '../process/process';
 export const pipelineApi = createApi({
   reducerPath: 'pipelineApi',
   baseQuery,
-  tagTypes: ['pipelines'],
+  tagTypes: ['pipelines', 'pipeline'],
   endpoints: (builder) => ({
     getAllPipelines: builder.query<
       PaginatedResponse<PipelineData>,
@@ -28,11 +28,18 @@ export const pipelineApi = createApi({
           filter_field: params.filter_field,
           filter_value: params.filter_value,
         },
-        providesTags: ['pipelines'],
       }),
+      providesTags: (result) => [
+        'pipelines',
+        ...(result?.data?.map(({ name }) => ({
+          type: 'pipeline' as const,
+          id: name,
+        })) ?? []),
+      ],
     }),
     getPipeline: builder.query<PipelineData, string>({
       query: (name) => `/pipeline/${name}`,
+      providesTags: (result, error, name) => [{ type: 'pipeline', id: name }],
     }),
     downloadPipeline: builder.query<any, string>({
       query: (name) => `/pipeline/download/${name}`,
@@ -73,7 +80,10 @@ export const pipelineApi = createApi({
         method: 'PUT',
         body: { name, created, description },
       }),
-      invalidatesTags: ['pipelines'],
+      invalidatesTags: (result, error, { name }) => [
+        'pipelines',
+        { type: 'pipeline', id: name },
+      ],
     }),
     mergePipeline: builder.mutation<
       any,
@@ -113,10 +123,19 @@ export const pipelineApi = createApi({
         body: { dags },
         method: 'DELETE',
       }),
-      invalidatesTags: ['pipelines'],
-      onQueryStarted: async (_, { dispatch, queryFulfilled }) => {
-        await queryFulfilled;
-        dispatch(processApi.util.invalidateTags(['process']));
+      invalidatesTags: (result, error, { name }) => [
+        'pipelines',
+        { type: 'pipeline', id: name },
+      ],
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      onQueryStarted: async ({ name }, { dispatch, queryFulfilled }) => {
+        try {
+          await queryFulfilled;
+          dispatch(processApi.util.invalidateTags(['process']));
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error(error);
+        }
       },
     }),
     getRessources: builder.query<

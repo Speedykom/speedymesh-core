@@ -31,6 +31,7 @@ const DATA_OBJECT_TYPES: string[] = ['Table'];
 const LOGICAL_TYPES: string[] = [
   'STRING',
   'INTEGER',
+  'BIGINT',
   'DOUBLE',
   'TIMESTAMP',
   'DATETIME',

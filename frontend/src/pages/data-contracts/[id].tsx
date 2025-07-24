@@ -37,14 +37,14 @@ import {
   User,
   Tag,
   Eye,
-  Save,
-  X,
   AlertTriangle,
   CheckCircle,
   Clock,
   Loader2,
 } from 'lucide-react';
 import TopBar from '@/common/components/Dashboard/TopBar';
+import { YamlEditor } from '@/modules/data-contract/components/yamlEditor';
+import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 export default function ContractDetailsPage() {
   const router = useRouter();
@@ -131,7 +131,13 @@ export default function ContractDetailsPage() {
     };
   };
 
-  const yamlRepresentation = contract ? yaml.dump(contract) : '';
+  const yamlRepresentation = contract
+    ? yaml.dump(contract, {
+        indent: 2,
+        lineWidth: -1,
+        noRefs: true,
+      })
+    : '';
 
   const triggerDeleteConfirmation = () => setShowDeleteConfirmation(true);
 
@@ -151,15 +157,9 @@ export default function ContractDetailsPage() {
     setShowYamlEditor(true);
   };
 
-  const handleYamlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setYamlContent(e.target.value);
-  };
-
-  const handleYamlSave = async () => {
+  const handleYamlSave = async (content: string) => {
     try {
-      const updatedDataFromYaml = yaml.load(
-        yamlContent
-      ) as Partial<DataContract>;
+      const updatedDataFromYaml = yaml.load(content) as Partial<DataContract>;
       if (!contractId) {
         throw new Error('Contract ID is missing');
       }
@@ -180,6 +180,7 @@ export default function ContractDetailsPage() {
       toast.success(t('dataContractDetails.yamlSaveSuccess'));
     } catch (e) {
       toast.error(t('dataContractDetails.yamlInvalidError'));
+      throw e;
     }
   };
 
@@ -270,44 +271,11 @@ export default function ContractDetailsPage() {
           closePanel={closeEditForm}
         />
       ) : showYamlEditor ? (
-        <div className="max-w-6xl mx-auto p-6">
-          <div className="bg-white rounded-xl shadow-lg border border-gray-200">
-            <div className="p-6 border-b border-gray-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <Code2 className="w-6 h-6 text-primary-600" />
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    {t('dataContractDetails.yamlEditor')}
-                  </h2>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <button
-                    onClick={handleYamlSave}
-                    className="inline-flex items-center px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200 font-medium"
-                  >
-                    <Save className="w-4 h-4 mr-2" />
-                    {t('dataContractDetails.saveYaml')}
-                  </button>
-                  <button
-                    onClick={() => setShowYamlEditor(false)}
-                    className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors duration-200 font-medium"
-                  >
-                    <X className="w-4 h-4 mr-2" />
-                    {t('dataContractDetails.cancel')}
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="p-6">
-              <textarea
-                className="w-full h-96 bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm font-mono text-gray-700 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200"
-                value={yamlContent}
-                onChange={handleYamlChange}
-                placeholder="Enter YAML content..."
-              />
-            </div>
-          </div>
-        </div>
+        <YamlEditor
+          initialContent={yamlRepresentation}
+          onSave={handleYamlSave}
+          onCancel={() => setShowYamlEditor(false)}
+        />
       ) : (
         <div className="max-w-7xl mx-auto p-6">
           {/* Header Section */}
@@ -702,11 +670,10 @@ export default function ContractDetailsPage() {
                       </button>
                     )}
                   </div>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                    <pre className="text-sm text-gray-700 font-mono overflow-x-auto whitespace-pre-wrap">
-                      {yamlRepresentation}
-                    </pre>
-                  </div>
+                  <YamlPreview
+                    content={yamlRepresentation}
+                    title="Data Contract YAML"
+                  />
                 </div>
               )}
 
@@ -724,7 +691,6 @@ export default function ContractDetailsPage() {
                       </span>
                     </div>
                   </div>
-
                   {versions && versions.length > 0 ? (
                     <div className="overflow-hidden border border-gray-200 rounded-lg">
                       <table className="min-w-full divide-y divide-gray-200">

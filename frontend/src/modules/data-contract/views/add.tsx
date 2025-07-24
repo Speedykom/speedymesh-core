@@ -83,16 +83,19 @@ export const AddDataContract = ({
       value: 'table',
       label: t('createDataContract.dataObjectTypes.table'),
       icon: TableIcon,
+      disabled: false,
     },
     {
       value: 'view',
       label: t('createDataContract.dataObjectTypes.view'),
       icon: Eye,
+      disabled: true,
     },
     {
       value: 'index',
       label: t('createDataContract.dataObjectTypes.index'),
       icon: Hash,
+      disabled: true,
     },
   ];
 
@@ -785,6 +788,7 @@ export const AddDataContract = ({
                           return (
                             <motion.button
                               key={type.value}
+                              disabled={type.disabled}
                               onClick={() =>
                                 handleInputChange('schema', {
                                   ...formData.schema,
@@ -792,12 +796,14 @@ export const AddDataContract = ({
                                 })
                               }
                               className={`flex items-center gap-3 w-full p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                formData.schema.physicalType === type.value
-                                  ? 'border-primary bg-primary/10 text-primary'
-                                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                                type.disabled
+                                  ? 'cursor-not-allowed opacity-50 bg-gray-100 border-gray-100 text-gray-400'
+                                  : formData.schema.physicalType === type.value
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-gray-200 hover:border-gray-300 bg-white'
                               }`}
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
+                              whileHover={!type.disabled ? { scale: 1.02 } : {}}
+                              whileTap={!type.disabled ? { scale: 0.98 } : {}}
                             >
                               <TypeIcon className="w-4 h-4" />
                               <span className="font-medium">{type.label}</span>

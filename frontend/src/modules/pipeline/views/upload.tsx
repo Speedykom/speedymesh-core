@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { Upload, FileText, CheckCircle, AlertCircle } from 'lucide-react';
+import { Upload, FileText, CheckCircle } from 'lucide-react';
 
 interface UploadPipelineProps {
   state: boolean;
@@ -241,13 +241,6 @@ export const UploadPipeline = ({
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-
-            {acceptedFiles.length === 0 && (
-              <div className="mt-2 flex items-start gap-2 text-sm text-gray-500">
-                <AlertCircle className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
-                <span>Please select a pipeline file to upload</span>
               </div>
             )}
           </div>

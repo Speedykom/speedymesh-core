@@ -1,4 +1,7 @@
 import React from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Eye, X, Bell } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   useMarkReadMutation,
   useMarkAllReadMutation,
@@ -23,92 +26,194 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   isOpen,
   notifications,
 }) => {
+  const { t } = useTranslation();
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
   const [clear] = useClearMutation();
 
-  if (!isOpen) return null;
-
   const handleMarkAllRead = async () => {
     try {
       await markAllRead({}).unwrap();
-    } catch (error) {}
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }
   };
 
+  const handleMarkAsRead = async (id: string) => {
+    try {
+      await markRead(id).unwrap();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }
+  };
+
+  const handleClear = async (id: string) => {
+    try {
+      await clear(id).unwrap();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (days === 0) {
+      return t('notifications.today');
+    } else if (days === 1) {
+      return t('notifications.yesterday');
+    } else if (days < 7) {
+      return t('notifications.daysAgo', { count: days });
+    } else {
+      return date.toLocaleDateString();
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
   return (
-    <div className="absolute right-0 mt-8 w-80 bg-white rounded-lg shadow-lg z-50">
-      <div className="p-4 border-b">
-        <div className="items-center">
-          <h3 className="text-lg font-semibold">Notifications</h3>
-          {notifications.length > 0 && (
-            <button
-              className="items-end text-sm text-blue-500"
-              onClick={handleMarkAllRead}
-            >
-              Mark all as read
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="max-h-96 overflow-y-auto">
-        {notifications.length === 0 ? (
-          <div className="p-4 text-center text-gray-500">No notifications</div>
-        ) : (
-          notifications.map((notification) => (
-            <div
-              key={notification.id}
-              className={`p-4 flex justify-between border-b hover:bg-gray-50 ${!notification.read ? 'bg-blue-50' : ''}`}
-            >
-              <div>
-                <h4 className="font-semibold overflow-hidden">
-                  {notification.title}
-                </h4>
-                <p className="text-sm text-gray-600 overflow-hidden">
-                  {notification.message}
-                </p>
-                <span className="text-xs text-gray-400">
-                  {new Date(notification.created_at).toLocaleDateString()}
-                </span>
-              </div>
-              <div className="flex items-start gap-2">
-                <button
-                  className="hover:text-gray-700"
-                  onClick={() => markRead(notification.id)}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 16 16"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="currentColor"
-                    className="bi bi-eye"
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 md:hidden"
+          />
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: -20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -20 }}
+            transition={{ type: 'spring', duration: 0.3 }}
+            className="absolute right-0 mt-2 w-full max-w-sm md:w-96 bg-white/95 backdrop-blur-xl border border-gray-200/50 rounded-2xl shadow-2xl z-50 overflow-hidden"
+          >
+            <div className="p-4 md:p-6 border-b border-gray-100/80 bg-gradient-to-r from-primary/5 to-transparent">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-xl">
+                    <Bell className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">
+                      {t('notifications.title')}
+                    </h3>
+                    {unreadCount > 0 && (
+                      <p className="text-sm text-gray-500">
+                        {t('notifications.unread', { count: unreadCount })}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {notifications.length > 0 && unreadCount > 0 && (
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-3 py-1.5 text-sm font-medium text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 rounded-lg transition-all duration-200"
+                    onClick={handleMarkAllRead}
                   >
-                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z" />
-                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z" />
-                  </svg>
-                </button>
-                <button
-                  className="hover:text-gray-700"
-                  onClick={() => clear(notification.id)}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 384 512"
-                  >
-                    <path
-                      fill="currentColor"
-                      d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7L86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256L41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3l105.4 105.3c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256z"
-                    />
-                  </svg>
-                </button>
+                    {t('notifications.markAllRead')}
+                  </motion.button>
+                )}
               </div>
             </div>
-          ))
-        )}
-      </div>
-    </div>
+
+            <div className="max-h-80 md:max-h-96 overflow-y-auto">
+              {notifications.length === 0 ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-8 text-center"
+                >
+                  <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
+                    <Bell className="w-8 h-8 text-gray-400" />
+                  </div>
+                  <p className="text-gray-500 font-medium">
+                    {t('notifications.noNotifications')}
+                  </p>
+                  <p className="text-sm text-gray-400 mt-1">
+                    {t('notifications.allCaughtUp')}
+                  </p>
+                </motion.div>
+              ) : (
+                <div className="divide-y divide-gray-100/50">
+                  {notifications.map((notification, index) => (
+                    <motion.div
+                      key={notification.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className={`group relative p-4 md:p-5 hover:bg-gray-50/50 transition-all duration-200 ${
+                        !notification.read
+                          ? 'bg-primary/5 border-l-4 border-primary'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex gap-3">
+                        {!notification.read && (
+                          <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0" />
+                        )}
+
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-gray-900 truncate pr-2">
+                            {notification.title}
+                          </h4>
+                          <p className="text-sm text-gray-600 mt-1 line-clamp-2">
+                            {notification.message}
+                          </p>
+                          <span className="text-xs text-gray-400 mt-2 block">
+                            {formatDate(notification.created_at)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          {!notification.read && (
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-all duration-200"
+                              onClick={() => handleMarkAsRead(notification.id)}
+                              title={t('notifications.markAsRead')}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </motion.button>
+                          )}
+
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200"
+                            onClick={() => handleClear(notification.id)}
+                            title={t('notifications.removeNotification')}
+                          >
+                            <X className="w-4 h-4" />
+                          </motion.button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {notifications.length > 0 && (
+              <div className="p-3 bg-gray-50/50 border-t border-gray-100/50">
+                <p className="text-xs text-gray-500 text-center">
+                  {t('notifications.showing', { count: notifications.length })}
+                </p>
+              </div>
+            )}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 };
 

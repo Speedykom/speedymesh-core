@@ -185,7 +185,7 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const CinematicBackground = () => (
     <motion.div
-      className="absolute inset-0 opacity-20"
+      className="absolute inset-0 opacity-20 z-[99999999]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 0.2 }}
       exit={{ opacity: 0 }}

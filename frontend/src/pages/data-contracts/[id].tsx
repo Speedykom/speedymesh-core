@@ -14,6 +14,7 @@ import { useSelector } from 'react-redux';
 import type {
   DataContract,
   TeamMember,
+  TransformedDataContract,
   Version,
 } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/Dashboard/Layout';
@@ -41,6 +42,7 @@ import {
   CheckCircle,
   Clock,
   Loader2,
+  Shield,
 } from 'lucide-react';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import { YamlEditor } from '@/modules/data-contract/components/yamlEditor';
@@ -116,8 +118,8 @@ export default function ContractDetailsPage() {
 
   const preserveRestrictedFields = (
     originalContract: DataContract,
-    updatedContract: Partial<DataContract>
-  ): Partial<DataContract> => {
+    updatedContract: Partial<TransformedDataContract>
+  ): Partial<TransformedDataContract> => {
     return {
       ...updatedContract,
       apiVersion: originalContract.apiVersion,
@@ -157,9 +159,11 @@ export default function ContractDetailsPage() {
     setShowYamlEditor(true);
   };
 
-  const handleYamlSave = async (content: string) => {
+  const handleYamlSave = async () => {
     try {
-      const updatedDataFromYaml = yaml.load(content) as Partial<DataContract>;
+      const updatedDataFromYaml = yaml.load(
+        yamlContent
+      ) as Partial<TransformedDataContract>;
       if (!contractId) {
         throw new Error('Contract ID is missing');
       }
@@ -553,52 +557,58 @@ export default function ContractDetailsPage() {
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                          {contract.schema.properties.map((field, index) => {
-                            const constraints = Object.keys(field)
-                              .filter(
-                                (key) => key !== 'name' && key !== 'logicalType'
-                              )
-                              .filter((key) => field[key] === true)
-                              .map((key) =>
-                                key.replace(/([A-Z])/g, ' $1').trim()
-                              );
-                            return (
-                              <tr
-                                key={index}
-                                className="hover:bg-gray-50 transition-colors duration-150"
-                              >
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                  <div className="flex items-center">
-                                    <Tag className="w-4 h-4 text-gray-400 mr-2" />
-                                    <span className="text-sm font-medium text-gray-900">
-                                      {field.name}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
-                                    {field.logicalType}
-                                  </span>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                  {constraints.length > 0 ? (
-                                    <div className="flex flex-wrap gap-1">
-                                      {constraints.map((constraint, idx) => (
-                                        <span
-                                          key={idx}
-                                          className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-800"
-                                        >
-                                          {constraint}
-                                        </span>
-                                      ))}
+                          {contract.schema.properties.map(
+                            (field: Record<string, any>, index: number) => {
+                              const constraints = Object.keys(field)
+                                .filter(
+                                  (key) =>
+                                    key !== 'name' &&
+                                    key !== 'logicalType' &&
+                                    key !== 'quality'
+                                )
+                                .filter((key) => field[key] === true)
+                                .map((key) =>
+                                  key.replace(/([A-Z])/g, ' $1').trim()
+                                );
+
+                              return (
+                                <tr
+                                  key={index}
+                                  className="hover:bg-gray-50 transition-colors duration-150"
+                                >
+                                  <td className="px-6 py-4 whitespace-nowrap">
+                                    <div className="flex items-center">
+                                      <Tag className="w-4 h-4 text-gray-400 mr-2" />
+                                      <span className="text-sm font-medium text-gray-900">
+                                        {field.name}
+                                      </span>
                                     </div>
-                                  ) : (
-                                    <span className="text-gray-400">-</span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap">
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
+                                      {field.logicalType}
+                                    </span>
+                                  </td>
+                                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {constraints.length > 0 ? (
+                                      <div className="flex flex-wrap gap-1">
+                                        {constraints.map((constraint, idx) => (
+                                          <span
+                                            key={idx}
+                                            className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-800"
+                                          >
+                                            {constraint}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <span className="text-gray-400">-</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            }
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -651,6 +661,127 @@ export default function ContractDetailsPage() {
                       </div>
                     </div>
                   )}
+
+                  {/* Quality Checks Table */}
+                  <div className="mt-8">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Shield className="w-5 h-5 text-primary-600" />
+                      <h4 className="text-lg font-semibold text-gray-900">
+                        {t('dataContract.addDataContract.qualityChecksLabel')}
+                      </h4>
+                    </div>
+                    {(contract.schema?.quality?.length ?? 0) > 0 ||
+                    contract.schema?.properties?.some(
+                      (prop) => (prop.quality?.length ?? 0) > 0
+                    ) ? (
+                      <div className="overflow-hidden border border-gray-200 rounded-lg">
+                        <table className="min-w-full divide-y divide-gray-200">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckNameLabel'
+                                )}
+                              </th>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckTypeLabel'
+                                )}
+                              </th>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckQueryLabel'
+                                )}
+                              </th>
+                              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckConstraintsLabel'
+                                )}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white divide-y divide-gray-200">
+                            {contract.schema?.quality?.map((qc, qcIndex) => (
+                              <tr
+                                key={`object-qc-${qcIndex}`}
+                                className="hover:bg-gray-50 transition-colors duration-150"
+                              >
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  {qc.name}
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  {t(
+                                    'dataContract.addDataContract.qualityCheckObjectLabel'
+                                  )}
+                                  : {contract.schema.name}
+                                </td>
+                                <td className="px-6 py-4 text-sm text-gray-900">
+                                  {qc.query}
+                                </td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  {Object.keys(qc)
+                                    .filter(
+                                      (key) =>
+                                        key !== 'name' &&
+                                        key !== 'type' &&
+                                        key !== 'query'
+                                    )
+                                    .map(
+                                      (key) =>
+                                        `${key}: ${JSON.stringify((qc as any)[key])}`
+                                    )
+                                    .join(', ')}
+                                </td>
+                              </tr>
+                            ))}
+                            {contract.schema?.properties?.flatMap(
+                              (prop, index) =>
+                                prop.quality?.map((qc, qcIndex) => (
+                                  <tr
+                                    key={`property-${prop.name}-${index}-qc-${qcIndex}`}
+                                    className="hover:bg-gray-50 transition-colors duration-150"
+                                  >
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      {qc.name}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      {t(
+                                        'dataContract.addDataContract.qualityCheckPropertyLabel'
+                                      )}
+                                      : {prop.name}
+                                    </td>
+                                    <td className="px-6 py-4 text-sm text-gray-900">
+                                      {qc.query}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      {Object.keys(qc)
+                                        .filter(
+                                          (key) =>
+                                            key !== 'name' &&
+                                            key !== 'type' &&
+                                            key !== 'query'
+                                        )
+                                        .map(
+                                          (key) =>
+                                            `${key}: ${JSON.stringify((qc as any)[key])}`
+                                        )
+                                        .join(', ')}
+                                    </td>
+                                  </tr>
+                                ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <Shield className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                        <p className="text-gray-500">
+                          {t('dataContract.noQualityChecks')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

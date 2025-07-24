@@ -24,7 +24,7 @@ import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
 import CryptoJS from 'crypto-js';
 import getConfig from 'next/config';
-import { X, Upload, FileText } from 'lucide-react';
+import { X, FileText } from 'lucide-react';
 
 interface AddPipelineProps {
   state: boolean;
@@ -439,26 +439,6 @@ export const AddPipeline = ({
                       </p>
                     )}
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Upload Files
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
-                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                        <Upload className="w-6 h-6 text-primary" />
-                      </div>
-                      <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
-                          Click to upload
-                        </span>{' '}
-                        or drag and drop
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        PNG, JPG, PDF up to 10MB
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </TabPanel>
 
@@ -695,26 +675,6 @@ export const AddPipeline = ({
                       </p>
                     )}
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Upload Configuration Files
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
-                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                        <Upload className="w-6 h-6 text-primary" />
-                      </div>
-                      <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
-                          Click to upload
-                        </span>{' '}
-                        or drag and drop
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        JSON, XML, CSV up to 10MB
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </TabPanel>
             </TabPanels>
@@ -778,26 +738,6 @@ export const AddPipeline = ({
                   {errors.description}
                 </p>
               )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Upload Files
-              </label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                  <Upload className="w-6 h-6 text-primary" />
-                </div>
-                <p className="text-sm text-gray-600 mb-2">
-                  <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
-                    Click to upload
-                  </span>{' '}
-                  or drag and drop
-                </p>
-                <p className="text-xs text-gray-500">
-                  PNG, JPG, PDF up to 10MB
-                </p>
-              </div>
             </div>
           </div>
         )}

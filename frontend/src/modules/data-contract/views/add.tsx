@@ -44,6 +44,58 @@ import {
   validateDummyData,
 } from '@/common/utils/formValidators';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const STATUS_OPTIONS = [
+  { value: 'draft', label: 'Draft', color: 'bg-yellow-500', icon: Edit3 },
+  { value: 'active', label: 'Active', color: 'bg-green-500', icon: Zap },
+  { value: 'deprecated', label: 'Deprecated', color: 'bg-red-500', icon: Lock },
+];
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const DATA_OBJECT_TYPES = [
+  { value: 'table', label: 'Table', icon: TableIcon },
+  { value: 'view', label: 'View', icon: Eye },
+  { value: 'index', label: 'Index', icon: Hash },
+];
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const LOGICAL_TYPES = [
+  { value: 'string', label: 'STRING', icon: Type, color: 'bg-blue-500' },
+  { value: 'integer', label: 'INTEGER', icon: Hash, color: 'bg-green-500' },
+  { value: 'bigint', label: 'BIGINT', icon: Hash, color: 'bg-emerald-700' },
+  { value: 'double', label: 'DOUBLE', icon: Hash, color: 'bg-purple-500' },
+  {
+    value: 'timestamp',
+    label: 'TIMESTAMP',
+    icon: Calendar,
+    color: 'bg-orange-500',
+  },
+  { value: 'datetime', label: 'DATETIME', icon: Calendar, color: 'bg-red-500' },
+  {
+    value: 'boolean',
+    label: 'BOOLEAN',
+    icon: ToggleLeft,
+    color: 'bg-indigo-500',
+  },
+];
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const AVAILABLE_CONSTRAINTS = [
+  {
+    value: 'PRIMARY KEY',
+    label: 'Primary Key',
+    icon: KeyIcon,
+    color: 'bg-yellow-500',
+  },
+  {
+    value: 'REQUIRED',
+    label: 'Required',
+    icon: AlertCircle,
+    color: 'bg-red-500',
+  },
+  { value: 'UNIQUE', label: 'Unique', icon: Star, color: 'bg-blue-500' },
+];
+
 interface AddDataContractProps {
   panelState: boolean;
   closePanel: () => void;

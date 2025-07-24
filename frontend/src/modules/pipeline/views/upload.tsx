@@ -1,11 +1,12 @@
 import Drawer from '@/common/components/common/Drawer';
 import { Button, TextInput } from '@tremor/react';
 import { useDropzone } from 'react-dropzone';
+import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { Upload, FileText, CheckCircle } from 'lucide-react';
+import { LuUploadCloud, LuFileText, LuCheckCircle } from 'react-icons/lu';
 
 interface UploadPipelineProps {
   state: boolean;
@@ -27,23 +28,24 @@ export const UploadPipeline = ({
   } = useForm({ mode: 'onChange' });
   const [uploadPipeline, { isLoading }] = useUploadPipelineMutation();
   const { t } = useTranslation();
+  const [acceptedFiles, setAcceptedFiles] = useState<File[]>([]);
 
-  const { acceptedFiles, getRootProps, getInputProps, isDragActive } =
-    useDropzone({
-      maxFiles: 1,
-      onDropRejected: (fileRejections) => {
-        const errors = fileRejections.flatMap((fr) => fr.errors);
-        if (errors.some((e) => e.code === 'file-invalid-type')) {
-          toast.error('Please upload a valid pipeline file', {
-            position: 'top-right',
-          });
-        } else if (errors.some((e) => e.code === 'too-many-files')) {
-          toast.error('Please upload only one file at a time', {
-            position: 'top-right',
-          });
-        }
-      },
-    });
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    maxFiles: 1,
+    onDrop: (files) => setAcceptedFiles(files),
+    onDropRejected: (fileRejections) => {
+      const errors = fileRejections.flatMap((fr) => fr.errors);
+      if (errors.some((e) => e.code === 'file-invalid-type')) {
+        toast.error('Please upload a valid pipeline file', {
+          position: 'top-right',
+        });
+      } else if (errors.some((e) => e.code === 'too-many-files')) {
+        toast.error('Please upload only one file at a time', {
+          position: 'top-right',
+        });
+      }
+    },
+  });
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
@@ -72,6 +74,7 @@ export const UploadPipeline = ({
 
   const cancel = () => {
     reset();
+    setAcceptedFiles([]);
     onClose();
   };
 
@@ -192,7 +195,7 @@ export const UploadPipeline = ({
               <input {...getInputProps()} />
               <div className="text-center">
                 <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Upload
+                  <LuUploadCloud
                     className={`w-8 h-8 ${isDragActive ? 'text-primary' : 'text-gray-400'}`}
                   />
                 </div>
@@ -216,7 +219,7 @@ export const UploadPipeline = ({
             {acceptedFiles.length > 0 && (
               <div className="mt-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <CheckCircle className="w-5 h-5 text-green-500" />
+                  <LuCheckCircle className="w-5 h-5 text-green-500" />
                   <h4 className="font-medium text-gray-900">
                     {t('selectedFiles')}
                   </h4>
@@ -224,7 +227,7 @@ export const UploadPipeline = ({
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-primary" />
+                      <LuFileText className="w-5 h-5 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 truncate">

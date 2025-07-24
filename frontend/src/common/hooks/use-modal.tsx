@@ -1,11 +1,12 @@
 import { Dialog, Transition } from '@headlessui/react';
 import { IoMdClose } from 'react-icons/io';
-import React, {
+import type React from 'react';
+import {
   createContext,
-  FC,
+  type FC,
   Fragment,
-  ReactNode,
-  Reducer,
+  type ReactNode,
+  type Reducer,
   useContext,
   useReducer,
 } from 'react';
@@ -48,10 +49,11 @@ const reducer: Reducer<ModalState, ModalAction> = (
   }
 };
 
-const ModalProvider: FC<{ children: ReactNode; defaultWidth?: string }> = ({
-  children,
-  defaultWidth = 'w-2/4',
-}) => {
+const ModalProvider: FC<{
+  children: ReactNode;
+  defaultWidth?: string;
+  defaultHeight?: string;
+}> = ({ children, defaultWidth = 'w-2/4', defaultHeight = 'h-[570px]' }) => {
   const initialState = {
     title: null,
     Component: null,
@@ -62,6 +64,7 @@ const ModalProvider: FC<{ children: ReactNode; defaultWidth?: string }> = ({
   const { title, Component, props } = state;
   const isVisible = !!Component;
   const modalWidth = props?.width || defaultWidth;
+  const modalHeight = props?.height || defaultHeight;
 
   const showModal = (modal: ModalState) => {
     dispatch({ type: 'openModal', ...modal });
@@ -125,7 +128,9 @@ const ModalProvider: FC<{ children: ReactNode; defaultWidth?: string }> = ({
                     </Dialog.Title>
                   )}
                   {Component && (
-                    <div className="w-full h-[570px] overflow-y-hidden scroll-smooth p-0 m-0">
+                    <div
+                      className={`w-full ${modalHeight} overflow-y-hidden scroll-smooth p-0 m-0`}
+                    >
                       <Component {...props} />
                     </div>
                   )}

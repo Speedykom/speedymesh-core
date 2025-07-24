@@ -388,8 +388,10 @@ export default function TopBar({ route = '' }: TopBarProps) {
             <form onSubmit={handleSearchSubmit} className="relative">
               <div className="relative">
                 <MagnifyingGlassIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                {/* Stable identifier for the search input. */}
                 <input
                   type="text"
+                  data-testid="global-search-input"
                   placeholder={currentConfig.searchPlaceholder}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

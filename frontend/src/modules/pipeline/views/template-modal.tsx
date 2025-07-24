@@ -79,7 +79,12 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
   };
 
   return (
-    <div className={`h-full w-full ${inter.className}`}>
+    <div
+      data-testid="template-selection-modal"
+      className={`h-full w-full ${inter.className}`}
+    >
+      {' '}
+      {/* Keep this stable element identifier. */}
       <div className="space-y-2">
         <div className="text-lg text-center font-medium text-gray-800">
           {t('dataPipelines.addDataBtn')}
@@ -104,18 +109,26 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-4 m-2 p-2 h-[330px] overflow-auto">
+      <div
+        className="grid grid-cols-2 gap-4 m-2 p-2 h-[330px] overflow-auto"
+        data-testid="template-grid"
+      >
+        {' '}
+        {/* Keep this stable element identifier. */}
         {(templates?.data || []).map((template, index) => (
           <div key={index} className="relative">
             <div style={{ zIndex: 999999 }}>
               <Card
                 key={index}
+                data-testid="template-card"
                 title={template?.name}
                 onClick={() => setSelected(template)}
                 className={`cursor-pointer transition-colors duration-500 ${
                   selected?.name === template?.name ? `bg-green-200` : ``
                 }`}
               >
+                {' '}
+                {/* Keep this stable element identifier. */}
                 <div className="">
                   <p className="text-gray-800 text-[13px] text-center font-semibold whitespace-nowrap overflow-hidden">
                     {template?.name}
@@ -142,12 +155,14 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
           {t('cancel')}
         </Button>
         <Button
+          data-testid="continue-button"
           disabled={selected == undefined}
           onClick={handleOk}
           className="font-light px-7 text-center h-[35px]"
         >
           {t('continue')}
         </Button>
+        {/* Keep this stable element identifier. */}
       </div>
     </div>
   );

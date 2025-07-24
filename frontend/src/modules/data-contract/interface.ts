@@ -11,11 +11,13 @@ export interface DataContract {
   servers: Array<{ [key: string]: any }>;
   contractCreatedTs: string;
 }
+
 export interface TeamMember {
   userID: string;
   username: string;
   role: string;
 }
+
 export interface Description {
   purpose: string;
   limitations: string;
@@ -27,13 +29,71 @@ export interface Schema {
   physicalType: string;
   properties: Property[];
   example: Record<string, any>[];
+  quality?: QualityCheck[];
 }
 
 export interface Property {
   name: string;
   logicalType: string;
-  [key: string]: any;
+  constraints?: string[];
+  quality?: QualityCheck[];
 }
+
+export interface QualityCheck {
+  name: string;
+  level: string;
+  property?: string; // Only required for property-level checks
+  type: string;
+  query: string;
+  constraints?: Constraint[];
+}
+
+export interface Constraint {
+  operator: string;
+  value: ConstraintValueType;
+}
+
+export type ConstraintValueType =
+  | number
+  | string
+  | boolean
+  | (number | string)[]
+  | [number, number];
+
+// YAML specific interfaces
+export interface YamlProperty
+  extends Omit<Property, 'constraints' | 'quality'> {
+  [key: string]: any; // For property constraints as keys
+  quality?: YamlQualityCheck[];
+}
+
+export interface YamlQualityCheck
+  extends Omit<QualityCheck, 'constraints' | 'level' | 'property'> {
+  [key: string]: ConstraintValueType | undefined; // For quality check constraints as keys
+}
+
+export interface YamlSchema {
+  name: string;
+  physicalType: string;
+  properties: YamlProperty[];
+  example: any[];
+  quality: YamlQualityCheck[];
+}
+
+export interface TransformedDataContract {
+  id: string;
+  apiVersion: string;
+  kind: string;
+  name: string;
+  version: string;
+  description: Description;
+  status: string;
+  team: TeamMember[];
+  schema: YamlSchema;
+  servers: Array<{ [key: string]: any }>;
+  contractCreatedTs: string;
+}
+
 export interface Version {
   object_name: string;
   version_id: string | null;

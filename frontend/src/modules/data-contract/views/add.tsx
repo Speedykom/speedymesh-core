@@ -36,9 +36,27 @@ import {
   Key as KeyIcon,
 } from 'lucide-react';
 
+import {
+  Button,
+  Table,
+  TableHead,
+  TableRow,
+  TableHeaderCell,
+  TableBody,
+  TableCell,
+} from '@tremor/react';
+
 // Import the API hook and validation functions
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
-import type { Property } from '../interface';
+import type {
+  Property,
+  QualityCheck,
+  YamlSchema,
+  YamlProperty,
+  YamlQualityCheck,
+  TransformedDataContract,
+  ConstraintValueType,
+} from '../interface';
 import {
   isValidObjectOrPropertyName,
   validateDummyData,
@@ -92,6 +110,21 @@ const AVAILABLE_CONSTRAINTS = [
   { value: 'UNIQUE', label: 'Unique', icon: Star, color: 'bg-blue-500' },
 ];
 
+const QUALITY_CHECK_LEVELS = ['Object', 'Property'];
+const QUALITY_CHECK_TYPES = [
+  { value: 'SQL', label: 'SQL', icon: Shield, color: 'bg-yellow-500' },
+];
+const QUALITY_CHECK_OPERATORS = [
+  'mustBe',
+  'mustNotBe',
+  'mustBeGreaterThan',
+  'mustBeGreaterOrEqualTo',
+  'mustBeLessThan',
+  'mustBeLessOrEqualTo',
+  'mustBeBetween',
+  'mustNotBeBetween',
+];
+
 interface AddDataContractProps {
   panelState: boolean;
   closePanel: () => void;
@@ -109,6 +142,37 @@ export const AddDataContract = ({
   const [isAddingProperty, setIsAddingProperty] = useState(false);
   const [editingProperty, setEditingProperty] = useState<number | null>(null);
   const [dummyDataErrors, setDummyDataErrors] = useState<string[]>([]);
+  const [newProperty, setNewProperty] = useState({
+    name: '',
+    logicalType: '',
+    constraints: [] as string[],
+  });
+  const [newQualityCheck, setNewQualityCheck] = useState<{
+    name: string;
+    level: string;
+    property?: string;
+    type: string;
+    query: string;
+    constraints: { operator: string; value: ConstraintValueType }[];
+  }>({
+    name: '',
+    level: '',
+    property: '',
+    type: 'SQL',
+    query: '',
+    constraints: [],
+  });
+  const [newConstraint, setNewConstraint] = useState<{
+    operator: string;
+    value: string;
+    valueMin: string;
+    valueMax: string;
+  }>({
+    operator: '',
+    value: '',
+    valueMin: '',
+    valueMax: '',
+  });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -123,15 +187,11 @@ export const AddDataContract = ({
       physicalType: '',
       properties: [] as Property[],
       example: [],
+      quality: [] as QualityCheck[],
     },
   });
 
   const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
-  const [newProperty, setNewProperty] = useState({
-    name: '',
-    logicalType: '',
-    constraints: [] as string[],
-  });
 
   const steps = [
     {
@@ -148,6 +208,11 @@ export const AddDataContract = ({
       title: 'Sample Data',
       icon: TableIcon,
       color: 'from-green-500 to-green-600',
+    },
+    {
+      title: 'Quality Checks',
+      icon: Shield,
+      color: 'from-yellow-500 to-yellow-600',
     },
   ];
 
@@ -223,27 +288,259 @@ export const AddDataContract = ({
     }));
   };
 
-  const transformConstraints = (properties: Property[]) => {
-    return properties.map((property) => {
-      const constraintsObject = property.constraints.reduce(
-        (acc: { [key: string]: boolean }, constraint: string) => {
-          const formattedConstraint = constraint
-            .toLowerCase()
-            .replace(/\s+(\w)/g, (_: any, letter: any) => letter.toUpperCase())
-            .replace(/\s+/g, '');
-          acc[formattedConstraint] = true;
-          return acc;
-        },
-        {} as { [key: string]: boolean }
-      );
-      return {
-        ...property,
-        ...constraintsObject,
-        constraints: undefined,
-      };
+  const handleAddQualityCheck = () => {
+    const qualityCheck: QualityCheck = {
+      name: newQualityCheck.name,
+      level: newQualityCheck.level,
+      ...(newQualityCheck.level === 'Property' && {
+        property: newQualityCheck.property,
+      }),
+      type: newQualityCheck.type,
+      query: newQualityCheck.query,
+      ...(newQualityCheck.constraints.length > 0 && {
+        constraints: newQualityCheck.constraints.map((c) => {
+          if (
+            c.operator === 'mustBeBetween' ||
+            c.operator === 'mustNotBeBetween'
+          ) {
+            return {
+              operator: c.operator,
+              value: c.value,
+            };
+          } else {
+            return {
+              operator: c.operator,
+              value: parseConstraintValue(c.operator, c.value),
+            };
+          }
+        }),
+      }),
+    };
+
+    setFormData((prevData) => {
+      if (newQualityCheck.level === 'Object') {
+        return {
+          ...prevData,
+          schema: {
+            ...prevData.schema,
+            quality: [...prevData.schema.quality, qualityCheck],
+          },
+        };
+      } else {
+        const updatedProperties = prevData.schema.properties.map((prop) =>
+          prop.name === newQualityCheck.property
+            ? { ...prop, quality: [...(prop.quality || []), qualityCheck] }
+            : prop
+        );
+        return {
+          ...prevData,
+          schema: {
+            ...prevData.schema,
+            properties: updatedProperties,
+          },
+        };
+      }
+    });
+    resetNewConstraint();
+    resetNewQualityCheck();
+  };
+
+  const resetNewConstraint = () => {
+    setNewConstraint({
+      operator: '',
+      value: '',
+      valueMin: '',
+      valueMax: '',
     });
   };
 
+  const resetNewQualityCheck = () => {
+    setNewQualityCheck({
+      name: '',
+      level: '',
+      property: '',
+      type: 'SQL',
+      query: '',
+      constraints: [],
+    });
+  };
+
+  const handleRemoveQualityCheck = (
+    propertyIndex: number | null,
+    qcIndex: number
+  ) => {
+    setFormData((prevData) => {
+      if (propertyIndex === null) {
+        // Remove object-level quality check
+        return {
+          ...prevData,
+          schema: {
+            ...prevData.schema,
+            quality:
+              prevData.schema.quality?.filter((_, i) => i !== qcIndex) || [],
+          },
+        };
+      } else {
+        // Remove property-level quality check
+        const updatedProperties = prevData.schema.properties.map(
+          (prop, index) =>
+            index === propertyIndex
+              ? {
+                  ...prop,
+                  quality: prop.quality?.filter((_, i) => i !== qcIndex) || [],
+                }
+              : prop
+        );
+        return {
+          ...prevData,
+          schema: {
+            ...prevData.schema,
+            properties: updatedProperties,
+          },
+        };
+      }
+    });
+  };
+
+  const handleAddConstraint = () => {
+    if (isConstraintValid()) {
+      const constraintValue =
+        newConstraint.operator === 'mustBeBetween' ||
+        newConstraint.operator === 'mustNotBeBetween'
+          ? [newConstraint.valueMin, newConstraint.valueMax]
+          : newConstraint.value;
+      setNewQualityCheck((prev) => ({
+        ...prev,
+        constraints: [
+          ...prev.constraints,
+          {
+            operator: newConstraint.operator,
+            value: constraintValue,
+          },
+        ],
+      }));
+      resetNewConstraint();
+    }
+  };
+
+  const isQualityCheckValid = (): boolean => {
+    return (
+      newQualityCheck.name.trim() !== '' &&
+      newQualityCheck.level !== '' &&
+      newQualityCheck.type !== '' &&
+      newQualityCheck.query.trim() !== '' &&
+      (newQualityCheck.level !== 'Property' || newQualityCheck.property !== '')
+    );
+  };
+
+  const isConstraintValid = (): boolean => {
+    if (
+      newConstraint.operator === 'mustBeBetween' ||
+      newConstraint.operator === 'mustNotBeBetween'
+    ) {
+      return (
+        newConstraint.valueMin.trim() !== '' &&
+        newConstraint.valueMax.trim() !== '' &&
+        !isNaN(Number(newConstraint.valueMin)) &&
+        !isNaN(Number(newConstraint.valueMax))
+      );
+    }
+    return newConstraint.operator !== '' && newConstraint.value.trim() !== '';
+  };
+
+  const parseConstraintValue = (
+    operator: string,
+    value: ConstraintValueType
+  ): ConstraintValueType => {
+    if (operator === 'mustBeBetween' || operator === 'mustNotBeBetween') {
+      if (Array.isArray(value)) {
+        const [min, max] = value;
+        if (
+          typeof min !== 'string' ||
+          typeof max !== 'string' ||
+          isNaN(Number(min)) ||
+          isNaN(Number(max))
+        ) {
+          throw new Error(
+            'Invalid value format for BETWEEN operators: must be [number, number]'
+          );
+        }
+        return [Number(min), Number(max)];
+      }
+      throw new Error(
+        'Invalid value format for BETWEEN operators: expected array'
+      );
+    } else if (typeof value === 'string') {
+      if (value.toLowerCase() === 'true' || value.toLowerCase() === 'false') {
+        return value.toLowerCase() === 'true';
+      } else if (!isNaN(Number(value))) {
+        return Number(value);
+      }
+      return value;
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      return value;
+    }
+    throw new Error('Invalid value format');
+  };
+
+  const transformToYamlFormat = (schema: {
+    name: string;
+    physicalType: string;
+    properties: Property[];
+    example: any[];
+    quality: QualityCheck[];
+  }): YamlSchema => {
+    const transformQualityCheck = (check: QualityCheck): YamlQualityCheck => {
+      const transformed: YamlQualityCheck = {
+        name: check.name,
+        type: check.type.toLowerCase(),
+        query: check.query,
+      };
+
+      // Transform quality check constraints
+      if (check.constraints) {
+        check.constraints.forEach((constraint) => {
+          transformed[constraint.operator] = constraint.value;
+        });
+      }
+
+      return transformed;
+    };
+
+    const transformedProperties = schema.properties.map(
+      (property): YamlProperty => {
+        const { constraints, quality, ...rest } = property;
+        const result: YamlProperty = { ...rest };
+
+        // Transform property constraints
+        if (constraints) {
+          constraints.forEach((constraint) => {
+            const key = constraint
+              .toLowerCase()
+              .replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase())
+              .replace(/\s+/g, '');
+            result[key] = true;
+          });
+        }
+
+        // Transform property-level quality checks
+        if (quality) {
+          result.quality = quality.map(transformQualityCheck);
+        }
+
+        return result;
+      }
+    );
+
+    // Transform schema-level quality checks
+    const transformedQuality = schema.quality?.map(transformQualityCheck) || [];
+
+    return {
+      ...schema,
+      properties: transformedProperties,
+      quality: transformedQuality,
+    };
+  };
   const resetForm = () => {
     setFormData({
       name: '',
@@ -258,9 +555,11 @@ export const AddDataContract = ({
         physicalType: '',
         properties: [],
         example: [],
+        quality: [],
       },
     });
     setNewProperty({ name: '', logicalType: '', constraints: [] });
+    resetNewQualityCheck();
     setDummyRows([{}]);
     setDummyDataErrors([]);
     setCurrentStep(0);
@@ -306,7 +605,6 @@ export const AddDataContract = ({
   const removeDummyRow = (index: number) => {
     const updatedRows = dummyRows.filter((_, i) => i !== index);
     setDummyRows(updatedRows.length > 0 ? updatedRows : [{}]);
-    // Revalidate remaining rows
     const allErrors = new Set<string>();
     updatedRows.forEach((row, idx) => {
       const { isValid, errors } = validateDummyData(
@@ -346,6 +644,14 @@ export const AddDataContract = ({
             Object.values(row).some((value) => value !== '' && value != null)
         );
         return hasValidDummyData && dummyDataErrors.length === 0;
+      case 3:
+        const hasObjectQualityChecks = formData.schema.quality.some(
+          (qc) => qc.name && qc.type && qc.query
+        );
+        const hasPropertyQualityChecks = formData.schema.properties.some(
+          (prop) => prop.quality?.some((qc) => qc.name && qc.type && qc.query)
+        );
+        return hasObjectQualityChecks || hasPropertyQualityChecks;
       default:
         return false;
     }
@@ -380,17 +686,18 @@ export const AddDataContract = ({
     try {
       const transformedFormData = {
         ...formData,
-        schema: {
+        schema: transformToYamlFormat({
           ...formData.schema,
-          properties: transformConstraints(formData.schema.properties),
           example: dummyRows.filter(
             (row) =>
               Object.keys(row).length > 0 &&
               Object.values(row).some((value) => value !== '' && value != null)
           ),
-        },
+        }),
       };
-      await createDataContract(transformedFormData).unwrap();
+      await createDataContract(
+        transformedFormData as TransformedDataContract
+      ).unwrap();
       toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
     } catch (err) {
@@ -838,7 +1145,7 @@ export const AddDataContract = ({
                                       </div>
                                       <div className="col-span-4">
                                         <div className="flex flex-wrap gap-1">
-                                          {property.constraints.map(
+                                          {property.constraints?.map(
                                             (
                                               constraint:
                                                 | string
@@ -951,46 +1258,47 @@ export const AddDataContract = ({
                                           <TypeIcon className="w-3 h-3" />
                                           {property.logicalType.toUpperCase()}
                                         </div>
-                                        {property.constraints.length > 0 && (
-                                          <div className="flex flex-wrap gap-1">
-                                            {property.constraints.map(
-                                              (
-                                                constraint:
-                                                  | string
-                                                  | number
-                                                  | boolean
-                                                  | ReactElement<
-                                                      any,
-                                                      | string
-                                                      | JSXElementConstructor<any>
-                                                    >
-                                                  | ReactFragment
-                                                  | null
-                                                  | undefined,
-                                                idx: Key | null | undefined
-                                              ) => {
-                                                const constraintInfo =
-                                                  AVAILABLE_CONSTRAINTS.find(
-                                                    (c) =>
-                                                      c.value === constraint
-                                                  );
-                                                const ConstraintIcon =
-                                                  constraintInfo?.icon ||
-                                                  Shield;
+                                        {Array.isArray(property.constraints) &&
+                                          property.constraints?.length > 0 && (
+                                            <div className="flex flex-wrap gap-1">
+                                              {property.constraints?.map(
+                                                (
+                                                  constraint:
+                                                    | string
+                                                    | number
+                                                    | boolean
+                                                    | ReactElement<
+                                                        any,
+                                                        | string
+                                                        | JSXElementConstructor<any>
+                                                      >
+                                                    | ReactFragment
+                                                    | null
+                                                    | undefined,
+                                                  idx: Key | null | undefined
+                                                ) => {
+                                                  const constraintInfo =
+                                                    AVAILABLE_CONSTRAINTS.find(
+                                                      (c) =>
+                                                        c.value === constraint
+                                                    );
+                                                  const ConstraintIcon =
+                                                    constraintInfo?.icon ||
+                                                    Shield;
 
-                                                return (
-                                                  <div
-                                                    key={idx}
-                                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs font-medium ${constraintInfo?.color || 'bg-gray-500'}`}
-                                                  >
-                                                    <ConstraintIcon className="w-3 h-3" />
-                                                    {constraint}
-                                                  </div>
-                                                );
-                                              }
-                                            )}
-                                          </div>
-                                        )}
+                                                  return (
+                                                    <div
+                                                      key={idx}
+                                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs font-medium ${constraintInfo?.color || 'bg-gray-500'}`}
+                                                    >
+                                                      <ConstraintIcon className="w-3 h-3" />
+                                                      {constraint}
+                                                    </div>
+                                                  );
+                                                }
+                                              )}
+                                            </div>
+                                          )}
                                       </div>
                                     </motion.div>
                                   );
@@ -1355,6 +1663,470 @@ export const AddDataContract = ({
                         </div>
                       </div>
                     )}
+                  </motion.div>
+                </div>
+              )}
+              {currentStep === 3 && (
+                <div className="max-w-7xl mx-auto">
+                  <motion.div
+                    className="bg-gradient-to-br from-white to-yellow-50 border border-yellow-200 rounded-xl p-4 sm:p-5 shadow-sm"
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.1 }}
+                  >
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2 bg-yellow-100 rounded-lg">
+                        <Shield className="w-4 h-4 text-yellow-600" />
+                      </div>
+                      <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                        {t('dataContract.addDataContract.qualityChecksLabel')}
+                      </h3>
+                    </div>
+
+                    {/* Quality Checks Section */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3 }}
+                    >
+                      {/* Quality Checks Table */}
+                      <div className="mb-6">
+                        <Table className="min-w-full divide-y divide-gray-200 border border-gray-300">
+                          <TableHead className="bg-gray-50">
+                            <TableRow>
+                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckNameLabel'
+                                ) || 'Name'}
+                              </TableHeaderCell>
+                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckLevelLabel'
+                                ) || 'Level'}
+                              </TableHeaderCell>
+                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckQueryLabel'
+                                ) || 'Query'}
+                              </TableHeaderCell>
+                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckConstraintsLabel'
+                                ) || 'Constraints'}
+                              </TableHeaderCell>
+                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                {t(
+                                  'dataContract.editDataContract.actionsLabel'
+                                ) || 'Action'}
+                              </TableHeaderCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody className="bg-white divide-y divide-gray-200">
+                            {/* Object-level quality checks */}
+                            {formData.schema.quality?.map((qc, qcIndex) => (
+                              <TableRow key={`object-qc-${qcIndex}`}>
+                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  {qc.name}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  {t(
+                                    'dataContract.addDataContract.qualityCheckObjectLabel'
+                                  )}{' '}
+                                  : {formData.schema.name}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 text-sm text-gray-900">
+                                  {qc.query}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  {qc.constraints
+                                    ?.map(
+                                      (c) =>
+                                        `${c.operator}: ${JSON.stringify(c.value)}`
+                                    )
+                                    .join(', ') || 'None'}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                  <Button
+                                    size="sm"
+                                    onClick={() =>
+                                      handleRemoveQualityCheck(null, qcIndex)
+                                    }
+                                  >
+                                    {t(
+                                      'dataContract.editDataContract.deleteButton'
+                                    ) || 'Delete'}
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                            {/* Property-level quality checks */}
+                            {formData.schema.properties?.flatMap(
+                              (prop, index) =>
+                                prop.quality?.map((qc, qcIndex) => (
+                                  <TableRow
+                                    key={`property-${prop.name}-${index}-qc-${qcIndex}`}
+                                  >
+                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      {qc.name}
+                                    </TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      {t(
+                                        'dataContract.addDataContract.qualityCheckPropertyLabel'
+                                      )}{' '}
+                                      : {prop.name}
+                                    </TableCell>
+                                    <TableCell className="px-6 py-4 text-sm text-gray-900">
+                                      {qc.query}
+                                    </TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      {qc.constraints
+                                        ?.map(
+                                          (c) =>
+                                            `${c.operator}: ${JSON.stringify(c.value)}`
+                                        )
+                                        .join(', ') || 'None'}
+                                    </TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                      <Button
+                                        size="sm"
+                                        onClick={() =>
+                                          handleRemoveQualityCheck(
+                                            index,
+                                            qcIndex
+                                          )
+                                        }
+                                      >
+                                        {t(
+                                          'dataContract.editDataContract.deleteButton'
+                                        ) || 'Delete'}
+                                      </Button>
+                                    </TableCell>
+                                  </TableRow>
+                                ))
+                            )}
+                          </TableBody>
+                        </Table>
+                      </div>
+
+                      {/* Add New Quality Check Form */}
+                      <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30">
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckNameLabel'
+                                )}
+                              </label>
+                              <input
+                                type="text"
+                                value={newQualityCheck.name}
+                                onChange={(e) =>
+                                  setNewQualityCheck({
+                                    ...newQualityCheck,
+                                    name: e.target.value,
+                                  })
+                                }
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckLevelLabel'
+                                )}
+                              </label>
+                              <div className="flex space-x-2">
+                                {QUALITY_CHECK_LEVELS.map((level) => (
+                                  <motion.button
+                                    key={level}
+                                    onClick={() =>
+                                      setNewQualityCheck({
+                                        ...newQualityCheck,
+                                        level,
+                                        property:
+                                          level === 'Object'
+                                            ? ''
+                                            : newQualityCheck.property,
+                                      })
+                                    }
+                                    className={`flex-1 px-4 py-2 rounded-lg border-2 transition-all ${
+                                      newQualityCheck.level === level
+                                        ? 'border-primary bg-primary/10 text-primary'
+                                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                                    }`}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                  >
+                                    {level}
+                                  </motion.button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {newQualityCheck.level === 'Property' && (
+                              <div className="sm:col-span-2">
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                  {t(
+                                    'dataContract.addDataContract.qualityCheckPropertyLabel'
+                                  )}
+                                </label>
+                                <select
+                                  value={newQualityCheck.property}
+                                  onChange={(e) =>
+                                    setNewQualityCheck({
+                                      ...newQualityCheck,
+                                      property: e.target.value,
+                                    })
+                                  }
+                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                >
+                                  <option value="">
+                                    {' '}
+                                    {t(
+                                      'dataContract.addDataContract.qualityCheckSelectPropertyLabel'
+                                    )}{' '}
+                                  </option>
+                                  {formData.schema.properties.map((prop) => (
+                                    <option key={prop.name} value={prop.name}>
+                                      {prop.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                            <div className="sm:col-span-2">
+                              <label className="block text-sm font-medium text-gray-700 mb-2">
+                                {t(
+                                  'dataContract.addDataContract.qualityCheckTypeLabel'
+                                ) || 'Type'}
+                              </label>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+                                {QUALITY_CHECK_TYPES.map((type) => {
+                                  const TypeIcon = type.icon;
+                                  return (
+                                    <motion.button
+                                      key={type.value}
+                                      onClick={() =>
+                                        setNewQualityCheck({
+                                          ...newQualityCheck,
+                                          type: type.value,
+                                        })
+                                      }
+                                      className={`flex items-center gap-2 p-2 sm:p-3 rounded-lg border-2 transition-all ${
+                                        newQualityCheck.type === type.value
+                                          ? 'border-primary bg-primary/10 text-primary'
+                                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                                      }`}
+                                      whileHover={{ scale: 1.02 }}
+                                      whileTap={{ scale: 0.98 }}
+                                    >
+                                      <div
+                                        className={`p-1 rounded ${type.color} text-white`}
+                                      >
+                                        <TypeIcon className="w-3 h-3" />
+                                      </div>
+                                      <span className="text-xs sm:text-sm font-medium">
+                                        {type.label}
+                                      </span>
+                                      {newQualityCheck.type === type.value && (
+                                        <motion.div
+                                          initial={{ scale: 0 }}
+                                          animate={{ scale: 1 }}
+                                          className="ml-auto"
+                                        >
+                                          <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
+                                        </motion.div>
+                                      )}
+                                    </motion.button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Query field */}
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              {t(
+                                'dataContract.addDataContract.qualityCheckQueryLabel'
+                              )}
+                            </label>
+                            <textarea
+                              value={newQualityCheck.query}
+                              onChange={(e) =>
+                                setNewQualityCheck({
+                                  ...newQualityCheck,
+                                  query: e.target.value,
+                                })
+                              }
+                              rows={5}
+                              placeholder={t(
+                                'dataContract.addDataContract.qualityCheckQueryPlaceholder'
+                              )}
+                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none font-mono text-sm"
+                            />
+                          </div>
+
+                          {/* Constraints section */}
+                          <div className="space-y-4">
+                            <label className="block text-sm font-medium text-gray-700">
+                              {t(
+                                'dataContract.addDataContract.qualityCheckConstraintsLabel'
+                              )}
+                            </label>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <select
+                                value={newConstraint.operator}
+                                onChange={(e) =>
+                                  setNewConstraint({
+                                    ...newConstraint,
+                                    operator: e.target.value,
+                                    value: '',
+                                    valueMin: '',
+                                    valueMax: '',
+                                  })
+                                }
+                                className="sm:col-span-3 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                              >
+                                <option value="">
+                                  {' '}
+                                  {t(
+                                    'dataContract.addDataContract.constraintSelectOperatorLabel'
+                                  )}{' '}
+                                </option>
+                                {QUALITY_CHECK_OPERATORS.map((operator) => (
+                                  <option key={operator} value={operator}>
+                                    {operator}
+                                  </option>
+                                ))}
+                              </select>
+
+                              {['mustBeBetween', 'mustNotBeBetween'].includes(
+                                newConstraint.operator
+                              ) ? (
+                                <>
+                                  <input
+                                    type="text"
+                                    value={newConstraint.valueMin}
+                                    onChange={(e) =>
+                                      setNewConstraint({
+                                        ...newConstraint,
+                                        valueMin: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t(
+                                      'dataContract.addDataContract.constraintMinValueLabel'
+                                    )}
+                                    className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={newConstraint.valueMax}
+                                    onChange={(e) =>
+                                      setNewConstraint({
+                                        ...newConstraint,
+                                        valueMax: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t(
+                                      'dataContract.addDataContract.constraintMaxValueLabel'
+                                    )}
+                                    className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                  />
+                                </>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={newConstraint.value}
+                                  onChange={(e) =>
+                                    setNewConstraint({
+                                      ...newConstraint,
+                                      value: e.target.value,
+                                    })
+                                  }
+                                  placeholder={t(
+                                    'dataContract.addDataContract.constraintValueLabel'
+                                  )}
+                                  className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                                />
+                              )}
+
+                              <button
+                                onClick={handleAddConstraint}
+                                disabled={!isConstraintValid()}
+                                className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                              >
+                                {t(
+                                  'dataContract.addDataContract.addConstraintButton'
+                                )}
+                              </button>
+                            </div>
+
+                            {/* Constraints list */}
+                            <div className="mt-4 bg-white rounded-lg p-4 border border-gray-200">
+                              <h4 className="text-sm font-medium text-gray-700 mb-2">
+                                {t(
+                                  'dataContract.addDataContract.currentConstraintsLabel'
+                                )}
+                              </h4>
+                              {newQualityCheck.constraints.length > 0 ? (
+                                <ul className="space-y-2">
+                                  {newQualityCheck.constraints.map(
+                                    (constraint, index) => (
+                                      <li
+                                        key={index}
+                                        className="flex justify-between items-center p-2 bg-gray-50 rounded"
+                                      >
+                                        <span className="text-sm">
+                                          {constraint.operator}:{' '}
+                                          {JSON.stringify(constraint.value)}
+                                        </span>
+                                        <button
+                                          onClick={() =>
+                                            setNewQualityCheck({
+                                              ...newQualityCheck,
+                                              constraints:
+                                                newQualityCheck.constraints.filter(
+                                                  (_, i) => i !== index
+                                                ),
+                                            })
+                                          }
+                                          className="text-red-500 hover:text-red-700"
+                                        >
+                                          <Trash2 className="w-4 h-4" />
+                                        </button>
+                                      </li>
+                                    )
+                                  )}
+                                </ul>
+                              ) : (
+                                <p className="text-sm text-gray-500">
+                                  {t(
+                                    'dataContract.addDataContract.noConstraintsAdded'
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Submit button */}
+                          <div className="flex justify-end pt-4">
+                            <button
+                              onClick={handleAddQualityCheck}
+                              disabled={!isQualityCheckValid()}
+                              className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            >
+                              {t(
+                                'dataContract.addDataContract.addQualityCheckButton'
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
                   </motion.div>
                 </div>
               )}

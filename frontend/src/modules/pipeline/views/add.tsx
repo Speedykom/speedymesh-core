@@ -17,6 +17,7 @@ import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import {
   useCreatePipelineMutation,
+  useUploadExternalFilesMutation,
   useLazyGetRessourcesQuery,
 } from '../pipeline';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +25,14 @@ import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
 import CryptoJS from 'crypto-js';
 import getConfig from 'next/config';
-import { X, Upload, FileText } from 'lucide-react';
+import { useDropzone } from 'react-dropzone';
+import {
+  LuX,
+  LuUploadCloud,
+  LuFileText,
+  LuFile,
+  LuTrash2,
+} from 'react-icons/lu';
 
 interface AddPipelineProps {
   state: boolean;
@@ -55,6 +63,9 @@ export const AddPipeline = ({
     period: '',
     dataElements: [] as string[],
   };
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [externalFiles, setExternalFiles] = useState<File[]>([]);
+  const [, setConfigFiles] = useState<File[]>([]);
   const [allResourcesData, setAllResourcesData] = useState<{
     organisationUnitLevels: Unit[];
     dataElements: Unit[];
@@ -101,8 +112,80 @@ export const AddPipeline = ({
     }
   };
   const [addPipeline, { isLoading }] = useCreatePipelineMutation();
+  const [uploadExternalFiles, { isLoading: isUploadingFiles }] =
+    useUploadExternalFilesMutation();
   const { t } = useTranslation();
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
+
+  // File upload configurations
+  const { getRootProps: getMainRootProps, getInputProps: getMainInputProps } =
+    useDropzone({
+      onDrop: (files) => setUploadedFiles((prev) => [...prev, ...files]),
+      accept: {
+        'application/json': ['.json'],
+        'application/xml': ['.xml'],
+        'text/yaml': ['.yaml', '.yml'],
+        'application/zip': ['.zip'],
+        'application/x-tar': ['.tar'],
+        'application/gzip': ['.gz'],
+        'text/plain': ['.txt', '.py', '.js', '.ts', '.sh'],
+        'application/octet-stream': ['.jar', '.war'],
+      },
+      maxSize: 100 * 1024 * 1024, // 100MB
+    });
+
+  const {
+    getRootProps: getExternalRootProps,
+    getInputProps: getExternalInputProps,
+  } = useDropzone({
+    onDrop: (files) => setExternalFiles((prev) => [...prev, ...files]),
+    accept: {
+      'text/csv': ['.csv'],
+      'application/json': ['.json'],
+      'application/xml': ['.xml'],
+      'text/plain': ['.txt'],
+      'application/vnd.ms-excel': ['.xls'],
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': [
+        '.xlsx',
+      ],
+      'application/sql': ['.sql'],
+      'application/x-parquet': ['.parquet'],
+    },
+    maxSize: 500 * 1024 * 1024, // 500MB
+  });
+
+  useDropzone({
+    onDrop: (files) => setConfigFiles((prev) => [...prev, ...files]),
+    accept: {
+      'application/json': ['.json'],
+      'application/xml': ['.xml'],
+      'text/plain': ['.txt'],
+      'application/yaml': ['.yml', '.yaml'],
+    },
+    maxSize: 5 * 1024 * 1024, // 5MB
+  });
+
+  const removeFile = (index: number, isConfig: boolean = false) => {
+    if (isConfig) {
+      setConfigFiles((prev) => prev.filter((_, i) => i !== index));
+    } else {
+      setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
+    }
+  };
+
+  const removeExternalFile = (index: number) => {
+    setExternalFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return (
+      Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+    );
+  };
   const { publicRuntimeConfig } = getConfig();
   const encryptPassword = (password: string) => {
     try {
@@ -244,7 +327,7 @@ export const AddPipeline = ({
       setDisabledFields(true);
     }
   };
-  const onFinish = () => {
+  const onFinish = async () => {
     const validResponse = validateForm();
     if (!validResponse) return;
     const encryptedPassword = encryptPassword(formData.password);
@@ -263,7 +346,11 @@ export const AddPipeline = ({
         dataElements: formData.dataElements,
       });
     }
-    addPipeline(payload).then((res: any) => {
+
+    try {
+      // First, create the pipeline
+      const res: any = await addPipeline(payload);
+
       if (res.error) {
         if (
           res.error.message &&
@@ -280,12 +367,61 @@ export const AddPipeline = ({
         }
         return;
       }
-      toast.success(t('pipelineCreatedSuccessfully'), {
-        position: 'top-right',
-      });
+
+      // Pipeline created successfully, now upload any files
+      const allFiles = [...uploadedFiles, ...externalFiles];
+      if (allFiles.length > 0) {
+        toast.info(
+          `Pipeline created! Uploading ${allFiles.length} file(s)...`,
+          {
+            position: 'top-right',
+          }
+        );
+
+        // Upload each file
+        const uploadPromises = allFiles.map(async (file) => {
+          const formData = new FormData();
+          formData.append('name', payload.name); // Use pipeline name
+          formData.append(
+            'description',
+            `Uploaded with pipeline ${payload.name}`
+          );
+          formData.append('uploadedFile', file, file.name);
+
+          return uploadExternalFiles(formData);
+        });
+
+        const uploadResults = await Promise.allSettled(uploadPromises);
+
+        // Check results
+        const failedUploads = uploadResults.filter(
+          (result) =>
+            result.status === 'rejected' ||
+            (result.status === 'fulfilled' && (result.value as any).error)
+        );
+
+        if (failedUploads.length > 0) {
+          toast.warning(
+            `Pipeline created but ${failedUploads.length} file(s) failed to upload. You can upload them manually later.`,
+            { position: 'top-right', autoClose: 6000 }
+          );
+        } else {
+          toast.success(
+            `Pipeline created successfully with ${allFiles.length} file(s) uploaded!`,
+            { position: 'top-right' }
+          );
+        }
+      } else {
+        toast.success(t('pipelineCreatedSuccessfully'), {
+          position: 'top-right',
+        });
+      }
+
       cancel();
       refetch();
-    });
+    } catch (error) {
+      toast.error('Failed to create pipeline', { position: 'top-right' });
+    }
   };
 
   const cancel = () => {
@@ -317,7 +453,7 @@ export const AddPipeline = ({
       <Button
         data-testid="submit-button"
         type="submit"
-        loading={isLoading}
+        loading={isLoading || isUploadingFiles}
         disabled={isLoading}
         className="w-full sm:w-auto bg-primary hover:bg-primary/90 border-0 text-white font-medium px-6 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
         onClick={handleSubmit(onFinish)}
@@ -339,7 +475,7 @@ export const AddPipeline = ({
     <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-white">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-          <FileText className="w-5 h-5 text-primary" />
+          <LuFileText className="w-5 h-5 text-primary" />
         </div>
         <div>
           <h2 className="text-lg font-semibold text-gray-900">
@@ -352,7 +488,7 @@ export const AddPipeline = ({
         onClick={cancel}
         className="p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200 group"
       >
-        <X className="w-5 h-5 text-gray-400 group-hover:text-gray-600" />
+        <LuX className="w-5 h-5 text-gray-400 group-hover:text-gray-600" />
       </button>
     </div>
   );
@@ -449,20 +585,57 @@ export const AddPipeline = ({
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Upload Files
                     </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
+                    <div
+                      {...getMainRootProps()}
+                      className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50 cursor-pointer"
+                    >
+                      <input {...getMainInputProps()} />
                       <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                        <Upload className="w-6 h-6 text-primary" />
+                        <LuUploadCloud className="w-6 h-6 text-primary" />
                       </div>
                       <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
+                        <span className="font-medium text-primary">
                           Click to upload
                         </span>{' '}
                         or drag and drop
                       </p>
                       <p className="text-xs text-gray-500">
-                        PNG, JPG, PDF up to 10MB
+                        JSON, YAML, ZIP, TAR, Python, JS files up to 100MB
                       </p>
                     </div>
+
+                    {uploadedFiles.length > 0 && (
+                      <div className="mt-4 space-y-2">
+                        <h4 className="text-sm font-medium text-gray-700">
+                          Uploaded Files ({uploadedFiles.length})
+                        </h4>
+                        {uploadedFiles.map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border"
+                          >
+                            <div className="flex items-center gap-3">
+                              <LuFile className="w-4 h-4 text-gray-500" />
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">
+                                  {file.name}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {formatFileSize(file.size)}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeFile(index)}
+                              className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                            >
+                              <LuTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </TabPanel>
@@ -707,20 +880,57 @@ export const AddPipeline = ({
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Upload Configuration Files
                     </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
+                    <div
+                      {...getMainRootProps()}
+                      className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50 cursor-pointer"
+                    >
+                      <input {...getMainInputProps()} />
                       <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                        <Upload className="w-6 h-6 text-primary" />
+                        <LuUploadCloud className="w-6 h-6 text-primary" />
                       </div>
                       <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
+                        <span className="font-medium text-primary">
                           Click to upload
                         </span>{' '}
                         or drag and drop
                       </p>
                       <p className="text-xs text-gray-500">
-                        JSON, XML, CSV up to 10MB
+                        JSON, YAML, XML, Config files up to 100MB
                       </p>
                     </div>
+
+                    {uploadedFiles.length > 0 && (
+                      <div className="mt-4 space-y-2">
+                        <h4 className="text-sm font-medium text-gray-700">
+                          Configuration Files ({uploadedFiles.length})
+                        </h4>
+                        {uploadedFiles.map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border"
+                          >
+                            <div className="flex items-center gap-3">
+                              <LuFile className="w-4 h-4 text-gray-500" />
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">
+                                  {file.name}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {formatFileSize(file.size)}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeFile(index)}
+                              className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                            >
+                              <LuTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </TabPanel>
@@ -793,20 +1003,57 @@ export const AddPipeline = ({
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Upload Files
               </label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
+              <div
+                {...getExternalRootProps()}
+                className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50 cursor-pointer"
+              >
+                <input {...getExternalInputProps()} />
                 <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                  <Upload className="w-6 h-6 text-primary" />
+                  <LuUploadCloud className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm text-gray-600 mb-2">
-                  <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
+                  <span className="font-medium text-primary">
                     Click to upload
                   </span>{' '}
                   or drag and drop
                 </p>
                 <p className="text-xs text-gray-500">
-                  PNG, JPG, PDF up to 10MB
+                  CSV, JSON, XML, Excel, SQL, Parquet up to 500MB
                 </p>
               </div>
+
+              {externalFiles.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <h4 className="text-sm font-medium text-gray-700">
+                    Uploaded Files ({externalFiles.length})
+                  </h4>
+                  {externalFiles.map((file, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border"
+                    >
+                      <div className="flex items-center gap-3">
+                        <LuFile className="w-4 h-4 text-gray-500" />
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">
+                            {file.name}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {formatFileSize(file.size)}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeExternalFile(index)}
+                        className="p-1 text-gray-400 hover:text-red-500 transition-colors"
+                      >
+                        <LuTrash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

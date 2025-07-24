@@ -28,7 +28,10 @@ import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
 } from '@/common/redux/notificationsApi';
-import { useGetUserAvatarQuery } from '@/modules/user/user';
+import {
+  useGetUserAvatarQuery,
+  useGetUserRolesQuery,
+} from '@/modules/user/user';
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
@@ -198,6 +201,17 @@ export default function TopBar({ route = '' }: TopBarProps) {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
   };
+
+  const { data: roles } = useGetUserRolesQuery();
+  const validRoles = [
+    'super_admin',
+    'organization_admin',
+    'team_admin',
+    'standard_user',
+  ];
+
+  const displayRole =
+    roles?.roles.find((r: string) => validRoles.includes(r)) ?? 'unknown';
 
   if (isMinimalView) {
     return (
@@ -497,7 +511,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       {username || t('user')}
                     </span>
                     <span className="text-xs text-blue-600 font-medium">
-                      Admin
+                      {t(`roleLabels.${displayRole}`)}
                     </span>
                   </div>
                   <ChevronDownIcon className="h-4 w-4 text-gray-500" />

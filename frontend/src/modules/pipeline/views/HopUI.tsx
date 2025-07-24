@@ -180,7 +180,11 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const router = useRouter();
   return (
-    <div className={isFullscreen ? 'fixed inset-0 z-50 bg-white' : ''}>
+    <div
+      className={
+        isFullscreen ? 'fixed inset-0 z-[999999999999999] bg-white' : ''
+      }
+    >
       {!isFullscreen && (
         <nav className="mb-5 flex justify-between items-center">
           <div>

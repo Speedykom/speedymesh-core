@@ -119,7 +119,7 @@ rfc3339-validator==0.1.4
 rich==13.7.0
 rich_argparse==1.1.0
 ruamel.yaml==0.17.21
-ruamel.yaml.clib==0.2.12
+ruamel.yaml.clib==0.2.7
 s3transfer==0.10.4
 setproctitle==1.3.2
 setuptools==72.1.0

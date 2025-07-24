@@ -149,12 +149,12 @@ export const MyPipelines = () => {
             </div>
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("Creation date")}: {formatDate(item.created)}
+                {t("dataContract.creationDate")}: {formatDate(item.created)}
               </p>
             )}
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("At")}: {formatTime(item.created)} UTC
+                {t("at")}: {formatTime(item.created)} UTC
               </p>
             )}
             <Callout

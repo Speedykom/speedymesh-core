@@ -5,7 +5,7 @@ import uuid
 from tag.models import Tag
 
 from datetime import timedelta
-
+from django.utils.timezone import now
 
 
 
@@ -77,3 +77,52 @@ class AccessToken(models.Model):
         from django.utils.timezone import now
         return now() > self.expires_at
 
+
+
+class ExposedDataProduct(models.Model):
+    """
+    model for exposed data products
+    """
+    DURATION_CHOICES = [
+        ('30m', '30 minutes'),
+        ('24h', '24 hours'),
+        ('1w', '1 week'),
+        ('forever', 'Forever'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner_id = models.UUIDField()
+    data_product_id = models.UUIDField()
+    token_value = models.CharField(max_length=64, unique=True)
+    exposure_name = models.CharField(max_length=255, blank=True, null=True)
+    duration = models.CharField(max_length=10, choices=DURATION_CHOICES, default='24h')
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    
+    file_size = models.BigIntegerField(null=True, blank=True)  # bytes please convert to kb/mb in frontend
+    file_name = models.CharField(max_length=255, blank=True, null=True)
+    
+    class Meta:
+        db_table = 'exposed_data_products'
+        unique_together = ['data_product_id', 'is_active']
+    
+    def save(self, *args, **kwargs):
+        if not self.expires_at and self.duration != 'forever':
+            duration_mapping = {
+                '30m': timedelta(minutes=30),
+                '24h': timedelta(hours=24),
+                '1w': timedelta(weeks=1),
+            }
+            if not self.created_at:
+                self.created_at = now()
+            self.expires_at = self.created_at + duration_mapping[self.duration]
+        super().save(*args, **kwargs)
+    
+    def is_expired(self):
+        if self.duration == 'forever':
+            return False
+        return now() > self.expires_at if self.expires_at else False
+    
+    def is_accessible(self):
+        return self.is_active and not self.is_expired()

@@ -210,7 +210,7 @@ CSRF_TRUSTED_ORIGINS = [
 KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     "admin",
     "accounts",
-    "api/external/v1/dataproduct/download",
+    "api/external/v1/exposed",
 ]
 CONFIG_DIR = os.path.join(os.path.dirname(__file__), os.pardir)
 KEYCLOAK_CONFIG = {
@@ -272,3 +272,5 @@ CHANNEL_LAYERS = {
         },
     }
 }
+
+APPEND_SLASH = False

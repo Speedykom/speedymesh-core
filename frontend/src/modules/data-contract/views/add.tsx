@@ -33,7 +33,7 @@ import {
   Zap,
   Star,
   Lock,
-  Key as KeyIcon,
+  KeyIcon,
 } from 'lucide-react';
 
 import {
@@ -62,18 +62,21 @@ import {
   validateDummyData,
 } from '@/common/utils/formValidators';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const STATUS_OPTIONS = [
   { value: 'draft', label: 'Draft', color: 'bg-yellow-500', icon: Edit3 },
   { value: 'active', label: 'Active', color: 'bg-green-500', icon: Zap },
   { value: 'deprecated', label: 'Deprecated', color: 'bg-red-500', icon: Lock },
 ];
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const DATA_OBJECT_TYPES = [
   { value: 'table', label: 'Table', icon: TableIcon },
   { value: 'view', label: 'View', icon: Eye },
   { value: 'index', label: 'Index', icon: Hash },
 ];
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const LOGICAL_TYPES = [
   { value: 'string', label: 'STRING', icon: Type, color: 'bg-blue-500' },
   { value: 'integer', label: 'INTEGER', icon: Hash, color: 'bg-green-500' },
@@ -94,6 +97,7 @@ const LOGICAL_TYPES = [
   },
 ];
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const AVAILABLE_CONSTRAINTS = [
   {
     value: 'PRIMARY KEY',
@@ -137,6 +141,108 @@ export const AddDataContract = ({
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
   const [createDataContract] = useCreateDataContractMutation();
+
+  const STATUS_OPTIONS = [
+    {
+      value: 'draft',
+      label: t('createDataContract.status.draft'),
+      color: 'bg-yellow-500',
+      icon: Edit3,
+    },
+    {
+      value: 'active',
+      label: t('createDataContract.status.active'),
+      color: 'bg-green-500',
+      icon: Zap,
+    },
+    {
+      value: 'deprecated',
+      label: t('createDataContract.status.deprecated'),
+      color: 'bg-red-500',
+      icon: Lock,
+    },
+  ];
+
+  const DATA_OBJECT_TYPES = [
+    {
+      value: 'table',
+      label: t('createDataContract.dataObjectTypes.table'),
+      icon: TableIcon,
+      disabled: false,
+    },
+    {
+      value: 'view',
+      label: t('createDataContract.dataObjectTypes.view'),
+      icon: Eye,
+      disabled: true,
+    },
+    {
+      value: 'index',
+      label: t('createDataContract.dataObjectTypes.index'),
+      icon: Hash,
+      disabled: true,
+    },
+  ];
+
+  const LOGICAL_TYPES = [
+    {
+      value: 'string',
+      label: t('createDataContract.logicalTypes.string'),
+      icon: Type,
+      color: 'bg-blue-500',
+    },
+    {
+      value: 'integer',
+      label: t('createDataContract.logicalTypes.integer'),
+      icon: Hash,
+      color: 'bg-green-500',
+    },
+    {
+      value: 'double',
+      label: t('createDataContract.logicalTypes.double'),
+      icon: Hash,
+      color: 'bg-purple-500',
+    },
+    {
+      value: 'timestamp',
+      label: t('createDataContract.logicalTypes.timestamp'),
+      icon: Calendar,
+      color: 'bg-orange-500',
+    },
+    {
+      value: 'datetime',
+      label: t('createDataContract.logicalTypes.datetime'),
+      icon: Calendar,
+      color: 'bg-red-500',
+    },
+    {
+      value: 'boolean',
+      label: t('createDataContract.logicalTypes.boolean'),
+      icon: ToggleLeft,
+      color: 'bg-indigo-500',
+    },
+  ];
+
+  const AVAILABLE_CONSTRAINTS = [
+    {
+      value: 'PRIMARY KEY',
+      label: t('createDataContract.constraints.primaryKey'),
+      icon: KeyIcon,
+      color: 'bg-yellow-500',
+    },
+    {
+      value: 'REQUIRED',
+      label: t('createDataContract.constraints.required'),
+      icon: AlertCircle,
+      color: 'bg-red-500',
+    },
+    {
+      value: 'UNIQUE',
+      label: t('createDataContract.constraints.unique'),
+      icon: Star,
+      color: 'bg-blue-500',
+    },
+  ];
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isAddingProperty, setIsAddingProperty] = useState(false);
@@ -190,22 +296,21 @@ export const AddDataContract = ({
       quality: [] as QualityCheck[],
     },
   });
-
   const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
 
   const steps = [
     {
-      title: 'Basic Info',
+      title: t('createDataContract.steps.basicInfo'),
       icon: FileText,
       color: 'from-blue-500 to-blue-600',
     },
     {
-      title: 'Schema',
+      title: t('createDataContract.steps.schema'),
       icon: Database,
       color: 'from-purple-500 to-purple-600',
     },
     {
-      title: 'Sample Data',
+      title: t('createDataContract.steps.sampleData'),
       icon: TableIcon,
       color: 'from-green-500 to-green-600',
     },
@@ -680,7 +785,7 @@ export const AddDataContract = ({
 
   const handleSave = async () => {
     if (!isFormValid()) {
-      toast.error(t('dataContract.addDataContract.validationError'));
+      toast.error(t('createDataContract.validationError'));
       return;
     }
     try {
@@ -701,7 +806,7 @@ export const AddDataContract = ({
       toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
     } catch (err) {
-      toast.error(t('dataContract.addDataContract.errorMessage'));
+      toast.error(t('createDataContract.errorMessage'));
     }
   };
 
@@ -731,10 +836,10 @@ export const AddDataContract = ({
               transition={{ delay: 0.1 }}
             >
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
-                Create Data Contract
+                {t('createDataContract.title')}
               </h2>
               <p className="text-gray-600 text-xs sm:text-sm lg:text-base">
-                Define your data structure and governance
+                {t('createDataContract.subtitle')}
               </p>
             </motion.div>
             <button
@@ -852,11 +957,11 @@ export const AddDataContract = ({
                           <FileText className="w-4 h-4 text-blue-600" />
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          Contract Name
+                          {t('createDataContract.sections.contractName')}
                         </h3>
                       </div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Data Contract Name *
+                        {t('createDataContract.labels.dataContractName')}
                       </label>
                       <input
                         type="text"
@@ -864,22 +969,23 @@ export const AddDataContract = ({
                         onChange={(e) =>
                           handleInputChange('name', e.target.value)
                         }
-                        placeholder="Enter contract name"
+                        placeholder={t(
+                          'createDataContract.placeholders.contractName'
+                        )}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                       />
                     </div>
-
                     <div className="lg:col-span-1 xl:col-span-1 2xl:col-span-2 bg-gradient-to-br from-white to-green-50 border border-green-200 rounded-xl p-4 sm:p-5 shadow-sm">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="p-2 bg-green-100 rounded-lg">
                           <Settings className="w-4 h-4 text-green-600" />
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          Status
+                          {t('createDataContract.sections.status')}
                         </h3>
                       </div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Contract Status *
+                        {t('createDataContract.labels.contractStatus')}
                       </label>
                       <div className="grid grid-cols-1 2xl:grid-cols-3 gap-2">
                         {STATUS_OPTIONS.map((status) => {
@@ -919,24 +1025,30 @@ export const AddDataContract = ({
                     transition={{ delay: 0.2 }}
                   >
                     <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">
-                      Description *
+                      {t('createDataContract.sections.description')} *
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                       {[
                         {
                           key: 'purpose',
-                          label: 'Purpose',
-                          placeholder: 'Describe the purpose...',
+                          label: t('createDataContract.labels.purpose'),
+                          placeholder: t(
+                            'createDataContract.placeholders.purpose'
+                          ),
                         },
                         {
                           key: 'limitations',
-                          label: 'Limitations',
-                          placeholder: 'Describe limitations...',
+                          label: t('createDataContract.labels.limitations'),
+                          placeholder: t(
+                            'createDataContract.placeholders.limitations'
+                          ),
                         },
                         {
                           key: 'usage',
-                          label: 'Usage',
-                          placeholder: 'Describe usage...',
+                          label: t('createDataContract.labels.usage'),
+                          placeholder: t(
+                            'createDataContract.placeholders.usage'
+                          ),
                         },
                       ].map((field, index) => (
                         <motion.div
@@ -985,11 +1097,11 @@ export const AddDataContract = ({
                           <Database className="w-4 h-4 text-blue-600" />
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          Object Name
+                          {t('createDataContract.sections.objectName')}
                         </h3>
                       </div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Data Object Name *
+                        {t('createDataContract.labels.dataObjectName')}
                       </label>
                       <input
                         type="text"
@@ -1000,7 +1112,9 @@ export const AddDataContract = ({
                             name: e.target.value,
                           })
                         }
-                        placeholder="Enter object name"
+                        placeholder={t(
+                          'createDataContract.placeholders.objectName'
+                        )}
                         className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                           formData.schema.name &&
                           !isValidObjectOrPropertyName(formData.schema.name)
@@ -1011,24 +1125,21 @@ export const AddDataContract = ({
                       {formData.schema.name &&
                         !isValidObjectOrPropertyName(formData.schema.name) && (
                           <p className="mt-1 text-sm text-red-600">
-                            {t(
-                              'dataContract.addDataContract.invalidTableNameError'
-                            )}
+                            {t('createDataContract.invalidTableNameError')}
                           </p>
                         )}
                     </div>
-
                     <div className="bg-gradient-to-br from-white to-purple-50 border border-purple-200 rounded-xl p-4 sm:p-5 shadow-sm">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="p-2 bg-purple-100 rounded-lg">
                           <Columns className="w-4 h-4 text-purple-600" />
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          Physical Type
+                          {t('createDataContract.sections.physicalType')}
                         </h3>
                       </div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Physical Type *
+                        {t('createDataContract.labels.physicalType')}
                       </label>
                       <div className="space-y-2">
                         {DATA_OBJECT_TYPES.map((type) => {
@@ -1036,6 +1147,7 @@ export const AddDataContract = ({
                           return (
                             <motion.button
                               key={type.value}
+                              disabled={type.disabled}
                               onClick={() =>
                                 handleInputChange('schema', {
                                   ...formData.schema,
@@ -1043,12 +1155,14 @@ export const AddDataContract = ({
                                 })
                               }
                               className={`flex items-center gap-3 w-full p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                formData.schema.physicalType === type.value
-                                  ? 'border-primary bg-primary/10 text-primary'
-                                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                                type.disabled
+                                  ? 'cursor-not-allowed opacity-50 bg-gray-100 border-gray-100 text-gray-400'
+                                  : formData.schema.physicalType === type.value
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-gray-200 hover:border-gray-300 bg-white'
                               }`}
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
+                              whileHover={!type.disabled ? { scale: 1.02 } : {}}
+                              whileTap={!type.disabled ? { scale: 0.98 } : {}}
                             >
                               <TypeIcon className="w-4 h-4" />
                               <span className="font-medium">{type.label}</span>
@@ -1071,7 +1185,7 @@ export const AddDataContract = ({
                           <TableIcon className="w-4 h-4 text-gray-600" />
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          Properties
+                          {t('createDataContract.sections.properties')}
                         </h3>
                       </div>
 
@@ -1082,10 +1196,9 @@ export const AddDataContract = ({
                         whileTap={{ scale: 0.95 }}
                       >
                         <Plus className="w-4 h-4" />
-                        Add Property
+                        {t('createDataContract.buttons.addProperty')}
                       </motion.button>
                     </div>
-
                     <AnimatePresence>
                       {formData.schema.properties.length > 0 && (
                         <motion.div
@@ -1100,21 +1213,20 @@ export const AddDataContract = ({
                               <div className="grid grid-cols-12 gap-4 font-medium text-sm text-gray-700 mb-3 px-2">
                                 <div className="col-span-4 flex items-center gap-2">
                                   <Hash className="w-4 h-4 text-primary" />
-                                  Property Name
+                                  {t('createDataContract.labels.propertyName')}
                                 </div>
                                 <div className="col-span-3 flex items-center gap-2">
                                   <Database className="w-4 h-4 text-primary" />
-                                  Type
+                                  {t('createDataContract.labels.type')}
                                 </div>
                                 <div className="col-span-4 flex items-center gap-2">
                                   <Shield className="w-4 h-4 text-primary" />
-                                  Constraints
+                                  {t('createDataContract.labels.constraints')}
                                 </div>
                                 <div className="col-span-1 text-center">
-                                  Actions
+                                  {t('createDataContract.labels.actions')}
                                 </div>
                               </div>
-
                               {formData.schema.properties.map(
                                 (property, index) => {
                                   const typeInfo = LOGICAL_TYPES.find(
@@ -1327,8 +1439,10 @@ export const AddDataContract = ({
                             <h4 className="font-semibold text-gray-900 flex items-center gap-2">
                               <Plus className="w-4 h-4 text-primary" />
                               {editingProperty !== null
-                                ? 'Edit Property'
-                                : 'Add New Property'}
+                                ? t('createDataContract.sections.editProperty')
+                                : t(
+                                    'createDataContract.sections.addNewProperty'
+                                  )}
                             </h4>
                             <button
                               onClick={() => {
@@ -1349,7 +1463,7 @@ export const AddDataContract = ({
                           <div className="space-y-4">
                             <div>
                               <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Property Name *
+                                {t('createDataContract.labels.propertyName')}
                               </label>
                               <input
                                 type="text"
@@ -1360,7 +1474,9 @@ export const AddDataContract = ({
                                     name: e.target.value,
                                   })
                                 }
-                                placeholder="Enter property name"
+                                placeholder={t(
+                                  'createDataContract.placeholders.propertyName'
+                                )}
                                 className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                                   newProperty.name &&
                                   !isValidObjectOrPropertyName(newProperty.name)
@@ -1374,7 +1490,7 @@ export const AddDataContract = ({
                                 ) && (
                                   <p className="mt-1 text-sm text-red-600">
                                     {t(
-                                      'dataContract.addDataContract.invalidPropertyNameError'
+                                      'createDataContract.invalidPropertyNameError'
                                     )}
                                   </p>
                                 )}
@@ -1382,7 +1498,7 @@ export const AddDataContract = ({
 
                             <div>
                               <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Logical Type *
+                                {t('createDataContract.labels.logicalType')}
                               </label>
                               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
                                 {LOGICAL_TYPES.map((type) => {
@@ -1420,7 +1536,7 @@ export const AddDataContract = ({
 
                             <div>
                               <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Constraints
+                                {t('createDataContract.labels.constraints')}
                               </label>
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
                                 {AVAILABLE_CONSTRAINTS.map((constraint) => {
@@ -1478,7 +1594,9 @@ export const AddDataContract = ({
                                 whileTap={{ scale: 0.95 }}
                               >
                                 <Save className="w-4 h-4" />
-                                {editingProperty !== null ? 'Update' : 'Add'}
+                                {editingProperty !== null
+                                  ? t('createDataContract.buttons.update')
+                                  : t('createDataContract.buttons.add')}
                               </motion.button>
 
                               <button
@@ -1493,7 +1611,7 @@ export const AddDataContract = ({
                                 }}
                                 className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
                               >
-                                Cancel
+                                {t('createDataContract.buttons.cancel')}
                               </button>
                             </div>
                           </div>
@@ -1518,7 +1636,7 @@ export const AddDataContract = ({
                           <TableIcon className="w-4 h-4 text-green-600" />
                         </div>
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          Sample Data
+                          {t('createDataContract.sections.sampleData')}
                         </h3>
                       </div>
 
@@ -1530,7 +1648,7 @@ export const AddDataContract = ({
                         whileTap={{ scale: 0.95 }}
                       >
                         <Plus className="w-4 h-4" />
-                        Add Row
+                        {t('createDataContract.buttons.addRow')}
                       </motion.button>
                     </div>
 
@@ -1576,7 +1694,7 @@ export const AddDataContract = ({
                                 )}
                                 {dummyRows.length > 1 && (
                                   <th className="text-center p-2 sm:p-3 font-semibold text-gray-900 min-w-[80px]">
-                                    Actions
+                                    {t('createDataContract.labels.actions')}
                                   </th>
                                 )}
                               </tr>
@@ -1604,7 +1722,12 @@ export const AddDataContract = ({
                                               e.target.value
                                             );
                                           }}
-                                          placeholder={`Enter ${prop.logicalType.toLowerCase()} value`}
+                                          placeholder={t(
+                                            'createDataContract.placeholders.sampleData',
+                                            {
+                                              type: prop.logicalType.toLowerCase(),
+                                            }
+                                          )}
                                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white text-sm"
                                         />
                                       </td>
@@ -1643,10 +1766,10 @@ export const AddDataContract = ({
                         >
                           <Database className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 opacity-50" />
                           <p className="text-base sm:text-lg font-medium">
-                            No properties defined
+                            {t('createDataContract.noProperties')}
                           </p>
                           <p className="text-sm">
-                            Please define schema properties first
+                            {t('createDataContract.defineProperties')}
                           </p>
                         </motion.div>
                       </div>
@@ -2149,7 +2272,7 @@ export const AddDataContract = ({
               whileTap={{ scale: 0.95 }}
             >
               <ChevronLeft className="w-4 h-4" />
-              Previous
+              {t('createDataContract.buttons.previous')}
             </motion.button>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto order-1 sm:order-2">
@@ -2157,7 +2280,7 @@ export const AddDataContract = ({
                 onClick={handleClosePanel}
                 className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors text-center"
               >
-                Cancel
+                {t('createDataContract.buttons.cancel')}
               </button>
 
               {currentStep < steps.length - 1 ? (
@@ -2168,7 +2291,7 @@ export const AddDataContract = ({
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                 >
-                  Next
+                  {t('createDataContract.buttons.next')}
                   <ChevronRight className="w-4 h-4" />
                 </motion.button>
               ) : (
@@ -2182,7 +2305,7 @@ export const AddDataContract = ({
                   whileTap={{ scale: 0.95 }}
                 >
                   <Check className="w-4 h-4" />
-                  Create Contract
+                  {t('createDataContract.buttons.createContract')}
                 </motion.button>
               )}
             </div>
@@ -2195,19 +2318,19 @@ export const AddDataContract = ({
 
 export default function Component() {
   const [panelState, setPanelState] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <div className="p-4 sm:p-8 bg-gray-100 min-h-screen">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-6 sm:mb-8">
           <h1 className="text-2xl sm:text-4xl font-bold text-gray-900 mb-4">
-            Data Contract Management
+            {t('createDataContract.managementTitle')}
           </h1>
           <p className="text-gray-600 text-base sm:text-lg">
-            Create and manage your data contracts with ease
+            {t('createDataContract.managementSubtitle')}
           </p>
         </div>
-
         <div className="flex justify-center">
           <motion.button
             onClick={() => setPanelState(true)}
@@ -2216,7 +2339,7 @@ export default function Component() {
             whileTap={{ scale: 0.95 }}
           >
             <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
-            Create New Data Contract
+            {t('createDataContract.buttons.createNewContract')}
           </motion.button>
         </div>
       </div>

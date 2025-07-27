@@ -91,9 +91,14 @@ export default function UploadFilesModal({
   };
 
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return `0 ${t('hopUploadModal.bytes')}`;
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [
+      t('hopUploadModal.bytes'),
+      t('hopUploadModal.kb'),
+      t('hopUploadModal.mb'),
+      t('hopUploadModal.gb'),
+    ];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return (
       Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
@@ -126,9 +131,9 @@ export default function UploadFilesModal({
             }`}
           >
             {fileStatuses[file.name] === 'success'
-              ? 'Uploaded'
+              ? t('hopUploadModal.uploaded')
               : fileStatuses[file.name] === 'error'
-                ? 'Failed'
+                ? t('hopUploadModal.failed')
                 : t('hopUploadModal.pending')}
           </span>
         </div>
@@ -136,7 +141,7 @@ export default function UploadFilesModal({
       {uploadProgress[file.name] !== undefined && (
         <div className="mt-2">
           <div className="flex justify-between text-xs text-gray-600 mb-1">
-            <span>Uploading...</span>
+            <span>{t('hopUploadModal.uploading')}</span>
             <span>{Math.round(uploadProgress[file.name])}%</span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-2">
@@ -239,7 +244,7 @@ export default function UploadFilesModal({
                     {t('hopUploadModal.uploadHeader')}
                   </Dialog.Title>
                   <p className="text-sm text-gray-500">
-                    Upload your files to the system
+                    {t('hopUploadModal.uploadDescription')}
                   </p>
                 </div>
               </div>
@@ -251,7 +256,6 @@ export default function UploadFilesModal({
                 <LuX className="w-5 h-5 text-gray-400" />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="p-6">
               <div
                 {...getRootProps()}
@@ -269,30 +273,31 @@ export default function UploadFilesModal({
                     />
                   </div>
                   <p className="text-lg font-medium text-gray-900 mb-2">
-                    {isDragActive ? 'Drop files here' : 'Upload files'}
+                    {isDragActive
+                      ? t('hopUploadModal.dropFilesHere')
+                      : t('hopUploadModal.uploadFiles')}
                   </p>
                   <p className="text-sm text-gray-500 mb-4">
                     {isDragActive
                       ? t('hopUploadModal.drag')
-                      : 'Drag and drop files here, or click to browse'}
+                      : t('hopUploadModal.dragDescription')}
                   </p>
                   <div className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors duration-200">
-                    Choose Files
+                    {t('hopUploadModal.chooseFiles')}
                   </div>
                   <p className="text-xs text-gray-400 mt-3">
-                    Supported formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG
+                    {t('hopUploadModal.supportedFormats')}
                   </p>
                 </div>
               </div>
-
               {acceptedFiles.length > 0 && (
                 <div className="mt-6">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-medium text-gray-900">
-                      Selected Files
+                      {t('hopUploadModal.selectedFiles')}
                     </h4>
                     <span className="text-sm text-gray-500">
-                      {acceptedFiles.length} file(s)
+                      {acceptedFiles.length} {t('hopUploadModal.fileCount')}
                     </span>
                   </div>
                   <ul className="space-y-2 max-h-48 overflow-y-auto">
@@ -300,13 +305,12 @@ export default function UploadFilesModal({
                   </ul>
                 </div>
               )}
-
               {uploadError && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
                   <LuAlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-red-800">
-                      Upload Error
+                      {t('hopUploadModal.uploadError')}
                     </p>
                     <p className="text-sm text-red-600">{uploadError}</p>
                   </div>

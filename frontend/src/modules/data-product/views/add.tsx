@@ -714,7 +714,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </div>
             <div className="text-center mt-2">
               <span className="text-xs text-gray-500">
-                Step {currentPage} of {steps.length}
+                {t('addDataProduct.paginationStep', {
+                  currentPage: currentPage,
+                  totalPages: steps.length,
+                })}{' '}
               </span>
             </div>
           </motion.div>
@@ -739,7 +742,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   transition={{ delay: 0.1 }}
                 >
                   <h2 className="text-base font-semibold text-primary-900 mb-1">
-                    Let's Create Something Amazing! ✨
+                    {t('addDataProduct.labelSpecial')}
                   </h2>
                   <p className="text-primary-700 text-xs px-2">
                     {t('createProduct.addDataDesc')}

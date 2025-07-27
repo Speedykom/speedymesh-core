@@ -28,7 +28,10 @@ import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
 } from '@/common/redux/notificationsApi';
-import { useGetUserAvatarQuery } from '@/modules/user/user';
+import {
+  useGetUserAvatarQuery,
+  useGetUserRolesQuery,
+} from '@/modules/user/user';
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
@@ -85,39 +88,39 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
   const routeConfig = {
     home: {
-      title: 'DataHub',
+      title: t('topbar.dataHub'),
       hasSearch: false,
       searchPlaceholder: '',
     },
     pipelines: {
-      title: 'Data Pipelines',
+      title: t('topbar.dataPipelines'),
       hasSearch: true,
-      searchPlaceholder: 'Search for data pipelines...',
+      searchPlaceholder: t('topbar.searchDataPipelines'),
     },
     users: {
-      title: 'App Accounts',
+      title: t('topbar.appAccounts'),
       hasSearch: false,
       searchPlaceholder: '',
     },
     'data-products': {
-      title: 'Data Products',
+      title: t('topbar.dataProducts'),
       hasSearch: true,
-      searchPlaceholder: 'Search for data products by name',
+      searchPlaceholder: t('topbar.searchDataProducts'),
     },
     'data-contracts': {
-      title: 'Data Contracts',
+      title: t('topbar.dataContracts'),
       hasSearch: true,
-      searchPlaceholder: 'Search for data contracts by name',
+      searchPlaceholder: t('topbar.searchDataContracts'),
     },
     dashboards: {
-      title: 'Superset Dashboards',
+      title: t('topbar.supersetDashboards'),
       hasSearch: true,
-      searchPlaceholder: 'Search for Dashboards by name...',
+      searchPlaceholder: t('topbar.searchDashboards'),
     },
     charts: {
-      title: 'Charts',
+      title: t('topbar.charts'),
       hasSearch: true,
-      searchPlaceholder: 'Search for superset charts by name',
+      searchPlaceholder: t('topbar.searchCharts'),
     },
   };
 
@@ -199,6 +202,17 @@ export default function TopBar({ route = '' }: TopBarProps) {
     e.preventDefault();
   };
 
+  const { data: roles } = useGetUserRolesQuery();
+  const validRoles = [
+    'super_admin',
+    'organization_admin',
+    'team_admin',
+    'standard_user',
+  ];
+
+  const displayRole =
+    roles?.roles.find((r: string) => validRoles.includes(r)) ?? 'unknown';
+
   if (isMinimalView) {
     return (
       <div className="fixed top-0 left-0 right-0 bg-white z-30 h-16 ">
@@ -208,9 +222,13 @@ export default function TopBar({ route = '' }: TopBarProps) {
               <div>
                 <Menu.Button className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
                   <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center mr-2">
-                    <span className="text-xs font-bold text-blue-600">EN</span>
+                    <span className="text-xs font-bold text-blue-600">
+                      {currentLanguage.flag}
+                    </span>
                   </div>
-                  <span className="hidden sm:inline">Eng (US)</span>
+                  <span className="hidden sm:inline">
+                    {currentLanguage.name}
+                  </span>
                   <ChevronDownIcon className="ml-2 h-4 w-4 transition-transform duration-200" />
                 </Menu.Button>
               </div>
@@ -273,7 +291,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         {username || t('user')}
                       </span>
                       <span className="text-xs text-blue-600 font-medium">
-                        Admin
+                        {t('topbar.admin')}
                       </span>
                     </div>
                     <ChevronDownIcon className="h-4 w-4 text-gray-500" />
@@ -407,9 +425,11 @@ export default function TopBar({ route = '' }: TopBarProps) {
             <div>
               <Menu.Button className="inline-flex items-center justify-center px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1">
                 <div className="w-5 h-5 rounded bg-blue-100 flex items-center justify-center mr-2">
-                  <span className="text-xs font-bold text-blue-600">EN</span>
+                  <span className="text-xs font-bold text-primary-600">
+                    {currentLanguage.flag}
+                  </span>
                 </div>
-                <span className="hidden sm:inline">Eng (US)</span>
+                <span className="hidden sm:inline">{currentLanguage.name}</span>
                 <ChevronDownIcon className="ml-2 h-4 w-4 transition-transform duration-200" />
               </Menu.Button>
             </div>
@@ -493,7 +513,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       {username || t('user')}
                     </span>
                     <span className="text-xs text-blue-600 font-medium">
-                      Admin
+                      {t(`roleLabels.${displayRole}`)}
                     </span>
                   </div>
                   <ChevronDownIcon className="h-4 w-4 text-gray-500" />

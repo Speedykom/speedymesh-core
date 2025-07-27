@@ -106,11 +106,8 @@ export default function DataContractsList() {
 
   return (
     <div className="p-4">
-      <nav className="mb-5 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
-        <div>
-          <h2 className="text-2xl sm:text-3xl">{t('dataContract.title')}</h2>
-        </div>
-        <div>
+      <nav className="mb-5 flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0">
+        <div className="ml-auto">
           <div
             onClick={(event) => {
               event.preventDefault();

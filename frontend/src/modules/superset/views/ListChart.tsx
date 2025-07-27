@@ -81,7 +81,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   };
 
   const formatDateRange = () => {
-    if (!startDate && !endDate) return 'Select date range';
+    if (!startDate && !endDate) return t('charts.selectDateRange');
     if (startDate && endDate) {
       return `${startDate.toLocaleDateString('en-GB', {
         day: '2-digit',
@@ -94,13 +94,15 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       })}`;
     }
     if (startDate) {
-      return `From ${startDate.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-      })}`;
+      return t('charts.fromDate', {
+        date: startDate.toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+        }),
+      });
     }
-    return 'Select date range';
+    return t('charts.selectDateRange');
   };
 
   const clearDateFilter = () => {
@@ -148,13 +150,10 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     <div className="p-4 md:p-6 min-h-screen">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
         <nav className="mb-5 md:mb-0">
-          <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
-            {filterByDagId ? t('dataProductCharts') : t('supersetCharts')}
-          </h2>
-          <p className="text-gray-600 mt-1">
-            {finalCharts?.result?.length || 0}{' '}
-            {(finalCharts?.result?.length || 0) === 1 ? 'chart' : 'charts'}{' '}
-            available
+          <p className="text-gray-600 mt-1 text-base md:text-xl">
+            {t('charts.chartsAvailable', {
+              count: finalCharts?.result?.length || 0,
+            })}
           </p>
         </nav>
         {!filterByDagId && (
@@ -183,7 +182,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             </div>
             <div className="text-left flex-1 min-w-0">
               <div className="text-gray-700 font-medium text-sm">
-                Filter Periode
+                {t('charts.filterPeriod')}
               </div>
               <div className="text-gray-500 text-sm truncate sm:whitespace-normal">
                 {formatDateRange()}
@@ -200,7 +199,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               <div className="flex flex-col gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Start Date
+                    {t('charts.startDate')}
                   </label>
                   <DatePicker
                     selected={startDate}
@@ -208,14 +207,14 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     selectsStart
                     startDate={startDate}
                     endDate={endDate}
-                    placeholderText="Select start date"
+                    placeholderText={t('charts.selectStartDate')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
                     dateFormat="dd/MM/yyyy"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    End Date
+                    {t('charts.endDate')}
                   </label>
                   <DatePicker
                     selected={endDate}
@@ -224,7 +223,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     startDate={startDate}
                     endDate={endDate}
                     minDate={startDate ?? undefined}
-                    placeholderText="Select end date"
+                    placeholderText={t('charts.selectEndDate')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
                     dateFormat="dd/MM/yyyy"
                   />
@@ -234,13 +233,13 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     onClick={clearDateFilter}
                     className="flex-1 px-3 py-2 text-sm text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
                   >
-                    Clear
+                    {t('charts.clear')}
                   </button>
                   <button
                     onClick={() => setIsDatePickerOpen(false)}
                     className="flex-1 px-3 py-2 text-sm bg-teal-600 text-white rounded-md hover:bg-teal-700"
                   >
-                    Apply
+                    {t('charts.apply')}
                   </button>
                 </div>
               </div>
@@ -254,14 +253,14 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
           <div className="text-6xl mb-4">📊</div>
           <h3 className="text-lg font-semibold text-gray-900 mb-2">
             {startDate && endDate
-              ? 'No charts found for selected date range'
+              ? t('charts.noChartsDateRange')
               : filterByDagId
-                ? 'No charts found for this DAG'
+                ? t('charts.noChartsForDag')
                 : ''}
           </h3>
           <p className="text-gray-600">
             {startDate && endDate
-              ? 'Try adjusting your date range or clear the filter'
+              ? t('charts.tryAdjustingDateRange')
               : filterByDagId
                 ? t('noChartsForDagId', { dagId: filterByDagId })
                 : t('noChartsAvailable')}
@@ -271,7 +270,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               onClick={clearDateFilter}
               className="mt-4 px-4 py-2 bg-teal-600 text-white rounded-md hover:bg-teal-700"
             >
-              Clear Date Filter
+              {t('charts.clearDateFilter')}
             </button>
           )}
         </div>
@@ -350,7 +349,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                         className="block w-full"
                       >
                         <Button className="w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-lg text-sm font-medium">
-                          View Details
+                          {t('charts.viewDetails')}
                         </Button>
                       </Link>
                     </div>

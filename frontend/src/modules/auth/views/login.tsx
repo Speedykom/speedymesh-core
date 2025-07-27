@@ -25,7 +25,9 @@ export default function LoginForm() {
               </p>
             </div>
           </div>
+          {/* Keep this stable element identifier. */}
           <Button
+            data-testid="login-button"
             type="button"
             className="w-80 bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
             onClick={signInWithKeyCloak}
@@ -67,6 +69,7 @@ export default function LoginForm() {
               </p>
             </div>
           </div>
+          {/* Keep this stable element identifier. */}
           <Button
             type="button"
             className="w-full max-w-xs bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"

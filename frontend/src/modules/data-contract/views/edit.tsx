@@ -25,6 +25,7 @@ import {
   FileText,
   Info,
 } from 'lucide-react';
+import { YamlSchema } from '../interface';
 
 const STATUS_OPTIONS: string[] = ['Draft', 'Active', 'Deprecated'];
 const DATA_OBJECT_TYPES: string[] = ['Table'];
@@ -285,7 +286,14 @@ export const EditDataContract = ({
 
       await updateDataContract({
         id: id as string,
-        body: transformedFormData,
+        body: {
+          ...transformedFormData,
+          schema: {
+            ...(transformedFormData.schema as YamlSchema),
+            quality:
+              (transformedFormData.schema as YamlSchema).quality ?? 'default',
+          },
+        },
       }).unwrap();
 
       toast.success(t('dataContract.editDataContract.successMessage'));

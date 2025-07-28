@@ -27,6 +27,7 @@ import {
   FileText,
   Info,
 } from 'lucide-react';
+import { YamlSchema } from '../interface';
 
 import {
   Button,
@@ -41,7 +42,6 @@ import { motion } from 'framer-motion';
 import {
   ConstraintValueType,
   QualityCheck,
-  TransformedDataContract,
   YamlProperty,
   YamlQualityCheck,
 } from '../interface';
@@ -580,7 +580,14 @@ export const EditDataContract = ({
 
       await updateDataContract({
         id: id as string,
-        body: transformedFormData as TransformedDataContract,
+        body: {
+          ...transformedFormData,
+          schema: {
+            ...(transformedFormData.schema as YamlSchema),
+            quality:
+              (transformedFormData.schema as YamlSchema).quality ?? 'default',
+          },
+        },
       }).unwrap();
 
       toast.success(t('dataContract.editDataContract.successMessage'));

@@ -236,7 +236,7 @@ export const MyPipelines = () => {
     return (
       <div className="flex flex-col sm:flex-row justify-between items-center mt-4 space-y-2 sm:space-y-0">
         <div className="text-sm">
-          {start} – {end} {t('of')} {total_items}
+          {start} - {end} {t('of')} {total_items}
         </div>
         <div className="flex gap-2">
           <Button

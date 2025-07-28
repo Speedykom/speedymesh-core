@@ -159,6 +159,11 @@ export default function ContractDetailsPage() {
     setShowYamlEditor(true);
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleYamlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setYamlContent(e.target.value);
+  };
+
   const handleYamlSave = async () => {
     try {
       const updatedDataFromYaml = yaml.load(
@@ -493,6 +498,7 @@ export default function ContractDetailsPage() {
                       </div>
                     </div>
                   </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       {t('dataContractDetails.descriptionDetails')}

@@ -66,10 +66,12 @@ INSTALLED_APPS = [
     "backup",
     "datahub",
     "shared_datasets",
+    'django_prometheus',
     *ENABLED_APPS,
 ]
 
 MIDDLEWARE = [
+    'django_prometheus.middleware.PrometheusBeforeMiddleware',
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -83,7 +85,8 @@ MIDDLEWARE = [
     "core.middleware.AppControlMiddleware",
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
-    "core.middleware.TooManyRequestsWatcher"
+    "core.middleware.TooManyRequestsWatcher",
+    'django_prometheus.middleware.PrometheusAfterMiddleware',
 ]
 
 ROOT_URLCONF = "core.urls"
@@ -274,3 +277,5 @@ CHANNEL_LAYERS = {
 }
 
 APPEND_SLASH = False
+PROMETHEUS_METRICS_EXPORT_PORT = 8128
+PROMETHEUS_METRICS_EXPORT_ADDRESS = '0.0.0.0'

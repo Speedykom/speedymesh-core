@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'next/router';
 import { useListDataProductsQuery } from '../data-product';
 import ProductCard from '../components/ProductCard';
 import {
@@ -24,13 +25,15 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { Plus, Filter, TagIcon } from 'lucide-react';
+import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
 import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function DataProductList() {
+  const router = useRouter();
   const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
@@ -38,6 +41,9 @@ export default function DataProductList() {
   const [currentPageIndex, setCurrentPageIndex] = useState(1);
 
   const { searchQuery } = useSearch();
+
+  const [isCreatingProduct, setIsCreatingProduct] = useState(false);
+  const [creationSuccess, setCreationSuccess] = useState(false);
 
   //  pageSize = -1 means to get all the data
   const { data: pipelineList }: { data?: PaginatedResponse<PipelineData> } =
@@ -57,7 +63,6 @@ export default function DataProductList() {
   const [isModalOpen, setModalOpen] = useState(false);
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
-
   const { data, isLoading } = useGetTagsQuery();
   const tags: { id: string; name: string }[] =
     data && Array.isArray(data.tags) ? data.tags : [];
@@ -75,8 +80,19 @@ export default function DataProductList() {
     tags: selectedTags.join(','),
   });
 
-  if (isLoading || rolesLoading) return <p>Loading...</p>;
-  if (isError || rolesError) return <p>Error loading data.</p>;
+  const handleCreationSuccess = () => {
+    setIsCreatingProduct(true);
+    setCreationSuccess(true);
+    setSidebarOpen(false);
+
+    setTimeout(() => {
+      router.reload();
+    }, 5000);
+  };
+
+  if (isLoading || rolesLoading) return <p>{t('dataProductList.loading')}</p>;
+  if (isError || rolesError)
+    return <p>{t('dataProductList.errorLoadingData')}</p>;
 
   const sortedProducts = [...(DataProduct?.resources || [])].sort(
     (a, b) =>
@@ -181,35 +197,114 @@ export default function DataProductList() {
 
   return (
     <div className="min-h-screen bg-gray-50/30">
+      <AnimatePresence>
+        {isCreatingProduct && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center"
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="bg-white rounded-2xl p-8 shadow-2xl max-w-md mx-4"
+            >
+              <div className="text-center">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4"
+                >
+                  {creationSuccess ? (
+                    <CheckCircle className="w-8 h-8 text-green-600" />
+                  ) : (
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{
+                        duration: 1,
+                        repeat: Infinity,
+                        ease: 'linear',
+                      }}
+                    >
+                      <Loader2 className="w-8 h-8 text-primary-600" />
+                    </motion.div>
+                  )}
+                </motion.div>
+
+                <motion.h3
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="text-xl font-semibold text-gray-900 mb-2"
+                >
+                  {creationSuccess
+                    ? 'Data Product Created!'
+                    : 'Creating Data Product...'}
+                </motion.h3>
+
+                <motion.p
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="text-gray-600 mb-4"
+                >
+                  {creationSuccess
+                    ? 'Your data product has been successfully created. The page will refresh automatically in a few seconds.'
+                    : 'Please wait while we create your data product...'}
+                </motion.p>
+
+                {creationSuccess && (
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: '100%' }}
+                    transition={{ duration: 5, ease: 'linear' }}
+                    className="h-2 bg-green-200 rounded-full overflow-hidden"
+                  >
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: '100%' }}
+                      transition={{ duration: 5, ease: 'linear' }}
+                      className="h-full bg-green-500 rounded-full"
+                    />
+                  </motion.div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2">
-              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
-                {t('dataProduct.title')}
-              </h1>
-              <p className="text-gray-600 text-lg">
-                Manage and explore your data products ecosystem
+              <p className="text-gray-600 text-lg md:text-xl">
+                {t('dataProductList.description')}
               </p>
             </div>
 
             <div className="flex-shrink-0 flex items-center gap-3">
               <button
                 onClick={openSidebar}
-                className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200"
+                disabled={isCreatingProduct}
+                className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
                   <Plus size={50} className="text-primary" strokeWidth={2.5} />
                 </div>
                 <span className="text-base font-medium text-primary-600">
-                  {t('addDataProduct.title')}
+                  {t('dataProductList.addNewDataProduct')}
                 </span>
               </button>
 
               {canShowMergeButton && !isMergeMode && (
                 <button
                   onClick={toggleMergeMode}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all duration-200 text-sm font-medium border border-gray-200 hover:border-gray-300"
+                  disabled={isCreatingProduct}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all duration-200 text-sm font-medium border border-gray-200 hover:border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Merge multiple data products"
                 >
                   <svg
@@ -225,7 +320,9 @@ export default function DataProductList() {
                       d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
                     />
                   </svg>
-                  <span className="hidden sm:inline">Merge</span>
+                  <span className="hidden sm:inline">
+                    {t('dataProductList.mergeButton')}
+                  </span>
                 </button>
               )}
             </div>
@@ -238,14 +335,15 @@ export default function DataProductList() {
               <div className="flex items-center gap-2 mb-3">
                 <TagIcon className="w-4 h-4 text-gray-500" />
                 <label className="text-sm font-medium text-gray-700">
-                  Filter by Tags
+                  {t('dataProductList.filterByTagsLabel')}
                 </label>
               </div>
               <MultiSelect
                 value={selectedTags}
                 onValueChange={(newTags) => setSelectedTags(newTags)}
-                placeholder={t('searchByTag')}
+                placeholder={t('dataProductList.searchByTagPlaceholder')}
                 className="w-full"
+                disabled={isCreatingProduct}
               >
                 {tags.map((tag) => (
                   <MultiSelectItem key={tag.id} value={tag.id}>
@@ -259,19 +357,26 @@ export default function DataProductList() {
               <div className="flex items-center gap-2 mb-3">
                 <Filter className="w-4 h-4 text-gray-500" />
                 <label className="text-sm font-medium text-gray-700">
-                  Access Type
+                  {t('dataProductList.accessTypeLabel')}
                 </label>
               </div>
               <Select
                 className="w-full"
                 value={filter}
                 onValueChange={setFilter}
-                placeholder="Select access type..."
+                placeholder={t('dataProductList.selectAccessTypePlaceholder')}
+                disabled={isCreatingProduct}
               >
-                <SelectItem value="All">{t('menu.All')}</SelectItem>
-                <SelectItem value="Public">{t('menu.Public')}</SelectItem>
-                <SelectItem value="Team Only">{t('menu.teamOnly')}</SelectItem>
-                <SelectItem value="Private">{t('menu.Private')}</SelectItem>
+                <SelectItem value="All">{t('dataProductList.all')}</SelectItem>
+                <SelectItem value="Public">
+                  {t('dataProductList.public')}
+                </SelectItem>
+                <SelectItem value="Team Only">
+                  {t('dataProductList.teamOnly')}
+                </SelectItem>
+                <SelectItem value="Private">
+                  {t('dataProductList.private')}
+                </SelectItem>
               </Select>
             </div>
           </div>
@@ -282,29 +387,33 @@ export default function DataProductList() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="flex-1">
                 <h3 className="font-medium text-amber-900 mb-1">
-                  Merge Mode Active
+                  {t('dataProductList.mergeModeActive')}
                 </h3>
                 <p className="text-sm text-amber-700">
-                  Select{' '}
-                  {selectedProducts.length >= 2
-                    ? selectedProducts.length
-                    : 'at least 2'}{' '}
-                  products to merge them together
+                  {t('dataProductList.selectProductsToMerge', {
+                    count:
+                      selectedProducts.length >= 2
+                        ? selectedProducts.length
+                        : 2,
+                  })}
                 </p>
               </div>
               <div className="flex gap-3">
                 <Button
                   onClick={toggleMergeMode}
-                  className="bg-gray-500 hover:bg-gray-600 border-0 text-white font-medium px-4 py-2 rounded-lg transition-colors text-sm"
+                  disabled={isCreatingProduct}
+                  className="bg-gray-500 hover:bg-gray-600 border-0 text-white font-medium px-4 py-2 rounded-lg transition-colors text-sm disabled:opacity-50"
                 >
-                  Cancel
+                  {t('dataProductList.cancelButton')}
                 </Button>
                 <Button
                   onClick={handleOpenModal}
                   className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
-                  disabled={selectedProducts.length < 2}
+                  disabled={selectedProducts.length < 2 || isCreatingProduct}
                 >
-                  Merge Selected ({selectedProducts.length})
+                  {t('dataProductList.mergeSelectedButton', {
+                    count: selectedProducts.length,
+                  })}
                 </Button>
               </div>
             </div>
@@ -321,12 +430,14 @@ export default function DataProductList() {
                 value="1"
                 className="px-6 py-4 text-sm font-medium transition-colors hover:text-primary data-[selected]:text-primary data-[selected]:border-primary"
                 onClick={() => {
-                  setActiveTab('1');
-                  setCurrentPage(1);
+                  if (!isCreatingProduct) {
+                    setActiveTab('1');
+                    setCurrentPage(1);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('menu.All')}
+                  {t('dataProductList.all')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {sortedProducts.length}
                   </span>
@@ -336,12 +447,14 @@ export default function DataProductList() {
                 value="2"
                 className="px-6 py-4 text-sm font-medium transition-colors hover:text-primary data-[selected]:text-primary data-[selected]:border-primary"
                 onClick={() => {
-                  setActiveTab('2');
-                  setCurrentPage(1);
+                  if (!isCreatingProduct) {
+                    setActiveTab('2');
+                    setCurrentPage(1);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('menu.CreatedByMe')}
+                  {t('dataProductList.createdByMe')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter(
@@ -355,12 +468,14 @@ export default function DataProductList() {
                 value="3"
                 className="px-6 py-4 text-sm font-medium transition-colors hover:text-primary data-[selected]:text-primary data-[selected]:border-primary"
                 onClick={() => {
-                  setActiveTab('3');
-                  setCurrentPage(1);
+                  if (!isCreatingProduct) {
+                    setActiveTab('3');
+                    setCurrentPage(1);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('menu.CreatedByTeam')}
+                  {t('dataProductList.createdByTeam')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter((p) =>
@@ -380,7 +495,7 @@ export default function DataProductList() {
               <span className="font-semibold">
                 {tabFilteredProducts.length}
               </span>{' '}
-              results found for{' '}
+              {t('dataProductList.resultsFoundFor')}{' '}
               <span className="font-semibold">"{searchQuery}"</span>
             </p>
           </div>
@@ -411,17 +526,19 @@ export default function DataProductList() {
                                   : undefined
                               }
                               productId={product.id}
-                              disabled={!canView}
+                              disabled={!canView || isCreatingProduct}
                               selectable={
                                 isMergeMode &&
                                 (hasRole(`${product.id}_owner`) ||
                                   hasRole(`${product.id}_editor`) ||
-                                  hasRole(`${product.id}_consumer`))
+                                  hasRole(`${product.id}_consumer`)) &&
+                                !isCreatingProduct
                               }
                               {...(isMergeMode &&
                                 (hasRole(`${product.id}_owner`) ||
                                   hasRole(`${product.id}_editor`) ||
-                                  hasRole(`${product.id}_consumer`)) && {
+                                  hasRole(`${product.id}_consumer`)) &&
+                                !isCreatingProduct && {
                                   isSelected: selectedProducts.some(
                                     (item) => item.id === product.id
                                   ),
@@ -451,20 +568,21 @@ export default function DataProductList() {
                 <Plus className="w-12 h-12 text-gray-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                No data products found
+                {t('dataProductList.noDataProductsFound')}
               </h3>
               <p className="text-gray-600 mb-6 max-w-md mx-auto">
                 {searchQuery
-                  ? `No data products match your search for "${searchQuery}". Try adjusting your filters or search terms.`
-                  : 'Get started by creating your first data product to organize and manage your data assets.'}
+                  ? t('dataProductList.noSearchResults', { searchQuery })
+                  : t('dataProductList.getStartedCreating')}
               </p>
               {!searchQuery && (
                 <button
                   onClick={openSidebar}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors"
+                  disabled={isCreatingProduct}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus size={16} />
-                  Create Data Product
+                  {t('dataProductList.createDataProductButton')}
                 </button>
               )}
             </div>
@@ -476,6 +594,7 @@ export default function DataProductList() {
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
         pipelineList={pipelineList}
+        onCreationSuccess={handleCreationSuccess}
       />
 
       <EditDataProduct

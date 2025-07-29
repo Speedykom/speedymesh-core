@@ -112,8 +112,9 @@ export const UserList = () => {
       </div>
       <nav className="mb-5 flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('appAccounts')}</h2>
-          <p className="my-2 text-gray-600">{t('viewAndManage')}</p>
+          <p className="my-2 text-gray-600 text-base md:text-xl">
+            {t('viewAndManage')}
+          </p>
         </div>
         <Button
           className="bg-primary text-white border-0"

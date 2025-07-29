@@ -1,17 +1,17 @@
 import type React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Dialog } from '@headlessui/react';
 import { useDropzone, type FileWithPath } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 import { useUploadExternalFilesMutation } from '../pipeline';
 import {
-  X,
-  Upload,
-  File,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-} from 'lucide-react';
+  LuX,
+  LuUploadCloud,
+  LuFile,
+  LuCheckCircle,
+  LuXCircle,
+  LuAlertCircle,
+} from 'react-icons/lu';
 
 export default function UploadFilesModal({
   isOpen,
@@ -63,14 +63,14 @@ export default function UploadFilesModal({
       },
     });
 
-  const clearFiles = () => {
+  const clearFiles = useCallback(() => {
     setUploadError(null);
     if (inputRef.current) {
       inputRef.current.value = '';
       const event = new Event('change', { bubbles: true });
       inputRef.current.dispatchEvent(event);
     }
-  };
+  }, [inputRef]);
 
   useEffect(() => {
     if (isOpen) {
@@ -78,22 +78,27 @@ export default function UploadFilesModal({
       setFileStatuses({});
       clearFiles();
     }
-  }, [isOpen]);
+  }, [isOpen, clearFiles]);
 
   const getFileIcon = (fileName: string) => {
     const status = fileStatuses[fileName];
     if (status === 'success') {
-      return <CheckCircle className="w-4 h-4 text-green-500" />;
+      return <LuCheckCircle className="w-4 h-4 text-green-500" />;
     } else if (status === 'error') {
-      return <XCircle className="w-4 h-4 text-red-500" />;
+      return <LuXCircle className="w-4 h-4 text-red-500" />;
     }
-    return <File className="w-4 h-4 text-gray-400" />;
+    return <LuFile className="w-4 h-4 text-gray-400" />;
   };
 
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return `0 ${t('hopUploadModal.bytes')}`;
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const sizes = [
+      t('hopUploadModal.bytes'),
+      t('hopUploadModal.kb'),
+      t('hopUploadModal.mb'),
+      t('hopUploadModal.gb'),
+    ];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return (
       Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
@@ -126,9 +131,9 @@ export default function UploadFilesModal({
             }`}
           >
             {fileStatuses[file.name] === 'success'
-              ? 'Uploaded'
+              ? t('hopUploadModal.uploaded')
               : fileStatuses[file.name] === 'error'
-                ? 'Failed'
+                ? t('hopUploadModal.failed')
                 : t('hopUploadModal.pending')}
           </span>
         </div>
@@ -136,7 +141,7 @@ export default function UploadFilesModal({
       {uploadProgress[file.name] !== undefined && (
         <div className="mt-2">
           <div className="flex justify-between text-xs text-gray-600 mb-1">
-            <span>Uploading...</span>
+            <span>{t('hopUploadModal.uploading')}</span>
             <span>{Math.round(uploadProgress[file.name])}%</span>
           </div>
           <div className="w-full bg-gray-200 rounded-full h-2">
@@ -232,14 +237,14 @@ export default function UploadFilesModal({
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                  <Upload className="w-5 h-5 text-primary" />
+                  <LuUploadCloud className="w-5 h-5 text-primary" />
                 </div>
                 <div>
                   <Dialog.Title className="text-lg font-semibold text-gray-900">
                     {t('hopUploadModal.uploadHeader')}
                   </Dialog.Title>
                   <p className="text-sm text-gray-500">
-                    Upload your files to the system
+                    {t('hopUploadModal.uploadDescription')}
                   </p>
                 </div>
               </div>
@@ -248,10 +253,9 @@ export default function UploadFilesModal({
                 disabled={isLoading}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <X className="w-5 h-5 text-gray-400" />
+                <LuX className="w-5 h-5 text-gray-400" />
               </button>
             </div>
-
             <form onSubmit={handleSubmit} className="p-6">
               <div
                 {...getRootProps()}
@@ -264,35 +268,36 @@ export default function UploadFilesModal({
                 <input {...getInputProps()} />
                 <div className="text-center">
                   <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Upload
+                    <LuUploadCloud
                       className={`w-8 h-8 ${isDragActive ? 'text-primary' : 'text-gray-400'}`}
                     />
                   </div>
                   <p className="text-lg font-medium text-gray-900 mb-2">
-                    {isDragActive ? 'Drop files here' : 'Upload files'}
+                    {isDragActive
+                      ? t('hopUploadModal.dropFilesHere')
+                      : t('hopUploadModal.uploadFiles')}
                   </p>
                   <p className="text-sm text-gray-500 mb-4">
                     {isDragActive
                       ? t('hopUploadModal.drag')
-                      : 'Drag and drop files here, or click to browse'}
+                      : t('hopUploadModal.dragDescription')}
                   </p>
                   <div className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors duration-200">
-                    Choose Files
+                    {t('hopUploadModal.chooseFiles')}
                   </div>
                   <p className="text-xs text-gray-400 mt-3">
-                    Supported formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG
+                    {t('hopUploadModal.supportedFormats')}
                   </p>
                 </div>
               </div>
-
               {acceptedFiles.length > 0 && (
                 <div className="mt-6">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="font-medium text-gray-900">
-                      Selected Files
+                      {t('hopUploadModal.selectedFiles')}
                     </h4>
                     <span className="text-sm text-gray-500">
-                      {acceptedFiles.length} file(s)
+                      {acceptedFiles.length} {t('hopUploadModal.fileCount')}
                     </span>
                   </div>
                   <ul className="space-y-2 max-h-48 overflow-y-auto">
@@ -300,13 +305,12 @@ export default function UploadFilesModal({
                   </ul>
                 </div>
               )}
-
               {uploadError && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-                  <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                  <LuAlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm font-medium text-red-800">
-                      Upload Error
+                      {t('hopUploadModal.uploadError')}
                     </p>
                     <p className="text-sm text-red-600">{uploadError}</p>
                   </div>

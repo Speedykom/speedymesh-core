@@ -15,6 +15,7 @@ import {
   GitBranch,
   Trash2,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface ContractCardProps {
   id: string;
@@ -33,6 +34,7 @@ export default function ContractCard({
   status,
   team,
 }: ContractCardProps) {
+  const { t } = useTranslation();
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [deleteDataContract] = useDeleteDataContractMutation();
   const router = useRouter();
@@ -115,7 +117,7 @@ export default function ContractCard({
             <Users className="h-4 w-4" />
             <span>
               {consumerCount > 0
-                ? `${consumerCount} Consumer${consumerCount > 1 ? 's' : ''}`
+                ? `${consumerCount} ${t('consumer')}${consumerCount > 1 ? 's' : ''}`
                 : 'No Consumers'}
             </span>
           </div>

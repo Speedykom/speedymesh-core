@@ -24,7 +24,7 @@ import { periods } from '@/common/utils/dhis2';
 import type { Template, Period, Unit } from '../interface';
 import CryptoJS from 'crypto-js';
 import getConfig from 'next/config';
-import { X, Upload, FileText } from 'lucide-react';
+import { X, FileText } from 'lucide-react';
 
 interface AddPipelineProps {
   state: boolean;
@@ -313,7 +313,9 @@ export const AddPipeline = ({
 
   const footer = (
     <div className="flex flex-col sm:flex-row justify-start space-y-2 sm:space-y-0 sm:space-x-2 px-6 py-4 bg-gray-50 border-t border-gray-200">
+      {/* Keep this stable element identifier. */}
       <Button
+        data-testid="submit-button"
         type="submit"
         loading={isLoading}
         disabled={isLoading}
@@ -322,7 +324,9 @@ export const AddPipeline = ({
       >
         {t('submit')}
       </Button>
+      {/* Keep this stable element identifier. */}
       <Button
+        data-testid="cancel-button"
         onClick={cancel}
         className="w-full sm:w-auto bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-6 py-2.5 rounded-lg transition-colors duration-200"
       >
@@ -363,7 +367,8 @@ export const AddPipeline = ({
       footer={footer}
       customHeader={customHeader}
     >
-      <div className="p-6">
+      {/* Keep this stable element identifier. */}
+      <div className="p-6" data-testid="pipeline-form">
         {condition && (
           <TabGroup
             index={selectedTabIndex}
@@ -439,26 +444,6 @@ export const AddPipeline = ({
                       </p>
                     )}
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Upload Files
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
-                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                        <Upload className="w-6 h-6 text-primary" />
-                      </div>
-                      <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
-                          Click to upload
-                        </span>{' '}
-                        or drag and drop
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        PNG, JPG, PDF up to 10MB
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </TabPanel>
 
@@ -472,7 +457,6 @@ export const AddPipeline = ({
                       {t('name')} <span className="text-red-500">*</span>
                     </label>
                     <TextInput
-                      type="text"
                       className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
                       value={formData.name}
                       placeholder={t('enterName')}
@@ -508,7 +492,6 @@ export const AddPipeline = ({
                       Description <span className="text-red-500">*</span>
                     </label>
                     <TextInput
-                      type="text"
                       className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
                       value={formData.description}
                       placeholder={t('descPlaceholder')}
@@ -530,7 +513,9 @@ export const AddPipeline = ({
                     >
                       {t('urlName')} <span className="text-red-500">*</span>
                     </label>
+                    {/* Keep this stable element identifier. */}
                     <TextInput
+                      data-testid="pipeline-url-input"
                       type="text"
                       className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
                       value={formData.urlName}
@@ -554,6 +539,7 @@ export const AddPipeline = ({
                       {t('user.username')}{' '}
                       <span className="text-red-500">*</span>
                     </label>
+                    {/* Keep this stable element identifier. */}
                     <TextInput
                       type="text"
                       className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
@@ -577,6 +563,7 @@ export const AddPipeline = ({
                     >
                       {t('password')} <span className="text-red-500">*</span>
                     </label>
+                    {/* Keep this stable element identifier. */}
                     <TextInput
                       type="password"
                       className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
@@ -695,26 +682,6 @@ export const AddPipeline = ({
                       </p>
                     )}
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Upload Configuration Files
-                    </label>
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
-                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                        <Upload className="w-6 h-6 text-primary" />
-                      </div>
-                      <p className="text-sm text-gray-600 mb-2">
-                        <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
-                          Click to upload
-                        </span>{' '}
-                        or drag and drop
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        JSON, XML, CSV up to 10MB
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </TabPanel>
             </TabPanels>
@@ -730,9 +697,10 @@ export const AddPipeline = ({
               >
                 {t('name')} <span className="text-red-500">*</span>
               </label>
-              <TextInput
+              <input
+                data-testid="pipeline-name-input"
                 type="text"
-                className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                className="mt-4 w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 value={formData.name}
                 placeholder={t('enterName')}
                 onChange={(e) => handleInputChange('name', e.target.value)}
@@ -764,9 +732,10 @@ export const AddPipeline = ({
               >
                 Description <span className="text-red-500">*</span>
               </label>
-              <TextInput
+              <input
+                data-testid="pipeline-description-input"
                 type="text"
-                className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                className="mt-4 w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 value={formData.description}
                 placeholder={t('descPlaceholder')}
                 onChange={(e) =>
@@ -778,26 +747,6 @@ export const AddPipeline = ({
                   {errors.description}
                 </p>
               )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Upload Files
-              </label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary/50 transition-colors duration-200 bg-gray-50/50">
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-3">
-                  <Upload className="w-6 h-6 text-primary" />
-                </div>
-                <p className="text-sm text-gray-600 mb-2">
-                  <span className="font-medium text-primary cursor-pointer hover:text-primary/80">
-                    Click to upload
-                  </span>{' '}
-                  or drag and drop
-                </p>
-                <p className="text-xs text-gray-500">
-                  PNG, JPG, PDF up to 10MB
-                </p>
-              </div>
             </div>
           </div>
         )}

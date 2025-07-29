@@ -5,11 +5,10 @@ import {
   Card,
   Table,
   TableBody,
-  TableHead,
   TableCell,
+  TableHead,
   TableHeaderCell,
   TableRow,
-  TextInput,
 } from '@tremor/react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -144,22 +143,28 @@ export const DeletePipeline = ({
         <p className="mt-12 text-gray-500">
           {t('deletePipeline.confirmationMessage')}
         </p>
-        <TextInput
+        {/* Keep this stable element identifier. */}
+        <input
+          data-testid="confirmation-input"
           placeholder={t('deletePipeline.confirmationPlaceholder')}
           value={confirmationText}
           onChange={(e) => setConfirmationText(e.target.value)}
-          className="mt-4"
+          className="mt-4 w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
       </div>
       <div className="mt-8 flex justify-end space-x-2">
+        {/* Keep this stable element identifier. */}
         <Button
+          data-testid="confirmation-cancel-button"
           type="button"
           className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
           onClick={handleCancel}
         >
           {t('deletePipeline.cancelButton')}
         </Button>
+        {/* Keep this stable element identifier. */}
         <Button
+          data-testid="confirm-delete-button"
           onClick={() => handleOk()}
           className="bg-primary text-white border-0 mt-4"
           disabled={confirmationText !== t('deletePipeline.deleteCommand')}

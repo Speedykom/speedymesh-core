@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
   Edit,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface DashboardCardData {
   id: string;
@@ -37,6 +38,7 @@ const ListDashboardCard = ({
 }: {
   data: DashboardCardData | undefined;
 }) => {
+  const { t } = useTranslation();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
   const router = useRouter();
@@ -107,14 +109,14 @@ const ListDashboardCard = ({
             <div className="bg-primary/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-primary/20">
               <div className="flex items-center gap-1.5">
                 <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                Published
+                {t('published')}
               </div>
             </div>
           ) : (
             <div className="bg-gray-600/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-gray-500/20">
               <div className="flex items-center gap-1.5">
                 <Edit className="w-3 h-3" />
-                Draft
+                {t('createDataContract.buttons.status.draft')}
               </div>
             </div>
           )}
@@ -169,7 +171,9 @@ const ListDashboardCard = ({
                 <Clock className="h-3 w-3 text-blue-600" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">Updated</div>
+                <div className="text-xs text-gray-500 font-medium">
+                  {t('cohisIntegration.datasets.updatedAgo')}
+                </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {data.changed_on_delta_humanized}
                 </div>
@@ -183,7 +187,7 @@ const ListDashboardCard = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs text-gray-500 font-medium">
-                  Changed by
+                  {t('changedBy')}
                 </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {data.changed_by_name}
@@ -209,21 +213,23 @@ const ListDashboardCard = ({
         <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-gray-400" />
-            <span className="text-xs text-gray-500">Status: </span>
+            <span className="text-xs text-gray-500">
+              {t('dataContractDetails.status')} :{' '}
+            </span>
             {data?.published ? (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary text-primary-foreground">
-                Published
+                {t('published')}
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-800">
-                Draft
+                {t('createDataContract.buttons.status.draft')}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
             <ArrowUpRight className="h-4 w-4 text-primary" />
             <span className="text-xs font-medium text-primary">
-              View Dashboard
+              {t('adminsManagement.viewBtn')}
             </span>
           </div>
         </div>

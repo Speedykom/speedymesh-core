@@ -1,6 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import { DataContract } from './interface';
+import { DataContract, TransformedDataContract } from './interface';
 
 interface ListDataContractsParams {
   searchName: string;
@@ -24,7 +24,10 @@ export const dataContractApi = createApi({
     }),
 
     // Create a new data contract
-    createDataContract: builder.mutation<DataContract, Partial<DataContract>>({
+    createDataContract: builder.mutation<
+      DataContract,
+      Partial<TransformedDataContract>
+    >({
       query: (body) => ({
         url: '/datacontract/',
         method: 'POST',
@@ -36,7 +39,7 @@ export const dataContractApi = createApi({
     // Update an existing data contract
     updateDataContract: builder.mutation<
       DataContract,
-      { id: string; body: Partial<DataContract> }
+      { id: string; body: Partial<TransformedDataContract> }
     >({
       query: ({ id, body }) => ({
         url: `/datacontract/${id}/`,

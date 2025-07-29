@@ -14,6 +14,12 @@ from access_request import views as access_request_view
 from users import views as users_view
 from datahub import views as datahub_view
 from data_product.views import DataProductTokenViewSet
+from data_product.views import DataProductExposureViewSet, PublicDataProductViewSet
+
+from django.urls import re_path
+from data_product.api_views import exposed_data_product_metadata, download_exposed_data_product
+
+
 
 urlpatterns = [
     path("datahub/", datahub_view.DatahubView.as_view()),
@@ -112,6 +118,24 @@ urlpatterns = [
         DataProductTokenViewSet.as_view({'get': 'generate_download_link'}), 
         name="external-data-product-generate-link"
     ),
+    
+    
+    path(
+        "external/v1/dataproduct/<uuid:data_product_id>/expose",
+        DataProductExposureViewSet.as_view({'get': 'list', 'post': 'create'}),
+        name="expose-data-product"
+    ),
+    
+    path(
+        "external/v1/dataproduct/revoke/<str:token>",
+        DataProductExposureViewSet.as_view({'delete': 'revoke_access'}),
+        name="revoke-data-product-access"
+    ),
+    
+    # public exposed data product views
+    path("external/v1/exposed/<str:token>", exposed_data_product_metadata, name="view-exposed-data-product"),
+    path("external/v1/exposed/<str:token>/download", download_exposed_data_product, name="download-exposed-data-product"),
+
     # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")),
 

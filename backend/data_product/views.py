@@ -1,55 +1,68 @@
+import io
+import json
+import logging
+import os
+import re
+import secrets
+from datetime import date, timedelta
 from uuid import UUID
-from access_request.models import AccessRequest
-from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
-from core.settings import EMAIL_HOST_USER
-from django.core.mail import send_mail
-from utils.yaml_generator import DataProductYamlGenerator
 from urllib.parse import unquote
+
+import pandas as pd
+import pyarrow.parquet as pq
+import requests
+from ruamel.yaml import YAML
+
+from django.core.exceptions import ObjectDoesNotExist
+from django.core.mail import send_mail
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from django.http import JsonResponse, HttpResponse, Http404
+from django.utils import timezone
+from django.utils.timezone import now
+
+from rest_framework import status
+from rest_framework.decorators import action, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.decorators import action
-from rest_framework.views import APIView
-from rest_framework import status
-import re
-from minio.error import S3Error
-from django.utils import timezone
-from utils.minio import client
-from .models import DataProduct, ValidationResult
-from .serializers import DataProductSerializer, ValidationResultSerializer
-from .tasks import trigger_keycloak_role_setup
-from datetime import date
-import requests
-import logging
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions,  list_users_with_roles_on_data_product
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from utils.keycloak_auth import assign_role_to_team, assign_role_to_user
-from ruamel.yaml import YAML
-import os
-import io
-from tag.models import Tag
-from django.http import JsonResponse
-import pandas as pd
-from io import BytesIO
-from django.core.exceptions import ObjectDoesNotExist
-import json
-import pandas as pd
-import yaml
-import pyarrow.parquet as pq
-from utils.decorators import team_org_membership_required
-from utils.notification_service import NotificationService
-from drf_yasg.utils import swagger_auto_schema
+
 from drf_yasg import openapi
-from django.utils.timezone import now
-from datetime import timedelta
-from .models import AccessToken
-from .serializers import AccessTokenSerializer
-from django.http import HttpResponse, Http404
-from django.utils import timezone
-from rest_framework import status
-from rest_framework.permissions import AllowAny
-import secrets
-from rest_framework.decorators import permission_classes
+from drf_yasg.utils import swagger_auto_schema
+
+from minio.error import S3Error
+
+from utils.minio import client
+from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
+from utils.yaml_generator import DataProductYamlGenerator
+from utils.keycloak_auth import (
+    get_current_user,
+    get_keycloak_admin,
+    get_team_admins,
+    list_data_products_permissions,
+    list_users_with_roles_on_data_product,
+    assign_role_to_team,
+    assign_role_to_user,
+)
+from utils.notification_service import NotificationService
+from utils.decorators import team_org_membership_required
+
+from core.settings import EMAIL_HOST_USER
+
+from access_request.models import AccessRequest
+from tag.models import Tag
+
+from .models import DataProduct, ValidationResult, AccessToken, ExposedDataProduct
+from .serializers import (
+    DataProductSerializer,
+    ValidationResultSerializer,
+    AccessTokenSerializer,
+    ExposedDataProductSerializer,
+    FileMetadataSerializer,
+)
+from .tasks import trigger_keycloak_role_setup
+
+
 
 
 logger = logging.getLogger(__name__)
@@ -948,3 +961,202 @@ class DataProductTokenViewSet(ViewSet):
                 {"error": "internal server error"}, 
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+class DataProductExposureViewSet(ViewSet):
+    def _get_file_from_minio(self, dp_owner_id, dp_name):
+        try:
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            prefix = f"{dp_owner_id}/{dp_name}/"
+            objects = client.list_objects(bucket_name, prefix=prefix, recursive=True)
+            for obj in objects:
+                if obj.object_name.lower().endswith('.parquet'):
+                    return obj.object_name
+            return None
+        except S3Error:
+            return None
+
+    def _get_file_size(self, file_path):
+        try:
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            stat = client.stat_object(bucket_name, file_path)
+            return stat.size
+        except S3Error:
+            return None
+
+    def create(self, request, data_product_id=None):
+        api_key = request.query_params.get("key")
+        if api_key != "test123":
+            return Response({"error": "invalid api key"}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            data_product = DataProduct.objects.get(id=data_product_id)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "data product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        existing = ExposedDataProduct.objects.filter(data_product_id=data_product_id, is_active=True).first()
+        if existing and existing.is_accessible():
+            return Response({
+                "error": "data product is already exposed",
+                "existing_exposure": existing.id
+            }, status=status.HTTP_409_CONFLICT)
+
+        ExposedDataProduct.objects.filter(data_product_id=data_product_id).update(is_active=False)
+
+        file_path = self._get_file_from_minio(data_product.owner_id, data_product.name)
+        if not file_path:
+            return Response({"error": "no files found"}, status=status.HTTP_404_NOT_FOUND)
+
+        file_size = self._get_file_size(file_path)
+        token = secrets.token_urlsafe(32)
+
+        serializer = ExposedDataProductSerializer(data=request.data)
+        if serializer.is_valid():
+            exposure = serializer.save(
+                owner_id=data_product.owner_id,
+                data_product_id=data_product.id,
+                token_value=token,
+                file_size=file_size,
+                file_name=os.path.basename(file_path)
+            )
+            response_data = ExposedDataProductSerializer(exposure).data
+            response_data['public_url'] = f"/api/external/v1/exposed/{token}"
+            return Response(response_data, status=status.HTTP_201_CREATED)
+
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def list(self, request, data_product_id=None):
+        if not data_product_id:
+            return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        exposures = ExposedDataProduct.objects.filter(data_product_id=data_product_id).order_by('-created_at')
+        serializer = ExposedDataProductSerializer(exposures, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def revoke_access(self, request, token=None):
+        try:
+            exposure = ExposedDataProduct.objects.get(token_value=token)
+            exposure.is_active = False
+            exposure.save()
+            return Response({"message": "access revoked successfully"}, status=status.HTTP_200_OK)
+        except ExposedDataProduct.DoesNotExist:
+            return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
+
+
+
+class PublicDataProductViewSet(ViewSet):
+    permission_classes = [AllowAny]
+
+    def _get_file_from_minio(self, dp_owner_id, dp_name):
+        try:
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            prefix = f"{dp_owner_id}/{dp_name}/"
+            objects = client.list_objects(bucket_name, prefix=prefix, recursive=True)
+            for obj in objects:
+                if obj.object_name.lower().endswith('.parquet'):
+                    return obj.object_name
+            return None
+        except S3Error:
+            return None
+
+    def _convert_parquet_to_format(self, parquet_data, output_format):
+        df = pd.read_parquet(io.BytesIO(parquet_data))
+
+        if output_format == 'csv':
+            output = io.StringIO()
+            df.to_csv(output, index=False)
+            return output.getvalue().encode(), 'text/csv'
+
+        elif output_format == 'excel':
+            output = io.BytesIO()
+            with pd.ExcelWriter(output, engine='openpyxl') as writer:
+                df.to_excel(writer, index=False)
+            return output.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+        elif output_format == 'parquet':
+            return parquet_data, 'application/octet-stream'
+
+        else:
+            raise ValueError(f"unsupported format: {output_format}")
+
+    def retrieve(self, request, token=None):
+        try:
+            exposure = ExposedDataProduct.objects.get(token_value=token)
+            if not exposure.is_accessible():
+                return Response({"error": "access expired" if exposure.is_expired() else "access revoked"}, status=403)
+
+            base_url = request.build_absolute_uri('/').rstrip('/')
+            
+            base_download_url = f"{base_url}/api/external/v1/exposed/{token}/download"
+            download_urls = {
+                'parquet': f"{base_download_url}?format=parquet",
+                'csv': f"{base_download_url}?format=csv", 
+                'excel': f"{base_download_url}?format=excel"
+            }
+
+            metadata = {
+                'file_name': exposure.file_name,
+                'file_size': exposure.file_size,
+                'format': 'parquet',
+                'created_at': exposure.created_at,
+                'expires_at': exposure.expires_at,
+                'duration': exposure.get_duration_display(),
+                'is_expired': exposure.is_expired(),
+                'download_urls': download_urls
+            }
+
+            serializer = FileMetadataSerializer(metadata)
+            return Response(serializer.data)
+
+        except ExposedDataProduct.DoesNotExist:
+            return Response({"error": "invalid token"}, status=404)
+
+    def download(self, request, token=None):
+        """download with format in query parameter or default to parquet"""
+        output_format = request.query_params.get("format", "parquet").lower()
+        return self._download_file(request, token, output_format)
+
+    def _download_file(self, request, token, output_format):
+        """download file method"""
+        
+        try:
+            exposure = ExposedDataProduct.objects.get(token_value=token)
+            if not exposure.is_accessible():
+                return Response({"error": "access expired" if exposure.is_expired() else "access revoked"}, status=403)
+
+            data_product = DataProduct.objects.get(id=exposure.data_product_id)
+
+            if output_format not in ['parquet', 'csv', 'excel']:
+                return Response({"error": "unsupported format!!! use: parquet, csv, or excel"}, status=400)
+
+            file_path = self._get_file_from_minio(data_product.owner_id, data_product.name)
+            if not file_path:
+                return Response({"error": "file not found"}, status=404)
+
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            response = client.get_object(bucket_name, file_path)
+            parquet_data = response.read()
+
+            converted_data, content_type = self._convert_parquet_to_format(parquet_data, output_format)
+            base_filename = os.path.splitext(exposure.file_name or "file")[0]
+            extension = {
+                'parquet': '.parquet',
+                'csv': '.csv',
+                'excel': '.xlsx'
+            }[output_format]
+
+            resp = HttpResponse(converted_data, content_type=content_type)
+            resp['Content-Disposition'] = f'attachment; filename="{base_filename}{extension}"'
+            resp['Content-Length'] = len(converted_data)
+            
+            return resp
+
+        except ExposedDataProduct.DoesNotExist:
+            return Response({"error": "invalid token"}, status=404)
+        except S3Error as e:
+            logger.error(f"S3Error: {e}")
+            return Response({"error": "download failed"}, status=500)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=400)
+        except Exception as e:
+            logger.error(f"Unexpected error: {e}", exc_info=True)
+            return Response({"error": "internal server error"}, status=500)

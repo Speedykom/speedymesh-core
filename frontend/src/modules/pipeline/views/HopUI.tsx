@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'react';
 import {
-  CheckCircle,
-  X,
-  Maximize,
-  Minimize,
-  AlertCircle,
-  Play,
-  Pause,
-} from 'lucide-react';
+  CheckCircleIcon,
+  XMarkIcon,
+  ArrowsPointingOutIcon,
+  ArrowsPointingInIcon,
+  ExclamationTriangleIcon,
+} from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/router';
 import { toast } from 'react-toastify';
@@ -20,9 +18,11 @@ import { websocketClient } from '../../../common/websocket/WebSocketClient';
 
 interface HopUIProps {
   name: string;
+  onFullscreenChange?: (isFullscreen: boolean) => void;
+  initialFullscreen?: boolean;
 }
 
-export const HopUI = ({ name }: HopUIProps) => {
+export const HopUI = ({ name, onFullscreenChange, initialFullscreen = false }: HopUIProps) => {
   const { t } = useTranslation();
   const { data, refetch: pipelineQueryRefetch } = useGetPipelineQuery(name, {
     refetchOnMountOrArgChange: true,
@@ -43,10 +43,16 @@ export const HopUI = ({ name }: HopUIProps) => {
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const [isWaiting, setIsWaiting] = useState<boolean>(false);
   const userId = useSelector(selectCurrentUserId);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [isAnimationPaused, setIsAnimationPaused] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(initialFullscreen);
 
   const router = useRouter();
+
+  // Initialize fullscreen state from onFullscreenChange if available
+  useEffect(() => {
+    if (onFullscreenChange && isFullscreen) {
+      onFullscreenChange(isFullscreen);
+    }
+  }, [onFullscreenChange, isFullscreen]);
 
   useEffect(() => {
     let pollInterval: NodeJS.Timeout;
@@ -76,7 +82,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           } else {
             setIsHopInstanceAvailable(false);
           }
-        } catch (error) {
+        } catch {
           setIsHopInstanceAvailable(false);
         }
       }
@@ -95,7 +101,7 @@ export const HopUI = ({ name }: HopUIProps) => {
         clearInterval(pollInterval);
       }
     };
-  }, [data, hopData, isHopInstanceAvailable]);
+  }, [data, hopData, isHopInstanceAvailable, hopRefetch, pipelineQueryRefetch]);
 
   useEffect(() => {
     if (hopError) {
@@ -147,7 +153,9 @@ export const HopUI = ({ name }: HopUIProps) => {
   }, [isHopInstanceAvailable, userId]);
 
   function toggleFullscreen() {
-    setIsFullscreen(!isFullscreen);
+    const newFullscreenState = !isFullscreen;
+    setIsFullscreen(newFullscreenState);
+    onFullscreenChange?.(newFullscreenState);
   }
 
   const savePipeline = async () => {
@@ -185,51 +193,13 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const CinematicBackground = () => (
     <motion.div
-      className="absolute inset-0 opacity-20 z-[99999999]"
+      className="absolute inset-0 opacity-10 pointer-events-none z-[1]"
       initial={{ opacity: 0 }}
-      animate={{ opacity: 0.2 }}
+      animate={{ opacity: 0.1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 1 }}
     >
-      <motion.div
-        className={`absolute inset-0 bg-gradient-to-br from-primary via-primary/80 to-primary/60 ${
-          isAnimationPaused ? '' : 'animate-pulse'
-        }`}
-        animate={
-          isAnimationPaused
-            ? {}
-            : {
-                background: [
-                  'linear-gradient(45deg, var(--color-primary), var(--color-primary-foreground))',
-                  'linear-gradient(135deg, var(--color-primary-foreground), var(--color-primary))',
-                  'linear-gradient(225deg, var(--color-primary), var(--color-primary-foreground))',
-                  'linear-gradient(315deg, var(--color-primary-foreground), var(--color-primary))',
-                ],
-              }
-        }
-        transition={{
-          duration: 8,
-          repeat: Number.POSITIVE_INFINITY,
-          ease: 'easeInOut',
-        }}
-      />
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-tr from-transparent via-primary/30 to-transparent"
-        animate={
-          isAnimationPaused
-            ? {}
-            : {
-                rotate: [0, 360],
-                scale: [1, 1.1, 1],
-              }
-        }
-        transition={{
-          duration: 20,
-          repeat: Number.POSITIVE_INFINITY,
-          ease: 'linear',
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20" />
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5" />
     </motion.div>
   );
 
@@ -238,7 +208,7 @@ export const HopUI = ({ name }: HopUIProps) => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
-      className="absolute bottom-6 left-6 z-20 flex gap-3"
+      className="absolute bottom-6 left-6 z-[100] flex gap-3"
     >
       <motion.div
         className="flex gap-2 bg-black/20 backdrop-blur-md border border-white/10 p-3 rounded-xl shadow-2xl"
@@ -252,7 +222,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <CheckCircle size={16} />
+          <CheckCircleIcon className="w-4 h-4" />
           {t('validate_pipeline')}
         </motion.button>
 
@@ -262,7 +232,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <X size={16} />
+          <XMarkIcon className="w-4 h-4" />
           {t('cancel')}
         </motion.button>
 
@@ -272,18 +242,8 @@ export const HopUI = ({ name }: HopUIProps) => {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
-          <Minimize size={16} />
+          <ArrowsPointingInIcon className="w-4 h-4" />
           {t('hop.closeFullScreen')}
-        </motion.button>
-
-        <motion.button
-          onClick={() => setIsAnimationPaused(!isAnimationPaused)}
-          className="flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg font-medium transition-all duration-200"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          title={isAnimationPaused ? 'Resume Animation' : 'Pause Animation'}
-        >
-          {isAnimationPaused ? <Play size={16} /> : <Pause size={16} />}
         </motion.button>
       </motion.div>
     </motion.div>
@@ -328,7 +288,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           animate={{ scale: 1, opacity: 1 }}
           className="flex items-center gap-3 text-xl text-gray-600"
         >
-          <AlertCircle className="text-amber-500" size={24} />
+          <ExclamationTriangleIcon className="text-amber-500 w-6 h-6" />
           <span>{t('hop.instanceNotAvailable')}</span>
         </motion.div>
       )}
@@ -336,7 +296,9 @@ export const HopUI = ({ name }: HopUIProps) => {
   );
 
   return (
-    <div className={isFullscreen ? 'fixed inset-0 z-50 bg-black' : 'relative'}>
+    <div
+      className={isFullscreen ? 'fixed inset-0 z-[9999] bg-black' : 'relative'}
+    >
       <AnimatePresence>
         {isFullscreen && <CinematicBackground />}
       </AnimatePresence>
@@ -380,7 +342,7 @@ export const HopUI = ({ name }: HopUIProps) => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <X size={16} />
+                <XMarkIcon className="w-4 h-4" />
                 {t('cancel')}
               </motion.button>
 
@@ -391,7 +353,7 @@ export const HopUI = ({ name }: HopUIProps) => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <CheckCircle size={16} />
+                <CheckCircleIcon className="w-4 h-4" />
                 {t('validate_pipeline')}
               </motion.button>
 
@@ -401,7 +363,7 @@ export const HopUI = ({ name }: HopUIProps) => {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <Maximize size={16} />
+                <ArrowsPointingOutIcon className="w-4 h-4" />
                 {t('hop.openFullScreen')}
               </motion.button>
             </motion.div>
@@ -426,6 +388,7 @@ export const HopUI = ({ name }: HopUIProps) => {
             className={`w-full border-0 rounded-lg ${isFullscreen ? '' : 'shadow-lg'}`}
             style={{
               height: isFullscreen ? '100vh' : 'calc(100vh - 140px)',
+              pointerEvents: 'auto',
             }}
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}

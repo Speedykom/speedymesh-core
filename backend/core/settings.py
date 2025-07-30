@@ -69,12 +69,7 @@ INSTALLED_APPS = [
     *ENABLED_APPS,
 ]
 
-# Conditionally add django_prometheus (only in dev and prod environments)
-if os.getenv("ENABLE_PROMETHEUS", "false").lower() == "true":
-    INSTALLED_APPS.insert(0, "django_prometheus")
-
 MIDDLEWARE = [
-    'django_prometheus.middleware.PrometheusBeforeMiddleware',
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -89,8 +84,13 @@ MIDDLEWARE = [
     "core.user_id.UserIdMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "core.middleware.TooManyRequestsWatcher",
-    'django_prometheus.middleware.PrometheusAfterMiddleware',
 ]
+
+# Conditionally add django_prometheus (only in dev and prod environments)
+if os.getenv("ENABLE_PROMETHEUS", "false").lower() == "true":
+    INSTALLED_APPS.insert(0, "django_prometheus")
+    MIDDLEWARE.insert(0, "django_prometheus.middleware.PrometheusBeforeMiddleware")
+    MIDDLEWARE.append("django_prometheus.middleware.PrometheusAfterMiddleware")
 
 ROOT_URLCONF = "core.urls"
 
@@ -278,5 +278,5 @@ CHANNEL_LAYERS = {
     }
 }
 
-PROMETHEUS_METRICS_EXPORT_PORT = 8200
+PROMETHEUS_METRICS_EXPORT_PORT = 8128
 PROMETHEUS_METRICS_EXPORT_ADDRESS = '0.0.0.0'

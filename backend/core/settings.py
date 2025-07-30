@@ -66,9 +66,12 @@ INSTALLED_APPS = [
     "backup",
     "datahub",
     "shared_datasets",
-    'django_prometheus',
     *ENABLED_APPS,
 ]
+
+# Conditionally add django_prometheus (only in dev and prod environments)
+if os.getenv("ENABLE_PROMETHEUS", "false").lower() == "true":
+    INSTALLED_APPS.insert(0, "django_prometheus")
 
 MIDDLEWARE = [
     'django_prometheus.middleware.PrometheusBeforeMiddleware',
@@ -275,5 +278,5 @@ CHANNEL_LAYERS = {
     }
 }
 
-PROMETHEUS_METRICS_EXPORT_PORT = 8128
+PROMETHEUS_METRICS_EXPORT_PORT = 8200
 PROMETHEUS_METRICS_EXPORT_ADDRESS = '0.0.0.0'

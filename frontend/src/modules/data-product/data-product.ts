@@ -240,8 +240,8 @@ export const dataProductApi: any = createApi({
     }),
     revokeExposure: builder.mutation<void, string>({
       query: (token) => ({
-        url: `/external/v1/exposed/${token}/revoke`,
-        method: 'POST',
+        url: `/external/v1/dataproduct/revoke/${token}`,
+        method: 'DELETE',
       }),
       invalidatesTags: ['Exposure'],
     }),

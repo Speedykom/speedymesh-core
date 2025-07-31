@@ -22,7 +22,11 @@ interface HopUIProps {
   initialFullscreen?: boolean;
 }
 
-export const HopUI = ({ name, onFullscreenChange, initialFullscreen = false }: HopUIProps) => {
+export const HopUI = ({
+  name,
+  onFullscreenChange,
+  initialFullscreen = false,
+}: HopUIProps) => {
   const { t } = useTranslation();
   const { data, refetch: pipelineQueryRefetch } = useGetPipelineQuery(name, {
     refetchOnMountOrArgChange: true,

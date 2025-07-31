@@ -843,6 +843,7 @@ class DataProductTokenViewSet(ViewSet):
         access_token = AccessToken.objects.create(
             owner_id=data_product.owner_id,
             data_product_id=data_product.id,
+            data_product_name=data_product.name,
             token_name=token_name,
             token_value=token,
             download_url=download_url,
@@ -1014,6 +1015,7 @@ class DataProductExposureViewSet(ViewSet):
             exposure = serializer.save(
                 owner_id=data_product.owner_id,
                 data_product_id=data_product.id,
+                data_product_name=data_product.name,
                 token_value=token,
                 file_size=file_size,
                 file_name=os.path.basename(file_path)
@@ -1035,8 +1037,7 @@ class DataProductExposureViewSet(ViewSet):
     def revoke_access(self, request, token=None):
         try:
             exposure = ExposedDataProduct.objects.get(token_value=token)
-            exposure.is_active = False
-            exposure.save()
+            exposure.delete()
             return Response({"message": "access revoked successfully"}, status=status.HTTP_200_OK)
         except ExposedDataProduct.DoesNotExist:
             return Response({"error": "token not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -1094,6 +1095,9 @@ class PublicDataProductViewSet(ViewSet):
             }
 
             metadata = {
+                'data_product_id': exposure.data_product_id,
+                'data_product_name': exposure.data_product_name,
+                'exposure_name': exposure.exposure_name,
                 'file_name': exposure.file_name,
                 'file_size': exposure.file_size,
                 'format': 'parquet',

@@ -24,7 +24,7 @@ class ValidationResultSerializer(serializers.ModelSerializer):
 class AccessTokenSerializer(serializers.ModelSerializer):
     class Meta:
         model = AccessToken
-        fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
+        fields = ['id', 'owner_id', 'data_product_id', 'data_product_name', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
         read_only_fields = ['id', 'token_value', 'download_url', 'created_at', 'expires_at']
 
     def validate(self, data):
@@ -40,7 +40,7 @@ class ExposedDataProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExposedDataProduct
         fields = [
-            'id', 'owner_id', 'data_product_id', 'token_value', 'exposure_name',
+            'id', 'owner_id', 'data_product_id', 'data_product_name', 'token_value', 'exposure_name',
             'duration', 'created_at', 'expires_at', 'is_active', 'file_size', 
             'file_name', 'is_expired', 'is_accessible'
         ]
@@ -58,6 +58,7 @@ class ExposedDataProductSerializer(serializers.ModelSerializer):
 class FileMetadataSerializer(serializers.Serializer):
     file_name = serializers.CharField()
     file_size = serializers.IntegerField()
+    data_product_name = serializers.CharField()
     format = serializers.CharField()
     created_at = serializers.DateTimeField()
     expires_at = serializers.DateTimeField(allow_null=True)

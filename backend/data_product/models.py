@@ -96,6 +96,7 @@ class ExposedDataProduct(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner_id = models.UUIDField()
     data_product_id = models.UUIDField()
+    data_product_name = models.CharField(max_length=255, blank=True, null=True)
     token_value = models.CharField(max_length=64, unique=True)
     exposure_name = models.CharField(max_length=255, blank=True, null=True)
     duration = models.CharField(max_length=10, choices=DURATION_CHOICES, default='24h')

@@ -270,7 +270,7 @@ export default function OrganizationsMap() {
     <div className="space-y-4">
       <div className="flex flex-col space-y-3 md:flex-row md:items-center md:justify-between md:space-y-0 mb-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-medium">Organizations Network</h2>
+          <h2 className="text-lg font-medium">{t('OrgMap.networkTitle')}</h2>
           <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-full">
             {filteredOrganizations.length} organizations
           </span>

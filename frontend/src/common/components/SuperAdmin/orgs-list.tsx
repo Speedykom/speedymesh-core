@@ -175,7 +175,7 @@ export default function OrganizationList() {
                 </TableCell>
                 <TableCell className="text-gray-800 font-medium">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                    {item?.subGroupCount} teams
+                    {item?.subGroupCount} {t('adminsManagement.teamsLabel')}
                   </span>
                 </TableCell>
                 <TableCell className="space-x-2">

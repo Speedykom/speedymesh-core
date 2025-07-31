@@ -280,7 +280,7 @@ export default function OrganizationsMap() {
           <div className="relative">
             <input
               type="text"
-              placeholder="Search organizations..."
+              placeholder={t('OrgMap.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-8 pr-4 py-1 border border-gray-300 rounded-md text-sm w-full md:w-64 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"

@@ -222,7 +222,7 @@ export default function OrganizationList() {
             {t('OrgMap.title')}
           </h3>
           <p className="text-gray-600 text-sm mt-1">
-            Geographic distribution of organizations
+            {t('OrgMap.geographicDistribution')}
           </p>
         </div>
         <div className="p-6">

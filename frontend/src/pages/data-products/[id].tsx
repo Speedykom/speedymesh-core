@@ -1,7 +1,7 @@
 import { Tab, TabGroup, TabList, Button } from '@tremor/react';
 import { ArrowLeft, Share2 } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
@@ -43,9 +43,9 @@ export default function DataProductDetailsPage() {
     useState<boolean>(false);
 
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
-  const [isSticky, setIsSticky] = useState<boolean>(false);
 
   const productId = Array.isArray(id) ? id[0] : id;
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
 
   const showDataProductDeleteConfirmModal = (
     productId: string,
@@ -105,11 +105,6 @@ export default function DataProductDetailsPage() {
 
   const handleHideShareUI = () => {
     setIsShareUIVisible(false);
-    setIsSticky(false);
-  };
-
-  const handleStickyToggle = () => {
-    setIsSticky(!isSticky);
   };
 
   useEffect(() => {
@@ -161,16 +156,6 @@ export default function DataProductDetailsPage() {
           requestInfo={dataProduct}
         />
       </div>
-
-      <ShareDataProductModal
-        isVisible={isShareUIVisible}
-        onClose={handleHideShareUI}
-        isSticky={isSticky}
-        onStickyToggle={handleStickyToggle}
-        dataProductId={dataProduct.id}
-        dataProductName={dataProduct.name}
-        ownerId={dataProduct.owner_id || productId || ''}
-      />
 
       <div className="mx-2">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
@@ -238,13 +223,14 @@ export default function DataProductDetailsPage() {
             )}
           </div>
           <motion.div
-            className="flex items-center space-x-2"
+            className="flex items-center space-x-2 relative"
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, delay: 0.4 }}
           >
             {(isOwner() || isEditor()) && (
               <motion.button
+                ref={shareButtonRef}
                 data-share-button
                 onClick={handleShareExternally}
                 className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 ease-in-out text-sm font-medium ${
@@ -265,6 +251,18 @@ export default function DataProductDetailsPage() {
                 <span className="hidden sm:inline">Share Externally</span>
               </motion.button>
             )}
+
+            {(isOwner() || isEditor()) && (
+              <ShareDataProductModal
+                isOpen={isShareUIVisible}
+                onClose={handleHideShareUI}
+                dataProduct={dataProduct}
+                buttonRef={shareButtonRef}
+                dataProductId={id as string}
+                ownerId={dataProduct.owner_id}
+              />
+            )}
+
             {isOwner() && (
               <Button
                 variant="secondary"

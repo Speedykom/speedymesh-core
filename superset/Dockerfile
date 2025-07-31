@@ -1,6 +1,7 @@
 FROM apache/superset:4.1.1
 
 RUN pip install --upgrade pip
+RUN pip install clickhouse-connect
 
 RUN pip --no-cache-dir install \
     Authlib==1.2.1 \

@@ -225,3 +225,78 @@ export interface CreateExposureRequest {
   exposure_name: string;
   duration: string;
 }
+
+export interface CreateExposureRequest {
+  exposure_name: string;
+  duration: string;
+  owner_id: string;
+  data_product_id: string;
+}
+
+export interface DataProductExposure {
+  id: string;
+  owner_id: string;
+  data_product_id: string;
+  data_product_name: string;
+  token_value: string;
+  exposure_name: string;
+  duration: string;
+  created_at: string;
+  expires_at: string;
+  is_active: boolean;
+  file_size: number;
+  file_name: string;
+  is_expired: boolean;
+  is_accessible: boolean;
+  public_url?: string;
+}
+
+export interface ExposureDetails {
+  file_name: string;
+  file_size: number;
+  format: string;
+  created_at: string;
+  expires_at: string;
+  duration: string;
+  is_expired: boolean;
+  download_urls: {
+    parquet: string;
+    csv: string;
+    excel: string;
+  };
+}
+
+export interface CreateTokenRequest {
+  ownerId: string;
+  token_name: string;
+}
+
+export interface DataProductToken {
+  id: string;
+  token_name: string;
+  token_value: string;
+  created_at: string;
+  expires_at: string;
+  download_url: string;
+}
+
+export interface GenerateDownloadLinkResponse {
+  download_url: string;
+}
+
+export interface DataProductExposureEnhanced {
+  id: string;
+  owner_id: string;
+  data_product_id: string;
+  data_product_name: string;
+  token_value: string;
+  exposure_name: string;
+  duration: string;
+  created_at: string;
+  expires_at: string;
+  is_active: boolean;
+  file_size: number;
+  file_name: string;
+  is_expired: boolean;
+  is_accessible: boolean;
+}

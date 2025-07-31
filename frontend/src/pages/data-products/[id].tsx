@@ -248,7 +248,9 @@ export default function DataProductDetailsPage() {
                 >
                   <Share2 className="h-4 w-4" />
                 </motion.div>
-                <span className="hidden sm:inline">Share Externally</span>
+                <span className="hidden sm:inline">
+                  {t('shareDataProduct.title')}
+                </span>
               </motion.button>
             )}
 

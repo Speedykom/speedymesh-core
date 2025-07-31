@@ -24,7 +24,7 @@ export interface AuthProviderProps {
   children: React.ReactNode;
 }
 
-const UNPROTECTED_ROUTES = ['/', '/shared-data-products/[id]'];
+const UNPROTECTED_ROUTES = ['/', '/shared-data-products/[id]', '/shared/[id]'];
 
 const isUnprotectedRoute = (pathname: string): boolean => {
   return UNPROTECTED_ROUTES.some((route) => {

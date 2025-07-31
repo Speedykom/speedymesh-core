@@ -15,7 +15,6 @@ import {
   Database,
   Share2,
   Clock,
-  User,
   Shield,
   ExternalLink,
 } from 'lucide-react';
@@ -347,7 +346,7 @@ export default function SharedDataProductPage() {
 
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                 <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:gap-4 mb-3">
+                  {/* <div className="flex flex-col sm:flex-row sm:items-start sm:gap-4 mb-3">
                     <div className="flex-1 min-w-0">
                       <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight break-words">
                         {exposureDetails?.data_product_name ||
@@ -357,7 +356,7 @@ export default function SharedDataProductPage() {
                         {exposureDetails?.exposure_name || 'Unnamed Exposure'}
                       </p>
                     </div>
-                  </div>
+                  </div> */}
 
                   <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
                     <div className="flex items-center gap-1">
@@ -431,31 +430,6 @@ export default function SharedDataProductPage() {
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                   <Shield className="h-4 w-4 text-primary" />
                   <span>Secure Data Sharing</span>
-                  <span className="text-gray-300">•</span>
-                  <span>
-                    ID: {exposureDetails?.id?.slice(0, 8) || 'N/A'}...
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-4 text-xs text-gray-600">
-                    <div className="flex items-center gap-1">
-                      <span>Accessible:</span>
-                      <span
-                        className={`font-medium ${exposureDetails?.is_accessible ? 'text-green-600' : 'text-red-600'}`}
-                      >
-                        {exposureDetails?.is_accessible ? 'Yes' : 'No'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span>Active:</span>
-                      <span
-                        className={`font-medium ${exposureDetails?.is_active ? 'text-green-600' : 'text-red-600'}`}
-                      >
-                        {exposureDetails?.is_active ? 'Yes' : 'No'}
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -540,7 +514,7 @@ export default function SharedDataProductPage() {
               </CardContent>
             </Card>
 
-            <Card className="h-full md:col-span-2 xl:col-span-1">
+            {/* <Card className="h-full md:col-span-2 xl:col-span-1">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <User className="h-4 w-4 text-primary" />
@@ -568,7 +542,7 @@ export default function SharedDataProductPage() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </Card> */}
           </div>
 
           <Card className="overflow-hidden">

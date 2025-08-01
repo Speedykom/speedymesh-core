@@ -25,6 +25,8 @@ import type { Template, Period, Unit } from '../interface';
 import CryptoJS from 'crypto-js';
 import getConfig from 'next/config';
 import { X, FileText } from 'lucide-react';
+import { useCohisIntegration } from '@/hooks/useCohisIntegration';
+import { CohisConnectionForm } from '@/components/cohis/CohisConnectionForm';
 
 interface AddPipelineProps {
   state: boolean;
@@ -79,10 +81,30 @@ export const AddPipeline = ({
     urlName: '',
   });
   const [disabledFields, setDisabledFields] = useState(true);
+
+  const {
+    isConnecting: cohisConnecting,
+    isConnected: cohisConnected,
+    datasets: cohisDatasets,
+    validationErrors: cohisValidationErrors,
+    testConnection: testCohisConnection,
+    reset: resetCohisConnection,
+  } = useCohisIntegration();
+
+  const [cohisConfig, setCohisConfig] = useState({
+    token: '',
+  });
+
+  const [selectedCohisDatasets, setSelectedCohisDatasets] = useState<string[]>(
+    []
+  );
+
   let condition = false;
+  let isCohis = false;
   if (template) {
     condition =
       false;
+    isCohis = template.name.toLowerCase().includes('cohis');
   }
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -205,6 +227,33 @@ export const AddPipeline = ({
         valid = false;
       }
     }
+    if (isCohis) {
+      if (!cohisConnected) {
+        toast.error(
+          t(
+            'cohisIntegration.connectionRequired',
+            'Please establish COHIS connection first'
+          ),
+          {
+            position: 'top-right',
+          }
+        );
+        valid = false;
+      }
+      if (selectedCohisDatasets.length === 0) {
+        toast.error(
+          t(
+            'cohisIntegration.datasetRequired',
+            'Please select at least one dataset'
+          ),
+          {
+            position: 'top-right',
+          }
+        );
+        valid = false;
+      }
+    }
+
     setErrors(newErrors);
     return valid;
   };
@@ -247,13 +296,13 @@ export const AddPipeline = ({
   const onFinish = () => {
     const validResponse = validateForm();
     if (!validResponse) return;
-    const encryptedPassword = encryptPassword(formData.password);
     const payload: any = {
       name: formData.name,
       description: formData.description,
       template: template.name,
     };
     if (condition) {
+      const encryptedPassword = encryptPassword(formData.password);
       Object.assign(payload, {
         urlName: formData.urlName,
         userName: formData.userName,
@@ -262,7 +311,18 @@ export const AddPipeline = ({
         period: formData.period,
         dataElements: formData.dataElements,
       });
+    } else if (isCohis) {
+      Object.assign(payload, {
+        cohisToken: cohisConfig.token,
+        cohisDatasets: selectedCohisDatasets,
+
+        cohisDataset:
+          selectedCohisDatasets.length > 0
+            ? selectedCohisDatasets[0]
+            : undefined,
+      });
     }
+
     addPipeline(payload).then((res: any) => {
       if (res.error) {
         if (
@@ -307,6 +367,12 @@ export const AddPipeline = ({
     });
     setDisabledFields(true);
     setSelectedTabIndex(0);
+
+    if (isCohis) {
+      setCohisConfig({ token: '' });
+      setSelectedCohisDatasets([]);
+      resetCohisConnection();
+    }
     reset();
     onClose();
   };
@@ -318,7 +384,10 @@ export const AddPipeline = ({
         data-testid="submit-button"
         type="submit"
         loading={isLoading}
-        disabled={isLoading}
+        disabled={
+          isLoading ||
+          (isCohis && (!cohisConnected || selectedCohisDatasets.length === 0))
+        }
         className="w-full sm:w-auto bg-primary hover:bg-primary/90 border-0 text-white font-medium px-6 py-2.5 rounded-lg transition-colors duration-200 shadow-sm"
         onClick={handleSubmit(onFinish)}
       >
@@ -688,7 +757,7 @@ export const AddPipeline = ({
           </TabGroup>
         )}
 
-        {!condition && (
+        {!condition && !isCohis && (
           <div className="space-y-6">
             <div>
               <label
@@ -747,6 +816,83 @@ export const AddPipeline = ({
                   {errors.description}
                 </p>
               )}
+            </div>
+          </div>
+        )}
+
+        {isCohis && (
+          <div className="space-y-6">
+            <div className="space-y-6">
+              <div>
+                <label
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                  htmlFor="name"
+                >
+                  {t('name')} <span className="text-red-500">*</span>
+                </label>
+                <TextInput
+                  type="text"
+                  className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                  value={formData.name}
+                  placeholder={t('enterName')}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                />
+                {errors.name && (
+                  <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+                )}
+              </div>
+              <div>
+                <label
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                  htmlFor="template"
+                >
+                  {t('template')} <span className="text-red-500">*</span>
+                </label>
+                <TextInput
+                  id="template"
+                  disabled
+                  placeholder={template?.name}
+                  className="w-full rounded-lg bg-gray-50 border-gray-200"
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                  htmlFor="description"
+                >
+                  {t('description')} <span className="text-red-500">*</span>
+                </label>
+                <TextInput
+                  type="text"
+                  className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
+                  value={formData.description}
+                  placeholder={t('descPlaceholder')}
+                  onChange={(e) =>
+                    handleInputChange('description', e.target.value)
+                  }
+                />
+                {errors.description && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.description}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="border-t border-gray-200 pt-6">
+              <CohisConnectionForm
+                config={cohisConfig}
+                onConfigChange={setCohisConfig}
+                onTestConnection={async () => {
+                  await testCohisConnection(cohisConfig);
+                }}
+                isConnecting={cohisConnecting}
+                isConnected={cohisConnected}
+                validationErrors={cohisValidationErrors}
+                datasets={cohisDatasets}
+                selectedDatasets={selectedCohisDatasets}
+                onDatasetSelect={setSelectedCohisDatasets}
+              />
             </div>
           </div>
         )}

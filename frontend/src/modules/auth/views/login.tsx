@@ -3,25 +3,26 @@
 import { useAuth } from '@/common/hooks/use-auth';
 import { Button } from '@tremor/react';
 import Image from 'next/image';
+import { useTranslation } from 'react-i18next';
 
 export default function LoginForm() {
   const { signInWithKeyCloak } = useAuth();
+  const { t } = useTranslation();
 
   return (
     <>
       <div className="font-poppins bg-white hidden md:flex flex-row justify-center items-center h-[80vh] gap-x-40">
         <div className="space-y-8">
           <div className="space-y-4">
-            <h1 className="font-bold text-5xl text-gray-900">
-              Welcome to SpeedyMesh
+            <h1 className="font-bold text-5xl text-gray-900 ">
+              {t('login.WelcomeMessage')}
             </h1>
             <div className="max-w-xl">
-              <p className="text-gray-600 text-lg leading-relaxed">
-                A secure and scalable platform for decentralized data sharing.
+              <p className="text-gray-600 text-lg leading-relaxed whitespace-nowrap">
+                {t('login.WelcomeText')}
               </p>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                Built for trust, interoperability, and cross-sector
-                collaboration.
+              <p className="text-gray-600 text-lg leading-relaxed whitespace-nowrap">
+                {t('login.WelcomeText2')}
               </p>
             </div>
           </div>
@@ -32,7 +33,7 @@ export default function LoginForm() {
             className="w-80 bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
             onClick={signInWithKeyCloak}
           >
-            Login
+            {t('login.LoginBtn')}
           </Button>
         </div>
         <div>
@@ -57,15 +58,14 @@ export default function LoginForm() {
         <div className="space-y-8 text-center">
           <div className="space-y-4">
             <h1 className="font-bold text-3xl text-gray-900">
-              Welcome to SpeedyMesh
+              {t('login.WelcomeMessage')}
             </h1>
             <div>
               <p className="text-gray-600 text-sm leading-relaxed">
-                A secure and scalable platform for decentralized data sharing.
+                {t('login.WelcomeText')}
               </p>
               <p className="text-gray-600 text-sm leading-relaxed">
-                Built for trust, interoperability, and cross-sector
-                collaboration.
+                {t('login.WelcomeText2')}
               </p>
             </div>
           </div>

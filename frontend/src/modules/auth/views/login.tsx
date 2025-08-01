@@ -75,7 +75,7 @@ export default function LoginForm() {
             className="w-full max-w-xs bg-primary hover:bg-primary text-white rounded-lg border-0 py-4 text-base font-medium"
             onClick={signInWithKeyCloak}
           >
-            Login
+            {t('login.LoginBtn')}
           </Button>
         </div>
       </div>

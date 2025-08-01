@@ -4,12 +4,50 @@
 
 import { Property } from '@/modules/data-contract/interface';
 
+// List of SQL reserved keywords to disallow
+const SQL_RESERVED_KEYWORDS = [
+  'table',
+  'select',
+  'where',
+  'when',
+  'column',
+  'update',
+  'delete',
+  'create',
+  'drop',
+  'alter',
+].map((keyword) => keyword.toLowerCase());
+
 // Object & Property Name Validator
-export const isValidObjectOrPropertyName = (name: string): boolean => {
+export const isValidObjectOrPropertyName = (
+  name: string
+): { isValid: boolean; errorMessage: string } => {
+  // Check for empty or undefined name
+  if (!name || name.trim() === '') {
+    return { isValid: false, errorMessage: 'Name cannot be empty.' };
+  }
+
+  // Check for reserved SQL keywords
+  if (SQL_RESERVED_KEYWORDS.includes(name.toLowerCase())) {
+    return {
+      isValid: false,
+      errorMessage: `Name '${name}' is a reserved SQL keyword and cannot be used.`,
+    };
+  }
+
   // Allows only alphanumeric and underscores
   // Cannot start with number
   // No special characters or spaces
-  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+  const isValidFormat = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+  if (!isValidFormat) {
+    return {
+      isValid: false,
+      errorMessage:
+        'Name can only contain alphanumeric characters and underscores, and cannot start with a number!',
+    };
+  }
+
+  return { isValid: true, errorMessage: '' };
 };
 
 export const validateDummyData = (

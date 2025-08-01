@@ -341,6 +341,14 @@ export const AddDataContract = ({
     }));
   };
 
+  const isPropertyValid = (): boolean => {
+    return (
+      isValidObjectOrPropertyName(newProperty.name).isValid &&
+      newProperty.name.trim() !== '' &&
+      newProperty.logicalType !== ''
+    );
+  };
+
   const handleAddProperty = () => {
     if (editingProperty !== null) {
       setFormData((prevData) => ({
@@ -738,7 +746,7 @@ export const AddDataContract = ({
       case 1:
         return (
           formData.schema.name &&
-          isValidObjectOrPropertyName(formData.schema.name) &&
+          isValidObjectOrPropertyName(formData.schema.name).isValid &&
           formData.schema.physicalType &&
           formData.schema.properties.length > 0
         );
@@ -775,7 +783,7 @@ export const AddDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
-      isValidObjectOrPropertyName(formData.schema.name) &&
+      isValidObjectOrPropertyName(formData.schema.name).isValid &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0 &&
       hasValidDummyData &&
@@ -1118,14 +1126,19 @@ export const AddDataContract = ({
                         className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                           formData.schema.name &&
                           !isValidObjectOrPropertyName(formData.schema.name)
+                            .isValid
                             ? 'border-red-500'
                             : 'border-gray-300'
                         }`}
                       />
                       {formData.schema.name &&
-                        !isValidObjectOrPropertyName(formData.schema.name) && (
+                        !isValidObjectOrPropertyName(formData.schema.name)
+                          .isValid && (
                           <p className="mt-1 text-sm text-red-600">
-                            {t('createDataContract.invalidTableNameError')}
+                            {
+                              isValidObjectOrPropertyName(formData.schema.name)
+                                .errorMessage
+                            }
                           </p>
                         )}
                     </div>
@@ -1480,18 +1493,20 @@ export const AddDataContract = ({
                                 className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                                   newProperty.name &&
                                   !isValidObjectOrPropertyName(newProperty.name)
+                                    .isValid
                                     ? 'border-red-500'
                                     : 'border-gray-300'
                                 }`}
                               />
                               {newProperty.name &&
-                                !isValidObjectOrPropertyName(
-                                  newProperty.name
-                                ) && (
+                                !isValidObjectOrPropertyName(newProperty.name)
+                                  .isValid && (
                                   <p className="mt-1 text-sm text-red-600">
-                                    {t(
-                                      'createDataContract.invalidPropertyNameError'
-                                    )}
+                                    {
+                                      isValidObjectOrPropertyName(
+                                        newProperty.name
+                                      ).errorMessage
+                                    }
                                   </p>
                                 )}
                             </div>
@@ -1586,9 +1601,7 @@ export const AddDataContract = ({
                             <div className="flex flex-col sm:flex-row gap-3 pt-2">
                               <motion.button
                                 onClick={handleAddProperty}
-                                disabled={
-                                  !newProperty.name || !newProperty.logicalType
-                                }
+                                disabled={!isPropertyValid()}
                                 className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.95 }}

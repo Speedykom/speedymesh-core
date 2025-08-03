@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 import os
 import re
 import json
@@ -28,24 +28,21 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
     Returns:
         Response: API response indicating success or failure.
     """
-    validation_errors = validate_harmonized_schema(harmonized_schema, transforms)
-    if validation_errors:
-        logger.error(f"Validation errors in harmonized schema: {validation_errors}")
-        return Response({"status": "Fail", "message": validation_errors}, status=status.HTTP_400_BAD_REQUEST)
+
+    # Validate schema
+    schema_errors = validate_harmonized_schema(harmonized_schema, transforms)
+    if schema_errors:
+        logger.error(f"Validation errors in harmonized schema: {schema_errors}")
+        return Response(
+            {"status": "Fail", "message": "Invalid harmonized schema.", "errors": schema_errors},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     permitted_characters_regex = re.compile(r"^[a-zA-Z0-9_-]+$")
     if not permitted_characters_regex.search(name):
         logger.error("Pipeline name contains unpermitted characters")
         return Response(
             {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    schema_errors = validate_harmonized_schema(harmonized_schema, transforms)
-    if schema_errors:
-        logger.error(f"Invalid harmonized schema, errors: {schema_errors}")
-        return Response(
-            {"status": "Fail", "message": "Invalid harmonized schema.", "errors": schema_errors},
             status=status.HTTP_400_BAD_REQUEST
         )
 

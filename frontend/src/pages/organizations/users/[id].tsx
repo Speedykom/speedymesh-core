@@ -59,6 +59,7 @@ function TeamDetailsPage() {
         <div className="h-full overflow-y-auto">
           <AddTeamMember
             id={typeof id === 'string' ? id : ''}
+            sidebar={sidebar.addMember}
             closeSidebar={closeSidebar}
           />
         </div>

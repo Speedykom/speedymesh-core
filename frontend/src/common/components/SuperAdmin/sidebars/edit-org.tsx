@@ -15,9 +15,11 @@ interface User {
 
 export default function EditOrgSidebar({
   setEditSidebar,
+  sidebar,
   selectedOrg,
 }: {
   setEditSidebar: React.Dispatch<React.SetStateAction<boolean>>;
+  sidebar: boolean;
   selectedOrg: string | null;
 }) {
   const sidebarRef = useRef<HTMLDivElement | null>(null);
@@ -61,7 +63,7 @@ export default function EditOrgSidebar({
       setSearchQuery(data?.organization_admin?.[0]?.username);
       setSelectedUserId(data?.organization_admin?.[0]?.id);
     }
-  }, [data]);
+  }, [data, sidebar]);
 
   const toggleDropdown = () => {
     setIsOpen(!isOpen);

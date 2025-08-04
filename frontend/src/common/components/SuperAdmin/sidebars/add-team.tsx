@@ -1,5 +1,5 @@
 import { Button, TextInput } from '@tremor/react';
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, type SetStateAction, useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { X, ChevronDown } from 'lucide-react';
@@ -10,9 +10,11 @@ import {
 
 export default function AddTeam({
   setSidebar,
+  sidebar,
   organization_name,
 }: {
   setSidebar: Dispatch<SetStateAction<boolean>>;
+  sidebar: boolean;
   organization_name: string;
 }) {
   const { t } = useTranslation();
@@ -41,6 +43,15 @@ export default function AddTeam({
     setIsOpen(false);
     setSearchQuery('');
   };
+
+  useEffect(() => {
+    if (!sidebar) {
+      setSelectedUser('Select a User');
+      setUserId('');
+      reset();
+    }
+  }, [sidebar, reset]);
+      
 
   const filteredUsers =
     Array.isArray(users) && !isUsersLoading

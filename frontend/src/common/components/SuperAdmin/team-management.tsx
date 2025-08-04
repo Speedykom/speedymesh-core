@@ -62,6 +62,7 @@ export default function TeamManagement({
         <div className="h-full overflow-y-auto">
           <AddTeam
             setSidebar={setAddTeamSidebar}
+            sidebar={addTeamSidebar}
             organization_name={organization_name}
           />
         </div>
@@ -73,7 +74,11 @@ export default function TeamManagement({
         }`}
       >
         <div className="h-full overflow-y-auto">
-          <EditTeam setEditSidebar={setEditSidebar} selectedTeam={teamId} />
+          <EditTeam 
+            setEditSidebar={setEditSidebar} 
+            sidebar={editSidebar}
+            selectedTeam={teamId} 
+          />
         </div>
       </div>
 

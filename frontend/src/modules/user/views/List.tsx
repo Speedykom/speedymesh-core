@@ -101,13 +101,12 @@ export const UserList = () => {
         ></div>
       )}
       <div
-        className={`fixed top-0 right-0 z-40 h-screen bg-white shadow-lg transition-transform duration-300 ease-in-out ${
-          sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'
-        }`}
+        className={`fixed top-0 right-0 z-40 h-screen bg-white shadow-lg transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'
+          }`}
       >
         {' '}
         <div className="h-full overflow-y-auto">
-          <CreateUserSidebar setSidebar={setSidebar} /> {' '}
+          <CreateUserSidebar setSidebar={setSidebar} sidebar={sidebar} /> {' '}
         </div>
       </div>
       <nav className="mb-5 flex justify-between items-center">

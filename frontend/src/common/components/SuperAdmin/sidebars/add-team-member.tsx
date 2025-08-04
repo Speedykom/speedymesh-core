@@ -12,6 +12,7 @@ import { X, UserPlus, Users } from 'lucide-react';
 interface AddTeamMemberProps {
   id: string;
   closeSidebar: () => void;
+  sidebar: boolean;
 }
 
 interface FormInputs {
@@ -34,6 +35,7 @@ interface UserWithNoTeam {
 export default function AddTeamMember({
   id,
   closeSidebar,
+  sidebar,
 }: AddTeamMemberProps) {
   const [addUserToTeam] = useAddUsersToTeamMutation();
   const [getUsersWithNoTeams] = useGetUsersWithNoTeamsMutation();
@@ -48,6 +50,7 @@ export default function AddTeamMember({
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<FormInputs>({
     defaultValues: {
@@ -119,12 +122,21 @@ export default function AddTeamMember({
     return user.username;
   };
 
+  useEffect(() => {
+    if (!sidebar) {
+      setViewMode('create');
+      setSelectedUsers([]);
+      setSearchQuery('');
+      reset();
+    }
+  }, [sidebar]);
+
   return (
     <div className="flex flex-col h-full z-[1000]">
       <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gray-50">
         <div>
           <h2 className="text-lg font-semibold text-primary">
-            {t('addMemberSidebar.addTeamMember')}
+            {t('addMemberSidebar.addTeamMember')}qzdqzdqzd
           </h2>
           <div className="flex items-center gap-2 mt-2">
             <button

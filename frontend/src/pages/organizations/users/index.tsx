@@ -51,11 +51,11 @@ function TeamViewOfTeamAdmin() {
         }`}
       >
         <div className="h-full overflow-y-auto">
-          <AddTeamMember 
-            id={data?.team.id ?? ''} 
-            closeSidebar={closeSidebar} 
+          <AddTeamMember
+            id={data?.team.id ?? ''}
+            closeSidebar={closeSidebar}
             sidebar={sidebar.addMember}
-           />
+          />
         </div>
       </div>
 

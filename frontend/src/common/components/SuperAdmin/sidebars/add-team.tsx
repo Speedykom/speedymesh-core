@@ -51,7 +51,6 @@ export default function AddTeam({
       reset();
     }
   }, [sidebar, reset]);
-      
 
   const filteredUsers =
     Array.isArray(users) && !isUsersLoading

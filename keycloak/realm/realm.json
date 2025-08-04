@@ -1,8 +1,8 @@
 {
   "id": "c89b3c58-aefb-4429-972b-feccb6a77750",
   "realm": "speedymesh",
-  "displayName": "Digital One Health Platfom",
-  "displayNameHtml": "<div style=\"font-family: 'Inter', sans-serif; color: #31713b; padding: 10px; border-radius: 5px; text-align: center;\">Digital One Health Platfom</div>",
+  "displayName": "SpeedyMesh",
+  "displayNameHtml": "<div style=\"font-family: 'Inter', sans-serif; color: #31713b; padding: 10px; border-radius: 5px; text-align: center;\">SpeedyMesh</div>",
   "notBefore": 0,
   "defaultSignatureAlgorithm": "RS256",
   "revokeRefreshToken": false,

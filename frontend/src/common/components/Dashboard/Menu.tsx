@@ -5,15 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { IoIosArrowDown } from 'react-icons/io';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import {
-  useMeQuery,
-  clearCredentials,
-  useLogoutFromHopMutation,
-  useLogoutMutation,
-} from '@modules/auth/auth';
+import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import { useDispatch } from 'react-redux';
-import { toast } from 'react-toastify';
 import Image from 'next/image';
 
 interface MenuProps {
@@ -114,16 +107,12 @@ export const SideNavLinks = (prop: MenuProps) => {
   const { t } = useTranslation();
   const [subMenu, setSubMenu] = useState<boolean>(false);
   const router = useRouter();
-  const dispatch = useDispatch();
 
   const { data: userData } = useMeQuery('');
   const isUserInTeamOrOrg = userData?.team_org_membership;
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const userRealmRole = roleData?.user_data.role;
-
-  const [logout] = useLogoutMutation();
-  const [logoutFromHop] = useLogoutFromHopMutation();
 
   const filteredManagementLinks = ManagementLinks.filter(
     (link) =>
@@ -149,24 +138,6 @@ export const SideNavLinks = (prop: MenuProps) => {
 
   const isLinkActive = (href: string) => {
     return router.pathname === href || router.pathname.startsWith(`${href}/`);
-  };
-
-  const handleSignOut = async () => {
-    try {
-      await logout();
-      try {
-        await logoutFromHop();
-      } catch (err) {
-        // eslint-disable-next-line no-console
-        console.warn(err);
-      }
-      dispatch(clearCredentials());
-      router.push('/');
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.log(err);
-      toast.error(t('somethingWentWrong'), { position: 'top-right' });
-    }
   };
 
   const itemVariants = {
@@ -356,42 +327,6 @@ export const SideNavLinks = (prop: MenuProps) => {
             )}
           </div>
         )}
-
-        <div className="space-y-3 mt-6">
-          <motion.button
-            onClick={handleSignOut}
-            className={`group relative flex items-center w-full text-sm font-medium rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-all duration-200 ${
-              prop.isOpen ? 'px-4 py-4' : 'px-0 py-4 justify-center'
-            }`}
-            title={prop.isOpen ? '' : t('menu.signOut')}
-          >
-            <motion.div
-              initial={false}
-              animate={prop.isOpen ? { scale: 1 } : { scale: 1.1 }}
-              transition={{ duration: 0.2 }}
-              className="flex-shrink-0"
-            >
-              <Image
-                src="/speedymesh/signout.png"
-                alt={t('menu.signOut')}
-                width={25}
-                height={25}
-                className="opacity-70 group-hover:opacity-100"
-              />
-            </motion.div>
-
-            {prop.isOpen && (
-              <motion.span
-                variants={itemVariants}
-                initial="closed"
-                animate="open"
-                className="ml-3 truncate"
-              >
-                {t('logOut')}
-              </motion.span>
-            )}
-          </motion.button>
-        </div>
       </div>
     </div>
   );

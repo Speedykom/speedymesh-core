@@ -175,7 +175,7 @@ export default function OrganizationList() {
                 </TableCell>
                 <TableCell className="text-gray-800 font-medium">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                    {item?.subGroupCount} teams
+                    {item?.subGroupCount} {t('adminsManagement.teamsLabel')}
                   </span>
                 </TableCell>
                 <TableCell className="space-x-2">
@@ -222,7 +222,7 @@ export default function OrganizationList() {
             {t('OrgMap.title')}
           </h3>
           <p className="text-gray-600 text-sm mt-1">
-            Geographic distribution of organizations
+            {t('OrgMap.geographicDistribution')}
           </p>
         </div>
         <div className="p-6">

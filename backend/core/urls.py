@@ -5,6 +5,7 @@ from django.conf import settings
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
+import os
 
 schema_view = get_schema_view(
     openapi.Info(
@@ -21,8 +22,11 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # For swagger
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),
-    path('', include('django_prometheus.urls')),
 ]
+
+# Add Prometheus URLs only if it's enabled
+if os.getenv("ENABLE_PROMETHEUS", "false").lower() == "true":
+    urlpatterns.append(path('', include('django_prometheus.urls')))
 
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

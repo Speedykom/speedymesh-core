@@ -272,7 +272,9 @@ export default function OrganizationsMap() {
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-medium">{t('OrgMap.networkTitle')}</h2>
           <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-full">
-            {t('OrgMap.organizationsCount', { count: filteredOrganizations.length })}
+            {t('OrgMap.organizationsCount', {
+              count: filteredOrganizations.length,
+            })}
           </span>
         </div>
 

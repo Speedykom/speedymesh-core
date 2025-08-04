@@ -123,7 +123,11 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     clearCredentials: (state: UserAuth) => {
+      const savedLanguage = localStorage.getItem('language');
       secureLocalStorage.clear();
+      if (savedLanguage) {
+        localStorage.setItem('language', savedLanguage);
+      }
       state.user = null;
       state.permissions = [];
     },

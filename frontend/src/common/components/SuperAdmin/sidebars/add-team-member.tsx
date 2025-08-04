@@ -136,7 +136,7 @@ export default function AddTeamMember({
       <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gray-50">
         <div>
           <h2 className="text-lg font-semibold text-primary">
-            {t('addMemberSidebar.addTeamMember')}qzdqzdqzd
+            {t('addMemberSidebar.addTeamMember')}
           </h2>
           <div className="flex items-center gap-2 mt-2">
             <button

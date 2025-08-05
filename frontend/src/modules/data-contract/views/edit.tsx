@@ -503,7 +503,6 @@ export const EditDataContract = ({
   const isPropertyValid = (): boolean => {
     return (
       isValidObjectOrPropertyName(newProperty.name, t).isValid &&
-      newProperty.name.trim() !== '' &&
       newProperty.logicalType !== ''
     );
   };

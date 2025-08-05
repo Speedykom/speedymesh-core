@@ -344,7 +344,6 @@ export const AddDataContract = ({
   const isPropertyValid = (): boolean => {
     return (
       isValidObjectOrPropertyName(newProperty.name, t).isValid &&
-      newProperty.name.trim() !== '' &&
       newProperty.logicalType !== ''
     );
   };

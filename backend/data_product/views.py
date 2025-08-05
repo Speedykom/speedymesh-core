@@ -1061,23 +1061,30 @@ class PublicDataProductViewSet(ViewSet):
 
     def _convert_parquet_to_format(self, parquet_data, output_format):
         df = pd.read_parquet(io.BytesIO(parquet_data))
-
         if output_format == 'csv':
             output = io.StringIO()
             df.to_csv(output, index=False)
             return output.getvalue().encode(), 'text/csv'
-
+            
         elif output_format == 'excel':
+            for col in df.select_dtypes(include=['datetime64[ns, UTC]', 'datetime64[ns]']).columns:
+                if df[col].dt.tz is not None:
+                    df[col] = df[col].dt.tz_localize(None)
+            
+            for col in df.columns:
+                if hasattr(df[col].dtype, 'tz') and df[col].dtype.tz is not None:
+                    df[col] = df[col].dt.tz_localize(None)
+            
             output = io.BytesIO()
             with pd.ExcelWriter(output, engine='openpyxl') as writer:
                 df.to_excel(writer, index=False)
             return output.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
+            
         elif output_format == 'parquet':
             return parquet_data, 'application/octet-stream'
-
+            
         else:
-            raise ValueError(f"unsupported format: {output_format}")
+            raise ValueError(f"Unsupported format: {output_format}")
 
     def retrieve(self, request, token=None):
         try:

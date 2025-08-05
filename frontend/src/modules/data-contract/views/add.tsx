@@ -343,7 +343,7 @@ export const AddDataContract = ({
 
   const isPropertyValid = (): boolean => {
     return (
-      isValidObjectOrPropertyName(newProperty.name).isValid &&
+      isValidObjectOrPropertyName(newProperty.name, t).isValid &&
       newProperty.name.trim() !== '' &&
       newProperty.logicalType !== ''
     );
@@ -700,7 +700,8 @@ export const AddDataContract = ({
         row,
         formData.schema.properties,
         updatedRows,
-        idx
+        idx,
+        t
       );
       if (!isValid) {
         errors.forEach((error) => allErrors.add(error));
@@ -724,7 +725,8 @@ export const AddDataContract = ({
         row,
         formData.schema.properties,
         updatedRows,
-        idx
+        idx,
+        t
       );
       if (!isValid) {
         errors.forEach((error) => allErrors.add(error));
@@ -746,7 +748,7 @@ export const AddDataContract = ({
       case 1:
         return (
           formData.schema.name &&
-          isValidObjectOrPropertyName(formData.schema.name).isValid &&
+          isValidObjectOrPropertyName(formData.schema.name, t).isValid &&
           formData.schema.physicalType &&
           formData.schema.properties.length > 0
         );
@@ -783,7 +785,7 @@ export const AddDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
-      isValidObjectOrPropertyName(formData.schema.name).isValid &&
+      isValidObjectOrPropertyName(formData.schema.name, t).isValid &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0 &&
       hasValidDummyData &&
@@ -1125,19 +1127,21 @@ export const AddDataContract = ({
                         )}
                         className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                           formData.schema.name &&
-                          !isValidObjectOrPropertyName(formData.schema.name)
+                          !isValidObjectOrPropertyName(formData.schema.name, t)
                             .isValid
                             ? 'border-red-500'
                             : 'border-gray-300'
                         }`}
                       />
                       {formData.schema.name &&
-                        !isValidObjectOrPropertyName(formData.schema.name)
+                        !isValidObjectOrPropertyName(formData.schema.name, t)
                           .isValid && (
                           <p className="mt-1 text-sm text-red-600">
                             {
-                              isValidObjectOrPropertyName(formData.schema.name)
-                                .errorMessage
+                              isValidObjectOrPropertyName(
+                                formData.schema.name,
+                                t
+                              ).errorMessage
                             }
                           </p>
                         )}
@@ -1492,19 +1496,24 @@ export const AddDataContract = ({
                                 )}
                                 className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                                   newProperty.name &&
-                                  !isValidObjectOrPropertyName(newProperty.name)
-                                    .isValid
+                                  !isValidObjectOrPropertyName(
+                                    newProperty.name,
+                                    t
+                                  ).isValid
                                     ? 'border-red-500'
                                     : 'border-gray-300'
                                 }`}
                               />
                               {newProperty.name &&
-                                !isValidObjectOrPropertyName(newProperty.name)
-                                  .isValid && (
+                                !isValidObjectOrPropertyName(
+                                  newProperty.name,
+                                  t
+                                ).isValid && (
                                   <p className="mt-1 text-sm text-red-600">
                                     {
                                       isValidObjectOrPropertyName(
-                                        newProperty.name
+                                        newProperty.name,
+                                        t
                                       ).errorMessage
                                     }
                                   </p>

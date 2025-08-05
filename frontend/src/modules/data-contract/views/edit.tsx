@@ -424,7 +424,8 @@ export const EditDataContract = ({
         row,
         formData.schema.properties,
         updatedRows,
-        idx
+        idx,
+        t
       );
       if (!isValid) {
         errors.forEach((error) => allErrors.add(error));
@@ -449,7 +450,8 @@ export const EditDataContract = ({
         row,
         formData.schema.properties,
         updatedRows,
-        idx
+        idx,
+        t
       );
       if (!isValid) {
         errors.forEach((error) => allErrors.add(error));
@@ -500,7 +502,7 @@ export const EditDataContract = ({
 
   const isPropertyValid = (): boolean => {
     return (
-      isValidObjectOrPropertyName(newProperty.name).isValid &&
+      isValidObjectOrPropertyName(newProperty.name, t).isValid &&
       newProperty.name.trim() !== '' &&
       newProperty.logicalType !== ''
     );
@@ -551,7 +553,7 @@ export const EditDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
-      isValidObjectOrPropertyName(formData.schema.name).isValid &&
+      isValidObjectOrPropertyName(formData.schema.name, t).isValid &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0 &&
       hasValidDummyData &&
@@ -852,7 +854,8 @@ export const EditDataContract = ({
                     }
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 ${
                       formData.schema.name &&
-                      !isValidObjectOrPropertyName(formData.schema.name).isValid
+                      !isValidObjectOrPropertyName(formData.schema.name, t)
+                        .isValid
                         ? 'border-red-300 bg-red-50'
                         : 'border-gray-300'
                     }`}
@@ -861,11 +864,11 @@ export const EditDataContract = ({
                     )}
                   />
                   {formData.schema.name &&
-                    !isValidObjectOrPropertyName(formData.schema.name)
+                    !isValidObjectOrPropertyName(formData.schema.name, t)
                       .isValid && (
                       <p className="mt-1 text-sm text-red-600">
                         {
-                          isValidObjectOrPropertyName(formData.schema.name)
+                          isValidObjectOrPropertyName(formData.schema.name, t)
                             .errorMessage
                         }
                       </p>
@@ -998,20 +1001,20 @@ export const EditDataContract = ({
                             name: e.target.value,
                           })
                         }
-                        className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 ${
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                           newProperty.name &&
-                          !isValidObjectOrPropertyName(newProperty.name).isValid
-                            ? 'border-red-300 bg-red-50'
+                          !isValidObjectOrPropertyName(newProperty.name, t)
+                            .isValid
+                            ? 'border-red-500'
                             : 'border-gray-300'
                         }`}
-                        placeholder="Enter property name"
                       />
                       {newProperty.name &&
-                        !isValidObjectOrPropertyName(newProperty.name)
+                        !isValidObjectOrPropertyName(newProperty.name, t)
                           .isValid && (
                           <p className="mt-1 text-sm text-red-600">
                             {
-                              isValidObjectOrPropertyName(newProperty.name)
+                              isValidObjectOrPropertyName(newProperty.name, t)
                                 .errorMessage
                             }
                           </p>

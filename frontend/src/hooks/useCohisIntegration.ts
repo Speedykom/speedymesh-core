@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useLazyListCohisDatasetsQuery } from '@/modules/pipeline/pipeline';
 import { validateCohisToken } from '@/common/utils/formValidators';
+import { useTranslation } from 'react-i18next';
 
 export interface CohisDataset {
   id: string;
@@ -22,6 +23,7 @@ export interface CohisValidationErrors {
 }
 
 export const useCohisIntegration = () => {
+  const { t } = useTranslation();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [datasets, setDatasets] = useState<CohisDataset[]>([]);
@@ -33,17 +35,13 @@ export const useCohisIntegration = () => {
   const validateConfig = useCallback(
     (config: CohisConnectionConfig): CohisValidationErrors => {
       const errors: CohisValidationErrors = {};
-
-      if (!config.token?.trim()) {
-        errors.token = 'Authentication token is required';
-      } else if (!validateCohisToken(config.token)) {
-        errors.token =
-          'Token must be at least 8 characters and contain only valid characters';
+      const tokenValidation = validateCohisToken(config.token, t);
+      if (!tokenValidation.isValid && tokenValidation.error) {
+        errors.token = tokenValidation.error;
       }
-
       return errors;
     },
-    []
+    [t]
   );
 
   const testConnection = useCallback(

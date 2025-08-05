@@ -129,7 +129,7 @@ export default function AddTeamMember({
       setSearchQuery('');
       reset();
     }
-  }, [sidebar]);
+  }, [reset, sidebar]);
 
   return (
     <div className="flex flex-col h-full z-[1000]">

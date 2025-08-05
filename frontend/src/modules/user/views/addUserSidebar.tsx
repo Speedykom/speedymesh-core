@@ -82,7 +82,7 @@ export function CreateUserSidebar({
     if (!sidebar) {
       reset();
     }
-  }, [sidebar]);
+  }, [reset, sidebar]);
 
   return (
     <div className="h-screen overflow-y-auto bg-white px-4 py-6 shadow-inner">

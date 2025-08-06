@@ -24,6 +24,19 @@ export interface AuthProviderProps {
   children: React.ReactNode;
 }
 
+const UNPROTECTED_ROUTES = ['/', '/shared-data-products/[id]', '/shared/[id]'];
+
+const isUnprotectedRoute = (pathname: string): boolean => {
+  return UNPROTECTED_ROUTES.some((route) => {
+    if (route.includes('[') && route.includes(']')) {
+      const routePattern = route.replace(/\[.*?\]/g, '[^/]+');
+      const regex = new RegExp(`^${routePattern}$`);
+      return regex.test(pathname);
+    }
+    return route === pathname;
+  });
+};
+
 export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const { refetch } = useMeQuery('', {
@@ -37,7 +50,11 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   const isLoginPage = router.pathname === '/';
 
   useEffect(() => {
-    if (!isAuthenticated && router.asPath !== '/') {
+    if (
+      !isAuthenticated &&
+      !isUnprotectedRoute(router.pathname) &&
+      router.asPath !== '/'
+    ) {
       router.push('/');
     } else if (isAuthenticated && router.asPath === '/') {
       router.push('/home');

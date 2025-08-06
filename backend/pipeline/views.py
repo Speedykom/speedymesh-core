@@ -25,6 +25,7 @@ from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
 from .models import Pipeline
 from django.core.paginator import Paginator
+logger = logging.getLogger(__name__)
 
 minio_url = os.getenv("MINIO_URL")
 minio_access_key = os.getenv("MINIO_ACCESS_KEY")
@@ -347,7 +348,17 @@ class MergePipelineCreateView(APIView):
                     {"status": "Fail", "message": "Invalid JSON format for harmonizedSchema."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
-
+                
+        # Check if pipeline already exists
+        if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
+            return Response(
+                {
+                    "status": "Fail",
+                    "message": f"A pipeline with the name '{name}' already exists.",
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+            
         validation_errors = validate_transforms(user_transforms)
         if validation_errors:
             return Response(
@@ -364,20 +375,17 @@ class MergePipelineCreateView(APIView):
             pipeline_input_path = f"external_files/{user_id}/{dag_id}.parquet"
             try:
                 existing_objects = list(client.list_objects("pipelines", prefix=f"external_files/{user_id}/{dag_id}.parquet"))
-                if existing_objects:
-                    input_paths[dag_id] = f"/files/external_files/{dag_id}.parquet"
-                    continue
-
-                copy_source = CopySource("data-products", data_product_path)
-                client_result = client.copy_object(
-                    "pipelines",
-                    pipeline_input_path,
-                    copy_source,
-                )
-                input_paths[dag_id] = f"/files/external_files/{dag_id}.parquet"
+                if not existing_objects:
+                    copy_source = CopySource("data-products", data_product_path)
+                    client.copy_object(
+                        "pipelines",
+                        pipeline_input_path,
+                        copy_source,
+                    )
+                input_paths[dag_id] = f"${{PROJECT_HOME}}/external_files/{dag_id}.parquet"
 
             except Exception as e:
-                print(f"Error while copying file {data_product_path}: {e}")
+                logger.error(f"Error while copying file {data_product_path}: {e}")
                 return Response(
                     {"status": "Fail", "message": f"Error copying file: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -410,6 +418,7 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_200_OK
             )
         except Exception as e:
+            logger.error("Error creating merged pipeline: %s", e)
             if 'pipeline' in locals():
                 pipeline.delete()
             return Response(

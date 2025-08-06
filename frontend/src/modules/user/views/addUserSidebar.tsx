@@ -7,6 +7,7 @@ import { Button, Select, SelectItem, TextInput } from '@tremor/react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { useEffect } from 'react';
 
 interface FormInputs {
   firstName: string;
@@ -20,8 +21,10 @@ interface FormInputs {
 
 export function CreateUserSidebar({
   setSidebar,
+  sidebar,
 }: {
   setSidebar: React.Dispatch<React.SetStateAction<boolean>>;
+  sidebar: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
   const { data: teams } = useGetTeamsOfOrganizationAdminQuery({});
@@ -74,6 +77,12 @@ export function CreateUserSidebar({
     'team_admin',
     'standard_user',
   ];
+
+  useEffect(() => {
+    if (!sidebar) {
+      reset();
+    }
+  }, [reset, sidebar]);
 
   return (
     <div className="h-screen overflow-y-auto bg-white px-4 py-6 shadow-inner">

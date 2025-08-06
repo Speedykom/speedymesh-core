@@ -107,7 +107,7 @@ export const UserList = () => {
       >
         {' '}
         <div className="h-full overflow-y-auto">
-          <CreateUserSidebar setSidebar={setSidebar} /> {' '}
+          <CreateUserSidebar setSidebar={setSidebar} sidebar={sidebar} /> {' '}
         </div>
       </div>
       <nav className="mb-5 flex justify-between items-center">

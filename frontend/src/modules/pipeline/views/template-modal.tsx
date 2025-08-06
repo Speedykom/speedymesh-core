@@ -31,6 +31,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
       'blank',
       'parquet',
       'xml',
+      'cohis',
     ];
     const checkIcon = icons.find((e) => name.toLowerCase().indexOf(e) != -1);
     const icon = checkIcon;
@@ -59,6 +60,8 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
         return './images/blank.png';
       case 'xml':
         return './images/xml.png';
+      case 'cohis':
+        return '/images/cohis.png';
       default:
         return './images/custom.png'; // Return custom icon if no match is found
     }

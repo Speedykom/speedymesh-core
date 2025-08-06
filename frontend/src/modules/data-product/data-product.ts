@@ -1,19 +1,32 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQuery } from '@/common/redux/api';
-import {
+import type {
+  CreateTokenRequest,
   DataProduct,
   DataProductAccessRequest,
   DataProductCreateUpdateRequest,
+  DataProductToken,
   DataProductVersion,
+  GenerateDownloadLinkResponse,
   Tag,
   TagCreateRequest,
   ValidationResult,
+  CreateExposureRequest,
+  DataProductExposure,
+  ExposureDetails,
+  DataProductExposureEnhanced,
 } from './interface';
 
 export const dataProductApi: any = createApi({
   reducerPath: 'dataProductApi',
   baseQuery,
-  tagTypes: ['DataProduct', 'Tag', 'ValidationResult', 'ValidationHistory'],
+  tagTypes: [
+    'DataProduct',
+    'Tag',
+    'ValidationResult',
+    'ValidationHistory',
+    'Exposure',
+  ],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
@@ -194,6 +207,167 @@ export const dataProductApi: any = createApi({
         { type: 'ValidationHistory', id: dataProductId },
       ],
     }),
+    getDataProductExposures: builder.query<
+      DataProductExposureEnhanced[],
+      string
+    >({
+      query: (dataProductId) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/expose`,
+        params: { key: 'test123' },
+      }),
+      providesTags: (result, error, dataProductId) => [
+        { type: 'Exposure', id: dataProductId },
+      ],
+    }),
+    createExposure: builder.mutation<
+      DataProductExposure,
+      { dataProductId: string; request: CreateExposureRequest }
+    >({
+      query: ({ dataProductId, request }) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/expose`,
+        method: 'POST',
+        params: { key: 'test123' },
+        body: request,
+      }),
+      invalidatesTags: (result, error, { dataProductId }) => [
+        { type: 'Exposure', id: dataProductId },
+      ],
+    }),
+    getExposureDetails: builder.query<ExposureDetails, string>({
+      query: (token) => ({
+        url: `/external/v1/exposed/${token}`,
+      }),
+    }),
+    revokeExposure: builder.mutation<void, string>({
+      query: (token) => ({
+        url: `/external/v1/dataproduct/revoke/${token}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Exposure'],
+    }),
+    updateExposure: builder.mutation<
+      DataProductExposure,
+      { token: string; request: Partial<CreateExposureRequest> }
+    >({
+      query: ({ token, request }) => ({
+        url: `/external/v1/exposed/${token}`,
+        method: 'PUT',
+        body: request,
+      }),
+      invalidatesTags: ['Exposure'],
+    }),
+    getExposureAnalytics: builder.query<
+      {
+        total_exposures: number;
+        active_exposures: number;
+        expired_exposures: number;
+        total_downloads: number;
+        recent_activity: Array<{
+          exposure_id: string;
+          exposure_name: string;
+          downloads: number;
+          last_accessed: string;
+        }>;
+      },
+      string
+    >({
+      query: (dataProductId) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/expose/analytics`,
+        params: { key: 'test123' },
+      }),
+      providesTags: (result, error, dataProductId) => [
+        { type: 'Exposure', id: `${dataProductId}-analytics` },
+      ],
+    }),
+    createDownloadToken: builder.mutation<
+      DataProductToken,
+      { ownerId: string; request: CreateTokenRequest }
+    >({
+      query: ({ ownerId, request }) => ({
+        url: `/external/v1/dataproduct/${ownerId}/`,
+        method: 'POST',
+        params: { key: 'test123' },
+        body: request,
+      }),
+    }),
+
+    listDownloadTokens: builder.query<DataProductToken[], string>({
+      query: (dataProductId) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/`,
+      }),
+    }),
+
+    generateDownloadLink: builder.query<
+      GenerateDownloadLinkResponse,
+      { tokenId: string }
+    >({
+      query: ({ tokenId }) => ({
+        url: `/external/v1/dataproduct/generate-link/${tokenId}/`,
+      }),
+    }),
+    bulkCreateExposures: builder.mutation<
+      DataProductExposure[],
+      {
+        dataProductId: string;
+        requests: CreateExposureRequest[];
+      }
+    >({
+      query: ({ dataProductId, requests }) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/expose/bulk`,
+        method: 'POST',
+        params: { key: 'test123' },
+        body: { exposures: requests },
+      }),
+      invalidatesTags: (result, error, { dataProductId }) => [
+        { type: 'Exposure', id: dataProductId },
+      ],
+    }),
+    bulkRevokeExposures: builder.mutation<void, { tokens: string[] }>({
+      query: ({ tokens }) => ({
+        url: `/external/v1/exposed/bulk-revoke`,
+        method: 'POST',
+        body: { tokens },
+      }),
+      invalidatesTags: ['Exposure'],
+    }),
+    getExposureTemplates: builder.query<
+      Array<{
+        id: string;
+        name: string;
+        duration: string;
+        description: string;
+        is_default: boolean;
+      }>,
+      void
+    >({
+      query: () => ({
+        url: '/external/v1/exposure-templates',
+        params: { key: 'test123' },
+      }),
+    }),
+    createExposureFromTemplate: builder.mutation<
+      DataProductExposure,
+      {
+        dataProductId: string;
+        templateId: string;
+        exposureName: string;
+        customDuration?: string;
+      }
+    >({
+      query: ({ dataProductId, templateId, exposureName, customDuration }) => ({
+        url: `/external/v1/dataproduct/${dataProductId}/expose/from-template`,
+        method: 'POST',
+        params: { key: 'test123' },
+        body: {
+          template_id: templateId,
+          exposure_name: exposureName,
+          ...(customDuration && { duration: customDuration }),
+        },
+      }),
+      invalidatesTags: (result, error, { dataProductId }) => [
+        { type: 'Exposure', id: dataProductId },
+      ],
+    }),
   }),
 });
 
@@ -218,4 +392,17 @@ export const {
   useCheckDataProductNameQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
+  useGetDataProductExposuresQuery,
+  useCreateExposureMutation,
+  useGetExposureDetailsQuery,
+  useRevokeExposureMutation,
+  useUpdateExposureMutation,
+  useGetExposureAnalyticsQuery,
+  useBulkCreateExposuresMutation,
+  useBulkRevokeExposuresMutation,
+  useGetExposureTemplatesQuery,
+  useCreateExposureFromTemplateMutation,
+  useCreateDownloadTokenMutation,
+  useListDownloadTokensQuery,
+  useGenerateDownloadLinkQuery,
 } = dataProductApi;

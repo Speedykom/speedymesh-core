@@ -7,9 +7,11 @@
         <div class="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 xl:px-16 py-8 lg:py-0">
             <div class="max-w-lg w-full text-center lg:text-left">
                 <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-black mb-4">SpeedyMesh</h1>
-                <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
-                    A secure and scalable platform for decentralized data sharing. 
-                    Built for trust, interoperability, and cross-sector collaboration.
+                <p class="text-gray-600 text-sm sm:text-base leading-relaxed whitespace-nowrap">
+                    ${msg("welcomeText")}
+                </p>
+                <p class="text-gray-600 text-sm sm:text-base leading-relaxed whitespace-nowrap">
+                    ${msg("welcomeText2")}
                 </p>
             </div>
         </div>

@@ -1,7 +1,7 @@
 import { Tab, TabGroup, TabList, Button } from '@tremor/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Share2 } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
 import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
@@ -23,6 +23,7 @@ import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/Dashboard/TopBar';
+import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -40,7 +41,11 @@ export default function DataProductDetailsPage() {
   const { t } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
+
+  const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
+
   const productId = Array.isArray(id) ? id[0] : id;
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
 
   const showDataProductDeleteConfirmModal = (
     productId: string,
@@ -86,12 +91,21 @@ export default function DataProductDetailsPage() {
 
   const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
   const isViewer = () => userRoles?.roles?.includes(`${productId}_viewer`);
-  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`); //Role Given to Team Members
-  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`); //Role Given to externals by Access Request Approval
+  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`);
+  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
   const isTeamAdmin = userRoles?.roles?.includes('team_admin');
+
   const isPublic = dataProduct?.access_type === 'public';
   const isPrivate = dataProduct?.access_type === 'private';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
+
+  const handleShareExternally = () => {
+    setIsShareUIVisible(!isShareUIVisible);
+  };
+
+  const handleHideShareUI = () => {
+    setIsShareUIVisible(false);
+  };
 
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
@@ -131,7 +145,6 @@ export default function DataProductDetailsPage() {
 
   if (rolesLoading) return <p>Loading roles...</p>;
   if (rolesError) return <p>Error loading roles.</p>;
-
   return (
     <Layout>
       <TopBar route="" />
@@ -143,6 +156,7 @@ export default function DataProductDetailsPage() {
           requestInfo={dataProduct}
         />
       </div>
+
       <div className="mx-2">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
           <div className="flex items-center space-x-2 flex-wrap gap-y-2">
@@ -208,16 +222,53 @@ export default function DataProductDetailsPage() {
               </motion.div>
             )}
           </div>
-          {isOwner() && (
-            <motion.div
-              className="flex items-center space-x-2"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: 0.4 }}
-            >
+          <motion.div
+            className="flex items-center space-x-2 relative"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.3, delay: 0.4 }}
+          >
+            {(isOwner() || isEditor()) && (
+              <motion.button
+                ref={shareButtonRef}
+                data-share-button
+                onClick={handleShareExternally}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 ease-in-out text-sm font-medium ${
+                  isShareUIVisible
+                    ? 'bg-primary/90 text-white shadow-lg'
+                    : 'bg-primary text-white hover:bg-primary/90 hover:shadow-md'
+                }`}
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                title="Share this data product externally"
+              >
+                <motion.div
+                  animate={{ rotate: isShareUIVisible ? 180 : 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <Share2 className="h-4 w-4" />
+                </motion.div>
+                <span className="hidden sm:inline">
+                  {t('shareDataProduct.title')}
+                </span>
+              </motion.button>
+            )}
+
+            {(isOwner() || isEditor()) && (
+              <ShareDataProductModal
+                isOpen={isShareUIVisible}
+                onClose={handleHideShareUI}
+                dataProduct={dataProduct}
+                buttonRef={shareButtonRef}
+                dataProductId={id as string}
+                ownerId={dataProduct.owner_id}
+              />
+            )}
+
+            {isOwner() && (
               <Button
                 variant="secondary"
-                className="hover:bg-transparent mt-2 sm:mt-0 text-[#3B82F6] hover:text-blue-700 transition-all duration-200 ease-in-out"
+                className="hover:bg-transparent mt-2 sm:mt-0 text-primary hover:text-primary/80 transition-all duration-200 ease-in-out"
                 size="md"
                 onClick={() =>
                   showDataProductDeleteConfirmModal(
@@ -228,8 +279,8 @@ export default function DataProductDetailsPage() {
               >
                 {t('dataProductDetails.deleteButton')}
               </Button>
-            </motion.div>
-          )}
+            )}
+          </motion.div>
         </div>
         <nav className="mb-6">
           <div className="mx-auto space-y-4">

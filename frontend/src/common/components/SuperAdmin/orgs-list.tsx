@@ -78,6 +78,7 @@ export default function OrganizationList() {
           <div className="h-full overflow-y-auto">
             <EditOrgSidebar
               setEditSidebar={setEditSidebar}
+              sidebar={editSidebar}
               selectedOrg={selectedOrg}
             />
           </div>

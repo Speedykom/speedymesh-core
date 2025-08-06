@@ -11,9 +11,11 @@ import { X, ChevronDown } from 'lucide-react';
 
 export default function EditTeamSidebar({
   setEditSidebar,
+  sidebar,
   selectedTeam,
 }: {
   setEditSidebar: React.Dispatch<React.SetStateAction<boolean>>;
+  sidebar: boolean;
   selectedTeam: string | null;
 }) {
   const { t } = useTranslation();
@@ -64,7 +66,7 @@ export default function EditTeamSidebar({
       setSelectedUser(adminUsername);
       setUserId(adminId);
     }
-  }, [teamData, setValue, t]);
+  }, [teamData, setValue, t, sidebar]);
 
   async function onSubmit(data: any) {
     try {

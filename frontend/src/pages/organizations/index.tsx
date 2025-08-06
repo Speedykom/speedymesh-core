@@ -21,7 +21,7 @@ export default function OrganizationsIndex() {
                   {t('adminsManagement.adminsManagementHeader')}
                 </h1>
                 <p className="text-gray-600 mt-2 text-lg">
-                  Manage organizations and their administrators
+                  {t('adminsManagement.manageOrganizationsDescription')}
                 </p>
               </div>
               <OrganizationList />

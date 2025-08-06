@@ -263,8 +263,8 @@ export const MyPipelines = () => {
 
   return (
     <div className="h-full flex flex-col overflow-visible">
-      <div className="flex flex-col md:flex-row md:justify-end md:items-center gap-1 px-3 flex-none">
-        <div className="flex gap-x-2">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-1 px-3 flex-none">
+        <div className="flex gap-x-2 ml-auto">
           {hasPermission('pipeline:add') && (
             <>
               {/* Keep this stable element identifier. */}

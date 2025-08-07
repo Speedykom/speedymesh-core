@@ -8,10 +8,6 @@ def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 
-    
-    if settings.DEBUG:
-        import debugpy  
-        debugpy.listen(("0.0.0.0", 5678))
 
     try:
         from django.core.management import execute_from_command_line

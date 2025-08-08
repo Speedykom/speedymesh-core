@@ -289,7 +289,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     </div>
                     <div className="hidden md:flex flex-col items-start">
                       <span className="font-semibold text-gray-800 text-sm">
-                        {username || t('user')}
+                        {username || t('topbar.user')}
                       </span>
                       <span className="text-xs text-blue-600 font-medium">
                         {t('topbar.admin')}
@@ -330,7 +330,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       </div>
                       <div className="ml-4">
                         <p className="text-sm font-semibold text-gray-800">
-                          {username || t('user')}
+                          {username || t('topbar.user')}
                         </p>
                         {currentUser?.email && (
                           <div className="flex items-center text-xs text-gray-500 mt-1">
@@ -511,7 +511,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                   </div>
                   <div className="hidden md:flex flex-col items-start">
                     <span className="font-semibold text-gray-800 text-sm">
-                      {username || t('user')}
+                      {username || t('topbar.user')}
                     </span>
                     <span className="text-xs text-blue-600 font-medium">
                       {t(`roleLabels.${displayRole}`)}
@@ -552,7 +552,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     </div>
                     <div className="ml-4">
                       <p className="text-sm font-semibold text-gray-800">
-                        {username || t('user')}
+                        {username || t('topbar.user')}
                       </p>
                       {currentUser?.email && (
                         <div className="flex items-center text-xs text-gray-500 mt-1">

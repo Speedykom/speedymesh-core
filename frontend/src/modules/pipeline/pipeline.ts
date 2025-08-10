@@ -47,11 +47,14 @@ export const pipelineApi = createApi({
     templates: builder.query<TemplateList, string>({
       query: (query) => `/hop/${query}`,
     }),
-    createPipeline: builder.mutation<any, string>({
+    createPipeline: builder.mutation<any, string | Record<string, any>>({
       query: (body) => ({
         url: '/pipeline/',
         method: 'POST',
-        body,
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+        },
       }),
       invalidatesTags: ['pipelines'],
     }),

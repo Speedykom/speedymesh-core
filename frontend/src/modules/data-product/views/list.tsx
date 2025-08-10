@@ -14,6 +14,7 @@ import {
   MultiSelectItem,
 } from '@tremor/react';
 import AddDataProduct from './add';
+import AddLightweightProduct from './add-lightweight';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import EditDataProduct from './edit';
@@ -31,6 +32,7 @@ import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Zap } from 'lucide-react';
 
 export default function DataProductList() {
   const router = useRouter();
@@ -56,6 +58,7 @@ export default function DataProductList() {
   const [activeTab, setActiveTab] = useState('1');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
@@ -137,6 +140,9 @@ export default function DataProductList() {
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
+
+  const openLightweightSidebar = () => setLightweightSidebarOpen(true);
+  const closeLightweightSidebar = () => setLightweightSidebarOpen(false);
 
   const openEditSidebar = (data: any) => {
     setEditSidebarOpen(true);
@@ -287,18 +293,42 @@ export default function DataProductList() {
             </div>
 
             <div className="flex-shrink-0 flex items-center gap-3">
-              <button
-                onClick={openSidebar}
-                disabled={isCreatingProduct}
-                className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
-                  <Plus size={50} className="text-primary" strokeWidth={2.5} />
-                </div>
-                <span className="text-base font-medium text-primary-600">
-                  {t('dataProductList.addNewDataProduct')}
-                </span>
-              </button>
+              <div className="flex gap-3">
+                <button
+                  onClick={openSidebar}
+                  disabled={isCreatingProduct}
+                  className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
+                    <Plus
+                      size={50}
+                      className="text-primary"
+                      strokeWidth={2.5}
+                    />
+                  </div>
+                  <span className="text-base font-medium text-primary-600">
+                    {t('dataProductList.addNewDataProduct')}
+                  </span>
+                </button>
+
+                <button
+                  onClick={openLightweightSidebar}
+                  disabled={isCreatingProduct}
+                  className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <div className="w-8 h-8 bg-yellow-200 rounded-md flex items-center justify-center">
+                    <Zap
+                      size={50}
+                      className="text-yellow-600"
+                      strokeWidth={2.5}
+                    />
+                  </div>
+                  <span className="text-base font-medium text-yellow-600">
+                    {t('dataProductList.lightweightButton') ||
+                      'Create Lightweight'}
+                  </span>
+                </button>
+              </div>
 
               {canShowMergeButton && !isMergeMode && (
                 <button
@@ -527,6 +557,7 @@ export default function DataProductList() {
                               }
                               productId={product.id}
                               disabled={!canView || isCreatingProduct}
+                              isLightweight={product.is_lightweight}
                               selectable={
                                 isMergeMode &&
                                 (hasRole(`${product.id}_owner`) ||
@@ -576,14 +607,25 @@ export default function DataProductList() {
                   : t('dataProductList.getStartedCreating')}
               </p>
               {!searchQuery && (
-                <button
-                  onClick={openSidebar}
-                  disabled={isCreatingProduct}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus size={16} />
-                  {t('dataProductList.createDataProductButton')}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button
+                    onClick={openSidebar}
+                    disabled={isCreatingProduct}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus size={16} />
+                    {t('dataProductList.createDataProductButton')}
+                  </button>
+                  <button
+                    onClick={openLightweightSidebar}
+                    disabled={isCreatingProduct}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Zap size={16} />
+                    {t('dataProductList.lightweightButton') ||
+                      'Create Lightweight'}
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -593,6 +635,13 @@ export default function DataProductList() {
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
+        pipelineList={pipelineList}
+        onCreationSuccess={handleCreationSuccess}
+      />
+
+      <AddLightweightProduct
+        isOpen={isLightweightSidebarOpen}
+        onClose={closeLightweightSidebar}
         pipelineList={pipelineList}
         onCreationSuccess={handleCreationSuccess}
       />

@@ -4,6 +4,7 @@ export type WebSocketEventType =
   | 'HOP_INSTANCE_AVAILABLE'
   | 'HOP_USER_LEFT'
   | 'HOP_JOIN_QUEUE'
+  | 'HOP_LEAVE_QUEUE'
   | 'HOP_QUEUE_POSITION'
   | 'HOP_ERROR'
   | 'NOTIFICATION';

@@ -13,6 +13,11 @@ urlpatterns = [
         'post': 'create'
     }), name='data-products-list'),
 
+    # Create a lightweight data product
+    path("/create-lightweight/", DataProductViewSet.as_view({
+        'post': 'create_lightweight'
+    }), name='data-product-create-lightweight'),
+
     # Retrieve, update, or delete a specific DataProduct by its ID
     path("/<str:pk>/", DataProductViewSet.as_view({
         'get': 'get',

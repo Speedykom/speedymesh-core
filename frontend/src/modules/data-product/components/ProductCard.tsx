@@ -1,8 +1,9 @@
-import { Card, Callout } from '@tremor/react';
+import { Card, Callout, Badge } from '@tremor/react';
 import {
   UserGroupIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
+  BoltIcon,
 } from '@heroicons/react/24/outline';
 import { FaRegEdit, FaUsers } from 'react-icons/fa';
 import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
@@ -20,6 +21,7 @@ interface ProductCardProps {
   isSelected?: boolean;
   onSelect?: (productId: string) => void;
   disabled?: boolean;
+  isLightweight?: boolean;
 }
 
 export default function ProductCard({
@@ -35,6 +37,7 @@ export default function ProductCard({
   isSelected = false,
   onSelect,
   disabled = false,
+  isLightweight = false,
 }: ProductCardProps) {
   const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
   const status =
@@ -62,9 +65,16 @@ export default function ProductCard({
         style={{ pointerEvents: disabled ? 'none' : 'auto' }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-black break-all">
-            {disabled ? disabledContent : title}
-          </h2>
+          <div className="flex items-center">
+            <h2 className="text-2xl font-semibold text-black break-all">
+              {disabled ? disabledContent : title}
+            </h2>
+            {isLightweight && !disabled && (
+              <Badge color="blue" icon={BoltIcon} className="ml-2">
+                Lightweight
+              </Badge>
+            )}
+          </div>
           {edit != undefined && !disabled && (
             <button
               className="relative z-20"

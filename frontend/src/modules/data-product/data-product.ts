@@ -50,6 +50,17 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
+    createLightweightDataProduct: builder.mutation<
+      void,
+      DataProductCreateUpdateRequest
+    >({
+      query: (dataProduct) => ({
+        url: '/dataproduct/create-lightweight/',
+        method: 'POST',
+        body: dataProduct,
+      }),
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+    }),
     updateDataProduct: builder.mutation<
       void,
       { id: string; data: DataProductCreateUpdateRequest }
@@ -375,6 +386,7 @@ export const {
   useListDataProductsQuery,
   useGetDataProductQuery,
   useCreateDataProductMutation,
+  useCreateLightweightDataProductMutation,
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useRequestAccessMutation,

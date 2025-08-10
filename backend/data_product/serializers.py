@@ -5,6 +5,7 @@ from django.utils.timezone import now
 from datetime import timedelta
 from .models import ExposedDataProduct
 
+from django.utils import timezone
 
 class DataProductSerializer(serializers.ModelSerializer):
 
@@ -15,6 +16,53 @@ class DataProductSerializer(serializers.ModelSerializer):
             # still validation for owner_name but not strict
             'owner_name': {'required': False}
         }
+
+class LightweightDataProductSerializer(serializers.ModelSerializer):
+    """Serializer for creating lightweight data products with minimal required fields."""
+    data_contract = serializers.JSONField(required=True, help_text="Minimal data contract information")
+    
+    class Meta:
+        model = DataProduct
+        fields = ['name', 'description', 'owner_id', 'owner_name', 'domain', 'team', 'team_id',
+                 'data', 'data_pipeline', 'is_lightweight', 'data_contract', 'tags']
+        extra_kwargs = {
+            'owner_name': {'required': False},
+            'description': {'required': True},
+            'domain': {'required': True},
+            'data': {'required': True},
+            'data_pipeline': {'required': True},
+            'is_lightweight': {'default': False},
+        }
+    
+    def create(self, validated_data):
+        # Extract data_contract from validated_data (it's not a field in the DataProduct model)
+        data_contract_data = validated_data.pop('data_contract', None)
+        
+        # Set default values for required fields that aren't needed for lightweight products
+        validated_data['quality_metrics'] = validated_data.get('quality_metrics', {})
+        validated_data['metadata'] = validated_data.get('metadata', {})
+        validated_data['usage_guidelines'] = validated_data.get('usage_guidelines', '')
+        validated_data['output_ports'] = validated_data.get('output_ports', [])
+        validated_data['input_ports'] = validated_data.get('input_ports', {})
+        validated_data['discovery_port'] = validated_data.get('discovery_port', {})
+        validated_data['consumers'] = validated_data.get('consumers', '')
+        validated_data['audit_trail'] = validated_data.get('audit_trail', '')
+        validated_data['organization'] = validated_data.get('organization', '')
+        validated_data['access_type'] = validated_data.get('access_type', 'Team Only')
+        
+        # Create the data product
+        tags = validated_data.pop('tags', [])
+        data_product = DataProduct.objects.create(**validated_data)
+        
+        # Add tags if provided
+        if tags:
+            data_product.tags.set(tags)
+        
+        # TODO: Create data contract using data_contract_data
+        # This would be handled in the view after creating the data product
+        
+        return data_product
+
 
 class ValidationResultSerializer(serializers.ModelSerializer):
     class Meta:

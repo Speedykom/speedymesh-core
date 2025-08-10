@@ -414,6 +414,278 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
     finally:
         os.remove(local_pipeline_path)
 
+def generate_lightweight_hop_pipeline(user_id, name, data_contract, input_paths):
+    """
+    Generate a simplified Hop pipeline for lightweight data products with minimal inputs.
+    
+    Args:
+        user_id (str): Unique identifier for the user.
+        name (str): Name of the new pipeline.
+        data_contract (dict): Minimal data contract with schema information.
+        input_paths (dict): Dictionary containing the paths for input files.
+    
+    Returns:
+        Response: API response indicating success or failure.
+    """
+    # Validate minimal pipeline requirements
+    is_valid, validation_errors = validate_lightweight_pipeline(data_contract, input_paths)
+    if not is_valid:
+        return Response(
+            {"status": "Fail", "message": "Invalid lightweight pipeline configuration", "errors": validation_errors},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    permitted_characters_regex = re.compile(r"^[a-zA-Z0-9_-]+$")
+    if not permitted_characters_regex.search(name):
+        return Response(
+            {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    # Check if pipeline exists in PostgreSQL
+    if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
+        return Response(
+            {
+                "status": "Fail",
+                "message": f"A pipeline with the name '{name}' already exists.",
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+    
+    try:
+        # Extract schema from data contract
+        schema = data_contract.get("schema", {})
+        if not schema or not isinstance(schema, dict) or "fields" not in schema:
+            return Response(
+                {"status": "Fail", "message": "Invalid or missing schema in data contract"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create a simplified set of transforms based on the schema
+        simplified_transforms = []
+        for field_name, field_info in schema.get("fields", {}).items():
+            field_type = field_info.get("type", "string")
+            # Add a simple passthrough transform for each field
+            simplified_transforms.append({
+                "transform": "passthrough",
+                "parameters": {
+                    "source_field": field_name,
+                    "target_field": field_name,
+                    "type": field_type
+                }
+            })
+        
+        # Create the pipeline with simplified transforms
+        new_pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
+        create_hop_pipeline(new_pipeline_path, schema, simplified_transforms, input_paths, name)
+        
+        # Check pipeline validity
+        valid_pipeline, check_text = check_pipeline_validity(name, user_id)
+        
+        # Create pipeline record in PostgreSQL
+        Pipeline.objects.create(
+            owner_id=user_id,
+            name=name,
+            minio_path=new_pipeline_path,
+            check_status="success" if valid_pipeline else "failed",
+            check_text=check_text,
+            created=datetime.utcnow(),
+            is_lightweight=True  # Mark as lightweight pipeline
+        )
+
+        return Response(
+            {"status": "success", "message": f"Lightweight pipeline {name} created successfully."},
+            status=status.HTTP_200_OK
+        )
+    except Exception as e:
+        return Response(
+            {"status": "Fail", "message": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+def validate_lightweight_pipeline(data_contract, input_paths):
+    """
+    Validate that the minimal requirements for a lightweight pipeline are met.
+    
+    Args:
+        data_contract (dict): The data contract with schema information.
+        input_paths (dict): Dictionary containing the paths for input files.
+    
+    Returns:
+        tuple: (is_valid, error_messages) where is_valid is a boolean and error_messages is a list of error messages.
+    """
+    errors = []
+    
+    # Check if data contract has a schema
+    if not data_contract or not isinstance(data_contract, dict):
+        errors.append("Data contract is missing or invalid.")
+        return False, errors
+    
+    # Check if schema exists and has fields
+    schema = data_contract.get("schema", {})
+    if not schema or not isinstance(schema, dict):
+        errors.append("Schema is missing or invalid in data contract.")
+        return False, errors
+    
+    fields = schema.get("fields", {})
+    if not fields or not isinstance(fields, dict) or len(fields) == 0:
+        errors.append("No fields defined in schema.")
+        return False, errors
+    
+    # Check if input paths are provided
+    if not input_paths or not isinstance(input_paths, dict) or len(input_paths) == 0:
+        errors.append("No input paths provided for pipeline.")
+        return False, errors
+    
+    # Validate field types
+    for field_name, field_info in fields.items():
+        if not isinstance(field_info, dict):
+            errors.append(f"Field '{field_name}' has invalid format.")
+            continue
+        
+        field_type = field_info.get("type", "").lower()
+        if not field_type:
+            errors.append(f"Field '{field_name}' is missing a type.")
+        elif field_type not in ["string", "integer", "float", "boolean", "date", "timestamp"]:
+            errors.append(f"Field '{field_name}' has unsupported type '{field_type}'.")
+    
+    return len(errors) == 0, errors
+
+def generate_lightweight_hop_pipeline(user_id, name, data_contract, input_paths):
+    """
+    Generate a simplified Hop pipeline for lightweight data products with minimal inputs.
+    
+    Args:
+        user_id (str): Unique identifier for the user.
+        name (str): Name of the new pipeline.
+        data_contract (dict): Minimal data contract with schema information.
+        input_paths (dict): Dictionary containing the paths for input files.
+    
+    Returns:
+        Response: API response indicating success or failure.
+    """
+    # Validate minimal pipeline requirements
+    is_valid, validation_errors = validate_lightweight_pipeline(data_contract, input_paths)
+    if not is_valid:
+        return Response(
+            {"status": "Fail", "message": "Invalid lightweight pipeline configuration", "errors": validation_errors},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    permitted_characters_regex = re.compile(r"^[a-zA-Z0-9_-]+$")
+    if not permitted_characters_regex.search(name):
+        return Response(
+            {"status": "Fail", "message": "Pipeline name contains unpermitted characters"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    # Check if pipeline exists in PostgreSQL
+    if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
+        return Response(
+            {
+                "status": "Fail",
+                "message": f"A pipeline with the name '{name}' already exists.",
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+    
+    try:
+        # Extract schema from data contract
+        schema = data_contract.get("schema", {})
+        if not schema or not isinstance(schema, dict) or "fields" not in schema:
+            return Response(
+                {"status": "Fail", "message": "Invalid or missing schema in data contract"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Create a simplified set of transforms based on the schema
+        simplified_transforms = []
+        for field_name, field_info in schema.get("fields", {}).items():
+            field_type = field_info.get("type", "string")
+            # Add a simple passthrough transform for each field
+            simplified_transforms.append({
+                "transform": "passthrough",
+                "parameters": {
+                    "source_field": field_name,
+                    "target_field": field_name,
+                    "type": field_type
+                }
+            })
+        
+        # Create the pipeline with simplified transforms
+        new_pipeline_path = f"pipelines-created/{user_id}/{name}/{name}.hpl"
+        create_hop_pipeline(new_pipeline_path, schema, simplified_transforms, input_paths, name)
+        
+        # Check pipeline validity
+        valid_pipeline, check_text = check_pipeline_validity(name, user_id)
+        
+        # Create pipeline record in PostgreSQL
+        Pipeline.objects.create(
+            owner_id=user_id,
+            name=name,
+            minio_path=new_pipeline_path,
+            check_status="success" if valid_pipeline else "failed",
+            check_text=check_text,
+            created=datetime.utcnow(),
+            is_lightweight=True  # Mark as lightweight pipeline
+        )
+
+        return Response(
+            {"status": "success", "message": f"Lightweight pipeline {name} created successfully."},
+            status=status.HTTP_200_OK
+        )
+    except Exception as e:
+        return Response(
+            {"status": "Fail", "message": str(e)},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+def validate_lightweight_pipeline(data_contract, input_paths):
+    """
+    Validate that the minimal requirements for a lightweight pipeline are met.
+    
+    Args:
+        data_contract (dict): The data contract with schema information.
+        input_paths (dict): Dictionary containing the paths for input files.
+    
+    Returns:
+        tuple: (is_valid, error_messages) where is_valid is a boolean and error_messages is a list of error messages.
+    """
+    errors = []
+    
+    # Check if data contract has a schema
+    if not data_contract or not isinstance(data_contract, dict):
+        errors.append("Data contract is missing or invalid.")
+        return False, errors
+    
+    # Check if schema exists and has fields
+    schema = data_contract.get("schema", {})
+    if not schema or not isinstance(schema, dict):
+        errors.append("Schema is missing or invalid in data contract.")
+        return False, errors
+    
+    fields = schema.get("fields", {})
+    if not fields or not isinstance(fields, dict) or len(fields) == 0:
+        errors.append("No fields defined in schema.")
+        return False, errors
+    
+    # Check if input paths are provided
+    if not input_paths or not isinstance(input_paths, dict) or len(input_paths) == 0:
+        errors.append("No input paths provided for pipeline.")
+        return False, errors
+    
+    # Validate field types
+    for field_name, field_info in fields.items():
+        if not isinstance(field_info, dict):
+            errors.append(f"Field '{field_name}' has invalid format.")
+            continue
+        
+        field_type = field_info.get("type", "").lower()
+        if not field_type:
+            errors.append(f"Field '{field_name}' is missing a type.")
+        elif field_type not in ["string", "integer", "float", "boolean", "date", "timestamp"]:
+            errors.append(f"Field '{field_name}' has unsupported type '{field_type}'.")
+    
+    return len(errors) == 0, errors
+
 def validate_transforms(user_transforms):
     """
     Validate user-provided transforms against predefined transforms.

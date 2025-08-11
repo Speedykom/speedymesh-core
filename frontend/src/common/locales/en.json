@@ -33,8 +33,6 @@
   "userDeletionError": "Failed to delete user",
   "userAdminDeleteError": "This user cannot be deleted or disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.",
   "learnMoreText": "Learn More about SpeedyMesh",
-  "next": "Next",
-  "prev": "Prev",
   "cancel": "Cancel",
   "continue": "Continue",
   "viewAndManage": "View and manage settings related to app users.",
@@ -114,7 +112,6 @@
   "submit": "Submit",
   "loading": "Loading...",
   "showing": "Showing",
-  "of": "of",
   "ValidPipeline": "Pipeline is valid",
   "pipelineInvalidName": "Invalid characters. Pipeline Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
   "view": "View",
@@ -348,7 +345,9 @@
     "firstMessage": "Please make sure you validate the changes.",
     "instanceNotAvailable": "Instance loading...",
     "openFullScreen": "Full Screen Mode",
-    "closeFullScreen": "close"
+    "closeFullScreen": "close",
+    "waitingInQueueMessageTitle": "Preparing your Hop instance...",
+    "waitingInQueueMessageDescription": "Please wait while we prepare your Hop instance."
   },
   "footer": {
     "learnMore": "Learn More",
@@ -677,7 +676,8 @@
     "loading": "Loading...",
     "creationDate": "Creation Date",
     "consumers": "Consumer(s)",
-    "errorLoadingContract": "Error loading data contract"
+    "errorLoadingContract": "Error loading data contract",
+    "noQualityChecks": "No quality checks"
   },
   "inputPorts": {
     "info": "Information about the input port",
@@ -856,8 +856,6 @@
     "emailLabel": "Email Address",
     "teamsLabel": "Creation Date"
   },
-  "paginationNextBtn": "Next",
-  "paginationPrevBtn": "Previous",
   "adminModalsSidebars": {
     "confirmDel": "Confirm Deletion",
     "textDel": "Are you sure you want to delete this item? This action cannot be undone.",
@@ -1030,7 +1028,8 @@
     "validation": {
       "required": "This field is required",
       "minLength": "Minimum length is {count} characters",
-      "invalidEmail": "Please enter a valid email address"
+      "invalidEmail": "Please enter a valid email address",
+      "invalidRole": "Please select a valid role"
     }
   },
   "back": "Page Précédente",
@@ -1388,5 +1387,25 @@
     },
     "defaultExposureName": "External Share"
   },
-  "validate_pipeline": "validate pipeline"
+  "validate_pipeline": "validate pipeline",
+  "pagination": {
+    "prev": "Prev",
+    "page": "page",
+    "of": "of",
+    "next": "Next"
+  },
+  "pipelines": {
+    "search": {
+      "typeAtLeastTwoChars": "Type at least 2 characters"
+    }
+  },
+  "pipeline": {
+    "search": {
+      "SearchingFor": "Searching for",
+      "Searching": "Searching..."
+    }
+  },
+  "actions": "Actions",
+  "userUndefined": "User is undefined",
+  "passwordsDoNotMatch": "Passwords do not match"
 }

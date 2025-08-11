@@ -279,10 +279,10 @@ export const HopUI = ({
             className="text-center space-y-2"
           >
             <p className="text-lg font-medium text-gray-700">
-              {t('waitingInQueueMessage')}
+              {t('hop.waitingInQueueMessageTitle')}
             </p>
             <p className="text-sm text-gray-500">
-              {'Please wait while we prepare your Hop instance...'}
+              {t('hop.waitingInQueueMessageDescription')}
             </p>
           </motion.div>
         </>

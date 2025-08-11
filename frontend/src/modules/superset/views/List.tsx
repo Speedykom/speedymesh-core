@@ -57,7 +57,7 @@ export const DashboardList = () => {
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <RiSearchLine className="h-4 w-4 text-primary" />
             <span>
-              {t('Searching for')}: "
+              {t('pipeline.search.SearchingFor')}: "
               <span className="font-medium text-primary">
                 {debouncedSearch}
               </span>
@@ -66,7 +66,7 @@ export const DashboardList = () => {
           </div>
         ) : searchQuery && searchQuery.length === 1 ? (
           <div className="text-xs text-gray-500">
-            {t('Type at least 2 characters')}
+            {t('pipelines.search.typeAtLeastTwoChars')}
           </div>
         ) : (
           <div className="text-sm text-gray-500">

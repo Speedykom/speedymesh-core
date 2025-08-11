@@ -236,7 +236,7 @@ export const MyPipelines = () => {
     return (
       <div className="flex flex-col sm:flex-row justify-between items-center mt-4 space-y-2 sm:space-y-0">
         <div className="text-sm">
-          {start} - {end} {t('of')} {total_items}
+          {start} - {end} {t('pagination.of')} {total_items}
         </div>
         <div className="flex gap-2">
           <Button
@@ -244,17 +244,17 @@ export const MyPipelines = () => {
             disabled={page === 1 || isFetching}
             onClick={() => setCurrentPage((p) => p - 1)}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <span className="mx-2">
-            {t('page')} {page} {t('of')} {total_pages}
+            {t('pagination.page')} {page} {t('pagination.of')} {total_pages}
           </span>
           <Button
             size="xs"
             disabled={page === total_pages || isFetching}
             onClick={() => setCurrentPage((p) => p + 1)}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>
@@ -298,17 +298,17 @@ export const MyPipelines = () => {
           {isFetching && (
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-              <span>{t('Searching...')}</span>
+              <span>{t('pipeline.search.Searching')}</span>
             </div>
           )}
           {searchQuery && searchQuery.length === 1 && (
             <div className="text-xs text-gray-500">
-              {t('Type at least 2 characters')}
+              {t('pipelines.search.typeAtLeastTwoChars')}
             </div>
           )}
           {searchQuery && searchQuery.length >= 2 && (
             <div className="text-sm text-gray-600">
-              {t('Searching for')}: "{searchQuery}"
+              {t('pipeline.search.SearchingFor')}: "{searchQuery}"
             </div>
           )}
         </div>

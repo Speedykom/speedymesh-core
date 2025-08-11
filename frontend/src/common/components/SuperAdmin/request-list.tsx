@@ -124,7 +124,7 @@ export default function RequestList() {
           <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
             <FaArrowLeft className="text-accent" />
             <div className="font-medium text-accent">
-              {t('paginationPrevBtn')}
+              {t('pagination.prev')}
             </div>
           </button>
           <div className="flex flex-row gap-x-5">
@@ -138,7 +138,7 @@ export default function RequestList() {
           </div>
           <button className="flex flex-row gap-x-1 items-center px-2 py-1 border-[1px] border-[#D0D5DD] rounded-md">
             <div className="font-medium text-accent">
-              {t('paginationNextBtn')}
+              {t('pagination.next')}
             </div>
             <FaArrowRight className="text-accent" />
           </button>

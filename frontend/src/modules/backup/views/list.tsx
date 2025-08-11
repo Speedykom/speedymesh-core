@@ -54,7 +54,7 @@ export default function BackupList() {
     return (
       <div className="flex justify-end items-center mt-4">
         <div className="mr-4">
-          {t('showing')} {startItem} – {endItem} {t('of')} {backupsToShowLength}
+          {t('showing')} {startItem} – {endItem} {t('pagination.of')} {backupsToShowLength}
         </div>
         <div className="flex">
           <Button
@@ -69,7 +69,7 @@ export default function BackupList() {
               }
             }}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <Button
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mx-2"
@@ -83,7 +83,7 @@ export default function BackupList() {
               }
             }}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>

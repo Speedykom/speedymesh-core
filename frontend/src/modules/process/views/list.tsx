@@ -63,7 +63,7 @@ export default function ProcessChainList() {
     return (
       <div className="flex justify-end items-center mt-4">
         <div className="mr-4">
-          {t('showing')} {startItem} – {endItem} {t('of')}{' '}
+          {t('showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
           {processChainToShowLength}
         </div>
         <div className="flex">
@@ -73,7 +73,7 @@ export default function ProcessChainList() {
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(currentPage - 1)}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <Button
             className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer"
@@ -81,7 +81,7 @@ export default function ProcessChainList() {
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(currentPage + 1)}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>

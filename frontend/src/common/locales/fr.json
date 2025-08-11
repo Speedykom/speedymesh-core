@@ -32,8 +32,6 @@
   "userDeletedSuccessfully": "Utilisateur supprimé avec succès",
   "userDeletionError": "Échec de la suppression de l'utilisateur",
   "userAdminDeleteError": "Cet utilisateur ne peut pas être supprimé ou désactivé car il est actuellement assigné en tant qu'administrateur d’équipe ou d’organisation. Veuillez le désassigner et le remplacer avant de continuer.",
-  "next": "Suivant",
-  "prev": "Précédent",
   "learnMoreText": "Savoir plus à propos de SpeedyMesh",
   "ValidPipeline": "Pipeline est valide",
   "cancel": "Annuler",
@@ -92,7 +90,6 @@
   "lastModified": "Dernière Modification",
   "showing": "Montrant",
   "loading": "Chargement...",
-  "of": "sur",
   "searchDashboardMessage": "Utilisez la barre de recherche supérieure pour trouver des tableaux de bord",
   "dashboardListCreatedOnSuperset": "Liste des tableaux de bord créés sur Apache Superset",
   "title": "Titre",
@@ -381,7 +378,9 @@
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
     "instanceNotAvailable": "Chargement d'instance",
     "openFullScreen": "Mode plein écran",
-    "closeFullScreen": "Fermer"
+    "closeFullScreen": "Fermer",
+    "waitingInQueueMessageTitle": "Préparation de votre instance Hop...",
+    "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop."
   },
   "processChains": {
     "dataSourceSelection": "Sélection du source des données",
@@ -677,7 +676,8 @@
     "loading": "Chargement...",
     "creationDate": "Date de création",
     "consumers": "Consommateur(s)",
-    "errorLoadingContract": "Échec du chargement du contrat de données"
+    "errorLoadingContract": "Échec du chargement du contrat de données",
+    "noQualityChecks": "Pas de vérifications de qualité définies"
   },
   "dataPipelines": {
     "validB": "Valide",
@@ -856,8 +856,6 @@
     "emailLabel": "Adresse e-mail",
     "teamsLabel": "Date de création"
   },
-  "paginationNextBtn": "Suivant",
-  "paginationPrevBtn": "Précédent",
   "adminModalsSidebars": {
     "confirmDel": "Confirmer la suppression",
     "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
@@ -998,7 +996,8 @@
     "validation": {
       "required": "Ce champ est requis",
       "minLength": "La longueur minimale est de {count} caractères",
-      "invalidEmail": "Veuillez entrer une adresse email valide"
+      "invalidEmail": "Veuillez entrer une adresse email valide",
+      "invalidRole": "Veuillez sélectionner un rôle valide"
     }
   },
   "addTeamSidebar": {
@@ -1388,5 +1387,25 @@
     },
     "defaultExposureName": "Partage Externe"
   },
-  "unvalidUserName": "Nom d'utilisateur non valide"
+  "unvalidUserName": "Nom d'utilisateur non valide",
+  "pagination": {
+    "prev": "Précédent",
+    "page": "page",
+    "of": "sur",
+    "next": "Suivant"
+  },
+  "pipeline": {
+    "search": {
+      "Searching": "Recherche en cours...",
+      "SearchingFor": "Recherche de"
+    }
+  },
+  "pipelines": {
+    "search": {
+      "typeAtLeastTwoChars": "Tapez au moins 2 caractères"
+    }
+  },
+  "actions": "Actions",
+  "userUndefined": "L'utilisateur n'est pas défini",
+  "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
 }

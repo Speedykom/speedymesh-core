@@ -298,10 +298,11 @@ export const UserList = () => {
               onClick={() => setCurrentPage(currentPage - 1)}
               className="hover:bg-gray-100 hover:text-gray-900"
             >
-              {t('previous')}
+              {t('pagination.prev')}
             </Button>
             <Text className="flex items-center">
-              {t('page')} {currentPage} {t('of')} {totalPages}
+              {t('pagination.page')} {currentPage} {t('pagination.of')}{' '}
+              {totalPages}
             </Text>
             <Button
               size="sm"
@@ -310,7 +311,7 @@ export const UserList = () => {
               onClick={() => setCurrentPage(currentPage + 1)}
               className="hover:bg-gray-100 hover:text-gray-900"
             >
-              {t('next')}
+              {t('pagination.next')}
             </Button>
           </Flex>
         )}

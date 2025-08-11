@@ -178,6 +178,7 @@ class PipelineListView(APIView):
         
         # COHIS integration parameters
         cohis_token = request.data.get("cohisToken")
+        cohis_base_url = request.data.get("cohisBaseUrl")  # New URL parameter
         cohis_datasets = request.data.get("cohisDatasets", [])  # Support multiple datasets
         
         # Backward compatibility: if cohisDataset is provided, use it as a single-item list
@@ -264,6 +265,8 @@ class PipelineListView(APIView):
                     from shared_datasets.cohis_api import download_parquet_file_content
                     
                     print(f"DEBUG: Starting COHIS integration for {len(cohis_datasets)} datasets: {cohis_datasets}")
+                    if cohis_base_url:
+                        print(f"DEBUG: Using custom COHIS base URL: {cohis_base_url}")
                     
                     downloaded_files = []
                     
@@ -271,8 +274,8 @@ class PipelineListView(APIView):
                     for cohis_dataset in cohis_datasets:
                         print(f"DEBUG: Processing dataset: {cohis_dataset}")
                         
-                        # Download the parquet file from COHIS
-                        file_content = download_parquet_file_content(cohis_token, cohis_dataset)
+                        # Download the parquet file from COHIS with optional custom URL
+                        file_content = download_parquet_file_content(cohis_token, cohis_dataset, cohis_base_url)
                         print(f"DEBUG: Downloaded file content for {cohis_dataset}, size: {len(file_content)} bytes")
                         
                         # Save the parquet file to MinIO in the pipeline folder

@@ -102,24 +102,26 @@ export const Delete = ({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell>{t('chartTitle')}</TableHeaderCell>
+                    <TableHeaderCell>{t('charts.chartTitle')}</TableHeaderCell>
                     <MediaQuery minWidth={768}>
                       <TableHeaderCell>
-                        {t('visualizationType')}
+                        {t('charts.visualizationType')}
                       </TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1090}>
-                      <TableHeaderCell>{t('dataset')}</TableHeaderCell>
+                      <TableHeaderCell>{t('charts.dataset')}</TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1220}>
-                      <TableHeaderCell>{t('createdBy')}</TableHeaderCell>
+                      <TableHeaderCell>{t('charts.createdBy')}</TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1350}>
-                      <TableHeaderCell>{t('createdOn')}</TableHeaderCell>
-                      <TableHeaderCell>{t('modifiedBy')}</TableHeaderCell>
+                      <TableHeaderCell>{t('charts.createdOn')}</TableHeaderCell>
+                      <TableHeaderCell>
+                        {t('charts.modifiedBy')}
+                      </TableHeaderCell>
                     </MediaQuery>
                     <TableHeaderCell className="text-right">
-                      {t('lastModified')}
+                      {t('charts.lastModified')}
                     </TableHeaderCell>
                   </TableRow>
                 </TableHead>

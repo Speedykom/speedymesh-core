@@ -113,7 +113,7 @@ export const UserList = () => {
       <nav className="mb-5 flex justify-between items-center">
         <div>
           <p className="my-2 text-gray-600 text-base md:text-xl">
-            {t('viewAndManage')}
+            {t('user.viewAndManage')}
           </p>
         </div>
         <Button
@@ -122,7 +122,7 @@ export const UserList = () => {
             setSidebar(true);
           }}
         >
-          {t('newUser')}
+          {t('user.newUser')}
         </Button>
       </nav>
       <div>
@@ -131,22 +131,22 @@ export const UserList = () => {
             <TableHead>
               <TableRow className="bg-gray-100 rounded-md">
                 <TableHeaderCell className="py-3 text-gray-700">
-                  {t('fullName')}
+                  {t('user.fullName')}
                 </TableHeaderCell>
                 <TableHeaderCell className="py-3 text-gray-700">
-                  {t('username')}
+                  {t('user.username')}
                 </TableHeaderCell>
                 <TableHeaderCell className="py-3 text-gray-700">
-                  {t('email')}
+                  {t('user.email')}
                 </TableHeaderCell>
                 <TableHeaderCell className="py-3 text-gray-700">
-                  {t('status')}
+                  {t('user.status')}
                 </TableHeaderCell>
                 <TableHeaderCell className="py-3 text-gray-700">
                   {t('user.userRole')}
                 </TableHeaderCell>
                 <TableHeaderCell className="py-3 text-gray-700">
-                  {t('actions')}
+                  {t('user.actions')}
                 </TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -208,13 +208,15 @@ export const UserList = () => {
                         }
                         title={
                           user.enabled && mightBeActiveAdmin(user)
-                            ? 'User may be an active admin - click to attempt action'
+                            ? t('userModal.mightBeActiveAdmin')
                             : user.enabled
-                              ? t('disableUser')
-                              : t('enableUser')
+                              ? t('userModal.disable.disableUser')
+                              : t('userModal.enable.enableUser')
                         }
                       >
-                        {user.enabled ? t('disable') : t('enable')}
+                        {user.enabled
+                          ? t('buttons.disable')
+                          : t('buttons.enable')}
                       </Button>
                       <Button
                         size="xs"
@@ -223,11 +225,11 @@ export const UserList = () => {
                         onClick={() => handleDeleteClick(user.id)}
                         title={
                           mightBeActiveAdmin(user)
-                            ? 'User may be an active admin - click to attempt action'
-                            : t('delete')
+                            ? t('userModal.mightBeActiveAdmin')
+                            : t('buttons.delete')
                         }
                       >
-                        {t('delete')}
+                        {t('buttons.delete')}
                       </Button>
                     </div>
                   </TableCell>

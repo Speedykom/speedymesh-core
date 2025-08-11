@@ -109,7 +109,7 @@ const ListDashboardCard = ({
             <div className="bg-primary/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-primary/20">
               <div className="flex items-center gap-1.5">
                 <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                {t('published')}
+                {t('common.published')}
               </div>
             </div>
           ) : (
@@ -218,7 +218,7 @@ const ListDashboardCard = ({
             </span>
             {data?.published ? (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary text-primary-foreground">
-                {t('published')}
+                {t('common.published')}
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-800">

@@ -31,7 +31,7 @@ export const DashboardList = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 md:mb-8">
         <div className="mb-4 md:mb-0">
           <p className="mt-2 text-gray-600 text-sm md:text-xl">
-            {t('dashboardListCreatedOnSuperset')}
+            {t('dashboards.dashboardListCreatedOnSuperset')}
           </p>
         </div>
         <Button
@@ -43,7 +43,7 @@ export const DashboardList = () => {
             );
           }}
         >
-          {t('createDashboardBtn')}
+          {t('dashboards.createDashboardBtn')}
         </Button>
       </div>
 
@@ -66,11 +66,11 @@ export const DashboardList = () => {
           </div>
         ) : searchQuery && searchQuery.length === 1 ? (
           <div className="text-xs text-gray-500">
-            {t('pipelines.search.typeAtLeastTwoChars')}
+            {t('pipeline.search.typeAtLeastTwoChars')}
           </div>
         ) : (
           <div className="text-sm text-gray-500">
-            {t('searchDashboardMessage')}
+            {t('dashboards.searchDashboardMessage')}
           </div>
         )}
       </div>
@@ -78,7 +78,7 @@ export const DashboardList = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
         {data?.result.length === 0 && !isFetching && (
           <div className="col-span-full text-center py-10 text-gray-500">
-            <p>{t('No dashboards found.')}</p>
+            <p>{t('dashboards.noDashboardsFound')}</p>
           </div>
         )}
         {data?.result.map((data: any, index: number) => (

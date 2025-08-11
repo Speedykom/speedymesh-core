@@ -157,7 +157,7 @@ export function CreateUserSidebar({
               required: t('addMemberSidebar.validation.required'),
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: t('validEmail'),
+                message: t('addUser.validEmail'),
               },
             }}
             render={({ field }) => (

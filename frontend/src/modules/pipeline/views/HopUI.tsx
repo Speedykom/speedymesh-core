@@ -237,7 +237,7 @@ export const HopUI = ({
           whileTap={{ scale: 0.95 }}
         >
           <XMarkIcon className="w-4 h-4" />
-          {t('cancel')}
+          {t('buttons.cancel')}
         </motion.button>
 
         <motion.button
@@ -347,7 +347,7 @@ export const HopUI = ({
                 whileTap={{ scale: 0.98 }}
               >
                 <XMarkIcon className="w-4 h-4" />
-                {t('cancel')}
+                {t('buttons.cancel')}
               </motion.button>
 
               <motion.button

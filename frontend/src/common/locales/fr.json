@@ -21,105 +21,13 @@
     "yearago": "il y a un an",
     "yearsago": "il y a quelques années"
   },
-  "enableUserConfirmationMessage": "Êtes-vous sûr de vouloir activer cet utilisateur ?",
-  "userEnableError": "Une erreur est survenue lors de l'activation de l'utilisateur.",
-  "userEnabledSuccessfully": "Utilisateur activé avec succès",
-  "disableUserConfirmationMessage": "Êtes-vous sûr de vouloir désactiver cet utilisateur ? L'utilisateur ne pourra plus accéder au système.",
-  "userDisabledSuccessfully": "Utilisateur désactivé avec succès",
-  "userDisableError": "Échec de la désactivation de l'utilisateur",
-  "disable": "Désactiver",
-  "deleteUserConfirmationMessage": "Êtes-vous sûr de vouloir supprimer définitivement cet utilisateur ? Cette action est irréversible.",
-  "userDeletedSuccessfully": "Utilisateur supprimé avec succès",
-  "userDeletionError": "Échec de la suppression de l'utilisateur",
-  "userAdminDeleteError": "Cet utilisateur ne peut pas être supprimé ou désactivé car il est actuellement assigné en tant qu'administrateur d’équipe ou d’organisation. Veuillez le désassigner et le remplacer avant de continuer.",
-  "learnMoreText": "Savoir plus à propos de SpeedyMesh",
-  "ValidPipeline": "Pipeline est valide",
-  "cancel": "Annuler",
-  "continue": "Continuer",
-  "viewAndManage": "Afficher et gérer les paramètres liés aux utilisateurs de l'application.",
-  "newUser": "Nouvel utilisateur",
-  "fullName": "Nom complet",
-  "username": "Nom d'utilisateur",
-  "email": "E-mail",
-  "phone": "Téléphone",
-  "gender": "Genre",
-  "country": "Pays",
-  "status": "Statut",
-  "disableUser": "Désactiver l'utilisateur",
-  "enableUser": "Activer l'utilisateur",
-  "validate_pipeline": "Valider le pipeline",
-  "pipelineDownloadFailed": "Échec du téléchargement du pipeline",
-  "enterName": "Entrer le nom",
-  "template": "Modèle",
-  "descPlaceholder": "Entrer la description",
-  "submit": "Soumettre",
-  "name": "Nom",
-  "description": "Description",
-  "createPipeline": "Créer un pipeline",
-  "uploadPipeline": "Charger un pipeline",
-  "addPipeline": "Ajouter un Pipeline",
-  "pipelineInvalidName": "Caractères invalides. Le nom du pipeline doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de tirets bas.",
-  "view": "Voir",
-  "delete": "Supprimer",
-  "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
-  "largerPipelineNote": "Vous pouvez ajouter un pipeline de données localement ou à partir d'une source externe.Vous pouvez également réutiliser vos modèles Hop enregistrés.",
-  "processChain": "Chaîne de processus",
-  "viewAndManageProcessChains": "Afficher et gérer toutes les chaînes de processus",
-  "addProcessChain": "Ajouter une chaîne de processus",
-  "ShowDisabledProcessChain": "Afficher les chaînes de processus inactives",
-  "searchForProcesscChains": "Rechercher des chaînes de processus..",
-  "pipelineName": "Nom du pipeline*",
-  "pipelineNameRequired": "Le nom du pipeline est requis",
-  "enterPipelineName": "Saisir le nom du pipeline",
-  "descRequired": "La description est requise",
-  "enterDesc": "Saisir la description",
-  "FileUploadSuccess": "Fichier téléchargé avec succès",
-  "fileUploadDesc": "Faites glisser et déposez le fichier de pipeline .hpl ici, ou cliquez pour sélectionner un fichier",
-  "upload": "Charger",
-  "selectedFiles": "Fichiers sélctionnés",
-  "searchForTemplate": "Rechercher un modèle...",
-  "pipelineCreatedSuccessfully": "Pipeline créé avec succès",
-  "chartTitle": "Titre du Graphique",
-  "visualizationType": "Type de Visualisation",
-  "noChartsForDagId": "Pas de graphiques créés pour ce produit de données",
-  "noChartsAvailable": "Pas de graphique(s) disponible(s)",
-  "dataset": "Ensemble de Données",
-  "createdBy": "Créé par",
-  "createdOn": "Créé le",
-  "modifiedBy": "Modifié par",
-  "lastModified": "Dernière Modification",
-  "showing": "Montrant",
-  "loading": "Chargement...",
-  "searchDashboardMessage": "Utilisez la barre de recherche supérieure pour trouver des tableaux de bord",
-  "dashboardListCreatedOnSuperset": "Liste des tableaux de bord créés sur Apache Superset",
-  "title": "Titre",
-  "published": "Publié",
-  "from": "de",
-  "createUser": "Créer un utilisateur",
-  "basicInformation": "Informations de base",
-  "firstName": "Prénom",
-  "givenNamesRequired": "Les prénoms sont obligatoires",
-  "lastName": "Nom de famille",
-  "lastNameRequired": "Le nom de famille est obligatoire",
-  "urlName": "Nom de domaine DHIS2",
-  "enterURL": "Entrez le nom de domaine DHIS2",
-  "urlRequired": "Le nom de domaine DHIS2 est requis",
-  "enterPassword": "Entrez le mot de passe",
-  "InvalidPassword": "Mot de passe non valide",
-  "passwordRequired": "Le mot de passe est requis",
-  "enterUserName": "Entrez le nom de l'utilisateur",
-  "orgUnitLevel": "Niveau de l'unité organisationnelle",
-  "dataElements": "Éléments de données",
-  "dataElementsRequired": "Les éléments de données sont requis",
-  "orgUnitLevelRequired": "Le niveau de l'unité organisationnelle est requis",
-  "descriptionRequired": "La description is requise",
-  "selectDataElements": "Sélectionnez les éléments de données",
-  "simplePipeline": "Pipeline par défaut",
-  "advancedPipeline": "Pipeline personnalisée",
-  "period": "Période",
-  "selectPeriod": "Sélectionnez une période",
-  "periodRequired": "La période est requise",
-  "selectOrgUnit": "Sélectionnez une unité organisationnelle",
+  "processChain": {
+    "processChain": "Chaîne de processus",
+    "viewAndManageProcessChains": "Afficher et gérer toutes les chaînes de processus",
+    "addProcessChain": "Ajouter une chaîne de processus",
+    "ShowDisabledProcessChain": "Afficher les chaînes de processus inactives",
+    "searchForProcesscChains": "Rechercher des chaînes de processus.."
+  },
   "orgUnits": {
     "level1": "National",
     "level2": "Province / État / Région",
@@ -154,36 +62,13 @@
     "LAST_FINANCIAL_YEAR": "DERNIER_EXERCICE_FINANCIER",
     "LAST_5_FINANCIAL_YEARS": "DERNIERS_5_EXERCICES_FINANCIERS"
   },
-  "male": "Homme",
-  "female": "Femme",
-  "genderSelected": "Le genre doit être sélectionné",
-  "selectCountry": "Sélectionner un pays",
-  "contactNumber": "Numéro de contact",
-  "provideContactNumber": "Veuillez fournir un numéro de contact",
-  "userInformation": "Informations utilisateur",
-  "username_Required": "Le nom d'utilisateur est requis et longueur minimale est 4 caractères",
-  "usernameRequired": "Le nom d'utilisateur est requis",
-  "urlRequiredConnexion": "le nom de domaine DHIS2 est requis pour la connexion",
-  "userNameRequiredConnexion": "Le nom d'utilisateur est requis pour la connexion",
-  "passwordRequiredConnexion": "Le mot de passe est requis pour la connexion",
-  "selectRole": "Selectionner un role...",
-  "emailAddress": "Adresse e-mail",
-  "phonenumber": "Numero de téléphone",
-  "validEmail": "Une adresse e-mail valide est requise",
-  "saveUser": "Enregistrer l'utilisateur",
-  "userRole": "Role utilisateur",
-  "selectUserRole": "Sélectionner role utilisateur",
-  "verifyEmails": "Vérifie Emails",
   "changePassword": "Changer le mot de passe",
   "newPass": "Nouveau mot de passe",
   "confirmPass": "Confirmer le mot de passe",
-  "password": "Mot de passe",
   "saveChanges": "Enregistrer les modifications",
   "givenNames": "Prénom *",
   "lastName2": "Nom de famille *",
-  "enable": "Activer",
   "active": "Actif",
-  "noChangesMade": "Aucun changement apporté au profil.",
   "profileUpdateSuccess": "Profil mis à jour avec succès.",
   "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
   "yourProfile": "Votre Profil",
@@ -299,8 +184,6 @@
     "favorite_dashboard": "Tableaux de bord favoris",
     "no_fav_dashboards_msg": "Aucun tableau de bord favori n'existe actuellement. Veuillez créer un tableau de bord et l'ajouter à vos favoris."
   },
-  "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
-  "passwordChangeError": "Une erreur est survenue lors du changement de votre mot de passe.",
   "uploadMessages": {
     "selectImage": "Veuillez sélectionner une image et cliquer sur \"Télécharger une photo\".",
     "uploadSuccess": "La photo de profil a été actualisée avec succès",
@@ -365,14 +248,33 @@
     "contactNumber": "Numéro de contact",
     "userInformation": "Informations de l'utilisateur",
     "username": "Nom d'utilisateur",
-    "email": "Email",
+    "email": "E-mail",
     "emailStatus": "Statut de l'email",
     "enable": "Activé",
     "disable": "Désactivé",
     "userStatus": "Statut de l'utilisateur",
     "active": "Actif",
     "inactive": "Inactif",
-    "userRole": "Rôle de l'utilisateur"
+    "userRole": "Rôle de l'utilisateur",
+    "newUser": "Nouvel utilisateur",
+    "fullName": "Nom complet",
+    "viewAndManage": "Afficher et gérer les paramètres liés aux utilisateurs de l'application.",
+    "status": "Statut",
+    "actions": "Actions",
+    "enterUserName": "Entrez le nom de l'utilisateur",
+    "password": "Mot de passe",
+    "enterPassword": "Entrez le mot de passe",
+    "userUndefined": "L'utilisateur n'est pas défini",
+    "changePassword": {
+      "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
+    },
+    "profile": {
+      "noChangesMade": "Aucun changement apporté au profil.",
+      "changePassword": {
+        "passwordChangeError": "Une erreur est survenue lors du changement de votre mot de passe.",
+        "passwordChangeSuccess": "Votre mot de passe a été changé avec succès."
+      }
+    }
   },
   "hop": {
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
@@ -683,7 +585,11 @@
     "validB": "Valide",
     "invalidB": "Non Valide",
     "saveBtn": "Enregistrer comme Modèle",
-    "addDataBtn": "Ajouter un Pipeline de Données"
+    "addDataBtn": "Ajouter un Pipeline de Données",
+    "largerPipelineNote": "Vous pouvez ajouter un pipeline de données localement ou à partir d'une source externe.Vous pouvez également réutiliser vos modèles Hop enregistrés.",
+    "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
+    "searchForTemplate": "Rechercher un modèle...",
+    "pipelineDownloadFailed": "Échec du téléchargement du pipeline"
   },
   "tagDialog": {
     "createNewTag": "Créer un nouveau tag",
@@ -931,7 +837,6 @@
     "cancel": "Annuler",
     "uploadBtn": "Télécharger les fichiers"
   },
-  "createDashboardBtn": "Créer un nouveau tableau de bord",
   "createChartBtn": "Créer un nouveau graphique",
   "chatbot": {
     "title": "Discuter avec mon produit de données"
@@ -954,10 +859,6 @@
     "history": "Historique",
     "progressEnablingBackup": "Veuillez patienter, activation de la sauvegarde en cours..."
   },
-  "backupRestoreList": "Liste des sauvegardes/restaurations",
-  "viewAndManageBackups": "Voir et gérer vos sauvegardes/restaurations",
-  "searchForBackups": "Rechercher ...",
-  "ShowDisabledBackups": "Afficher les processus désactivés",
   "backupRestoreExecution": {
     "logDetails": "Détails du journal pour"
   },
@@ -1078,7 +979,16 @@
     "noChartsDateRange": "Aucun graphique trouvé pour la plage de dates sélectionnée",
     "noChartsForDag": "Aucun graphique trouvé pour ce DAG",
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
-    "viewDetails": "Voir les détails"
+    "viewDetails": "Voir les détails",
+    "chartTitle": "Titre du Graphique",
+    "visualizationType": "Type de Visualisation",
+    "dataset": "Ensemble de Données",
+    "createdBy": "Créé par",
+    "createdOn": "Créé le",
+    "modifiedBy": "Modifié par",
+    "lastModified": "Dernière Modification",
+    "noChartsForDagId": "Pas de graphiques créés pour ce produit de données",
+    "noChartsAvailable": "Pas de graphique(s) disponible(s)"
   },
   "dataProductList": {
     "loading": "Chargement...",
@@ -1336,7 +1246,6 @@
     }
   },
   "changedBy": "Modifié par",
-  "at": "À",
   "ShareDataProducts": {
     "title": "Partager Externement",
     "missingInfo": "Informations requises manquantes. Veuillez actualiser la page et réessayer.",
@@ -1387,25 +1296,156 @@
     },
     "defaultExposureName": "Partage Externe"
   },
-  "unvalidUserName": "Nom d'utilisateur non valide",
   "pagination": {
     "prev": "Précédent",
     "page": "page",
     "of": "sur",
-    "next": "Suivant"
+    "next": "Suivant",
+    "showing": "Montrant"
   },
   "pipeline": {
     "search": {
       "Searching": "Recherche en cours...",
-      "SearchingFor": "Recherche de"
-    }
-  },
-  "pipelines": {
-    "search": {
+      "SearchingFor": "Recherche de",
       "typeAtLeastTwoChars": "Tapez au moins 2 caractères"
-    }
+    },
+    "add": {
+      "enterName": "Entrer le nom",
+      "template": "Modèle",
+      "descPlaceholder": "Entrer la description",
+      "name": "Nom",
+      "urlName": "Nom de domaine DHIS2",
+      "enterURL": "Entrez le nom de domaine DHIS2",
+      "orgUnitLevel": "Niveau de l'unité organisationnelle",
+      "selectOrgUnit": "Sélectionnez une unité organisationnelle",
+      "period": "Période",
+      "selectPeriod": "Sélectionnez une période",
+      "dataElements": "Éléments de données",
+      "selectDataElements": "Sélectionnez les éléments de données",
+      "description": "Description",
+      "connection": {
+        "urlRequiredConnexion": "le nom de domaine DHIS2 est requis pour la connexion",
+        "userNameRequiredConnexion": "Le nom d'utilisateur est requis pour la connexion",
+        "passwordRequiredConnexion": "Le mot de passe est requis pour la connexion"
+      },
+      "pipelineCreatedSuccessfully": "Pipeline créé avec succès"
+    },
+    "validation": {
+      "InvalidPassword": "Mot de passe non valide",
+      "dataElementsRequired": "Des éléments de données sont requis",
+      "descriptionRequired": "Description est requise",
+      "orgUnitLevelRequired": "Le niveau d'unité organisationnel est requis",
+      "passwordRequired": "Le mot de passe est requis",
+      "periodRequired": "Une période est requise",
+      "pipelineInvalidName": "Caractères invalides. \nLe nom du pipeline doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
+      "pipelineNameRequired": "Le nom du pipeline est requis",
+      "urlRequired": "Le nom de domaine DHIS2 est requis",
+      "usernameRequired": "Le nom d'utilisateur est requis",
+      "descRequired": "La description est requise",
+      "invalidUserName": "Nom d'utilisateur non valide"
+    },
+    "actions": {
+      "createPipeline": "Créer un pipeline",
+      "uploadPipeline": "Charger un pipeline",
+      "addPipeline": "Ajouter un Pipeline"
+    },
+    "upload": {
+      "pipelineName": "Nom du pipeline*",
+      "enterPipelineName": "Saisir le nom du pipeline",
+      "enterDesc": "Saisir la description",
+      "fileUpload": {
+        "fileUploadDesc": "Faites glisser et déposez le fichier de pipeline .hpl ici, ou cliquez pour sélectionner un fichier",
+        "pipelineFile": "Fichier de pipeline",
+        "selectedFiles": "Fichiers sélctionnés",
+        "upload": "Charger",
+        "chooseFile": "Choisir un fichier",
+        "dropPipelineFileHere": "Déposez le fichier de pipeline ici",
+        "releaseToUpload": "Libération pour télécharger",
+        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
+        "uploadPipelineFile": "Télécharger le fichier ",
+        "success": "Fichier téléchargé avec succès"
+      },
+      "description": "Description"
+    },
+    "simplePipeline": "Pipeline par défaut",
+    "advancedPipeline": "Pipeline personnalisée"
   },
-  "actions": "Actions",
-  "userUndefined": "L'utilisateur n'est pas défini",
-  "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
+  "enableUserModal": {},
+  "buttons": {
+    "cancel": "Annuler",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "delete": "Supprimer",
+    "continue": "Continuer",
+    "submit": "Soumettre"
+  },
+  "userModal": {
+    "enable": {
+      "userEnableError": "Une erreur est survenue lors de l'activation de l'utilisateur.",
+      "userEnabledSuccessfully": "Utilisateur activé avec succès",
+      "enableUserConfirmationMessage": "Êtes-vous sûr de vouloir activer cet utilisateur ?",
+      "enableUser": "Activer l'utilisateur"
+    },
+    "delete": {
+      "deleteUserConfirmationMessage": "Êtes-vous sûr de vouloir supprimer définitivement cet utilisateur ? Cette action est irréversible.",
+      "userDeletedSuccessfully": "Utilisateur supprimé avec succès",
+      "userAdminDeleteError": "Cet utilisateur ne peut pas être supprimé ou désactivé car il est actuellement assigné en tant qu'administrateur d’équipe ou d’organisation. Veuillez le désassigner et le remplacer avant de continuer.",
+      "userDeletionError": "Échec de la suppression de l'utilisateur"
+    },
+    "disable": {
+      "userDisabledSuccessfully": "Utilisateur désactivé avec succès",
+      "userDisableError": "Échec de la désactivation de l'utilisateur",
+      "disableUserConfirmationMessage": "Êtes-vous sûr de vouloir désactiver cet utilisateur ? L'utilisateur ne pourra plus accéder au système.",
+      "disableUser": "Désactiver l'utilisateur"
+    },
+    "mightBeActiveAdmin": "L'utilisateur peut être un administrateur actif - cliquez pour tenter l'action"
+  },
+  "learnMore": {
+    "learnMoreText": "Savoir plus à propos de SpeedyMesh"
+  },
+  "addUser": {
+    "createUser": "Créer un utilisateur",
+    "basicInformation": "Informations de base",
+    "firstName": "Prénom",
+    "givenNamesRequired": "Les prénoms sont obligatoires",
+    "lastName": "Nom de famille",
+    "gender": "Genre",
+    "male": "Homme",
+    "female": "Femme",
+    "genderSelected": "Le genre doit être sélectionné",
+    "country": "Pays",
+    "selectCountry": "Sélectionner un pays",
+    "contactNumber": "Numéro de contact",
+    "provideContactNumber": "Veuillez fournir un numéro de contact",
+    "phonenumber": "Numero de téléphone",
+    "userInformation": "Informations utilisateur",
+    "emailAddress": "Adresse e-mail",
+    "validEmail": "Une adresse e-mail valide est requise",
+    "verifyEmails": "Vérifie Emails",
+    "userRole": "Role utilisateur",
+    "selectRole": "Selectionner un role...",
+    "selectUserRole": "Sélectionner role utilisateur",
+    "saveUser": "Enregistrer l'utilisateur",
+    "lastNameRequired": "Le nom de famille est obligatoire",
+    "username_Required": "Le nom d'utilisateur est requis et longueur minimale est 4 caractères"
+  },
+  "dashboards": {
+    "dashboardListCreatedOnSuperset": "Liste des tableaux de bord créés sur Apache Superset",
+    "createDashboardBtn": "Créer un nouveau tableau de bord",
+    "search": {},
+    "searchDashboardMessage": "Utilisez la barre de recherche supérieure pour trouver des tableaux de bord",
+    "noDashboardsFound": "Aucun tableau de bord trouvé."
+  },
+  "backups": {
+    "backupRestoreList": "Liste des sauvegardes/restaurations",
+    "viewAndManageBackups": "Voir et gérer vos sauvegardes/restaurations",
+    "ShowDisabledBackups": "Afficher les processus désactivés",
+    "searchForBackups": "Rechercher ..."
+  },
+  "common": {
+    "loading": "Chargement...",
+    "published": "Publié",
+    "at": "À",
+    "from": "de"
+  }
 }

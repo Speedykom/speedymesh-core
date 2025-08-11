@@ -51,7 +51,7 @@ export default function DataContractsList() {
     return (
       <div className="flex flex-col sm:flex-row justify-end items-center mt-4 space-y-2 sm:space-y-0">
         <div className="mr-0 sm:mr-4">
-          {t('showing')} {startItem} – {endItem} {t('pagination.of')} {data?.length}
+          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')} {data?.length}
         </div>
         <div className="flex space-x-2 p-2">
           <Button

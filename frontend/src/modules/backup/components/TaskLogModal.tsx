@@ -33,7 +33,7 @@ export default function TaskLogModal({
           <h3 className="text-lg font-bold">
             {t('backupRestoreExecution.logDetails')} {task_id}
           </h3>
-          {isLoading && <div>{t('loading')}</div>}
+          {isLoading && <div>{t('common.loading')}</div>}
           {error && <div>{t('error')}</div>}
           {data && (
             <pre className="mt-4 p-2 bg-gray-100 rounded overflow-auto max-h-[70vh]">

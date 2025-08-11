@@ -21,58 +21,6 @@
     "yearago": "1 year ago",
     "yearsago": "years ago"
   },
-  "enableUserConfirmationMessage": "Are you sure you want to enable this user?",
-  "userEnableError": "An error occurred while enabling the user.",
-  "userEnabledSuccessfully": "User enabled successfully",
-  "disableUserConfirmationMessage": "Are you sure you want to disable this user? The user will no longer be able to access the system.",
-  "userDisabledSuccessfully": "User disabled successfully",
-  "userDisableError": "Failed to disable user",
-  "disable": "Disable",
-  "deleteUserConfirmationMessage": "Are you sure you want to permanently delete this user? This action cannot be undone.",
-  "userDeletedSuccessfully": "User deleted successfully",
-  "userDeletionError": "Failed to delete user",
-  "userAdminDeleteError": "This user cannot be deleted or disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.",
-  "learnMoreText": "Learn More about SpeedyMesh",
-  "cancel": "Cancel",
-  "continue": "Continue",
-  "viewAndManage": "View and manage settings related to app users.",
-  "newUser": "New User",
-  "fullName": "Full Name",
-  "username": "Username",
-  "email": "Email",
-  "phone": "Phone",
-  "gender": "Gender",
-  "country": "Country",
-  "status": "Status",
-  "disableUser": "Disable User",
-  "enableUser": "Enable User",
-  "name": "Name",
-  "description": "Description",
-  "createPipeline": "Create Pipeline",
-  "uploadPipeline": "Upload Pipeline",
-  "addPipelineNote": "Note: select a template and press continue",
-  "largerPipelineNote": "You can add a Data Pipeline locally or from an external source, You  can also reuse your saved Hop templates",
-  "addPipeline": "Add Pipeline",
-  "pipelineDownloadFailed": "Failed to download the pipeline",
-  "enterName": "Enter Pipeline Name",
-  "urlName": "DHIS2 Domain Name",
-  "enterURL": "Enter DHIS2 Domain Name",
-  "urlRequired": "DHIS2 Domain Name is required",
-  "urlRequiredConnexion": "DHIS2 Domain Name is required for connexion",
-  "userNameRequiredConnexion": "Username is required for connexion",
-  "passwordRequiredConnexion": "Password is required for connexion",
-  "descriptionRequired": "Description is required",
-  "unvalidUserName": "Invalid username",
-  "enterUserName": "Enter User Name",
-  "enterPassword": "Enter Password",
-  "InvalidPassword": "Password not valid",
-  "passwordRequired": "Password is required",
-  "orgUnitLevel": "Organizational Unit Level",
-  "orgUnitLevelRequired": "Organizational unit level is required",
-  "period": "Period",
-  "selectPeriod": "Select Period",
-  "periodRequired": "Period is required",
-  "selectOrgUnit": "Select Organizational Unit",
   "orgUnits": {
     "level1": "National",
     "level2": "Province / State / Region",
@@ -107,83 +55,20 @@
     "LAST_FINANCIAL_YEAR": "LAST_FINANCIAL_YEAR",
     "LAST_5_FINANCIAL_YEARS": "LAST_5_FINANCIAL_YEARS"
   },
-  "template": "Template",
-  "descPlaceholder": "Enter Description",
-  "submit": "Submit",
-  "loading": "Loading...",
-  "showing": "Showing",
-  "ValidPipeline": "Pipeline is valid",
-  "pipelineInvalidName": "Invalid characters. Pipeline Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
-  "view": "View",
-  "delete": "Delete",
-  "processChain": "Process Chain",
-  "viewAndManageProcessChains": "View and manage all process chains",
-  "addProcessChain": "Add Process Chain",
-  "ShowDisabledProcessChain": "Show Disabled Process Chains",
-  "searchForProcesscChains": "Search for process chains..",
-  "searchForTemplate": "Search for template...",
-  "pipelineCreatedSuccessfully": "Pipeline created successfully",
-  "pipelineName": "Pipeline Name*",
-  "pipelineNameRequired": "Pipeline name is required",
-  "enterPipelineName": "Enter pipeline name",
-  "descRequired": "Pipeline description is required",
-  "enterDesc": "Enter pipeline description",
-  "fileUploadDesc": "Drag 'n' drop .hpl pipeline file here, or click to select a file",
-  "upload": "Upload",
-  "selectedFiles": "Selected Files",
-  "FileUploadSuccess": "File uploaded successfully",
-  "chartTitle": "Chart Title",
-  "noChartsForDagId": "No Charts Created For This Data Product",
-  "noChartsAvailable": "No Charts Available",
-  "visualizationType": "Visualization Type",
-  "dataset": "Dataset",
-  "createdBy": "Created By",
-  "createdOn": "Created On",
-  "modifiedBy": "Modified By",
-  "lastModified": "Last Modified",
-  "searchDashboardMessage": "Use the top bar search to find dashboards",
-  "dashboardListCreatedOnSuperset": "Dashboard list created on Apache Superset",
-  "title": "Title",
-  "published": "Published",
-  "from": "from",
-  "createUser": "Create User",
-  "basicInformation": "Basic Information",
-  "firstName": "First Name",
-  "givenNamesRequired": "Given names required",
-  "lastName": "Last Name",
-  "lastNameRequired": "Last name is required",
-  "male": "Male",
-  "female": "Female",
-  "genderSelected": "Gender has to be selected",
-  "selectCountry": "Select country...",
-  "contactNumber": "Contact Number",
-  "provideContactNumber": "Provide contact number please",
-  "userInformation": "User Information",
-  "username_Required": "Username is required, min length 4 chars",
-  "usernameRequired": "Username is required",
-  "dataElements": "Data Elements",
-  "dataElementsRequired": "Data elements are required",
-  "selectDataElements": "Select data elements",
-  "emailAddress": "Email Address",
-  "validEmail": "Valid email is required",
-  "selectRole": "Select a role...",
-  "phonenumber": "Phone Number",
-  "saveUser": "Save User",
-  "userRole": "User role",
-  "selectUserRole": "Select user role",
-  "verifyEmails": "Verify Emails",
-  "simplePipeline": "Default Pipeline",
-  "advancedPipeline": "Customized Pipeline",
+  "processChain": {
+    "processChain": "Process Chain",
+    "viewAndManageProcessChains": "View and manage all process chains",
+    "addProcessChain": "Add Process Chain",
+    "ShowDisabledProcessChain": "Show Disabled Process Chains",
+    "searchForProcesscChains": "Search for process chains.."
+  },
   "changePassword": "Change Password",
   "newPass": "New Password",
   "confirmPass": "Confirm Password",
-  "password": "Password",
   "saveChanges": "Save Changes",
   "lastName2": "Last name *",
   "givenNames": "Given Names *",
-  "enable": "Enable",
   "active": "Active",
-  "noChangesMade": "No changes made to the profile.",
   "profileUpdateSuccess": "Profile updated successfully",
   "profileUpdateError": "An error occurred while updating the profile",
   "yourProfile": "Your Profile",
@@ -339,7 +224,26 @@
     "userStatus": "User Status",
     "active": "Active",
     "inactive": "Inactive",
-    "userRole": "User Role"
+    "userRole": "User Role",
+    "newUser": "New User",
+    "fullName": "Full Name",
+    "viewAndManage": "View and manage settings related to app users.",
+    "status": "Status",
+    "actions": "Actions",
+    "enterUserName": "Enter User Name",
+    "password": "Password",
+    "enterPassword": "Enter Password",
+    "userUndefined": "User is undefined",
+    "changePassword": {
+      "passwordsDoNotMatch": "Passwords do not match"
+    },
+    "profile": {
+      "noChangesMade": "No changes made to the profile.",
+      "changePassword": {
+        "passwordChangeError": "There was an error changing your password.",
+        "passwordChangeSuccess": "Your password has been successfully changed."
+      }
+    }
   },
   "hop": {
     "firstMessage": "Please make sure you validate the changes.",
@@ -384,8 +288,6 @@
     "nodimensionsavailable": "No dimensions available"
   },
   "addChart": "Add a Chart",
-  "passwordChangeSuccess": "Your password has been successfully changed.",
-  "passwordChangeError": "There was an error changing your password.",
   "uploadMessages": {
     "selectImage": "Please select an image to upload and click the \"Upload Picture\" button",
     "uploadSuccess": "Profile picture uploaded successfully",
@@ -750,7 +652,11 @@
     "validB": "Valid",
     "invalidB": "Invalid",
     "saveBtn": "Save as Template",
-    "addDataBtn": "Add Data Pipeline"
+    "addDataBtn": "Add Data Pipeline",
+    "largerPipelineNote": "You can add a Data Pipeline locally or from an external source, You  can also reuse your saved Hop templates",
+    "addPipelineNote": "Note: select a template and press continue",
+    "searchForTemplate": "Search for template...",
+    "pipelineDownloadFailed": "Failed to download the pipeline"
   },
   "outputPortsInfo": "Information about the output port",
   "differenceViewer": {
@@ -931,7 +837,6 @@
     "cancel": "Cancel",
     "uploadBtn": "Upload Files"
   },
-  "createDashboardBtn": "Create New Dashboard",
   "createChartBtn": "Create New Chart",
   "chatbot": {
     "title": "Chat with My Data Product"
@@ -954,10 +859,6 @@
     "history": "History",
     "progressEnablingBackup": "Enabling backup..."
   },
-  "backupRestoreList": "Backup/Restore List",
-  "viewAndManageBackups": "View and manage your backup/restore",
-  "searchForBackups": "Search ...",
-  "ShowDisabledBackups": "Show disabled",
   "backupRestoreExecution": {
     "logDetails": "Log Details for"
   },
@@ -1078,7 +979,16 @@
     "noChartsDateRange": "No charts found for selected date range",
     "noChartsForDag": "No charts found for this DAG",
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "chartTitle": "Chart Title",
+    "visualizationType": "Visualization Type",
+    "dataset": "Dataset",
+    "createdBy": "Created By",
+    "createdOn": "Created On",
+    "modifiedBy": "Modified By",
+    "lastModified": "Last Modified",
+    "noChartsForDagId": "No Charts Created For This Data Product",
+    "noChartsAvailable": "No Charts Available"
   },
   "dataProductList": {
     "loading": "Loading...",
@@ -1336,7 +1246,6 @@
     }
   },
   "changedBy": "Changed By",
-  "at": "At",
   "ShareDataProducts": {
     "title": "Share Externally",
     "missingInfo": "Missing required information. Please refresh the page and try again.",
@@ -1387,25 +1296,156 @@
     },
     "defaultExposureName": "External Share"
   },
-  "validate_pipeline": "validate pipeline",
   "pagination": {
     "prev": "Prev",
     "page": "page",
     "of": "of",
-    "next": "Next"
-  },
-  "pipelines": {
-    "search": {
-      "typeAtLeastTwoChars": "Type at least 2 characters"
-    }
+    "next": "Next",
+    "showing": "Showing"
   },
   "pipeline": {
     "search": {
       "SearchingFor": "Searching for",
-      "Searching": "Searching..."
-    }
+      "Searching": "Searching...",
+      "typeAtLeastTwoChars": "Type at least 2 characters"
+    },
+    "add": {
+      "enterName": "Enter Pipeline Name",
+      "template": "Template",
+      "descPlaceholder": "Enter Description",
+      "name": "Name",
+      "urlName": "DHIS2 Domain Name",
+      "enterURL": "Enter DHIS2 Domain Name",
+      "orgUnitLevel": "Organizational Unit Level",
+      "selectOrgUnit": "Select Organizational Unit",
+      "period": "Period",
+      "selectPeriod": "Select Period",
+      "dataElements": "Data Elements",
+      "selectDataElements": "Select data elements",
+      "description": "Description",
+      "connection": {
+        "urlRequiredConnexion": "DHIS2 Domain Name is required for connexion",
+        "userNameRequiredConnexion": "Username is required for connexion",
+        "passwordRequiredConnexion": "Password is required for connexion"
+      },
+      "pipelineCreatedSuccessfully": "Pipeline created successfully"
+    },
+    "actions": {
+      "createPipeline": "Create Pipeline",
+      "uploadPipeline": "Upload Pipeline",
+      "addPipeline": "Add Pipeline"
+    },
+    "upload": {
+      "pipelineName": "Pipeline Name*",
+      "enterPipelineName": "Enter pipeline name",
+      "enterDesc": "Enter pipeline description",
+      "fileUpload": {
+        "fileUploadDesc": "Drag 'n' drop .hpl pipeline file here, or click to select a file",
+        "pipelineFile": "Pipeline File",
+        "dropPipelineFileHere": "Drop pipeline file here",
+        "uploadPipelineFile": "Upload pipeline file",
+        "releaseToUpload": "Release to upload",
+        "chooseFile": "Choose File",
+        "supported-formats-hop-files-only": "Supported formats: .hop files only",
+        "selectedFiles": "Selected Files",
+        "upload": "Upload",
+        "success": "File uploaded successfully"
+      },
+      "description": "Description"
+    },
+    "validation": {
+      "pipelineNameRequired": "Pipeline name is required",
+      "pipelineInvalidName": "Invalid characters. Pipeline Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
+      "descriptionRequired": "Description is required",
+      "urlRequired": "DHIS2 Domain Name is required",
+      "usernameRequired": "Username is required",
+      "passwordRequired": "Password is required",
+      "InvalidPassword": "Password not valid",
+      "orgUnitLevelRequired": "Organizational unit level is required",
+      "periodRequired": "Period is required",
+      "dataElementsRequired": "Data elements are required",
+      "descRequired": "Pipeline description is required",
+      "invalidUserName": "Invalid username"
+    },
+    "simplePipeline": "Default Pipeline",
+    "advancedPipeline": "Customized Pipeline"
   },
-  "actions": "Actions",
-  "userUndefined": "User is undefined",
-  "passwordsDoNotMatch": "Passwords do not match"
+  "enableUserModal": {},
+  "buttons": {
+    "cancel": "Cancel",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete",
+    "continue": "Continue",
+    "submit": "Submit"
+  },
+  "userModal": {
+    "enable": {
+      "userEnableError": "An error occurred while enabling the user.",
+      "userEnabledSuccessfully": "User enabled successfully",
+      "enableUserConfirmationMessage": "Are you sure you want to enable this user?",
+      "enableUser": "Enable User"
+    },
+    "delete": {
+      "deleteUserConfirmationMessage": "Are you sure you want to permanently delete this user? This action cannot be undone.",
+      "userDeletedSuccessfully": "User deleted successfully",
+      "userAdminDeleteError": "This user cannot be deleted or disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.",
+      "userDeletionError": "Failed to delete user"
+    },
+    "disable": {
+      "userDisabledSuccessfully": "User disabled successfully",
+      "userDisableError": "Failed to disable user",
+      "disableUserConfirmationMessage": "Are you sure you want to disable this user? The user will no longer be able to access the system.",
+      "disableUser": "Disable User"
+    },
+    "mightBeActiveAdmin": "User may be an active admin - click to attempt action"
+  },
+  "learnMore": {
+    "learnMoreText": "Learn More about SpeedyMesh"
+  },
+  "addUser": {
+    "createUser": "Create User",
+    "basicInformation": "Basic Information",
+    "firstName": "First Name",
+    "givenNamesRequired": "Given names required",
+    "lastName": "Last Name",
+    "gender": "Gender",
+    "male": "Male",
+    "female": "Female",
+    "genderSelected": "Gender has to be selected",
+    "country": "Country",
+    "selectCountry": "Select country...",
+    "contactNumber": "Contact Number",
+    "provideContactNumber": "Provide contact number please",
+    "phonenumber": "Phone Number",
+    "userInformation": "User Information",
+    "emailAddress": "Email Address",
+    "validEmail": "Valid email is required",
+    "verifyEmails": "Verify Emails",
+    "userRole": "User role",
+    "selectRole": "Select a role...",
+    "selectUserRole": "Select user role",
+    "saveUser": "Save User",
+    "lastNameRequired": "Last name is required",
+    "username_Required": "Username is required, min length 4 chars"
+  },
+  "dashboards": {
+    "dashboardListCreatedOnSuperset": "Dashboard list created on Apache Superset",
+    "createDashboardBtn": "Create New Dashboard",
+    "search": {},
+    "searchDashboardMessage": "Use the top bar search to find dashboards",
+    "noDashboardsFound": "No dashboards found."
+  },
+  "backups": {
+    "backupRestoreList": "Backup/Restore List",
+    "viewAndManageBackups": "View and manage your backup/restore",
+    "ShowDisabledBackups": "Show disabled",
+    "searchForBackups": "Search ..."
+  },
+  "common": {
+    "loading": "Loading...",
+    "published": "Published",
+    "at": "At",
+    "from": "from"
+  }
 }

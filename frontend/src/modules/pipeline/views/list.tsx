@@ -84,7 +84,7 @@ export const MyPipelines = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else if (downloadError) {
-      toast.error(t('pipelineDownloadFailed'), { position: 'top-right' });
+      toast.error(t('dataPipelines.pipelineDownloadFailed'), { position: 'top-right' });
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
@@ -167,12 +167,12 @@ export const MyPipelines = () => {
             </div>
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("dataContract.creationDate")}: {formatDate(item.created)}
+                {t('dataContract.creationDate')}: {formatDate(item.created)}
               </p>
             )}
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("at")}: {formatTime(item.created)} UTC
+                {t('common.at')}: {formatTime(item.created)} UTC
               </p>
             )}
             <Callout
@@ -277,7 +277,7 @@ export const MyPipelines = () => {
                   <Plus size={50} className="text-primary" strokeWidth={2.5} />
                 </div>
                 <span className="text-base font-medium text-primary-600">
-                  {t('createPipeline')}
+                  {t('pipeline.actions.createPipeline')}
                 </span>
               </button>
             </>
@@ -287,7 +287,7 @@ export const MyPipelines = () => {
               className="bg-primary"
               onClick={() => setUploadDrawer(true)}
             >
-              {t('uploadPipeline')}
+              {t('pipeline.actions.uploadPipeline')}
             </Button>
           )}
         </div>
@@ -303,7 +303,7 @@ export const MyPipelines = () => {
           )}
           {searchQuery && searchQuery.length === 1 && (
             <div className="text-xs text-gray-500">
-              {t('pipelines.search.typeAtLeastTwoChars')}
+              {t('pipeline.search.typeAtLeastTwoChars')}
             </div>
           )}
           {searchQuery && searchQuery.length >= 2 && (
@@ -336,7 +336,7 @@ export const MyPipelines = () => {
       <UploadFilesModal
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
-        uploadSuccess={() => toast.success(t('FileUploadSuccess'))}
+        uploadSuccess={() => toast.success(t('pipeline.upload.fileUpload.success'))}
       />
       <AddPipeline
         state={drawer}

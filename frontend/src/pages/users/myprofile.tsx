@@ -86,11 +86,13 @@ export const ProfileSettings = () => {
   const onChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!currentUser?.id) {
-      toast.error(t('userUndefined'));
+      toast.error(t('user.userUndefined'));
       return;
     }
     if (newPass !== confirmPass) {
-      toast.error(t('passwordsDoNotMatch'), { position: 'top-right' });
+      toast.error(t('user.changePassword.passwordsDoNotMatch'), {
+        position: 'top-right',
+      });
       return;
     }
     try {
@@ -109,12 +111,12 @@ export const ProfileSettings = () => {
         newPassword: encryptedNewPassword,
         confirmPassword: encryptedNewPassword,
       }).unwrap();
-      toast.success(t('passwordChangeSuccess'), { position: 'top-right' });
+      toast.success(t('user.profile.changePassword.passwordChangeSuccess'), { position: 'top-right' });
       setChangePassword(false);
       setNewPass('');
       setConfirmPass('');
     } catch (error) {
-      toast.error(t('passwordChangeError'), { position: 'top-right' });
+      toast.error(t('user.profile.changePassword.passwordChangeError'), { position: 'top-right' });
     }
   };
 
@@ -177,7 +179,7 @@ export const ProfileSettings = () => {
 
   const saveChanges = async () => {
     if (!isDirty) {
-      toast.info(t('noChangesMade'), { position: 'top-right' });
+      toast.info(t('user.profile.noChangesMade'), { position: 'top-right' });
       return;
     }
 
@@ -386,7 +388,7 @@ export const ProfileSettings = () => {
                         htmlFor="firstName"
                         className="block text-sm font-medium text-gray-700 mb-2"
                       >
-                        {t('firstName')}
+                        {t('addUser.firstName')}
                       </label>
                       <Controller
                         name="firstName"
@@ -417,7 +419,7 @@ export const ProfileSettings = () => {
                           <TextInput
                             {...field}
                             id="lastName"
-                            placeholder={t('lastName')}
+                            placeholder={t('addUser.lastName')}
                             className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                             icon={User}
                           />
@@ -431,7 +433,7 @@ export const ProfileSettings = () => {
                       htmlFor="email"
                       className="block text-sm font-medium text-gray-700 mb-2"
                     >
-                      {t('email')}
+                      {t('user.email')}
                     </label>
                     <Controller
                       name="email"
@@ -445,7 +447,7 @@ export const ProfileSettings = () => {
                           {...field}
                           type="email"
                           id="email"
-                          placeholder={t('email')}
+                          placeholder={t('user.email')}
                           className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                           icon={Mail}
                         />

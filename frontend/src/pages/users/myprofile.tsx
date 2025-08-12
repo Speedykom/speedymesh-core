@@ -90,7 +90,7 @@ export const ProfileSettings = () => {
       return;
     }
     if (newPass !== confirmPass) {
-      toast.error(t('user.changePassword.passwordsDoNotMatch'), {
+      toast.error(t('user.profile.changePassword.passwordsDoNotMatch'), {
         position: 'top-right',
       });
       return;

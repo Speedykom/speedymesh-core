@@ -105,18 +105,18 @@ export const MyPipelines = () => {
 
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
-      title: `${t('deletePipeline.title')} ${name}`,
+      title: `${t('pipeline.delete.title')} ${name}`,
       Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
     });
 
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
       if (res.error) {
-        toast.error(t('savePipelineAsTemplate.errorMessage'), {
+        toast.error(t('pipeline.saveAsTemplate.errorMessage'), {
           position: 'top-right',
         });
       } else {
-        toast.success(t('savePipelineAsTemplate.successMessage'), {
+        toast.success(t('pipeline.saveAsTemplate.successMessage'), {
           position: 'top-right',
         });
       }
@@ -324,9 +324,9 @@ export const MyPipelines = () => {
             setCurrentPage(1); // Reset to first page when filter changes
           }}
         >
-          <SelectItem value="all">{t('listPipeline.all')}</SelectItem>
-          <SelectItem value="success">{t('listPipeline.valid')}</SelectItem>
-          <SelectItem value="failed">{t('listPipeline.invalid')}</SelectItem>
+          <SelectItem value="all">{t('pipeline.list.all')}</SelectItem>
+          <SelectItem value="success">{t('pipeline.list.valid')}</SelectItem>
+          <SelectItem value="failed">{t('pipeline.list.invalid')}</SelectItem>
         </Select>
       </div>
 

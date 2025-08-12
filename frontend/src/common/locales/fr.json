@@ -177,31 +177,6 @@
     "uploadSuccess": "La photo de profil a été actualisée avec succès",
     "uploadError": "Une erreur s'est produite lors du chargement de l'image de profil"
   },
-  "savePipelineAsTemplate": {
-    "errorMessage": "Impossible de sauvegarder le pipeline en tant que modèle",
-    "successMessage": "Pipeline enregistré avec succès en tant que modèle"
-  },
-  "deletePipeline": {
-    "title": "Supprimer le pipeline: ",
-    "warningMessage": "Attention! Après la suppression du pipeline, les chaînes de processus suivantes seront désactivées :",
-    "deletionErrorMessage": "Impossible de supprimer le pipeline",
-    "successMessage": "Le pipeline a été supprimé avec succès.",
-    "deleteButton": "Supprimer",
-    "cancelButton": "Annuler",
-    "deleteCommand": "SUPPRIMER",
-    "active": "actif",
-    "inactive": "inactif",
-    "processName": "Nom",
-    "processScheduleIntervalLabel": "Intervalle de planification",
-    "processStatus": "Statut",
-    "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline:",
-    "confirmationPlaceholder": "Tapez..."
-  },
-  "listPipeline": {
-    "all": "Tous",
-    "valid": "Valides",
-    "invalid": "Invalides"
-  },
   "months": {
     "0": "janvier",
     "1": "février",
@@ -252,9 +227,7 @@
     "password": "Mot de passe",
     "enterPassword": "Entrez le mot de passe",
     "userUndefined": "L'utilisateur n'est pas défini",
-    "changePassword": {
-      "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
-    },
+    "changePassword": {},
     "profile": {
       "noChangesMade": "Aucun changement apporté au profil.",
       "changePassword": {
@@ -262,7 +235,8 @@
         "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
         "changePassword": "Changer le mot de passe",
         "newPass": "Nouveau mot de passe",
-        "confirmPass": "Confirmer le mot de passe"
+        "confirmPass": "Confirmer le mot de passe",
+        "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
       },
       "givenNames": "Prénom *",
       "lastName2": "Nom de famille *",
@@ -595,40 +569,116 @@
   },
   "dataProduct": {
     "back": "Retour",
-    "backTitle": "Retour à la liste des produits de données"
-  },
-  "addDataProduct": {
-    "labelSpecial": "Créons quelque chose d'incroyable ! ✨",
-    "paginationStep": "Étape {{currentPage}} sur {{totalPages}}",
-    "addNewTag": "Ajouter un nouveau Tag",
-    "starIndicator": "*",
-    "nextButton": "Suivant",
-    "name": "Nom",
-    "inputData": "Données d'entrée",
-    "team": "Équipe",
-    "scheduleDate": "Date de planification",
-    "scheduleInterval": "Intervalle de planification",
-    "accessType": "Type d'accès",
-    "description": "Description",
-    "descriptionPlaceholder": "Ecrire votre description",
-    "tags": "Tags",
-    "success": "Produit de données et chaîne de processus créés avec succès",
-    "searchAndSelectTeam": "Rechercher et sélectionner une équipe..."
+    "backTitle": "Retour à la liste des produits de données",
+    "add": {
+      "labelSpecial": "Créons quelque chose d'incroyable ! ✨",
+      "paginationStep": "Étape {{currentPage}} sur {{totalPages}}",
+      "addNewTag": "Ajouter un nouveau Tag",
+      "starIndicator": "*",
+      "nextButton": "Suivant",
+      "name": "Nom",
+      "inputData": "Données d'entrée",
+      "team": "Équipe",
+      "scheduleDate": "Date de planification",
+      "scheduleInterval": "Intervalle de planification",
+      "accessType": "Type d'accès",
+      "description": "Description",
+      "descriptionPlaceholder": "Ecrire votre description",
+      "tags": "Tags",
+      "success": "Produit de données et chaîne de processus créés avec succès",
+      "searchAndSelectTeam": "Rechercher et sélectionner une équipe..."
+    },
+    "delete": {
+      "title": "Supprimer le produit de données: ",
+      "deletionErrorMessage": "Impossible de supprimer le produit de données",
+      "deleteButton": "Supprimer",
+      "cancelButton": "Annuler",
+      "deleteCommand": "SUPPRIMER",
+      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du  produit de données:",
+      "confirmationPlaceholder": "Tapez...",
+      "chartsWarningMessage": "Ce produit de données est utilisé dans les graphiques suivants. Sa suppression affectera ces graphiques."
+    },
+    "list": {
+      "loading": "Chargement...",
+      "errorLoadingData": "Erreur lors du chargement des données.",
+      "description": "Gérer et explorer votre écosystème de produits de données",
+      "addNewDataProduct": "Ajouter un nouveau produit de données",
+      "mergeButton": "Fusionner",
+      "filterByTagsLabel": "Filtrer par tags",
+      "searchByTagPlaceholder": "Rechercher par tag...",
+      "accessTypeLabel": "Type d'accès",
+      "selectAccessTypePlaceholder": "Sélectionner le type d'accès...",
+      "all": "Tous",
+      "public": "Public",
+      "teamOnly": "Équipe Seulement",
+      "private": "Privé",
+      "mergeModeActive": "Mode Fusion Actif",
+      "selectProductsToMerge": "Sélectionnez au moins {{count}} produits pour les fusionner",
+      "cancelButton": "Annuler",
+      "mergeSelectedButton": "Fusionner la sélection ({{count}})",
+      "createdByMe": "Créé par moi",
+      "createdByTeam": "Créé par l'équipe",
+      "resultsFoundFor": "résultats trouvés pour",
+      "noDataProductsFound": "Aucun produit de données trouvé",
+      "noSearchResults": "Aucun produit de données ne correspond à votre recherche pour \"{{searchQuery}}\". Essayez d'ajuster vos filtres ou termes de recherche.",
+      "getStartedCreating": "Commencez par créer votre premier produit de données pour organiser et gérer vos actifs de données.",
+      "createDataProductButton": "Créer un produit de données"
+    },
+    "share": {
+      "title": "Partager en externe",
+      "missingInfo": "Informations requises manquantes. Veuillez actualiser la page et réessayer.",
+      "loadingExposures": "Chargement des expositions...",
+      "copyFailed": "Échec de la copie de l'URL dans le presse-papiers",
+      "enterExposureName": "Veuillez saisir un nom d'exposition",
+      "currentExposure": "Exposition Actuelle",
+      "status": {
+        "active": "Actif",
+        "expired": "Expiré",
+        "inactive": "Inactif"
+      },
+      "details": {
+        "name": "Nom :",
+        "duration": "Durée :",
+        "created": "Créé :",
+        "expires": "Expire :",
+        "file": "Fichier :"
+      },
+      "shareUrl": "URL de Partage",
+      "tooltips": {
+        "copyUrl": "Copier l'URL",
+        "openInNewTab": "Ouvrir dans un nouvel onglet"
+      },
+      "exposureName": "Nom de l'Exposition",
+      "exposureNamePlaceholder": "Saisissez un nom pour cette exposition",
+      "accessDuration": "Durée d'Accès",
+      "durations": {
+        "30m": "30 Minutes",
+        "24h": "24 Heures",
+        "1w": "1 Semaine",
+        "forever": "Toujours"
+      },
+      "durationDescriptions": {
+        "30m": "Le lien expire dans 30 minutes",
+        "24h": "Le lien expire dans 24 heures",
+        "1w": "Le lien expire dans 1 semaine",
+        "forever": "Le lien n'expire jamais (à utiliser avec précaution)"
+      },
+      "securityWarning": {
+        "title": "Sécurité :",
+        "message": "Une seule exposition est autorisée par produit de données. Ne partagez qu'avec des parties de confiance."
+      },
+      "buttons": {
+        "cancel": "Annuler",
+        "createExposure": "Créer l'Exposition",
+        "revokeAccess": "Révoquer l'Accès"
+      },
+      "defaultExposureName": "Partage Externe"
+    }
   },
   "accessType": {
     "private": "privé",
     "public": "publique",
     "teamOnly": "pour l'équipe"
-  },
-  "deleteDataProduct": {
-    "title": "Supprimer le produit de données: ",
-    "deletionErrorMessage": "Impossible de supprimer le produit de données",
-    "deleteButton": "Supprimer",
-    "cancelButton": "Annuler",
-    "deleteCommand": "SUPPRIMER",
-    "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du  produit de données:",
-    "confirmationPlaceholder": "Tapez...",
-    "chartsWarningMessage": "Ce produit de données est utilisé dans les graphiques suivants. Sa suppression affectera ces graphiques."
   },
   "errors": {
     "nameRequired": "Nom est requis",
@@ -937,9 +987,6 @@
     "organizationsCount": "{{count}} organisation",
     "agreementDetails": "Détails de l'accord"
   },
-  "shareDataProduct": {
-    "title": "Partager en externe"
-  },
   "topbar": {
     "dataHub": "DataHub",
     "dataPipelines": "Pipelines de données",
@@ -986,32 +1033,6 @@
     "noChartsAvailable": "Pas de graphique(s) disponible(s)",
     "addChart": "Ajouter un graphique",
     "createChartBtn": "Créer un nouveau graphique"
-  },
-  "dataProductList": {
-    "loading": "Chargement...",
-    "errorLoadingData": "Erreur lors du chargement des données.",
-    "description": "Gérer et explorer votre écosystème de produits de données",
-    "addNewDataProduct": "Ajouter un nouveau produit de données",
-    "mergeButton": "Fusionner",
-    "filterByTagsLabel": "Filtrer par tags",
-    "searchByTagPlaceholder": "Rechercher par tag...",
-    "accessTypeLabel": "Type d'accès",
-    "selectAccessTypePlaceholder": "Sélectionner le type d'accès...",
-    "all": "Tous",
-    "public": "Public",
-    "teamOnly": "Équipe Seulement",
-    "private": "Privé",
-    "mergeModeActive": "Mode Fusion Actif",
-    "selectProductsToMerge": "Sélectionnez au moins {{count}} produits pour les fusionner",
-    "cancelButton": "Annuler",
-    "mergeSelectedButton": "Fusionner la sélection ({{count}})",
-    "createdByMe": "Créé par moi",
-    "createdByTeam": "Créé par l'équipe",
-    "resultsFoundFor": "résultats trouvés pour",
-    "noDataProductsFound": "Aucun produit de données trouvé",
-    "noSearchResults": "Aucun produit de données ne correspond à votre recherche pour \"{{searchQuery}}\". Essayez d'ajuster vos filtres ou termes de recherche.",
-    "getStartedCreating": "Commencez par créer votre premier produit de données pour organiser et gérer vos actifs de données.",
-    "createDataProductButton": "Créer un produit de données"
   },
   "createDataContract": {
     "title": "Créer un Contrat de Données",
@@ -1242,56 +1263,6 @@
       "saveError": "Erreur lors de l'enregistrement du YAML : "
     }
   },
-  "ShareDataProducts": {
-    "title": "Partager Externement",
-    "missingInfo": "Informations requises manquantes. Veuillez actualiser la page et réessayer.",
-    "loadingExposures": "Chargement des expositions...",
-    "copyFailed": "Échec de la copie de l'URL dans le presse-papiers",
-    "enterExposureName": "Veuillez saisir un nom d'exposition",
-    "currentExposure": "Exposition Actuelle",
-    "status": {
-      "active": "Actif",
-      "expired": "Expiré",
-      "inactive": "Inactif"
-    },
-    "details": {
-      "name": "Nom :",
-      "duration": "Durée :",
-      "created": "Créé :",
-      "expires": "Expire :",
-      "file": "Fichier :"
-    },
-    "shareUrl": "URL de Partage",
-    "tooltips": {
-      "copyUrl": "Copier l'URL",
-      "openInNewTab": "Ouvrir dans un nouvel onglet"
-    },
-    "exposureName": "Nom de l'Exposition",
-    "exposureNamePlaceholder": "Saisissez un nom pour cette exposition",
-    "accessDuration": "Durée d'Accès",
-    "durations": {
-      "30m": "30 Minutes",
-      "24h": "24 Heures",
-      "1w": "1 Semaine",
-      "forever": "Toujours"
-    },
-    "durationDescriptions": {
-      "30m": "Le lien expire dans 30 minutes",
-      "24h": "Le lien expire dans 24 heures",
-      "1w": "Le lien expire dans 1 semaine",
-      "forever": "Le lien n'expire jamais (à utiliser avec précaution)"
-    },
-    "securityWarning": {
-      "title": "Sécurité :",
-      "message": "Une seule exposition est autorisée par produit de données. Ne partagez qu'avec des parties de confiance."
-    },
-    "buttons": {
-      "cancel": "Annuler",
-      "createExposure": "Créer l'Exposition",
-      "revokeAccess": "Révoquer l'Accès"
-    },
-    "defaultExposureName": "Partage Externe"
-  },
   "pagination": {
     "prev": "Précédent",
     "page": "page",
@@ -1326,6 +1297,22 @@
         "passwordRequiredConnexion": "Le mot de passe est requis pour la connexion"
       },
       "pipelineCreatedSuccessfully": "Pipeline créé avec succès"
+    },
+    "delete": {
+      "title": "Supprimer le pipeline: ",
+      "warningMessage": "Attention! Après la suppression du pipeline, les chaînes de processus suivantes seront désactivées :",
+      "deletionErrorMessage": "Impossible de supprimer le pipeline",
+      "successMessage": "Le pipeline a été supprimé avec succès.",
+      "deleteButton": "Supprimer",
+      "cancelButton": "Annuler",
+      "deleteCommand": "SUPPRIMER",
+      "active": "actif",
+      "inactive": "inactif",
+      "processName": "Nom",
+      "processScheduleIntervalLabel": "Intervalle de planification",
+      "processStatus": "Statut",
+      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline:",
+      "confirmationPlaceholder": "Tapez..."
     },
     "validation": {
       "InvalidPassword": "Mot de passe non valide",
@@ -1365,9 +1352,17 @@
       "description": "Description"
     },
     "simplePipeline": "Pipeline par défaut",
-    "advancedPipeline": "Pipeline personnalisée"
+    "advancedPipeline": "Pipeline personnalisée",
+    "saveAsTemplate": {
+      "errorMessage": "Impossible de sauvegarder le pipeline en tant que modèle",
+      "successMessage": "Pipeline enregistré avec succès en tant que modèle"
+    },
+    "list": {
+      "valid": "Valides",
+      "invalid": "Invalides",
+      "all": "Tous"
+    }
   },
-  "enableUserModal": {},
   "buttons": {
     "cancel": "Annuler",
     "enable": "Activer",
@@ -1431,7 +1426,6 @@
   "dashboards": {
     "dashboardListCreatedOnSuperset": "Liste des tableaux de bord créés sur Apache Superset",
     "createDashboardBtn": "Créer un nouveau tableau de bord",
-    "search": {},
     "searchDashboardMessage": "Utilisez la barre de recherche supérieure pour trouver des tableaux de bord",
     "noDashboardsFound": "Aucun tableau de bord trouvé."
   },

@@ -222,9 +222,7 @@
     "password": "Password",
     "enterPassword": "Enter Password",
     "userUndefined": "User is undefined",
-    "changePassword": {
-      "passwordsDoNotMatch": "Passwords do not match"
-    },
+    "changePassword": {},
     "profile": {
       "noChangesMade": "No changes made to the profile.",
       "changePassword": {
@@ -232,7 +230,8 @@
         "passwordChangeSuccess": "Your password has been successfully changed.",
         "changePassword": "Change Password",
         "newPass": "New Password",
-        "confirmPass": "Confirm Password"
+        "confirmPass": "Confirm Password",
+        "passwordsDoNotMatch": "Passwords do not match"
       },
       "givenNames": "Given Names *",
       "lastName2": "Last name *",
@@ -288,31 +287,6 @@
     "selectImage": "Please select an image to upload and click the \"Upload Picture\" button",
     "uploadSuccess": "Profile picture uploaded successfully",
     "uploadError": "An error occurred while uploading the profile picture"
-  },
-  "savePipelineAsTemplate": {
-    "errorMessage": "Unable to save pipeline as template",
-    "successMessage": "Pipeline saved successfully as template"
-  },
-  "deletePipeline": {
-    "title": "Delete Pipeline: ",
-    "warningMessage": "Warning! After deleting the pipeline, the following process chains will be disabled:",
-    "deletionErrorMessage": "Unable to delete pipeline",
-    "successMessage": "Pipeline deleted successfully",
-    "deleteButton": "Delete",
-    "cancelButton": "Cancel",
-    "deleteCommand": "DELETE",
-    "active": "active",
-    "inactive": "inactive",
-    "processName": "Name",
-    "processScheduleIntervalLabel": "Schedule Interval",
-    "processStatus": "Status",
-    "confirmationMessage": "Type \"DELETE\" to confirm the pipeline deletion:",
-    "confirmationPlaceholder": "Type..."
-  },
-  "listPipeline": {
-    "all": "All",
-    "valid": "Valid",
-    "invalid": "Invalid"
   },
   "dataProductDetails": {
     "deleteButton": "Delete",
@@ -594,40 +568,116 @@
   },
   "dataProduct": {
     "back": "Back",
-    "backTitle": "Back to Data Products"
-  },
-  "addDataProduct": {
-    "paginationStep": "Step {{currentPage}} of {{totalPages}}",
-    "labelSpecial": "Let's Create Something Amazing! ✨",
-    "addNewTag": "Add New Tag",
-    "nextButton": "Next",
-    "name": "Name",
-    "inputData": "Input Data",
-    "team": "Team",
-    "scheduleDate": "Schedule Date",
-    "scheduleInterval": "Schedule Interval",
-    "accessType": "Access Type",
-    "description": "Description",
-    "descriptionPlaceholder": "Write your description",
-    "tags": "Tags",
-    "success": "Data Product and Process Chain Created Successfully",
-    "starIndicator": " *",
-    "searchAndSelectTeam": "Search and select a team..."
+    "backTitle": "Back to Data Products",
+    "add": {
+      "paginationStep": "Step {{currentPage}} of {{totalPages}}",
+      "labelSpecial": "Let's Create Something Amazing! ✨",
+      "addNewTag": "Add New Tag",
+      "nextButton": "Next",
+      "name": "Name",
+      "inputData": "Input Data",
+      "team": "Team",
+      "scheduleDate": "Schedule Date",
+      "scheduleInterval": "Schedule Interval",
+      "accessType": "Access Type",
+      "description": "Description",
+      "descriptionPlaceholder": "Write your description",
+      "tags": "Tags",
+      "success": "Data Product and Process Chain Created Successfully",
+      "starIndicator": " *",
+      "searchAndSelectTeam": "Search and select a team..."
+    },
+    "delete": {
+      "title": "Delete Data Product: ",
+      "deletionErrorMessage": "Unable to delete data product",
+      "deleteButton": "Delete",
+      "cancelButton": "Cancel",
+      "deleteCommand": "DELETE",
+      "confirmationMessage": "Type \"DELETE\" to confirm the data product deletion:",
+      "confirmationPlaceholder": "Type...",
+      "chartsWarningMessage": "This data product is used in the following charts. Deleting it will affect these charts."
+    },
+    "list": {
+      "loading": "Loading...",
+      "errorLoadingData": "Error loading data.",
+      "description": "Manage and explore your data products ecosystem",
+      "addNewDataProduct": "Add New Data Product",
+      "mergeButton": "Merge",
+      "filterByTagsLabel": "Filter by Tags",
+      "searchByTagPlaceholder": "Search by tag...",
+      "accessTypeLabel": "Access Type",
+      "selectAccessTypePlaceholder": "Select access type...",
+      "all": "All",
+      "public": "Public",
+      "teamOnly": "Team Only",
+      "private": "Private",
+      "mergeModeActive": "Merge Mode Active",
+      "selectProductsToMerge": "Select {{count}} products to merge them together",
+      "cancelButton": "Cancel",
+      "mergeSelectedButton": "Merge Selected ({{count}})",
+      "createdByMe": "Created By Me",
+      "createdByTeam": "Created By Team",
+      "resultsFoundFor": "results found for",
+      "noDataProductsFound": "No data products found",
+      "noSearchResults": "No data products match your search for \"{{searchQuery}}\". Try adjusting your filters or search terms.",
+      "getStartedCreating": "Get started by creating your first data product to organize and manage your data assets.",
+      "createDataProductButton": "Create Data Product"
+    },
+    "share": {
+      "title": "Share Externally",
+      "missingInfo": "Missing required information. Please refresh the page and try again.",
+      "loadingExposures": "Loading exposures...",
+      "copyFailed": "Failed to copy URL to clipboard",
+      "enterExposureName": "Please enter an exposure name",
+      "currentExposure": "Current Exposure",
+      "status": {
+        "active": "Active",
+        "expired": "Expired",
+        "inactive": "Inactive"
+      },
+      "details": {
+        "name": "Name:",
+        "duration": "Duration:",
+        "created": "Created:",
+        "expires": "Expires:",
+        "file": "File:"
+      },
+      "shareUrl": "Share URL",
+      "tooltips": {
+        "copyUrl": "Copy URL",
+        "openInNewTab": "Open in new tab"
+      },
+      "exposureName": "Exposure Name",
+      "exposureNamePlaceholder": "Enter a name for this exposure",
+      "accessDuration": "Access Duration",
+      "durations": {
+        "30m": "30 Minutes",
+        "24h": "24 Hours",
+        "1w": "1 Week",
+        "forever": "Forever"
+      },
+      "durationDescriptions": {
+        "30m": "Link expires in 30 minutes",
+        "24h": "Link expires in 24 hours",
+        "1w": "Link expires in 1 week",
+        "forever": "Link never expires (use with caution)"
+      },
+      "securityWarning": {
+        "title": "Security:",
+        "message": "Only one exposure is allowed per data product. Only share with trusted parties."
+      },
+      "buttons": {
+        "cancel": "Cancel",
+        "createExposure": "Create Exposure",
+        "revokeAccess": "Revoke Access"
+      },
+      "defaultExposureName": "External Share"
+    }
   },
   "accessType": {
     "private": "private",
     "public": "public",
     "teamOnly": "team only"
-  },
-  "deleteDataProduct": {
-    "title": "Delete Data Product: ",
-    "deletionErrorMessage": "Unable to delete data product",
-    "deleteButton": "Delete",
-    "cancelButton": "Cancel",
-    "deleteCommand": "DELETE",
-    "confirmationMessage": "Type \"DELETE\" to confirm the data product deletion:",
-    "confirmationPlaceholder": "Type...",
-    "chartsWarningMessage": "This data product is used in the following charts. Deleting it will affect these charts."
   },
   "errors": {
     "nameRequired": "Name is required",
@@ -937,9 +987,6 @@
     "organizationsCount": "{{count}} organization",
     "agreementDetails": "Agreement Details"
   },
-  "shareDataProduct": {
-    "title": "Share Externally"
-  },
   "topbar": {
     "dataHub": "DataHub",
     "dataPipelines": "Data Pipelines",
@@ -986,32 +1033,6 @@
     "noChartsAvailable": "No Charts Available",
     "addChart": "Add a Chart",
     "createChartBtn": "Create New Chart"
-  },
-  "dataProductList": {
-    "loading": "Loading...",
-    "errorLoadingData": "Error loading data.",
-    "description": "Manage and explore your data products ecosystem",
-    "addNewDataProduct": "Add New Data Product",
-    "mergeButton": "Merge",
-    "filterByTagsLabel": "Filter by Tags",
-    "searchByTagPlaceholder": "Search by tag...",
-    "accessTypeLabel": "Access Type",
-    "selectAccessTypePlaceholder": "Select access type...",
-    "all": "All",
-    "public": "Public",
-    "teamOnly": "Team Only",
-    "private": "Private",
-    "mergeModeActive": "Merge Mode Active",
-    "selectProductsToMerge": "Select {{count}} products to merge them together",
-    "cancelButton": "Cancel",
-    "mergeSelectedButton": "Merge Selected ({{count}})",
-    "createdByMe": "Created By Me",
-    "createdByTeam": "Created By Team",
-    "resultsFoundFor": "results found for",
-    "noDataProductsFound": "No data products found",
-    "noSearchResults": "No data products match your search for \"{{searchQuery}}\". Try adjusting your filters or search terms.",
-    "getStartedCreating": "Get started by creating your first data product to organize and manage your data assets.",
-    "createDataProductButton": "Create Data Product"
   },
   "createDataContract": {
     "title": "Create Data Contract",
@@ -1242,56 +1263,6 @@
       "saveError": "Error saving YAML: "
     }
   },
-  "ShareDataProducts": {
-    "title": "Share Externally",
-    "missingInfo": "Missing required information. Please refresh the page and try again.",
-    "loadingExposures": "Loading exposures...",
-    "copyFailed": "Failed to copy URL to clipboard",
-    "enterExposureName": "Please enter an exposure name",
-    "currentExposure": "Current Exposure",
-    "status": {
-      "active": "Active",
-      "expired": "Expired",
-      "inactive": "Inactive"
-    },
-    "details": {
-      "name": "Name:",
-      "duration": "Duration:",
-      "created": "Created:",
-      "expires": "Expires:",
-      "file": "File:"
-    },
-    "shareUrl": "Share URL",
-    "tooltips": {
-      "copyUrl": "Copy URL",
-      "openInNewTab": "Open in new tab"
-    },
-    "exposureName": "Exposure Name",
-    "exposureNamePlaceholder": "Enter a name for this exposure",
-    "accessDuration": "Access Duration",
-    "durations": {
-      "30m": "30 Minutes",
-      "24h": "24 Hours",
-      "1w": "1 Week",
-      "forever": "Forever"
-    },
-    "durationDescriptions": {
-      "30m": "Link expires in 30 minutes",
-      "24h": "Link expires in 24 hours",
-      "1w": "Link expires in 1 week",
-      "forever": "Link never expires (use with caution)"
-    },
-    "securityWarning": {
-      "title": "Security:",
-      "message": "Only one exposure is allowed per data product. Only share with trusted parties."
-    },
-    "buttons": {
-      "cancel": "Cancel",
-      "createExposure": "Create Exposure",
-      "revokeAccess": "Revoke Access"
-    },
-    "defaultExposureName": "External Share"
-  },
   "pagination": {
     "prev": "Prev",
     "page": "page",
@@ -1326,6 +1297,22 @@
         "passwordRequiredConnexion": "Password is required for connexion"
       },
       "pipelineCreatedSuccessfully": "Pipeline created successfully"
+    },
+    "delete": {
+      "title": "Delete Pipeline: ",
+      "warningMessage": "Warning! After deleting the pipeline, the following process chains will be disabled:",
+      "deletionErrorMessage": "Unable to delete pipeline",
+      "successMessage": "Pipeline deleted successfully",
+      "deleteButton": "Delete",
+      "cancelButton": "Cancel",
+      "deleteCommand": "DELETE",
+      "active": "active",
+      "inactive": "inactive",
+      "processName": "Name",
+      "processScheduleIntervalLabel": "Schedule Interval",
+      "processStatus": "Status",
+      "confirmationMessage": "Type \"DELETE\" to confirm the pipeline deletion:",
+      "confirmationPlaceholder": "Type..."
     },
     "actions": {
       "createPipeline": "Create Pipeline",
@@ -1365,9 +1352,17 @@
       "invalidUserName": "Invalid username"
     },
     "simplePipeline": "Default Pipeline",
-    "advancedPipeline": "Customized Pipeline"
+    "advancedPipeline": "Customized Pipeline",
+    "saveAsTemplate": {
+      "errorMessage": "Unable to save pipeline as template",
+      "successMessage": "Pipeline saved successfully as template"
+    },
+    "list": {
+      "valid": "Valid",
+      "invalid": "Invalid",
+      "all": "All"
+    }
   },
-  "enableUserModal": {},
   "buttons": {
     "cancel": "Cancel",
     "enable": "Enable",
@@ -1431,7 +1426,6 @@
   "dashboards": {
     "dashboardListCreatedOnSuperset": "Dashboard list created on Apache Superset",
     "createDashboardBtn": "Create New Dashboard",
-    "search": {},
     "searchDashboardMessage": "Use the top bar search to find dashboards",
     "noDashboardsFound": "No dashboards found."
   },

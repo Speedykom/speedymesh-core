@@ -68,8 +68,6 @@ interface QualityChecksProps {
   ) => void;
   isConstraintValid: () => boolean;
   isQualityCheckValid: () => boolean;
-  resetNewConstraint: () => void;
-  resetNewQualityCheck: () => void;
 }
 
 export const QualityCheckForm = ({
@@ -83,8 +81,6 @@ export const QualityCheckForm = ({
   handleRemoveQualityCheck,
   isConstraintValid,
   isQualityCheckValid,
-  resetNewConstraint,
-  resetNewQualityCheck,
 }: QualityChecksProps) => {
   const { t } = useTranslation();
 
@@ -507,11 +503,7 @@ export const QualityCheckForm = ({
               {/* Submit button */}
               <div className="flex justify-end pt-4">
                 <button
-                  onClick={() => {
-                    handleAddQualityCheck();
-                    resetNewQualityCheck();
-                    resetNewConstraint();
-                  }}
+                  onClick={handleAddQualityCheck}
                   disabled={!isQualityCheckValid()}
                   className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >

@@ -424,7 +424,7 @@ export const EditDataContract = ({
             name: contractData.schema.name || '',
             physicalType: contractData.schema.physicalType || '',
             properties:
-              contractData.schema.properties?.map((property: any) => ({
+              contractData.schema.properties?.map((property: Property) => ({
                 name: property.name,
                 logicalType: property.logicalType,
                 constraints: Object.keys(property)
@@ -590,8 +590,6 @@ export const EditDataContract = ({
                     newConstraint.value.trim() !== '';
             }}
             isQualityCheckValid={isQualityCheckValid}
-            resetNewConstraint={resetNewConstraint}
-            resetNewQualityCheck={resetNewQualityCheck}
           />
         </div>
 

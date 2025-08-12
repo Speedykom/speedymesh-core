@@ -710,8 +710,6 @@ export const AddDataContract = ({
                   handleRemoveQualityCheck={handleRemoveQualityCheck}
                   isConstraintValid={isConstraintValid}
                   isQualityCheckValid={isQualityCheckValid}
-                  resetNewConstraint={resetNewConstraint}
-                  resetNewQualityCheck={resetNewQualityCheck}
                 />
               )}
             </motion.div>

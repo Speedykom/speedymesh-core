@@ -5,6 +5,7 @@ import {
   validateCohisToken,
   validateCohisUrl,
 } from '@/common/utils/formValidators';
+import { useTranslation } from 'react-i18next';
 
 export interface CohisDataset {
   id: string;
@@ -27,6 +28,7 @@ export interface CohisValidationErrors {
 }
 
 export const useCohisIntegration = () => {
+  const { t } = useTranslation();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [datasets, setDatasets] = useState<CohisDataset[]>([]);
@@ -39,6 +41,7 @@ export const useCohisIntegration = () => {
     (config: CohisConnectionConfig): CohisValidationErrors => {
       const errors: CohisValidationErrors = {};
 
+      // Base URL validation (new feature)
       if (!config.baseUrl?.trim()) {
         errors.baseUrl = 'Base URL is required';
       } else if (!validateCohisUrl(config.baseUrl)) {
@@ -46,16 +49,34 @@ export const useCohisIntegration = () => {
           'Please enter a valid URL (e.g., https://data.example.com/api/)';
       }
 
+      // Token validation (support both legacy boolean and newer object return types)
       if (!config.token?.trim()) {
         errors.token = 'Authentication token is required';
-      } else if (!validateCohisToken(config.token)) {
-        errors.token =
-          'Token must be at least 8 characters and contain only valid characters';
+      } else {
+        try {
+          const maybe = (validateCohisToken as any)(config.token, t);
+          if (typeof maybe === 'boolean') {
+            if (!maybe) {
+              errors.token =
+                'Token must be at least 8 characters and contain only valid characters';
+            }
+          } else if (maybe && typeof maybe === 'object') {
+            if (!maybe.isValid && maybe.error) {
+              errors.token = maybe.error as string;
+            }
+          }
+        } catch {
+          // Fallback to boolean signature if calling with t fails
+          if (!validateCohisToken(config.token)) {
+            errors.token =
+              'Token must be at least 8 characters and contain only valid characters';
+          }
+        }
       }
 
       return errors;
     },
-    []
+    [t]
   );
 
   const testConnection = useCallback(

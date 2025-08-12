@@ -166,7 +166,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               );
             }}
           >
-            {t('createChartBtn')}
+            {t('charts.createChartBtn')}
           </Button>
         )}
       </div>

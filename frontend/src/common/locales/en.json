@@ -62,17 +62,6 @@
     "ShowDisabledProcessChain": "Show Disabled Process Chains",
     "searchForProcesscChains": "Search for process chains.."
   },
-  "changePassword": "Change Password",
-  "newPass": "New Password",
-  "confirmPass": "Confirm Password",
-  "saveChanges": "Save Changes",
-  "lastName2": "Last name *",
-  "givenNames": "Given Names *",
-  "active": "Active",
-  "profileUpdateSuccess": "Profile updated successfully",
-  "profileUpdateError": "An error occurred while updating the profile",
-  "yourProfile": "Your Profile",
-  "accessRequests": "Access Requests",
   "myAccessRequests": {
     "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!",
     "title": "My Access Requests",
@@ -104,8 +93,6 @@
     },
     "error": "An error occurred while fetching access requests"
   },
-  "logOut": "Log Out",
-  "somethingWentWrong": "Something went wrong!",
   "menu": {
     "dashboard": "Dashboard",
     "home": "Home",
@@ -139,7 +126,8 @@
     "connectionRequired": "Please establish COHIS connection first",
     "datasetRequired": "Please select a dataset",
     "datasets": {
-      "updatedAgo": "Updated"
+      "updatedAgo": "Updated",
+      "changedBy": "Changed By"
     }
   },
   "addProcess": {
@@ -241,8 +229,17 @@
       "noChangesMade": "No changes made to the profile.",
       "changePassword": {
         "passwordChangeError": "There was an error changing your password.",
-        "passwordChangeSuccess": "Your password has been successfully changed."
-      }
+        "passwordChangeSuccess": "Your password has been successfully changed.",
+        "changePassword": "Change Password",
+        "newPass": "New Password",
+        "confirmPass": "Confirm Password"
+      },
+      "givenNames": "Given Names *",
+      "lastName2": "Last name *",
+      "profileUpdateSuccess": "Profile updated successfully",
+      "profileUpdateError": "An error occurred while updating the profile",
+      "uploadPicture": "Upload Picture",
+      "somethingWentWrong": "Something went wrong!"
     }
   },
   "hop": {
@@ -287,13 +284,11 @@
     "totalSize": "Total Size",
     "nodimensionsavailable": "No dimensions available"
   },
-  "addChart": "Add a Chart",
   "uploadMessages": {
     "selectImage": "Please select an image to upload and click the \"Upload Picture\" button",
     "uploadSuccess": "Profile picture uploaded successfully",
     "uploadError": "An error occurred while uploading the profile picture"
   },
-  "uploadPicture": "Upload Picture",
   "savePipelineAsTemplate": {
     "errorMessage": "Unable to save pipeline as template",
     "successMessage": "Pipeline saved successfully as template"
@@ -587,7 +582,8 @@
     "name": "Name",
     "type": "Type",
     "desc": "Description",
-    "location": "Location"
+    "location": "Location",
+    "outputPortsInfo": "Information about the output port"
   },
   "tagDialog": {
     "createNewTag": "Create New Tag",
@@ -658,7 +654,6 @@
     "searchForTemplate": "Search for template...",
     "pipelineDownloadFailed": "Failed to download the pipeline"
   },
-  "outputPortsInfo": "Information about the output port",
   "differenceViewer": {
     "changes": "Changes",
     "diffLabel": "The changes are based on the YAML.",
@@ -837,7 +832,6 @@
     "cancel": "Cancel",
     "uploadBtn": "Upload Files"
   },
-  "createChartBtn": "Create New Chart",
   "chatbot": {
     "title": "Chat with My Data Product"
   },
@@ -860,10 +854,9 @@
     "progressEnablingBackup": "Enabling backup..."
   },
   "backupRestoreExecution": {
-    "logDetails": "Log Details for"
+    "logDetails": "Log Details for",
+    "error": "Error occurred while fetching log"
   },
-  "error": "Error occurred while fetching log",
-  "close": "Close",
   "accounts": {
     "label": "Please complete the fields below to create your account.",
     "title": "Create a New Account",
@@ -933,7 +926,6 @@
       "invalidRole": "Please select a valid role"
     }
   },
-  "back": "Page Précédente",
   "OrgMap": {
     "title": "Global Organizational Map",
     "organizationName": "Organization Name",
@@ -962,7 +954,10 @@
     "charts": "Charts",
     "searchCharts": "Search for superset charts by name",
     "admin": "Admin",
-    "user": "User"
+    "user": "User",
+    "yourProfile": "Your Profile",
+    "accessRequests": "Access Requests",
+    "logOut": "Log Out"
   },
   "charts": {
     "filterPeriod": "Filter Periode",
@@ -988,7 +983,9 @@
     "modifiedBy": "Modified By",
     "lastModified": "Last Modified",
     "noChartsForDagId": "No Charts Created For This Data Product",
-    "noChartsAvailable": "No Charts Available"
+    "noChartsAvailable": "No Charts Available",
+    "addChart": "Add a Chart",
+    "createChartBtn": "Create New Chart"
   },
   "dataProductList": {
     "loading": "Loading...",
@@ -1245,7 +1242,6 @@
       "saveError": "Error saving YAML: "
     }
   },
-  "changedBy": "Changed By",
   "ShareDataProducts": {
     "title": "Share Externally",
     "missingInfo": "Missing required information. Please refresh the page and try again.",
@@ -1301,7 +1297,8 @@
     "page": "page",
     "of": "of",
     "next": "Next",
-    "showing": "Showing"
+    "showing": "Showing",
+    "back": "Page Précédente"
   },
   "pipeline": {
     "search": {
@@ -1377,7 +1374,9 @@
     "disable": "Disable",
     "delete": "Delete",
     "continue": "Continue",
-    "submit": "Submit"
+    "submit": "Submit",
+    "saveChanges": "Save Changes",
+    "close": "Close"
   },
   "userModal": {
     "enable": {

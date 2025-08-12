@@ -187,7 +187,7 @@ const ListDashboardCard = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs text-gray-500 font-medium">
-                  {t('changedBy')}
+                  {t('cohisIntegration.datasets.changedBy')}
                 </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {data.changed_by_name}

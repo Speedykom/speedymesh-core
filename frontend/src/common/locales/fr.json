@@ -62,17 +62,6 @@
     "LAST_FINANCIAL_YEAR": "DERNIER_EXERCICE_FINANCIER",
     "LAST_5_FINANCIAL_YEARS": "DERNIERS_5_EXERCICES_FINANCIERS"
   },
-  "changePassword": "Changer le mot de passe",
-  "newPass": "Nouveau mot de passe",
-  "confirmPass": "Confirmer le mot de passe",
-  "saveChanges": "Enregistrer les modifications",
-  "givenNames": "Prénom *",
-  "lastName2": "Nom de famille *",
-  "active": "Actif",
-  "profileUpdateSuccess": "Profil mis à jour avec succès.",
-  "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
-  "yourProfile": "Votre Profil",
-  "accessRequests": "Demandes d'accès",
   "myAccessRequests": {
     "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !",
     "title": "Mes demandes d'accès",
@@ -104,8 +93,6 @@
     },
     "error": "Une erreur s'est produite lors de la récupération des demandes d'accès"
   },
-  "logOut": "Déconnexion",
-  "somethingWentWrong": "Quelque chose s'est mal passé !",
   "menu": {
     "dashboard": "Tableau de bord",
     "home": "Accueil",
@@ -139,7 +126,8 @@
     "connectionRequired": "Veuillez d'abord établir la connexion COHIS",
     "datasetRequired": "Veuillez sélectionner un jeu de données",
     "datasets": {
-      "updatedAgo": "Mis à jour"
+      "updatedAgo": "Mis à jour",
+      "changedBy": "Modifié par"
     }
   },
   "addProcess": {
@@ -189,7 +177,6 @@
     "uploadSuccess": "La photo de profil a été actualisée avec succès",
     "uploadError": "Une erreur s'est produite lors du chargement de l'image de profil"
   },
-  "uploadPicture": "Télécharger une photo",
   "savePipelineAsTemplate": {
     "errorMessage": "Impossible de sauvegarder le pipeline en tant que modèle",
     "successMessage": "Pipeline enregistré avec succès en tant que modèle"
@@ -272,8 +259,17 @@
       "noChangesMade": "Aucun changement apporté au profil.",
       "changePassword": {
         "passwordChangeError": "Une erreur est survenue lors du changement de votre mot de passe.",
-        "passwordChangeSuccess": "Votre mot de passe a été changé avec succès."
-      }
+        "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
+        "changePassword": "Changer le mot de passe",
+        "newPass": "Nouveau mot de passe",
+        "confirmPass": "Confirmer le mot de passe"
+      },
+      "givenNames": "Prénom *",
+      "lastName2": "Nom de famille *",
+      "profileUpdateSuccess": "Profil mis à jour avec succès.",
+      "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
+      "uploadPicture": "Télécharger une photo",
+      "somethingWentWrong": "Quelque chose s'est mal passé !"
     }
   },
   "hop": {
@@ -312,7 +308,6 @@
     "totalSize": "Taille totale",
     "nodimensionsavailable": "Aucune dimension disponible"
   },
-  "addChart": "Ajouter un graphique",
   "footer": {
     "learnMore": "Savoir plus",
     "privacy": "Confidentialité",
@@ -650,7 +645,6 @@
     "fieldTypeRequired": "Type du champ est requis",
     "invalidDataProductName": "Le nom du produit de données doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de tirets bas."
   },
-  "outputPortsInfo": "Informations sur le port d'entrée",
   "differenceViewer": {
     "changes": "Changements",
     "diffLabel": "Les modifications sont basées sur le YAML.",
@@ -674,7 +668,8 @@
     "name": "Nom",
     "type": "Type",
     "desc": "Description",
-    "location": "Emplacement"
+    "location": "Emplacement",
+    "outputPortsInfo": "Informations sur le port d'entrée"
   },
   "createProduct": {
     "placeholderAddType": "Type...",
@@ -837,7 +832,6 @@
     "cancel": "Annuler",
     "uploadBtn": "Télécharger les fichiers"
   },
-  "createChartBtn": "Créer un nouveau graphique",
   "chatbot": {
     "title": "Discuter avec mon produit de données"
   },
@@ -860,10 +854,9 @@
     "progressEnablingBackup": "Veuillez patienter, activation de la sauvegarde en cours..."
   },
   "backupRestoreExecution": {
-    "logDetails": "Détails du journal pour"
+    "logDetails": "Détails du journal pour",
+    "error": "Une erreur est survenue lors de la récupération du journal"
   },
-  "error": "Une erreur est survenue lors de la récupération du journal",
-  "close": "Fermer",
   "accounts": {
     "label": "Veuillez remplir les champs ci-dessous pour créer votre compte.",
     "title": "Créer un nouveau compte",
@@ -933,7 +926,6 @@
     "searchForUsers": "Rechercher des utilisateurs...",
     "noUsersFound": "Aucun utilisateur trouvé."
   },
-  "back": "Page Précédente",
   "OrgMap": {
     "title": "Carte Organisationnelle Globale",
     "organizationName": "Nom de l'Organisation",
@@ -962,7 +954,10 @@
     "charts": "Graphiques",
     "searchCharts": "Rechercher des graphiques Superset par nom",
     "admin": "Admin",
-    "user": "Utilisateur"
+    "user": "Utilisateur",
+    "yourProfile": "Votre Profil",
+    "accessRequests": "Demandes d'accès",
+    "logOut": "Déconnexion"
   },
   "charts": {
     "filterPeriod": "Filtrer la période",
@@ -988,7 +983,9 @@
     "modifiedBy": "Modifié par",
     "lastModified": "Dernière Modification",
     "noChartsForDagId": "Pas de graphiques créés pour ce produit de données",
-    "noChartsAvailable": "Pas de graphique(s) disponible(s)"
+    "noChartsAvailable": "Pas de graphique(s) disponible(s)",
+    "addChart": "Ajouter un graphique",
+    "createChartBtn": "Créer un nouveau graphique"
   },
   "dataProductList": {
     "loading": "Chargement...",
@@ -1245,7 +1242,6 @@
       "saveError": "Erreur lors de l'enregistrement du YAML : "
     }
   },
-  "changedBy": "Modifié par",
   "ShareDataProducts": {
     "title": "Partager Externement",
     "missingInfo": "Informations requises manquantes. Veuillez actualiser la page et réessayer.",
@@ -1301,7 +1297,8 @@
     "page": "page",
     "of": "sur",
     "next": "Suivant",
-    "showing": "Montrant"
+    "showing": "Montrant",
+    "back": "Page Précédente"
   },
   "pipeline": {
     "search": {
@@ -1377,7 +1374,9 @@
     "disable": "Désactiver",
     "delete": "Supprimer",
     "continue": "Continuer",
-    "submit": "Soumettre"
+    "submit": "Soumettre",
+    "saveChanges": "Enregistrer les modifications",
+    "close": "Fermer"
   },
   "userModal": {
     "enable": {

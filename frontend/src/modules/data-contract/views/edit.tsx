@@ -424,7 +424,8 @@ export const EditDataContract = ({
         row,
         formData.schema.properties,
         updatedRows,
-        idx
+        idx,
+        t
       );
       if (!isValid) {
         errors.forEach((error) => allErrors.add(error));
@@ -449,7 +450,8 @@ export const EditDataContract = ({
         row,
         formData.schema.properties,
         updatedRows,
-        idx
+        idx,
+        t
       );
       if (!isValid) {
         errors.forEach((error) => allErrors.add(error));
@@ -498,6 +500,13 @@ export const EditDataContract = ({
     setEditingPropertyIndex(null);
   };
 
+  const isPropertyValid = (): boolean => {
+    return (
+      isValidObjectOrPropertyName(newProperty.name, t).isValid &&
+      newProperty.logicalType !== ''
+    );
+  };
+
   const handleAddProperty = () => {
     setFormData((prevData) => ({
       ...prevData,
@@ -543,19 +552,11 @@ export const EditDataContract = ({
         formData.description.usage) &&
       formData.status &&
       formData.schema.name &&
-      isValidObjectOrPropertyName(formData.schema.name) &&
+      isValidObjectOrPropertyName(formData.schema.name, t).isValid &&
       formData.schema.physicalType &&
       formData.schema.properties.length > 0 &&
       hasValidDummyData &&
       dummyDataErrors.length === 0
-    );
-  };
-
-  const isPropertyValid = (): boolean => {
-    return (
-      isValidObjectOrPropertyName(newProperty.name) &&
-      newProperty.name.trim() !== '' &&
-      newProperty.logicalType !== ''
     );
   };
 
@@ -852,7 +853,8 @@ export const EditDataContract = ({
                     }
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 ${
                       formData.schema.name &&
-                      !isValidObjectOrPropertyName(formData.schema.name)
+                      !isValidObjectOrPropertyName(formData.schema.name, t)
+                        .isValid
                         ? 'border-red-300 bg-red-50'
                         : 'border-gray-300'
                     }`}
@@ -861,12 +863,13 @@ export const EditDataContract = ({
                     )}
                   />
                   {formData.schema.name &&
-                    !isValidObjectOrPropertyName(formData.schema.name) && (
-                      <p className="mt-1 text-sm text-red-600 flex items-center">
-                        <AlertCircle className="w-4 h-4 mr-1" />
-                        {t(
-                          'dataContract.addDataContract.invalidTableNameError'
-                        )}
+                    !isValidObjectOrPropertyName(formData.schema.name, t)
+                      .isValid && (
+                      <p className="mt-1 text-sm text-red-600">
+                        {
+                          isValidObjectOrPropertyName(formData.schema.name, t)
+                            .errorMessage
+                        }
                       </p>
                     )}
                 </div>
@@ -997,21 +1000,22 @@ export const EditDataContract = ({
                             name: e.target.value,
                           })
                         }
-                        className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200 ${
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
                           newProperty.name &&
-                          !isValidObjectOrPropertyName(newProperty.name)
-                            ? 'border-red-300 bg-red-50'
+                          !isValidObjectOrPropertyName(newProperty.name, t)
+                            .isValid
+                            ? 'border-red-500'
                             : 'border-gray-300'
                         }`}
-                        placeholder="Enter property name"
                       />
                       {newProperty.name &&
-                        !isValidObjectOrPropertyName(newProperty.name) && (
-                          <p className="mt-1 text-sm text-red-600 flex items-center">
-                            <AlertCircle className="w-3 h-3 mr-1" />
-                            {t(
-                              'dataContract.addDataContract.invalidPropertyNameError'
-                            )}
+                        !isValidObjectOrPropertyName(newProperty.name, t)
+                          .isValid && (
+                          <p className="mt-1 text-sm text-red-600">
+                            {
+                              isValidObjectOrPropertyName(newProperty.name, t)
+                                .errorMessage
+                            }
                           </p>
                         )}
                     </div>

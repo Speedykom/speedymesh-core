@@ -625,24 +625,25 @@
         "primaryKey": "Clé Primaire",
         "required": "Obligatoire",
         "unique": "Unique"
-      },
-      "editDataContract": {
-        "drawerTitle": "Modifier le contrat de données",
-        "cancelButton": "Annuler",
-        "saveButton": "Enregistrer",
-        "validationError": "Veuillez remplir tous les champs obligatoires",
-        "successMessage": "Contrat de données mis à jour avec succès",
-        "errorMessage": "Erreur lors de la mise à jour du contrat de données",
-        "editButton": "Modifier",
-        "deleteButton": "Supprimer",
-        "actionsLabel": "Actions",
-        "propertyValidationError": "Erreur de validation de la propriété"
-      },
-      "loading": "Chargement...",
-      "creationDate": "Date de création",
-      "consumers": "Consommateur(s)",
-      "errorLoadingContract": "Échec du chargement du contrat de données",
-      "noQualityChecks": "Pas de vérifications de qualité définies"
+      }
+    },
+    "editDataContract": {
+      "drawerTitle": "Modifier le contrat de données",
+      "cancelButton": "Annuler",
+      "saveButton": "Enregistrer",
+      "validationError": "Veuillez remplir tous les champs obligatoires",
+      "successMessage": "Contrat de données mis à jour avec succès",
+      "errorMessage": "Erreur lors de la mise à jour du contrat de données",
+      "editButton": "Modifier",
+      "deleteButton": "Supprimer",
+      "actionsLabel": "Actions",
+      "propertyValidationError": "Erreur de validation de la propriété"
+    },
+    "loading": "Chargement...",
+    "creationDate": "Date de création",
+    "consumers": "Consommateur(s)",
+    "errorLoadingContract": "Échec du chargement du contrat de données",
+    "noQualityChecks": "Pas de vérifications de qualité définies"
   },
   "dataPipelines": {
     "validB": "Valide",
@@ -1128,9 +1129,7 @@
     "addChart": "Ajouter un graphique",
     "createChartBtn": "Créer un nouveau graphique"
   },
-  "createDataContract": {
-   
-  },
+  "createDataContract": {},
   "dataContractDetails": {
     "backTitle": "Retour aux contrats de données",
     "back": "Retour",

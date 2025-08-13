@@ -527,10 +527,26 @@
       "currentConstraintsLabel": "Contraintes actuelles",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
       "noConstraintsAdded": "Aucune contrainte ajoutée. Utilisez le formulaire ci-dessus pour ajouter des contraintes.",
-      "descriptionUsagePlaceholder": "Expliquez comment ce contrat de données sera utilisé ..."
-    },
-    "createDataContract": {
-      "addButton": "Créer un Contrat de Données"
+      "descriptionUsagePlaceholder": "Expliquez comment ce contrat de données sera utilisé ...",
+      "addButton": "Créer un Contrat de Données",
+      "formValidation": {
+        "nameEmpty": "Le nom ne peut pas être vide.",
+        "reservedKeyword": "Le nom \"{{name}}\" est un mot-clé SQL réservé et ne peut pas être utilisé.",
+        "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
+        "requiredFieldMissing": "Le champ {{fieldName}} est requis mais manquant ou vide dans la ligne {{rowIndex}}.",
+        "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
+        "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
+        "invalidInteger": "Le champ {{fieldName}} doit être un entier dans la ligne {{rowIndex}}.",
+        "invalidBigInt": "Le champ {{fieldName}} doit être un bigint dans la ligne {{rowIndex}}.",
+        "invalidDouble": "Le champ {{fieldName}} doit être un nombre dans la ligne {{rowIndex}}.",
+        "invalidBoolean": "Le champ {{fieldName}} doit être \"true\" ou \"false\" dans la ligne {{rowIndex}}.",
+        "invalidDateTime": "Le champ {{fieldName}} doit être une date/heure valide dans la ligne {{rowIndex}}.",
+        "unknownLogicalType": "Type logique inconnu pour {{fieldName}} dans la ligne {{rowIndex}}.",
+        "uniqueConstraintViolation": "Le champ {{fieldName}} doit être unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
+        "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
+        "invalidCohisUrl": "Format d'URL invalide : ne doit pas être vide et doit respecter une structure de domaine valide (ex. : domaine.tld, sous-domaine.domaine.tld ou localhost).",
+        "invalidCohisToken": "Le jeton doit comporter au moins 8 caractères et ne contenir que des caractères alphanumériques, des points, des tirets ou des traits de soulignement."
+      }
     },
     "editDataContract": {
       "drawerTitle": "Modifier le contrat de données",

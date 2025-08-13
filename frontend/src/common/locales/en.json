@@ -527,10 +527,26 @@
       "addConstraintButton": "Add Constraint",
       "currentConstraintsLabel": "Current Constraints",
       "addQualityCheckButton": "Add Quality Check",
-      "noConstraintsAdded": "No constraints added yet. Use the form above to add constraints."
-    },
-    "createDataContract": {
-      "addButton": "Create Data Contract"
+      "noConstraintsAdded": "No constraints added yet. Use the form above to add constraints.",
+      "addButton": "Create Data Contract",
+      "formValidation": {
+        "nameEmpty": "Name cannot be empty.",
+        "reservedKeyword": "Name \"{{name}}\" is a reserved SQL keyword and cannot be used.",
+        "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
+        "requiredFieldMissing": "Field {{fieldName}} is required but missing or empty in row {{rowIndex}}.",
+        "primaryKeyMissing": "Field {{fieldName}} is a primary key but missing or empty in row {{rowIndex}}.",
+        "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
+        "invalidInteger": "Field {{fieldName}} must be an integer in row {{rowIndex}}.",
+        "invalidBigInt": "Field {{fieldName}} must be a bigint in row {{rowIndex}}.",
+        "invalidDouble": "Field {{fieldName}} must be a number in row {{rowIndex}}.",
+        "invalidBoolean": "Field {{fieldName}} must be \"true\" or \"false\" in row {{rowIndex}}.",
+        "invalidDateTime": "Field {{fieldName}} must be a valid date/time in row {{rowIndex}}.",
+        "unknownLogicalType": "Unknown logical type for {{fieldName}} in row {{rowIndex}}.",
+        "uniqueConstraintViolation": "Field {{fieldName}} must be unique but has duplicate value \"{{value}}\" in rows {{rows}}.",
+        "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
+        "invalidCohisUrl": "Invalid URL format: must not be empty and should follow a valid domain structure (e.g., domain.tld, subdomain.domain.tld, or localhost) ",
+        "invalidCohisToken": "Token must be at least 8 characters and contain only alphanumeric characters, dots, hyphens, or underscores."
+      }
     },
     "editDataContract": {
       "drawerTitle": "Edit Data Contract",

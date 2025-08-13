@@ -507,8 +507,6 @@
       "objectNamePlaceholder": "Enter data object name...",
       "physicalTypeLabel": "Data Object Type",
       "propertiesLabel": "Properties",
-      "invalidTableNameError": "Data Object names can only contain alphanumeric characters and underscores, and cannot start with a number!",
-      "invalidPropertyNameError": "Property names can only contain letters, numbers, and underscores, and cannot start with a number!",
       "dummyDataLabel": "Example Data",
       "qualityChecksLabel": "Quality Checks",
       "qualityCheckNameLabel": "Check Name",
@@ -546,6 +544,87 @@
         "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
         "invalidCohisUrl": "Invalid URL format: must not be empty and should follow a valid domain structure (e.g., domain.tld, subdomain.domain.tld, or localhost) ",
         "invalidCohisToken": "Token must be at least 8 characters and contain only alphanumeric characters, dots, hyphens, or underscores."
+      },
+      "title": "Create Data Contract",
+      "subtitle": "Define your data structure and governance",
+      "managementTitle": "Data Contract Management",
+      "managementSubtitle": "Create and manage your data contracts with ease",
+      "validationError": "Please fill in all required fields correctly",
+      "errorMessage": "Failed to create data contract",
+      "noProperties": "No properties defined",
+      "defineProperties": "Please define schema properties first",
+      "steps": {
+        "basicInfo": "Basic Info",
+        "schema": "Schema",
+        "sampleData": "Sample Data"
+      },
+      "sections": {
+        "contractName": "Contract Name",
+        "status": "Status",
+        "description": "Description",
+        "objectName": "Object Name",
+        "physicalType": "Physical Type",
+        "properties": "Properties",
+        "editProperty": "Edit Property",
+        "addNewProperty": "Add New Property",
+        "sampleData": "Sample Data"
+      },
+      "labels": {
+        "dataContractName": "Data Contract Name *",
+        "contractStatus": "Contract Status *",
+        "purpose": "Purpose",
+        "limitations": "Limitations",
+        "usage": "Usage",
+        "dataObjectName": "Data Object Name *",
+        "physicalType": "Physical Type *",
+        "propertyName": "Property Name *",
+        "logicalType": "Logical Type *",
+        "constraints": "Constraints",
+        "actions": "Actions",
+        "type": "Type"
+      },
+      "placeholders": {
+        "contractName": "Enter contract name",
+        "purpose": "Describe the purpose...",
+        "limitations": "Describe limitations...",
+        "usage": "Describe usage...",
+        "objectName": "Enter object name",
+        "propertyName": "Enter property name",
+        "sampleData": "Enter {{type}} value"
+      },
+      "buttons": {
+        "addProperty": "Add Property",
+        "addRow": "Add Row",
+        "cancel": "Cancel",
+        "previous": "Previous",
+        "next": "Next",
+        "createContract": "Create Contract",
+        "createNewContract": "Create New Data Contract",
+        "update": "Update",
+        "add": "Add"
+      },
+      "status": {
+        "draft": "Draft",
+        "active": "Active",
+        "deprecated": "Deprecated"
+      },
+      "dataObjectTypes": {
+        "table": "Table",
+        "view": "View",
+        "index": "Index"
+      },
+      "logicalTypes": {
+        "string": "STRING",
+        "integer": "INTEGER",
+        "double": "DOUBLE",
+        "timestamp": "TIMESTAMP",
+        "datetime": "DATETIME",
+        "boolean": "BOOLEAN"
+      },
+      "constraints": {
+        "primaryKey": "Primary Key",
+        "required": "Required",
+        "unique": "Unique"
       }
     },
     "editDataContract": {
@@ -1049,91 +1128,6 @@
     "noChartsAvailable": "No Charts Available",
     "addChart": "Add a Chart",
     "createChartBtn": "Create New Chart"
-  },
-  "createDataContract": {
-    "title": "Create Data Contract",
-    "subtitle": "Define your data structure and governance",
-    "managementTitle": "Data Contract Management",
-    "managementSubtitle": "Create and manage your data contracts with ease",
-    "validationError": "Please fill in all required fields correctly",
-    "errorMessage": "Failed to create data contract",
-    "invalidTableNameError": "Invalid table name. Use only alphanumeric characters and underscores",
-    "invalidPropertyNameError": "Invalid property name. Use only alphanumeric characters and underscores",
-    "noProperties": "No properties defined",
-    "defineProperties": "Please define schema properties first",
-    "steps": {
-      "basicInfo": "Basic Info",
-      "schema": "Schema",
-      "sampleData": "Sample Data"
-    },
-    "sections": {
-      "contractName": "Contract Name",
-      "status": "Status",
-      "description": "Description",
-      "objectName": "Object Name",
-      "physicalType": "Physical Type",
-      "properties": "Properties",
-      "editProperty": "Edit Property",
-      "addNewProperty": "Add New Property",
-      "sampleData": "Sample Data"
-    },
-    "labels": {
-      "dataContractName": "Data Contract Name *",
-      "contractStatus": "Contract Status *",
-      "purpose": "Purpose",
-      "limitations": "Limitations",
-      "usage": "Usage",
-      "dataObjectName": "Data Object Name *",
-      "physicalType": "Physical Type *",
-      "propertyName": "Property Name *",
-      "logicalType": "Logical Type *",
-      "constraints": "Constraints",
-      "actions": "Actions",
-      "type": "Type"
-    },
-    "placeholders": {
-      "contractName": "Enter contract name",
-      "purpose": "Describe the purpose...",
-      "limitations": "Describe limitations...",
-      "usage": "Describe usage...",
-      "objectName": "Enter object name",
-      "propertyName": "Enter property name",
-      "sampleData": "Enter {{type}} value"
-    },
-    "buttons": {
-      "addProperty": "Add Property",
-      "addRow": "Add Row",
-      "cancel": "Cancel",
-      "previous": "Previous",
-      "next": "Next",
-      "createContract": "Create Contract",
-      "createNewContract": "Create New Data Contract",
-      "update": "Update",
-      "add": "Add"
-    },
-    "status": {
-      "draft": "Draft",
-      "active": "Active",
-      "deprecated": "Deprecated"
-    },
-    "dataObjectTypes": {
-      "table": "Table",
-      "view": "View",
-      "index": "Index"
-    },
-    "logicalTypes": {
-      "string": "STRING",
-      "integer": "INTEGER",
-      "double": "DOUBLE",
-      "timestamp": "TIMESTAMP",
-      "datetime": "DATETIME",
-      "boolean": "BOOLEAN"
-    },
-    "constraints": {
-      "primaryKey": "Primary Key",
-      "required": "Required",
-      "unique": "Unique"
-    }
   },
   "dataContractDetails": {
     "backTitle": "Back to Data Contracts",

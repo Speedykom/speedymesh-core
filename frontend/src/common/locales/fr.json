@@ -506,8 +506,6 @@
       "objectNamePlaceholder": "Entrez le nom de l'object de données...",
       "physicalTypeLabel": "Type de l'objet de données",
       "propertiesLabel": "Propriétés",
-      "invalidTableNameError": "Les noms des objets de données ne peuvent contenir que des caractères alphanumériques et des underscores, et ne peuvent pas commencer par un chiffre!",
-      "invalidPropertyNameError": "Les noms de propriétés ne peuvent contenir que des caractères alphanumériques et des underscores, et ne peuvent pas commencer par un chiffre!",
       "dummyDataLabel": "Données d'exemple",
       "qualityChecksLabel": "Contrôles de qualité",
       "qualityCheckNameLabel": "Nom du contrôle de qualité",
@@ -546,25 +544,105 @@
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "invalidCohisUrl": "Format d'URL invalide : ne doit pas être vide et doit respecter une structure de domaine valide (ex. : domaine.tld, sous-domaine.domaine.tld ou localhost).",
         "invalidCohisToken": "Le jeton doit comporter au moins 8 caractères et ne contenir que des caractères alphanumériques, des points, des tirets ou des traits de soulignement."
-      }
-    },
-    "editDataContract": {
-      "drawerTitle": "Modifier le contrat de données",
-      "cancelButton": "Annuler",
-      "saveButton": "Enregistrer",
-      "validationError": "Veuillez remplir tous les champs obligatoires",
-      "successMessage": "Contrat de données mis à jour avec succès",
-      "errorMessage": "Erreur lors de la mise à jour du contrat de données",
-      "editButton": "Modifier",
-      "deleteButton": "Supprimer",
-      "actionsLabel": "Actions",
-      "propertyValidationError": "Erreur de validation de la propriété"
-    },
-    "loading": "Chargement...",
-    "creationDate": "Date de création",
-    "consumers": "Consommateur(s)",
-    "errorLoadingContract": "Échec du chargement du contrat de données",
-    "noQualityChecks": "Pas de vérifications de qualité définies"
+      },
+      "title": "Créer un Contrat de Données",
+      "subtitle": "Définissez votre structure de données et gouvernance",
+      "managementTitle": "Gestion des Contrats de Données",
+      "managementSubtitle": "Créez et gérez vos contrats de données facilement",
+      "validationError": "Veuillez remplir correctement tous les champs obligatoires",
+      "errorMessage": "Échec de la création du contrat de données",
+      "noProperties": "Aucune propriété définie",
+      "defineProperties": "Veuillez d'abord définir les propriétés du schéma",
+      "steps": {
+        "basicInfo": "Informations de Base",
+        "schema": "Schéma",
+        "sampleData": "Données d'Exemple"
+      },
+      "sections": {
+        "contractName": "Nom du Contrat",
+        "status": "Statut",
+        "description": "Description",
+        "objectName": "Nom de l'Objet",
+        "physicalType": "Type Physique",
+        "properties": "Propriétés",
+        "editProperty": "Modifier la Propriété",
+        "addNewProperty": "Ajouter une Nouvelle Propriété",
+        "sampleData": "Données d'Exemple"
+      },
+      "labels": {
+        "dataContractName": "Nom du Contrat de Données *",
+        "contractStatus": "Statut du Contrat *",
+        "purpose": "Objectif",
+        "limitations": "Limitations",
+        "usage": "Utilisation",
+        "dataObjectName": "Nom de l'Objet de Données *",
+        "physicalType": "Type Physique *",
+        "propertyName": "Nom de la Propriété *",
+        "logicalType": "Type Logique *",
+        "constraints": "Contraintes",
+        "actions": "Actions",
+        "type": "Type"
+      },
+      "placeholders": {
+        "contractName": "Saisir le nom du contrat",
+        "purpose": "Décrire l'objectif...",
+        "limitations": "Décrire les limitations...",
+        "usage": "Décrire l'utilisation...",
+        "objectName": "Saisir le nom de l'objet",
+        "propertyName": "Saisir le nom de la propriété",
+        "sampleData": "Saisir une valeur {{type}}"
+      },
+      "buttons": {
+        "addProperty": "Ajouter une Propriété",
+        "addRow": "Ajouter une Ligne",
+        "cancel": "Annuler",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "createContract": "Créer le Contrat",
+        "createNewContract": "Créer un Nouveau Contrat de Données",
+        "update": "Mettre à Jour",
+        "add": "Ajouter"
+      },
+      "status": {
+        "draft": "Brouillon",
+        "active": "Actif",
+        "deprecated": "Déprécié"
+      },
+      "dataObjectTypes": {
+        "table": "Table",
+        "view": "Vue",
+        "index": "Index"
+      },
+      "logicalTypes": {
+        "string": "CHAÎNE",
+        "integer": "ENTIER",
+        "double": "DOUBLE",
+        "timestamp": "HORODATAGE",
+        "datetime": "DATE_HEURE",
+        "boolean": "BOOLÉEN"
+      },
+      "constraints": {
+        "primaryKey": "Clé Primaire",
+        "required": "Obligatoire",
+        "unique": "Unique"
+      },
+      "editDataContract": {
+        "drawerTitle": "Modifier le contrat de données",
+        "cancelButton": "Annuler",
+        "saveButton": "Enregistrer",
+        "validationError": "Veuillez remplir tous les champs obligatoires",
+        "successMessage": "Contrat de données mis à jour avec succès",
+        "errorMessage": "Erreur lors de la mise à jour du contrat de données",
+        "editButton": "Modifier",
+        "deleteButton": "Supprimer",
+        "actionsLabel": "Actions",
+        "propertyValidationError": "Erreur de validation de la propriété"
+      },
+      "loading": "Chargement...",
+      "creationDate": "Date de création",
+      "consumers": "Consommateur(s)",
+      "errorLoadingContract": "Échec du chargement du contrat de données",
+      "noQualityChecks": "Pas de vérifications de qualité définies"
   },
   "dataPipelines": {
     "validB": "Valide",
@@ -1051,89 +1129,7 @@
     "createChartBtn": "Créer un nouveau graphique"
   },
   "createDataContract": {
-    "title": "Créer un Contrat de Données",
-    "subtitle": "Définissez votre structure de données et gouvernance",
-    "managementTitle": "Gestion des Contrats de Données",
-    "managementSubtitle": "Créez et gérez vos contrats de données facilement",
-    "validationError": "Veuillez remplir correctement tous les champs obligatoires",
-    "errorMessage": "Échec de la création du contrat de données",
-    "invalidTableNameError": "Nom de table invalide. Utilisez uniquement des caractères alphanumériques et des underscores",
-    "invalidPropertyNameError": "Nom de propriété invalide. Utilisez uniquement des caractères alphanumériques et des underscores",
-    "noProperties": "Aucune propriété définie",
-    "defineProperties": "Veuillez d'abord définir les propriétés du schéma",
-    "steps": {
-      "basicInfo": "Informations de Base",
-      "schema": "Schéma",
-      "sampleData": "Données d'Exemple"
-    },
-    "sections": {
-      "contractName": "Nom du Contrat",
-      "status": "Statut",
-      "description": "Description",
-      "objectName": "Nom de l'Objet",
-      "physicalType": "Type Physique",
-      "properties": "Propriétés",
-      "editProperty": "Modifier la Propriété",
-      "addNewProperty": "Ajouter une Nouvelle Propriété",
-      "sampleData": "Données d'Exemple"
-    },
-    "labels": {
-      "dataContractName": "Nom du Contrat de Données *",
-      "contractStatus": "Statut du Contrat *",
-      "purpose": "Objectif",
-      "limitations": "Limitations",
-      "usage": "Utilisation",
-      "dataObjectName": "Nom de l'Objet de Données *",
-      "physicalType": "Type Physique *",
-      "propertyName": "Nom de la Propriété *",
-      "logicalType": "Type Logique *",
-      "constraints": "Contraintes",
-      "actions": "Actions",
-      "type": "Type"
-    },
-    "placeholders": {
-      "contractName": "Saisir le nom du contrat",
-      "purpose": "Décrire l'objectif...",
-      "limitations": "Décrire les limitations...",
-      "usage": "Décrire l'utilisation...",
-      "objectName": "Saisir le nom de l'objet",
-      "propertyName": "Saisir le nom de la propriété",
-      "sampleData": "Saisir une valeur {{type}}"
-    },
-    "buttons": {
-      "addProperty": "Ajouter une Propriété",
-      "addRow": "Ajouter une Ligne",
-      "cancel": "Annuler",
-      "previous": "Précédent",
-      "next": "Suivant",
-      "createContract": "Créer le Contrat",
-      "createNewContract": "Créer un Nouveau Contrat de Données",
-      "update": "Mettre à Jour",
-      "add": "Ajouter"
-    },
-    "status": {
-      "draft": "Brouillon",
-      "active": "Actif",
-      "deprecated": "Déprécié"
-    },
-    "dataObjectTypes": {
-      "table": "Table",
-      "view": "Vue",
-      "index": "Index"
-    },
-    "logicalTypes": {
-      "string": "CHAÎNE",
-      "integer": "ENTIER",
-      "double": "DOUBLE",
-      "timestamp": "HORODATAGE",
-      "datetime": "DATE_HEURE",
-      "boolean": "BOOLÉEN"
-    },
-    "constraints": {
-      "primaryKey": "Clé Primaire",
-      "required": "Obligatoire",
-      "unique": "Unique"
-    }
+   
   },
   "dataContractDetails": {
     "backTitle": "Retour aux contrats de données",

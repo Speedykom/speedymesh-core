@@ -116,7 +116,7 @@ const ListDashboardCard = ({
             <div className="bg-gray-600/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-gray-500/20">
               <div className="flex items-center gap-1.5">
                 <Edit className="w-3 h-3" />
-                {t('createDataContract.status.draft')}
+                {t('dataContract.addDataContract.status.draft')}
               </div>
             </div>
           )}
@@ -222,7 +222,7 @@ const ListDashboardCard = ({
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-800">
-                {t('createDataContract.status.draft')}
+                {t('dataContract.addDataContract.status.draft')}
               </span>
             )}
           </div>

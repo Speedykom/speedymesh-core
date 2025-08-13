@@ -1,7 +1,10 @@
 import { useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useLazyListCohisDatasetsQuery } from '@/modules/pipeline/pipeline';
-import { validateCohisToken } from '@/common/utils/formValidators';
+import {
+  validateCohisToken,
+  validateCohisUrl,
+} from '@/common/utils/formValidators';
 import { useTranslation } from 'react-i18next';
 
 export interface CohisDataset {
@@ -15,10 +18,12 @@ export interface CohisDataset {
 
 export interface CohisConnectionConfig {
   token: string;
+  baseUrl: string;
 }
 
 export interface CohisValidationErrors {
   token?: string;
+  baseUrl?: string;
   connection?: string;
 }
 
@@ -35,10 +40,40 @@ export const useCohisIntegration = () => {
   const validateConfig = useCallback(
     (config: CohisConnectionConfig): CohisValidationErrors => {
       const errors: CohisValidationErrors = {};
-      const tokenValidation = validateCohisToken(config.token, t);
-      if (!tokenValidation.isValid && tokenValidation.error) {
-        errors.token = tokenValidation.error;
+
+      // Base URL validation (new feature)
+      if (!config.baseUrl?.trim()) {
+        errors.baseUrl = 'Base URL is required';
+      } else if (!validateCohisUrl(config.baseUrl, t)) {
+        errors.baseUrl =
+          'Please enter a valid URL (e.g., https://data.example.com/api/)';
       }
+
+      // Token validation (support both legacy boolean and newer object return types)
+      if (!config.token?.trim()) {
+        errors.token = 'Authentication token is required';
+      } else {
+        try {
+          const maybe = (validateCohisToken as any)(config.token, t);
+          if (typeof maybe === 'boolean') {
+            if (!maybe) {
+              errors.token =
+                'Token must be at least 8 characters and contain only valid characters';
+            }
+          } else if (maybe && typeof maybe === 'object') {
+            if (!maybe.isValid && maybe.error) {
+              errors.token = maybe.error as string;
+            }
+          }
+        } catch {
+          // Fallback to boolean signature if calling with t fails
+          if (!validateCohisToken(config.token, t)) {
+            errors.token =
+              'Token must be at least 8 characters and contain only valid characters';
+          }
+        }
+      }
+
       return errors;
     },
     [t]
@@ -58,7 +93,10 @@ export const useCohisIntegration = () => {
 
       try {
         // Use the backend API to test connection by trying to list datasets
-        const result = await listCohisDatasets({ token: config.token });
+        const result = await listCohisDatasets({
+          token: config.token,
+          base_url: config.baseUrl,
+        });
 
         if (result.error) {
           throw new Error('Failed to connect to COHIS system');

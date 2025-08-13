@@ -14,10 +14,16 @@ from django.core.asgi import get_asgi_application
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.security.websocket import AllowedHostsOriginValidator
 from channels.auth import AuthMiddlewareStack
+from django.conf import settings
 
 django_asgi_app = get_asgi_application()
 
 from core.routing import websocket_urlpatterns
+
+
+if settings.DEBUG:
+        import debugpy  
+        debugpy.listen(("0.0.0.0", 5678))
 
 application = ProtocolTypeRouter({
     "http": django_asgi_app,

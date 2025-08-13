@@ -1303,9 +1303,9 @@
       "selectDataElements": "Sélectionnez les éléments de données",
       "description": "Description",
       "connection": {
-        "urlRequiredConnexion": "le nom de domaine DHIS2 est requis pour la connexion",
-        "userNameRequiredConnexion": "Le nom d'utilisateur est requis pour la connexion",
-        "passwordRequiredConnexion": "Le mot de passe est requis pour la connexion"
+        "urlRequiredConnection": "le nom de domaine DHIS2 est requis pour la connexion",
+        "userNameRequiredConnection": "Le nom d'utilisateur est requis pour la connexion",
+        "passwordRequiredConnection": "Le mot de passe est requis pour la connexion"
       },
       "pipelineCreatedSuccessfully": "Pipeline créé avec succès"
     },

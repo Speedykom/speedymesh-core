@@ -152,13 +152,13 @@ export const AddPipeline = ({
     };
     if (!formData.urlName) {
       newConnexionErrors.urlName = t(
-        'pipeline.add.connection.urlRequiredConnexion'
+        'pipeline.add.connection.urlRequiredConnection'
       );
       validConnexion = false;
     }
     if (!formData.userName) {
       newConnexionErrors.userName = t(
-        'pipeline.add.connection.userNameRequiredConnexion'
+        'pipeline.add.connection.userNameRequiredConnection'
       );
       validConnexion = false;
     } else if (!permittedCharactersRegex.test(formData.userName)) {
@@ -167,7 +167,7 @@ export const AddPipeline = ({
     }
     if (!formData.password) {
       newConnexionErrors.password = t(
-        'pipeline.add.connection.passwordRequiredConnexion'
+        'pipeline.add.connection.passwordRequiredConnection'
       );
       validConnexion = false;
     } else if (!permittedCharactersRegex.test(formData.password)) {

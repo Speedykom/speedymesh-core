@@ -44,7 +44,7 @@ export const useCohisIntegration = () => {
       // Base URL validation (new feature)
       if (!config.baseUrl?.trim()) {
         errors.baseUrl = 'Base URL is required';
-      } else if (!validateCohisUrl(config.baseUrl)) {
+      } else if (!validateCohisUrl(config.baseUrl, t)) {
         errors.baseUrl =
           'Please enter a valid URL (e.g., https://data.example.com/api/)';
       }
@@ -67,7 +67,7 @@ export const useCohisIntegration = () => {
           }
         } catch {
           // Fallback to boolean signature if calling with t fails
-          if (!validateCohisToken(config.token)) {
+          if (!validateCohisToken(config.token, t)) {
             errors.token =
               'Token must be at least 8 characters and contain only valid characters';
           }

@@ -651,8 +651,10 @@
     "name": "Name",
     "type": "Type",
     "desc": "Description",
-    "location": "Location",
-    "outputPortsInfo": "Information about the output port"
+    "location": "Location"
+  },
+  "outputPorts": {
+    "info": "Information about the output port"
   },
   "tagDialog": {
     "createNewTag": "Create New Tag",

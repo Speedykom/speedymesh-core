@@ -813,8 +813,10 @@
     "name": "Nom",
     "type": "Type",
     "desc": "Description",
-    "location": "Emplacement",
-    "outputPortsInfo": "Informations sur le port d'entrée"
+    "location": "Emplacement"
+  },
+  "outputPorts": {
+    "info": "Informations sur le port de sortie"
   },
   "createProduct": {
     "placeholderAddType": "Type...",

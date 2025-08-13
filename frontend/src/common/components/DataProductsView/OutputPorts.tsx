@@ -5,9 +5,7 @@ export default function OutputPorts() {
   const { t } = useTranslation();
   return (
     <div>
-      <h1 className="text-lg font-medium py-2">
-        {t('inputPorts.outputPortsInfo')}
-      </h1>
+      <h1 className="text-lg font-medium py-2">{t('outputPorts.info')}</h1>
       <div className="w-20 h-20 border-gray-300 border-[1px] rounded-md relative cursor-pointer my-3">
         <Image
           src={'/input-data-link.png'}

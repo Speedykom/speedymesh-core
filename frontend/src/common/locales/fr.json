@@ -113,6 +113,8 @@
     "Private": "Privée"
   },
   "cohisIntegration": {
+    "baseUrl": "URL de base",
+    "baseUrlHelp": "L'URL de base du point de terminaison de l'API COHIS",
     "connectionConfig": "Configuration de connexion COHIS",
     "token": "Jeton d'authentification",
     "tokenHelp": "Jeton Bearer avec permissions de lecture pour les jeux de données",

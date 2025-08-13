@@ -113,6 +113,8 @@
     "Private": "Private"
   },
   "cohisIntegration": {
+    "baseUrl": "Base URL",
+    "baseUrlHelp": "The base URL of the COHIS API endpoint",
     "connectionConfig": "COHIS Connection Configuration",
     "token": "Authentication Token",
     "tokenHelp": "Bearer token with read permissions for datasets",

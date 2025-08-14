@@ -95,7 +95,7 @@ export const adminApi = createApi({
       invalidatesTags: ['admin'],
     }),
     listOrganizations: builder.query<any[], void>({
-      query: () => '/organizations',
+      query: () => '/organizations/',
       providesTags: ['admin'],
     }),
     getTeamsOfOrganizationAdmin: builder.query<

@@ -38,7 +38,7 @@ minio_ftp_server = Variable.get("minio_ftp_server")
 minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 
 superset_base_url = Variable.get('superset_base_url')
-speedymesh_db_name = "default"
+speedymesh_db_name = Variable.get('clickhouse_database')
 
 clickhouse_host = Variable.get('clickhouse_host')
 clickhouse_http_port = Variable.get('clickhouse_http_port')
@@ -195,7 +195,7 @@ class SupersetOperator(BaseOperator):
 
     def prepare_db(self, client: SupersetClient) -> int:
         # Create ClickHouse connection string for Superset
-        connection_str = f"clickhousedb://{clickhouse_user}:{clickhouse_password}@{clickhouse_host}:{clickhouse_port}/{clickhouse_database}"
+        connection_str = f"clickhousedb://{clickhouse_user}:{clickhouse_password}@{clickhouse_host}:{clickhouse_http_port}/{clickhouse_database}"
         db_id = client.ensure_db_exists(speedymesh_db_name, connection_str)
         return db_id
 

@@ -48,7 +48,7 @@ class SupersetClient:
         get_db_url = urllib.parse.urljoin(self._base_url, "/api/v1/database/?{}".format(db_query))
         lookup_response = requests.get(url = get_db_url, headers = self.authorize({}))
         if lookup_response.status_code >= 400:
-            raise RuntimeError("Unable to retrieve list of databases from Superset with status {}: {} – {}".format(lookup_response.status, lookup_result.text()))
+            raise RuntimeError("Unable to retrieve list of databases from Superset with status {}: {} –".format(lookup_response.status_code, lookup_response.text))
         lookup_result = lookup_response.json()
         if lookup_result["count"] > 0:
             return lookup_result["result"][0]["id"]
@@ -98,7 +98,7 @@ class SupersetClient:
         create_dataset_body = {
             "database": db_id,
             "table_name": name,
-            "schema": "druid",
+            "schema": "default",
             "owners": [owner_id]
         }
         create_response = requests.post(url=create_dataset_url, headers=self.authorize({}, True), json=create_dataset_body)

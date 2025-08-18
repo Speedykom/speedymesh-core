@@ -13,7 +13,7 @@ bp = Blueprint("factory_endpoint", __name__)
 # Generate a DAG file (example.py) from config sent via REST API and jinja template "dag_template.jinja2"
 def generate_dag(dag_conf):
     env = Environment(loader=FileSystemLoader("/opt/airflow/include"))
-    template = env.get_template("templates/dag_template.jinja2")
+    template = env.get_template("templates/dag_clickhouse_template.jinja2")
 
     with open(f"dags/{dag_conf['dag_id']}.py", "w") as f:
         f.write(template.render(dag_conf))

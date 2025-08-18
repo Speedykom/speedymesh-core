@@ -40,11 +40,12 @@ minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 superset_base_url = Variable.get('superset_base_url')
 speedymesh_db_name = "default"
 
-clickhouse_host = Variable.get('clickhouse_host', 'clickhouse')
-clickhouse_port = Variable.get('clickhouse_port', 9000)
-clickhouse_user = Variable.get('clickhouse_user', 'admin')
-clickhouse_password = Variable.get('clickhouse_password', 'admin')
-clickhouse_database = Variable.get('clickhouse_database', 'default')
+clickhouse_host = Variable.get('clickhouse_host')
+clickhouse_http_port = Variable.get('clickhouse_http_port')
+clickhouse_tcp_port = Variable.get('clickhouse_tcp_port')
+clickhouse_user = Variable.get('clickhouse_user')
+clickhouse_password = Variable.get('clickhouse_password')
+clickhouse_database = Variable.get('clickhouse_database')
 
 # This is a mandatory transformation to replace the parquet filename entered by the user with the correct one that can be processed by airflow
 def update_parquet_filename_in_content(xml_content, new_filename):
@@ -95,7 +96,7 @@ class ClickHouseOperator(BaseOperator):
 
         client = Client(
             host=clickhouse_host,
-            port=int(clickhouse_port),
+            port=int(clickhouse_tcp_port),
             user=clickhouse_user,
             password=clickhouse_password,
             database=clickhouse_database

@@ -1,10 +1,4 @@
-import {
-  JSXElementConstructor,
-  Key,
-  ReactElement,
-  ReactFragment,
-  useState,
-} from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
@@ -13,47 +7,19 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Settings,
   Database,
   Plus,
-  Trash2,
   Check,
-  AlertCircle,
   TableIcon,
-  Columns,
   Shield,
-  Hash,
-  Type,
-  Calendar,
-  ToggleLeft,
   X,
-  Edit3,
-  Save,
-  Eye,
-  Zap,
-  Star,
-  Lock,
-  KeyIcon,
 } from 'lucide-react';
-
-import {
-  Button,
-  Table,
-  TableHead,
-  TableRow,
-  TableHeaderCell,
-  TableBody,
-  TableCell,
-} from '@tremor/react';
 
 // Import the API hook and validation functions
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
 import type {
   Property,
   QualityCheck,
-  YamlSchema,
-  YamlProperty,
-  YamlQualityCheck,
   TransformedDataContract,
   ConstraintValueType,
 } from '../interface';
@@ -62,72 +28,12 @@ import {
   validateDummyData,
 } from '@/common/utils/formValidators';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const STATUS_OPTIONS = [
-  { value: 'draft', label: 'Draft', color: 'bg-yellow-500', icon: Edit3 },
-  { value: 'active', label: 'Active', color: 'bg-green-500', icon: Zap },
-  { value: 'deprecated', label: 'Deprecated', color: 'bg-red-500', icon: Lock },
-];
+import { transformToYamlFormat, parseConstraintValue } from '../utils/helpers';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const DATA_OBJECT_TYPES = [
-  { value: 'table', label: 'Table', icon: TableIcon },
-  { value: 'view', label: 'View', icon: Eye },
-  { value: 'index', label: 'Index', icon: Hash },
-];
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const LOGICAL_TYPES = [
-  { value: 'string', label: 'STRING', icon: Type, color: 'bg-blue-500' },
-  { value: 'integer', label: 'INTEGER', icon: Hash, color: 'bg-green-500' },
-  { value: 'bigint', label: 'BIGINT', icon: Hash, color: 'bg-emerald-700' },
-  { value: 'double', label: 'DOUBLE', icon: Hash, color: 'bg-purple-500' },
-  {
-    value: 'timestamp',
-    label: 'TIMESTAMP',
-    icon: Calendar,
-    color: 'bg-orange-500',
-  },
-  { value: 'datetime', label: 'DATETIME', icon: Calendar, color: 'bg-red-500' },
-  {
-    value: 'boolean',
-    label: 'BOOLEAN',
-    icon: ToggleLeft,
-    color: 'bg-indigo-500',
-  },
-];
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const AVAILABLE_CONSTRAINTS = [
-  {
-    value: 'PRIMARY KEY',
-    label: 'Primary Key',
-    icon: KeyIcon,
-    color: 'bg-yellow-500',
-  },
-  {
-    value: 'REQUIRED',
-    label: 'Required',
-    icon: AlertCircle,
-    color: 'bg-red-500',
-  },
-  { value: 'UNIQUE', label: 'Unique', icon: Star, color: 'bg-blue-500' },
-];
-
-const QUALITY_CHECK_LEVELS = ['Object', 'Property'];
-const QUALITY_CHECK_TYPES = [
-  { value: 'SQL', label: 'SQL', icon: Shield, color: 'bg-yellow-500' },
-];
-const QUALITY_CHECK_OPERATORS = [
-  'mustBe',
-  'mustNotBe',
-  'mustBeGreaterThan',
-  'mustBeGreaterOrEqualTo',
-  'mustBeLessThan',
-  'mustBeLessOrEqualTo',
-  'mustBeBetween',
-  'mustNotBeBetween',
-];
+import { BasicInfoForm } from '../components/BasicInfoForm';
+import { SchemaForm } from '../components/SchemaForm';
+import { DummyDataTableForm } from '../components/DummyDataTableForm';
+import { QualityCheckForm } from '../components/QualityCheckForm';
 
 interface AddDataContractProps {
   panelState: boolean;
@@ -142,113 +48,12 @@ export const AddDataContract = ({
   const { t } = useTranslation();
   const [createDataContract] = useCreateDataContractMutation();
 
-  const STATUS_OPTIONS = [
-    {
-      value: 'draft',
-      label: t('createDataContract.status.draft'),
-      color: 'bg-yellow-500',
-      icon: Edit3,
-    },
-    {
-      value: 'active',
-      label: t('createDataContract.status.active'),
-      color: 'bg-green-500',
-      icon: Zap,
-    },
-    {
-      value: 'deprecated',
-      label: t('createDataContract.status.deprecated'),
-      color: 'bg-red-500',
-      icon: Lock,
-    },
-  ];
-
-  const DATA_OBJECT_TYPES = [
-    {
-      value: 'table',
-      label: t('createDataContract.dataObjectTypes.table'),
-      icon: TableIcon,
-      disabled: false,
-    },
-    {
-      value: 'view',
-      label: t('createDataContract.dataObjectTypes.view'),
-      icon: Eye,
-      disabled: true,
-    },
-    {
-      value: 'index',
-      label: t('createDataContract.dataObjectTypes.index'),
-      icon: Hash,
-      disabled: true,
-    },
-  ];
-
-  const LOGICAL_TYPES = [
-    {
-      value: 'string',
-      label: t('createDataContract.logicalTypes.string'),
-      icon: Type,
-      color: 'bg-blue-500',
-    },
-    {
-      value: 'integer',
-      label: t('createDataContract.logicalTypes.integer'),
-      icon: Hash,
-      color: 'bg-green-500',
-    },
-    {
-      value: 'double',
-      label: t('createDataContract.logicalTypes.double'),
-      icon: Hash,
-      color: 'bg-purple-500',
-    },
-    {
-      value: 'timestamp',
-      label: t('createDataContract.logicalTypes.timestamp'),
-      icon: Calendar,
-      color: 'bg-orange-500',
-    },
-    {
-      value: 'datetime',
-      label: t('createDataContract.logicalTypes.datetime'),
-      icon: Calendar,
-      color: 'bg-red-500',
-    },
-    {
-      value: 'boolean',
-      label: t('createDataContract.logicalTypes.boolean'),
-      icon: ToggleLeft,
-      color: 'bg-indigo-500',
-    },
-  ];
-
-  const AVAILABLE_CONSTRAINTS = [
-    {
-      value: 'PRIMARY KEY',
-      label: t('createDataContract.constraints.primaryKey'),
-      icon: KeyIcon,
-      color: 'bg-yellow-500',
-    },
-    {
-      value: 'REQUIRED',
-      label: t('createDataContract.constraints.required'),
-      icon: AlertCircle,
-      color: 'bg-red-500',
-    },
-    {
-      value: 'UNIQUE',
-      label: t('createDataContract.constraints.unique'),
-      icon: Star,
-      color: 'bg-blue-500',
-    },
-  ];
-
   const [currentStep, setCurrentStep] = useState(0);
+  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
   const [isAddingProperty, setIsAddingProperty] = useState(false);
   const [editingProperty, setEditingProperty] = useState<number | null>(null);
   const [dummyDataErrors, setDummyDataErrors] = useState<string[]>([]);
-  const [newProperty, setNewProperty] = useState({
+  const [newProperty, setNewProperty] = useState<Property>({
     name: '',
     logicalType: '',
     constraints: [] as string[],
@@ -315,11 +120,19 @@ export const AddDataContract = ({
       color: 'from-green-500 to-green-600',
     },
     {
-      title: 'Quality Checks',
+      title: 'Quality Checks (Optional)',
       icon: Shield,
       color: 'from-yellow-500 to-yellow-600',
     },
   ];
+  const isLastStep = currentStep === steps.length - 1;
+  useEffect(() => {
+    setVisitedSteps((prev) => {
+      const next = new Set(prev);
+      next.add(currentStep);
+      return next;
+    });
+  }, [currentStep]);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -339,13 +152,6 @@ export const AddDataContract = ({
         [key]: value,
       },
     }));
-  };
-
-  const isPropertyValid = (): boolean => {
-    return (
-      isValidObjectOrPropertyName(newProperty.name, t).isValid &&
-      newProperty.logicalType !== ''
-    );
   };
 
   const handleAddProperty = () => {
@@ -374,13 +180,6 @@ export const AddDataContract = ({
     setIsAddingProperty(false);
   };
 
-  const startEditProperty = (index: number) => {
-    const property = formData.schema.properties[index];
-    setNewProperty({ ...property, constraints: property.constraints || [] });
-    setEditingProperty(index);
-    setIsAddingProperty(true);
-  };
-
   const removeProperty = (index: number) => {
     setFormData((prevData) => ({
       ...prevData,
@@ -388,15 +187,6 @@ export const AddDataContract = ({
         ...prevData.schema,
         properties: prevData.schema.properties.filter((_, i) => i !== index),
       },
-    }));
-  };
-
-  const toggleConstraint = (constraint: string) => {
-    setNewProperty((prev) => ({
-      ...prev,
-      constraints: prev.constraints.includes(constraint)
-        ? prev.constraints.filter((c) => c !== constraint)
-        : [...prev.constraints, constraint],
     }));
   };
 
@@ -560,99 +350,6 @@ export const AddDataContract = ({
     return newConstraint.operator !== '' && newConstraint.value.trim() !== '';
   };
 
-  const parseConstraintValue = (
-    operator: string,
-    value: ConstraintValueType
-  ): ConstraintValueType => {
-    if (operator === 'mustBeBetween' || operator === 'mustNotBeBetween') {
-      if (Array.isArray(value)) {
-        const [min, max] = value;
-        if (
-          typeof min !== 'string' ||
-          typeof max !== 'string' ||
-          isNaN(Number(min)) ||
-          isNaN(Number(max))
-        ) {
-          throw new Error(
-            'Invalid value format for BETWEEN operators: must be [number, number]'
-          );
-        }
-        return [Number(min), Number(max)];
-      }
-      throw new Error(
-        'Invalid value format for BETWEEN operators: expected array'
-      );
-    } else if (typeof value === 'string') {
-      if (value.toLowerCase() === 'true' || value.toLowerCase() === 'false') {
-        return value.toLowerCase() === 'true';
-      } else if (!isNaN(Number(value))) {
-        return Number(value);
-      }
-      return value;
-    } else if (typeof value === 'number' || typeof value === 'boolean') {
-      return value;
-    }
-    throw new Error('Invalid value format');
-  };
-
-  const transformToYamlFormat = (schema: {
-    name: string;
-    physicalType: string;
-    properties: Property[];
-    example: any[];
-    quality: QualityCheck[];
-  }): YamlSchema => {
-    const transformQualityCheck = (check: QualityCheck): YamlQualityCheck => {
-      const transformed: YamlQualityCheck = {
-        name: check.name,
-        type: check.type.toLowerCase(),
-        query: check.query,
-      };
-
-      // Transform quality check constraints
-      if (check.constraints) {
-        check.constraints.forEach((constraint) => {
-          transformed[constraint.operator] = constraint.value;
-        });
-      }
-
-      return transformed;
-    };
-
-    const transformedProperties = schema.properties.map(
-      (property): YamlProperty => {
-        const { constraints, quality, ...rest } = property;
-        const result: YamlProperty = { ...rest };
-
-        // Transform property constraints
-        if (constraints) {
-          constraints.forEach((constraint) => {
-            const key = constraint
-              .toLowerCase()
-              .replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase())
-              .replace(/\s+/g, '');
-            result[key] = true;
-          });
-        }
-
-        // Transform property-level quality checks
-        if (quality) {
-          result.quality = quality.map(transformQualityCheck);
-        }
-
-        return result;
-      }
-    );
-
-    // Transform schema-level quality checks
-    const transformedQuality = schema.quality?.map(transformQualityCheck) || [];
-
-    return {
-      ...schema,
-      properties: transformedProperties,
-      quality: transformedQuality,
-    };
-  };
   const resetForm = () => {
     setFormData({
       name: '',
@@ -863,7 +560,9 @@ export const AddDataContract = ({
             {steps.map((step, index) => {
               const StepIcon = step.icon;
               const isActive = index === currentStep;
-              const isCompleted = index < currentStep || isStepValid(index);
+              const wasVisited = visitedSteps.has(index);
+              const isCompleted =
+                index < currentStep || (wasVisited && isStepValid(index));
 
               return (
                 <motion.div
@@ -953,1326 +652,65 @@ export const AddDataContract = ({
               className="absolute inset-0 p-3 sm:p-4 lg:p-6 overflow-y-auto"
             >
               {currentStep === 0 && (
-                <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
-                  <motion.div
-                    className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6"
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
-                  >
-                    <div className="lg:col-span-1 xl:col-span-2 bg-gradient-to-br from-white to-blue-50 border border-blue-200 rounded-xl p-4 sm:p-5 shadow-sm">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-blue-100 rounded-lg">
-                          <FileText className="w-4 h-4 text-blue-600" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          {t('createDataContract.sections.contractName')}
-                        </h3>
-                      </div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('createDataContract.labels.dataContractName')}
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) =>
-                          handleInputChange('name', e.target.value)
-                        }
-                        placeholder={t(
-                          'createDataContract.placeholders.contractName'
-                        )}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                      />
-                    </div>
-                    <div className="lg:col-span-1 xl:col-span-1 2xl:col-span-2 bg-gradient-to-br from-white to-green-50 border border-green-200 rounded-xl p-4 sm:p-5 shadow-sm">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-green-100 rounded-lg">
-                          <Settings className="w-4 h-4 text-green-600" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          {t('createDataContract.sections.status')}
-                        </h3>
-                      </div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('createDataContract.labels.contractStatus')}
-                      </label>
-                      <div className="grid grid-cols-1 2xl:grid-cols-3 gap-2">
-                        {STATUS_OPTIONS.map((status) => {
-                          const StatusIcon = status.icon;
-                          return (
-                            <motion.button
-                              key={status.value}
-                              onClick={() =>
-                                handleInputChange('status', status.value)
-                              }
-                              className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                formData.status === status.value
-                                  ? 'border-primary bg-primary/10 text-primary'
-                                  : 'border-gray-200 hover:border-gray-300 bg-white'
-                              }`}
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                            >
-                              <div
-                                className={`w-3 h-3 rounded-full ${status.color}`}
-                              />
-                              <StatusIcon className="w-3 h-3 sm:w-4 sm:h-4" />
-                              <span className="font-medium text-sm sm:text-base">
-                                {status.label}
-                              </span>
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </motion.div>
-
-                  <motion.div
-                    className="bg-gradient-to-br from-white to-purple-50 border border-purple-200 rounded-xl p-4 sm:p-5 shadow-sm"
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                  >
-                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">
-                      {t('createDataContract.sections.description')} *
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                      {[
-                        {
-                          key: 'purpose',
-                          label: t('createDataContract.labels.purpose'),
-                          placeholder: t(
-                            'createDataContract.placeholders.purpose'
-                          ),
-                        },
-                        {
-                          key: 'limitations',
-                          label: t('createDataContract.labels.limitations'),
-                          placeholder: t(
-                            'createDataContract.placeholders.limitations'
-                          ),
-                        },
-                        {
-                          key: 'usage',
-                          label: t('createDataContract.labels.usage'),
-                          placeholder: t(
-                            'createDataContract.placeholders.usage'
-                          ),
-                        },
-                      ].map((field, index) => (
-                        <motion.div
-                          key={field.key}
-                          initial={{ y: 20, opacity: 0 }}
-                          animate={{ y: 0, opacity: 1 }}
-                          transition={{ delay: 0.3 + index * 0.1 }}
-                        >
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            {field.label}
-                          </label>
-                          <textarea
-                            value={
-                              formData.description[
-                                field.key as keyof typeof formData.description
-                              ]
-                            }
-                            onChange={(e) =>
-                              handleDescriptionChange(
-                                field.key as keyof typeof formData.description,
-                                e.target.value
-                              )
-                            }
-                            placeholder={field.placeholder}
-                            rows={3}
-                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
-                          />
-                        </motion.div>
-                      ))}
-                    </div>
-                  </motion.div>
-                </div>
+                <BasicInfoForm
+                  formData={{
+                    name: formData.name,
+                    description: formData.description,
+                    status: formData.status,
+                  }}
+                  onChangeName={(v) => handleInputChange('name', v)}
+                  onChangeStatus={(v) => handleInputChange('status', v)}
+                  onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
+                />
               )}
-
               {currentStep === 1 && (
-                <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
-                  <motion.div
-                    className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
-                  >
-                    <div className="xl:col-span-2 bg-gradient-to-br from-white to-blue-50 border border-blue-200 rounded-xl p-4 sm:p-5 shadow-sm">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-blue-100 rounded-lg">
-                          <Database className="w-4 h-4 text-blue-600" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          {t('createDataContract.sections.objectName')}
-                        </h3>
-                      </div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('createDataContract.labels.dataObjectName')}
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.schema.name}
-                        onChange={(e) =>
-                          handleInputChange('schema', {
-                            ...formData.schema,
-                            name: e.target.value,
-                          })
-                        }
-                        placeholder={t(
-                          'createDataContract.placeholders.objectName'
-                        )}
-                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
-                          formData.schema.name &&
-                          !isValidObjectOrPropertyName(formData.schema.name, t)
-                            .isValid
-                            ? 'border-red-500'
-                            : 'border-gray-300'
-                        }`}
-                      />
-                      {formData.schema.name &&
-                        !isValidObjectOrPropertyName(formData.schema.name, t)
-                          .isValid && (
-                          <p className="mt-1 text-sm text-red-600">
-                            {
-                              isValidObjectOrPropertyName(
-                                formData.schema.name,
-                                t
-                              ).errorMessage
-                            }
-                          </p>
-                        )}
-                    </div>
-                    <div className="bg-gradient-to-br from-white to-purple-50 border border-purple-200 rounded-xl p-4 sm:p-5 shadow-sm">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-purple-100 rounded-lg">
-                          <Columns className="w-4 h-4 text-purple-600" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          {t('createDataContract.sections.physicalType')}
-                        </h3>
-                      </div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        {t('createDataContract.labels.physicalType')}
-                      </label>
-                      <div className="space-y-2">
-                        {DATA_OBJECT_TYPES.map((type) => {
-                          const TypeIcon = type.icon;
-                          return (
-                            <motion.button
-                              key={type.value}
-                              disabled={type.disabled}
-                              onClick={() =>
-                                handleInputChange('schema', {
-                                  ...formData.schema,
-                                  physicalType: type.value,
-                                })
-                              }
-                              className={`flex items-center gap-3 w-full p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                type.disabled
-                                  ? 'cursor-not-allowed opacity-50 bg-gray-100 border-gray-100 text-gray-400'
-                                  : formData.schema.physicalType === type.value
-                                    ? 'border-primary bg-primary/10 text-primary'
-                                    : 'border-gray-200 hover:border-gray-300 bg-white'
-                              }`}
-                              whileHover={!type.disabled ? { scale: 1.02 } : {}}
-                              whileTap={!type.disabled ? { scale: 0.98 } : {}}
-                            >
-                              <TypeIcon className="w-4 h-4" />
-                              <span className="font-medium">{type.label}</span>
-                            </motion.button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </motion.div>
-
-                  <motion.div
-                    className="bg-gradient-to-br from-white to-gray-50 border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm"
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.2 }}
-                  >
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-100 rounded-lg">
-                          <TableIcon className="w-4 h-4 text-gray-600" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          {t('createDataContract.sections.properties')}
-                        </h3>
-                      </div>
-
-                      <motion.button
-                        onClick={() => setIsAddingProperty(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors w-full sm:w-auto justify-center"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <Plus className="w-4 h-4" />
-                        {t('createDataContract.buttons.addProperty')}
-                      </motion.button>
-                    </div>
-                    <AnimatePresence>
-                      {formData.schema.properties.length > 0 && (
-                        <motion.div
-                          className="mb-4"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                        >
-                          <div className="bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg p-3 sm:p-4">
-                            {/* Desktop Table View */}
-                            <div className="hidden lg:block">
-                              <div className="grid grid-cols-12 gap-4 font-medium text-sm text-gray-700 mb-3 px-2">
-                                <div className="col-span-4 flex items-center gap-2">
-                                  <Hash className="w-4 h-4 text-primary" />
-                                  {t('createDataContract.labels.propertyName')}
-                                </div>
-                                <div className="col-span-3 flex items-center gap-2">
-                                  <Database className="w-4 h-4 text-primary" />
-                                  {t('createDataContract.labels.type')}
-                                </div>
-                                <div className="col-span-4 flex items-center gap-2">
-                                  <Shield className="w-4 h-4 text-primary" />
-                                  {t('createDataContract.labels.constraints')}
-                                </div>
-                                <div className="col-span-1 text-center">
-                                  {t('createDataContract.labels.actions')}
-                                </div>
-                              </div>
-                              {formData.schema.properties.map(
-                                (property, index) => {
-                                  const typeInfo = LOGICAL_TYPES.find(
-                                    (t) => t.value === property.logicalType
-                                  );
-                                  const TypeIcon = typeInfo?.icon || Hash;
-
-                                  return (
-                                    <motion.div
-                                      key={index}
-                                      className="grid grid-cols-12 gap-4 items-center py-3 px-2 bg-white rounded-lg mb-2 shadow-sm border border-primary/10"
-                                      initial={{ opacity: 0, y: 20 }}
-                                      animate={{ opacity: 1, y: 0 }}
-                                      transition={{ delay: index * 0.1 }}
-                                      whileHover={{ scale: 1.01 }}
-                                    >
-                                      <div className="col-span-4 font-semibold text-gray-900 flex items-center gap-2">
-                                        <Hash className="w-4 h-4 text-gray-400" />
-                                        {property.name}
-                                      </div>
-                                      <div className="col-span-3">
-                                        <div
-                                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-white text-sm font-medium ${typeInfo?.color || 'bg-gray-500'}`}
-                                        >
-                                          <TypeIcon className="w-3 h-3" />
-                                          {property.logicalType.toUpperCase()}
-                                        </div>
-                                      </div>
-                                      <div className="col-span-4">
-                                        <div className="flex flex-wrap gap-1">
-                                          {property.constraints?.map(
-                                            (
-                                              constraint:
-                                                | string
-                                                | number
-                                                | boolean
-                                                | ReactElement<
-                                                    any,
-                                                    | string
-                                                    | JSXElementConstructor<any>
-                                                  >
-                                                | ReactFragment
-                                                | null
-                                                | undefined,
-                                              idx: Key | null | undefined
-                                            ) => {
-                                              const constraintInfo =
-                                                AVAILABLE_CONSTRAINTS.find(
-                                                  (c) => c.value === constraint
-                                                );
-                                              const ConstraintIcon =
-                                                constraintInfo?.icon || Shield;
-
-                                              return (
-                                                <div
-                                                  key={idx}
-                                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs font-medium ${constraintInfo?.color || 'bg-gray-500'}`}
-                                                >
-                                                  <ConstraintIcon className="w-3 h-3" />
-                                                  {constraint}
-                                                </div>
-                                              );
-                                            }
-                                          )}
-                                        </div>
-                                      </div>
-                                      <div className="col-span-1 flex justify-center gap-1">
-                                        <motion.button
-                                          onClick={() =>
-                                            startEditProperty(index)
-                                          }
-                                          className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
-                                          whileHover={{ scale: 1.1 }}
-                                          whileTap={{ scale: 0.9 }}
-                                        >
-                                          <Edit3 className="w-4 h-4" />
-                                        </motion.button>
-                                        <motion.button
-                                          onClick={() => removeProperty(index)}
-                                          className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
-                                          whileHover={{ scale: 1.1 }}
-                                          whileTap={{ scale: 0.9 }}
-                                        >
-                                          <Trash2 className="w-4 h-4" />
-                                        </motion.button>
-                                      </div>
-                                    </motion.div>
-                                  );
-                                }
-                              )}
-                            </div>
-
-                            <div className="lg:hidden space-y-3">
-                              {formData.schema.properties.map(
-                                (property, index) => {
-                                  const typeInfo = LOGICAL_TYPES.find(
-                                    (t) => t.value === property.logicalType
-                                  );
-                                  const TypeIcon = typeInfo?.icon || Hash;
-
-                                  return (
-                                    <motion.div
-                                      key={index}
-                                      className="bg-white rounded-lg p-4 shadow-sm border border-primary/10"
-                                      initial={{ opacity: 0, y: 20 }}
-                                      animate={{ opacity: 1, y: 0 }}
-                                      transition={{ delay: index * 0.1 }}
-                                    >
-                                      <div className="flex items-center justify-between mb-3">
-                                        <div className="font-semibold text-gray-900 flex items-center gap-2">
-                                          <Hash className="w-4 h-4 text-gray-400" />
-                                          {property.name}
-                                        </div>
-                                        <div className="flex gap-1">
-                                          <motion.button
-                                            onClick={() =>
-                                              startEditProperty(index)
-                                            }
-                                            className="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
-                                            whileHover={{ scale: 1.1 }}
-                                            whileTap={{ scale: 0.9 }}
-                                          >
-                                            <Edit3 className="w-4 h-4" />
-                                          </motion.button>
-                                          <motion.button
-                                            onClick={() =>
-                                              removeProperty(index)
-                                            }
-                                            className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
-                                            whileHover={{ scale: 1.1 }}
-                                            whileTap={{ scale: 0.9 }}
-                                          >
-                                            <Trash2 className="w-4 h-4" />
-                                          </motion.button>
-                                        </div>
-                                      </div>
-                                      <div className="space-y-2">
-                                        <div
-                                          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-white text-sm font-medium ${typeInfo?.color || 'bg-gray-500'}`}
-                                        >
-                                          <TypeIcon className="w-3 h-3" />
-                                          {property.logicalType.toUpperCase()}
-                                        </div>
-                                        {Array.isArray(property.constraints) &&
-                                          property.constraints?.length > 0 && (
-                                            <div className="flex flex-wrap gap-1">
-                                              {property.constraints?.map(
-                                                (
-                                                  constraint:
-                                                    | string
-                                                    | number
-                                                    | boolean
-                                                    | ReactElement<
-                                                        any,
-                                                        | string
-                                                        | JSXElementConstructor<any>
-                                                      >
-                                                    | ReactFragment
-                                                    | null
-                                                    | undefined,
-                                                  idx: Key | null | undefined
-                                                ) => {
-                                                  const constraintInfo =
-                                                    AVAILABLE_CONSTRAINTS.find(
-                                                      (c) =>
-                                                        c.value === constraint
-                                                    );
-                                                  const ConstraintIcon =
-                                                    constraintInfo?.icon ||
-                                                    Shield;
-
-                                                  return (
-                                                    <div
-                                                      key={idx}
-                                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-white text-xs font-medium ${constraintInfo?.color || 'bg-gray-500'}`}
-                                                    >
-                                                      <ConstraintIcon className="w-3 h-3" />
-                                                      {constraint}
-                                                    </div>
-                                                  );
-                                                }
-                                              )}
-                                            </div>
-                                          )}
-                                      </div>
-                                    </motion.div>
-                                  );
-                                }
-                              )}
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    <AnimatePresence>
-                      {isAddingProperty && (
-                        <motion.div
-                          className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 300,
-                            damping: 30,
-                          }}
-                        >
-                          <div className="flex items-center justify-between mb-4">
-                            <h4 className="font-semibold text-gray-900 flex items-center gap-2">
-                              <Plus className="w-4 h-4 text-primary" />
-                              {editingProperty !== null
-                                ? t('createDataContract.sections.editProperty')
-                                : t(
-                                    'createDataContract.sections.addNewProperty'
-                                  )}
-                            </h4>
-                            <button
-                              onClick={() => {
-                                setIsAddingProperty(false);
-                                setEditingProperty(null);
-                                setNewProperty({
-                                  name: '',
-                                  logicalType: '',
-                                  constraints: [],
-                                });
-                              }}
-                              className="p-1 hover:bg-gray-200 rounded"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-
-                          <div className="space-y-4">
-                            <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {t('createDataContract.labels.propertyName')}
-                              </label>
-                              <input
-                                type="text"
-                                value={newProperty.name}
-                                onChange={(e) =>
-                                  setNewProperty({
-                                    ...newProperty,
-                                    name: e.target.value,
-                                  })
-                                }
-                                placeholder={t(
-                                  'createDataContract.placeholders.propertyName'
-                                )}
-                                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
-                                  newProperty.name &&
-                                  !isValidObjectOrPropertyName(
-                                    newProperty.name,
-                                    t
-                                  ).isValid
-                                    ? 'border-red-500'
-                                    : 'border-gray-300'
-                                }`}
-                              />
-                              {newProperty.name &&
-                                !isValidObjectOrPropertyName(
-                                  newProperty.name,
-                                  t
-                                ).isValid && (
-                                  <p className="mt-1 text-sm text-red-600">
-                                    {
-                                      isValidObjectOrPropertyName(
-                                        newProperty.name,
-                                        t
-                                      ).errorMessage
-                                    }
-                                  </p>
-                                )}
-                            </div>
-
-                            <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {t('createDataContract.labels.logicalType')}
-                              </label>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-                                {LOGICAL_TYPES.map((type) => {
-                                  const TypeIcon = type.icon;
-                                  return (
-                                    <motion.button
-                                      key={type.value}
-                                      onClick={() =>
-                                        setNewProperty({
-                                          ...newProperty,
-                                          logicalType: type.value,
-                                        })
-                                      }
-                                      className={`flex flex-col sm:flex-row items-center gap-2 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                        newProperty.logicalType === type.value
-                                          ? 'border-primary bg-primary/10 text-primary'
-                                          : 'border-gray-200 hover:border-gray-300 bg-white'
-                                      }`}
-                                      whileHover={{ scale: 1.02 }}
-                                      whileTap={{ scale: 0.98 }}
-                                    >
-                                      <div
-                                        className={`p-1 rounded ${type.color} text-white`}
-                                      >
-                                        <TypeIcon className="w-3 h-3" />
-                                      </div>
-                                      <span className="text-xs sm:text-sm font-medium text-center">
-                                        {type.label}
-                                      </span>
-                                    </motion.button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {t('createDataContract.labels.constraints')}
-                              </label>
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-                                {AVAILABLE_CONSTRAINTS.map((constraint) => {
-                                  const ConstraintIcon = constraint.icon;
-                                  const isSelected =
-                                    newProperty.constraints.includes(
-                                      constraint.value
-                                    );
-
-                                  return (
-                                    <motion.button
-                                      key={constraint.value}
-                                      onClick={() =>
-                                        toggleConstraint(constraint.value)
-                                      }
-                                      className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                        isSelected
-                                          ? 'border-primary bg-primary/10 text-primary'
-                                          : 'border-gray-200 hover:border-gray-300 bg-white'
-                                      }`}
-                                      whileHover={{ scale: 1.02 }}
-                                      whileTap={{ scale: 0.98 }}
-                                    >
-                                      <div
-                                        className={`p-1 rounded ${constraint.color} text-white`}
-                                      >
-                                        <ConstraintIcon className="w-3 h-3" />
-                                      </div>
-                                      <span className="text-sm font-medium">
-                                        {constraint.label}
-                                      </span>
-                                      {isSelected && (
-                                        <motion.div
-                                          initial={{ scale: 0 }}
-                                          animate={{ scale: 1 }}
-                                          className="ml-auto"
-                                        >
-                                          <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
-                                        </motion.div>
-                                      )}
-                                    </motion.button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                              <motion.button
-                                onClick={handleAddProperty}
-                                disabled={!isPropertyValid()}
-                                className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                              >
-                                <Save className="w-4 h-4" />
-                                {editingProperty !== null
-                                  ? t('createDataContract.buttons.update')
-                                  : t('createDataContract.buttons.add')}
-                              </motion.button>
-
-                              <button
-                                onClick={() => {
-                                  setIsAddingProperty(false);
-                                  setEditingProperty(null);
-                                  setNewProperty({
-                                    name: '',
-                                    logicalType: '',
-                                    constraints: [],
-                                  });
-                                }}
-                                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                              >
-                                {t('createDataContract.buttons.cancel')}
-                              </button>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </motion.div>
-                </div>
+                <SchemaForm
+                  schema={formData.schema}
+                  onSchemaChange={(schema) =>
+                    handleInputChange('schema', schema)
+                  }
+                  isAddingProperty={isAddingProperty}
+                  setIsAddingProperty={setIsAddingProperty}
+                  newProperty={newProperty}
+                  setNewProperty={setNewProperty}
+                  editingProperty={editingProperty}
+                  setEditingProperty={setEditingProperty}
+                  handleAddProperty={handleAddProperty}
+                  removeProperty={removeProperty}
+                />
               )}
 
               {currentStep === 2 && (
-                <div className="max-w-7xl mx-auto">
-                  <motion.div
-                    className="bg-gradient-to-br from-white to-green-50 border border-green-200 rounded-xl p-4 sm:p-5 shadow-sm"
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
-                  >
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-green-100 rounded-lg">
-                          <TableIcon className="w-4 h-4 text-green-600" />
-                        </div>
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                          {t('createDataContract.sections.sampleData')}
-                        </h3>
-                      </div>
-
-                      <motion.button
-                        onClick={addDummyRow}
-                        disabled={dummyRows.length >= 10}
-                        className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto justify-center"
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <Plus className="w-4 h-4" />
-                        {t('createDataContract.buttons.addRow')}
-                      </motion.button>
-                    </div>
-
-                    {formData.schema.properties.length > 0 ? (
-                      <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-3 sm:p-4">
-                        <div className="overflow-x-auto">
-                          <table className="w-full min-w-full">
-                            <thead>
-                              <tr className="border-b-2 border-primary/20">
-                                {formData.schema.properties.map(
-                                  (prop, index) => {
-                                    const typeInfo = LOGICAL_TYPES.find(
-                                      (t) => t.value === prop.logicalType
-                                    );
-                                    const TypeIcon = typeInfo?.icon || Hash;
-
-                                    return (
-                                      <motion.th
-                                        key={prop.name}
-                                        className="text-left p-2 sm:p-3 font-semibold text-gray-900 min-w-[120px]"
-                                        initial={{ opacity: 0, y: -10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: index * 0.1 }}
-                                      >
-                                        <div className="flex items-center gap-2">
-                                          <div
-                                            className={`p-1 rounded ${typeInfo?.color || 'bg-gray-500'} text-white`}
-                                          >
-                                            <TypeIcon className="w-3 h-3" />
-                                          </div>
-                                          <div>
-                                            <div className="font-semibold text-sm sm:text-base">
-                                              {prop.name}
-                                            </div>
-                                            <div className="text-xs text-gray-500 font-normal">
-                                              {prop.logicalType.toUpperCase()}
-                                            </div>
-                                          </div>
-                                        </div>
-                                      </motion.th>
-                                    );
-                                  }
-                                )}
-                                {dummyRows.length > 1 && (
-                                  <th className="text-center p-2 sm:p-3 font-semibold text-gray-900 min-w-[80px]">
-                                    {t('createDataContract.labels.actions')}
-                                  </th>
-                                )}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <AnimatePresence>
-                                {dummyRows.map((row, rowIndex) => (
-                                  <motion.tr
-                                    key={rowIndex}
-                                    className="border-b border-gray-100 hover:bg-white/70 transition-colors"
-                                    initial={{ opacity: 0, x: -20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    exit={{ opacity: 0, x: 20 }}
-                                    transition={{ delay: rowIndex * 0.05 }}
-                                  >
-                                    {formData.schema.properties.map((prop) => (
-                                      <td key={prop.name} className="p-2">
-                                        <input
-                                          type="text"
-                                          value={row[prop.name] || ''}
-                                          onChange={(e) => {
-                                            handleDummyDataChange(
-                                              rowIndex,
-                                              prop.name,
-                                              e.target.value
-                                            );
-                                          }}
-                                          placeholder={t(
-                                            'createDataContract.placeholders.sampleData',
-                                            {
-                                              type: prop.logicalType.toLowerCase(),
-                                            }
-                                          )}
-                                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white text-sm"
-                                        />
-                                      </td>
-                                    ))}
-                                    {dummyRows.length > 1 && (
-                                      <td className="text-center p-2">
-                                        <motion.button
-                                          onClick={() =>
-                                            removeDummyRow(rowIndex)
-                                          }
-                                          className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                                          whileHover={{ scale: 1.1 }}
-                                          whileTap={{ scale: 0.9 }}
-                                        >
-                                          <Trash2 className="w-4 h-4" />
-                                        </motion.button>
-                                      </td>
-                                    )}
-                                  </motion.tr>
-                                ))}
-                              </AnimatePresence>
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-center py-12 text-gray-500">
-                        <motion.div
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          transition={{
-                            type: 'spring',
-                            stiffness: 200,
-                            damping: 20,
-                          }}
-                        >
-                          <Database className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 opacity-50" />
-                          <p className="text-base sm:text-lg font-medium">
-                            {t('createDataContract.noProperties')}
-                          </p>
-                          <p className="text-sm">
-                            {t('createDataContract.defineProperties')}
-                          </p>
-                        </motion.div>
-                      </div>
-                    )}
-                    {dummyDataErrors.length > 0 && (
-                      <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                        <div className="text-sm text-red-600">
-                          {dummyDataErrors.map((error, idx) => (
-                            <p key={idx} className="flex items-center gap-2">
-                              <AlertCircle className="w-4 h-4" />
-                              {error}
-                            </p>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                </div>
+                <DummyDataTableForm
+                  dummyRows={dummyRows}
+                  formData={{
+                    schema: { properties: formData.schema.properties },
+                  }}
+                  dummyDataErrors={dummyDataErrors}
+                  handleDummyDataChange={handleDummyDataChange}
+                  addDummyRow={addDummyRow}
+                  removeDummyRow={removeDummyRow}
+                />
               )}
               {currentStep === 3 && (
-                <div className="max-w-7xl mx-auto">
-                  <motion.div
-                    className="bg-gradient-to-br from-white to-yellow-50 border border-yellow-200 rounded-xl p-4 sm:p-5 shadow-sm"
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
-                  >
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="p-2 bg-yellow-100 rounded-lg">
-                        <Shield className="w-4 h-4 text-yellow-600" />
-                      </div>
-                      <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-                        {t('dataContract.addDataContract.qualityChecksLabel')}
-                      </h3>
-                    </div>
-
-                    {/* Quality Checks Section */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.3 }}
-                    >
-                      {/* Quality Checks Table */}
-                      <div className="mb-6">
-                        <Table className="min-w-full divide-y divide-gray-200 border border-gray-300">
-                          <TableHead className="bg-gray-50">
-                            <TableRow>
-                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckNameLabel'
-                                ) || 'Name'}
-                              </TableHeaderCell>
-                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckLevelLabel'
-                                ) || 'Level'}
-                              </TableHeaderCell>
-                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckQueryLabel'
-                                ) || 'Query'}
-                              </TableHeaderCell>
-                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckConstraintsLabel'
-                                ) || 'Constraints'}
-                              </TableHeaderCell>
-                              <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                {t(
-                                  'dataContract.editDataContract.actionsLabel'
-                                ) || 'Action'}
-                              </TableHeaderCell>
-                            </TableRow>
-                          </TableHead>
-                          <TableBody className="bg-white divide-y divide-gray-200">
-                            {/* Object-level quality checks */}
-                            {formData.schema.quality?.map((qc, qcIndex) => (
-                              <TableRow key={`object-qc-${qcIndex}`}>
-                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                  {qc.name}
-                                </TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                  {t(
-                                    'dataContract.addDataContract.qualityCheckObjectLabel'
-                                  )}{' '}
-                                  : {formData.schema.name}
-                                </TableCell>
-                                <TableCell className="px-6 py-4 text-sm text-gray-900">
-                                  {qc.query}
-                                </TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                  {qc.constraints
-                                    ?.map(
-                                      (c) =>
-                                        `${c.operator}: ${JSON.stringify(c.value)}`
-                                    )
-                                    .join(', ') || 'None'}
-                                </TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                  <Button
-                                    size="sm"
-                                    onClick={() =>
-                                      handleRemoveQualityCheck(null, qcIndex)
-                                    }
-                                  >
-                                    {t(
-                                      'dataContract.editDataContract.deleteButton'
-                                    ) || 'Delete'}
-                                  </Button>
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                            {/* Property-level quality checks */}
-                            {formData.schema.properties?.flatMap(
-                              (prop, index) =>
-                                prop.quality?.map((qc, qcIndex) => (
-                                  <TableRow
-                                    key={`property-${prop.name}-${index}-qc-${qcIndex}`}
-                                  >
-                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                      {qc.name}
-                                    </TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                      {t(
-                                        'dataContract.addDataContract.qualityCheckPropertyLabel'
-                                      )}{' '}
-                                      : {prop.name}
-                                    </TableCell>
-                                    <TableCell className="px-6 py-4 text-sm text-gray-900">
-                                      {qc.query}
-                                    </TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                      {qc.constraints
-                                        ?.map(
-                                          (c) =>
-                                            `${c.operator}: ${JSON.stringify(c.value)}`
-                                        )
-                                        .join(', ') || 'None'}
-                                    </TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                      <Button
-                                        size="sm"
-                                        onClick={() =>
-                                          handleRemoveQualityCheck(
-                                            index,
-                                            qcIndex
-                                          )
-                                        }
-                                      >
-                                        {t(
-                                          'dataContract.editDataContract.deleteButton'
-                                        ) || 'Delete'}
-                                      </Button>
-                                    </TableCell>
-                                  </TableRow>
-                                ))
-                            )}
-                          </TableBody>
-                        </Table>
-                      </div>
-
-                      {/* Add New Quality Check Form */}
-                      <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30">
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckNameLabel'
-                                )}
-                              </label>
-                              <input
-                                type="text"
-                                value={newQualityCheck.name}
-                                onChange={(e) =>
-                                  setNewQualityCheck({
-                                    ...newQualityCheck,
-                                    name: e.target.value,
-                                  })
-                                }
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckLevelLabel'
-                                )}
-                              </label>
-                              <div className="flex space-x-2">
-                                {QUALITY_CHECK_LEVELS.map((level) => (
-                                  <motion.button
-                                    key={level}
-                                    onClick={() =>
-                                      setNewQualityCheck({
-                                        ...newQualityCheck,
-                                        level,
-                                        property:
-                                          level === 'Object'
-                                            ? ''
-                                            : newQualityCheck.property,
-                                      })
-                                    }
-                                    className={`flex-1 px-4 py-2 rounded-lg border-2 transition-all ${
-                                      newQualityCheck.level === level
-                                        ? 'border-primary bg-primary/10 text-primary'
-                                        : 'border-gray-200 hover:border-gray-300 bg-white'
-                                    }`}
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                  >
-                                    {level}
-                                  </motion.button>
-                                ))}
-                              </div>
-                            </div>
-
-                            {newQualityCheck.level === 'Property' && (
-                              <div className="sm:col-span-2">
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                  {t(
-                                    'dataContract.addDataContract.qualityCheckPropertyLabel'
-                                  )}
-                                </label>
-                                <select
-                                  value={newQualityCheck.property}
-                                  onChange={(e) =>
-                                    setNewQualityCheck({
-                                      ...newQualityCheck,
-                                      property: e.target.value,
-                                    })
-                                  }
-                                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                >
-                                  <option value="">
-                                    {' '}
-                                    {t(
-                                      'dataContract.addDataContract.qualityCheckSelectPropertyLabel'
-                                    )}{' '}
-                                  </option>
-                                  {formData.schema.properties.map((prop) => (
-                                    <option key={prop.name} value={prop.name}>
-                                      {prop.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            )}
-                            <div className="sm:col-span-2">
-                              <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {t(
-                                  'dataContract.addDataContract.qualityCheckTypeLabel'
-                                ) || 'Type'}
-                              </label>
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-                                {QUALITY_CHECK_TYPES.map((type) => {
-                                  const TypeIcon = type.icon;
-                                  return (
-                                    <motion.button
-                                      key={type.value}
-                                      onClick={() =>
-                                        setNewQualityCheck({
-                                          ...newQualityCheck,
-                                          type: type.value,
-                                        })
-                                      }
-                                      className={`flex items-center gap-2 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                                        newQualityCheck.type === type.value
-                                          ? 'border-primary bg-primary/10 text-primary'
-                                          : 'border-gray-200 hover:border-gray-300 bg-white'
-                                      }`}
-                                      whileHover={{ scale: 1.02 }}
-                                      whileTap={{ scale: 0.98 }}
-                                    >
-                                      <div
-                                        className={`p-1 rounded ${type.color} text-white`}
-                                      >
-                                        <TypeIcon className="w-3 h-3" />
-                                      </div>
-                                      <span className="text-xs sm:text-sm font-medium">
-                                        {type.label}
-                                      </span>
-                                      {newQualityCheck.type === type.value && (
-                                        <motion.div
-                                          initial={{ scale: 0 }}
-                                          animate={{ scale: 1 }}
-                                          className="ml-auto"
-                                        >
-                                          <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
-                                        </motion.div>
-                                      )}
-                                    </motion.button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Query field */}
-                          <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                              {t(
-                                'dataContract.addDataContract.qualityCheckQueryLabel'
-                              )}
-                            </label>
-                            <textarea
-                              value={newQualityCheck.query}
-                              onChange={(e) =>
-                                setNewQualityCheck({
-                                  ...newQualityCheck,
-                                  query: e.target.value,
-                                })
-                              }
-                              rows={5}
-                              placeholder={t(
-                                'dataContract.addDataContract.qualityCheckQueryPlaceholder'
-                              )}
-                              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none font-mono text-sm"
-                            />
-                          </div>
-
-                          {/* Constraints section */}
-                          <div className="space-y-4">
-                            <label className="block text-sm font-medium text-gray-700">
-                              {t(
-                                'dataContract.addDataContract.qualityCheckConstraintsLabel'
-                              )}
-                            </label>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                              <select
-                                value={newConstraint.operator}
-                                onChange={(e) =>
-                                  setNewConstraint({
-                                    ...newConstraint,
-                                    operator: e.target.value,
-                                    value: '',
-                                    valueMin: '',
-                                    valueMax: '',
-                                  })
-                                }
-                                className="sm:col-span-3 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                              >
-                                <option value="">
-                                  {' '}
-                                  {t(
-                                    'dataContract.addDataContract.constraintSelectOperatorLabel'
-                                  )}{' '}
-                                </option>
-                                {QUALITY_CHECK_OPERATORS.map((operator) => (
-                                  <option key={operator} value={operator}>
-                                    {operator}
-                                  </option>
-                                ))}
-                              </select>
-
-                              {['mustBeBetween', 'mustNotBeBetween'].includes(
-                                newConstraint.operator
-                              ) ? (
-                                <>
-                                  <input
-                                    type="text"
-                                    value={newConstraint.valueMin}
-                                    onChange={(e) =>
-                                      setNewConstraint({
-                                        ...newConstraint,
-                                        valueMin: e.target.value,
-                                      })
-                                    }
-                                    placeholder={t(
-                                      'dataContract.addDataContract.constraintMinValueLabel'
-                                    )}
-                                    className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                  />
-                                  <input
-                                    type="text"
-                                    value={newConstraint.valueMax}
-                                    onChange={(e) =>
-                                      setNewConstraint({
-                                        ...newConstraint,
-                                        valueMax: e.target.value,
-                                      })
-                                    }
-                                    placeholder={t(
-                                      'dataContract.addDataContract.constraintMaxValueLabel'
-                                    )}
-                                    className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                  />
-                                </>
-                              ) : (
-                                <input
-                                  type="text"
-                                  value={newConstraint.value}
-                                  onChange={(e) =>
-                                    setNewConstraint({
-                                      ...newConstraint,
-                                      value: e.target.value,
-                                    })
-                                  }
-                                  placeholder={t(
-                                    'dataContract.addDataContract.constraintValueLabel'
-                                  )}
-                                  className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                                />
-                              )}
-
-                              <button
-                                onClick={handleAddConstraint}
-                                disabled={!isConstraintValid()}
-                                className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                              >
-                                {t(
-                                  'dataContract.addDataContract.addConstraintButton'
-                                )}
-                              </button>
-                            </div>
-
-                            {/* Constraints list */}
-                            <div className="mt-4 bg-white rounded-lg p-4 border border-gray-200">
-                              <h4 className="text-sm font-medium text-gray-700 mb-2">
-                                {t(
-                                  'dataContract.addDataContract.currentConstraintsLabel'
-                                )}
-                              </h4>
-                              {newQualityCheck.constraints.length > 0 ? (
-                                <ul className="space-y-2">
-                                  {newQualityCheck.constraints.map(
-                                    (constraint, index) => (
-                                      <li
-                                        key={index}
-                                        className="flex justify-between items-center p-2 bg-gray-50 rounded"
-                                      >
-                                        <span className="text-sm">
-                                          {constraint.operator}:{' '}
-                                          {JSON.stringify(constraint.value)}
-                                        </span>
-                                        <button
-                                          onClick={() =>
-                                            setNewQualityCheck({
-                                              ...newQualityCheck,
-                                              constraints:
-                                                newQualityCheck.constraints.filter(
-                                                  (_, i) => i !== index
-                                                ),
-                                            })
-                                          }
-                                          className="text-red-500 hover:text-red-700"
-                                        >
-                                          <Trash2 className="w-4 h-4" />
-                                        </button>
-                                      </li>
-                                    )
-                                  )}
-                                </ul>
-                              ) : (
-                                <p className="text-sm text-gray-500">
-                                  {t(
-                                    'dataContract.addDataContract.noConstraintsAdded'
-                                  )}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Submit button */}
-                          <div className="flex justify-end pt-4">
-                            <button
-                              onClick={handleAddQualityCheck}
-                              disabled={!isQualityCheckValid()}
-                              className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            >
-                              {t(
-                                'dataContract.addDataContract.addQualityCheckButton'
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                </div>
+                <QualityCheckForm
+                  formData={{
+                    schema: {
+                      name: formData.schema.name,
+                      properties: formData.schema.properties,
+                      quality: formData.schema.quality,
+                    },
+                  }}
+                  newQualityCheck={newQualityCheck}
+                  setNewQualityCheck={setNewQualityCheck}
+                  newConstraint={newConstraint}
+                  setNewConstraint={setNewConstraint}
+                  handleAddConstraint={handleAddConstraint}
+                  handleAddQualityCheck={handleAddQualityCheck}
+                  handleRemoveQualityCheck={handleRemoveQualityCheck}
+                  isConstraintValid={isConstraintValid}
+                  isQualityCheckValid={isQualityCheckValid}
+                />
               )}
             </motion.div>
           </AnimatePresence>
@@ -2307,7 +745,9 @@ export const AddDataContract = ({
               {currentStep < steps.length - 1 ? (
                 <motion.button
                   onClick={nextStep}
-                  disabled={!isStepValid(currentStep)}
+                  disabled={
+                    !(isLastStep ? isFormValid() : isStepValid(currentStep))
+                  }
                   className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
@@ -2320,7 +760,9 @@ export const AddDataContract = ({
                   onClick={() => {
                     handleSubmit(handleSave)();
                   }}
-                  disabled={!isStepValid(currentStep)}
+                  disabled={
+                    !(isLastStep ? isFormValid() : isStepValid(currentStep))
+                  }
                   className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg w-full sm:w-auto"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}

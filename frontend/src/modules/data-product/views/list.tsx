@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
-import { useListDataProductsQuery } from '../data-product';
+import {
+  useBatchDagStatusMutation,
+  useListDataProductsQuery,
+} from '../data-product';
 import ProductCard from '../components/ProductCard';
 import {
   Button,
@@ -93,10 +96,7 @@ export default function DataProductList() {
     }, 5000);
   };
 
-  if (isLoading || rolesLoading) return <p>{t('dataProductList.loading')}</p>;
-  if (isError || rolesError)
-    return <p>{t('dataProductList.errorLoadingData')}</p>;
-
+  // Compute derived lists for current page (safe even during loading)
   const sortedProducts = [...(DataProduct?.resources || [])].sort(
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
@@ -137,6 +137,39 @@ export default function DataProductList() {
     (currentPage - 1) * 6,
     currentPage * 6
   );
+
+  // Batch DAG status fetching for visible items (hooks must be before any early return)
+  const [fetchBatchDagStatus, { data: batchStatusData }] =
+    useBatchDagStatusMutation();
+  const [dagStatuses, setDagStatuses] = useState<Record<string, string>>({});
+
+  const visibleNames = useMemo(
+    () => currentItems.map((p: any) => p.name).filter(Boolean),
+    [currentItems]
+  );
+
+  // Fire at most once per distinct visible set (no polling)
+  const lastRequestedKeyRef = useRef<string>('');
+  const namesKey = useMemo(
+    () => (visibleNames.length ? [...visibleNames].sort().join(',') : ''),
+    [visibleNames]
+  );
+  useEffect(() => {
+    if (!namesKey) return;
+    if (lastRequestedKeyRef.current === namesKey) return;
+    lastRequestedKeyRef.current = namesKey;
+    fetchBatchDagStatus({ names: visibleNames });
+  }, [namesKey, fetchBatchDagStatus, visibleNames]);
+
+  useEffect(() => {
+    if (batchStatusData?.statuses) {
+      setDagStatuses((prev) => ({ ...prev, ...batchStatusData.statuses }));
+    }
+  }, [batchStatusData, setDagStatuses]);
+
+  if (isLoading || rolesLoading) return <p>{t('dataProductList.loading')}</p>;
+  if (isError || rolesError)
+    return <p>{t('dataProductList.errorLoadingData')}</p>;
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
@@ -315,15 +348,12 @@ export default function DataProductList() {
                   onClick={openLightweightSidebar}
                   disabled={isCreatingProduct}
                   className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  data-testid="lightweight-open-button"
                 >
-                  <div className="w-8 h-8 bg-yellow-200 rounded-md flex items-center justify-center">
-                    <Zap
-                      size={50}
-                      className="text-yellow-600"
-                      strokeWidth={2.5}
-                    />
+                  <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
+                    <Zap size={50} className="text-primary" strokeWidth={2.5} />
                   </div>
-                  <span className="text-base font-medium text-yellow-600">
+                  <span className="text-base font-medium text-primary-600">
                     {t('dataProductList.lightweightButton') ||
                       'Create Lightweight'}
                   </span>
@@ -549,7 +579,6 @@ export default function DataProductList() {
                               noConsumer={product.consumers || '0'}
                               update={product.last_update || 'Unknown'}
                               team={product.team || 'Unknown'}
-                              calloutTitle={product.name}
                               edit={
                                 canEdit
                                   ? () => openEditSidebar(product)
@@ -557,7 +586,7 @@ export default function DataProductList() {
                               }
                               productId={product.id}
                               disabled={!canView || isCreatingProduct}
-                              isLightweight={product.is_lightweight}
+                              dagStatus={dagStatuses[product.name]}
                               selectable={
                                 isMergeMode &&
                                 (hasRole(`${product.id}_owner`) ||
@@ -619,7 +648,8 @@ export default function DataProductList() {
                   <button
                     onClick={openLightweightSidebar}
                     disabled={isCreatingProduct}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-500 hover:bg-yellow-600 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    data-testid="lightweight-open-button"
                   >
                     <Zap size={16} />
                     {t('dataProductList.lightweightButton') ||

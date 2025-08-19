@@ -38,7 +38,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="product-step">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -73,6 +73,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               value={formData.name}
               onChange={(e) => handleInputChange('name', e.target.value)}
               className="transition-all duration-200 hover:border-primary-300"
+              data-testid="product-name-input"
             />
             {errors.name && (
               <motion.p
@@ -105,6 +106,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               value={formData.domain}
               onChange={(e) => handleInputChange('domain', e.target.value)}
               className="transition-all duration-200 hover:border-primary-300"
+              data-testid="product-domain-input"
             />
             {errors.domain && (
               <motion.p
@@ -143,6 +145,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               }}
               placeholder={t('lightweightProduct.productStep.teamPlaceholder')}
               className="transition-all duration-200 hover:border-primary-300"
+              data-testid="product-team-select"
             >
               {teamsList?.teams.map((team: Team) => (
                 <SelectItem key={team.id} value={team.id}>
@@ -195,6 +198,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               onChange={(e) => handleInputChange('description', e.target.value)}
               className="transition-all duration-200 hover:border-primary-300"
               rows={4}
+              data-testid="product-description-input"
             />
             {errors.description && (
               <motion.p
@@ -226,6 +230,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center space-x-1 px-3 py-1 text-xs bg-primary-100 text-primary-700 rounded-full hover:bg-primary-200 transition-colors duration-200"
                 onClick={handleTagDialogOpen}
+                data-testid="product-add-tag"
               >
                 <Plus className="w-3 h-3" />
                 <span>{t('lightweightProduct.productStep.addNewTag')}</span>
@@ -236,6 +241,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               onValueChange={(values) => handleInputChange('tags', values)}
               placeholder={t('lightweightProduct.productStep.tagsPlaceholder')}
               className="transition-all duration-200 hover:border-primary-300"
+              data-testid="product-tags-multiselect"
             >
               {tags.map((tag) => (
                 <MultiSelectItem key={tag.id} value={tag.id}>

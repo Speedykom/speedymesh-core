@@ -32,7 +32,6 @@ class DataProduct(models.Model):
     domain = models.TextField()
     team_id = models.TextField(null=True, blank=True)
     access_type = models.TextField()
-    is_lightweight = models.BooleanField(default=False, help_text="Flag indicating if this is a lightweight data product")
     tags = models.ManyToManyField(
         Tag, 
         related_name='data_products', 

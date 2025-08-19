@@ -18,25 +18,29 @@ class DataProductSerializer(serializers.ModelSerializer):
         }
 
 class LightweightDataProductSerializer(serializers.ModelSerializer):
-    """Serializer for creating lightweight data products with minimal required fields."""
-    data_contract = serializers.JSONField(required=True, help_text="Minimal data contract information")
+    """Serializer for creating lightweight data products with minimal required fields.
+    Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,
+    an inline data_contract JSON is still accepted but optional.
+    """
+    data_contract_id = serializers.UUIDField(required=True, help_text="ID of the data contract to associate")
+    data_contract = serializers.JSONField(required=False, help_text="Minimal data contract information (optional)")
     
     class Meta:
         model = DataProduct
         fields = ['name', 'description', 'owner_id', 'owner_name', 'domain', 'team', 'team_id',
-                 'data', 'data_pipeline', 'is_lightweight', 'data_contract', 'tags']
+                 'data', 'data_pipeline', 'data_contract_id', 'data_contract', 'tags']
         extra_kwargs = {
             'owner_name': {'required': False},
             'description': {'required': True},
             'domain': {'required': True},
             'data': {'required': True},
             'data_pipeline': {'required': True},
-            'is_lightweight': {'default': False},
         }
     
     def create(self, validated_data):
-        # Extract data_contract from validated_data (it's not a field in the DataProduct model)
-        data_contract_data = validated_data.pop('data_contract', None)
+        # Extract non-model fields from validated_data (they are not part of DataProduct model)
+        validated_data.pop('data_contract', None)
+        validated_data.pop('data_contract_id', None)
         
         # Set default values for required fields that aren't needed for lightweight products
         validated_data['quality_metrics'] = validated_data.get('quality_metrics', {})
@@ -58,8 +62,7 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
         if tags:
             data_product.tags.set(tags)
         
-        # TODO: Create data contract using data_contract_data
-        # This would be handled in the view after creating the data product
+        # Note: Data contract fetching/association is handled in the view after creating the data product
         
         return data_product
 

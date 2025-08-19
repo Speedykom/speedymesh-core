@@ -11,12 +11,13 @@ from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
 from core.settings import EMAIL_HOST_USER
 from django.core.mail import send_mail
 from utils.yaml_generator import DataProductYamlGenerator
-from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms, generate_lightweight_hop_pipeline
+from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from urllib.parse import unquote
 
 import pandas as pd
 import pyarrow.parquet as pq
 import requests
+import time
 from ruamel.yaml import YAML
 
 from django.core.exceptions import ObjectDoesNotExist
@@ -44,7 +45,7 @@ from utils.minio import client
 from .models import DataProduct, ValidationResult, Tag
 from .serializers import DataProductSerializer, ValidationResultSerializer, LightweightDataProductSerializer
 from .tasks import trigger_keycloak_role_setup
-from datetime import date
+from datetime import datetime, date
 import requests
 import logging
 import json
@@ -57,6 +58,7 @@ import io
 from supersets.views import SupersetAPI
 # AirflowInstance is defined directly in this file
 from utils.notification_service import NotificationService
+from data_contract.models import DataContract
 
 logger = logging.getLogger(__name__)
 from tag.models import Tag
@@ -110,6 +112,62 @@ class DataProductViewSet(ViewSet):
     def __init__(self):
         self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
         self.notification_service = NotificationService()
+
+    def _compute_superset_urls(self):
+        """Compute Superset root and API base URLs from env.
+        Priority:
+          1) NGINX_SUPERSET_DOMAIN_NAME + DOMAIN_SUFFIX -> https://<resolved-host>
+          1b) NGINX_SUPERSET_GUEST_DOMAIN_NAME + DOMAIN_SUFFIX (fallback)
+          2) SUPERSET_PUBLIC_URL (supports ${DOMAIN_SUFFIX})
+          3) SUPERSET_BASE_URL (may include /api/v1) -> strip to root and add /api/v1 for API
+        Returns: (superset_root_url, superset_api_base_url)
+        """
+        try:
+            domain_suffix = os.getenv("DOMAIN_SUFFIX", "").strip()
+            def resolve_host(value: str) -> str:
+                v = (value or "").strip()
+                if not v:
+                    return ""
+                # Replace ${DOMAIN_SUFFIX}
+                v = re.sub(r"\$\{DOMAIN_SUFFIX\}", domain_suffix, v)
+                v = v.lstrip(".") if v.startswith(".") else v
+                # Ensure scheme
+                if not v.startswith("http://") and not v.startswith("https://"):
+                    v = f"https://{v}"
+                return v
+
+            superset_root_url = ""
+
+            # 1) Primary NGINX external host
+            nginx_superset = os.getenv("NGINX_SUPERSET_DOMAIN_NAME", "").strip()
+            if not superset_root_url and nginx_superset:
+                superset_root_url = resolve_host(nginx_superset)
+
+            # 1b) Guest domain fallback
+            if not superset_root_url:
+                nginx_guest = os.getenv("NGINX_SUPERSET_GUEST_DOMAIN_NAME", "").strip()
+                if nginx_guest:
+                    superset_root_url = resolve_host(nginx_guest)
+
+            # 2) Public URL fallback
+            if not superset_root_url:
+                public_url = os.getenv("SUPERSET_PUBLIC_URL", "").strip()
+                if public_url:
+                    superset_root_url = resolve_host(public_url)
+
+            # 3) Legacy base URL (may include /api/v1); use only for shape, never surface :8088 externally
+            if not superset_root_url:
+                superset_base_url = os.getenv("SUPERSET_BASE_URL", "").strip()
+                if superset_base_url:
+                    root = re.sub(r"/api/v\d+$", "", superset_base_url)
+                    superset_root_url = resolve_host(root)
+
+            if superset_root_url:
+                superset_api_base_url = f"{superset_root_url}/api/v1"
+                return superset_root_url, superset_api_base_url
+        except Exception:
+            pass
+        return "", ""
 
     @swagger_auto_schema(
         operation_summary="List all data products",
@@ -265,75 +323,173 @@ class DataProductViewSet(ViewSet):
     def create_lightweight(self, request):
         """Create a lightweight data product with minimal required fields"""
         print("\n\n===== ENTERING create_lightweight method =====")
-        print(f"Request data: {request.data}")
+        try:
+            print(f"Request path: {getattr(request, 'path', '')}")
+            print(f"Request method: {getattr(request, 'method', '')}")
+            print(f"Content-Type: {getattr(getattr(request, 'content_type', None), 'lower', lambda: None)() if hasattr(request, 'content_type') else getattr(request.META, 'CONTENT_TYPE', None)}")
+        except Exception as _meta_e:
+            print(f"Warning: could not print request metadata: {str(_meta_e)}")
+        try:
+            # Keep payload logging concise to avoid huge dumps
+            print(f"Request data keys: {list(getattr(request, 'data', {}).keys())}")
+            if 'data_contract' in getattr(request, 'data', {}):
+                print("Note: Inline 'data_contract' present in request. Backend expects 'data_contract_id' and will fetch server-side.")
+        except Exception as _data_e:
+            print(f"Warning: could not inspect request.data: {str(_data_e)}")
         try:
             print("Getting current user...")
             current_user = get_current_user(request)
-            print(f"Current user: {current_user}")
+            try:
+                print("Current user summary:")
+                print(f" - id: {current_user.get('id')}")
+                print(f" - roles: {current_user.get('roles')}")
+                print(f" - teams: {current_user.get('teams')}")
+            except Exception as _usr_e:
+                print(f"Warning: failed to print user summary: {str(_usr_e)}")
             
-            print("Setting owner information and lightweight flag...")
-            request.data["owner_id"] = current_user["id"]
-            request.data["is_lightweight"] = True
+            print("Setting owner information and preparing payload...")
+            # Build a mutable payload from request.data (it may be immutable QueryDict)
+            try:
+                if hasattr(request, 'data') and hasattr(request.data, 'copy'):
+                    payload = request.data.copy()
+                else:
+                    payload = dict(getattr(request, 'data', {}))
+            except Exception:
+                payload = dict(getattr(request, 'data', {}))
+            # Force owner to be current user to prevent client spoofing
+            payload["owner_id"] = current_user["id"]
             
-            # Extract data contract information
-            print("Extracting data contract information...")
-            data_contract_data = request.data.get("data_contract", {})
-            print(f"Data contract data: {data_contract_data}")
+            # Extract data contract ID and fetch full contract server-side
+            print("Extracting data_contract_id and fetching full contract...")
+            data_contract_id = request.data.get("data_contract_id")
+            print(f"data_contract_id received: {data_contract_id}")
+            if not data_contract_id:
+                return Response(
+                    {"status": "error", "message": "data_contract_id is required"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                contract = DataContract.objects.get(id=data_contract_id)
+                print("Fetched DataContract successfully:")
+                try:
+                    print(f" - id: {getattr(contract, 'id', None)}")
+                    print(f" - name: {getattr(contract, 'name', None)}")
+                    print(f" - version: {getattr(contract, 'version', None)}")
+                    _schema = getattr(contract, 'schema', None)
+                    print(f" - schema type: {type(_schema)}")
+                except Exception as _c_e:
+                    print(f"Warning: could not print contract summary: {str(_c_e)}")
+            except DataContract.DoesNotExist:
+                return Response(
+                    {"status": "error", "message": "DataContract not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            except Exception as e:
+                return Response(
+                    {"status": "error", "message": f"Failed to fetch DataContract: {str(e)}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
             
             # Validate and create the data product
             print("Validating data with LightweightDataProductSerializer...")
-            serializer = LightweightDataProductSerializer(data=request.data)
+            serializer = LightweightDataProductSerializer(data=payload)
             if serializer.is_valid():
                 print("Serializer is valid, saving data product...")
                 data_product = serializer.save()
+                # Safety net: ensure owner_id is correctly set
+                if getattr(data_product, 'owner_id', None) != current_user["id"]:
+                    print("Owner mismatch after save; correcting to current user")
+                    data_product.owner_id = current_user["id"]
+                    data_product.save(update_fields=["owner_id"]) 
                 print(f"Data product created with ID: {data_product.id}")
                 
-                # Create a lightweight pipeline using the data contract
-                print("Creating lightweight pipeline...")
-                # Convert UUID to string before slicing
-                pipeline_name = f"lightweight_{data_product.name}_{str(data_product.id)[:8]}"
-                print(f"Pipeline name: {pipeline_name}")
-                input_paths = request.data.get("input_paths", {})
-                print(f"Input paths: {input_paths}")
-                
-                # Generate the lightweight pipeline
-                print("Generating lightweight Hop pipeline...")
-                pipeline_response = generate_lightweight_hop_pipeline(
-                    current_user["id"],
-                    pipeline_name,
-                    data_contract_data,
-                    input_paths
-                )
-                print(f"Pipeline response status: {pipeline_response.status_code}")
-                
-                # Check if pipeline creation was successful
-                if pipeline_response.status_code != status.HTTP_200_OK:
-                    # If pipeline creation failed, return the error
-                    print(f"Pipeline creation failed with status {pipeline_response.status_code}")
-                    # Don't try to access response.content directly as it may be a TemplateResponse
-                    # that hasn't been rendered yet
-                    try:
-                        # For JsonResponse or HttpResponse
-                        if hasattr(pipeline_response, 'data'):
-                            print(f"Pipeline response data: {pipeline_response.data}")
-                        # For TemplateResponse, force rendering first
-                        elif hasattr(pipeline_response, 'render'):
-                            pipeline_response.render()
-                            print(f"Pipeline response content: {pipeline_response.content}")
-                    except Exception as e:
-                        print(f"Could not log response content: {str(e)}")
-                    return pipeline_response
+                # Use the pipeline name provided in the request (required by serializer)
+                pipeline_name = data_product.data_pipeline
+                print(f"Using provided pipeline name: {pipeline_name}")
                 
                 # Update the data product with the pipeline information
-                print("Updating data product with pipeline information...")
-                data_product.data_pipeline = pipeline_name
-                data_product.save()
-                print("Data product updated with pipeline information")
+                print("Confirming data product has pipeline information...")
+                if not data_product.data_pipeline:
+                    # Should not happen because serializer requires data_pipeline
+                    return Response(
+                        {"status": "error", "message": "data_pipeline is required"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                print("Data product contains pipeline information")
                 
-                # Trigger Airflow DAG for lightweight product
-                print("Triggering Airflow DAG for lightweight product...")
-                success, message = self._trigger_lightweight_dag(data_product.id)
-                print(f"DAG trigger result: success={success}, message={message}")
+                # Prepare for process chain creation (using existing mechanism)
+                print("Preparing for process chain creation...")
+                
+                # Initialize metadata for DAG tracking
+                if not data_product.metadata:
+                    data_product.metadata = {}
+                
+                data_product.metadata["dag_status"] = "pending"
+                data_product.metadata["superset_sync_pending"] = True
+                # Persist DAG id for later status checks: must match the DAG created below
+                # The DAG id must always be the data product NAME
+                # Store the same value here so check_dag_status targets the correct DAG.
+                data_product.metadata["dag_id"] = data_product.name
+                data_product.save()
+                print(f"Metadata initialized: {data_product.metadata}")
+                
+                # Create process chain using the existing mechanism
+                from process.views import ProcessView
+                process_view = ProcessView()
+                
+                # Create a mock request with the necessary data
+                from rest_framework.test import APIRequestFactory
+                from rest_framework.request import Request
+                from django.http import HttpRequest
+                
+                # Get current user for process creation
+                current_user_id = current_user["id"]
+                
+                # Create a proper request object with the current user
+                http_request = HttpRequest()
+                http_request.method = 'POST'
+                http_request.user = request.user  # Use the original request's user
+                
+                # Create a DRF request
+                drf_request = Request(http_request)
+                setattr(drf_request, 'current_user', current_user)  # Set current_user attribute
+                
+                # Create process request data
+                process_data = {
+                    "id": data_product.name,  # Use data product NAME as process/DAG ID
+                    "name": pipeline_name,
+                    "pipeline": pipeline_name,  # Use the generated pipeline name
+                    "schedule_interval": "@once",  # No schedule; run once on creation
+                    "description": f"Lightweight pipeline process for data product {data_product.name}",
+                    "date": datetime.now().isoformat()
+                }
+                print(f"Process creation payload: {process_data}")
+                
+                # Create the process chain
+                print(f"Process creation payload: {json.dumps(process_data, indent=4)}")
+                print("Creating process chain...")
+                
+                # Set the request data
+                drf_request._full_data = process_data
+                process_response = process_view.create(drf_request)
+                
+                print(f"Process creation response status: {process_response.status_code}")
+                print(f"Process creation response data: {process_response.data}")
+                
+                # Check if process creation was successful
+                success = process_response.status_code == status.HTTP_201_CREATED
+                message = "Process chain created successfully" if success else f"Failed to create process chain: {process_response.data}"
+                print(f"Process creation result: success={success}, message={message}")
+                # With '@once' schedule, Airflow will run it once automatically; no manual trigger
+                if success:
+                    print("Process created; relying on Airflow '@once' schedule for a single automatic run.")
+                
+                # Ensure the creator has roles on the newly created product
+                try:
+                    print("Triggering Keycloak role setup for creator access...")
+                    trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
+                except Exception as role_e:
+                    print(f"Warning: failed to trigger role setup: {role_e}")
                 
                 # Return the created data product
                 print("Preparing response data...")
@@ -344,11 +500,11 @@ class DataProductViewSet(ViewSet):
                 else:
                     # Add Superset redirect URL for dashboard creation
                     print("Adding Superset redirect URL...")
-                    superset_base_url = os.getenv("SUPERSET_BASE_URL")
-                    if superset_base_url:
-                        # Remove /api/v1 if present in the URL
-                        superset_root_url = re.sub(r"/api/v\d+$", "", superset_base_url)
-                        response_data["superset_url"] = f"{superset_root_url}/chart/add"
+                    superset_root_url, _api_base = self._compute_superset_urls()
+                    print(f"Superset root URL computed: {bool(superset_root_url)}")
+                    if superset_root_url:
+                        # Redirect to Superset Charts list page
+                        response_data["superset_url"] = f"{superset_root_url}/chart/list/"
                         print(f"Superset URL: {response_data['superset_url']}")
                 
                 print("Returning successful response...")
@@ -371,237 +527,192 @@ class DataProductViewSet(ViewSet):
                 {"status": "error", "message": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-    
-    def _trigger_lightweight_dag(self, data_product_id):
-        """Trigger Airflow DAG for lightweight data product processing"""
-        try:
-            # Get the data product
-            try:
-                data_product = DataProduct.objects.get(id=data_product_id)
-            except DataProduct.DoesNotExist:
-                logger.error(f"Data product {data_product_id} not found")
-                return False, "Data product not found"
-            
-            # Prepare DAG parameters
-            dag_id = "lightweight_data_product_processing"
-            conf = {
-                "data_product_id": str(data_product_id),
-                "is_lightweight": True,
-                "pipeline_name": data_product.data_pipeline,
-                "output_name": f"lightweight_{data_product.name}_output"
-            }
-            
-            # Trigger DAG
-            airflow_url = AirflowInstance.url
-            auth = (AirflowInstance.username, AirflowInstance.password)
-            endpoint = f"{airflow_url}/api/v1/dags/{dag_id}/dagRuns"
-            
-            payload = {
-                "conf": conf,
-                "note": f"Triggered for lightweight data product {data_product_id}"
-            }
-            
-            # Add retry logic for robustness
-            max_retries = 3
-            retry_count = 0
-            
-            while retry_count < max_retries:
-                try:
-                    response = requests.post(endpoint, json=payload, auth=auth, timeout=10)
-                    
-                    if response.status_code == 200:
-                        # Success - update data product with DAG run information
-                        dag_run_data = response.json()
-                        dag_run_id = dag_run_data.get("dag_run_id", "")
-                        
-                        # Update data product with DAG run ID
-                        if not data_product.metadata:
-                            data_product.metadata = {}
-                        
-                        if isinstance(data_product.metadata, dict):
-                            data_product.metadata["dag_run_id"] = dag_run_id
-                            data_product.metadata["dag_status"] = "running"
-                            data_product.metadata["superset_sync_pending"] = True
-                            data_product.save()
-                        
-                        logger.info(f"Successfully triggered DAG for lightweight data product {data_product_id}")
-                        self.notification_service.send_notification(
-                            user_id=data_product.owner_id,
-                            title="Pipeline Started",
-                            message=f"Lightweight data product pipeline for '{data_product.name}' has been started.",
-                            notification_type="info"
-                        )
-                        
-                        # Schedule Superset registration after DAG completes
-                        # This will be checked by a periodic task or webhook from Airflow
-                        return True, "DAG triggered successfully"
-                    else:
-                        # Log the error and retry
-                        logger.error(f"Failed to trigger DAG (attempt {retry_count+1}): {response.text}")
-                        retry_count += 1
-                        if retry_count >= max_retries:
-                            # Update data product with error information
-                            if not data_product.metadata:
-                                data_product.metadata = {}
-                            
-                            if isinstance(data_product.metadata, dict):
-                                data_product.metadata["dag_error"] = response.text
-                                data_product.metadata["dag_status"] = "failed"
-                                data_product.save()
-                            
-                            self.notification_service.send_notification(
-                                user_id=data_product.owner_id,
-                                title="Pipeline Error",
-                                message=f"Failed to start pipeline for '{data_product.name}'. Please try again later.",
-                                notification_type="error"
-                            )
-                            return False, f"Failed to trigger DAG: {response.text}"
-                except requests.exceptions.RequestException as e:
-                    # Network error, retry
-                    logger.error(f"Network error triggering DAG (attempt {retry_count+1}): {str(e)}")
-                    retry_count += 1
-                    if retry_count >= max_retries:
-                        # Update data product with error information
-                        if not data_product.metadata:
-                            data_product.metadata = {}
-                        
-                        if isinstance(data_product.metadata, dict):
-                            data_product.metadata["dag_error"] = str(e)
-                            data_product.metadata["dag_status"] = "failed"
-                            data_product.save()
-                        
-                        self.notification_service.send_notification(
-                            user_id=data_product.owner_id,
-                            title="Pipeline Error",
-                            message=f"Network error starting pipeline for '{data_product.name}'. Please try again later.",
-                            notification_type="error"
-                        )
-                        return False, f"Network error triggering DAG: {str(e)}"
-        except Exception as e:
-            logger.error(f"Error triggering DAG: {str(e)}")
-            return False, f"Error triggering DAG: {str(e)}"
-    
     @action(detail=True, methods=["post"], url_path="check-dag-status")
     @team_org_membership_required
     def check_dag_status(self, request, pk=None):
-        """Check DAG status and register Parquet with Superset if DAG completed successfully"""
+        """Check DAG status for a lightweight data product and optionally register with Superset.
+        Response contract (always 200 for transient conditions):
+          - { status: 'pending'|'success'|'error', message?: str, superset_redirect_url?: str }
+        """
         try:
-            # Get the data product
+            # Fetch product
             try:
                 data_product = DataProduct.objects.get(id=pk)
             except DataProduct.DoesNotExist:
-                return Response(
-                    {"status": "error", "message": f"Data product {pk} not found"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
-            
-            # Check if this is a lightweight data product
-            if not data_product.is_lightweight:
-                return Response(
-                    {"status": "error", "message": "Not a lightweight data product"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            # Check if DAG is running
-            if not data_product.metadata or not isinstance(data_product.metadata, dict):
-                return Response(
-                    {"status": "error", "message": "Data product has no metadata"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            dag_status = data_product.metadata.get("dag_status", "")
-            dag_run_id = data_product.metadata.get("dag_run_id", "")
-            
-            if not dag_run_id:
-                return Response(
-                    {"status": "error", "message": "No DAG run ID found"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            
-            # If DAG is already marked as success and Superset sync is pending, register with Superset
-            if dag_status == "success" and data_product.metadata.get("superset_sync_pending", False):
-                success, message = self.register_parquet_with_superset(pk)
-                if success:
-                    return Response(
-                        {"status": "success", "message": "Parquet registered with Superset successfully"},
-                        status=status.HTTP_200_OK
-                    )
-                else:
-                    return Response(
-                        {"status": "error", "message": message},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-            
-            # If DAG is still running or failed, check status from Airflow
+                return Response({
+                    "status": "error",
+                    "message": f"Data product {pk} not found"
+                }, status=status.HTTP_404_NOT_FOUND)
+
+            # Ensure metadata dict
+            if not isinstance(getattr(data_product, "metadata", None), dict):
+                data_product.metadata = {}
+
+            # Determine dag_id
+            # Always use the data product NAME as the DAG id
+            dag_id = data_product.name
+
             airflow_url = AirflowInstance.url
             auth = (AirflowInstance.username, AirflowInstance.password)
-            endpoint = f"{airflow_url}/api/v1/dags/lightweight_data_product_processing/dagRuns/{dag_run_id}"
-            
-            try:
-                response = requests.get(endpoint, auth=auth, timeout=10)
-                
-                if response.status_code == 200:
-                    dag_run_data = response.json()
-                    current_dag_status = dag_run_data.get("state", "")
-                    
-                    # Update data product metadata with current DAG status
-                    data_product.metadata["dag_status"] = current_dag_status.lower()
-                    data_product.save()
-                    
-                    # If DAG completed successfully, register with Superset
-                    if current_dag_status.lower() == "success":
-                        # Get output path from DAG run configuration or logs
-                        # This is a placeholder - in a real implementation, you would extract the output path
-                        # from the DAG run logs or configuration
-                        data_product.metadata["output_path"] = f"data/lightweight_{data_product.name}_output.parquet"
-                        data_product.metadata["superset_sync_pending"] = True
-                        data_product.save()
-                        
-                        success, message = self.register_parquet_with_superset(pk)
-                        if success:
-                            return Response(
-                                {"status": "success", "message": "Parquet registered with Superset successfully"},
-                                status=status.HTTP_200_OK
-                            )
+
+            # Discover dag_run_id if missing
+            dag_run_id = data_product.metadata.get("dag_run_id")
+            if not dag_run_id:
+                try:
+                    list_runs_endpoint = f"{airflow_url}/dags/{dag_id}/dagRuns?order_by=-execution_date&limit=1"
+                    resp = requests.get(list_runs_endpoint, auth=auth, timeout=10)
+                    if resp.status_code == 200 and isinstance(resp.json(), dict):
+                        dag_runs = resp.json().get("dag_runs", [])
+                        if dag_runs:
+                            latest = dag_runs[0]
+                            dag_run_id = latest.get("dag_run_id") or latest.get("run_id")
+                            if dag_run_id:
+                                data_product.metadata["dag_run_id"] = dag_run_id
+                                data_product.save(update_fields=["metadata"])
+                            else:
+                                return Response({
+                                    "status": "pending",
+                                    "message": "Waiting for Airflow to assign a run id"
+                                }, status=status.HTTP_200_OK)
                         else:
-                            return Response(
-                                {"status": "error", "message": message},
-                                status=status.HTTP_400_BAD_REQUEST
-                            )
-                    elif current_dag_status.lower() == "failed":
-                        # DAG failed, notify user
-                        self.notification_service.send_notification(
-                            user_id=data_product.owner_id,
-                            title="Pipeline Failed",
-                            message=f"Lightweight data product pipeline for '{data_product.name}' has failed.",
-                            notification_type="error"
-                        )
-                        return Response(
-                            {"status": "error", "message": "DAG failed"},
-                            status=status.HTTP_400_BAD_REQUEST
-                        )
+                            # No runs yet, hint if paused
+                            dag_detail_endpoint = f"{airflow_url}/dags/{dag_id}"
+                            dresp = requests.get(dag_detail_endpoint, auth=auth, timeout=10)
+                            if dresp.status_code == 200 and isinstance(dresp.json(), dict) and dresp.json().get("is_paused") is True:
+                                return Response({
+                                    "status": "pending",
+                                    "message": "DAG has no runs yet and is paused. Unpause to start the @once run."
+                                }, status=status.HTTP_200_OK)
+                            return Response({
+                                "status": "pending",
+                                "message": "DAG has no runs yet. Scheduler will start the @once run shortly."
+                            }, status=status.HTTP_200_OK)
                     else:
-                        # DAG still running
-                        return Response(
-                            {"status": "pending", "message": f"DAG status: {current_dag_status}"},
-                            status=status.HTTP_200_OK
-                        )
-                else:
-                    return Response(
-                        {"status": "error", "message": f"Failed to check DAG status: {response.text}"},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+                        # Treat as transient to keep polling
+                        return Response({
+                            "status": "pending",
+                            "message": f"Airflow not ready yet: {resp.status_code}"
+                        }, status=status.HTTP_200_OK)
+                except requests.exceptions.RequestException as e:
+                    return Response({
+                        "status": "pending",
+                        "message": f"Network issue while listing DAG runs: {str(e)}"
+                    }, status=status.HTTP_200_OK)
+
+            # We have a dag_run_id -> check its status
+            try:
+                run_endpoint = f"{airflow_url}/dags/{dag_id}/dagRuns/{dag_run_id}"
+                r = requests.get(run_endpoint, auth=auth, timeout=10)
+                if r.status_code != 200:
+                    return Response({
+                        "status": "pending",
+                        "message": f"Waiting for DAG run details: {r.status_code}"
+                    }, status=status.HTTP_200_OK)
+
+                payload = r.json() if isinstance(r.json(), dict) else {}
+                state = str(payload.get("state", "")).lower()
+                if state:
+                    data_product.metadata["dag_status"] = state
+                    data_product.save(update_fields=["metadata"])
+
+                if state == "success":
+                    # Try to ensure Superset registration
+                    superset_url = ""
+                    try:
+                        # If already computed and saved, reuse
+                        if isinstance(data_product.metadata, dict):
+                            superset_url = data_product.metadata.get("superset_redirect_url", "")
+                        if not superset_url:
+                            ok, msg = self.register_parquet_with_superset(pk)
+                            if ok:
+                                data_product.refresh_from_db()
+                                if isinstance(data_product.metadata, dict):
+                                    superset_url = data_product.metadata.get("superset_redirect_url", "")
+                    except Exception:
+                        # Do not fail success if Superset step hiccups; frontend can fallback
+                        pass
+                    return Response({
+                        "status": "success",
+                        **({"superset_redirect_url": superset_url} if superset_url else {})
+                    }, status=status.HTTP_200_OK)
+
+                if state == "failed":
+                    return Response({
+                        "status": "error",
+                        "message": "DAG failed"
+                    }, status=status.HTTP_200_OK)
+
+                # Any other state -> keep polling
+                return Response({
+                    "status": "pending",
+                    "message": f"DAG status: {state or 'unknown'}"
+                }, status=status.HTTP_200_OK)
+
             except requests.exceptions.RequestException as e:
-                return Response(
-                    {"status": "error", "message": f"Network error checking DAG status: {str(e)}"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
+                return Response({
+                    "status": "pending",
+                    "message": f"Network issue while checking DAG run: {str(e)}"
+                }, status=status.HTTP_200_OK)
+
         except Exception as e:
             logger.error(f"Error checking DAG status: {str(e)}")
-            return Response(
-                {"status": "error", "message": f"Error checking DAG status: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            return Response({
+                "status": "error",
+                "message": f"Unexpected error: {str(e)}"
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    @action(detail=False, methods=["post"], url_path="batch-dag-status")
+    @team_org_membership_required
+    def batch_dag_status(self, request):
+        """Batch fetch latest DAG run state for multiple data product names.
+        Request body: { "names": ["dp_name_1", "dp_name_2", ...] }
+        Response: { "statuses": { "dp_name_1": "success|running|failed|pending|unknown", ... } }
+        """
+        try:
+            payload = request.data or {}
+            names = payload.get("names", [])
+            if not isinstance(names, list):
+                return Response({"error": "'names' must be a list of strings"}, status=status.HTTP_400_BAD_REQUEST)
+
+            # Normalize and de-duplicate names
+            dag_ids = []
+            for n in names:
+                if isinstance(n, str) and n.strip():
+                    dag_ids.append(n.strip())
+            dag_ids = list(dict.fromkeys(dag_ids))
+
+            airflow_url = AirflowInstance.url
+            auth = (AirflowInstance.username, AirflowInstance.password)
+
+            results = {}
+            for dag_id in dag_ids:
+                state = "pending"
+                try:
+                    list_runs_endpoint = f"{airflow_url}/dags/{dag_id}/dagRuns"
+                    resp = requests.get(
+                        list_runs_endpoint,
+                        auth=auth,
+                        params={"order_by": "-execution_date", "limit": 1},
+                        timeout=8,
+                    )
+                    if resp.status_code == 200 and isinstance(resp.json(), dict):
+                        runs = resp.json().get("dag_runs", [])
+                        if runs:
+                            latest = runs[0]
+                            state = str(latest.get("state", "unknown")).lower() or "unknown"
+                        else:
+                            # No runs yet
+                            state = "pending"
+                    else:
+                        state = "pending"
+                except requests.exceptions.RequestException:
+                    state = "pending"
+                results[dag_id] = state
+
+            return Response({"statuses": results}, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.error(f"batch_dag_status error: {str(e)}", exc_info=True)
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     def register_parquet_with_superset(self, data_product_id):
         """Register output Parquet files with Superset for lightweight data products"""
@@ -612,10 +723,6 @@ class DataProductViewSet(ViewSet):
             except DataProduct.DoesNotExist:
                 logger.error(f"Data product {data_product_id} not found")
                 return False, "Data product not found"
-            
-            if not data_product.is_lightweight:
-                logger.warning(f"Data product {data_product_id} is not a lightweight product")
-                return False, "Not a lightweight data product"
             
             # Check if DAG has completed successfully
             if not data_product.metadata or not isinstance(data_product.metadata, dict):
@@ -645,13 +752,13 @@ class DataProductViewSet(ViewSet):
             })
             
             # Create Superset dataset from Parquet file
-            superset_base_url = os.getenv("SUPERSET_BASE_URL")
-            if not superset_base_url:
-                logger.error("SUPERSET_BASE_URL environment variable not set")
+            superset_root_url, superset_api_base_url = self._compute_superset_urls()
+            if not superset_api_base_url:
+                logger.error("Superset URL not configured (NGINX_SUPERSET_DOMAIN_NAME/DOMAIN_SUFFIX or SUPERSET_BASE_URL)")
                 return False, "Superset base URL not configured"
-            
+
             # Create dataset in Superset
-            dataset_endpoint = f"{superset_base_url}/dataset/"
+            dataset_endpoint = f"{superset_api_base_url}/dataset/"
             
             # Prepare dataset payload
             dataset_name = f"lightweight_{data_product.name}_dataset"
@@ -690,7 +797,6 @@ class DataProductViewSet(ViewSet):
                     data_product.save()
                     
                     # Generate Superset redirect URL
-                    superset_root_url = re.sub(r"/api/v\d+$", "", superset_base_url)
                     superset_redirect_url = f"{superset_root_url}/chart/add?dataset={dataset_id}"
                     data_product.metadata["superset_redirect_url"] = superset_redirect_url
                     data_product.save()

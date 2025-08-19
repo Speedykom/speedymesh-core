@@ -292,17 +292,44 @@ class DataContractViewSet(ViewSet):
            A method used to create a new ODCS-compliant data contract in 
            PostgreSQL Database and stores its YAML in MinIO
         """
+        print("\n\n===== ENTERING DataContractViewSet.create =====")
+        # Basic request metadata
+        try:
+            print(f"Request path: {getattr(request, 'path', '')}")
+            print(f"Request method: {getattr(request, 'method', '')}")
+            print(f"Content-Type: {getattr(getattr(request, 'content_type', None), 'lower', lambda: None)() if hasattr(request, 'content_type') else getattr(request.META, 'CONTENT_TYPE', None)}")
+        except Exception as _meta_e:
+            print(f"Warning: could not print request metadata: {str(_meta_e)}")
+
+        # Log payload keys (avoid huge dumps)
+        try:
+            print(f"Request data type: {type(getattr(request, 'data', None))}")
+            print(f"Request data keys: {list(getattr(request, 'data', {}).keys())}")
+            name_preview = getattr(request, 'data', {}).get('name')
+            status_preview = getattr(request, 'data', {}).get('status')
+            print(f"Incoming previews -> name: {name_preview}, status: {status_preview}")
+        except Exception as _data_e:
+            print(f"Warning: could not inspect request.data: {str(_data_e)}")
+
         keycloak_admin = get_keycloak_admin()
 
         try:
+            print("Resolving current user for contract ownership...")
             owner_id = retrieve_current_user_id(request)
+            print(f"owner_id resolved: {owner_id}")
             owner_info = keycloak_admin.get_user(owner_id)
             owner_name = owner_info.get('username')
+            print(f"owner_name: {owner_name}")
         except Exception as e:
+            print(f"Auth resolution failed: {str(e)}")
             return Response({"error": f"Auth failed: {str(e)}"}, status=status.HTTP_401_UNAUTHORIZED)
 
         # user-provided fields
         data = request.data.copy()
+        try:
+            print(f"User-provided fields keys: {list(data.keys())}")
+        except Exception as _keys_e:
+            print(f"Warning: could not list user-provided keys: {str(_keys_e)}")
 
         # backend-controlled fields 
         current_time = timezone.now()
@@ -325,31 +352,61 @@ class DataContractViewSet(ViewSet):
             }],
             'contractCreatedTs': current_time,
         })
+        try:
+            print("Backend-enriched data summary:")
+            print(f" - api_version: {data.get('api_version')}")
+            print(f" - kind: {data.get('kind')}")
+            print(f" - version: {data.get('version')}")
+            print(f" - name: {data.get('name')}")
+            print(f" - has schema: {'schema' in data}, schema type: {type(data.get('schema'))}")
+            print(f" - servers count: {len(data.get('servers', []))}")
+            print(f" - description keys: {list((data.get('description') or {}).keys()) if isinstance(data.get('description'), dict) else type(data.get('description'))}")
+        except Exception as _enrich_e:
+            print(f"Warning: could not print enriched data summary: {str(_enrich_e)}")
 
+        print("Validating DataContractSerializer...")
         serializer = DataContractSerializer(data=data)
         if not serializer.is_valid():
+            try:
+                print("Serializer validation FAILED. Errors:")
+                # Print field-wise errors
+                for k, v in (serializer.errors or {}).items():
+                    print(f" - {k}: {v}")
+            except Exception as _serr_e:
+                print(f"Warning: could not iterate serializer errors: {str(_serr_e)}")
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         name = serializer.validated_data['name']
+        print(f"Serializer validation OK. Validated name: {name}")
         if DataContractModel.objects.filter(name=name).exists():
+            print("Duplicate name detected -> returning 409")
             return Response(
                 {"error": "Data contract with this name already exists"},
                 status=status.HTTP_409_CONFLICT  
             )
         try:
             if not client.bucket_exists(DATA_CONTRACTS_BUCKET_NAME):
+                print(f"MinIO bucket '{DATA_CONTRACTS_BUCKET_NAME}' does not exist. Creating...")
                 client.make_bucket(DATA_CONTRACTS_BUCKET_NAME)
+            else:
+                print(f"MinIO bucket '{DATA_CONTRACTS_BUCKET_NAME}' exists.")
         except S3Error as e:
+            print(f"MinIO bucket error: {str(e)}")
             return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         try:
             # Save the new DataContract object to the postgreSQL database
+            print("Saving DataContract to PostgreSQL...")
             new_data_contract = serializer.save()
+            print(f"Saved DataContract: id={getattr(new_data_contract, 'id', None)}, name={getattr(new_data_contract, 'name', None)}")
 
             # Generate and upload YAML on MinIO 
             yaml_generator = DataContractYamlGenerator()
+            print("Generating YAML for DataContract...")
             yaml_string = yaml_generator.generateODCSDataContractYaml(new_data_contract)
+            print(f"YAML length: {len(yaml_string or '')}")
             yaml_bytes = yaml_string.encode('utf-8')
             length = len(yaml_bytes)
             object_name = f"{new_data_contract.name}/{new_data_contract.name}.yaml"
+            print(f"Uploading YAML to MinIO -> bucket={DATA_CONTRACTS_BUCKET_NAME}, object_name={object_name}, length={length}")
             client.put_object(
                 bucket_name=DATA_CONTRACTS_BUCKET_NAME,
                 object_name=object_name,
@@ -358,6 +415,7 @@ class DataContractViewSet(ViewSet):
                 content_type="application/x-yaml",
                 metadata={"uploaded": f"{timezone.now()}"}
             )
+            print("YAML uploaded successfully.")
             user_groups = get_current_user_teams(owner_id)
             unique_admin_ids = set()
             if user_groups:

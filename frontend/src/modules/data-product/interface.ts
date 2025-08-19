@@ -14,7 +14,6 @@ export interface DataProduct {
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
-  is_lightweight?: boolean;
   output_ports: any;
   input_ports: any;
   discovery_port: {
@@ -70,7 +69,8 @@ export interface DataProductCreateUpdateRequest {
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
-  is_lightweight?: boolean;
+  // Preferred: send the server-side contract reference
+  data_contract_id?: string;
   data_contract?: any;
   output_ports: any;
   input_ports: any;

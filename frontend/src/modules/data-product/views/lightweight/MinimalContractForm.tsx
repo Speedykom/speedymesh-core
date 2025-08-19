@@ -31,6 +31,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
     'DateTime',
     'Array',
     'Object',
+    'Bigint',
   ];
 
   const handleContractChange = (key: string, value: any) => {
@@ -74,7 +75,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="contract-step">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -105,6 +106,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 onChange={(e) => handleContractChange('name', e.target.value)}
                 className="transition-all duration-200 hover:border-primary-300"
                 icon={FileText}
+                data-testid="contract-name-input"
               />
               {errors.contractName && (
                 <motion.p
@@ -126,7 +128,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               </div>
 
               {/* Schema fields list */}
-              <div className="mb-4 space-y-2">
+              <div className="mb-4 space-y-2" data-testid="schema-list">
                 {contractData.schema.length > 0 ? (
                   contractData.schema.map((field, index) => (
                     <div
@@ -145,6 +147,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                         <button
                           onClick={() => handleEditField(index)}
                           className="p-1 text-gray-500 hover:text-primary-600"
+                          data-testid={`schema-edit-${index}`}
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -164,6 +167,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                         <button
                           onClick={() => handleDeleteField(index)}
                           className="p-1 text-gray-500 hover:text-red-600"
+                          data-testid={`schema-delete-${index}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -203,12 +207,14 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                     onChange={(e) =>
                       setNewField({ ...newField, name: e.target.value })
                     }
+                    data-testid="schema-field-name-input"
                   />
                   <Select
                     value={newField.type}
                     onValueChange={(value) =>
                       setNewField({ ...newField, type: value })
                     }
+                    data-testid="schema-field-type-select"
                   >
                     {dataTypes.map((type) => (
                       <SelectItem key={type} value={type}>
@@ -224,6 +230,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                       size="xs"
                       onClick={handleCancelEdit}
                       icon={Trash2}
+                      data-testid="schema-cancel-edit"
                     >
                       {t('common.cancel')}
                     </Button>
@@ -234,6 +241,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                       editingIndex === -1 ? handleAddField : handleSaveEdit
                     }
                     icon={editingIndex === -1 ? Plus : Save}
+                    data-testid="schema-add-or-save"
                   >
                     {editingIndex === -1 ? t('common.add') : t('common.save')}
                   </Button>

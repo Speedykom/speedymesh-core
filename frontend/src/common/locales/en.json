@@ -697,6 +697,9 @@
       "chartsWarningMessage": "This data product is used in the following charts. Deleting it will affect these charts."
     },
     "list": {
+      "lastUpdate": "Last Update:",
+      "consumers": "Consumer(s):",
+      "team": "Team:",
       "loading": "Loading...",
       "errorLoadingData": "Error loading data.",
       "description": "Manage and explore your data products ecosystem",
@@ -1073,7 +1076,11 @@
       "minLength": "Minimum length is {count} characters",
       "invalidEmail": "Please enter a valid email address",
       "invalidRole": "Please select a valid role"
-    }
+    },
+    "superAdmin": "Super Admin",
+    "organizationAdmin": "Organization Admin",
+    "teamAdmin": "Team Admin",
+    "standard_user": "Standard User"
   },
   "OrgMap": {
     "title": "Global Organizational Map",

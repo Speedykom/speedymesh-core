@@ -696,6 +696,9 @@
       "chartsWarningMessage": "Ce produit de données est utilisé dans les graphiques suivants. Sa suppression affectera ces graphiques."
     },
     "list": {
+      "lastUpdate": "Dernière Mise à Jour :",
+      "consumers": "Consommateur(s):",
+      "team": "Équipe:",
       "loading": "Chargement...",
       "errorLoadingData": "Erreur lors du chargement des données.",
       "description": "Gérer et explorer votre écosystème de produits de données",
@@ -1041,7 +1044,11 @@
       "minLength": "La longueur minimale est de {count} caractères",
       "invalidEmail": "Veuillez entrer une adresse email valide",
       "invalidRole": "Veuillez sélectionner un rôle valide"
-    }
+    },
+    "superAdmin": "Super administrateur",
+    "organizationAdmin": "Admin d'organisation",
+    "teamAdmin": "Administrateur d'équipe",
+    "standard_user": "Utilisateur standard"
   },
   "addTeamSidebar": {
     "addTeam": "Ajouter une équipe",

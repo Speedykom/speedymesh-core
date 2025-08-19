@@ -6,6 +6,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { FaRegEdit, FaUsers } from 'react-icons/fa';
 import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
+import { useTranslation } from 'react-i18next';
+
 
 interface ProductCardProps {
   title: string;
@@ -37,6 +39,8 @@ export default function ProductCard({
   disabled = false,
 }: ProductCardProps) {
   const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
+  const { t } = useTranslation();
+  
   const status =
     isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
 
@@ -97,15 +101,15 @@ export default function ProductCard({
         <div className="my-3 space-y-1">
           <h3 className="text-sm text-gray-600 flex items-center">
             <FaUsers className="w-4 h-4 mr-1" />
-            Consumers: {disabled ? disabledContent : noConsumer}
+            t('dataProduct.list.consumers') {disabled ? disabledContent : noConsumer}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <FaRegEdit className="w-4 h-4 mr-1" />
-            Last Update: {disabled ? disabledContent : update}
+            t('dataProduct.list.lastUpdate') {disabled ? disabledContent : update}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <UserGroupIcon className="w-4 h-4 mr-1" />
-            Team: {disabled ? disabledContent : team}
+            t('dataProduct.list.team') {disabled ? disabledContent : team}
           </h3>
         </div>
         {calloutTitle && !disabled && (

@@ -1,7 +1,6 @@
 import {
   useCreateAccountMutation,
   useGetRealmRoleOfUserQuery,
-  useGetTeamsOfOrganizationAdminQuery,
 } from '@/modules/admin/admin';
 import { Button, Select, SelectItem, TextInput } from '@tremor/react';
 import { Controller, useForm } from 'react-hook-form';
@@ -16,7 +15,6 @@ interface FormInputs {
   email: string;
   password: string;
   realm_role: string;
-  team: string;
 }
 
 export function CreateUserSidebar({
@@ -27,7 +25,6 @@ export function CreateUserSidebar({
   sidebar: boolean;
 }): JSX.Element {
   const { t } = useTranslation();
-  const { data: teams } = useGetTeamsOfOrganizationAdminQuery({});
   const [createAccount, { isLoading }] = useCreateAccountMutation();
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const userRealmRole = roleData?.user_data.role;
@@ -45,7 +42,6 @@ export function CreateUserSidebar({
       email: '',
       password: '',
       realm_role: 'standard_user',
-      team: '',
     },
   });
 
@@ -59,7 +55,7 @@ export function CreateUserSidebar({
           email: data.email,
           password: data.password,
           realm_role: data.realm_role,
-          team: data.team,
+          team: '',
         },
       }).unwrap();
 
@@ -243,37 +239,6 @@ export function CreateUserSidebar({
             )}
           />
         </div>
-
-        {userRealmRole === 'organization_admin' && (
-          <div>
-            <label
-              htmlFor="team"
-              className="block text-sm font-medium text-gray-700 mb-1"
-            >
-              {t('accessManagement.team')}
-            </label>
-            <Controller
-              name="team"
-              control={control}
-              rules={{ required: t('addMemberSidebar.validation.required') }}
-              render={({ field }) => (
-                <Select
-                  id="team"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  className="rounded-none"
-                >
-                  {teams?.teams.map((team: { id: string; name: string }) => (
-                    <SelectItem key={team.id} value={String(team.id)}>
-                      {team.name}
-                    </SelectItem>
-                  ))}
-                </Select>
-              )}
-            />
-          </div>
-        )}
-
         <Button
           type="submit"
           className="mt-4 rounded-none"

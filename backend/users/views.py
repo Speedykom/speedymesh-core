@@ -112,9 +112,8 @@ class UsersView(APIView):
                 groups = keycloak_admin.get_user_groups(current_user_id)
                 group_id = [group['id'] for group in groups if group['path'].count('/') == 1][0]
                 
-                
-                # check if the team has team admin, if not create the user with team admin role
-                if requested_role == UserRole.TEAM_ADMIN.value:
+                # check if the team has team admin and is not unspecified , if not create the user with team admin role
+                if request.data["team"]!="" and requested_role == UserRole.TEAM_ADMIN.value:
                     team_members = keycloak_admin.get_group_members(group_id = request.data["team"])
                     for member in team_members:
                         realm_roles_of_user = keycloak_admin.get_realm_roles_of_user(member['id'])
@@ -134,7 +133,9 @@ class UsersView(APIView):
                     user_id=user_id,
                     payload=user_payload
                 )
-                keycloak_admin.group_user_add(user_id=user_id, group_id=request.data["team"])
+                # dont attempt to add a team if there's no team specified
+                if request.data["team"]!="":
+                    keycloak_admin.group_user_add(user_id=user_id, group_id=request.data["team"])
                 
                 # Auto-assign to policy team if user has admin role
                 if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:

@@ -612,20 +612,19 @@
         "deprecated": "Deprecated"
       },
       "dataObjectTypes": {
-        "table": "Table",
-        "view": "View",
-        "index": "Index"
+        "table": "Table"
       },
       "logicalTypes": {
         "string": "STRING",
         "integer": "INTEGER",
+        "bigint": "BIGINT",
         "double": "DOUBLE",
         "timestamp": "TIMESTAMP",
         "datetime": "DATETIME",
         "boolean": "BOOLEAN"
       },
       "constraints": {
-        "primaryKey": "Primary Key",
+        "primarykey": "Primary Key",
         "required": "Required",
         "unique": "Unique"
       }

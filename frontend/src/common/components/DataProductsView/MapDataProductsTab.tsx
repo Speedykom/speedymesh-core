@@ -125,8 +125,8 @@ export default function MapDataProductsTab({
         id: 'source',
         position: { x: -150, y: (dataKeys.length * rowHeight) / 2 }, // Center vertically
         data: {
-          title: 'Data Source',
-          description: dataProduct.data_pipeline || 'Unknown Source',
+          title: t('dataProduct.dataMap.dataSource'),
+          description: dataProduct.data_pipeline || t('dataProduct.dataMap.unknownSource'),
         },
         type: 'customInput',
       });
@@ -135,7 +135,7 @@ export default function MapDataProductsTab({
         id: `output-${dataProduct}`,
         position: { x: 400, y: dataKeys.length * rowHeight },
         data: {
-          title: 'Data Product',
+          title: t('dataProduct.dataMap.dataProduct'),
           description: dataProduct.name,
         },
         type: 'customOutput',
@@ -167,7 +167,7 @@ export default function MapDataProductsTab({
             source: 'source',
             target: node.id, // Ensuring this is a string
             animated: true,
-            label: 'MinIO S3 Bucket', // Ensuring this is a string
+            label: t('dataProduct.dataMap.minio-s3-bucket'), // Ensuring this is a string
             labelStyle: { fill: '#666', fontFamily: 'Helvetica', fontSize: 12 },
             labelBgPadding: [8, 4], // Specifying as a tuple
             labelBgBorderRadius: 4,
@@ -210,7 +210,7 @@ export default function MapDataProductsTab({
 
   return (
     <>
-      <div className="font-bold text-2xl my-5">Data Map</div>
+      <div className="font-bold text-2xl my-5">{t('dataProduct.dataMap.dataMap')}</div>
       <div className="h-[20rem] !w-full border-[.3px] border-gray-200 mb-8">
         <ReactFlow
           nodeTypes={nodeTypes}

@@ -246,7 +246,8 @@
       "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
       "uploadPicture": "Télécharger une photo",
       "somethingWentWrong": "Quelque chose s'est mal passé !"
-    }
+    },
+    "disabled": "Désactivé"
   },
   "hop": {
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
@@ -773,6 +774,13 @@
         "revokeAccess": "Révoquer l'Accès"
       },
       "defaultExposureName": "Partage Externe"
+    },
+    "dataMap": {
+      "dataMap": "Carte de données",
+      "dataSource": "Source de données",
+      "unknownSource": "Source inconnue",
+      "dataProduct": "Produit de données",
+      "minio-s3-bucket": "Bucket S3 MinIO"
     }
   },
   "accessType": {

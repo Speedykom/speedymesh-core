@@ -241,7 +241,8 @@
       "profileUpdateError": "An error occurred while updating the profile",
       "uploadPicture": "Upload Picture",
       "somethingWentWrong": "Something went wrong!"
-    }
+    },
+    "disabled": "Disabled"
   },
   "hop": {
     "firstMessage": "Please make sure you validate the changes.",
@@ -774,6 +775,13 @@
         "revokeAccess": "Revoke Access"
       },
       "defaultExposureName": "External Share"
+    },
+    "dataMap": {
+      "dataMap": "Data Map",
+      "dataSource": "Data Source",
+      "unknownSource": "Unknown Source",
+      "dataProduct": "Data Product",
+      "minio-s3-bucket": "MinIO S3 Bucket"
     }
   },
   "accessType": {
@@ -1290,7 +1298,7 @@
     "of": "of",
     "next": "Next",
     "showing": "Showing",
-    "back": "Page Précédente"
+    "back": "Previous Page"
   },
   "pipeline": {
     "search": {

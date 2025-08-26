@@ -98,6 +98,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                 ? 'border-red-500'
                 : 'border-gray-300'
             }`}
+            data-testid="dc-object-name"
           />
           {schema.name &&
             !isValidObjectOrPropertyName(schema.name, t).isValid && (
@@ -138,6 +139,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                   }`}
                   whileHover={!type.disabled ? { scale: 1.02 } : {}}
                   whileTap={!type.disabled ? { scale: 0.98 } : {}}
+                  data-testid={`dc-physical-${type.value}`}
                 >
                   <TypeIcon className="w-4 h-4" />
                   <span className="font-medium">{type.label}</span>
@@ -170,6 +172,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors w-full sm:w-auto justify-center"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            data-testid="dc-add-property"
           >
             <Plus className="w-4 h-4" />
             {t('createDataContract.buttons.addProperty')}
@@ -184,6 +187,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
+              data-testid="dc-props-list"
             >
               <div className="bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg p-3 sm:p-4">
                 <div className="hidden lg:block">
@@ -259,6 +263,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                             className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
+                            data-testid={`dc-prop-edit-${index}`}
                           >
                             <Edit3 className="w-4 h-4" />
                           </motion.button>
@@ -267,6 +272,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                             className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
+                            data-testid={`dc-prop-del-${index}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </motion.button>
@@ -303,6 +309,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                               className="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
+                              data-testid={`dc-prop-edit-${index}`}
                             >
                               <Edit3 className="w-4 h-4" />
                             </motion.button>
@@ -311,6 +318,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                               className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
+                              data-testid={`dc-prop-del-${index}`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </motion.button>

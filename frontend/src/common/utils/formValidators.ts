@@ -3,20 +3,177 @@
  */
 
 import { Property } from '@/modules/data-contract/interface';
+import { TFunction } from 'i18next';
+
+// List of SQL reserved keywords to disallow
+const SQL_RESERVED_KEYWORDS = new Set(
+  [
+    'all',
+    'analyse',
+    'analyze',
+    'and',
+    'any',
+    'array',
+    'asymmetric',
+    'as',
+    'asc',
+    'both',
+    'case',
+    'cast',
+    'check',
+    'collate',
+    'column',
+    'constraint',
+    'create',
+    'cross',
+    'default',
+    'deferrable',
+    'desc',
+    'describe',
+    'distinct',
+    'do',
+    'else',
+    'end',
+    'except',
+    'false',
+    'fetch',
+    'for',
+    'foreign',
+    'from',
+    'group',
+    'having',
+    'in',
+    'initially',
+    'intersect',
+    'into',
+    'is',
+    'join',
+    'lateral',
+    'leading',
+    'limit',
+    'like',
+    'load',
+    'local',
+    'match',
+    'materialized',
+    'not',
+    'null',
+    'offset',
+    'on',
+    'only',
+    'or',
+    'order',
+    'pivot',
+    'pivot_longer',
+    'pivot_wider',
+    'placing',
+    'primary',
+    'qualify',
+    'references',
+    'returning',
+    'restrict',
+    'select',
+    'setof',
+    'similar',
+    'some',
+    'symmetric',
+    'table',
+    'then',
+    'to',
+    'trailing',
+    'true',
+    'unpivot',
+    'union',
+    'unique',
+    'using',
+    'vary',
+    'variadic',
+    'when',
+    'where',
+    'window',
+    'with',
+    'anti',
+    'asof',
+    'at',
+    'authorization',
+    'binary',
+    'collation',
+    'columns',
+    'concurrently',
+    'cross',
+    'freeze',
+    'full',
+    'generated',
+    'glob',
+    'ilike',
+    'inner',
+    'isnull',
+    'join',
+    'left',
+    'like',
+    'map',
+    'natural',
+    'notnull',
+    'outer',
+    'overlaps',
+    'positional',
+    'right',
+    'semi',
+    'similar',
+    'struct',
+    'tablesample',
+    'try_cast',
+    'unpack',
+    'verbose',
+  ].map((keyword) => keyword.toLowerCase())
+);
 
 // Object & Property Name Validator
-export const isValidObjectOrPropertyName = (name: string): boolean => {
+export const isValidObjectOrPropertyName = (
+  name: string,
+  t: TFunction
+): { isValid: boolean; errorMessage: string } => {
+  // Check for empty or undefined name
+  if (!name?.trim()) {
+    return {
+      isValid: false,
+      errorMessage: t('dataContract.addDataContract.formValidation.nameEmpty'),
+    };
+  }
+
+  // Check for reserved SQL keywords
+  if (SQL_RESERVED_KEYWORDS.has(name.toLowerCase())) {
+    return {
+      isValid: false,
+      errorMessage: t(
+        'dataContract.addDataContract.formValidation.reservedKeyword',
+        { name }
+      ),
+    };
+  }
+
   // Allows only alphanumeric and underscores
   // Cannot start with number
   // No special characters or spaces
-  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+  const isValidFormat = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+  if (!isValidFormat) {
+    return {
+      isValid: false,
+      errorMessage: t(
+        'dataContract.addDataContract.formValidation.invalidObjectOrPropertyName'
+      ),
+    };
+  }
+
+  return { isValid: true, errorMessage: '' };
 };
 
 export const validateDummyData = (
   dummyRow: Record<string, any>,
   properties: Property[],
   allRows: Record<string, any>[],
-  rowIndex: number
+  rowIndex: number,
+  t: TFunction
 ): { isValid: boolean; errors: string[] } => {
   const errors: string[] = [];
 
@@ -31,11 +188,12 @@ export const validateDummyData = (
     // Check if field is required (REQUIRED or PRIMARY KEY)
     if (isRequired && (value === undefined || value === '')) {
       errors.push(
-        `Field ${prop.name} is ${
+        t(
           prop.constraints?.includes('PRIMARY KEY')
-            ? 'a primary key'
-            : 'required'
-        } but missing or empty in row ${rowIndex + 1}.`
+            ? 'dataContract.addDataContract.formValidation.primaryKeyMissing'
+            : 'dataContract.addDataContract.formValidation.requiredFieldMissing',
+          { fieldName: prop.name, rowIndex: rowIndex + 1 }
+        )
       );
       return; // Skip type check for empty required fields
     }
@@ -46,35 +204,50 @@ export const validateDummyData = (
         case 'STRING':
           if (typeof value !== 'string') {
             errors.push(
-              `Field ${prop.name} must be a string in row ${rowIndex + 1}.`
+              t('dataContract.addDataContract.formValidation.invalidString', {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              })
             );
           }
           break;
         case 'INTEGER':
           if (!Number.isInteger(Number(value)) || isNaN(Number(value))) {
             errors.push(
-              `Field ${prop.name} must be an integer in row ${rowIndex + 1}.`
+              t('dataContract.addDataContract.formValidation.invalidInteger', {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              })
             );
           }
           break;
         case 'BIGINT':
-          if (typeof value !== 'bigint' || isNaN(Number(value))) {
+          if (typeof value !== 'bigint' && isNaN(Number(value))) {
             errors.push(
-              `Field ${prop.name} must be a bigint in row ${rowIndex + 1}.`
+              t('dataContract.addDataContract.formValidation.invalidBigInt', {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              })
             );
           }
           break;
         case 'DOUBLE':
           if (isNaN(Number(value))) {
             errors.push(
-              `Field ${prop.name} must be a number in row ${rowIndex + 1}.`
+              t('dataContract.addDataContract.formValidation.invalidDouble', {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              })
             );
           }
           break;
         case 'BOOLEAN':
           if (value !== 'true' && value !== 'false') {
             errors.push(
-              `Field ${prop.name} must be 'true' or 'false' in row ${rowIndex + 1}.`
+              t('dataContract.addDataContract.formValidation.invalidBoolean', {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              })
             );
           }
           break;
@@ -82,13 +255,22 @@ export const validateDummyData = (
         case 'DATETIME':
           if (isNaN(Date.parse(value))) {
             errors.push(
-              `Field ${prop.name} must be a valid date/time in row ${rowIndex + 1}.`
+              t('dataContract.addDataContract.formValidation.invalidDateTime', {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              })
             );
           }
           break;
         default:
           errors.push(
-            `Unknown logical type for ${prop.name} in row ${rowIndex + 1}.`
+            t(
+              'dataContract.addDataContract.formValidation.unknownLogicalType',
+              {
+                fieldName: prop.name,
+                rowIndex: rowIndex + 1,
+              }
+            )
           );
       }
     }
@@ -123,11 +305,16 @@ export const validateDummyData = (
           .find((prop) => prop.name === key)
           ?.constraints?.includes('PRIMARY KEY');
         errors.push(
-          `Field ${key} must be ${
-            isPrimaryKey ? 'a unique primary key' : 'unique'
-          } but has duplicate value '${value}' in rows ${rows
-            .map((r) => r + 1)
-            .join(', ')}.`
+          t(
+            isPrimaryKey
+              ? 'dataContract.addDataContract.formValidation.primaryKeyConstraintViolation'
+              : 'dataContract.addDataContract.formValidation.uniqueConstraintViolation',
+            {
+              fieldName: key,
+              value,
+              rows: rows.map((r) => r + 1).join(', '),
+            }
+          )
         );
       }
     });
@@ -137,20 +324,34 @@ export const validateDummyData = (
 };
 
 // COHIS Integration Validators
-export const validateCohisUrl = (url: string): boolean => {
-  if (!url) return false;
+export const validateCohisUrl = (
+  url: string,
+  t: TFunction
+): { isValid: boolean; error?: string } => {
+  const errorMsg = t(
+    'dataContract.addDataContract.formValidation.invalidCohisUrl'
+  );
 
   const trimmed = url.trim();
 
+  if (!trimmed) {
+    return {
+      isValid: false,
+      error: errorMsg,
+    };
+  }
   // Remove protocol if present for validation
   const urlWithoutProtocol = trimmed.replace(/^https?:\/\//, '');
 
   // Must have at least one dot (domain.tld) or be localhost
   if (
     !urlWithoutProtocol.includes('.') &&
-    !urlWithoutProtocol.startsWith('localhost')
+    !/^localhost(:\d+)?/.test(urlWithoutProtocol)
   ) {
-    return false;
+    return {
+      isValid: false,
+      error: errorMsg,
+    };
   }
 
   // Allow URLs with or without protocol
@@ -158,13 +359,32 @@ export const validateCohisUrl = (url: string): boolean => {
   const urlPattern =
     /^(https?:\/\/)?(([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}|localhost(:\d+)?)(\/[^\s]*)?$/;
 
-  return urlPattern.test(trimmed);
+  if (!urlPattern.test(trimmed)) {
+    return {
+      isValid: false,
+      error: errorMsg,
+    };
+  }
+
+  return { isValid: true };
 };
 
-export const validateCohisToken = (token: string): boolean => {
-  if (!token) return false;
+export const validateCohisToken = (
+  token: string,
+  t: TFunction
+): { isValid: boolean; error?: string } => {
   // Token should be at least 8 characters and contain only alphanumeric, dots, hyphens, underscores
-  return token.length >= 8 && /^[a-zA-Z0-9._-]+$/.test(token);
+  const isEmpty = !token;
+  const isInvalidFormat = token.length < 8 || !/^[a-zA-Z0-9._-]+$/.test(token);
+
+  if (isEmpty || isInvalidFormat) {
+    return {
+      isValid: false,
+      error: t('dataContract.addDataContract.formValidation.invalidCohisToken'),
+    };
+  }
+
+  return { isValid: true };
 };
 
 export const normalizeUrl = (url: string): string => {

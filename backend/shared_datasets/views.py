@@ -14,6 +14,9 @@ class ListParquetFilesView(APIView):
         manual_parameters=[
             openapi.Parameter(
                 'token', openapi.IN_QUERY, description="Access token", type=openapi.TYPE_STRING, required=True
+            ),
+            openapi.Parameter(
+                'base_url', openapi.IN_QUERY, description="Base URL for COHIS API", type=openapi.TYPE_STRING, required=False
             )
         ],
         responses={
@@ -30,10 +33,13 @@ class ListParquetFilesView(APIView):
     )
     def get(self, request):
         token = request.query_params.get('token')
+        base_url = request.query_params.get('base_url')
+        
         if not token:
             return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
+        
         try:
-            result = cohis_api.list_user_parquet_files(token)
+            result = cohis_api.list_user_parquet_files(token, base_url)
             return Response(result)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -46,6 +52,9 @@ class DownloadParquetFileView(APIView):
         manual_parameters=[
             openapi.Parameter(
                 'token', openapi.IN_QUERY, description="Access token", type=openapi.TYPE_STRING, required=True
+            ),
+            openapi.Parameter(
+                'base_url', openapi.IN_QUERY, description="Base URL for COHIS API", type=openapi.TYPE_STRING, required=False
             )
         ],
         responses={
@@ -59,10 +68,13 @@ class DownloadParquetFileView(APIView):
     )
     def get(self, request, file_name):
         token = request.query_params.get('token')
+        base_url = request.query_params.get('base_url')
+        
         if not token:
             return Response({'error': 'Token is required as a query parameter.'}, status=status.HTTP_400_BAD_REQUEST)
+        
         try:
-            file_content = cohis_api.download_parquet_file_content(token, file_name)
+            file_content = cohis_api.download_parquet_file_content(token, file_name, base_url)
             response = HttpResponse(file_content, content_type='application/octet-stream')
             response['Content-Disposition'] = f'attachment; filename="{file_name}.parquet"'
             return response

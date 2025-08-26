@@ -167,12 +167,12 @@ export const MyPipelines = () => {
             </div>
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("dataContract.creationDate")}: {formatDate(item.created)}
+                {t('dataContract.creationDate')}: {formatDate(item.created)}
               </p>
             )}
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("at")}: {formatTime(item.created)} UTC
+                {t('at')}: {formatTime(item.created)} UTC
               </p>
             )}
             <Callout
@@ -320,7 +320,7 @@ export const MyPipelines = () => {
           placeholder={t('createProduct.placeholderSelect')}
           onValueChange={(value) => {
             setFilterValue(value);
-            setFilterField(value && value !== "all" ? "check_status" : "")
+            setFilterField(value && value !== 'all' ? 'check_status' : '');
             setCurrentPage(1); // Reset to first page when filter changes
           }}
         >

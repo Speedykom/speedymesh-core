@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "hop",
     "rest_framework.authtoken",
     "rest_framework",
+    "django_filters",
     "corsheaders",
     "drf_yasg",
     "storages",
@@ -66,6 +67,7 @@ INSTALLED_APPS = [
     "backup",
     "datahub",
     "shared_datasets",
+    "audit_log",
     *ENABLED_APPS,
 ]
 

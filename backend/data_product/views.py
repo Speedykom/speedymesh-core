@@ -44,6 +44,7 @@ from utils.keycloak_auth import (
     assign_role_to_team,
     assign_role_to_user,
 )
+from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.notification_service import NotificationService
 from utils.decorators import team_org_membership_required
 
@@ -348,6 +349,19 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
+            
+            # Log data product creation event
+            log_data_product_created(
+                data_product_id=data_product.id,
+                request=request,
+                metadata={
+                    'name': data_product.name,
+                    'team': team_name,
+                    'organization': organization,
+                    'access_type': access_type
+                }
+            )
+            
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -505,6 +519,18 @@ class DataProductViewSet(ViewSet):
             except S3Error as e:
                 logger.error(f"MinIO deletion failed: {str(e)}")
                 return Response({"error": f"MinIO cleanup failed: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Log data product deletion event before deleting
+            log_data_product_deleted(
+                data_product_id=data_product.id,
+                request=request,
+                metadata={
+                    'name': data_product.name,
+                    'team': data_product.team,
+                    'organization': data_product.organization,
+                    'access_type': original_access
+                }
+            )
 
             # 6. Delete database entry
             data_product.delete()
@@ -907,6 +933,18 @@ class DataProductTokenViewSet(ViewSet):
                     content_type='application/octet-stream'
                 )
                 http_response['Content-Disposition'] = f'attachment; filename="{os.path.basename(file_path)}"'
+                
+                # Log data product download event
+                log_data_product_downloaded(
+                    data_product_id=data_product.id,
+                    request=request,
+                    metadata={
+                        'name': data_product.name,
+                        'file_path': file_path,
+                        'download_method': 'token_download'
+                    }
+                )
+                
                 return http_response
                 
             except S3Error as e:

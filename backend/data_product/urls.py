@@ -20,6 +20,11 @@ urlpatterns = [
         'delete': 'destroy'
     }), name='data-product-detail'),
 
+    # Preview a small sample of a specific DataProduct output
+    path("/<str:pk>/preview/", DataProductViewSet.as_view({
+        'get': 'preview'
+    }), name='data-product-preview'),
+
     # List versions of a specific Data Product YAML metadata representation
     path("/<str:pk>/<str:object_name>/versions/", DataProductViewSet.as_view({
         'get': 'list_object_versions'

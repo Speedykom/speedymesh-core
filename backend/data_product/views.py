@@ -195,6 +195,102 @@ class DataProductViewSet(ViewSet):
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Preview a small sample of the data product output",
+        operation_description="Returns the first 10 rows of the product's latest parquet output along with column names and types.",
+        tags=["Data Products"],
+        responses={200: "Preview returned", 403: "Preview disabled", 404: "Not found"},
+        security=[{"Bearer": []}],
+    )
+    @team_org_membership_required
+    def preview(self, request, pk=None):
+        try:
+            current_user = get_current_user(request)
+            # Must at least be a viewer
+            if not (f"{pk}_viewer" in current_user["roles"]):
+                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+
+            try:
+                data_product = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+            if not getattr(data_product, 'enable_preview', False):
+                return Response({"error": "Preview disabled for this data product"}, status=status.HTTP_403_FORBIDDEN)
+
+            # Locate a parquet file in MinIO for this data product
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            prefix = f"{data_product.owner_id}/{data_product.name}/"
+            parquet_path = None
+            try:
+                objects = client.list_objects(bucket_name, prefix=prefix, recursive=True)
+                for obj in objects:
+                    if obj.object_name.lower().endswith('.parquet'):
+                        parquet_path = obj.object_name
+                        break
+            except S3Error as e:
+                logger.error(f"MinIO error while listing objects: {e}")
+                return Response({"error": "Failed to access storage"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            if not parquet_path:
+                return Response({"error": "No parquet output found for this data product"}, status=status.HTTP_404_NOT_FOUND)
+
+            # Read a small sample - fixed at 10 rows (backend-controlled)
+            limit = 10
+
+            try:
+                obj = client.get_object(bucket_name, parquet_path)
+                parquet_bytes = obj.read()
+                df = pd.read_parquet(io.BytesIO(parquet_bytes))
+            except Exception as e:
+                logger.error(f"Failed to read parquet for preview: {e}")
+                return Response({"error": "Failed to read data for preview"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            # Build columns with dtypes
+            columns = []
+            for col in df.columns:
+                columns.append({"name": str(col), "dtype": str(df[col].dtype)})
+
+            # Mask sensitive fields if tagged as PII at product level
+            mask_sensitive = False
+            try:
+                tag_names = list(data_product.tags.values_list('name', flat=True))
+                mask_sensitive = any(t.lower() in ["pii", "sensitive", "confidential"] for t in tag_names)
+            except Exception:
+                mask_sensitive = False
+
+            preview_df = df.head(limit)
+            if mask_sensitive:
+                sensitive_patterns = [
+                    'name', 'email', 'phone', 'ssn', 'address', 'dob', 'birth', 'national', 'passport'
+                ]
+                for col in preview_df.columns:
+                    if any(pat in str(col).lower() for pat in sensitive_patterns):
+                        try:
+                            preview_df[col] = '****'
+                        except Exception:
+                            preview_df[col] = preview_df[col].astype(str).apply(lambda _: '****')
+
+            # Ensure JSON serializable, coerce datetimes
+            try:
+                rows = json.loads(preview_df.to_json(orient='records', date_format='iso'))
+            except Exception:
+                rows = json.loads(preview_df.astype(str).to_json(orient='records'))
+
+            data = {
+                "columns": columns,
+                "rows": rows,
+                "row_count": len(rows),
+                "total_rows": int(df.shape[0]) if hasattr(df, 'shape') else None,
+                "total_columns": int(df.shape[1]) if hasattr(df, 'shape') else len(columns),
+                "source": "parquet",
+                "masked": mask_sensitive,
+            }
+            return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+            logger.exception("Unexpected error in preview endpoint")
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
     @team_org_membership_required
     def check_name(self, request):
         """

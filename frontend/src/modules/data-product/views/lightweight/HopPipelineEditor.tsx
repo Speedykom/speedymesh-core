@@ -216,25 +216,41 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     }, 300);
 
     try {
-      await Promise.all(
+      const results = await Promise.allSettled(
         acceptedFiles.map(async (file) => {
+          const form = new FormData();
+          form.append('uploadedFile', file);
           try {
-            const form = new FormData();
-            form.append('uploadedFile', file);
-            const response = await uploadExternalFiles(form).unwrap();
-            newStatuses[file.name] = (response as any).success
-              ? 'success'
-              : 'error';
+            const response: any = await uploadExternalFiles(form).unwrap();
+            const statusRaw = response?.status ?? response?.Status ?? '';
+            const statusVal = statusRaw?.toString?.().toLowerCase?.() || '';
+            // If the request resolved (2xx), consider it success by default unless the backend explicitly returns fail/error
+            const isExplicitFail =
+              statusVal === 'fail' || statusVal === 'error';
+            const isOk = !isExplicitFail;
+            newStatuses[file.name] = isOk ? 'success' : 'error';
+            setFileStatuses((prev) => ({
+              ...prev,
+              [file.name]: newStatuses[file.name],
+            }));
             setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
-          } catch (err) {
+            return isOk;
+          } catch (_err) {
             newStatuses[file.name] = 'error';
-            throw err;
+            setFileStatuses((prev) => ({ ...prev, [file.name]: 'error' }));
+            return false;
           }
         })
       );
-      toast.success(t('FileUploadSuccess'));
-    } catch (err) {
-      setUploadError(t('hopUploadModal.uploadError'));
+
+      const allSucceeded = results.every(
+        (r) => r.status === 'fulfilled' && r.value === true
+      );
+      if (allSucceeded) {
+        toast.success(t('FileUploadSuccess'));
+      } else {
+        setUploadError(t('hopUploadModal.uploadError'));
+      }
     } finally {
       window.clearInterval(progressInterval);
       await new Promise((resolve) => setTimeout(resolve, 800));

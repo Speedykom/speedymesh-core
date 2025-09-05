@@ -16,9 +16,9 @@ interface MinimalProductFormProps {
   formData: {
     name: string;
     description: string;
-    domain: string;
     teamData: Team;
     tags: string[];
+    scheduleInterval?: string;
   };
   handleInputChange: (key: string, value: any) => void;
   errors: Record<string, string>;
@@ -95,28 +95,26 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             <div className="flex items-center space-x-2">
               <Database className="w-4 h-4 text-primary-600" />
               <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.domain')}
-                <span className="text-red-500 ml-1">*</span>
+                {t('lightweightProduct.productStep.scheduleInterval')}
               </h3>
             </div>
-            <TextInput
+            <Select
+              value={formData.scheduleInterval || ''}
+              onValueChange={(value) =>
+                handleInputChange('scheduleInterval', value)
+              }
               placeholder={t(
-                'lightweightProduct.productStep.domainPlaceholder'
+                'lightweightProduct.productStep.schedulePlaceholder'
               )}
-              value={formData.domain}
-              onChange={(e) => handleInputChange('domain', e.target.value)}
               className="transition-all duration-200 hover:border-primary-300"
-              data-testid="product-domain-input"
-            />
-            {errors.domain && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.domain}
-              </motion.p>
-            )}
+              data-testid="product-schedule-interval"
+            >
+              <SelectItem value="@once">@once</SelectItem>
+              <SelectItem value="@hourly">@hourly</SelectItem>
+              <SelectItem value="@daily">@daily</SelectItem>
+              <SelectItem value="@weekly">@weekly</SelectItem>
+              <SelectItem value="@monthly">@monthly</SelectItem>
+            </Select>
           </motion.div>
 
           <motion.div

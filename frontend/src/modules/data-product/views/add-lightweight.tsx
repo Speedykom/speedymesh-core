@@ -52,15 +52,14 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [createdContractId, setCreatedContractId] = useState<string | null>(
     null
   );
-  const [supersetUrl, setSupersetUrl] = useState<string | null>(null);
 
   // Form data for the lightweight product
   const initialState = {
     name: '',
     description: '',
-    domain: '',
     teamData: { id: '', name: '' } as Team,
     tags: [] as string[],
+    scheduleInterval: '',
     // Pipeline data (Step 1)
     pipelineData: {
       name: '',
@@ -71,7 +70,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     contractData: {
       name: '',
       version: '1.0.0',
-      schema: [{ name: 'Field 1', type: 'String' }],
+      schema: [],
     },
   };
 
@@ -160,18 +159,19 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
 
     if (!formData.name) {
       newErrors.name = t('addLightweightProduct.errors.nameRequired');
-    } else if (nameCheck && !nameCheck.valid) {
-      newErrors.name = nameCheck.message;
+    } else if (
+      nameCheck &&
+      (nameCheck.exists === true || nameCheck.valid === false)
+    ) {
+      newErrors.name =
+        nameCheck.message ||
+        t('addLightweightProduct.errors.nameAlreadyExists');
     }
 
     if (!formData.description) {
       newErrors.description = t(
         'addLightweightProduct.errors.descriptionRequired'
       );
-    }
-
-    if (!formData.domain) {
-      newErrors.domain = t('addLightweightProduct.errors.domainRequired');
     }
 
     if (!formData.teamData.id) {
@@ -327,7 +327,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       const lightweightProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
-        domain: formData.domain,
         team: formData.teamData.name,
         team_id: formData.teamData.id,
         tags: formData.tags,
@@ -339,7 +338,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         owner_id: '', // Will be set by backend
         data: {},
         scheduleDate: undefined,
-        scheduleInterval: '',
+        scheduleInterval: formData.scheduleInterval || '',
         quality_metrics: {},
         metadata: {},
         usage_guidelines: '',
@@ -352,8 +351,14 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         access_type: 'public',
       };
 
+      // Map camelCase to snake_case for backend
+      const payloadBody = {
+        ...lightweightProduct,
+        schedule_interval: lightweightProduct.scheduleInterval,
+      } as any;
+
       // Create the lightweight data product (backend triggers DAG)
-      const creation = await createLightweightDataProduct(lightweightProduct)
+      const creation = await createLightweightDataProduct(payloadBody)
         .unwrap()
         .then((res: any) => res)
         .catch((e: any) => {
@@ -365,7 +370,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       }
 
       // Immediately proceed to confirmation without polling
-      setSupersetUrl(creation?.superset_url || null);
       toast.success(t('addLightweightProduct.success')); // Show success and allow user to close safely
       setCurrentPage(4);
     } catch (error: any) {
@@ -386,12 +390,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     hidden: { opacity: 0, x: 50 },
     visible: { opacity: 1, x: 0 },
     exit: { opacity: 0, x: -50 },
-  };
-
-  const openSuperset = () => {
-    if (supersetUrl) {
-      window.location.assign(supersetUrl);
-    }
   };
 
   return (
@@ -566,23 +564,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       </div>
                     </div>
                   </div>
-                  {supersetUrl && (
-                    <div className="mb-4">
-                      <div className="text-xs text-gray-500 mb-1">URL</div>
-                      <div className="text-sm break-all text-gray-700">
-                        {supersetUrl}
-                      </div>
-                    </div>
-                  )}
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={openSuperset}
-                      disabled={!supersetUrl}
-                      className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
-                      data-testid="wizard-open-superset"
-                    >
-                      {t('addLightweightProduct.openInSupersetButton')}
-                    </button>
                     <button
                       onClick={handleOnClose}
                       className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
@@ -599,7 +581,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
 
         {/* Navigation buttons */}
         <div className="px-6 py-4 border-t border-gray-100 flex justify-between">
-          {currentPage > 1 ? (
+          {currentPage > 1 && currentPage !== 4 ? (
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               className="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
@@ -672,15 +654,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             </button>
           )}
 
-          {currentPage === 4 && (
-            <button
-              onClick={openSuperset}
-              disabled={!supersetUrl}
-              className="flex items-center space-x-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span>{t('addLightweightProduct.openInSupersetButton')}</span>
-            </button>
-          )}
+          {currentPage === 4 && <div />}
         </div>
 
         {isTagDialogOpen && (

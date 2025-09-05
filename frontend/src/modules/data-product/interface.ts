@@ -32,7 +32,7 @@ export interface DataProduct {
   audit_trail: string;
   organization: string;
   team: string;
-  domain: string;
+  domain?: string;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
   nextExecution: Date;
@@ -81,7 +81,7 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: string;
   team_id: string;
-  domain: string;
+  domain?: string;
   access_type?: string;
   tags: string[];
 }

@@ -191,30 +191,54 @@ export default function UploadFilesModal({
     }, 300);
 
     try {
-      // Process all files
-      await Promise.all(
+      // Process all files independently and do not short-circuit on one error
+      const results = await Promise.allSettled(
         acceptedFiles.map(async (file) => {
+          const formData = new FormData();
+          formData.append('uploadedFile', file);
           try {
-            const formData = new FormData();
-            formData.append('uploadedFile', file);
             const response = await uploadExternalFiles(formData).unwrap();
-            newStatuses[file.name] = response.success ? 'success' : 'error';
+            const statusVal = (response?.status || response?.Status || '')
+              .toString()
+              .toLowerCase();
+            const isOk = response?.success === true || statusVal === 'success';
+            newStatuses[file.name] = isOk ? 'success' : 'error';
+            setFileStatuses((prev) => ({
+              ...prev,
+              [file.name]: newStatuses[file.name],
+            }));
             setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
-          } catch (error) {
+            return isOk;
+          } catch (err) {
             newStatuses[file.name] = 'error';
-            throw error;
+            setFileStatuses((prev) => ({ ...prev, [file.name]: 'error' }));
+            return false;
           }
         })
       );
-      uploadSuccess();
+
+      const allSucceeded = results.every(
+        (r) => r.status === 'fulfilled' && r.value === true
+      );
+      if (allSucceeded) {
+        uploadSuccess();
+        // Close on full success
+        clearInterval(progressInterval);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        setFileStatuses(newStatuses);
+        clearFiles();
+        setIsOpen(false);
+      } else {
+        // Keep modal open, show error summary
+        setUploadError(t('hopUploadModal.uploadError'));
+        clearInterval(progressInterval);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        setFileStatuses(newStatuses);
+      }
     } catch (error) {
+      // Fallback catch, should rarely be hit due to allSettled
       setUploadError(t('hopUploadModal.uploadError'));
-    } finally {
       clearInterval(progressInterval);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      setFileStatuses(newStatuses);
-      clearFiles();
-      setIsOpen(false);
     }
   }
 

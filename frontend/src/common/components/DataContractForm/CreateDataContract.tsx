@@ -1,12 +1,27 @@
 import { Card, Select, SelectItem, Textarea, TextInput } from '@tremor/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Plus, X, Database, FileText, Settings } from 'lucide-react';
+import { toast } from 'react-toastify';
+import type {
+  TransformedDataContract,
+  YamlSchema,
+} from '@/modules/data-contract/interface';
 
-export default function CreateContractStep() {
+export default function CreateContractStep({
+  submitTrigger,
+  onSubmit,
+}: {
+  submitTrigger: number;
+  onSubmit: (payload: Partial<TransformedDataContract>) => Promise<void> | void;
+}) {
   const { t } = useTranslation();
   const [models, setModels] = useState<Array<number>>([1]);
+  const [contractName, setContractName] = useState<string>('');
+  const [contractDescription, setContractDescription] = useState<string>('');
+  const [fieldName, setFieldName] = useState<string>('');
+  const [fieldType, setFieldType] = useState<string>('varchar');
 
   function addModel() {
     setModels([...models, models.length + 1]);
@@ -30,6 +45,52 @@ export default function CreateContractStep() {
     hidden: { opacity: 0, y: 20 },
     visible: { opacity: 1, y: 0 },
   };
+
+  // Build and submit payload when parent triggers a submit
+  useEffect(() => {
+    if (submitTrigger === 0) return;
+    // Minimal validation
+    if (!contractName || !fieldName) {
+      toast.error(t('createDataContract.validationError'));
+      return;
+    }
+    const yamlSchema: YamlSchema = {
+      name: contractName,
+      physicalType: 'table',
+      properties: [
+        {
+          name: fieldName,
+          logicalType:
+            fieldType === 'number'
+              ? 'integer'
+              : fieldType === 'boolean'
+                ? 'boolean'
+                : fieldType === 'date'
+                  ? 'timestamp'
+                  : 'string',
+        },
+      ],
+      example: [],
+      quality: [],
+    };
+    const payload: Partial<TransformedDataContract> = {
+      apiVersion: '1.0.0',
+      kind: 'DataContract',
+      name: contractName,
+      version: '0.0.1',
+      description: {
+        purpose: contractDescription,
+        limitations: '',
+        usage: '',
+      },
+      status: 'active',
+      team: [],
+      schema: yamlSchema,
+      servers: [],
+    };
+    Promise.resolve(onSubmit(payload));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitTrigger]);
 
   return (
     <motion.div
@@ -100,6 +161,8 @@ export default function CreateContractStep() {
                         <TextInput
                           placeholder={t('createProduct.placeholderTable')}
                           className="transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
+                          value={contractName}
+                          onChange={(e) => setContractName(e.target.value)}
                         />
                       </div>
                       <div className="space-y-2">
@@ -128,6 +191,8 @@ export default function CreateContractStep() {
                         placeholder={t('createProduct.placeholderDescNewData')}
                         className="transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
                         rows={2}
+                        value={contractDescription}
+                        onChange={(e) => setContractDescription(e.target.value)}
                       />
                     </div>
 
@@ -144,12 +209,16 @@ export default function CreateContractStep() {
                             <TextInput
                               className="transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
                               placeholder={t('createProduct.placeholderField')}
+                              value={fieldName}
+                              onChange={(e) => setFieldName(e.target.value)}
                             />
                             <Select
                               className="transition-all duration-200 hover:border-primary-300"
                               placeholder={t(
                                 'createProduct.placeholderSelectFieldType'
                               )}
+                              value={fieldType}
+                              onValueChange={(v) => setFieldType(v)}
                             >
                               <SelectItem value="varchar">varchar</SelectItem>
                               <SelectItem value="number">number</SelectItem>

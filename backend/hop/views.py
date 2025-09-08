@@ -22,6 +22,23 @@ from collections import deque
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 from .instances import user_instances, instances_lock, nb_instances, waiting_queue, container_threads, available_instances
+from django.http import JsonResponse
+import redis
+import socket
+from utils.keycloak_auth import get_user_by_id, get_user_id_by_username
+import json
+
+# setup Redis client to cache waiting users
+redis_client_for_hop = redis.Redis(
+    host=os.getenv('REDIS_HOST', 'backend_channels'),
+    port=int(os.getenv('REDIS_PORT', 6379)),
+    db=0,
+    decode_responses=True,
+    socket_connect_timeout=5,
+    socket_timeout=5,
+    retry_on_timeout=True
+)
+
 
 def get_file_by_name(filename: str)-> any:
   """Looks for a file by it name and return the found item"""
@@ -274,20 +291,210 @@ def stop_container_after_delay(container_identifier, delay):
     #   container_threads[user_id].start()
 
 class HopProxyAPIView(APIView):
+    """
+    returns the info (including the UI of instance) of the HOP container for the current user if it is running
+    """
+    def get(self, request):
+        try:
+            local = False
+            user_id = retrieve_current_user_id(request)
+            user_payload = get_user_by_id(user_id)
+            container_name = f"hop_instance_of_{user_payload['username']}"
+
+            client = docker.from_env()
+            backend_url = request.get_host()
+            
+            # total number of hop instances running
+            containers = client.containers.list(filters={"name": "hop_instance_of_"})
+            number_of_running_hop_instances = len(containers)
+
+            # get the public IP address (for production use only)
+            host = requests.get("https://ipinfo.io/ip").text.strip()
+
+            # to make sure it is not a local request (for local use only)
+            if ".local" in backend_url:
+                local = True
+                host = "127.0.0.1"
+
+            container_info = None
+            try:
+                container = client.containers.get(container_name)
+                host_port = container.ports.get('8080/tcp', [])[0].get('HostPort')
+                print(f"container {container.name} is {container.status} on port {host_port}")
+                if container.status == "running":
+                    container_info = {
+                        "name": container.name,
+                        "status": container.status,
+                        # for debugging purposes only
+                        "port": int(host_port) if host_port else None,
+                    }
+            except Exception:
+                container_info = None
+
+            # local
+            if local:
+              return Response({
+                  'status': 'success',
+                  'user': user_payload["username"],
+                  'container': container_info,
+                  "hop_web_ui_url": f"http://{host}:{container_info['port']}/ui" if container_info else None
+              }, status=200)
+            
+            # server
+            return Response({
+                'status': 'success',
+                'user': user_payload["username"],
+                'container': container_info,
+                "hop_web_ui_url": f"/hop/{container_info['port'] - 61000}/"
+            }, status=200)
+
+        except Exception as e:
+            return Response({
+                'status': 'error',
+                'message': str(e),
+            }, status=500)
+
+
+
+
+class HopInstancesCheckout(APIView):
   """
-  Returns the id of the upstream HOP server based on user's organization id.
+  all the logic behind the organized queue, polling, and hop instance lifetime is represented in this view
   """
   def get(self, request):
-    # For the moment this function separates instances by user_id
-    # Later on, we can use organisation_id (group_id) or any other identifier to group users
-    user_id = retrieve_current_user_id(request)
+    nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
+    base_image_of_hop_instance = "speedykom/speedy-hop-custom:1.0"
+    
+    redis_queue_name = "hop_waiting_queue"
+    
     try:
-      assigned_hop_id = get_assigned_instance(user_id)
-    except:
-      return Response({'status': 'error', 'message': 'NOT_AVAILABLE'}, status=503)
-
-    try:
-      start_hop_container(user_id, assigned_hop_id)
-      return Response({'status': 'success', 'message': 'Instance assigned and container started.', 'instance': assigned_hop_id}, status=200)
+      all_items = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
+      all_items = [item.decode('utf-8') if isinstance(item, bytes) else item for item in all_items]
     except Exception as e:
-      return Response({'status': 'error', 'message': 'Cannot assign instance. Please try again later.'}, status=403)
+      print(f"redis connection error: {e}")
+      return JsonResponse({"status": "error", "message": "redis connection failed"}, status=500)
+    
+    print("all items in queue:", all_items)
+    
+    client = docker.from_env()
+    
+    # ensure the network exists for both (hop instances and minio ftp server)
+    try:
+      client.networks.get("backup_network")
+    except docker.errors.APIError:
+      client.networks.create("backup_network", driver="bridge")
+    
+    # this is only running containers
+    containers = client.containers.list(filters={"name": "hop_instance_of_"})
+
+    number_of_running_hop_instances = len(containers)
+    MAX_RUNNING_INSTANCES = nb_instances
+    if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
+      try:
+        # example of queued item: hop_instance_of_dhia
+        queued_item = redis_client_for_hop.rpop(redis_queue_name)
+        print(f"popped apache hop instance: {queued_item}")
+        
+        if not queued_item:
+          return Response({'status': 'no hop instance available in queue'}, status=200)
+
+        
+        existing = client.containers.list(all=True, filters={"name": queued_item})
+        if existing and queued_item is not None:
+          container = existing[0]
+          if container.status != "running":
+            container.start()
+            print(f"container restarted with {queued_item}")
+          else:
+            print(f"container already running with {queued_item}")
+        else:
+          assigned_port = 0
+          hop_instance_used_ports = set()
+          
+          # find all used ports by hop instances
+          containers = client.containers.list(filters={"name": "hop_instance_of_"})
+          for container in containers:
+            ports = container.attrs['NetworkSettings']['Ports']
+            if ports:
+              for bindings in ports.items():
+                if bindings:
+                  for binding in bindings:
+                    host_port = binding.get('HostPort')
+                    hop_instance_used_ports.add(host_port)
+
+          # find an available port
+          for i in range(MAX_RUNNING_INSTANCES + 1):
+            potential_port = str(61000 + i)
+            if potential_port not in hop_instance_used_ports:
+              assigned_port = potential_port
+            break
+          
+          
+                    
+          if queued_item is not None:
+            # get the user id from the username (where the user is outside the DOHP system "logged out user")
+            user_id = get_user_id_by_username(queued_item.split('_')[-1])
+            
+            container = client.containers.run(
+              base_image_of_hop_instance,
+              tty=True,
+              name=queued_item,
+              detach=True,
+              ports={'8080/tcp': assigned_port},
+              user="0",
+              network="backup_network",
+              environment={
+                "USER_ID": user_id,
+                "MINIO_ACCESS_KEY": minio_access_key,
+                "MINIO_SECRET_KEY": minio_secret_key,
+                "MINIO_HOST": minio_host,
+              }
+            )
+            
+            download_commonsNetJar_cmd = "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/commons-net-3.8.0.jar" 
+            download_result = container.exec_run(download_commonsNetJar_cmd) 
+            if download_result.exit_code != 0: 
+              print(f"failed to minio FTP jar: {download_result.output.decode()}") 
+            else: 
+              print("minio FTP package jar downloaded successfully")
+            
+            project_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default"
+            container.exec_run(f"mkdir -p {project_path}")
+              
+            username_suffix = queued_item.split('_')[-1]
+
+            # create the global projects file
+            hop_projects_json = {
+              "projects": [
+                {
+                  "name": "default",
+                  "description": f"User-specific Hop project for {username_suffix}",
+                  "filename": project_path,
+                  "default": True
+                }
+              ]
+            }
+            
+            hop_projects_content = json.dumps(hop_projects_json, indent=2)
+            container.exec_run(f"bash -c 'cat > /usr/local/tomcat/webapps/ROOT/config/hop-projects.json << \"EOF\"\n{hop_projects_content}\nEOF'")
+
+            # create the audit directory as well
+            container.exec_run(f"mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
+              
+            external_files_path = f"{project_path}/external_files"
+            container.exec_run(f"mkdir -p {external_files_path}")
+
+            # download files from minio FTP to external_files directory
+            ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
+            download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
+            if download_result.exit_code != 0:
+              print(f"failed to download external files from FTP: {download_result.output.decode()}")
+            else:
+              print("external files downloaded successfully from FTP")
+            container.restart()
+            
+            print(f"container started with name: {container.name}")
+      except Exception as e:
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+    return Response({'status': 'hop instances checkout polling is activated'}, status=200)

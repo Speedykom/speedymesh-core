@@ -25,6 +25,8 @@ from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
 from .models import Pipeline
 from django.core.paginator import Paginator
+from utils.keycloak_auth import get_user_by_id
+
 logger = logging.getLogger(__name__)
 
 minio_url = os.getenv("MINIO_URL")
@@ -406,8 +408,6 @@ class MergePipelineCreateView(APIView):
             generate_hop_pipeline(
                 user_id=user_id,
                 name=name,
-                harmonized_schema=harmonized_schema,
-                transforms=user_transforms,
                 input_paths=input_paths,
             )
 
@@ -437,14 +437,38 @@ class PipelineDetailView(APIView):
         "DELETE": "pipeline:delete",
     }
 
+    def check_ftp_connectivity(self, minio_host, minio_access_key, minio_secret_key, timeout=5):
+        """
+        Test FTP connection to minio
+        """
+        import ftplib
+        try:
+            if ':' in minio_host:
+                host, port = minio_host.split(':')
+                port = int(port)
+            else:
+                host = minio_host
+                port = 21
+            
+            ftp = ftplib.FTP()
+            ftp.connect(host, port, timeout)
+            ftp.login(minio_access_key, minio_secret_key)
+            ftp.quit()
+            
+            print(f"FTP connection to {minio_host} successful")
+            return True
+            
+        except Exception as e:
+            print(f"FTP connection to {minio_host} failed: {e}")
+            return False
+
     def get(self, request, name=None):
         """Endpoint for getting details of pipeline"""
-        user_id = retrieve_current_user_id(request)
-        # This is set to user_id folder since the hop instances are based on user_ids
-        # If the hop instances are shared in an organization, this should be changed to a organization id
-        user_file = f"../hop/data-orch.list_folder/{user_id}/data-orch.list"
-        remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
         try:
+            user_id = retrieve_current_user_id(request)
+            username = get_user_by_id(user_id)["username"]
+            remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
+
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
             
@@ -452,55 +476,59 @@ class PipelineDetailView(APIView):
             minio_access_key = os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key = os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
-            minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
-            url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
-            payload = {"names": [url]}
-            edit_hop = EditAccessProcess(file=remote_file)
-            edit_hop.remote_request_edit(payload)
+            
+            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
+            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
+            minio_host = os.getenv("MINIO_HOST")
+            
+            if not all([minio_access_key, minio_secret_key, minio_host]):
+                print("minio configuration incomplete, skipping file operations")
+                ftp_available = False
+            else:
+                ftp_available = self.check_ftp_connectivity(minio_host, minio_access_key, minio_secret_key)
+            
+            if ftp_available:
+                try:
+                    minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_host}"
+                    url = f"ftp://{minio_ftp}/pipelines/pipelines-created/{user_id}/{name}/{name}.hpl"
+                    payload = {"names": [url]}
+                    
+                    edit_hop = EditAccessProcess(file=remote_file)
+                    edit_hop.remote_request_edit(payload)
+                    print("successfully opened pipeline in hop web UI")
+                    
+                    hop_client = docker.from_env()
+                    user_hop_container = hop_client.containers.get(f"hop_instance_of_{username}")
 
-            if user_id in user_instances:
-                hop_client = docker.from_env()
-                user_hop_container = hop_client.containers.get(user_instances[user_id])
-
-                mkdir_response = user_hop_container.exec_run("mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
-                if mkdir_response.exit_code != 0:
-                    print(mkdir_response.output)
-                    return Response(
-                        {"status": "error", "message": "Error creating directory in HopUI"},
-                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    hop_container_response = user_hop_container.exec_run(
+                        f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
                     )
+                    
+                    if hop_container_response.exit_code != 0:
+                        print(f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}")
 
-                hop_container_response = user_hop_container.exec_run(
-                    f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/opened-pipelines/{user_id}/data-orch.list"
-                )
-
-                if hop_container_response.exit_code != 0:
-                    print(hop_container_response.output)
-                    return Response(
-                        {"status": "error", "message": "Error opening pipeline in HopUI"},
-                        status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    )
-
-                user_hop_container.exec_run(
-                    f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
-                )
-
-                return Response({
-                    "name": pipeline.name,
-                    "description": pipeline.description,
-                    "check_status": pipeline.check_status,
-                    "check_text": pipeline.check_text,
-                    "created": pipeline.created.isoformat(),
-                    "instance": user_instances[user_id],
-                }, status=status.HTTP_200_OK)
-
-            return Response({
+                    # Download external files
+                    wget_response = user_hop_container.exec_run(
+                        f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                    )    
+                    if wget_response.exit_code != 0:
+                        print(f"Warning: External files download failed => wget exit code: {wget_response.exit_code}")
+                        
+                except Exception as file_error:
+                    print(f"Warning: File operations failed: {file_error}")
+            else:
+                print("FTP service is down or unreachable, skipping all file operations")
+            
+            response_data = {
                 "name": pipeline.name,
                 "description": pipeline.description,
                 "check_status": pipeline.check_status,
                 "check_text": pipeline.check_text,
                 "created": pipeline.created.isoformat(),
-            }, status=status.HTTP_200_OK)
+                "instance": f"hop_instance_of_{username}",
+            }
+            
+            return Response(response_data, status=status.HTTP_200_OK)
 
         except Pipeline.DoesNotExist:
             return Response(
@@ -708,7 +736,11 @@ class PipelineUploadExternalFilesView(APIView):
 
     def post(self, request, format=None):
         """Endpoint for uploading an external file to an existing pipeline"""
+        
+        DockerClient = docker.from_env()
+        
         user_id = get_current_user_id(request)
+        username = get_user_by_id(user_id)["username"]
         # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
@@ -755,6 +787,18 @@ class PipelineUploadExternalFilesView(APIView):
                 data=open(local_save_path, "rb"),
                 length=os.path.getsize(local_save_path),
             )
+            
+            
+            hop_instance = DockerClient.containers.get(f"hop_instance_of_{username}")
+
+            # download the external file from FTP to hop container
+            external_files_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+            ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
+            download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
+            if download_result.exit_code != 0:
+                print(f"failed to download external files from FTP: {download_result.output.decode()}")
+            else:
+                print("external files downloaded successfully from ftp")
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception as e:
             logging.error(f"Error uploading file: {str(e)}")

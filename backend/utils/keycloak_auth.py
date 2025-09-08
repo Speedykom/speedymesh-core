@@ -1,7 +1,7 @@
 from keycloak import KeycloakAdmin, KeycloakOpenID
 from django.conf import settings
 from typing import Union
-from core.user_id import get_current_user_id, get_current_user_name
+from core.user_id import get_current_user_id as get_current_user_id_thread, get_current_user_name
 import jwt
 from rest_framework.response import Response
 from rest_framework import status
@@ -18,10 +18,31 @@ def get_current_user_id(request=None) -> Union[str, None]:
         A user ID or None
     """
     if request is not None:
-        cur_user = request.userinfo
-        return cur_user['sub'] or cur_user['preferred_username']
+        try:
+            # Prefer request.userinfo when present (Keycloak middleware)
+            cur_user = getattr(request, "userinfo", None)
+            if cur_user:
+                return cur_user.get('sub') or cur_user.get('preferred_username')
+
+            # Fallback: decode Authorization header (bearer token)
+            token_sub = retrieve_current_user_id(request)
+            if token_sub:
+                return token_sub
+
+            # Fallback: request.current_user populated upstream
+            current_user = getattr(request, "current_user", None)
+            if isinstance(current_user, dict):
+                return current_user.get('id') or current_user.get('username')
+        except Exception:
+            # Swallow and return None so callers can return 401 instead of 500
+            pass
+        return None
     else:
-        return get_current_user_id() or get_current_user_name()
+        # Thread-local fallbacks when no request is passed
+        try:
+            return get_current_user_id_thread() or get_current_user_name()
+        except Exception:
+            return None
 
 
 def get_current_user_profile(user_id):

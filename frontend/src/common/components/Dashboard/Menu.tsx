@@ -8,6 +8,8 @@ import { useRouter } from 'next/router';
 import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import Image from 'next/image';
+import { useSelector } from 'react-redux';
+import { selectMenuVisibility } from './SidebarSlice';
 
 interface MenuProps {
   controlstextopacity?: AnimationControls;
@@ -157,8 +159,16 @@ export const SideNavLinks = (prop: MenuProps) => {
     },
   };
 
+  // Use Redux selector for menu visibility
+  const isMenuVisible = useSelector(selectMenuVisibility);
+
+  // If menu is not visible, don't render anything
+  if (!isMenuVisible) {
+    return null;
+  }
+
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
+    <div className="flex flex-col h-full overflow-y-auto z-[9000]">
       <div className="space-y-3 px-4 py-6">
         {MenuData.map((group) => (
           <div key={group.name} className="space-y-3">

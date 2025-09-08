@@ -62,6 +62,7 @@ export const PropertyForm = ({
             setNewProperty({ name: '', logicalType: '', constraints: [] });
           }}
           className="p-1 hover:bg-gray-200 rounded"
+          data-testid="dc-prop-close"
         >
           <X className="w-4 h-4" />
         </button>
@@ -85,6 +86,7 @@ export const PropertyForm = ({
                 ? 'border-red-500'
                 : 'border-gray-300'
             }`}
+            data-testid="dc-prop-name"
           />
           {newProperty.name &&
             !isValidObjectOrPropertyName(newProperty.name, t).isValid && (
@@ -114,6 +116,7 @@ export const PropertyForm = ({
                   }`}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
+                  data-testid={`dc-prop-type-${type.value}`}
                 >
                   <div className={`p-1 rounded ${type.color} text-white`}>
                     <TypeIcon className="w-3 h-3" />
@@ -149,6 +152,7 @@ export const PropertyForm = ({
                   }`}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
+                  data-testid={`dc-prop-constraint-${constraint.value}`}
                 >
                   <div className={`p-1 rounded ${constraint.color} text-white`}>
                     <ConstraintIcon className="w-3 h-3" />
@@ -180,6 +184,7 @@ export const PropertyForm = ({
             className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            data-testid="dc-prop-save"
           >
             <Save className="w-4 h-4" />
             {editingProperty !== null
@@ -194,6 +199,7 @@ export const PropertyForm = ({
               setNewProperty({ name: '', logicalType: '', constraints: [] });
             }}
             className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            data-testid="dc-prop-cancel"
           >
             {t('createDataContract.buttons.cancel')}
           </button>

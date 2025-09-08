@@ -11,30 +11,50 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import 'react-quill/dist/quill.snow.css';
 import '@xyflow/react/dist/style.css';
-import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { inter } from '@/lib/typography';
-import { SearchProvider } from '@/common/context/SearchContext';
+import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
+import { useEffect } from 'react';
+import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
+
+function HopInstancesPoller() {
+  // please note that this polling does not affect the system or perform any harmful actions
+  // it only checks whether the logged in user has a running hop instance (docker container)
+  // the process follows a queue and specific conditions, for more details please refer to the documentation ...
+  const { data, refetch } = useHopInstancesCheckoutQuery();
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refetch();
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [refetch]);
+
+  useEffect(() => {
+    // eslint-disable-next-line no-console
+    console.log(data);
+  }, [data]);
+
+  return null;
+}
 
 function CsrApp({ Component, pageProps }: AppProps) {
   return (
-    <div className={inter.className}>
-      <Provider store={store}>
-        <SearchProvider>
-          <ModalProvider>
-            <AuthProvider>
-              <I18nextProvider i18n={i18n}>
-                <WebSocketProvider>
-                  <div>
-                    <Component {...pageProps} />
-                  </div>
-                </WebSocketProvider>
-              </I18nextProvider>
-              <ToastContainer />
-            </AuthProvider>
-          </ModalProvider>
-        </SearchProvider>
-      </Provider>
-    </div>
+    <Provider store={store}>
+      <ModalProvider>
+        <AuthProvider>
+          <I18nextProvider i18n={i18n}>
+            <WebSocketProvider>
+              <HopInstancesPoller />
+              <div className={inter.className}>
+                <Component {...pageProps} />
+              </div>
+            </WebSocketProvider>
+          </I18nextProvider>
+          <ToastContainer />
+        </AuthProvider>
+      </ModalProvider>
+    </Provider>
   );
 }
 

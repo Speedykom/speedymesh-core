@@ -623,7 +623,7 @@ WEBDRIVER_OPTION_ARGS = [
     "--force-device-scale-factor=2.0",
     "--high-dpi-support=2.0",
     "--headless",
-    "--disable-gpu"
+    "--disable-gpu",
     "--disable-dev-shm-usage",
     "--no-sandbox",
     "--disable-setuid-sandbox",

@@ -57,6 +57,7 @@ export const DummyDataTableForm = ({
           className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto justify-center"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
+          data-testid="dc-sample-add-row"
         >
           <Plus className="w-4 h-4" />
           {t('createDataContract.buttons.addRow')}
@@ -66,7 +67,7 @@ export const DummyDataTableForm = ({
       {formData.schema.properties.length > 0 ? (
         <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-3 sm:p-4">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-full">
+            <table className="w-full min-w-full" data-testid="dc-sample-table">
               <thead>
                 <tr className="border-b-2 border-primary/20">
                   {formData.schema.properties.map((prop, index) => {
@@ -138,6 +139,7 @@ export const DummyDataTableForm = ({
                               }
                             )}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white text-sm"
+                            data-testid={`dc-sample-input-${rowIndex}-${prop.name}`}
                           />
                         </td>
                       ))}
@@ -148,6 +150,7 @@ export const DummyDataTableForm = ({
                             className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
+                            data-testid={`dc-sample-del-row-${rowIndex}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </motion.button>
@@ -178,7 +181,10 @@ export const DummyDataTableForm = ({
         </div>
       )}
       {dummyDataErrors.length > 0 && (
-        <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+        <div
+          className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg"
+          data-testid="dc-sample-errors"
+        >
           <div className="text-sm text-red-600">
             {dummyDataErrors.map((error, idx) => (
               <p key={idx} className="flex items-center gap-2">

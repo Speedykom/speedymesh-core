@@ -27,6 +27,7 @@ class Pipeline(models.Model):
     check_status = models.CharField(max_length=50)
     check_text = models.TextField()
     
+
     class Meta:
         db_table = 'pipeline_pipeline'
         indexes = [

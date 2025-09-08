@@ -104,7 +104,7 @@ class ClickHouseOperator(BaseOperator):
 
         # Drop table if exists and create new one
         table_name = "{{dag_display_name}}"
-        drop_sql = f"DROP TABLE IF EXISTS {table_name}"
+        drop_sql = f"DROP TABLE IF EXISTS `{table_name}`"
         client.execute(drop_sql)
 
         # Create table with schema

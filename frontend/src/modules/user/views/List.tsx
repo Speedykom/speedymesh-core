@@ -215,11 +215,7 @@ export const UserList = () => {
           <CreateUserSidebar setSidebar={setSidebar} sidebar={sidebar} />
         </div>
       </div>
-      <nav className="mb-5 flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl">{t('usersView.title')}</h2>
-          <p className="my-2 text-gray-600">{t('usersView.description')}</p>
-        </div>
+      <nav className="mb-5 flex justify-end items-center">
         <Button
           className="bg-primary text-white border-0"
           onClick={() => setSidebar(true)}

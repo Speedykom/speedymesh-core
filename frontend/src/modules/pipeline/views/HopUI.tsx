@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   ArrowsPointingOutIcon,
+  ArrowsPointingInIcon,
   InformationCircleIcon,
   ArrowPathIcon,
   ExclamationCircleIcon,
@@ -231,6 +232,20 @@ export const HopUI = ({ name }: HopUIProps) => {
             </Button>
           </div>
         </nav>
+      )}
+
+      {isFullscreen && (
+        <div className="fixed top-4 right-4 z-10">
+          <Button
+            icon={ArrowsPointingInIcon}
+            onClick={() => setIsFullscreen(false)}
+            className="bg-gray-900 hover:bg-gray-800 text-white border-0 shadow-lg"
+            title={t('hop.closeFullScreen')}
+            aria-label={t('hop.closeFullScreen')}
+          >
+            {t('hop.closeFullScreen')}
+          </Button>
+        </div>
       )}
 
       <div className="relative">

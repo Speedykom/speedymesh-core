@@ -305,12 +305,14 @@ class KeyCloakLoginAPI(APIView):
                             detach=True,
                             ports={'8080/tcp': int(assigned_port)},
                             user="0",
+                            mem_limit="3.8g",
                             network="backup_network",
                             environment={
                                 "USER_ID": user_id,
                                 "MINIO_ACCESS_KEY": minio_access_key,
                                 "MINIO_SECRET_KEY": minio_secret_key,
                                 "MINIO_HOST": minio_host,
+                                "HOP_OPTIONS": "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
                             }
                         )
 

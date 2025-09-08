@@ -9,7 +9,11 @@ export const hopApi = createApi({
     getHopAvailability: builder.query<any, void>({
       query: () => '/hop/',
     }),
+    HopInstancesCheckout: builder.query<any, void>({
+      query: () => '/hop/checkout/',
+    }),
   }),
 });
 
-export const { useGetHopAvailabilityQuery } = hopApi;
+export const { useGetHopAvailabilityQuery, useHopInstancesCheckoutQuery } =
+  hopApi;

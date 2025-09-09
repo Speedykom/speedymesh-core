@@ -101,7 +101,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [createDataProduct] = useCreateDataProductMutation();
   const [createProcess] = useCreateProcessMutation();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
-
   const initialState = {
     name: '',
     description: '',
@@ -428,6 +427,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
+
         input_ports: [
           {
             source: 'Operational System A',
@@ -505,7 +505,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         if (onCreationSuccess) {
           onCreationSuccess();
         }
-
         handleOnClose();
         await dispatch(
           dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })

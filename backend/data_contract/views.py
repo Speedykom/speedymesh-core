@@ -305,6 +305,18 @@ class DataContractViewSet(ViewSet):
            A method used to create a new ODCS-compliant data contract in 
            PostgreSQL Database and stores its YAML in MinIO
         """
+        # Basic request metadata
+        try:
+            pass
+        except Exception as _meta_e:
+            pass
+
+        # Log payload keys (avoid huge dumps)
+        try:
+            pass
+        except Exception as _data_e:
+            pass
+
         keycloak_admin = get_keycloak_admin()
 
         try:
@@ -316,6 +328,10 @@ class DataContractViewSet(ViewSet):
 
         # user-provided fields
         data = request.data.copy()
+        try:
+            pass
+        except Exception as _keys_e:
+            pass
 
         # backend-controlled fields 
         current_time = timezone.now()
@@ -338,7 +354,10 @@ class DataContractViewSet(ViewSet):
             }],
             'contractCreatedTs': current_time,
         })
-
+        try:
+            pass
+        except Exception as _enrich_e:
+            pass
         serializer = DataContractSerializer(data=data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

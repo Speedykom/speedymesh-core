@@ -90,7 +90,11 @@ export default function DataContractsList() {
 
     return filteredContracts.map((response: DataContract, index: number) => {
       return (
-        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+        <li
+          key={index}
+          className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4"
+          data-testid="dc-card-item"
+        >
           <ContractCard
             id={response?.id}
             title={response?.name}
@@ -115,7 +119,10 @@ export default function DataContractsList() {
             }}
             className="flex flex-row cursor-pointer items-center justify-center"
           >
-            <button className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200">
+            <button
+              data-testid="dc-add-button"
+              className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200"
+            >
               <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
                 <Plus size={50} className="text-primary" strokeWidth={2.5} />
               </div>
@@ -126,7 +133,11 @@ export default function DataContractsList() {
           </div>
         </div>
       </nav>
-      <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
+      <ul
+        role="list"
+        className="flex list-none flex-wrap -mx-2 mt-2"
+        data-testid="dc-list"
+      >
         {isLoading ? (
           renderSkeletons()
         ) : data ? (

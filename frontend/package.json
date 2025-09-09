@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "NODE_OPTIONS='--max-old-space-size=4096' next dev",
-    "build": "NODE_OPTIONS='--max-old-space-size=4096' next build",
+    "dev": "NODE_OPTIONS='--max-old-space-size=1536' next dev",
+    "build": "NODE_OPTIONS='--max-old-space-size=1536' next build",
     "start": "next start",
     "prettier": "prettier 'src/**/*.{js,jsx,ts,tsx,json,css}' --write .",
     "lint": "next lint",

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Shield, Check, Trash2 } from 'lucide-react';
+import { Shield, Check, Trash2, Plus, X } from 'lucide-react';
 import {
   Button,
   Table,
@@ -19,6 +19,38 @@ import {
 } from '../utils/constants';
 
 import type { QualityCheck, Property, ConstraintValueType } from '../interface';
+import {
+  SqlEditor,
+  SqlEditorError,
+  type SqlRules,
+} from '../components/SqlEditor';
+
+const SQL_RULES: SqlRules = {
+  dialect: 'PostgreSQL',
+  allowMultipleStatements: false,
+  allowNonSelect: false,
+  allowCTE: true,
+  blockKeywords: [
+    'INSERT',
+    'UPDATE',
+    'DELETE',
+    'DROP',
+    'TRUNCATE',
+    'ALTER',
+    'CREATE',
+    'MERGE',
+    'REPLACE',
+    'CALL',
+    'COPY',
+    'GRANT',
+    'REVOKE',
+    'COMMIT',
+    'ROLLBACK',
+    'SET',
+  ],
+  allowPlaceholders: true,
+  allowedCurlyPlaceholders: ['table', 'column'],
+};
 
 interface QualityChecksProps {
   formData: {
@@ -83,6 +115,23 @@ export const QualityCheckForm = ({
   isQualityCheckValid,
 }: QualityChecksProps) => {
   const { t } = useTranslation();
+  const [sqlErrors, setSqlErrors] = useState<SqlEditorError[]>([]);
+
+  // NEW: local UI state to show/hide the add form
+  const [isAddingQualityCheck, setIsAddingQualityCheck] = useState(false);
+
+  // Gate the submit on editor errors too
+  const canSubmit = isQualityCheckValid() && sqlErrors.length === 0;
+
+  // Close form after successful add
+  const onAddQualityCheck = () => {
+    handleAddQualityCheck();
+    setIsAddingQualityCheck(false);
+  };
+
+  const hasAnyQuality =
+    formData.schema.quality.length > 0 ||
+    formData.schema.properties.some((p) => (p.quality?.length ?? 0) > 0);
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -92,23 +141,34 @@ export const QualityCheckForm = ({
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.1 }}
       >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-yellow-100 rounded-lg">
-            <Shield className="w-4 h-4 text-yellow-600" />
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-yellow-100 rounded-lg">
+              <Shield className="w-4 h-4 text-yellow-600" />
+            </div>
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+              {t('dataContract.addDataContract.qualityChecksLabel')}
+            </h3>
           </div>
-          <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-            {t('dataContract.addDataContract.qualityChecksLabel')}
-          </h3>
+
+          {/* NEW: Toggle button shows the add form on click */}
+          {!isAddingQualityCheck && (
+            <motion.button
+              onClick={() => setIsAddingQualityCheck(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <Plus className="w-4 h-4" />
+              {t('dataContract.addDataContract.addQualityCheckButton') ||
+                'Add quality check'}
+            </motion.button>
+          )}
         </div>
 
-        {/* Quality Checks Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          {/* Quality Checks Table */}
-          <div className="mb-6">
+        {/* Quality Checks Table */}
+        <div className="mb-6">
+          {hasAnyQuality ? (
             <Table className="min-w-full divide-y divide-gray-200 border border-gray-300">
               <TableHead className="bg-gray-50">
                 <TableRow>
@@ -135,6 +195,7 @@ export const QualityCheckForm = ({
                   </TableHeaderCell>
                 </TableRow>
               </TableHead>
+
               <TableBody className="bg-white divide-y divide-gray-200">
                 {/* Object-level quality checks */}
                 {formData.schema.quality.map((qc, qcIndex) => (
@@ -211,9 +272,28 @@ export const QualityCheckForm = ({
                 )}
               </TableBody>
             </Table>
-          </div>
+          ) : (
+            // Simple empty-state when there are no quality checks yet
+            <div className="border border-dashed border-yellow-300 bg-yellow-50/50 rounded-lg p-6 text-sm text-yellow-800">
+              {t('dataContract.addDataContract.noQualityChecksAdded') ||
+                'No quality checks added yet.'}{' '}
+              {!isAddingQualityCheck && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddingQualityCheck(true)}
+                  className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded border border-yellow-400 hover:bg-yellow-100"
+                >
+                  <Plus className="w-3 h-3" />
+                  {t('dataContract.addDataContract.addQualityCheckButton') ||
+                    'Add quality check'}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
-          {/* Add New Quality Check Form */}
+        {/* Add New Quality Check Form */}
+        {isAddingQualityCheck && (
           <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30">
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -351,19 +431,18 @@ export const QualityCheckForm = ({
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   {t('dataContract.addDataContract.qualityCheckQueryLabel')}
                 </label>
-                <textarea
+                <SqlEditor
                   value={newQualityCheck.query}
-                  onChange={(e) =>
-                    setNewQualityCheck({
-                      ...newQualityCheck,
-                      query: e.target.value,
-                    })
+                  onChange={(v) =>
+                    setNewQualityCheck({ ...newQualityCheck, query: v })
                   }
-                  rows={5}
+                  onErrorsChange={setSqlErrors}
+                  rules={SQL_RULES}
+                  height="240px"
                   placeholder={t(
                     'dataContract.addDataContract.qualityCheckQueryPlaceholder'
                   )}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none font-mono text-sm"
+                  showHelp
                 />
               </div>
 
@@ -500,11 +579,20 @@ export const QualityCheckForm = ({
                 </div>
               </div>
 
-              {/* Submit button */}
-              <div className="flex justify-end pt-4">
+              {/* Actions */}
+              <div className="flex justify-end gap-2 pt-4">
                 <button
-                  onClick={handleAddQualityCheck}
-                  disabled={!isQualityCheckValid()}
+                  type="button"
+                  onClick={() => setIsAddingQualityCheck(false)}
+                  className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <X className="w-4 h-4 inline-block mr-1" />
+                  {t('dataContract.editDataContract.cancelButton')}
+                </button>
+
+                <button
+                  onClick={onAddQualityCheck}
+                  disabled={!canSubmit}
                   className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {t('dataContract.addDataContract.addQualityCheckButton')}
@@ -512,7 +600,7 @@ export const QualityCheckForm = ({
               </div>
             </div>
           </div>
-        </motion.div>
+        )}
       </motion.div>
     </div>
   );

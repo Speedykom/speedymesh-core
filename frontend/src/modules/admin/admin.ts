@@ -167,8 +167,17 @@ export const adminApi = createApi({
       query: () => '/teams/users/',
       providesTags: ['admin'],
     }),
-    listAccounts: builder.query<UserResponse, void>({
-      query: () => '/users/',
+    listAccounts: builder.query<
+      UserResponse,
+      { search?: string; role?: string }
+    >({
+      query: ({ search, role } = {}) => {
+        const params = new URLSearchParams();
+        if (search) params.append('search', search);
+        if (role) params.append('role', role);
+
+        return `/users/?${params.toString()}`;
+      },
       providesTags: ['admin'],
     }),
     createAccount: builder.mutation<void, { body: createMemberBody }>({

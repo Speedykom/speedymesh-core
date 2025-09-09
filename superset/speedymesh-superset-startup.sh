@@ -4,24 +4,18 @@ superset fab create-admin --username speedykom --firstname Superset --lastname A
 superset db upgrade
 superset superset init
 
-if ls /app/import/*.zip 2>&1 > /dev/null; then
-    echo "Found dashboard backups. Importing…"
-    TIMESTAMP="$(date -I)"
-    IMPORTED_DIR="/app/import/imported/$TIMESTAMP"
-    FAIL_DIR="/app/import/failed/$TIMESTAMP"
-    mkdir -p "$IMPORTED_DIR" 2>&1 > /dev/null
-    mkdir -p "$FAIL_DIR" 2>&1 > /dev/null
-    for EXP in /app/import/*.zip; do
-        echo "Importing $(basename $EXP)… "
-        if superset import-dashboards -p "$EXP"; then
-            echo "Import OK"
-            mv "$EXP" "$IMPORTED_DIR"
-        else
-            echo "Import failed!"
-            mv "$EXP" "$FAIL_DIR"
-        fi
-    done
-fi
+# Initialize Flask-Session with Redis
+python3 - <<EOF
+import redis
+from flask_session import Session
+from superset.app import create_app
+from superset_config import SESSION_TYPE, SESSION_REDIS
+
+app = create_app()
+app.config['SESSION_TYPE'] = SESSION_TYPE
+app.config['SESSION_REDIS'] = SESSION_REDIS
+Session(app)
+EOF
 
 echo "Starting Superset server…"
 

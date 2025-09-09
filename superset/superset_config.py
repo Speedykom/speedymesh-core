@@ -552,11 +552,11 @@ SESSION_SERVER_SIDE = True
 RATELIMIT_ENABLED = os.environ.get("SUPERSET_ENV") in ("prod", "dev")
 
 # General application rate limit
-RATELIMIT_APPLICATION = "100 per minute"
+RATELIMIT_APPLICATION = "3000 per minute"
 
 # Authentication limits
 AUTH_RATE_LIMITED = True
-AUTH_RATE_LIMIT = "5 per minute"
+AUTH_RATE_LIMIT = "60 per minute"
 
 # Redis storage for distributed rate limiting
 RATELIMIT_STORAGE_URI = 'redis://%s:%s/0' % (REDIS_HOST, REDIS_PORT)

@@ -6,6 +6,14 @@ urlpatterns = [
     path("/check-name/", DataProductViewSet.as_view(
         {'get': 'check_name'
     }), name='dataproduct-check-name'),
+    
+    path("/permissions/", DataProductViewSet.as_view({
+        'get': 'get_user_data_products_permissions'
+    }), name='data-products-permissions'),
+
+    path('/permissions/<str:pk>/', DataProductViewSet.as_view({
+        'get': 'get_data_product_permissions'
+    }), name='data-product-permissions'),
 
     # List all DataProducts or create a new one
     path("", DataProductViewSet.as_view({

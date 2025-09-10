@@ -6,9 +6,12 @@ import { useRouter } from 'next/router';
 import { MdOutlineCloseFullscreen } from 'react-icons/md';
 import { TbMessageChatbot } from 'react-icons/tb';
 import DataProductChatUI from './DataProductChatUI';
-import { useAnalyzeDataProductMutation } from '@/modules/data-product/data-product';
+import {
+  useAnalyzeDataProductMutation,
+  useGetDataProductPermissionsByIdQuery,
+} from '@/modules/data-product/data-product';
 import { inter } from '@/lib/typography';
-import { useGetUserRolesQuery } from '@modules/user/user';
+import { DataProductScope } from '@/modules/data-product/interface';
 
 const Footer: React.FC = () => {
   const { t } = useTranslation();
@@ -21,10 +24,20 @@ const Footer: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [checkAvailability] = useAnalyzeDataProductMutation();
   const productId = Array.isArray(id) ? id[0] : id;
-  const { data: userRoles } = useGetUserRolesQuery();
-  const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
-  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
-  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`);
+
+  const { data: permissionData } = useGetDataProductPermissionsByIdQuery(
+    productId || '',
+    {
+      skip: !productId,
+    }
+  );
+  const hasPermission = (scope: DataProductScope) => {
+    return permissionData?.scopes?.includes(scope);
+  };
+
+  const isOwner = () => hasPermission(DataProductScope.own);
+  const isEditor = () => hasPermission(DataProductScope.edit);
+  const isConsumer = () => hasPermission(DataProductScope.consume);
 
   const handleToggle = () => {
     if (isChatOpen) {

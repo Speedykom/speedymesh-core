@@ -41,6 +41,17 @@ export interface DataProduct {
   access_type: string;
 }
 
+export interface DataProductPermission {
+  id: string;
+  scopes: DataProductScope[];
+}
+export enum DataProductScope {
+  view = 'view',
+  edit = 'edit',
+  own = 'own',
+  consume = 'consume',
+}
+
 export interface TagCreateRequest {
   name: string;
 }

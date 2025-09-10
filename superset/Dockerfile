@@ -13,6 +13,8 @@ RUN pip --no-cache-dir install \
     'apache-superset[prophet]' \
     'apache-superset[thumbnails]'
 
+RUN pip install flask-session redis
+
 USER root
 
 RUN apt-get update \

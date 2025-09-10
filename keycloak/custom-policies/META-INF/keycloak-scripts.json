@@ -1,0 +1,39 @@
+{
+  "policies": [
+    {
+      "name": "My Policy4",
+      "fileName": "policy.js",
+      "description": "My Policy from a JS file"
+    },
+    {
+      "name": "dp_is_private",
+      "fileName": "dp_is_private_policy.js",
+      "description": "Data Product - Is Private"
+    },
+    {
+      "name": "dp_is_public",
+      "fileName": "dp_is_public_policy.js",
+      "description": "Data Product - Is Public"
+    },
+    {
+      "name": "dp_is_team_only",
+      "fileName": "dp_is_team_only_policy.js",
+      "description": "Data Product - Is Team Only"
+    },
+    {
+      "name": "is_dp_creator",
+      "fileName": "is_dp_creator_policy.js",
+      "description": "Data Product - Is Creator"
+    },
+    {
+      "name": "is_dp_team_member",
+      "fileName": "is_dp_team_member_policy.js",
+      "description": "Data Product - Is Team Member"
+    },
+    {
+      "name": "is_dp_team_admin",
+      "fileName": "is_dp_team_admin_policy.js",
+      "description": "Data Product - Is Team Admin"
+    }
+  ]
+}

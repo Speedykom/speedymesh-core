@@ -1,12 +1,44 @@
-from keycloak import KeycloakAdmin, KeycloakOpenID
+from dataclasses import dataclass
+from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakUMA, KeycloakOpenIDConnection
 from django.conf import settings
-from typing import Union
+from typing import Any, Dict, Union
 from core.user_id import get_current_user_id, get_current_user_name
 import jwt
 from rest_framework.response import Response
 from rest_framework import status
 import re
 from data_product.models import DataProduct
+from enum import Enum
+from keycloak.uma_permissions import Resource, Scope
+from keycloak.exceptions import KeycloakPostError
+
+
+class DataProductScope(Enum):
+    VIEW = "view"
+    EDIT = "edit"
+    OWN = "own"
+    CONSUME = "consume"
+    
+@dataclass
+class UserDataProductPermission:
+    id: str
+    #keycloak_id: str
+    scopes: list[DataProductScope]
+
+    @classmethod
+    def from_keycloak(cls, raw: Dict[Any, Any]) -> "UserDataProductPermission":
+        return cls(
+            #keycloak_id=raw["rsid"],
+            #id=raw.get("rsname", "")[3:], #rsname is `dp_{id}`
+            id=raw["rsid"],
+            scopes=[DataProductScope(scope) for scope in raw.get("scopes", [])],
+        )
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "scopes": [s.value for s in self.scopes],
+        }
+
 
 def get_current_user_id(request=None) -> Union[str, None]:
     """Retrieves the ID (username) of the user who made the request
@@ -40,6 +72,18 @@ def get_keycloak_admin():
         realm_name=config['KEYCLOAK_REALM'],
         user_realm_name="master",
         verify=False)
+
+
+def get_keycloak_uma():
+    config = settings.KEYCLOAK_CONFIG
+    keycloak_connection = KeycloakOpenIDConnection(
+                        server_url=config['KEYCLOAK_INTERNAL_SERVER_URL'] + "/auth",
+       			        realm_name=config['KEYCLOAK_REALM'],
+                        client_id=config['KEYCLOAK_CLIENT_ID'],
+                        client_secret_key=config['KEYCLOAK_CLIENT_SECRET_KEY'])	
+    keycloak_uma = KeycloakUMA(connection=keycloak_connection)
+    return keycloak_uma
+
 
 def get_current_user(request):
     current_user = request.current_user
@@ -355,3 +399,35 @@ def get_number_of_logged_in_users():
     except Exception as e:
         print(f"Error fetching sessions from Keycloak: {e}")
         return 0
+
+
+def get_user_dp_permissions(request, data_product_id ="", scopes: list[DataProductScope] = []):
+    try:
+        auth_header = request.META.get('HTTP_AUTHORIZATION').split()
+        token = auth_header[1] if len(auth_header) == 2 else auth_header[0]
+        keycloak_openid = get_keycloak_openid()
+
+        if not data_product_id and not scopes:
+            result = keycloak_openid.uma_permissions(token,[])
+        else:
+            resource = Resource(data_product_id)
+            permissions = []
+            if scopes:
+                for scope in scopes:
+                    permissions.append(resource(Scope(scope.value)))
+            else:
+                permissions.append(resource)
+            
+            result = keycloak_openid.uma_permissions(token, permissions)
+
+        return [UserDataProductPermission.from_keycloak(raw) for raw in result]
+    except KeycloakPostError:
+        return []
+    except Exception as e:
+        raise
+
+def get_dp_permissions(request, data_product_id, scope: DataProductScope):
+    if get_user_dp_permissions(request, data_product_id, [scope]):
+        return True
+    return False
+

@@ -35,8 +35,12 @@ interface DashboardCardData {
 
 const ListDashboardCard = ({
   data,
+  showOnlyFavorites = false,
+  onFavoriteStatusChange,
 }: {
   data: DashboardCardData | undefined;
+  showOnlyFavorites?: boolean;
+  onFavoriteStatusChange?: (dashboardId: string, isFavorite: boolean) => void;
 }) => {
   const { t } = useTranslation();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
@@ -67,6 +71,13 @@ const ListDashboardCard = ({
     )?.value;
   };
 
+  useEffect(() => {
+    if (data?.id && favoriteStatus?.result) {
+      const isFavorite = getIsFavorite(Number(data.id));
+      onFavoriteStatusChange?.(data.id, isFavorite || false);
+    }
+  }, [data?.id, favoriteStatus?.result, onFavoriteStatusChange]);
+
   const toggleFavorite = async (dashboardId: number) => {
     const isFavorite = getIsFavorite(dashboardId);
     if (isFavorite) {
@@ -87,6 +98,11 @@ const ListDashboardCard = ({
       ?.map((owner) => `${owner.first_name} ${owner.last_name}`)
       .join(', ') || 'N/A';
 
+  const isFavorite = getIsFavorite(Number(data?.id));
+  if (showOnlyFavorites && !isFavorite) {
+    return null;
+  }
+
   return (
     <Card
       className="group relative bg-white rounded-2xl shadow-sm hover:shadow-lg transition-shadow duration-300 ease-out overflow-hidden cursor-pointer border border-gray-200/60 flex flex-col h-full hover:border-primary/20" // Reduced transition duration, removed transform
@@ -104,7 +120,19 @@ const ListDashboardCard = ({
             <ArrowUpRight className="h-4 w-4 text-primary" />
           </div>
         </div>
-        <div className="absolute top-4 left-4">
+
+        {showOnlyFavorites && isFavorite && (
+          <div className="absolute top-4 left-4 bg-yellow-400/90 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs font-semibold shadow-lg border border-yellow-300/20">
+            <div className="flex items-center gap-1">
+              <StarSolid className="w-3 h-3 text-white" />
+              <span>{t('Favorite') || 'Favorite'}</span>
+            </div>
+          </div>
+        )}
+
+        <div
+          className={`absolute top-4 ${showOnlyFavorites && isFavorite ? 'right-16' : 'left-4'}`}
+        >
           {data?.published ? (
             <div className="bg-primary/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-primary/20">
               <div className="flex items-center gap-1.5">
@@ -116,7 +144,7 @@ const ListDashboardCard = ({
             <div className="bg-gray-600/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-gray-500/20">
               <div className="flex items-center gap-1.5">
                 <Edit className="w-3 h-3" />
-                {t('createDataContract.buttons.status.draft')}
+                {t('createDataContract.status.draft')}
               </div>
             </div>
           )}
@@ -141,7 +169,9 @@ const ListDashboardCard = ({
               e.stopPropagation();
               toggleFavorite(Number(data?.id));
             }}
-            className="p-2 rounded-xl hover:bg-primary/10 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 group/btn" // Removed scale animation
+            className={`p-2 rounded-xl transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 group/btn ${
+              isFavorite ? 'hover:bg-yellow-50' : 'hover:bg-primary/10'
+            }`}
           >
             {getIsFavorite(Number(data?.id)) ? (
               <StarSolid className="h-6 w-6 text-yellow-500 drop-shadow-sm" />
@@ -222,7 +252,7 @@ const ListDashboardCard = ({
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-800">
-                {t('createDataContract.buttons.status.draft')}
+                {t('createDataContract.status.draft')}
               </span>
             )}
           </div>

@@ -63,7 +63,7 @@ export const DashboardList = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 md:mb-8">
         <div className="mb-4 md:mb-0">
           <p className="mt-2 text-gray-600 text-sm md:text-xl">
-            {t('dashboardListCreatedOnSuperset')}
+            {t('dashboardFeature.dashboardListCreatedOnSuperset')}
           </p>
         </div>
         <Button
@@ -75,7 +75,7 @@ export const DashboardList = () => {
             );
           }}
         >
-          {t('createDashboardBtn')}
+          {t('dashboardFeature.createDashboardBtn')}
         </Button>
       </div>
 
@@ -91,8 +91,8 @@ export const DashboardList = () => {
             aria-pressed={showOnlyFavorites}
             aria-label={
               showOnlyFavorites
-                ? 'Show all dashboards'
-                : 'Show only favorite dashboards'
+                ? t('dashboardFeature.showAllDashboards')
+                : t('dashboardFeature.showOnlyFavoritesDashboards')
             }
           >
             {showOnlyFavorites ? (
@@ -102,15 +102,14 @@ export const DashboardList = () => {
             )}
             <span>
               {showOnlyFavorites
-                ? t('Show All') || 'Show All'
-                : t('Favorites Only') || 'Favorites Only'}
+                ? t('dashboardFeature.showAll')
+                : t('dashboardFeature.favoritesOnly')}
             </span>
           </button>
 
           {showOnlyFavorites && (
             <div className="text-sm text-gray-500 animate-fade-in">
-              {t('Showing favorite dashboards only') ||
-                'Showing favorite dashboards only'}
+              {t('dashboardFeature.showingFavoriteDashboardsOnly')}
             </div>
           )}
         </div>
@@ -119,13 +118,13 @@ export const DashboardList = () => {
           {isFetching && debouncedSearch.length >= 2 ? (
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-              <span>{t('Searching...')}</span>
+              <span>{t('dashboardFeature.searching')}</span>
             </div>
           ) : debouncedSearch.length >= 2 ? (
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <RiSearchLine className="h-4 w-4 text-primary" />
               <span>
-                {t('Searching for')}: "
+                {t('dashboardFeature.searchingFor')}: "
                 <span className="font-medium text-primary">
                   {debouncedSearch}
                 </span>
@@ -134,11 +133,11 @@ export const DashboardList = () => {
             </div>
           ) : searchQuery && searchQuery.length === 1 ? (
             <div className="text-xs text-gray-500">
-              {t('Type at least 2 characters')}
+              {t('dashboardFeature.typeAtLeast2Characters')}
             </div>
           ) : (
             <div className="text-sm text-gray-500">
-              {t('searchDashboardMessage')}
+              {t('dashboardFeature.searchDashboardMessage')}
             </div>
           )}
         </div>
@@ -149,9 +148,8 @@ export const DashboardList = () => {
           <div className="col-span-full text-center py-10 text-gray-500">
             <p>
               {showOnlyFavorites
-                ? t('No favorite dashboards found.') ||
-                  'No favorite dashboards found.'
-                : t('No dashboards found.')}
+                ? t('dashboardFeature.noFavoriteDashboardsFound')
+                : t('dashboardFeature.noDashboardsFound')}
             </p>
           </div>
         )}

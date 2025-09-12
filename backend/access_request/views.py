@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team, get_team_admins
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, grant_consume_permission_to_team, grant_consume_permission_to_user, revoke_role_from_user, revoke_role_from_team, get_team_admins
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
@@ -316,10 +316,12 @@ class AccessRequests(APIView):
 
         if request_decision.upper() == STATUS_APPROVED:
             if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
-                assign_role_to_user(access_request.requester, f"{access_request.resource}_consumer")
+                grant_consume_permission_to_user(access_request.requester, access_request.resource)
+                #assign_role_to_user(access_request.requester, f"{access_request.resource}_consumer")
                 logger.info(f"Assigned consumer role to user {access_request.requester}")
             if access_request.access_scope.upper() == TEAM_SCOPE:
-                assign_role_to_team(access_request.requester_team, f"{access_request.resource}_consumer")
+                grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
+                #assign_role_to_team(access_request.requester_team, f"{access_request.resource}_consumer")
                 logger.info(f"Assigned consumer role to team {access_request.requester_team}")
 
         # Prepare notification message based on language and decision

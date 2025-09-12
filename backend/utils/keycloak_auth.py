@@ -491,3 +491,14 @@ def revoke_consume_permission_from_team(team_id, data_product_id):
     except Exception as e:
         print(f"Error revoking consume permission from team {team_id} for data product {data_product_id}: {e}")
         return False
+
+def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type: str):
+    try:
+        keycloak_uma = get_keycloak_uma()
+        resource: Dict = keycloak_uma.resource_set_read(str(data_product.id))
+        resource["attributes"]["access_type"] = new_access_type
+        keycloak_uma.resource_set_update(resource["_id"], resource)
+        return True
+    except Exception as e:
+        print(f"Error updating access type for data product {data_product.id} in Keycloak: {e}")
+        return False

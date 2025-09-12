@@ -42,6 +42,7 @@ from utils.keycloak_auth import (
     get_keycloak_admin,
     get_team_admins,
     list_users_with_roles_on_data_product,
+    update_dp_access_type_in_keycloak,
 )
 from utils.notification_service import NotificationService
 from utils.decorators import team_org_membership_required
@@ -357,7 +358,7 @@ class DataProductViewSet(ViewSet):
         current_user = get_current_user(request)
         dp_permission = get_user_dp_permissions(request, pk)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-        if not dp_permission or len(dp_permission)!=1 or not (DataProductScope.EDIT in dp_permission[0].scopes or DataProductScope.OWN in dp_permission[0].scopes):
+        if not dp_permission or len(dp_permission)!=1 or not DataProductScope.EDIT in dp_permission[0].scopes:
             return Response(
                 {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -377,6 +378,8 @@ class DataProductViewSet(ViewSet):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+        if data_product.access_type != request.data["access_type"]:
+            update_dp_access_type_in_keycloak(data_product, request.data["access_type"])
 
         try:
             updated_product = serializer.save(

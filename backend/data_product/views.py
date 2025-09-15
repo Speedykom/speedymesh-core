@@ -574,10 +574,7 @@ class DataProductViewSet(ViewSet):
             # Compute Superset URLs
             superset_root_url, superset_api_base_url = self._compute_superset_urls()
             if not superset_api_base_url:
-                logger.error("Superset URL not configured (NGINX_SUPERSET_DO
-                             
-                             
-                      _NAME/DOMAIN_SUFFIX or SUPERSET_BASE_URL)")
+                logger.error("Superset URL not configured (NGINX_SUPERSET_DO_NAME/DOMAIN_SUFFIX or SUPERSET_BASE_URL)")
                 return False, "Superset base URL not configured"
 
             # Create dataset in Superset

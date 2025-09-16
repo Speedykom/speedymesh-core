@@ -43,6 +43,7 @@ export function RollbackButton({
         variant="secondary"
         size="sm"
         onClick={() => setShowConfirmation(true)}
+        data-testid="dc-rollback-open"
       >
         {t('dataContract.rollback.buttonText')}
       </Button>
@@ -81,7 +82,10 @@ export function RollbackButton({
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <div className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+              <div
+                className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl"
+                data-testid="dc-rollback-dialog"
+              >
                 <Dialog.Title
                   as="h3"
                   className="text-lg font-medium leading-6 text-gray-900"
@@ -97,12 +101,14 @@ export function RollbackButton({
                   <Button
                     className="bg-primary border-0"
                     onClick={handleRollback}
+                    data-testid="dc-rollback-confirm"
                   >
                     {t('dataContract.rollback.confirmButton')}
                   </Button>
                   <Button
                     className="bg-gray-200 text-primary hover:text-white border-0"
                     onClick={() => setShowConfirmation(false)}
+                    data-testid="dc-rollback-cancel"
                   >
                     {t('dataContract.rollback.cancelButton')}
                   </Button>

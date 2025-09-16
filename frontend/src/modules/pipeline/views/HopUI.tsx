@@ -12,20 +12,23 @@ import { toast } from 'react-toastify';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { useGetHopAvailabilityQuery } from '../hop';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { selectCurrentUserId } from '../../auth/auth';
 import { websocketClient } from '../../../common/websocket/WebSocketClient';
+import { setMenuVisibility } from '../../../common/components/Dashboard/SidebarSlice';
 
 interface HopUIProps {
   name: string;
   onFullscreenChange?: (isFullscreen: boolean) => void;
   initialFullscreen?: boolean;
+  disableNavigation?: boolean; // Add this prop to control navigation behavior
 }
 
 export const HopUI = ({
   name,
   onFullscreenChange,
   initialFullscreen = false,
+  disableNavigation = false, // Default to false for backward compatibility
 }: HopUIProps) => {
   const { t } = useTranslation();
   const { data, refetch: pipelineQueryRefetch } = useGetPipelineQuery(name, {
@@ -156,9 +159,17 @@ export const HopUI = ({
     };
   }, [isHopInstanceAvailable, userId]);
 
+  // Get Redux dispatch function
+  const dispatch = useDispatch();
+
   function toggleFullscreen() {
     const newFullscreenState = !isFullscreen;
     setIsFullscreen(newFullscreenState);
+
+    // Hide/show menu based on fullscreen state using Redux
+    dispatch(setMenuVisibility(!newFullscreenState));
+
+    // Call the parent's fullscreen change handler if provided
     onFullscreenChange?.(newFullscreenState);
   }
 
@@ -192,7 +203,12 @@ export const HopUI = ({
   };
 
   const navigateToPipelines = () => {
-    return router.push(`/pipelines`);
+    // Only navigate if navigation is not disabled
+    if (!disableNavigation) {
+      return router.push(`/pipelines`);
+    }
+    // Otherwise do nothing and return a resolved promise
+    return Promise.resolve();
   };
 
   const CinematicBackground = () => (

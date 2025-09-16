@@ -527,7 +527,10 @@ export const AddDataContract = ({
   if (!panelState) return null;
 
   return (
-    <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div
+      className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+      data-testid="dc-add-panel"
+    >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -551,6 +554,7 @@ export const AddDataContract = ({
             <button
               onClick={handleClosePanel}
               className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              data-testid="dc-add-close"
             >
               <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -652,65 +656,75 @@ export const AddDataContract = ({
               className="absolute inset-0 p-3 sm:p-4 lg:p-6 overflow-y-auto"
             >
               {currentStep === 0 && (
-                <BasicInfoForm
-                  formData={{
-                    name: formData.name,
-                    description: formData.description,
-                    status: formData.status,
-                  }}
-                  onChangeName={(v) => handleInputChange('name', v)}
-                  onChangeStatus={(v) => handleInputChange('status', v)}
-                  onChangeDescription={(k, v) => handleDescriptionChange(k, v)}
-                />
+                <div data-testid="dc-step-basic">
+                  <BasicInfoForm
+                    formData={{
+                      name: formData.name,
+                      description: formData.description,
+                      status: formData.status,
+                    }}
+                    onChangeName={(v) => handleInputChange('name', v)}
+                    onChangeStatus={(v) => handleInputChange('status', v)}
+                    onChangeDescription={(k, v) =>
+                      handleDescriptionChange(k, v)
+                    }
+                  />
+                </div>
               )}
               {currentStep === 1 && (
-                <SchemaForm
-                  schema={formData.schema}
-                  onSchemaChange={(schema) =>
-                    handleInputChange('schema', schema)
-                  }
-                  isAddingProperty={isAddingProperty}
-                  setIsAddingProperty={setIsAddingProperty}
-                  newProperty={newProperty}
-                  setNewProperty={setNewProperty}
-                  editingProperty={editingProperty}
-                  setEditingProperty={setEditingProperty}
-                  handleAddProperty={handleAddProperty}
-                  removeProperty={removeProperty}
-                />
+                <div data-testid="dc-step-schema">
+                  <SchemaForm
+                    schema={formData.schema}
+                    onSchemaChange={(schema) =>
+                      handleInputChange('schema', schema)
+                    }
+                    isAddingProperty={isAddingProperty}
+                    setIsAddingProperty={setIsAddingProperty}
+                    newProperty={newProperty}
+                    setNewProperty={setNewProperty}
+                    editingProperty={editingProperty}
+                    setEditingProperty={setEditingProperty}
+                    handleAddProperty={handleAddProperty}
+                    removeProperty={removeProperty}
+                  />
+                </div>
               )}
 
               {currentStep === 2 && (
-                <DummyDataTableForm
-                  dummyRows={dummyRows}
-                  formData={{
-                    schema: { properties: formData.schema.properties },
-                  }}
-                  dummyDataErrors={dummyDataErrors}
-                  handleDummyDataChange={handleDummyDataChange}
-                  addDummyRow={addDummyRow}
-                  removeDummyRow={removeDummyRow}
-                />
+                <div data-testid="dc-step-sample">
+                  <DummyDataTableForm
+                    dummyRows={dummyRows}
+                    formData={{
+                      schema: { properties: formData.schema.properties },
+                    }}
+                    dummyDataErrors={dummyDataErrors}
+                    handleDummyDataChange={handleDummyDataChange}
+                    addDummyRow={addDummyRow}
+                    removeDummyRow={removeDummyRow}
+                  />
+                </div>
               )}
               {currentStep === 3 && (
-                <QualityCheckForm
-                  formData={{
-                    schema: {
-                      name: formData.schema.name,
-                      properties: formData.schema.properties,
-                      quality: formData.schema.quality,
-                    },
-                  }}
-                  newQualityCheck={newQualityCheck}
-                  setNewQualityCheck={setNewQualityCheck}
-                  newConstraint={newConstraint}
-                  setNewConstraint={setNewConstraint}
-                  handleAddConstraint={handleAddConstraint}
-                  handleAddQualityCheck={handleAddQualityCheck}
-                  handleRemoveQualityCheck={handleRemoveQualityCheck}
-                  isConstraintValid={isConstraintValid}
-                  isQualityCheckValid={isQualityCheckValid}
-                />
+                <div data-testid="dc-step-quality">
+                  <QualityCheckForm
+                    formData={{
+                      schema: {
+                        name: formData.schema.name,
+                        properties: formData.schema.properties,
+                        quality: formData.schema.quality,
+                      },
+                    }}
+                    newQualityCheck={newQualityCheck}
+                    setNewQualityCheck={setNewQualityCheck}
+                    newConstraint={newConstraint}
+                    setNewConstraint={setNewConstraint}
+                    handleAddConstraint={handleAddConstraint}
+                    handleAddQualityCheck={handleAddQualityCheck}
+                    handleRemoveQualityCheck={handleRemoveQualityCheck}
+                    isConstraintValid={isConstraintValid}
+                    isQualityCheckValid={isQualityCheckValid}
+                  />
+                </div>
               )}
             </motion.div>
           </AnimatePresence>
@@ -729,6 +743,7 @@ export const AddDataContract = ({
               className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto order-2 sm:order-1"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
+              data-testid="dc-prev"
             >
               <ChevronLeft className="w-4 h-4" />
               {t('dataContract.addDataContract.buttons.previous')}
@@ -738,6 +753,7 @@ export const AddDataContract = ({
               <button
                 onClick={handleClosePanel}
                 className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors text-center"
+                data-testid="dc-cancel"
               >
                 {t('dataContract.addDataContract.buttons.cancel')}
               </button>
@@ -751,6 +767,7 @@ export const AddDataContract = ({
                   className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  data-testid="dc-next"
                 >
                   {t('dataContract.addDataContract.buttons.next')}
                   <ChevronRight className="w-4 h-4" />
@@ -766,6 +783,7 @@ export const AddDataContract = ({
                   className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg w-full sm:w-auto"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  data-testid="dc-create"
                 >
                   <Check className="w-4 h-4" />
                   {t('dataContract.addDataContract.buttons.createContract')}

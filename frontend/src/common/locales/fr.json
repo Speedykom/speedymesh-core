@@ -722,7 +722,8 @@
       "noDataProductsFound": "Aucun produit de données trouvé",
       "noSearchResults": "Aucun produit de données ne correspond à votre recherche pour \"{{searchQuery}}\". Essayez d'ajuster vos filtres ou termes de recherche.",
       "getStartedCreating": "Commencez par créer votre premier produit de données pour organiser et gérer vos actifs de données.",
-      "createDataProductButton": "Créer un produit de données"
+      "createDataProductButton": "Créer un produit de données",
+      "lightweightButton": "Créer un produit léger"
     },
     "share": {
       "title": "Partager en externe",
@@ -737,11 +738,11 @@
         "inactive": "Inactif"
       },
       "details": {
-        "name": "Nom :",
-        "duration": "Durée :",
-        "created": "Créé :",
-        "expires": "Expire :",
-        "file": "Fichier :"
+        "name": "Nom:",
+        "duration": "Durée:",
+        "created": "Créé: ",
+        "expires": "Expire:",
+        "file": "Fichier:"
       },
       "shareUrl": "URL de Partage",
       "tooltips": {
@@ -749,22 +750,22 @@
         "openInNewTab": "Ouvrir dans un nouvel onglet"
       },
       "exposureName": "Nom de l'Exposition",
-      "exposureNamePlaceholder": "Saisissez un nom pour cette exposition",
+      "exposureNamePlaceholder": "Entrez un nom pour cette exposition",
       "accessDuration": "Durée d'Accès",
       "durations": {
         "30m": "30 Minutes",
         "24h": "24 Heures",
         "1w": "1 Semaine",
-        "forever": "Toujours"
+        "forever": "Pour Toujours"
       },
       "durationDescriptions": {
         "30m": "Le lien expire dans 30 minutes",
         "24h": "Le lien expire dans 24 heures",
         "1w": "Le lien expire dans 1 semaine",
-        "forever": "Le lien n'expire jamais (à utiliser avec précaution)"
+        "forever": "Le lien n'expire jamais (à utiliser avec prudence)"
       },
       "securityWarning": {
-        "title": "Sécurité :",
+        "title": "Sécurité:",
         "message": "Une seule exposition est autorisée par produit de données. Ne partagez qu'avec des parties de confiance."
       },
       "buttons": {
@@ -1468,6 +1469,144 @@
     "loading": "Chargement...",
     "published": "Publié",
     "at": "À",
-    "from": "de"
+    "from": "de",
+    "add": "Ajouter",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
+  },
+  "lightweightProduct": {
+    "pipelineStep": {
+      "title": "Configuration du Pipeline",
+      "description": "Sélectionnez un pipeline existant ou créez-en un nouveau pour votre produit de données léger.",
+      "selectPipeline": "Sélectionner un Pipeline",
+      "selectPlaceholder": "Choisissez un pipeline...",
+      "createNewPipeline": "Créer un Nouveau Pipeline",
+      "useExistingPipeline": "Utiliser un Existant",
+      "nameLabel": "Nom du Pipeline",
+      "newPipelineName": "Nouveau Nom de Pipeline",
+      "savedBadge": "Enregistré",
+      "namePlaceholder": "Entrez le nom du pipeline...",
+      "embeddedEditor": "Éditeur de Pipeline",
+      "embeddedEditorPlaceholder": "L'éditeur de pipeline sera intégré ici",
+      "embeddedEditorNote": "Enregistrez votre pipeline avant de passer à l'étape suivante",
+      "editLabel": "Modifier",
+      "previewLabel": "Aperçu",
+      "saving": "Enregistrement...",
+      "savePipelineButton": "Enregistrer le Nom du Pipeline",
+      "readyTitle": "Pipeline Prêt",
+      "readyMessage": "Confirmez le nom de votre pipeline avant de continuer",
+      "emptyMessage": "Entrez un nom de pipeline pour commencer",
+      "savedHint": "Pipeline enregistré ! Vous pouvez maintenant passer à l’étape suivante.",
+      "saveHint": "Veuillez enregistrer votre pipeline avant de passer à l’étape suivante.",
+      "tipTitle": "Conseil Rapide",
+      "tipDescription": "Choisissez un pipeline qui traite efficacement vos données. Le bon pipeline garantit que vos données sont correctement transformées pour l'analyse."
+    },
+    "contractStep": {
+      "title": "Contrat de Données Minimal",
+      "description": "Définissez la structure de base de vos données avec un contrat minimal.",
+      "contractName": "Nom du Contrat",
+      "contractNamePlaceholder": "Entrez le nom du contrat...",
+      "version": "Version",
+      "schema": "Schéma",
+      "noFields": "Aucun champ ajouté pour le moment. Ajoutez des champs pour définir la structure de vos données.",
+      "addField": "Ajouter un Champ",
+      "editField": "Modifier le Champ",
+      "fieldName": "Nom du Champ",
+      "tipTitle": "Conseil Rapide",
+      "tipDescription": "Un bon contrat de données définit clairement les données à attendre. Ajoutez tous les champs nécessaires qui décrivent la structure de vos données."
+    },
+    "productStep": {
+      "title": "Détails du Produit",
+      "name": "Nom du Produit",
+      "namePlaceholder": "Entrez le nom du produit...",
+      "domain": "Domaine",
+      "domainPlaceholder": "Entrez le domaine...",
+      "scheduleInterval": "Intervalle de planification",
+      "schedulePlaceholder": "Choisir un intervalle de planification",
+      "team": "Équipe",
+      "teamPlaceholder": "Sélectionnez une équipe...",
+      "description": "Description",
+      "descriptionPlaceholder": "Entrez une brève description...",
+      "tags": "Tags",
+      "tagsPlaceholder": "Sélectionnez des tags...",
+      "addNewTag": "Nouveau Tag",
+      "tipTitle": "Conseil Rapide",
+      "tipDescription": "Une bonne description et des tags pertinents aident les autres à découvrir et comprendre votre produit de données."
+    }
+  },
+  "addLightweightProduct": {
+    "title": "Créer un Produit de Données Léger",
+    "step1Title": "Pipeline",
+    "step2Title": "Contrat",
+    "step3Title": "Produit",
+    "step4Title": "Confirmation",
+    "publish": "Publier",
+    "success": "Produit de données léger créé avec succès !",
+    "error": "Erreur lors de la création du produit de données léger",
+    "errors": {
+      "pipelineRequired": "Veuillez sélectionner ou créer un pipeline",
+      "contractNameRequired": "Le nom du contrat est requis",
+      "schemaRequired": "Au moins un champ de schéma est requis",
+      "nameRequired": "Le nom du produit est requis",
+      "descriptionRequired": "La description est requise",
+      "domainRequired": "Le domaine est requis",
+      "teamRequired": "L'équipe est requise",
+      "tagsRequired": "Au moins un tag est requis",
+      "pipelineNotSaved": "Veuillez enregistrer le pipeline avant de continuer"
+    },
+    "pollingStarted": "Démarrage du pipeline et vérification du statut...",
+    "waitingForDag": "En attente du démarrage du DAG…",
+    "timeout": "Délai d'attente dépassé. Veuillez réessayer plus tard.",
+    "confirmStepTitle": "Traitement en cours en arrière-plan",
+    "confirmStepMessage": "Nous créons actuellement les artefacts et traitons les données en arrière-plan. Elles seront disponibles dans Superset sous peu. Vous pouvez fermer cette fenêtre en toute sécurité et attendre les résultats.",
+    "openInSupersetButton": "Ouvrir dans Superset",
+    "labels": {
+      "productName": "Nom du produit",
+      "pipelineName": "Nom du pipeline",
+      "contractName": "Nom du contrat de données"
+    }
+  },
+  "usersView": {
+    "title": "Comptes d'application",
+    "description": "Affichez et gérez tous les comptes utilisateurs du système.",
+    "newUserButton": "Nouvel utilisateur",
+    "searchPlaceholder": "Rechercher des utilisateurs par nom, e-mail ou nom d'utilisateur...",
+    "filtersButton": "Filtres",
+    "userTypeLabel": "Type d'utilisateur",
+    "statusLabel": "Statut",
+    "clearFiltersButton": "Tout effacer",
+    "userTypes": {
+      "all": "Tous les types d'utilisateurs",
+      "superAdmin": "Super Administrateur",
+      "organizationAdmin": "Administrateur d'organisation",
+      "teamAdmin": "Administrateur d'équipe",
+      "standardUser": "Utilisateur standard"
+    },
+    "statusOptions": {
+      "all": "Tous les statuts",
+      "active": "Actif",
+      "disabled": "Désactivé"
+    },
+    "table": {
+      "fullName": "Nom complet",
+      "username": "Nom d'utilisateur",
+      "email": "E-mail",
+      "status": "Statut",
+      "userRole": "Rôle de l'utilisateur",
+      "actions": "Actions"
+    },
+    "statusBadge": {
+      "active": "Actif",
+      "disabled": "Désactivé"
+    },
+    "actions": {
+      "disable": "Désactiver",
+      "enable": "Activer",
+      "delete": "Supprimer",
+      "disableUserTooltip": "Désactiver l'utilisateur",
+      "enableUserTooltip": "Activer l'utilisateur",
+      "deleteUserTooltip": "Supprimer l'utilisateur",
+      "activeAdminWarning": "L'utilisateur est peut-être un administrateur actif - cliquez pour tenter l'action"
+    }
   }
 }

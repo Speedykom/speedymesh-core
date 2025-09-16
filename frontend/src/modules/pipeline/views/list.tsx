@@ -320,7 +320,7 @@ export const MyPipelines = () => {
           placeholder={t('createProduct.placeholderSelect')}
           onValueChange={(value) => {
             setFilterValue(value);
-            setFilterField(value && value !== "all" ? "check_status" : "")
+            setFilterField(value && value !== 'all' ? 'check_status' : '');
             setCurrentPage(1); // Reset to first page when filter changes
           }}
         >

@@ -1,7 +1,7 @@
 import threading
 import logging
 from django.db import transaction
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_keycloak_uma, get_team_admins, assign_role_to_user, assign_role_to_team, DataProductScope
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma, get_team_admins, assign_role_to_user, assign_role_to_team, DataProductScope
 
 def trigger_keycloak_role_setup(data_product, current_user, notification_service):
     """

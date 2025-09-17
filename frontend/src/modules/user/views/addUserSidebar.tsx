@@ -55,15 +55,28 @@ export function CreateUserSidebar({
           email: data.email,
           password: data.password,
           realm_role: data.realm_role,
-          team: '',
         },
       }).unwrap();
 
       toast.success(t('accounts.success'));
       reset();
       setSidebar(false);
-    } catch {
-      toast.error(t('accounts.error'));
+    } catch (err) {
+      let errorMessage = t('accounts.error');
+      const errorDetails =
+        typeof err === 'object' &&
+        err !== null &&
+        'data' in err &&
+        (err as any).data?.details
+          ? (err as any).data.details
+          : '';
+
+      if (errorDetails.includes('User exists with same username')) {
+        errorMessage = t('accounts.userExistsUsername');
+      } else if (errorDetails.includes('User exists with same email')) {
+        errorMessage = t('accounts.userExistsEmail');
+      }
+      toast.error(errorMessage);
     }
   };
 
@@ -123,6 +136,10 @@ export function CreateUserSidebar({
                   message: t('addMemberSidebar.validation.minLength', {
                     count: field.minLength!,
                   }),
+                },
+                pattern: {
+                  value: /^[a-zA-Z0-9_.-]+$/,
+                  message: t('addMemberSidebar.validation.invalidUsername'),
                 },
               }}
               render={({ field: controllerField }) => (

@@ -79,7 +79,10 @@ export default function ContractCard({
     : 0;
 
   return (
-    <div className="relative flex h-full w-full flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md">
+    <div
+      className="relative flex h-full w-full flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md"
+      data-testid="dc-card"
+    >
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex items-start justify-between">
           <h2 className="break-all pr-10 text-2xl font-medium text-gray-800">
@@ -90,6 +93,7 @@ export default function ContractCard({
               onClick={triggerDeleteConfirmation}
               className="absolute right-6 top-6 rounded-md p-1 text-red-500 outline-none transition-colors duration-200 hover:bg-red-50 hover:text-red-600 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
               aria-label="Delete contract"
+              data-testid="dc-delete-button"
             >
               <Trash2 className="h-6 w-6" />
             </button>
@@ -187,6 +191,7 @@ export default function ContractCard({
                     type="button"
                     className="inline-flex justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
                     onClick={handleDelete}
+                    data-testid="dc-confirm-delete"
                   >
                     Delete
                   </button>
@@ -194,6 +199,7 @@ export default function ContractCard({
                     type="button"
                     className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                     onClick={() => setShowDeleteConfirmation(false)}
+                    data-testid="dc-cancel-delete"
                   >
                     Cancel
                   </button>

@@ -56,3 +56,16 @@ export type Unit = {
   displayName: string;
   id: string;
 };
+
+interface HopContainer {
+  name: string;
+  status: string;
+  port: string;
+}
+
+export interface HopResponse {
+  status: 'success' | 'error';
+  user: string;
+  container: HopContainer;
+  hop_web_ui_url: string;
+}

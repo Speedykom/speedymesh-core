@@ -32,7 +32,7 @@ export interface DataProduct {
   audit_trail: string;
   organization: string;
   team: string;
-  domain: string;
+  domain?: string;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
   nextExecution: Date;
@@ -70,6 +70,9 @@ export interface DataProductCreateUpdateRequest {
   quality_metrics: any;
   metadata: any;
   usage_guidelines: string;
+  // Preferred: send the server-side contract reference
+  data_contract_id?: string;
+  data_contract?: any;
   output_ports: any;
   input_ports: any;
   discovery_port: any;
@@ -79,7 +82,7 @@ export interface DataProductCreateUpdateRequest {
   organization: string;
   team: string;
   team_id: string;
-  domain: string;
+  domain?: string;
   access_type?: string;
   tags: string[];
   enable_preview?: boolean;

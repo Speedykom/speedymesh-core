@@ -18,6 +18,7 @@ from data_product.views import DataProductExposureViewSet, PublicDataProductView
 
 from django.urls import re_path
 from data_product.api_views import exposed_data_product_metadata, download_exposed_data_product
+from hop.views import GetSingleHopAPIView, HopProxyAPIView, NewHopAPIView, HopInstancesCheckout
 
 
 
@@ -96,6 +97,7 @@ urlpatterns = [
     # endpoint for uploading data
     path("hop/", HopProxyAPIView.as_view()),
     path("hop/new/", NewHopAPIView.as_view()),
+    path("hop/checkout/", HopInstancesCheckout.as_view()),
     path("hop/<str:filename>/", GetSingleHopAPIView.as_view()),
 
     # ---------------------- Data Product Endpoints ---------------------------------
@@ -179,6 +181,9 @@ urlpatterns = [
   # ---------------------- Backup Management Endpoints -----------------
     path("backup", include("backup.urls")),
     path("shared-datasets/", include("shared_datasets.urls")),
+    
+    # ---------------------- Audit Log Endpoints --------------------------------
+    path("audit-logs/", include("audit_log.urls")),
 
 ]
   # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------

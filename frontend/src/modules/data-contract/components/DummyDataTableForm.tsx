@@ -47,7 +47,7 @@ export const DummyDataTableForm = ({
             <TableIcon className="w-4 h-4 text-green-600" />
           </div>
           <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-            {t('createDataContract.sections.sampleData')}
+            {t('dataContract.addDataContract.sections.sampleData')}
           </h3>
         </div>
 
@@ -60,7 +60,7 @@ export const DummyDataTableForm = ({
           data-testid="dc-sample-add-row"
         >
           <Plus className="w-4 h-4" />
-          {t('createDataContract.buttons.addRow')}
+          {t('dataContract.addDataContract.buttons.addRow')}
         </motion.button>
       </div>
 
@@ -104,7 +104,7 @@ export const DummyDataTableForm = ({
                   })}
                   {dummyRows.length > 1 && (
                     <th className="text-center p-2 sm:p-3 font-semibold text-gray-900 min-w-[80px]">
-                      {t('createDataContract.labels.actions')}
+                      {t('dataContract.addDataContract.labels.actions')}
                     </th>
                   )}
                 </tr>
@@ -133,7 +133,7 @@ export const DummyDataTableForm = ({
                               );
                             }}
                             placeholder={t(
-                              'createDataContract.placeholders.sampleData',
+                              'dataContract.addDataContract.placeholders.sampleData',
                               {
                                 type: prop.logicalType.toLowerCase(),
                               }
@@ -172,10 +172,10 @@ export const DummyDataTableForm = ({
           >
             <Database className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 opacity-50" />
             <p className="text-base sm:text-lg font-medium">
-              {t('createDataContract.noProperties')}
+              {t('dataContract.addDataContract.noProperties')}
             </p>
             <p className="text-sm">
-              {t('createDataContract.defineProperties')}
+              {t('dataContract.addDataContract.defineProperties')}
             </p>
           </motion.div>
         </div>

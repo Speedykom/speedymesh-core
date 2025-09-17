@@ -874,7 +874,8 @@
       "productName": "Product name",
       "pipelineName": "Pipeline name",
       "contractName": "Data contract name"
-    }
+    },
+    "loading": "Loading..."
   },
   "accessType": {
     "private": "private",
@@ -1482,7 +1483,8 @@
       "valid": "Valid",
       "invalid": "Invalid",
       "all": "All"
-    }
+    },
+    "validate": "Validate Pipeline"
   },
   "buttons": {
     "cancel": "Cancel",
@@ -1606,6 +1608,7 @@
     "from": "from",
     "add": "Add",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "close": "Close"
   }
 }

@@ -46,18 +46,18 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
               <FileText className="w-4 h-4 text-blue-600" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-              {t('createDataContract.sections.contractName')}
+              {t('dataContract.addDataContract.sections.contractName')}
             </h3>
           </div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.dataContractName')}
+            {t('dataContract.addDataContract.labels.dataContractName')}
           </label>
           <input
             type="text"
             value={formData.name}
             onChange={(e) => onChangeName(e.target.value)}
             placeholder={
-              t('createDataContract.placeholders.contractName') || ''
+              t('dataContract.addDataContract.placeholders.contractName') || ''
             }
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
               readOnlyName
@@ -75,11 +75,11 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
               <Settings className="w-4 h-4 text-green-600" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-              {t('createDataContract.sections.status')}
+              {t('dataContract.addDataContract.sections.status')}
             </h3>
           </div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.contractStatus')}
+            {t('dataContract.addDataContract.labels.contractStatus')}
           </label>
           <div className="grid grid-cols-1 2xl:grid-cols-3 gap-2">
             {STATUS_OPTIONS.map((status) => {
@@ -117,24 +117,24 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         transition={{ delay: 0.2 }}
       >
         <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-4">
-          {t('createDataContract.sections.description')} *
+          {t('dataContract.addDataContract.sections.description')} *
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {[
             {
               key: 'purpose' as DescKey,
-              label: t('createDataContract.labels.purpose'),
-              placeholder: t('createDataContract.placeholders.purpose'),
+              label: t('dataContract.addDataContract.labels.purpose'),
+              placeholder: t('dataContract.addDataContract.placeholders.purpose'),
             },
             {
               key: 'limitations' as DescKey,
-              label: t('createDataContract.labels.limitations'),
-              placeholder: t('createDataContract.placeholders.limitations'),
+              label: t('dataContract.addDataContract.labels.limitations'),
+              placeholder: t('dataContract.addDataContract.placeholders.limitations'),
             },
             {
               key: 'usage' as DescKey,
-              label: t('createDataContract.labels.usage'),
-              placeholder: t('createDataContract.placeholders.usage'),
+              label: t('dataContract.addDataContract.labels.usage'),
+              placeholder: t('dataContract.addDataContract.placeholders.usage'),
             },
           ].map((field, idx) => (
             <motion.div

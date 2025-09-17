@@ -1043,7 +1043,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                 }
                               }}
                               placeholder={t(
-                                'addDataProduct.searchAndSelectTeam'
+                                'dataProduct.add.searchAndSelectTeam'
                               )}
                               className="transition-all duration-200 hover:border-primary-300"
                             >

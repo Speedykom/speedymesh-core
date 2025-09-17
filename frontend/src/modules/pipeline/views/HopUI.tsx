@@ -243,7 +243,7 @@ export const HopUI = ({
           whileTap={{ scale: 0.95 }}
         >
           <CheckCircleIcon className="w-4 h-4" />
-          {t('validate_pipeline')}
+          {t('pipeline.validate')}
         </motion.button>
 
         <motion.button
@@ -374,7 +374,7 @@ export const HopUI = ({
                 whileTap={{ scale: 0.98 }}
               >
                 <CheckCircleIcon className="w-4 h-4" />
-                {t('validate_pipeline')}
+                {t('pipeline.validate')}
               </motion.button>
 
               <motion.button

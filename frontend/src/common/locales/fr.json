@@ -1148,7 +1148,6 @@
     "addChart": "Ajouter un graphique",
     "createChartBtn": "Créer un nouveau graphique"
   },
-  "createDataContract": {},
   "dataContractDetails": {
     "backTitle": "Retour aux contrats de données",
     "back": "Retour",
@@ -1391,7 +1390,8 @@
       "valid": "Valides",
       "invalid": "Invalides",
       "all": "Tous"
-    }
+    },
+    "validate": "Valider le pipeline"
   },
   "buttons": {
     "cancel": "Annuler",
@@ -1472,7 +1472,8 @@
     "from": "de",
     "add": "Ajouter",
     "save": "Enregistrer",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "close": "Fermer"
   },
   "lightweightProduct": {
     "pipelineStep": {
@@ -1564,7 +1565,8 @@
       "productName": "Nom du produit",
       "pipelineName": "Nom du pipeline",
       "contractName": "Nom du contrat de données"
-    }
+    },
+    "loading": "Chargement..."
   },
   "usersView": {
     "title": "Comptes d'application",

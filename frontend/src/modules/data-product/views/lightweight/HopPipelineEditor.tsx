@@ -61,7 +61,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     if (!permittedCharactersRegex.test(name)) {
       setNameError(
         t(
-          'pipelineInvalidName',
+          'pipeline.validation.pipelineInvalidName',
           'Pipeline name cannot contain spaces or special characters'
         )
       );
@@ -247,7 +247,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
         (r) => r.status === 'fulfilled' && r.value === true
       );
       if (allSucceeded) {
-        toast.success(t('FileUploadSuccess'));
+        toast.success(t('pipeline.upload.fileUpload.success'));
       } else {
         setUploadError(t('hopUploadModal.uploadError'));
       }
@@ -275,7 +275,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     if (!permittedCharactersRegex.test(pipelineName)) {
       setNameError(
         t(
-          'pipelineInvalidName',
+          'pipeline.validation.pipelineInvalidName',
           'Pipeline name cannot contain spaces or special characters'
         )
       );

@@ -167,9 +167,9 @@ export default function DataProductList() {
     }
   }, [batchStatusData, setDagStatuses]);
 
-  if (isLoading || rolesLoading) return <p>{t('dataProductList.loading')}</p>;
+  if (isLoading || rolesLoading) return <p>{t('dataProduct.list.loading')}</p>;
   if (isError || rolesError)
-    return <p>{t('dataProductList.errorLoadingData')}</p>;
+    return <p>{t('dataProduct.list.errorLoadingData')}</p>;
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);

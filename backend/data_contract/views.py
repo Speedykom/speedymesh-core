@@ -11,6 +11,7 @@ from data_product.models import DataProduct as DataProductModel, ValidationResul
 from django.utils import timezone
 from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins, list_users_with_roles_on_data_product
 from utils.keycloak_auth import retrieve_current_user_id
+from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
 from utils.decorators import team_org_membership_required
 import logging
 import os
@@ -251,6 +252,18 @@ class DataContractViewSet(ViewSet):
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
             contract_name = data_contract.name
+            
+            # Log data contract deletion event before deleting
+            log_data_contract_deleted(
+                data_contract_id=data_contract.id,
+                request=request,
+                metadata={
+                    'name': data_contract.name,
+                    'version': data_contract.version,
+                    'status': data_contract.status
+                }
+            )
+            
             # Delete the DataContract from the database
             data_contract.delete()
 
@@ -400,6 +413,17 @@ class DataContractViewSet(ViewSet):
                 message=f"You have successfully created the data contract: {new_data_contract.name}",
                 title="Data Contract Created",
                 notification_type="SUCCESS"
+            )
+
+            # Log data contract creation event
+            log_data_contract_created(
+                data_contract_id=new_data_contract.id,
+                request=request,
+                metadata={
+                    'name': new_data_contract.name,
+                    'version': new_data_contract.version,
+                    'status': new_data_contract.status
+                }
             )
 
             # Return the new created data-contract with success message and status code

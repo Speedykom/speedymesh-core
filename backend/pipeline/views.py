@@ -12,6 +12,7 @@ from minio.commonconfig import CopySource, REPLACE
 from datetime import datetime
 from data_product.models import DataProduct
 from utils.keycloak_auth import retrieve_current_user_id, get_current_user_id
+from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
 from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
@@ -327,6 +328,18 @@ class PipelineListView(APIView):
             pipeline.check_text = check_text
             pipeline.save()
 
+            # Log pipeline creation event
+            log_pipeline_created(
+                pipeline_id=pipeline.id,
+                request=request,
+                metadata={
+                    'name': pipeline.name,
+                    'description': pipeline.description,
+                    'template': template,
+                    'creation_method': 'template'
+                }
+            )
+
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception as e:
             if 'pipeline' in locals():
@@ -415,6 +428,17 @@ class MergePipelineCreateView(APIView):
             pipeline.check_status = "success" if valid_pipeline else "failed"
             pipeline.check_text = check_text
             pipeline.save()
+
+            # Log pipeline creation event
+            log_pipeline_created(
+                pipeline_id=pipeline.id,
+                request=request,
+                metadata={
+                    'name': pipeline.name,
+                    'creation_method': 'merge_pipeline',
+                    'data_products_count': len(data_products) if data_products else 0
+                }
+            )
 
             return Response(
                 {"status": "Success", "message": "Merge pipeline created successfully."},
@@ -712,6 +736,18 @@ class PipelineUploadView(APIView):
             pipeline.check_text = check_text
             pipeline.save()
 
+            # Log pipeline creation event
+            log_pipeline_created(
+                pipeline_id=pipeline.id,
+                request=request,
+                metadata={
+                    'name': pipeline.name,
+                    'description': pipeline.description,
+                    'creation_method': 'upload',
+                    'file_size': uploaded_file.size
+                }
+            )
+
             return Response({"status": "success"}, status=status.HTTP_200_OK)
 
         except Exception as e:
@@ -901,6 +937,17 @@ class PipelineDeleteView(APIView):
         # Delete from PostgreSQL if exists
         if postgres_exists:
             try:
+                # Log pipeline deletion event before deleting
+                log_pipeline_deleted(
+                    pipeline_id=pipeline.id,
+                    request=request,
+                    metadata={
+                        'name': pipeline.name,
+                        'description': pipeline.description,
+                        'minio_deleted': success_response["minio_deleted"]
+                    }
+                )
+                
                 pipeline.delete()
                 success_response["postgres_deleted"] = True
             except Exception as e:

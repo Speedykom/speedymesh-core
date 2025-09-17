@@ -37,8 +37,9 @@ import { useTranslation } from 'react-i18next';
 import {
   dataProductApi,
   useCheckDataProductNameQuery,
-  useCreateLightweightDataProductMutation,
+  useCreateDataProductMutation,
 } from '../data-product';
+import { useCreateProcessMutation } from '@modules/process/process';
 import type { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
@@ -53,8 +54,6 @@ import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 import TagDialog from './TagDialog';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
-import type { TransformedDataContract } from '@/modules/data-contract/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -99,13 +98,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
-  const [contractSubmitTrigger, setContractSubmitTrigger] = useState(0);
-  const [createLightweightDataProduct] =
-    useCreateLightweightDataProductMutation();
+  const [createDataProduct] = useCreateDataProductMutation();
+  const [createProcess] = useCreateProcessMutation();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
-  const [createDataContract, { isLoading: isCreatingContract }] =
-    useCreateDataContractMutation();
-
   const initialState = {
     name: '',
     description: '',
@@ -413,25 +408,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentPage(pageNumber);
   };
 
-  // Handle contract creation from step 31
-  const onContractSubmit = async (
-    payload: Partial<TransformedDataContract>
-  ) => {
-    try {
-      const created = await createDataContract(payload).unwrap();
-      toast.success(t('dataContract.addDataContract.successMessage'));
-      setSelectedContractId(created.id);
-      setCurrentPage(2);
-    } catch (error: any) {
-      const message =
-        error?.data?.errors ||
-        error?.data?.detail ||
-        error?.message ||
-        t('createDataContract.errorMessage');
-      toast.error(message);
-    }
-  };
-
   const handleSubmit = async () => {
     if (
       !permittedCharactersRegex.test(formData.name) ||
@@ -446,19 +422,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       return;
     }
 
-    // Ensure a data contract is selected
-    if (!selectedContractId) {
-      toast.error(t('errors.dataContractRequired'));
-      return;
-    }
-
     try {
       const formattedScheduleDate = formData.scheduleDate || undefined;
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
-        // Pass the contract id expected by backend
-        data_contract_id: selectedContractId,
+
         input_ports: [
           {
             source: 'Operational System A',
@@ -500,46 +469,72 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
-        output_ports: [],
+        output_ports: [
+          {
+            dataContractId: selectedContractId ? selectedContractId : '',
+          },
+        ],
       };
-      const result =
-        await createLightweightDataProduct(newDataProduct).unwrap();
 
-      toast.success(t('addDataProduct.success'), {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-      });
+      const newProcess = {
+        name: formData.name,
+        id: formData.name,
+        pipeline: formData.data_pipeline,
+        date: formData.scheduleDate?.toISOString().split('T')[0],
+        schedule_interval: formData.scheduleInterval,
+        description: formData.description,
+      };
 
-      if (onCreationSuccess) {
-        onCreationSuccess();
+      const [dataProductResponse, processResponse] = await Promise.all([
+        createDataProduct(newDataProduct),
+        createProcess(newProcess),
+      ]);
+
+      if (dataProductResponse.data && processResponse) {
+        toast.success(t('addDataProduct.success'), {
+          position: 'top-right',
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: 'light',
+        });
+
+        if (onCreationSuccess) {
+          onCreationSuccess();
+        }
+        handleOnClose();
+        await dispatch(
+          dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
+        ).unwrap();
+        await (dispatch as any)(
+          userApi.endpoints.getUserRoles.initiate(undefined, {
+            forceRefetch: true,
+          })
+        ).unwrap();
+      } else {
+        toast.error(
+          dataProductResponse.error?.message || 'Error creating data product',
+          {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: 'light',
+          }
+        );
       }
-
-      handleOnClose();
-      await dispatch(
-        dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
-      ).unwrap();
-      await (dispatch as any)(
-        userApi.endpoints.getUserRoles.initiate(undefined, {
-          forceRefetch: true,
-        })
-      ).unwrap();
     } catch (error: any) {
       if (error.status === 409) {
         setNameError(t('errors.nameExists'));
         toast.error(t('errors.nameExists'));
       } else {
-        const message =
-          error?.data?.errors ||
-          error?.data?.detail ||
-          error?.message ||
-          'Error';
-        toast.error(message, {
+        toast.error(error.message || 'Error', {
           position: 'top-right',
           autoClose: 5000,
           hideProgressBar: false,
@@ -659,12 +654,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={isCreatingContract}
-                  onClick={() => setContractSubmitTrigger((n) => n + 1)}
+                  className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
+                  onClick={handleSubmit}
                 >
                   <Check className="w-4 h-4" />
-                  <span>{t('addDataProduct.nextButton')}</span>
+                  <span>{t('createProduct.fin')}</span>
                 </motion.button>
               </div>
             </div>
@@ -1188,10 +1182,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 exit="exit"
                 transition={{ duration: 0.3 }}
               >
-                <CreateContractStep
-                  submitTrigger={contractSubmitTrigger}
-                  onSubmit={onContractSubmit}
-                />
+                <CreateContractStep />
               </motion.div>
             )}
           </AnimatePresence>

@@ -230,15 +230,21 @@ export function CreateUserSidebar({
                 className="rounded-none"
               >
                 {!(userRealmRole === 'organization_admin') && (
-                  <SelectItem value="super_admin">{t('addMemberSidebar.superAdmin')}</SelectItem>
+                  <SelectItem value="super_admin">
+                    {t('addMemberSidebar.superAdmin')}
+                  </SelectItem>
                 )}
                 {!(userRealmRole === 'organization_admin') && (
                   <SelectItem value="organization_admin">
                     {t('addMemberSidebar.organizationAdmin')}
                   </SelectItem>
                 )}
-                <SelectItem value="team_admin">{t('addMemberSidebar.teamAdmin')}</SelectItem>
-                <SelectItem value="standard_user">{t('addMemberSidebar.standard_user')}</SelectItem>
+                <SelectItem value="team_admin">
+                  {t('addMemberSidebar.teamAdmin')}
+                </SelectItem>
+                <SelectItem value="standard_user">
+                  {t('addMemberSidebar.standard_user')}
+                </SelectItem>
               </Select>
             )}
           />

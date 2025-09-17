@@ -114,11 +114,13 @@ export default function ProductCard({
         <div className="my-3 space-y-1">
           <h3 className="text-sm text-gray-600 flex items-center">
             <FaUsers className="w-4 h-4 mr-1" />
-            t('dataProduct.list.consumers') {disabled ? disabledContent : noConsumer}
+            t('dataProduct.list.consumers'){' '}
+            {disabled ? disabledContent : noConsumer}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <FaRegEdit className="w-4 h-4 mr-1" />
-            t('dataProduct.list.lastUpdate') {disabled ? disabledContent : update}
+            t('dataProduct.list.lastUpdate'){' '}
+            {disabled ? disabledContent : update}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <UserGroupIcon className="w-4 h-4 mr-1" />

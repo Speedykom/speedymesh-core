@@ -610,8 +610,8 @@ export const UserList = () => {
                     {t('pagination.prev')}
                   </Button>
                   <Text className="flex items-center">
-                    {t('pagination.page')} {currentPage}{' '}
-                    {t('pagination.of')} {totalPages}
+                    {t('pagination.page')} {currentPage} {t('pagination.of')}{' '}
+                    {totalPages}
                   </Text>
                   <Button
                     size="sm"

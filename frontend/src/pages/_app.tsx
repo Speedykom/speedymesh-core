@@ -15,6 +15,7 @@ import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { useEffect } from 'react';
 import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
+import { SearchProvider } from '@/common/context/SearchContext';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
@@ -41,19 +42,21 @@ function HopInstancesPoller() {
 function CsrApp({ Component, pageProps }: AppProps) {
   return (
     <Provider store={store}>
-      <ModalProvider>
-        <AuthProvider>
-          <I18nextProvider i18n={i18n}>
-            <WebSocketProvider>
-              <HopInstancesPoller />
-              <div className={inter.className}>
-                <Component {...pageProps} />
-              </div>
-            </WebSocketProvider>
-          </I18nextProvider>
-          <ToastContainer />
-        </AuthProvider>
-      </ModalProvider>
+      <SearchProvider>
+        <ModalProvider>
+          <AuthProvider>
+            <I18nextProvider i18n={i18n}>
+              <WebSocketProvider>
+                <HopInstancesPoller />
+                <div className={inter.className}>
+                  <Component {...pageProps} />
+                </div>
+              </WebSocketProvider>
+            </I18nextProvider>
+            <ToastContainer />
+          </AuthProvider>
+        </ModalProvider>
+      </SearchProvider>
     </Provider>
   );
 }

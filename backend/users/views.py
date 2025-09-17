@@ -10,6 +10,9 @@ class UsersView(APIView):
     }
     
     def get(self, request):
+        search = request.GET.get("search")
+        role = request.GET.get("role")
+
         try:
             keycloak_admin = get_keycloak_admin()
             users = keycloak_admin.get_users({})
@@ -18,18 +21,42 @@ class UsersView(APIView):
             valid_roles = [role.value for role in UserRole]
             
             current_user_roles = keycloak_admin.get_realm_roles_of_user(current_user_id)
-            super_admin_exists = any(role['name'] == UserRole.SUPER_ADMIN.value for role in current_user_roles)
-            organization_admin_exists = any(role['name'] == UserRole.ORGANIZATION_ADMIN.value for role in current_user_roles)
+            super_admin_exists = any(r['name'] == UserRole.SUPER_ADMIN.value for r in current_user_roles)
+            organization_admin_exists = any(r['name'] == UserRole.ORGANIZATION_ADMIN.value for r in current_user_roles)
             
             for user in users:
                 user_id = user['id']
                 all_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
-                
-                filtered_roles = [role['name'] for role in all_realm_roles if role['name'] in valid_roles]
-                
+                filtered_roles = [r['name'] for r in all_realm_roles if r['name'] in valid_roles]
                 user['realm_role'] = filtered_roles
-            
+
             # super admin scenario
+            if search:
+                search_lower = search.lower()
+                filtered = []
+                for u in users:
+                    email = u.get("email", "").lower()
+                    first_name = u.get("firstName", "")
+                    last_name = u.get("lastName", "")
+                    full_name = f"{first_name} {last_name}".strip().lower()
+                    username = u.get("username", "").lower()
+
+
+                    if (
+                        search_lower in email
+                        or search_lower in full_name
+                        or search_lower in username
+                    ):
+                        filtered.append(u)
+                users = filtered
+
+            if role:
+                filtered = []
+                for u in users:
+                    if role in u.get("realm_role", []):
+                        filtered.append(u)
+                users = filtered
+
             if super_admin_exists:
                 return JsonResponse({"users": users}, status=200)
             
@@ -38,9 +65,7 @@ class UsersView(APIView):
                 groups = keycloak_admin.get_user_groups(current_user_id)
                 
                 # Get the organization group (top-level group that's not the Governance Group)
-                org_groups = [group for group in groups 
-                             if group['path'].count('/') == 1 and 
-                             group.get('name') != 'Governance Group']
+                org_groups = [g for g in groups if g['path'].count('/') == 1 and g.get('name') != 'Governance Group']
                 
                 if not org_groups:
                     # No organization found, return empty result
@@ -52,26 +77,26 @@ class UsersView(APIView):
                 ids = [d['id'] for d in [organization] + organization.get('subGroups', [])]
                 
                 members = []
-
-                for group_id in ids:
-                    group_members = keycloak_admin.get_group_members(group_id)
-                    for member in group_members:
-                        if member not in members:
-                            members.append(member)
+                for gid in ids:
+                    group_members = keycloak_admin.get_group_members(gid)
+                    for m in group_members:
+                        if m not in members:
+                            members.append(m)
 
                 for user in members:
-                    user_id = user['id']
-                    all_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+                    uid = user['id']
+                    all_roles = keycloak_admin.get_realm_roles_of_user(uid)
                     
-                    filtered_roles = [role['name'] for role in all_realm_roles if role['name'] in valid_roles]
+                    filtered_roles = [r['name'] for r in all_roles if r['name'] in valid_roles]
                     
                     user['realm_role'] = filtered_roles
 
                 filtered_users = [
-                    user for user in members 
+                    user for user in members
                     if UserRole.TEAM_ADMIN.value in user['realm_role'] or UserRole.STANDARD_USER.value in user['realm_role']
                 ]
-                return JsonResponse({"users": filtered_users }, status=200)
+                return JsonResponse({"users": filtered_users}, status=200)
+            return JsonResponse({"users": users}, status=200)
             
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)

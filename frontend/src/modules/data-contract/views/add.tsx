@@ -60,6 +60,7 @@ export const AddDataContract = ({
   });
   const [newQualityCheck, setNewQualityCheck] = useState<{
     name: string;
+    description: string;
     level: string;
     property?: string;
     type: string;
@@ -67,6 +68,7 @@ export const AddDataContract = ({
     constraints: { operator: string; value: ConstraintValueType }[];
   }>({
     name: '',
+    description: '',
     level: '',
     property: '',
     type: 'SQL',
@@ -193,6 +195,7 @@ export const AddDataContract = ({
   const handleAddQualityCheck = () => {
     const qualityCheck: QualityCheck = {
       name: newQualityCheck.name,
+      description: newQualityCheck.description,
       level: newQualityCheck.level,
       ...(newQualityCheck.level === 'Property' && {
         property: newQualityCheck.property,
@@ -259,6 +262,7 @@ export const AddDataContract = ({
   const resetNewQualityCheck = () => {
     setNewQualityCheck({
       name: '',
+      description: '',
       level: '',
       property: '',
       type: 'SQL',
@@ -331,6 +335,7 @@ export const AddDataContract = ({
       newQualityCheck.level !== '' &&
       newQualityCheck.type !== '' &&
       newQualityCheck.query.trim() !== '' &&
+      newQualityCheck.description.trim() !== '' &&
       (newQualityCheck.level !== 'Property' || newQualityCheck.property !== '')
     );
   };

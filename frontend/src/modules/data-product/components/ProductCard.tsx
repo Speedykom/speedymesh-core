@@ -1,6 +1,7 @@
 import { Card, Badge } from '@tremor/react';
 import { UserGroupIcon, BoltIcon } from '@heroicons/react/24/outline';
 import { FaRegEdit, FaUsers } from 'react-icons/fa';
+import { useTranslation } from 'react-i18next';
 
 interface ProductCardProps {
   title: string;
@@ -33,6 +34,7 @@ export default function ProductCard({
   isLightweight = false,
   dagStatus,
 }: ProductCardProps) {
+  const { t } = useTranslation();
   const disabledContent = 'XXX';
 
   const statusColorMap: Record<string, { color: string; label: string }> = {
@@ -114,17 +116,17 @@ export default function ProductCard({
         <div className="my-3 space-y-1">
           <h3 className="text-sm text-gray-600 flex items-center">
             <FaUsers className="w-4 h-4 mr-1" />
-            t('dataProduct.list.consumers'){' '}
+            {t('dataProduct.list.consumers')}{' '}
             {disabled ? disabledContent : noConsumer}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <FaRegEdit className="w-4 h-4 mr-1" />
-            t('dataProduct.list.lastUpdate'){' '}
+            {t('dataProduct.list.lastUpdate')}{' '}
             {disabled ? disabledContent : update}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <UserGroupIcon className="w-4 h-4 mr-1" />
-            t('dataProduct.list.team') {disabled ? disabledContent : team}
+            {t('dataProduct.list.team')} {disabled ? disabledContent : team}
           </h3>
         </div>
       </div>

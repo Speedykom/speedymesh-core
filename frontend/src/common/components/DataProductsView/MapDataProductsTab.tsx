@@ -1,6 +1,7 @@
 import { ISelectedTabs } from '@/pages/data-products/[id]';
 import { Handle, Position, ReactFlow } from '@xyflow/react';
 import { Dispatch, SetStateAction, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const CustomNodeInput = ({
   data,
@@ -112,6 +113,7 @@ export default function MapDataProductsTab({
       labelBgStyle: { fill: string; color: string; fillOpacity: number };
     }[]
   >([]);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!dataProduct?.data) return;
@@ -126,7 +128,8 @@ export default function MapDataProductsTab({
         position: { x: -150, y: (dataKeys.length * rowHeight) / 2 }, // Center vertically
         data: {
           title: t('dataProduct.dataMap.dataSource'),
-          description: dataProduct.data_pipeline || t('dataProduct.dataMap.unknownSource'),
+          description:
+            dataProduct.data_pipeline || t('dataProduct.dataMap.unknownSource'),
         },
         type: 'customInput',
       });
@@ -210,7 +213,9 @@ export default function MapDataProductsTab({
 
   return (
     <>
-      <div className="font-bold text-2xl my-5">{t('dataProduct.dataMap.dataMap')}</div>
+      <div className="font-bold text-2xl my-5">
+        {t('dataProduct.dataMap.dataMap')}
+      </div>
       <div className="h-[20rem] !w-full border-[.3px] border-gray-200 mb-8">
         <ReactFlow
           nodeTypes={nodeTypes}

@@ -91,7 +91,7 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const handleSave = async () => {
     if (!data) {
-      toast.error(t('toast.noPipelineData'), { position: 'top-right' });
+      toast.error(t('pipeline.toast.noPipelineData'), { position: 'top-right' });
       return;
     }
 
@@ -104,12 +104,12 @@ export const HopUI = ({ name }: HopUIProps) => {
       });
 
       if ('data' in response && response.data.status === 'success') {
-        toast.success(t('toast.pipelineSaved'), { position: 'top-right' });
+        toast.success(t('pipeline.toast.pipelineSaved'), { position: 'top-right' });
       } else {
-        toast.error(t('toast.pipelineSaveFailed'), { position: 'top-right' });
+        toast.error(t('pipeline.toast.pipelineSaveFailed'), { position: 'top-right' });
       }
     } catch (e) {
-      toast.error(t('toast.pipelineSaveError'), { position: 'top-right' });
+      toast.error(t('pipeline.toast.pipelineSaveError'), { position: 'top-right' });
     } finally {
       setIsSaving(false);
     }
@@ -120,7 +120,7 @@ export const HopUI = ({ name }: HopUIProps) => {
       <div className="flex items-center justify-center h-screen bg-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4" />
-          <p className="text-gray-600 text-lg font-medium">{t('loading')}</p>
+          <p className="text-gray-600 text-lg font-medium">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -155,14 +155,14 @@ export const HopUI = ({ name }: HopUIProps) => {
               className="bg-blue-500 hover:bg-blue-600 text-white border-0"
               disabled={iframeLoading}
             >
-              {t('refresh')}
+              {t('pipeline.refresh')}
             </Button>
             <Button
               icon={ArrowLeftIcon}
               onClick={navigateToPipelines}
               className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700"
             >
-              {t('backToPipelines')}
+              {t('pipeline.backToPipelines')}
             </Button>
           </div>
         </div>
@@ -196,28 +196,28 @@ export const HopUI = ({ name }: HopUIProps) => {
               disabled={pipelineLoading || isSaving || !data}
               className="bg-green-500 hover:bg-green-600 text-white border-0 mr-2"
             >
-              {isSaving ? t('saving') : t('save')}
+              {isSaving ? t('common.saving') : t('common.save')}
             </Button>
 
             <Button
               icon={ArrowPathIcon}
               onClick={handleRefresh}
               className="bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 mr-2"
-              title={t('refresh')}
-              aria-label={t('refresh')}
+              title={t('pipeline.refresh')}
+              aria-label={t('pipeline.refresh')}
               disabled={iframeLoading}
             >
-              {t('refresh')}
+              {t('pipeline.refresh')}
             </Button>
 
             <Button
               icon={ArrowLeftIcon}
               onClick={navigateToPipelines}
               className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700 mx-1"
-              title={t('backToPipelines')}
-              aria-label={t('backToPipelines')}
+              title={t('pipeline.backToPipelines')}
+              aria-label={t('pipeline.backToPipelines')}
             >
-              {t('backToPipelines')}
+              {t('pipeline.backToPipelines')}
             </Button>
 
             <Button
@@ -271,14 +271,14 @@ export const HopUI = ({ name }: HopUIProps) => {
                 className="bg-blue-500 hover:bg-blue-600 text-white border-0"
                 disabled={iframeLoading}
               >
-                {t('refresh')}
+                {t('pipeline.refresh')}
               </Button>
               <Button
                 icon={ArrowLeftIcon}
                 onClick={navigateToPipelines}
                 className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700"
               >
-                {t('backToPipelines')}
+                {t('pipeline.backToPipelines')}
               </Button>
             </div>
           </div>

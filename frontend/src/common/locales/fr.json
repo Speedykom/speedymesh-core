@@ -1391,7 +1391,16 @@
       "invalid": "Invalides",
       "all": "Tous"
     },
-    "validate": "Valider le pipeline"
+    "validate": "Valider le pipeline",
+    "backToPipelines": "Retour aux pipelines",
+    "refresh": "Rafraîchir",
+    "saving": "En cours d'enregistrement",
+    "toast": {
+      "noPipelineData": "Aucune donnée de pipeline à sauvegarder",
+      "pipelineSaved": "Pipeline enregistré avec succès",
+      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline",
+      "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline"
+    }
   },
   "buttons": {
     "cancel": "Annuler",
@@ -1473,7 +1482,8 @@
     "add": "Ajouter",
     "save": "Enregistrer",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "saving": "enregistrement"
   },
   "lightweightProduct": {
     "pipelineStep": {
@@ -1610,5 +1620,32 @@
       "deleteUserTooltip": "Supprimer l'utilisateur",
       "activeAdminWarning": "L'utilisateur est peut-être un administrateur actif - cliquez pour tenter l'action"
     }
+  },
+  "dashboardFeature": {
+    "dashboardListCreatedOnSuperset": "Tableaux de bord créés sur Superset",
+    "createDashboardBtn": "Créer un tableau de bord",
+    "showAllDashboards": "Afficher tous les tableaux de bord",
+    "showOnlyFavoritesDashboards": "Afficher uniquement les favoris",
+    "showAll": "Tout afficher",
+    "favoritesOnly": "Favoris uniquement",
+    "showingFavoriteDashboardsOnly": "Affichage uniquement des tableaux de bord favoris",
+    "searching": "Recherche en cours...",
+    "searchingFor": "Recherche de",
+    "typeAtLeast2Characters": "Tapez au moins 2 caractères",
+    "searchDashboardMessage": "Recherchez des tableaux de bord par nom...",
+    "noFavoriteDashboardsFound": "Aucun tableau de bord favori trouvé.",
+    "noDashboardsFound": "Aucun tableau de bord trouvé.",
+    "favorite": "Favori",
+    "notAvailable": "N/D",
+    "published": "Publié",
+    "draft": "Brouillon",
+    "created": "Créé",
+    "updatedAgo": "Mis à jour il y a",
+    "changedBy": "Modifié par",
+    "owners": "Propriétaires",
+    "status": "Statut",
+    "addToFavorites": "Ajouter aux favoris",
+    "removeFromFavorites": "Retirer des favoris",
+    "viewBtn": "Voir"
   }
 }

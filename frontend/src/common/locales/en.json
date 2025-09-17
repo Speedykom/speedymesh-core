@@ -1484,7 +1484,16 @@
       "invalid": "Invalid",
       "all": "All"
     },
-    "validate": "Validate Pipeline"
+    "validate": "Validate Pipeline",
+    "backToPipelines": "Back To Pipelines",
+    "refresh": "Refresh",
+    "saving": "Saving ...",
+    "toast": {
+      "noPipelineData": "No pipeline data to save",
+      "pipelineSaved": "Pipeline saved successfully",
+      "pipelineSaveFailed": "Failed to save pipeline",
+      "pipelineSaveError": "Error saving pipeline"
+    }
   },
   "buttons": {
     "cancel": "Cancel",
@@ -1609,6 +1618,34 @@
     "add": "Add",
     "save": "Save",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "saving": "saving"
+  },
+  "dashboardFeature": {
+    "dashboardListCreatedOnSuperset": "Dashboards created on Superset",
+    "createDashboardBtn": "Create Dashboard",
+    "showAllDashboards": "Show all dashboards",
+    "showOnlyFavoritesDashboards": "Show only favorite dashboards",
+    "showAll": "Show All",
+    "favoritesOnly": "Favorites Only",
+    "showingFavoriteDashboardsOnly": "Showing favorite dashboards only",
+    "searching": "Searching...",
+    "searchingFor": "Searching for",
+    "typeAtLeast2Characters": "Type at least 2 characters",
+    "searchDashboardMessage": "Search dashboards by name...",
+    "noFavoriteDashboardsFound": "No favorite dashboards found.",
+    "noDashboardsFound": "No dashboards found.",
+    "favorite": "Favorite",
+    "notAvailable": "N/A",
+    "published": "Published",
+    "draft": "Draft",
+    "created": "Created",
+    "updatedAgo": "Updated ago",
+    "changedBy": "Changed by",
+    "owners": "Owners",
+    "status": "Status",
+    "addToFavorites": "Add to favorites",
+    "removeFromFavorites": "Remove from favorites",
+    "viewBtn": "View"
   }
 }

@@ -15,10 +15,10 @@ RUN chmod +x /usr/local/tomcat/watchFiles.sh
 #ADD hop-cpython-1.5.tar.gz /usr/local/tomcat/plugins/transforms
 COPY hop-config.json /usr/local/tomcat/webapps/ROOT/config/hop-config.json
 
-COPY keycloak/tomcat-users.xml /usr/local/tomcat/conf
-COPY keycloak/context.xml /usr/local/tomcat/webapps/ROOT/META-INF
-COPY keycloak/web.xml /usr/local/tomcat/webapps/ROOT/WEB-INF
-COPY keycloak/keycloak.json /usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.template.json
+# COPY keycloak/tomcat-users.xml /usr/local/tomcat/conf
+# COPY keycloak/context.xml /usr/local/tomcat/webapps/ROOT/META-INF
+# COPY keycloak/web.xml /usr/local/tomcat/webapps/ROOT/WEB-INF
+# COPY keycloak/keycloak.json /usr/local/tomcat/webapps/ROOT/WEB-INF/keycloak.template.json
 COPY run-web.sh /tmp/
 
 USER SPEEDYMESH

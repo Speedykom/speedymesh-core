@@ -79,7 +79,9 @@ export const PropertyForm = ({
             onChange={(e) =>
               setNewProperty({ ...newProperty, name: e.target.value })
             }
-            placeholder={t('dataContract.addDataContract.placeholders.propertyName')}
+            placeholder={t(
+              'dataContract.addDataContract.placeholders.propertyName'
+            )}
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
               newProperty.name &&
               !isValidObjectOrPropertyName(newProperty.name, t).isValid
@@ -122,7 +124,9 @@ export const PropertyForm = ({
                     <TypeIcon className="w-3 h-3" />
                   </div>
                   <span className="text-xs sm:text-sm font-medium text-center">
-                    {t(`createDataContract.logicalTypes.${type.value}`)}
+                    {t(
+                      `dataContract.addDataContract.logicalTypes.${type.value}`
+                    )}
                   </span>
                 </motion.button>
               );
@@ -159,7 +163,7 @@ export const PropertyForm = ({
                   </div>
                   <span className="text-sm font-medium">
                     {t(
-                      `createDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
+                      `dataContract.addDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
                     )}
                   </span>
                   {isSelected && (

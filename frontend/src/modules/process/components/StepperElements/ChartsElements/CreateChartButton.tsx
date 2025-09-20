@@ -42,7 +42,7 @@ export default function CreateChartButton({
       disabled={!state.hasDatasetUrl}
       onClick={() => openSupersetWithNewChart(state.createChartUrl as string)}
     >
-      {t('addChart')}
+      {t('charts.addChart')}
     </Button>
   );
 }

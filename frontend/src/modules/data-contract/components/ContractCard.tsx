@@ -121,8 +121,10 @@ export default function ContractCard({
             <Users className="h-4 w-4" />
             <span>
               {consumerCount > 0
-                ? `${consumerCount} ${t('consumer')}${consumerCount > 1 ? 's' : ''}`
-                : 'No Consumers'}
+                ? consumerCount > 1
+                  ? t('contractCard.consumers')
+                  : t('contractCard.consumer')
+                : t('contractCard.noConsumers')}
             </span>
           </div>
 

@@ -86,11 +86,13 @@ export const ProfileSettings = () => {
   const onChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!currentUser?.id) {
-      toast.error(t('userUndefined'));
+      toast.error(t('user.userUndefined'));
       return;
     }
     if (newPass !== confirmPass) {
-      toast.error(t('passwordsDoNotMatch'), { position: 'top-right' });
+      toast.error(t('user.profile.changePassword.passwordsDoNotMatch'), {
+        position: 'top-right',
+      });
       return;
     }
     try {
@@ -109,12 +111,16 @@ export const ProfileSettings = () => {
         newPassword: encryptedNewPassword,
         confirmPassword: encryptedNewPassword,
       }).unwrap();
-      toast.success(t('passwordChangeSuccess'), { position: 'top-right' });
+      toast.success(t('user.profile.changePassword.passwordChangeSuccess'), {
+        position: 'top-right',
+      });
       setChangePassword(false);
       setNewPass('');
       setConfirmPass('');
     } catch (error) {
-      toast.error(t('passwordChangeError'), { position: 'top-right' });
+      toast.error(t('user.profile.changePassword.passwordChangeError'), {
+        position: 'top-right',
+      });
     }
   };
 
@@ -177,7 +183,7 @@ export const ProfileSettings = () => {
 
   const saveChanges = async () => {
     if (!isDirty) {
-      toast.info(t('noChangesMade'), { position: 'top-right' });
+      toast.info(t('user.profile.noChangesMade'), { position: 'top-right' });
       return;
     }
 
@@ -207,9 +213,13 @@ export const ProfileSettings = () => {
 
     try {
       await modifyUserMutation({ id: myId, userData: formData });
-      toast.success(t('profileUpdateSuccess'), { position: 'top-right' });
+      toast.success(t('user.profile.profileUpdateSuccess'), {
+        position: 'top-right',
+      });
     } catch (error) {
-      toast.error(t('profileUpdateError'), { position: 'top-right' });
+      toast.error(t('user.profile.profileUpdateError'), {
+        position: 'top-right',
+      });
     }
   };
 
@@ -266,7 +276,7 @@ export const ProfileSettings = () => {
                     className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-50"
                     icon={Upload}
                   >
-                    {t('uploadPicture')}
+                    {t('user.profile.uploadPicture')}
                   </Button>
                 </div>
 
@@ -386,7 +396,7 @@ export const ProfileSettings = () => {
                         htmlFor="firstName"
                         className="block text-sm font-medium text-gray-700 mb-2"
                       >
-                        {t('firstName')}
+                        {t('addUser.firstName')}
                       </label>
                       <Controller
                         name="firstName"
@@ -395,7 +405,7 @@ export const ProfileSettings = () => {
                           <TextInput
                             {...field}
                             id="firstName"
-                            placeholder={t('givenNames')}
+                            placeholder={t('user.profile.givenNames')}
                             className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                             icon={User}
                           />
@@ -408,7 +418,7 @@ export const ProfileSettings = () => {
                         htmlFor="lastName"
                         className="block text-sm font-medium text-gray-700 mb-2"
                       >
-                        {t('lastName2')}
+                        {t('user.profile.lastName2')}
                       </label>
                       <Controller
                         name="lastName"
@@ -417,7 +427,7 @@ export const ProfileSettings = () => {
                           <TextInput
                             {...field}
                             id="lastName"
-                            placeholder={t('lastName')}
+                            placeholder={t('addUser.lastName')}
                             className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                             icon={User}
                           />
@@ -431,7 +441,7 @@ export const ProfileSettings = () => {
                       htmlFor="email"
                       className="block text-sm font-medium text-gray-700 mb-2"
                     >
-                      {t('email')}
+                      {t('user.email')}
                     </label>
                     <Controller
                       name="email"
@@ -445,7 +455,7 @@ export const ProfileSettings = () => {
                           {...field}
                           type="email"
                           id="email"
-                          placeholder={t('email')}
+                          placeholder={t('user.email')}
                           className="border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                           icon={Mail}
                         />
@@ -507,7 +517,7 @@ export const ProfileSettings = () => {
                       className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 px-6"
                       icon={Save}
                     >
-                      {t('saveChanges')}
+                      {t('buttons.saveChanges')}
                     </Button>
                   </div>
                 </form>
@@ -528,7 +538,7 @@ export const ProfileSettings = () => {
                     className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300"
                     icon={Edit3}
                   >
-                    {t('changePassword')}
+                    {t('user.profile.changePassword.changePassword')}
                   </Button>
                 </div>
 
@@ -599,7 +609,9 @@ export const ProfileSettings = () => {
                     <div className="flex items-center justify-between mb-6">
                       <Dialog.Title className="text-xl font-bold text-gray-900 flex items-center space-x-2">
                         <Lock className="w-6 h-6 text-primary-600" />
-                        <span>{t('changePassword')}</span>
+                        <span>
+                          {t('user.profile.changePassword.changePassword')}
+                        </span>
                       </Dialog.Title>
                       <button
                         onClick={() => setChangePassword(false)}
@@ -615,7 +627,7 @@ export const ProfileSettings = () => {
                           htmlFor="newPassword"
                           className="block text-sm font-medium text-gray-700 mb-2"
                         >
-                          {t('newPass')}
+                          {t('user.profile.changePassword.newPass')}
                         </label>
                         <div className="relative">
                           <TextInput
@@ -623,7 +635,9 @@ export const ProfileSettings = () => {
                             type={showNewPassword ? 'text' : 'password'}
                             value={newPass}
                             onChange={(e) => setNewPass(e.currentTarget.value)}
-                            placeholder={t('newPass')}
+                            placeholder={t(
+                              'user.profile.changePassword.newPass'
+                            )}
                             className="pr-10 border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                           />
                           <button
@@ -645,7 +659,7 @@ export const ProfileSettings = () => {
                           htmlFor="confirmPassword"
                           className="block text-sm font-medium text-gray-700 mb-2"
                         >
-                          {t('confirmPass')}
+                          {t('user.profile.changePassword.confirmPass')}
                         </label>
                         <div className="relative">
                           <TextInput
@@ -655,7 +669,9 @@ export const ProfileSettings = () => {
                             onChange={(e) =>
                               setConfirmPass(e.currentTarget.value)
                             }
-                            placeholder={t('confirmPass')}
+                            placeholder={t(
+                              'user.profile.changePassword.confirmPass'
+                            )}
                             className="pr-10 border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                           />
                           <button
@@ -687,7 +703,7 @@ export const ProfileSettings = () => {
                           className="bg-primary-600 hover:bg-primary-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300"
                           icon={Save}
                         >
-                          {t('saveChanges')}
+                          {t('buttons.saveChanges')}
                         </Button>
                       </div>
                     </form>

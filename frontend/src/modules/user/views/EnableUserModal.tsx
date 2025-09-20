@@ -16,10 +16,10 @@ export const EnableUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
   const handleEnable = async () => {
     try {
       await enableUser(userId).unwrap();
-      toast.success(t('userEnabledSuccessfully'));
+      toast.success(t('userModal.enable.userEnabledSuccessfully'));
       onSuccess?.();
     } catch (error) {
-      toast.error(t('userEnableError'));
+      toast.error(t('userModal.enable.userEnableError'));
     } finally {
       onClose();
     }
@@ -29,7 +29,7 @@ export const EnableUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
     <div className="p-4">
       <div className="mb-6">
         <p className="mt-4 text-gray-500">
-          {t('enableUserConfirmationMessage')}
+          {t('userModal.enable.enableUserConfirmationMessage')}
         </p>
         <div className="mt-8 flex justify-end space-x-2">
           <Button
@@ -38,10 +38,10 @@ export const EnableUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
             onClick={onClose}
             className="mr-2"
           >
-            {t('cancel')}
+            {t('buttons.cancel')}
           </Button>
           <Button variant="primary" color="green" onClick={handleEnable}>
-            {t('enable')}
+            {t('buttons.enable')}
           </Button>
         </div>
       </div>

@@ -27,7 +27,7 @@ export default function OrganizationDetails() {
             className="inline-flex items-center px-4 py-2 text-primary font-medium text-sm hover:bg-primary/10 rounded-lg transition-all duration-200 gap-x-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
           >
             <ArrowLeft size={20} />
-            {t('back')}
+            {t('pagination.back')}
           </button>
           <div className="text-2xl font-bold text-primary">
             {t('organizationDetails.orgDetailsHeader')}

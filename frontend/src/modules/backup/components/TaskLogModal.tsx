@@ -33,8 +33,8 @@ export default function TaskLogModal({
           <h3 className="text-lg font-bold">
             {t('backupRestoreExecution.logDetails')} {task_id}
           </h3>
-          {isLoading && <div>{t('loading')}</div>}
-          {error && <div>{t('error')}</div>}
+          {isLoading && <div>{t('common.loading')}</div>}
+          {error && <div>{t('backupRestoreExecution.error')}</div>}
           {data && (
             <pre className="mt-4 p-2 bg-gray-100 rounded overflow-auto max-h-[70vh]">
               {data.log}
@@ -44,7 +44,7 @@ export default function TaskLogModal({
             onClick={onClose}
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
-            {t('close')}
+            {t('buttons.close')}
           </button>
         </Dialog.Panel>
       </div>

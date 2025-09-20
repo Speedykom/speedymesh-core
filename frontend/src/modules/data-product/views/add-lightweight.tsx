@@ -570,7 +570,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
                       data-testid="wizard-close"
                     >
-                      {t('close')}
+                      {t('common.close')}
                     </button>
                   </div>
                 </div>
@@ -588,7 +588,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
               data-testid="wizard-prev"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>{t('prev')}</span>
+              <span>{t('pagination.prev')}</span>
             </button>
           ) : (
             <div></div>
@@ -603,7 +603,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             >
               {isSubmitting && currentPage === 2 ? (
                 <>
-                  <span>{t('loading')}</span>
+                  <span>{t('addLightweightProduct.loading')}</span>
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{
@@ -617,7 +617,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                 </>
               ) : (
                 <>
-                  <span>{t('next')}</span>
+                  <span>{t('pagination.next')}</span>
                   <ChevronRight className="w-4 h-4" />
                 </>
               )}
@@ -633,7 +633,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             >
               {isSubmitting ? (
                 <>
-                  <span>{t('loading')}</span>
+                  <span>{t('addLightweightProduct.loading')}</span>
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{

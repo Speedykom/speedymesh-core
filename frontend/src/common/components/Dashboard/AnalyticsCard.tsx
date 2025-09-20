@@ -86,7 +86,7 @@ export default function AnalyticsCard() {
           >
             <Metric>{item.metric}</Metric>
             <Text>
-              {t('from')} {item.metricPrev}
+              {t('common.from')} {item.metricPrev}
             </Text>
           </Flex>
           <AreaChart

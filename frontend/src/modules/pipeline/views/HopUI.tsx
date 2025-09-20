@@ -91,7 +91,9 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   const handleSave = async () => {
     if (!data) {
-      toast.error(t('pipeline.toast.noPipelineData'), { position: 'top-right' });
+      toast.error(t('pipeline.toast.noPipelineData'), {
+        position: 'top-right',
+      });
       return;
     }
 
@@ -104,12 +106,18 @@ export const HopUI = ({ name }: HopUIProps) => {
       });
 
       if ('data' in response && response.data.status === 'success') {
-        toast.success(t('pipeline.toast.pipelineSaved'), { position: 'top-right' });
+        toast.success(t('pipeline.toast.pipelineSaved'), {
+          position: 'top-right',
+        });
       } else {
-        toast.error(t('pipeline.toast.pipelineSaveFailed'), { position: 'top-right' });
+        toast.error(t('pipeline.toast.pipelineSaveFailed'), {
+          position: 'top-right',
+        });
       }
     } catch (e) {
-      toast.error(t('pipeline.toast.pipelineSaveError'), { position: 'top-right' });
+      toast.error(t('pipeline.toast.pipelineSaveError'), {
+        position: 'top-right',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -120,7 +128,9 @@ export const HopUI = ({ name }: HopUIProps) => {
       <div className="flex items-center justify-center h-screen bg-white">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4" />
-          <p className="text-gray-600 text-lg font-medium">{t('common.loading')}</p>
+          <p className="text-gray-600 text-lg font-medium">
+            {t('common.loading')}
+          </p>
         </div>
       </div>
     );

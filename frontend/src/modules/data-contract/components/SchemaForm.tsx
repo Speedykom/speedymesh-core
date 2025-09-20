@@ -91,7 +91,9 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             onChange={(e) =>
               onSchemaChange({ ...schema, name: e.target.value })
             }
-            placeholder={t('dataContract.addDataContract.placeholders.objectName') || ''}
+            placeholder={
+              t('dataContract.addDataContract.placeholders.objectName') || ''
+            }
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
               schema.name &&
               !isValidObjectOrPropertyName(schema.name, t).isValid

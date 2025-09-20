@@ -124,12 +124,16 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
             {
               key: 'purpose' as DescKey,
               label: t('dataContract.addDataContract.labels.purpose'),
-              placeholder: t('dataContract.addDataContract.placeholders.purpose'),
+              placeholder: t(
+                'dataContract.addDataContract.placeholders.purpose'
+              ),
             },
             {
               key: 'limitations' as DescKey,
               label: t('dataContract.addDataContract.labels.limitations'),
-              placeholder: t('dataContract.addDataContract.placeholders.limitations'),
+              placeholder: t(
+                'dataContract.addDataContract.placeholders.limitations'
+              ),
             },
             {
               key: 'usage' as DescKey,

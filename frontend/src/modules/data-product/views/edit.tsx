@@ -468,7 +468,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   className="px-7 font-normal h-8"
                   onClick={() => handlePageChange(currentPage + 1)}
                 >
-                  {t('addDataProduct.nextButton')}
+                  {t('dataProduct.add.nextButton')}
                 </Button> */}
                 <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
                   {t('createProduct.fin')}
@@ -526,15 +526,15 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               <div className="space-y-2">
                 <div className="mt-8 space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.name')}
+                    {t('dataProduct.add.name')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')}
+                      {t('dataProduct.add.starIndicator')}
                     </span>
                   </h3>
                   <TextInput
                     className="bg-gray-100 cursor-not-allowed opacity-80"
                     value={formData.name}
-                    placeholder={t('addDataProduct.name')}
+                    placeholder={t('dataProduct.add.name')}
                     readOnly
                   />
                   {errors.name && (
@@ -544,9 +544,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 {dataProductAccessType !== 'public' && (
                   <div className="space-y-2">
                     <h3 className="font-medium text-sm text-gray-600">
-                      {t('addDataProduct.accessType')}
+                      {t('dataProduct.add.accessType')}
                       <span className="text-red-500">
-                        {t('addDataProduct.starIndicator')}
+                        {t('dataProduct.add.starIndicator')}
                       </span>
                     </h3>
                     <Select
@@ -574,7 +574,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 )}
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600 flex items-center justify-between">
-                    {t('addDataProduct.tags')}
+                    {t('dataProduct.add.tags')}
                     <Button
                       variant="light"
                       className="text-sm"
@@ -602,9 +602,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">
-                    {t('addDataProduct.description')}
+                    {t('dataProduct.add.description')}
                     <span className="text-red-500">
-                      {t('addDataProduct.starIndicator')}
+                      {t('dataProduct.add.starIndicator')}
                     </span>
                   </h3>
                   <Textarea
@@ -613,7 +613,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                       handleInputChange('description', e.target.value)
                     }
                     className=" resize-none"
-                    placeholder={t('addDataProduct.descriptionPlaceholder')}
+                    placeholder={t('dataProduct.add.descriptionPlaceholder')}
                   />
                   {errors.description && (
                     <p className="text-red-500 text-xs mt-1">

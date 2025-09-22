@@ -61,10 +61,10 @@ export default function ShareDataProductModal({
     useRevokeExposureMutation();
 
   const durations = [
-    { value: '30m', label: t('ShareDataProducts.durations.30m') },
-    { value: '24h', label: t('ShareDataProducts.durations.24h') },
-    { value: '1w', label: t('ShareDataProducts.durations.1w') },
-    { value: 'forever', label: t('ShareDataProducts.durations.forever') },
+    { value: '30m', label: t('dataProduct.share.durations.30m') },
+    { value: '24h', label: t('dataProduct.share.durations.24h') },
+    { value: '1w', label: t('dataProduct.share.durations.1w') },
+    { value: 'forever', label: t('dataProduct.share.durations.forever') },
   ];
 
   const existingExposure = exposures[0] || null;
@@ -76,11 +76,11 @@ export default function ShareDataProductModal({
   useEffect(() => {
     if (isOpen) {
       if (!ownerId || !dataProductId) {
-        setError(t('ShareDataProducts.missingInfo'));
+        setError(t('dataProduct.share.missingInfo'));
         return;
       }
       setExposureName(
-        `${dataProduct.name} - ${t('ShareDataProducts.defaultExposureName')}`
+        `${dataProduct.name} - ${t('dataProduct.share.defaultExposureName')}`
       );
       setError(null);
       setCopied(false);
@@ -94,7 +94,7 @@ export default function ShareDataProductModal({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      setError(t('ShareDataProducts.copyFailed'));
+      setError(t('dataProduct.share.copyFailed'));
     }
   };
 
@@ -119,7 +119,7 @@ export default function ShareDataProductModal({
 
   const handleCreateExposure = async () => {
     if (!exposureName.trim()) {
-      setError(t('ShareDataProducts.enterExposureName'));
+      setError(t('dataProduct.share.enterExposureName'));
       return;
     }
 
@@ -184,9 +184,9 @@ export default function ShareDataProductModal({
   };
 
   const getStatusLabel = (isActive: boolean, isExpired: boolean) => {
-    if (isActive) return t('ShareDataProducts.status.active');
-    if (isExpired) return t('ShareDataProducts.status.expired');
-    return t('ShareDataProducts.status.inactive');
+    if (isActive) return t('dataProduct.share.status.active');
+    if (isExpired) return t('dataProduct.share.status.expired');
+    return t('dataProduct.share.status.inactive');
   };
 
   return (
@@ -207,7 +207,7 @@ export default function ShareDataProductModal({
             <div className="flex items-center gap-2">
               <Share2 className="h-4 w-4 text-gray-600" />
               <h3 className="font-medium text-gray-900 text-sm">
-                {t('ShareDataProducts.title')}
+                {t('dataProduct.share.title')}
               </h3>
             </div>
             <button
@@ -232,7 +232,7 @@ export default function ShareDataProductModal({
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 text-yellow-500 mt-0.5 flex-shrink-0" />
                 <p className="text-xs text-yellow-700">
-                  {t('ShareDataProducts.missingInfo')}
+                  {t('dataProduct.share.missingInfo')}
                 </p>
               </div>
             )}
@@ -248,7 +248,7 @@ export default function ShareDataProductModal({
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
                 <span className="ml-2 text-sm text-gray-600">
-                  {t('ShareDataProducts.loadingExposures')}
+                  {t('dataProduct.share.loadingExposures')}
                 </span>
               </div>
             )}
@@ -258,7 +258,7 @@ export default function ShareDataProductModal({
                 <div className="bg-gray-50 rounded-lg p-4 border">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="text-sm font-medium text-gray-900">
-                      {t('ShareDataProducts.currentExposure')}
+                      {t('dataProduct.share.currentExposure')}
                     </h4>
                     <div className="flex items-center gap-2">
                       {isActive ? (
@@ -274,23 +274,23 @@ export default function ShareDataProductModal({
                   </div>
                   <div className="space-y-2 text-xs text-gray-600">
                     <div>
-                      <strong>{t('ShareDataProducts.details.name')}</strong>{' '}
+                      <strong>{t('dataProduct.share.details.name')}</strong>{' '}
                       {existingExposure.exposure_name}
                     </div>
                     <div>
-                      <strong>{t('ShareDataProducts.details.duration')}</strong>{' '}
+                      <strong>{t('dataProduct.share.details.duration')}</strong>{' '}
                       {existingExposure.duration}
                     </div>
                     <div>
-                      <strong>{t('ShareDataProducts.details.created')}</strong>{' '}
+                      <strong>{t('dataProduct.share.details.created')}</strong>{' '}
                       {formatDate(existingExposure.created_at)}
                     </div>
                     <div>
-                      <strong>{t('ShareDataProducts.details.expires')}</strong>{' '}
+                      <strong>{t('dataProduct.share.details.expires')}</strong>{' '}
                       {formatDate(existingExposure.expires_at)}
                     </div>
                     <div>
-                      <strong>{t('ShareDataProducts.details.file')}</strong>{' '}
+                      <strong>{t('dataProduct.share.details.file')}</strong>{' '}
                       {existingExposure.file_name} (
                       {(existingExposure.file_size / 1024).toFixed(1)} KB)
                     </div>
@@ -300,7 +300,7 @@ export default function ShareDataProductModal({
                 {isActive && (
                   <div>
                     <div className="text-sm font-medium text-gray-900 mb-2">
-                      {t('ShareDataProducts.shareUrl')}
+                      {t('dataProduct.share.shareUrl')}
                     </div>
                     <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg border">
                       <div className="flex-1 text-xs text-gray-600 font-mono truncate">
@@ -309,7 +309,7 @@ export default function ShareDataProductModal({
                       <button
                         onClick={handleCopyUrl}
                         className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition-colors flex-shrink-0"
-                        title={t('ShareDataProducts.tooltips.copyUrl')}
+                        title={t('dataProduct.share.tooltips.copyUrl')}
                       >
                         {copied ? (
                           <Check className="h-4 w-4 text-green-600" />
@@ -322,7 +322,7 @@ export default function ShareDataProductModal({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-200 rounded transition-colors flex-shrink-0"
-                        title={t('ShareDataProducts.tooltips.openInNewTab')}
+                        title={t('dataProduct.share.tooltips.openInNewTab')}
                       >
                         <ExternalLink className="h-4 w-4" />
                       </a>
@@ -339,7 +339,7 @@ export default function ShareDataProductModal({
                     {isRevokingExposure && (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     )}
-                    {t('ShareDataProducts.buttons.revokeAccess')}
+                    {t('dataProduct.share.buttons.revokeAccess')}
                   </button>
                 </div>
               </div>
@@ -349,13 +349,13 @@ export default function ShareDataProductModal({
               <div className="space-y-4">
                 <div>
                   <label className="text-sm font-medium text-gray-900 mb-2 block">
-                    {t('ShareDataProducts.exposureName')}
+                    {t('dataProduct.share.exposureName')}
                   </label>
                   <input
                     type="text"
                     value={exposureName}
                     onChange={(e) => setExposureName(e.target.value)}
-                    placeholder={t('ShareDataProducts.exposureNamePlaceholder')}
+                    placeholder={t('dataProduct.share.exposureNamePlaceholder')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
                   />
                 </div>
@@ -364,7 +364,7 @@ export default function ShareDataProductModal({
                   <div className="flex items-center gap-2 mb-3">
                     <Clock className="h-4 w-4 text-gray-500" />
                     <span className="text-sm font-medium text-gray-900">
-                      {t('ShareDataProducts.accessDuration')}
+                      {t('dataProduct.share.accessDuration')}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -399,9 +399,9 @@ export default function ShareDataProductModal({
                 <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
                   <p className="text-xs text-orange-700">
                     <span className="font-medium">
-                      {t('ShareDataProducts.securityWarning.title')}
+                      {t('dataProduct.share.securityWarning.title')}
                     </span>{' '}
-                    {t('ShareDataProducts.securityWarning.message')}
+                    {t('dataProduct.share.securityWarning.message')}
                   </p>
                 </div>
               </div>
@@ -413,7 +413,7 @@ export default function ShareDataProductModal({
               onClick={onClose}
               className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 transition-colors"
             >
-              {t('ShareDataProducts.buttons.cancel')}
+              {t('dataProduct.share.buttons.cancel')}
             </button>
             {!hasExistingExposure && (
               <button
@@ -424,7 +424,7 @@ export default function ShareDataProductModal({
                 {isCreatingExposure && (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 )}
-                {t('ShareDataProducts.buttons.createExposure')}
+                {t('dataProduct.share.buttons.createExposure')}
               </button>
             )}
           </div>

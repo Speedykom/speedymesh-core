@@ -63,7 +63,7 @@ export default function ProcessChainList() {
     return (
       <div className="flex justify-end items-center mt-4">
         <div className="mr-4">
-          {t('showing')} {startItem} – {endItem} {t('of')}{' '}
+          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
           {processChainToShowLength}
         </div>
         <div className="flex">
@@ -73,7 +73,7 @@ export default function ProcessChainList() {
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(currentPage - 1)}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <Button
             className="bg-primary hover:bg-green-900 border-0 text-white font-bold py-2 px-4 focus:outline-none focus:shadow-outline cursor-pointer"
@@ -81,7 +81,7 @@ export default function ProcessChainList() {
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(currentPage + 1)}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>
@@ -132,9 +132,9 @@ export default function ProcessChainList() {
     <div>
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('processChain')}</h2>
+          <h2 className="text-3xl">{t('processChain.processChain')}</h2>
           <p className="my-2 text-gray-600">
-            {t('viewAndManageProcessChains')}
+            {t('processChain.viewAndManageProcessChains')}
           </p>
         </div>
         <div>
@@ -146,21 +146,21 @@ export default function ProcessChainList() {
                 setAddComponent(true);
               }}
             >
-              {t('addProcessChain')}
+              {t('processChain.addProcessChain')}
             </Button>
           )}
         </div>
       </div>
       <input
         type="text"
-        placeholder={t('searchForProcesscChains')}
+        placeholder={t('processChain.searchForProcesscChains')}
         className="w-full border border-gray-300 rounded-md p-2 mt-3"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
       />
       <div className="mt-3 flex justify-end items-center">
         <label htmlFor="switch" className="mr-2 text-gray-600">
-          {t('ShowDisabledProcessChain')}
+          {t('processChain.ShowDisabledProcessChain')}
         </label>
         <Switch
           id="switch"

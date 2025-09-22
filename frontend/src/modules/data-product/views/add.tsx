@@ -493,7 +493,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       ]);
 
       if (dataProductResponse.data && processResponse) {
-        toast.success(t('addDataProduct.success'), {
+        toast.success(t('dataProduct.add.success'), {
           position: 'top-right',
           autoClose: 5000,
           hideProgressBar: false,
@@ -573,9 +573,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const steps = [
-    { number: 1, title: t('createProduct.step1'), icon: Target },
-    { number: 2, title: t('createProduct.step2'), icon: Search },
-    { number: 3, title: t('createProduct.step3'), icon: Sparkles },
+    { number: 1, icon: Target },
+    { number: 2, icon: Search },
+    { number: 3, icon: Sparkles },
   ];
 
   return (
@@ -610,7 +610,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
                   onClick={() => handlePageChange(currentPage + 1)}
                 >
-                  <span>{t('addDataProduct.nextButton')}</span>
+                  <span>{t('dataProduct.add.nextButton')}</span>
                   <ChevronRight className="w-4 h-4" />
                 </motion.button>
               </div>
@@ -716,10 +716,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </div>
             <div className="text-center mt-2">
               <span className="text-xs text-gray-500">
-                {t('addDataProduct.paginationStep', {
-                  currentPage: currentPage,
-                  totalPages: steps.length,
-                })}{' '}
+                Step {currentPage} of {steps.length}
               </span>
             </div>
           </motion.div>
@@ -744,7 +741,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   transition={{ delay: 0.1 }}
                 >
                   <h2 className="text-base font-semibold text-primary-900 mb-1">
-                    {t('addDataProduct.labelSpecial')}
+                    Let's Create Something Amazing! ✨
                   </h2>
                   <p className="text-primary-700 text-xs px-2">
                     {t('createProduct.addDataDesc')}
@@ -761,14 +758,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <FileText className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.name')}
+                        {t('dataProduct.add.name')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
                     <div className="relative">
                       <TextInput
                         value={formData.name}
-                        placeholder={t('addDataProduct.name')}
+                        placeholder={t('dataProduct.add.name')}
                         onChange={(e: { target: { value: any } }) => {
                           handleInputChange('name', e.target.value);
                           setNameError('');
@@ -811,7 +808,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <Calendar className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.scheduleDate')}
+                        {t('dataProduct.add.scheduleDate')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -843,7 +840,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <Clock className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.scheduleInterval')}
+                        {t('dataProduct.add.scheduleInterval')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -895,7 +892,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <Database className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.inputData')} (Pipelines)
+                        {t('dataProduct.add.inputData')} (Pipelines)
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -958,7 +955,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         <Shield className="w-4 h-4 text-primary-600" />
                       )}
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.accessType')}
+                        {t('dataProduct.add.accessType')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -1052,7 +1049,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <div className="flex items-center space-x-2">
                         <Users className="w-4 h-4 text-primary-600" />
                         <h3 className="font-medium text-sm text-gray-700">
-                          {t('addDataProduct.team')}
+                          {t('dataProduct.add.team')}
                           <span className="text-red-500 ml-1">*</span>
                         </h3>
                       </div>
@@ -1087,7 +1084,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                 }
                               }}
                               placeholder={t(
-                                'addDataProduct.searchAndSelectTeam'
+                                'dataProduct.add.searchAndSelectTeam'
                               )}
                               className="transition-all duration-200 hover:border-primary-300"
                             >
@@ -1121,7 +1118,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <FileText className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.description')}
+                        {t('dataProduct.add.description')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -1131,7 +1128,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         handleInputChange('description', e.target.value)
                       }
                       className="resize-none transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
-                      placeholder={t('addDataProduct.descriptionPlaceholder')}
+                      placeholder={t('dataProduct.add.descriptionPlaceholder')}
                       rows={4}
                     />
                     {errors.description && (
@@ -1155,7 +1152,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <div className="flex items-center space-x-2">
                         <TagIcon className="w-4 h-4 text-primary-600" />
                         <h3 className="font-medium text-sm text-gray-700">
-                          {t('addDataProduct.tags')}
+                          {t('dataProduct.add.tags')}
                           <span className="text-red-500 ml-1">*</span>
                         </h3>
                       </div>
@@ -1166,7 +1163,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         onClick={handleTagDialogOpen}
                       >
                         <Plus className="w-3 h-3" />
-                        <span>{t('addDataProduct.addNewTag')}</span>
+                        <span>{t('dataProduct.add.addNewTag')}</span>
                       </motion.button>
                     </div>
                     <MultiSelect

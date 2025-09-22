@@ -53,7 +53,7 @@ function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
   if (isLoading) {
     return (
       <div className="p-4 text-gray-600">
-        {t('loading') || 'Loading preview...'}
+        {t('common.loading') || 'Loading...'}
       </div>
     );
   }
@@ -67,7 +67,7 @@ function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
   if (!data || !data.rows || data.rows.length === 0) {
     return (
       <div className="p-4 text-gray-600">
-        {t('noData') || 'No data to preview.'}
+        {t('dataProductDetails.noDataToPreview') || 'No data to preview.'}
       </div>
     );
   }
@@ -139,7 +139,7 @@ export default function DataProductDetailsPage() {
     dagId: string
   ) => {
     showModal({
-      title: `${t('deleteDataProduct.title')}`,
+      title: `${t('dataProduct.delete.title')}`,
       Component: () => (
         <div>
           <Delete
@@ -362,7 +362,7 @@ export default function DataProductDetailsPage() {
                   <Share2 className="h-4 w-4" />
                 </motion.div>
                 <span className="hidden sm:inline">
-                  {t('shareDataProduct.title')}
+                  {t('dataProduct.share.title')}
                 </span>
               </motion.button>
             )}

@@ -2356,9 +2356,21 @@
             "name": "team:read",
             "iconUri": "",
             "displayName": "Read a team"
+          },
+          {
+            "name": "view"
+          },
+          {
+            "name": "own"
+          },
+          {
+            "name": "edit"
+          },
+          {
+            "name": "consume"
           }
         ],
-        "decisionStrategy": "UNANIMOUS"
+        "decisionStrategy": "AFFIRMATIVE"
       },
       "access": {
         "view": true,

@@ -31,11 +31,6 @@
       "description": "Data Product - Is Team Member"
     },
     {
-      "name": "is_dp_team_admin",
-      "fileName": "is_dp_team_admin_policy.js",
-      "description": "Data Product - Is Team Admin"
-    },
-    {
       "name": "has_dp_scope_consume",
       "fileName": "has_dp_scope_consume_policy.js",
       "description": "Data Product - Has Consume Scope: Grants access to consume data products if the dataProduct id is in the user's attributes.consumed_products array"

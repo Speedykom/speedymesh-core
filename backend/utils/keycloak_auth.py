@@ -284,7 +284,7 @@ def get_current_user_teams(current_user_id):
     return teams
 
 # List Users with their Roles on Data Product
-def list_users_with_roles_on_data_product(data_product_id):
+def list_users_with_roles_on_data_product0(data_product_id):
     keycloak_admin = get_keycloak_admin()
     users = keycloak_admin.get_users()
 
@@ -327,6 +327,105 @@ def list_users_with_roles_on_data_product(data_product_id):
             })
     return user_roles
 
+
+
+# Temporary function to fetch users with roles on data product - to be replaced with custom SPI in Keycloak
+def list_users_with_roles_on_data_product(data_product_id):
+    PERMISSION_HIERARCHY = {
+        "own": ["edit", "consume", "view"],
+        "edit": ["consume", "view"],
+        "consume": ["view"],
+        "view": []
+    }
+    users = {}
+    keycloak_admin = get_keycloak_admin()
+    keycloak_uma = get_keycloak_uma()
+
+    def add_permission_to_user(user, permission):
+        if user["id"] not in users:
+            users[user["id"]] = {
+                "user": user,
+                "permissions": [],
+            }
+
+        # add the permission itself
+        if permission not in users[user["id"]]["permissions"]:
+            users[user["id"]]["permissions"].append(permission)
+
+        # add inherited permissions
+        for inherited in PERMISSION_HIERARCHY.get(permission, []):
+            if inherited not in users[user["id"]]["permissions"]:
+                users[user["id"]]["permissions"].append(inherited)
+
+    dp_resource = keycloak_uma.resource_set_read(str(data_product_id))
+
+
+    user_consumers = dp_resource["attributes"].get("user_consumers", [])
+    team_consumers = dp_resource["attributes"].get("team_consumers", [])
+
+    for user_id in user_consumers:
+        user_consumer = keycloak_admin.get_user(user_id)
+        add_permission_to_user(user_consumer, DataProductScope.CONSUME.value)
+
+    for team_id in team_consumers:
+        team_members = keycloak_admin.get_group_members(team_id)
+        for member in team_members:
+            add_permission_to_user(member, DataProductScope.CONSUME.value)
+
+    
+    access_type = dp_resource['attributes'].get("access_type", ["private"])[0]
+    team_id = dp_resource['attributes'].get("team_id", [])[0]
+    team_members = keycloak_admin.get_group_members(team_id)
+    team_admin = get_team_admins(team_id)[0]
+    dp_creator_id = dp_resource['attributes'].get("creator", [""])[0]
+    dp_creator = keycloak_admin.get_user(dp_creator_id)
+
+    add_permission_to_user(dp_creator, DataProductScope.OWN.value)
+    add_permission_to_user(team_admin, DataProductScope.OWN.value)
+
+    if access_type in ["public", "team_only"]:
+        for member in team_members:
+            add_permission_to_user(member, DataProductScope.EDIT.value)
+
+    user_roles = []
+    for data in users.values():
+        user = data["user"]
+    
+        # Get user roles and groups from keycloak
+        user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
+        # Extract all users' teams and organizations
+        user_teams = [
+        group["name"]
+        for group in user_groups
+        if group.get("path") and group["path"].count("/") > 1
+        ]
+        user_organizations = list(set(
+            group['path'].split("/")[1] if '/' in group['path'] else None
+            for group in user_groups
+            if 'parentGroup' not in group or group['parentGroup'] == "/"
+        ))
+
+        user_roles.append({
+            "user_id": user["id"],
+            "username": user["username"],
+            "permissions": data["permissions"],
+            "user_teams": user_teams or [],
+            "user_organizations": user_organizations or []
+        })
+    return user_roles
+
+
+    
+    
+        
+
+
+
+    
+
+    
+
+    
 
 def assign_role_to_user(user_id, role_name):
     '''Assing a role to a user'''

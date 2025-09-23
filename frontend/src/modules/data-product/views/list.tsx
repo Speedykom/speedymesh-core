@@ -28,7 +28,7 @@ import type {
   PipelineData,
 } from '@/modules/pipeline/interface';
 import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
-import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
+import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
@@ -37,7 +37,6 @@ import { DataProductPermission, DataProductScope } from '../interface';
 
 export default function DataProductList() {
   const router = useRouter();
-  const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [selectedTags, setSelectedTags] = useState<string[]>([]);

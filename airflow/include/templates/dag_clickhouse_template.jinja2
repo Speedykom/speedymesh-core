@@ -3,19 +3,15 @@ from airflow.exceptions import AirflowException
 from airflow.models import BaseOperator, Variable
 from airflow.operators.python_operator import PythonOperator
 from airflow_hop.operators import HopPipelineOperator
-from airflow.triggers.temporal import TimeDeltaTrigger
 import logging
 from datetime import datetime, timedelta
 from airflow.utils.context import Context
 from minio import Minio
 from read_parquet_schema.parquet_functions_clickhouse import read_parquet_schema_for_clickhouse
-import requests
 from superset.superset_client import SupersetClient
-import urllib.parse
 from typing import Dict, Any
 import xml.etree.ElementTree as ET
 from airflow_clickhouse_plugin.operators.clickhouse import ClickHouseOperator
-from airflow_clickhouse_plugin.hooks.clickhouse import ClickHouseHook
 from clickhouse_driver import Client
 import pandas as pd
 

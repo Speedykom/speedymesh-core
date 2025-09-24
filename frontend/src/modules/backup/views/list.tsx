@@ -54,7 +54,8 @@ export default function BackupList() {
     return (
       <div className="flex justify-end items-center mt-4">
         <div className="mr-4">
-          {t('showing')} {startItem} – {endItem} {t('of')} {backupsToShowLength}
+          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
+          {backupsToShowLength}
         </div>
         <div className="flex">
           <Button
@@ -69,7 +70,7 @@ export default function BackupList() {
               }
             }}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <Button
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 mx-2"
@@ -83,7 +84,7 @@ export default function BackupList() {
               }
             }}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>
@@ -109,20 +110,22 @@ export default function BackupList() {
     <div>
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('backupRestoreList')}</h2>
-          <p className="my-2 text-gray-600">{t('viewAndManageBackups')}</p>
+          <h2 className="text-3xl">{t('backups.backupRestoreList')}</h2>
+          <p className="my-2 text-gray-600">
+            {t('backups.viewAndManageBackups')}
+          </p>
         </div>
       </div>
       <input
         type="text"
-        placeholder={t('searchForBackups')}
+        placeholder={t('backups.searchForBackups')}
         className="w-full border border-gray-300 rounded-md p-2 mt-3"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
       />
       <div className="mt-3 flex justify-end items-center">
         <label htmlFor="switch" className="mr-2 text-gray-600">
-          {t('ShowDisabledBackups')}
+          {t('backups.ShowDisabledBackups')}
         </label>
         <Switch
           id="switch"

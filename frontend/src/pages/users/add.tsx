@@ -78,14 +78,14 @@ export const AddUser = () => {
           <div className="rounded-t bg-white mb-0 px-6 py-6">
             <div className="text-center flex justify-between">
               <h6 className="text-blueGray-700 text-xl font-bold">
-                {t('createUser')}
+                {t('addUser.createUser')}
               </h6>
             </div>
           </div>
           <div className="flex-auto px-4 lg:px-10 py-10 pt-0">
             <form onSubmit={handleSubmit((data: any) => onSubmit(data))}>
               <h6 className="text-blueGray-400 text-sm mt-3 mb-6 font-bold uppercase">
-                {t('basicInformation')}
+                {t('addUser.basicInformation')}
               </h6>
               <div className="flex flex-wrap">
                 <div className="w-full lg:w-6/12 px-4">
@@ -94,7 +94,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="grid-password"
                     >
-                      {t('firstName')}
+                      {t('addUser.firstName')}
                     </label>
                     <TextInput
                       {...register('firstName', {
@@ -104,7 +104,7 @@ export const AddUser = () => {
                       icon={UserIcon}
                       error={!!errors.firstName}
                       errorMessage={
-                        errors.firstName ? t('givenNamesRequired') : ''
+                        errors.firstName ? t('addUser.givenNamesRequired') : ''
                       }
                       placeholder="John"
                       type="text"
@@ -118,7 +118,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="grid-password"
                     >
-                      {t('lastName')}
+                      {t('addUser.lastName')}
                     </label>
                     <TextInput
                       {...register('lastName', {
@@ -128,7 +128,7 @@ export const AddUser = () => {
                       icon={UserIcon}
                       error={!!errors.lastName}
                       errorMessage={
-                        errors.lastName ? t('lastNameRequired') : ''
+                        errors.lastName ? t('addUser.lastNameRequired') : ''
                       }
                       placeholder="Doe"
                       type="text"
@@ -142,7 +142,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="grid-password"
                     >
-                      {t('gender')}
+                      {t('addUser.gender')}
                     </label>
                     <div className="block pt-3 pb-2 space-x-4">
                       <label>
@@ -153,7 +153,7 @@ export const AddUser = () => {
                           value="Male"
                           className="mr-2 text-black border-2 border-gray-300 focus:border-gray-300 focus:ring-black"
                         />
-                        {t('male')}
+                        {t('addUser.male')}
                       </label>
                       <label>
                         <input
@@ -163,12 +163,12 @@ export const AddUser = () => {
                           value="Female"
                           className="mr-2 text-black border-2 border-gray-300 focus:border-gray-300 focus:ring-black"
                         />{' '}
-                        {t('female')}
+                        {t('addUser.female')}
                       </label>
                     </div>
                     {errors.gender && (
                       <span className="text-sm text-red-600">
-                        {t('genderSelected')}
+                        {t('addUser.genderSelected')}
                       </span>
                     )}
                   </fieldset>
@@ -179,7 +179,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="grid-password"
                     >
-                      {t('country')}
+                      {t('addUser.country')}
                     </label>
                     <SearchSelect
                       onValueChange={(e) => {
@@ -188,7 +188,7 @@ export const AddUser = () => {
                         setCountryValid(true);
                       }}
                       className="bg-white"
-                      placeholder={t('selectCountry')}
+                      placeholder={t('addUser.selectCountry')}
                       value={country}
                     >
                       {countries.map((item, index) => (
@@ -203,7 +203,7 @@ export const AddUser = () => {
                     </SearchSelect>
                     {!countryValid && (
                       <span className="text-sm text-red-500 flex space-x-6 items-center justify-between">
-                        {t('selectCountry')}{' '}
+                        {t('addUser.selectCountry')}{' '}
                         <ExclamationCircleIcon className="text-sm w-4 h-4" />
                       </span>
                     )}
@@ -215,7 +215,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="phone"
                     >
-                      {t('contactNumber')}
+                      {t('addUser.contactNumber')}
                     </label>
                     <NumberInput
                       {...register('phone', { required: true, minLength: 10 })}
@@ -223,16 +223,16 @@ export const AddUser = () => {
                       enableStepper={false}
                       error={!!errors.phone}
                       errorMessage={
-                        errors.phone ? t('provideContactNumber') : ''
+                        errors.phone ? t('addUser.provideContactNumber') : ''
                       }
-                      placeholder={t('phonenumber')}
+                      placeholder={t('addUser.phonenumber')}
                       className="border border-gray-200 h-10 rounded-md bg-white px-2"
                     />
                   </div>
                 </div>
               </div>
               <h6 className="text-blueGray-400 text-sm mt-3 mb-6 font-bold uppercase">
-                {t('userInformation')}
+                {t('addUser.userInformation')}
               </h6>
               <div className="flex flex-wrap">
                 <div className="w-full lg:w-6/12 px-4">
@@ -241,7 +241,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="grid-password"
                     >
-                      {t('username')}
+                      {t('user.username')}
                     </label>
                     <TextInput
                       {...register('username', {
@@ -250,7 +250,7 @@ export const AddUser = () => {
                       })}
                       error={!!errors.username}
                       errorMessage={
-                        errors.username ? t('username_Required') : ''
+                        errors.username ? t('addUser.username_Required') : ''
                       }
                       placeholder="john-doe01"
                       type="text"
@@ -265,7 +265,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="grid-password"
                     >
-                      {t('emailAddress')}
+                      {t('addUser.emailAddress')}
                     </label>
                     <TextInput
                       {...register('email', {
@@ -273,7 +273,7 @@ export const AddUser = () => {
                         pattern: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                       })}
                       error={!!errors.email}
-                      errorMessage={errors.email ? t('validEmail') : ''}
+                      errorMessage={errors.email ? t('addUser.validEmail') : ''}
                       placeholder="hello@speedykom.de"
                       type="text"
                       className="bg-white"
@@ -287,7 +287,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="emailVerify"
                     >
-                      {t('validEmail')}{' '}
+                      {t('addUser.validEmail')}{' '}
                     </label>
                     <Switch
                       id="emailVerify"
@@ -297,7 +297,9 @@ export const AddUser = () => {
                         emailVerified ? 'bg-blue-600' : 'bg-gray-200'
                       } relative inline-flex h-6 w-11 items-center rounded-full`}
                     >
-                      <span className="sr-only">{t('verifyEmails')}</span>
+                      <span className="sr-only">
+                        {t('addUser.verifyEmails')}
+                      </span>
                       <span
                         className={`${
                           emailVerified ? 'translate-x-6' : 'translate-x-1'
@@ -312,7 +314,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="enable"
                     >
-                      {t('enableUser')}{' '}
+                      {t('userModal.enable.enableUser')}{' '}
                     </label>
                     <Switch
                       id="enable"
@@ -322,7 +324,9 @@ export const AddUser = () => {
                         enabled ? 'bg-blue-600' : 'bg-gray-200'
                       } relative inline-flex h-6 w-11 items-center rounded-full`}
                     >
-                      <span className="sr-only">{t('enableUser')} </span>
+                      <span className="sr-only">
+                        {t('userModal.enable.enableUser')}{' '}
+                      </span>
                       <span
                         className={`${
                           enabled ? 'translate-x-6' : 'translate-x-1'
@@ -337,7 +341,7 @@ export const AddUser = () => {
                       className="block uppercase text-blueGray-600 text-xs font-bold mb-2"
                       htmlFor="role"
                     >
-                      {t('userRole')}{' '}
+                      {t('addUser.userRole')}{' '}
                     </label>
                     <SearchSelect
                       onValueChange={(e) => {
@@ -346,7 +350,7 @@ export const AddUser = () => {
                         });
                         setRoleValid(true);
                       }}
-                      placeholder={t('selectRole')}
+                      placeholder={t('addUser.selectRole')}
                       className="bg-white"
                     >
                       {(data || []).map((item: any, index) => (
@@ -364,7 +368,7 @@ export const AddUser = () => {
                     </SearchSelect>
                     {!roleValid && (
                       <span className="text-sm text-red-600">
-                        {t('selectUserRole')}
+                        {t('addUser.selectUserRole')}
                       </span>
                     )}
                   </div>
@@ -379,7 +383,7 @@ export const AddUser = () => {
                   className="bg-primary p-3"
                   loading={isLoading}
                 >
-                  {t('saveUser')}{' '}
+                  {t('addUser.saveUser')}{' '}
                 </Button>
               </div>
             </form>

@@ -16,7 +16,7 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
   const handleDelete = async () => {
     try {
       await deleteUserPermanently(userId).unwrap();
-      toast.success(t('userDeletedSuccessfully'));
+      toast.success(t('userModal.delete.userDeletedSuccessfully'));
       onSuccess?.();
     } catch (error: any) {
       // Check if the error is specifically about admin role assignment
@@ -27,9 +27,9 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
           'currently assigned as a Team or Organization Admin'
         )
       ) {
-        toast.error(t('userAdminDeleteError'));
+        toast.error(t('userModal.delete.userAdminDeleteError'));
       } else {
-        toast.error(t('userDeletionError'));
+        toast.error(t('userModal.delete.userDeletionError'));
       }
     } finally {
       onClose();
@@ -40,7 +40,7 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
     <div className="p-4">
       <div className="mb-6">
         <p className="mt-4 text-gray-500">
-          {t('deleteUserConfirmationMessage')}
+          {t('userModal.delete.deleteUserConfirmationMessage')}
         </p>
         <div className="mt-8 flex justify-end space-x-2">
           <Button
@@ -49,10 +49,10 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
             onClick={onClose}
             className="mr-2"
           >
-            {t('cancel')}
+            {t('buttons.cancel')}
           </Button>
           <Button variant="primary" color="red" onClick={handleDelete}>
-            {t('delete')}
+            {t('buttons.delete')}
           </Button>
         </div>
       </div>

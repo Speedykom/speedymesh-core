@@ -51,7 +51,8 @@ export default function DataContractsList() {
     return (
       <div className="flex flex-col sm:flex-row justify-end items-center mt-4 space-y-2 sm:space-y-0">
         <div className="mr-0 sm:mr-4">
-          {t('showing')} {startItem} – {endItem} {t('of')} {data?.length}
+          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
+          {data?.length}
         </div>
         <div className="flex space-x-2 p-2">
           <Button
@@ -60,7 +61,7 @@ export default function DataContractsList() {
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(currentPage - 1)}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <Button
             variant="primary"
@@ -68,7 +69,7 @@ export default function DataContractsList() {
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(currentPage + 1)}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>
@@ -127,7 +128,7 @@ export default function DataContractsList() {
                 <Plus size={50} className="text-primary" strokeWidth={2.5} />
               </div>
               <span className="text-base font-medium text-primary-600">
-                {t('dataContract.createDataContract.addButton')}
+                {t('dataContract.addDataContract.addButton')}
               </span>
             </button>
           </div>

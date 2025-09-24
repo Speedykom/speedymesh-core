@@ -16,7 +16,7 @@ export default function AccessRequests() {
         <div className="flex items-center justify-center min-h-screen px-4">
           <div className="text-center w-full">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-gray-600">{t('loading')}</p>
+            <p className="text-gray-600">{t('common.loading')}</p>
           </div>
         </div>
       </Layout>

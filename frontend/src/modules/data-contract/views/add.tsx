@@ -107,17 +107,17 @@ export const AddDataContract = ({
 
   const steps = [
     {
-      title: t('createDataContract.steps.basicInfo'),
+      title: t('dataContract.addDataContract.steps.basicInfo'),
       icon: FileText,
       color: 'from-blue-500 to-blue-600',
     },
     {
-      title: t('createDataContract.steps.schema'),
+      title: t('dataContract.addDataContract.steps.schema'),
       icon: Database,
       color: 'from-purple-500 to-purple-600',
     },
     {
-      title: t('createDataContract.steps.sampleData'),
+      title: t('dataContract.addDataContract.steps.sampleData'),
       icon: TableIcon,
       color: 'from-green-500 to-green-600',
     },
@@ -496,7 +496,7 @@ export const AddDataContract = ({
 
   const handleSave = async () => {
     if (!isFormValid()) {
-      toast.error(t('createDataContract.validationError'));
+      toast.error(t('dataContract.addDataContract.validationError'));
       return;
     }
     try {
@@ -517,7 +517,7 @@ export const AddDataContract = ({
       toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
     } catch (err) {
-      toast.error(t('createDataContract.errorMessage'));
+      toast.error(t('dataContract.addDataContract.errorMessage'));
     }
   };
 
@@ -550,10 +550,10 @@ export const AddDataContract = ({
               transition={{ delay: 0.1 }}
             >
               <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
-                {t('createDataContract.title')}
+                {t('dataContract.addDataContract.title')}
               </h2>
               <p className="text-gray-600 text-xs sm:text-sm lg:text-base">
-                {t('createDataContract.subtitle')}
+                {t('dataContract.addDataContract.subtitle')}
               </p>
             </motion.div>
             <button
@@ -751,7 +751,7 @@ export const AddDataContract = ({
               data-testid="dc-prev"
             >
               <ChevronLeft className="w-4 h-4" />
-              {t('createDataContract.buttons.previous')}
+              {t('dataContract.addDataContract.buttons.previous')}
             </motion.button>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto order-1 sm:order-2">
@@ -760,7 +760,7 @@ export const AddDataContract = ({
                 className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors text-center"
                 data-testid="dc-cancel"
               >
-                {t('createDataContract.buttons.cancel')}
+                {t('dataContract.addDataContract.buttons.cancel')}
               </button>
 
               {currentStep < steps.length - 1 ? (
@@ -774,7 +774,7 @@ export const AddDataContract = ({
                   whileTap={{ scale: 0.95 }}
                   data-testid="dc-next"
                 >
-                  {t('createDataContract.buttons.next')}
+                  {t('dataContract.addDataContract.buttons.next')}
                   <ChevronRight className="w-4 h-4" />
                 </motion.button>
               ) : (
@@ -791,7 +791,7 @@ export const AddDataContract = ({
                   data-testid="dc-create"
                 >
                   <Check className="w-4 h-4" />
-                  {t('createDataContract.buttons.createContract')}
+                  {t('dataContract.addDataContract.buttons.createContract')}
                 </motion.button>
               )}
             </div>
@@ -811,10 +811,10 @@ export default function Component() {
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-6 sm:mb-8">
           <h1 className="text-2xl sm:text-4xl font-bold text-gray-900 mb-4">
-            {t('createDataContract.managementTitle')}
+            {t('dataContract.addDataContract.managementTitle')}
           </h1>
           <p className="text-gray-600 text-base sm:text-lg">
-            {t('createDataContract.managementSubtitle')}
+            {t('dataContract.addDataContract.managementSubtitle')}
           </p>
         </div>
         <div className="flex justify-center">
@@ -825,7 +825,7 @@ export default function Component() {
             whileTap={{ scale: 0.95 }}
           >
             <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
-            {t('createDataContract.buttons.createNewContract')}
+            {t('dataContract.addDataContract.buttons.createNewContract')}
           </motion.button>
         </div>
       </div>

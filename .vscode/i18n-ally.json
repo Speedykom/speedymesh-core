@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "localesPaths": ["frontend/src/common/locales"],
+  "locales": ["en", "fr"],
+  "defaultLocale": "en",
+  "sortKeys": true,
+  "tabStyle": "nested",
+  "vueSupport": false,
+  "include": ["frontend/src/**/*.{ts,tsx}"],
+  "exclude": ["**/*", "!frontend/**"],
+  "translationFilePatterns": "**/*.json",
+  "usageMatchRegex": ["['\"`]([\\w\\d\\-.]+)['\"`]"]
+}

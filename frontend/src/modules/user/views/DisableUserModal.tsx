@@ -20,7 +20,7 @@ export const DisableUserModal = ({
   const handleDisable = async () => {
     try {
       await disableUser(userId).unwrap();
-      toast.success(t('userDisabledSuccessfully'));
+      toast.success(t('userModal.disable.userDisabledSuccessfully'));
       onSuccess?.();
     } catch (error: any) {
       // Check if the error is specifically about admin role assignment
@@ -30,9 +30,9 @@ export const DisableUserModal = ({
           'currently assigned as a Team or Organization Admin'
         )
       ) {
-        toast.error(t('userAdminDeleteError'));
+        toast.error(t('userModal.delete.userAdminDeleteError'));
       } else {
-        toast.error(t('userDisableError'));
+        toast.error(t('userModal.disable.userDisableError'));
       }
     } finally {
       onClose();
@@ -43,7 +43,7 @@ export const DisableUserModal = ({
     <div className="p-4">
       <div className="mb-6">
         <p className="mt-4 text-gray-500">
-          {t('disableUserConfirmationMessage')}
+          {t('userModal.disable.disableUserConfirmationMessage')}
         </p>
         <div className="mt-8 flex justify-end space-x-2">
           <Button
@@ -52,10 +52,10 @@ export const DisableUserModal = ({
             onClick={onClose}
             className="mr-2"
           >
-            {t('cancel')}
+            {t('buttons.cancel')}
           </Button>
           <Button variant="primary" color="orange" onClick={handleDisable}>
-            {t('disable')}
+            {t('buttons.disable')}
           </Button>
         </div>
       </div>

@@ -1,17 +1,3 @@
-print('--------------------- executing groups_mapper.js')
-
-
-print("user: ",user)
-print("user.id: ",user.id)
-print("user.email: ",user.email)
-print("user.groups: ",user.groups)
-
-try {
-    print("user object: ", JSON.stringify(user, null, 2))
-} catch (e) {
-    print("Error stringifying user object: ", e)
-}
-
 
 var mapped_groups = []
 try {

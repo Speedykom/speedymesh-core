@@ -29,24 +29,8 @@ public class CustomGroupMapper extends AbstractOIDCProtocolMapper
     static {
         OIDCAttributeMapperHelper.addTokenClaimNameConfig(configProperties);
         OIDCAttributeMapperHelper.addIncludeInTokensConfig(configProperties, CustomGroupMapper.class);
-/*
-        configProperties.add(makeBooleanProp("include.id", "Include Group ID", "true"));
-        configProperties.add(makeBooleanProp("include.name", "Include Group Name", "false"));
-        configProperties.add(makeBooleanProp("include.parentId", "Include Parent ID", "false"));
-        configProperties.add(makeBooleanProp("include.attributes", "Include Attributes", "false"));
-*/    }
-
-    private static ProviderConfigProperty makeBooleanProp(String name, String label, String defaultValue) {
-        ProviderConfigProperty prop = new ProviderConfigProperty();
-        prop.setName(name);
-        prop.setLabel(label);
-        prop.setType(ProviderConfigProperty.BOOLEAN_TYPE);
-        prop.setDefaultValue(defaultValue); 
-        prop.setHelpText("Whether to include " + label.toLowerCase() + " in the token claim.");
-        return prop;
     }
-
-
+    
     @Override
     protected void setClaim(IDToken token, ProtocolMapperModel mappingModel,
             UserSessionModel userSession, KeycloakSession keycloakSession,
@@ -55,21 +39,8 @@ public class CustomGroupMapper extends AbstractOIDCProtocolMapper
 
         String claimName = mappingModel.getConfig().get(OIDCAttributeMapperHelper.TOKEN_CLAIM_NAME);
 
-        boolean includeId = Boolean.parseBoolean(mappingModel.getConfig().getOrDefault("include.id", "false"));
-        boolean includeName = Boolean.parseBoolean(mappingModel.getConfig().getOrDefault("include.name", "false"));
-        boolean includeParentId = Boolean.parseBoolean(mappingModel.getConfig().getOrDefault("include.parentId", "false"));
-        boolean includeAttributes = Boolean.parseBoolean(mappingModel.getConfig().getOrDefault("include.attributes", "false"));
-
         List<Object> groups = user.getGroupsStream()
-                .map(g -> {return g.getId();
-                    /*logger.info("Mapping group: " + g.getName());
-                    var groupMap = new java.util.HashMap<String, Object>();
-                    if (includeId) groupMap.put("id", g.getId());
-                    if (includeName) groupMap.put("name", g.getName());
-                    if (includeParentId && g.getParentId() != null) groupMap.put("parentId", g.getParentId());
-                    if (includeAttributes) groupMap.put("attributes", g.getAttributes());
-                    return groupMap;*/
-                })
+                .map(g -> {return g.getId();})       
                 .collect(Collectors.toList());
 
         token.getOtherClaims().put(claimName, groups);

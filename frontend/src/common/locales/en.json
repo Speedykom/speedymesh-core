@@ -504,6 +504,8 @@
       "qualityCheckConstraintsLabel": "Constraints",
       "qualityCheckLevelLabel": "Level",
       "qualityCheckNameLabel": "Check Name",
+      "qualityCheckDescriptionLabel": "Description",
+      "qualityCheckDescriptionPlaceholder": "Enter a Short human-friendly explanation of what this SQL quality check enforces...",
       "qualityCheckObjectLabel": "Object",
       "qualityCheckPropertyLabel": "Property",
       "qualityCheckQueryLabel": "SQL Query",

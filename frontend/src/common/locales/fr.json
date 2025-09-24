@@ -504,6 +504,8 @@
       "qualityCheckConstraintsLabel": "Contraintes",
       "qualityCheckLevelLabel": "Niveau",
       "qualityCheckNameLabel": "Nom du contrôle de qualité",
+      "qualityCheckDescriptionLabel": "Description du contrôle de qualité",
+      "qualityCheckDescriptionPlaceholder": "Entrez une courte explication claire de ce contrôle de qualité...",
       "qualityCheckObjectLabel": "Objet",
       "qualityCheckPropertyLabel": "Propriété",
       "qualityCheckQueryLabel": "Requête SQL",

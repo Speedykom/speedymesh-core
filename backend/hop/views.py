@@ -440,7 +440,7 @@ class HopInstancesCheckout(APIView):
               tty=True,
               name=queued_item,
               detach=True,
-              ports={'8080/tcp': assigned_port},
+              ports={'8080/tcp': ('127.0.0.1', int(assigned_port))},
               user="0",
               mem_limit="3.8g",
               network="backup_network",

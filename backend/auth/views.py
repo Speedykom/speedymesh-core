@@ -301,19 +301,20 @@ class KeyCloakLoginAPI(APIView):
                         container = client.containers.run(
                             base_image_of_hop_instance,
                             tty=True,
-                            name=hop_instance_string,
+                            name=f"hop_{assigned_port}",
                             detach=True,
-                            ports={'8080/tcp': ('127.0.0.1', int(assigned_port))},
                             user="0",
                             mem_limit="3.8g",
-                            network="backup_network",
+                            network="speedymesh_default",
                             environment={
                                 "USER_ID": user_id,
                                 "MINIO_ACCESS_KEY": minio_access_key,
                                 "MINIO_SECRET_KEY": minio_secret_key,
                                 "MINIO_HOST": minio_host,
                                 "HOP_OPTIONS": "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
-                            }
+                            },
+                            ports=None,
+                            labels={"hop_instance": hop_instance_string}
                         )
 
                     # setup for new containers

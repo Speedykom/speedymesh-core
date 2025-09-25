@@ -1464,6 +1464,7 @@
     "uploadSuccess": "La photo de profil a été actualisée avec succès"
   },
   "user": {
+    "Profile": "Profil",
     "actions": "Actions",
     "active": "Actif",
     "basicInformation": "Simples informations",
@@ -1557,6 +1558,7 @@
       "disabled": "Désactivé"
     },
     "table": {
+      "Profile": "Profil",
       "actions": "Actions",
       "email": "E-mail",
       "fullName": "Nom complet",

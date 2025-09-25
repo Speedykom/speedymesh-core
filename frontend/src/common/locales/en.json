@@ -748,6 +748,10 @@
         "openInNewTab": "Open in new tab"
       }
     }
+    ,
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
+    }
   },
   "dataProductAccessHistory": {
     "actions": "Actions",

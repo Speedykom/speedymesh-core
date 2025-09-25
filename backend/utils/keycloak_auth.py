@@ -283,52 +283,6 @@ def get_current_user_teams(current_user_id):
     ]
     return teams
 
-# List Users with their Roles on Data Product
-def list_users_with_roles_on_data_product0(data_product_id):
-    keycloak_admin = get_keycloak_admin()
-    users = keycloak_admin.get_users()
-
-    # Define expected user roles in priority order
-    role_priority = {
-        f"{data_product_id}_owner": "owner",
-        f"{data_product_id}_editor": "editor",
-        f"{data_product_id}_consumer": "consumer",
-        f"{data_product_id}_viewer": "viewer"
-    }
-
-    user_roles = []
-    for user in users:
-        # Get user roles and groups from keykloak
-        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"]) or []
-        user_roles_list = {role["name"] for role in user_realm_roles}
-        user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
-        # Extract all users' teams and organizations
-        user_teams = [
-        group["name"]
-        for group in user_groups
-        if group.get("path") and group["path"].count("/") > 1
-        ]
-        user_organizations = list(set(
-            group['path'].split("/")[1] if '/' in group['path'] else None
-            for group in user_groups
-            if 'parentGroup' not in group or group['parentGroup'] == "/"
-        ))
-
-        # Extract all permissions (keycloak roles) sorted by priority
-        permissions = [role_name for role, role_name in role_priority.items() if role in user_roles_list]
-
-        if permissions:
-            user_roles.append({
-                "user_id": user["id"],
-                "username": user["username"],
-                "permissions": permissions,
-                "user_teams": user_teams or [],
-                "user_organizations": user_organizations or []
-            })
-    return user_roles
-
-
-
 # Temporary function to fetch users with roles on data product - to be replaced with custom SPI in Keycloak
 def list_users_with_roles_on_data_product(data_product_id):
     PERMISSION_HIERARCHY = {

@@ -586,7 +586,6 @@
     "description": "Description",
     "descriptionDetails": "Description Details",
     "editButton": "Edit",
-    "editYaml": "Edit YAML",
     "errorLoadingContractDetails": "Error loading contract details",
     "errorLoadingYaml": "Error loading YAML version",
     "exampleData": "Example Data",
@@ -613,8 +612,7 @@
     "versionsTab": "Versions",
     "viewDiff": "View Diff",
     "yamlInvalidError": "Invalid YAML format",
-    "yamlRepresentation": "YAML Representation",
-    "yamlSaveSuccess": "YAML saved successfully"
+    "yamlRepresentation": "YAML Representation"
   },
   "dataContractHistory": {
     "loading": "Loading versions...",
@@ -1572,80 +1570,6 @@
       "standardUser": "Standard User",
       "superAdmin": "Super Admin",
       "teamAdmin": "Team Admin"
-    }
-  },
-  "yamlEditorFields": {
-    "buttons": {
-      "addExample": "Add Example",
-      "addProperty": "Add Property",
-      "cancel": "Cancel",
-      "remove": "Remove",
-      "save": "Save YAML",
-      "saving": "Saving..."
-    },
-    "fields": {
-      "contractStatus": "Contract Status",
-      "examples": "Examples",
-      "limitations": "Limitations",
-      "logicalType": "Logical Type",
-      "name": "Name",
-      "physicalType": "Physical Type",
-      "primaryKey": "Primary Key",
-      "properties": "Properties",
-      "purpose": "Purpose",
-      "schemaName": "Schema Name",
-      "usage": "Usage"
-    },
-    "labels": {
-      "example": "Example {{index}}"
-    },
-    "messages": {
-      "noExamples": "No examples defined. Click \"Add Example\" to get started.",
-      "noProperties": "No properties defined. Click \"Add Property\" to get started."
-    },
-    "options": {
-      "logicalType": {
-        "boolean": "Boolean",
-        "date": "Date",
-        "decimal": "Decimal",
-        "integer": "Integer",
-        "string": "String",
-        "timestamp": "Timestamp"
-      },
-      "physicalType": {
-        "file": "File",
-        "table": "Table",
-        "view": "View"
-      },
-      "status": {
-        "active": "Active",
-        "deprecated": "Deprecated",
-        "draft": "Draft"
-      }
-    },
-    "placeholders": {
-      "exampleValue": "Example {{property}}",
-      "limitations": "Describe any limitations or constraints...",
-      "propertyName": "Property name",
-      "purpose": "Describe the purpose of this data contract...",
-      "schemaName": "Enter schema name...",
-      "usage": "Describe how this data should be used..."
-    },
-    "sections": {
-      "description": "Description",
-      "schema": "Schema",
-      "status": "Status"
-    },
-    "status": {
-      "invalid": "Invalid",
-      "valid": "Valid"
-    },
-    "title": "YAML Editor",
-    "validation": {
-      "propertiesRequired": "All properties must have name and logical type",
-      "purposeRequired": "Purpose is required",
-      "saveError": "Error saving YAML: ",
-      "schemaNameRequired": "Schema name is required"
     }
   }
 }

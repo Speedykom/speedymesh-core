@@ -32,12 +32,31 @@ from channels.layers import get_channel_layer
 from minio.commonconfig import CopySource
 from django.db import transaction
 import logging
+import portalocker
+from portalocker.exceptions import LockException
+from contextlib import contextmanager
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 # MinIO bucket names as a global constant 
 DATA_CONTRACTS_BUCKET_NAME = settings.DATA_CONTRACTS_BUCKET_NAME
 DATA_PRODUCTS_BUCKET_NAME = settings.DATA_PRODUCTS_BUCKET_NAME
+
+@contextmanager
+def validation_lock(lock_path: str, timeout: int = 60):
+    # Ensure the directory exists
+    Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
+
+    # used portalocker's context manager; mode 'a' to avoid truncating the file
+    lock = portalocker.Lock(
+        lock_path,
+        mode='a',
+        flags=portalocker.LOCK_EX,
+        timeout=timeout
+    )
+    with lock:
+        yield
 
 def validate_and_format_yaml(yaml_content: str) -> str:
     """
@@ -734,22 +753,27 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
             object.close()
             object.release_conn()
         data_contract_dict = yaml.safe_load(object_data)
-        # Dynamically update the servers field with the provided location and filepath
-        updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
-        updated_servers.update({
-            'location': parquet_file_storage_details["location"],
-            'filepath': parquet_file_storage_details["filepath"],
-        })
-        data_contract_dict['servers'] = [updated_servers]
-        # Create a temporary file and write YAML content to it
-        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix=".yaml") as temp_yaml_file:
-            yaml.safe_dump(data_contract_dict, temp_yaml_file)
-            temp_yaml_file.flush()
-            temp_file_path = temp_yaml_file.name
+
+        temp_file_path = None
         try:
-            # Run Validation using DataContract Python library
-            data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
-            run = data_contract_cli.test()
+            with validation_lock(f"/tmp/datacontract_{data_contract_id}.lock", timeout=60):
+                # Dynamically update the servers field with the provided location and filepath
+                updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
+                updated_servers.update({
+                    'location': parquet_file_storage_details["location"],
+                    'filepath': parquet_file_storage_details["filepath"],
+                })
+                data_contract_dict['servers'] = [updated_servers]
+
+                # Create a temporary file and write YAML content to it
+                with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix=".yaml") as temp_yaml_file:
+                    yaml.safe_dump(data_contract_dict, temp_yaml_file)
+                    temp_yaml_file.flush()
+                    temp_file_path = temp_yaml_file.name
+                # Run Validation using DataContract Python library
+                data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
+                run = data_contract_cli.test()
+
             # Format checks results
             checks_results = [
                 {
@@ -832,8 +856,13 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                         logger.error(f"Failed to send notification to user {user_id}: {str(e)}")
 
             return validation_result
+        
+        except LockException:
+            logger.info("Validation skipped: lock busy for data contract %s", data_contract_id)
+            return {"error": "Validation already running for this data contract. Please try again shortly.", "code": "VALIDATION_LOCKED"}
+
         finally:
-            if os.path.exists(temp_file_path):
+            if temp_file_path  and os.path.exists(temp_file_path):
                 os.remove(temp_file_path)
     except DataContractModel.DoesNotExist:
         return {"error": "Data contract not found"}

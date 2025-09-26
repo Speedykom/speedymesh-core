@@ -301,7 +301,7 @@ class KeyCloakLoginAPI(APIView):
                         container = client.containers.run(
                             base_image_of_hop_instance,
                             tty=True,
-                            name=f"hop_{assigned_port}",
+                            name=f"hop{assigned_port}",
                             detach=True,
                             user="0",
                             mem_limit="3.8g",

@@ -6,25 +6,79 @@ class IndentedDumper(yaml.Dumper):
     def increase_indent(self, flow=False, indentless=False):
         # Force indenting list items by setting indentless to False
         return super(IndentedDumper, self).increase_indent(flow, False)
+
+def _order_team_members(team_list):
+    """ userID -> username -> role, then any other keys (alphabetical)."""
+    ordered_team = []
+    field_order = ['userID', 'username', 'role']
+    for member in team_list:
+        if isinstance(member, dict):
+            d = {}
+            for k in field_order:
+                if k in member:
+                    d[k] = member[k]
+            for k in sorted(member.keys()):
+                if k not in d:
+                    d[k] = member[k]
+            ordered_team.append(d)
+        else:
+            ordered_team.append(member)
+    return ordered_team
+
+def _order_server_fields(servers_list):
+    """server -> type -> endpointUrl -> bucket -> description -> format, any other keys (alphabetical)."""
+    ordered_servers = []
+    field_order = ['server', 'type', 'endpointUrl', 'bucket', 'description', 'format']
+    for server in servers_list:
+        if isinstance(server, dict):
+            d = {}
+            for k in field_order:
+                if k in server:
+                    d[k] = server[k]
+            for k in sorted(server.keys()):
+                if k not in d:
+                    d[k] = server[k]
+            ordered_servers.append(d)
+        else:
+            ordered_servers.append(server)
+    return ordered_servers
+
 class DataContractYamlGenerator:
     def generateODCSDataContractYaml(self, contract):
     #Generates ODCS-compliant YAML
         team = contract.team if isinstance(contract.team, list) else [contract.team]
         schema = contract.schema if isinstance(contract.schema, list) else [contract.schema]
         servers = contract.servers if isinstance(contract.servers, list) else [contract.servers]
-        return yaml.dump({
-            'apiVersion': contract.api_version,
-            'kind': contract.kind,
-            'id': str(contract.id),
-            'name': contract.name,
-            'version': contract.version,
-            'description': contract.description,
-            'status': contract.status,
-            'team': team,
-            'schema': schema,
-            'servers': servers,
+
+        # sort lists then canonicalize key order inside each item in team and servers fields
+        team_sorted = sorted(team, key=lambda m: (m or {}).get('userID', '') if isinstance(m, dict) else '')
+        servers_sorted = sorted(servers, key=lambda s: (s or {}).get('server', '') if isinstance(s, dict) else '')
+        team_out = _order_team_members(team_sorted)
+        servers_out = _order_server_fields(servers_sorted)
+
+        data = {
+            'apiVersion':        contract.api_version,
+            'kind':              contract.kind,
+            'id':                str(contract.id),
+            'name':              contract.name,
+            'version':           contract.version,
+            'description':       contract.description,
+            'status':            contract.status,
+            'team':              team_out,
+            'schema':            schema,
+            'servers':           servers_out,
             'contractCreatedTs': contract.contractCreatedTs.isoformat(),
-        }, sort_keys=False, Dumper=IndentedDumper, default_flow_style=False, allow_unicode=True)
+        }
+
+        return yaml.dump(
+            data,
+            sort_keys=False,
+            Dumper=IndentedDumper,
+            default_flow_style=False,
+            allow_unicode=True,
+            indent=2,
+            width=10_000,  # avoid line wrapping
+        )
     
 class DataProductYamlGenerator:
     def __init__(self):

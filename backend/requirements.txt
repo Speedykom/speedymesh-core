@@ -153,6 +153,7 @@ pathspec==0.9.0
 pendulum==3.0.0
 pluggy==1.0.0
 ply==3.11
+portalocker==3.2.0
 prison==0.2.1
 prometheus_client==0.22.1
 protobuf==4.25.6

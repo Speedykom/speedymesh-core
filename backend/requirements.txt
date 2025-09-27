@@ -51,7 +51,7 @@ cron-descriptor==1.3.0
 croniter==6.0.0
 cryptography==40.0.2
 daphne==4.1.2
-datacontract-cli==0.10.28
+datacontract-cli==0.10.35
 datacontract-specification==1.2.0
 Deprecated==1.2.13
 deprecation==2.1.0

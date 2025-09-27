@@ -473,3 +473,26 @@ def get_number_of_logged_in_users():
     except Exception as e:
         print(f"Error fetching sessions from Keycloak: {e}")
         return 0
+
+
+def get_user_by_id(user_id):
+    """fetch user payload by user id"""
+    keycloak_admin = get_keycloak_admin()
+    try:
+        user = keycloak_admin.get_user(user_id)
+        return user
+    except Exception as e:
+        print(f"error fetching user by id: {e}")
+        return None
+
+def get_user_id_by_username(username: str):
+    """get the Keycloak userid for a given username"""
+    keycloak_admin = get_keycloak_admin()
+    try:
+        users = keycloak_admin.get_users({"username": username})
+        if users:
+            return users[0]["id"]
+        return None
+    except Exception as e:
+        print(f"error fetching userid for username: '{username}': {e}")
+        return None

@@ -51,7 +51,8 @@ export default function DataContractsList() {
     return (
       <div className="flex flex-col sm:flex-row justify-end items-center mt-4 space-y-2 sm:space-y-0">
         <div className="mr-0 sm:mr-4">
-          {t('showing')} {startItem} – {endItem} {t('of')} {data?.length}
+          {t('pagination.showing')} {startItem} – {endItem} {t('pagination.of')}{' '}
+          {data?.length}
         </div>
         <div className="flex space-x-2 p-2">
           <Button
@@ -60,7 +61,7 @@ export default function DataContractsList() {
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(currentPage - 1)}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <Button
             variant="primary"
@@ -68,7 +69,7 @@ export default function DataContractsList() {
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage(currentPage + 1)}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>
@@ -90,7 +91,11 @@ export default function DataContractsList() {
 
     return filteredContracts.map((response: DataContract, index: number) => {
       return (
-        <li key={index} className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4">
+        <li
+          key={index}
+          className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4"
+          data-testid="dc-card-item"
+        >
           <ContractCard
             id={response?.id}
             title={response?.name}
@@ -115,18 +120,25 @@ export default function DataContractsList() {
             }}
             className="flex flex-row cursor-pointer items-center justify-center"
           >
-            <button className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200">
+            <button
+              data-testid="dc-add-button"
+              className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200"
+            >
               <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
                 <Plus size={50} className="text-primary" strokeWidth={2.5} />
               </div>
               <span className="text-base font-medium text-primary-600">
-                {t('dataContract.createDataContract.addButton')}
+                {t('dataContract.addDataContract.addButton')}
               </span>
             </button>
           </div>
         </div>
       </nav>
-      <ul role="list" className="flex list-none flex-wrap -mx-2 mt-2">
+      <ul
+        role="list"
+        className="flex list-none flex-wrap -mx-2 mt-2"
+        data-testid="dc-list"
+      >
         {isLoading ? (
           renderSkeletons()
         ) : data ? (

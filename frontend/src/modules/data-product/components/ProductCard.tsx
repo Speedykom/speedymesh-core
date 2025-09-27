@@ -1,11 +1,7 @@
-import { Card, Callout } from '@tremor/react';
-import {
-  UserGroupIcon,
-  ExclamationTriangleIcon,
-  CheckCircleIcon,
-} from '@heroicons/react/24/outline';
+import { Card, Badge } from '@tremor/react';
+import { UserGroupIcon, BoltIcon } from '@heroicons/react/24/outline';
 import { FaRegEdit, FaUsers } from 'react-icons/fa';
-import { useGetProcessHistoryByIdQuery } from '@/modules/process/process';
+import { useTranslation } from 'react-i18next';
 
 interface ProductCardProps {
   title: string;
@@ -13,13 +9,14 @@ interface ProductCardProps {
   noConsumer: string;
   update: string;
   team: string;
-  calloutTitle: string;
   edit?: () => void;
   productId: string;
   selectable?: boolean;
   isSelected?: boolean;
   onSelect?: (productId: string) => void;
   disabled?: boolean;
+  isLightweight?: boolean;
+  dagStatus?: string;
 }
 
 export default function ProductCard({
@@ -28,19 +25,29 @@ export default function ProductCard({
   noConsumer,
   update,
   team,
-  calloutTitle,
   edit,
   productId,
   selectable = false,
   isSelected = false,
   onSelect,
   disabled = false,
+  isLightweight = false,
+  dagStatus,
 }: ProductCardProps) {
-  const { data, isSuccess } = useGetProcessHistoryByIdQuery(title);
-  const status =
-    isSuccess && data?.dag_runs?.length > 0 ? data.dag_runs[0].state : 'failed';
-
+  const { t } = useTranslation();
   const disabledContent = 'XXX';
+
+  const statusColorMap: Record<string, { color: string; label: string }> = {
+    success: { color: 'green', label: 'Success' },
+    running: { color: 'yellow', label: 'Running' },
+    queued: { color: 'yellow', label: 'Queued' },
+    pending: { color: 'gray', label: 'Pending' },
+    failed: { color: 'red', label: 'Failed' },
+    error: { color: 'red', label: 'Error' },
+    unknown: { color: 'gray', label: 'Unknown' },
+  };
+  const normalized = (dagStatus || '').toLowerCase();
+  const statusMeta = statusColorMap[normalized] || statusColorMap['unknown'];
 
   const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
     event.stopPropagation();
@@ -62,9 +69,21 @@ export default function ProductCard({
         style={{ pointerEvents: disabled ? 'none' : 'auto' }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-black break-all">
-            {disabled ? disabledContent : title}
-          </h2>
+          <div className="flex items-center">
+            <h2 className="text-2xl font-semibold text-black break-all">
+              {disabled ? disabledContent : title}
+            </h2>
+            {isLightweight && !disabled && (
+              <Badge color="blue" icon={BoltIcon} className="ml-2">
+                Lightweight
+              </Badge>
+            )}
+            {!disabled && dagStatus && (
+              <Badge color={statusMeta.color as any} className="ml-2">
+                {statusMeta.label}
+              </Badge>
+            )}
+          </div>
           {edit != undefined && !disabled && (
             <button
               className="relative z-20"
@@ -97,36 +116,19 @@ export default function ProductCard({
         <div className="my-3 space-y-1">
           <h3 className="text-sm text-gray-600 flex items-center">
             <FaUsers className="w-4 h-4 mr-1" />
-            Consumers: {disabled ? disabledContent : noConsumer}
+            {t('dataProduct.list.consumers')}{' '}
+            {disabled ? disabledContent : noConsumer}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <FaRegEdit className="w-4 h-4 mr-1" />
-            Last Update: {disabled ? disabledContent : update}
+            {t('dataProduct.list.lastUpdate')}{' '}
+            {disabled ? disabledContent : update}
           </h3>
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <UserGroupIcon className="w-4 h-4 mr-1" />
-            Team: {disabled ? disabledContent : team}
+            {t('dataProduct.list.team')} {disabled ? disabledContent : team}
           </h3>
         </div>
-        {calloutTitle && !disabled && (
-          <div className="w-full mb-4">
-            {status === 'running' ? (
-              <Callout
-                icon={CheckCircleIcon}
-                title={calloutTitle}
-                color="green"
-                className="w-full"
-              />
-            ) : (
-              <Callout
-                icon={ExclamationTriangleIcon}
-                title={calloutTitle}
-                color="red"
-                className="w-full"
-              />
-            )}
-          </div>
-        )}
       </div>
 
       {selectable && (

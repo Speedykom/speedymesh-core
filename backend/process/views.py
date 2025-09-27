@@ -261,6 +261,11 @@ class ProcessView(ViewSet):
                     return Response({"error": "Owner username not found in Keycloak"}, status=status.HTTP_404_NOT_FOUND)
             except Exception as e:
                 return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            # Ensure schedule_interval is properly formatted
+            schedule_interval = request.data.get("schedule_interval")
+            if not schedule_interval or schedule_interval.lower() == 'none':
+                schedule_interval = None
+                
             new_dag_config = DagDTO(
                 owner=owner_name,
                 description=request.data["description"],
@@ -268,7 +273,7 @@ class ProcessView(ViewSet):
                 dag_display_name=request.data["name"],
                 dag_id=request.data["id"],
                 pipeline_name=request.data["pipeline"],
-                schedule_interval=request.data["schedule_interval"],
+                schedule_interval=schedule_interval,
                 date=datetime.fromisoformat(request.data["date"]),
             )
             if not self.permitted_characters_regex.search(new_dag_config.dag_id):
@@ -298,23 +303,28 @@ class ProcessView(ViewSet):
             # Run factory by passing config to create a process chain
             airflow_internal_url = AirflowInstance.url.removesuffix("/api/v1")
             pipeline_name_id = new_dag_config.pipeline_name.encode('idna').decode()
+            
+            # Get use_existing_pipeline from request, default to False if not provided
+            use_existing_pipeline = request.data.get("use_existing_pipeline", False)
+            
+            # Prepare DAG configuration
+            dag_conf = {
+                "owner": f"{new_dag_config.owner}",
+                "description": f"{new_dag_config.description}",
+                "user_id": f"{new_dag_config.user_id}",
+                "dag_id": f"{new_dag_config.dag_id}",
+                "dag_display_name": f"{new_dag_config.dag_display_name}",
+                "date": f"{new_dag_config.date.year}, {new_dag_config.date.month}, {new_dag_config.date.day}",
+                "schedule_interval": f"{new_dag_config.schedule_interval}",
+                "pipeline_display_name": f"{new_dag_config.pipeline_name}.hpl",  # task display name
+                "pipeline_name": f"{pipeline_name_id}.hpl",  # represents task id
+                "use_existing_pipeline": str(use_existing_pipeline).lower()
+            }
+            
             airflow_response = requests.post(
                 f"{airflow_internal_url}/factory",
                 auth=(AirflowInstance.username, AirflowInstance.password),
-                json={
-                    "dag_conf": {
-                        "owner": f"{new_dag_config.owner}",
-                        "description": f"{new_dag_config.description}",
-                        "user_id": f"{new_dag_config.user_id}",
-                        "dag_id": f"{new_dag_config.dag_id}",
-                        "dag_display_name": f"{new_dag_config.dag_display_name}",
-                        "date": f"{new_dag_config.date.year}, {new_dag_config.date.month}, {new_dag_config.date.day}",
-                        "schedule_interval": f"{new_dag_config.schedule_interval}",
-                        "pipeline_display_name": f"{new_dag_config.pipeline_name}.hpl", #task display name
-                        "pipeline_name": f"{pipeline_name_id}.hpl", #represents task id
-
-                    }
-                },
+                json={"dag_conf": dag_conf},
             )
 
             if airflow_response.ok:

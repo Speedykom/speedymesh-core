@@ -52,6 +52,7 @@ export const transformToYamlFormat = (schema: {
   const transformQualityCheck = (check: QualityCheck): YamlQualityCheck => {
     const transformed: YamlQualityCheck = {
       name: check.name,
+      description: check.description,
       type: check.type.toLowerCase(),
       query: check.query,
     };

@@ -56,7 +56,7 @@ export default function DataProductDetailsPage() {
     dagId: string
   ) => {
     showModal({
-      title: `${t('deleteDataProduct.title')}`,
+      title: `${t('dataProduct.delete.title')}`,
       Component: () => (
         <div>
           <Delete
@@ -267,7 +267,7 @@ export default function DataProductDetailsPage() {
                   <Share2 className="h-4 w-4" />
                 </motion.div>
                 <span className="hidden sm:inline">
-                  {t('shareDataProduct.title')}
+                  {t('dataProduct.share.title')}
                 </span>
               </motion.button>
             )}

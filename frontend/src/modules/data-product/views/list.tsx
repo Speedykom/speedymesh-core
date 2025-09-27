@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import {
   useGetDataProductsPermissionsQuery,
+  useBatchDagStatusMutation,
   useListDataProductsQuery,
 } from '../data-product';
 import ProductCard from '../components/ProductCard';
@@ -17,6 +18,7 @@ import {
   MultiSelectItem,
 } from '@tremor/react';
 import AddDataProduct from './add';
+import AddLightweightProduct from './add-lightweight';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import EditDataProduct from './edit';
@@ -34,6 +36,7 @@ import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DataProductPermission, DataProductScope } from '../interface';
+import { Zap } from 'lucide-react';
 
 export default function DataProductList() {
   const router = useRouter();
@@ -58,6 +61,7 @@ export default function DataProductList() {
   const [activeTab, setActiveTab] = useState('1');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
   const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
@@ -91,11 +95,7 @@ export default function DataProductList() {
     }, 5000);
   };
 
-  if (isLoading || permissionsLoading)
-    return <p>{t('dataProductList.loading')}</p>;
-  if (isError || permissionsError)
-    return <p>{t('dataProductList.errorLoadingData')}</p>;
-
+  // Compute derived lists for current page (safe even during loading)
   const sortedProducts = [...(DataProduct?.resources || [])].sort(
     (a, b) =>
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
@@ -141,8 +141,45 @@ export default function DataProductList() {
     currentPage * 6
   );
 
+  // Batch DAG status fetching for visible items (hooks must be before any early return)
+  const [fetchBatchDagStatus, { data: batchStatusData }] =
+    useBatchDagStatusMutation();
+  const [dagStatuses, setDagStatuses] = useState<Record<string, string>>({});
+
+  const visibleNames = useMemo(
+    () => currentItems.map((p: any) => p.name).filter(Boolean),
+    [currentItems]
+  );
+
+  // Fire at most once per distinct visible set (no polling)
+  const lastRequestedKeyRef = useRef<string>('');
+  const namesKey = useMemo(
+    () => (visibleNames.length ? [...visibleNames].sort().join(',') : ''),
+    [visibleNames]
+  );
+  useEffect(() => {
+    if (!namesKey) return;
+    if (lastRequestedKeyRef.current === namesKey) return;
+    lastRequestedKeyRef.current = namesKey;
+    fetchBatchDagStatus({ names: visibleNames });
+  }, [namesKey, fetchBatchDagStatus, visibleNames]);
+
+  useEffect(() => {
+    if (batchStatusData?.statuses) {
+      setDagStatuses((prev) => ({ ...prev, ...batchStatusData.statuses }));
+    }
+  }, [batchStatusData, setDagStatuses]);
+
+  if (isLoading || permissionsLoading)
+    return <p>{t('dataProduct.list.loading')}</p>;
+  if (isError || permissionsError)
+    return <p>{t('dataProduct.list.errorLoadingData')}</p>;
+
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
+
+  const openLightweightSidebar = () => setLightweightSidebarOpen(true);
+  const closeLightweightSidebar = () => setLightweightSidebarOpen(false);
 
   const openEditSidebar = (data: any) => {
     setEditSidebarOpen(true);
@@ -260,23 +297,44 @@ export default function DataProductList() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2">
               <p className="text-gray-600 text-lg md:text-xl">
-                {t('dataProductList.description')}
+                {t('dataProduct.list.description')}
               </p>
             </div>
 
             <div className="flex-shrink-0 flex items-center gap-3">
-              <button
-                onClick={openSidebar}
-                disabled={isCreatingProduct}
-                className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
-                  <Plus size={50} className="text-primary" strokeWidth={2.5} />
-                </div>
-                <span className="text-base font-medium text-primary-600">
-                  {t('dataProductList.addNewDataProduct')}
-                </span>
-              </button>
+              <div className="flex gap-3">
+                <button
+                  onClick={openSidebar}
+                  disabled={isCreatingProduct}
+                  className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
+                    <Plus
+                      size={50}
+                      className="text-primary"
+                      strokeWidth={2.5}
+                    />
+                  </div>
+                  <span className="text-base font-medium text-primary-600">
+                    {t('dataProduct.list.addNewDataProduct')}
+                  </span>
+                </button>
+
+                <button
+                  onClick={openLightweightSidebar}
+                  disabled={isCreatingProduct}
+                  className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  data-testid="lightweight-open-button"
+                >
+                  <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
+                    <Zap size={50} className="text-primary" strokeWidth={2.5} />
+                  </div>
+                  <span className="text-base font-medium text-primary-600">
+                    {t('dataProduct.list.lightweightButton') ||
+                      'Create Lightweight'}
+                  </span>
+                </button>
+              </div>
 
               {canShowMergeButton && !isMergeMode && (
                 <button
@@ -299,7 +357,7 @@ export default function DataProductList() {
                     />
                   </svg>
                   <span className="hidden sm:inline">
-                    {t('dataProductList.mergeButton')}
+                    {t('dataProduct.list.mergeButton')}
                   </span>
                 </button>
               )}
@@ -313,13 +371,13 @@ export default function DataProductList() {
               <div className="flex items-center gap-2 mb-3">
                 <TagIcon className="w-4 h-4 text-gray-500" />
                 <label className="text-sm font-medium text-gray-700">
-                  {t('dataProductList.filterByTagsLabel')}
+                  {t('dataProduct.list.filterByTagsLabel')}
                 </label>
               </div>
               <MultiSelect
                 value={selectedTags}
                 onValueChange={(newTags) => setSelectedTags(newTags)}
-                placeholder={t('dataProductList.searchByTagPlaceholder')}
+                placeholder={t('dataProduct.list.searchByTagPlaceholder')}
                 className="w-full"
                 disabled={isCreatingProduct}
               >
@@ -335,25 +393,25 @@ export default function DataProductList() {
               <div className="flex items-center gap-2 mb-3">
                 <Filter className="w-4 h-4 text-gray-500" />
                 <label className="text-sm font-medium text-gray-700">
-                  {t('dataProductList.accessTypeLabel')}
+                  {t('dataProduct.list.accessTypeLabel')}
                 </label>
               </div>
               <Select
                 className="w-full"
                 value={filter}
                 onValueChange={setFilter}
-                placeholder={t('dataProductList.selectAccessTypePlaceholder')}
+                placeholder={t('dataProduct.list.selectAccessTypePlaceholder')}
                 disabled={isCreatingProduct}
               >
-                <SelectItem value="All">{t('dataProductList.all')}</SelectItem>
+                <SelectItem value="All">{t('dataProduct.list.all')}</SelectItem>
                 <SelectItem value="Public">
-                  {t('dataProductList.public')}
+                  {t('dataProduct.list.public')}
                 </SelectItem>
                 <SelectItem value="Team Only">
-                  {t('dataProductList.teamOnly')}
+                  {t('dataProduct.list.teamOnly')}
                 </SelectItem>
                 <SelectItem value="Private">
-                  {t('dataProductList.private')}
+                  {t('dataProduct.list.private')}
                 </SelectItem>
               </Select>
             </div>
@@ -365,10 +423,10 @@ export default function DataProductList() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="flex-1">
                 <h3 className="font-medium text-amber-900 mb-1">
-                  {t('dataProductList.mergeModeActive')}
+                  {t('dataProduct.list.mergeModeActive')}
                 </h3>
                 <p className="text-sm text-amber-700">
-                  {t('dataProductList.selectProductsToMerge', {
+                  {t('dataProduct.list.selectProductsToMerge', {
                     count:
                       selectedProducts.length >= 2
                         ? selectedProducts.length
@@ -382,14 +440,14 @@ export default function DataProductList() {
                   disabled={isCreatingProduct}
                   className="bg-gray-500 hover:bg-gray-600 border-0 text-white font-medium px-4 py-2 rounded-lg transition-colors text-sm disabled:opacity-50"
                 >
-                  {t('dataProductList.cancelButton')}
+                  {t('dataProduct.list.cancelButton')}
                 </Button>
                 <Button
                   onClick={handleOpenModal}
                   className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                   disabled={selectedProducts.length < 2 || isCreatingProduct}
                 >
-                  {t('dataProductList.mergeSelectedButton', {
+                  {t('dataProduct.list.mergeSelectedButton', {
                     count: selectedProducts.length,
                   })}
                 </Button>
@@ -415,7 +473,7 @@ export default function DataProductList() {
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('dataProductList.all')}
+                  {t('dataProduct.list.all')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {sortedProducts.length}
                   </span>
@@ -432,7 +490,7 @@ export default function DataProductList() {
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('dataProductList.createdByMe')}
+                  {t('dataProduct.list.createdByMe')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter(
@@ -453,7 +511,7 @@ export default function DataProductList() {
                 }}
               >
                 <span className="flex items-center gap-2">
-                  {t('dataProductList.createdByTeam')}
+                  {t('dataProduct.list.createdByTeam')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter((p) =>
@@ -473,7 +531,7 @@ export default function DataProductList() {
               <span className="font-semibold">
                 {tabFilteredProducts.length}
               </span>{' '}
-              {t('dataProductList.resultsFoundFor')}{' '}
+              {t('dataProduct.list.resultsFoundFor')}{' '}
               <span className="font-semibold">"{searchQuery}"</span>
             </p>
           </div>
@@ -503,7 +561,6 @@ export default function DataProductList() {
                               noConsumer={product.consumers || '0'}
                               update={product.last_update || 'Unknown'}
                               team={product.team || 'Unknown'}
-                              calloutTitle={product.name}
                               edit={
                                 canEdit
                                   ? () => openEditSidebar(product)
@@ -511,6 +568,7 @@ export default function DataProductList() {
                               }
                               productId={product.id}
                               disabled={!canView || isCreatingProduct}
+                              dagStatus={dagStatuses[product.name]}
                               selectable={
                                 isMergeMode &&
                                 hasPermission(
@@ -554,22 +612,34 @@ export default function DataProductList() {
                 <Plus className="w-12 h-12 text-gray-400" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                {t('dataProductList.noDataProductsFound')}
+                {t('dataProduct.list.noDataProductsFound')}
               </h3>
               <p className="text-gray-600 mb-6 max-w-md mx-auto">
                 {searchQuery
-                  ? t('dataProductList.noSearchResults', { searchQuery })
-                  : t('dataProductList.getStartedCreating')}
+                  ? t('dataProduct.list.noSearchResults', { searchQuery })
+                  : t('dataProduct.list.getStartedCreating')}
               </p>
               {!searchQuery && (
-                <button
-                  onClick={openSidebar}
-                  disabled={isCreatingProduct}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus size={16} />
-                  {t('dataProductList.createDataProductButton')}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button
+                    onClick={openSidebar}
+                    disabled={isCreatingProduct}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus size={16} />
+                    {t('dataProduct.list.createDataProductButton')}
+                  </button>
+                  <button
+                    onClick={openLightweightSidebar}
+                    disabled={isCreatingProduct}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/90 text-white font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    data-testid="lightweight-open-button"
+                  >
+                    <Zap size={16} />
+                    {t('dataProduct.list.lightweightButton') ||
+                      'Create Lightweight'}
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -579,6 +649,13 @@ export default function DataProductList() {
       <AddDataProduct
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
+        pipelineList={pipelineList}
+        onCreationSuccess={handleCreationSuccess}
+      />
+
+      <AddLightweightProduct
+        isOpen={isLightweightSidebarOpen}
+        onClose={closeLightweightSidebar}
         pipelineList={pipelineList}
         onCreationSuccess={handleCreationSuccess}
       />

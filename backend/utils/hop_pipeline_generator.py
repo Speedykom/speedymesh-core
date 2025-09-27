@@ -68,7 +68,7 @@ def generate_hop_pipeline(user_id, name, harmonized_schema, transforms, input_pa
             minio_path=new_pipeline_path,
             check_status="success" if valid_pipeline else "failed",
             check_text=check_text,
-            created=datetime.now(datetime.timezone.utc)
+            created=datetime.now(timezone.utc)
         )
 
         return Response(
@@ -413,6 +413,56 @@ def create_hop_pipeline(pipeline_path, harmonized_schema, transforms, minio_path
             client.put_object("pipelines", pipeline_path, file_data, file_size, content_type="application/xml")
     finally:
         os.remove(local_pipeline_path)
+
+
+def validate_lightweight_pipeline(data_contract, input_paths):
+    """
+    Validate that the minimal requirements for a lightweight pipeline are met.
+    
+    Args:
+        data_contract (dict): The data contract with schema information.
+        input_paths (dict): Dictionary containing the paths for input files.
+    
+    Returns:
+        tuple: (is_valid, error_messages) where is_valid is a boolean and error_messages is a list of error messages.
+    """
+    errors = []
+    
+    # Check if data contract has a schema
+    if not data_contract or not isinstance(data_contract, dict):
+        errors.append("Data contract is missing or invalid.")
+        return False, errors
+    
+    # Check if schema exists and has fields
+    schema = data_contract.get("schema", {})
+    if not schema or not isinstance(schema, dict):
+        errors.append("Schema is missing or invalid in data contract.")
+        return False, errors
+    
+    fields = schema.get("fields", {})
+    if not fields or not isinstance(fields, dict) or len(fields) == 0:
+        errors.append("No fields defined in schema.")
+        return False, errors
+    
+    # Check if input paths are provided
+    if not input_paths or not isinstance(input_paths, dict) or len(input_paths) == 0:
+        errors.append("No input paths provided for pipeline.")
+        return False, errors
+    
+    # Validate field types
+    for field_name, field_info in fields.items():
+        if not isinstance(field_info, dict):
+            errors.append(f"Field '{field_name}' has invalid format.")
+            continue
+        
+        field_type = field_info.get("type", "").lower()
+        if not field_type:
+            errors.append(f"Field '{field_name}' is missing a type.")
+        elif field_type not in ["string", "integer", "float", "boolean", "date", "timestamp"]:
+            errors.append(f"Field '{field_name}' has unsupported type '{field_type}'.")
+    
+    return len(errors) == 0, errors
+
 
 def validate_transforms(user_transforms):
     """

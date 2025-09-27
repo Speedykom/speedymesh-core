@@ -11,6 +11,7 @@ from data_product.models import DataProduct as DataProductModel, ValidationResul
 from django.utils import timezone
 from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_team_admins, list_users_with_roles_on_data_product
 from utils.keycloak_auth import retrieve_current_user_id
+from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
 from utils.decorators import team_org_membership_required
 import logging
 import os
@@ -31,12 +32,31 @@ from channels.layers import get_channel_layer
 from minio.commonconfig import CopySource
 from django.db import transaction
 import logging
+import portalocker
+from portalocker.exceptions import LockException
+from contextlib import contextmanager
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 # MinIO bucket names as a global constant 
 DATA_CONTRACTS_BUCKET_NAME = settings.DATA_CONTRACTS_BUCKET_NAME
 DATA_PRODUCTS_BUCKET_NAME = settings.DATA_PRODUCTS_BUCKET_NAME
+
+@contextmanager
+def validation_lock(lock_path: str, timeout: int = 60):
+    # Ensure the directory exists
+    Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
+
+    # used portalocker's context manager; mode 'a' to avoid truncating the file
+    lock = portalocker.Lock(
+        lock_path,
+        mode='a',
+        flags=portalocker.LOCK_EX,
+        timeout=timeout
+    )
+    with lock:
+        yield
 
 def validate_and_format_yaml(yaml_content: str) -> str:
     """
@@ -251,6 +271,18 @@ class DataContractViewSet(ViewSet):
                 return Response({"error": f"Failed to delete MinIO versions: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
             
             contract_name = data_contract.name
+            
+            # Log data contract deletion event before deleting
+            log_data_contract_deleted(
+                data_contract_id=data_contract.id,
+                request=request,
+                metadata={
+                    'name': data_contract.name,
+                    'version': data_contract.version,
+                    'status': data_contract.status
+                }
+            )
+            
             # Delete the DataContract from the database
             data_contract.delete()
 
@@ -269,17 +301,25 @@ class DataContractViewSet(ViewSet):
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
                     user_id=admin_id,
-                    message=f"Data contract '{contract_name}' has been deleted by {owner_name}.",
-                    title="Data Contract Deleted",
-                    notification_type="DataContractChanged"
+                    message="",
+                    title="Data Contract",
+                    notification_type="DataContractChanged",
+                    metadata={
+                        "i18n_key": "notifications.dataContract.deletedAdmin",
+                        "params": {"name": contract_name, "username": owner_name},
+                    },
                 )
                 
-            # Notify the owner about the successful deletion
+            # Notify the owner about the successful deletion (concise, translatable)
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
-                message=f"You have successfully deleted the data contract: {contract_name}",
-                title="Data Contract Deleted",
-                notification_type="SUCCESS"
+                message="",
+                title="Data Contract",
+                notification_type="SUCCESS",
+                metadata={
+                    "i18n_key": "notifications.dataContract.deletedOwner",
+                    "params": {"name": contract_name},
+                },
             )
             return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -292,6 +332,18 @@ class DataContractViewSet(ViewSet):
            A method used to create a new ODCS-compliant data contract in 
            PostgreSQL Database and stores its YAML in MinIO
         """
+        # Basic request metadata
+        try:
+            pass
+        except Exception as _meta_e:
+            pass
+
+        # Log payload keys (avoid huge dumps)
+        try:
+            pass
+        except Exception as _data_e:
+            pass
+
         keycloak_admin = get_keycloak_admin()
 
         try:
@@ -303,6 +355,10 @@ class DataContractViewSet(ViewSet):
 
         # user-provided fields
         data = request.data.copy()
+        try:
+            pass
+        except Exception as _keys_e:
+            pass
 
         # backend-controlled fields 
         current_time = timezone.now()
@@ -325,7 +381,10 @@ class DataContractViewSet(ViewSet):
             }],
             'contractCreatedTs': current_time,
         })
-
+        try:
+            pass
+        except Exception as _enrich_e:
+            pass
         serializer = DataContractSerializer(data=data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -367,20 +426,28 @@ class DataContractViewSet(ViewSet):
                     for admin in admins:
                         if admin['id'] != owner_id:  # Avoid notifying the owner twice.
                             unique_admin_ids.add(admin['id'])
-            # Send notifications to all unique team admins.
+            # Send concise admin notifications only (no verbose owner success notification)
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
                     user_id=admin_id,
-                    message=f"New data contract '{new_data_contract.name}' has been created by {owner_name}.",
-                    title="New Data Contract",
-                    notification_type="DataContractChanged"
+                    message="",  # message will be rendered from i18n metadata
+                    title="Data Contract",
+                    notification_type="DataContractChanged",
+                    metadata={
+                        "i18n_key": "notifications.dataContract.createdAdmin",
+                        "params": {"name": new_data_contract.name, "username": owner_name},
+                    },
                 )
-                
-            self.notification_service.notify_user_sync(
-                user_id=owner_id,
-                message=f"You have successfully created the data contract: {new_data_contract.name}",
-                title="Data Contract Created",
-                notification_type="SUCCESS"
+
+            # Log data contract creation event
+            log_data_contract_created(
+                data_contract_id=new_data_contract.id,
+                request=request,
+                metadata={
+                    'name': new_data_contract.name,
+                    'version': new_data_contract.version,
+                    'status': new_data_contract.status
+                }
             )
 
             # Return the new created data-contract with success message and status code
@@ -691,22 +758,27 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
             object.close()
             object.release_conn()
         data_contract_dict = yaml.safe_load(object_data)
-        # Dynamically update the servers field with the provided location and filepath
-        updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
-        updated_servers.update({
-            'location': parquet_file_storage_details["location"],
-            'filepath': parquet_file_storage_details["filepath"],
-        })
-        data_contract_dict['servers'] = [updated_servers]
-        # Create a temporary file and write YAML content to it
-        with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix=".yaml") as temp_yaml_file:
-            yaml.safe_dump(data_contract_dict, temp_yaml_file)
-            temp_yaml_file.flush()
-            temp_file_path = temp_yaml_file.name
+
+        temp_file_path = None
         try:
-            # Run Validation using DataContract Python library
-            data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
-            run = data_contract_cli.test()
+            with validation_lock(os.path.join(tempfile.gettempdir(), f"datacontract_{data_contract_id}.lock"), timeout=60):
+                # Dynamically update the servers field with the provided location and filepath
+                updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
+                updated_servers.update({
+                    'location': parquet_file_storage_details["location"],
+                    'filepath': parquet_file_storage_details["filepath"],
+                })
+                data_contract_dict['servers'] = [updated_servers]
+
+                # Create a temporary file and write YAML content to it
+                with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix=".yaml") as temp_yaml_file:
+                    yaml.safe_dump(data_contract_dict, temp_yaml_file)
+                    temp_yaml_file.flush()
+                    temp_file_path = temp_yaml_file.name
+                # Run Validation using DataContract Python library
+                data_contract_cli = DataContractCLI(data_contract_file=temp_file_path)
+                run = data_contract_cli.test()
+
             # Format checks results
             checks_results = [
                 {
@@ -789,8 +861,13 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
                         logger.error(f"Failed to send notification to user {user_id}: {str(e)}")
 
             return validation_result
+        
+        except LockException:
+            logger.info("Validation skipped: lock busy for data contract %s", data_contract_id)
+            return {"error": "Validation already running for this data contract. Please try again shortly.", "code": "VALIDATION_LOCKED"}
+
         finally:
-            if os.path.exists(temp_file_path):
+            if temp_file_path  and os.path.exists(temp_file_path):
                 os.remove(temp_file_path)
     except DataContractModel.DoesNotExist:
         return {"error": "Data contract not found"}

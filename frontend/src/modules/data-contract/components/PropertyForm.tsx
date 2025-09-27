@@ -52,8 +52,8 @@ export const PropertyForm = ({
         <h4 className="font-semibold text-gray-900 flex items-center gap-2">
           <Plus className="w-4 h-4 text-primary" />
           {editingProperty !== null
-            ? t('createDataContract.sections.editProperty')
-            : t('createDataContract.sections.addNewProperty')}
+            ? t('dataContract.addDataContract.sections.editProperty')
+            : t('dataContract.addDataContract.sections.addNewProperty')}
         </h4>
         <button
           onClick={() => {
@@ -62,6 +62,7 @@ export const PropertyForm = ({
             setNewProperty({ name: '', logicalType: '', constraints: [] });
           }}
           className="p-1 hover:bg-gray-200 rounded"
+          data-testid="dc-prop-close"
         >
           <X className="w-4 h-4" />
         </button>
@@ -70,7 +71,7 @@ export const PropertyForm = ({
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.propertyName')}
+            {t('dataContract.addDataContract.labels.propertyName')}
           </label>
           <input
             type="text"
@@ -78,13 +79,16 @@ export const PropertyForm = ({
             onChange={(e) =>
               setNewProperty({ ...newProperty, name: e.target.value })
             }
-            placeholder={t('createDataContract.placeholders.propertyName')}
+            placeholder={t(
+              'dataContract.addDataContract.placeholders.propertyName'
+            )}
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
               newProperty.name &&
               !isValidObjectOrPropertyName(newProperty.name, t).isValid
                 ? 'border-red-500'
                 : 'border-gray-300'
             }`}
+            data-testid="dc-prop-name"
           />
           {newProperty.name &&
             !isValidObjectOrPropertyName(newProperty.name, t).isValid && (
@@ -96,7 +100,7 @@ export const PropertyForm = ({
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.logicalType')}
+            {t('dataContract.addDataContract.labels.logicalType')}
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
             {LOGICAL_TYPES.map((type) => {
@@ -114,12 +118,15 @@ export const PropertyForm = ({
                   }`}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
+                  data-testid={`dc-prop-type-${type.value}`}
                 >
                   <div className={`p-1 rounded ${type.color} text-white`}>
                     <TypeIcon className="w-3 h-3" />
                   </div>
                   <span className="text-xs sm:text-sm font-medium text-center">
-                    {t(`createDataContract.logicalTypes.${type.value}`)}
+                    {t(
+                      `dataContract.addDataContract.logicalTypes.${type.value}`
+                    )}
                   </span>
                 </motion.button>
               );
@@ -129,7 +136,7 @@ export const PropertyForm = ({
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.constraints')}
+            {t('dataContract.addDataContract.labels.constraints')}
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
             {AVAILABLE_CONSTRAINTS.map((constraint) => {
@@ -149,13 +156,14 @@ export const PropertyForm = ({
                   }`}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
+                  data-testid={`dc-prop-constraint-${constraint.value}`}
                 >
                   <div className={`p-1 rounded ${constraint.color} text-white`}>
                     <ConstraintIcon className="w-3 h-3" />
                   </div>
                   <span className="text-sm font-medium">
                     {t(
-                      `createDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
+                      `dataContract.addDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
                     )}
                   </span>
                   {isSelected && (
@@ -180,11 +188,12 @@ export const PropertyForm = ({
             className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            data-testid="dc-prop-save"
           >
             <Save className="w-4 h-4" />
             {editingProperty !== null
-              ? t('createDataContract.buttons.update')
-              : t('createDataContract.buttons.add')}
+              ? t('dataContract.addDataContract.buttons.update')
+              : t('dataContract.addDataContract.buttons.add')}
           </motion.button>
 
           <button
@@ -194,8 +203,9 @@ export const PropertyForm = ({
               setNewProperty({ name: '', logicalType: '', constraints: [] });
             }}
             className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            data-testid="dc-prop-cancel"
           >
-            {t('createDataContract.buttons.cancel')}
+            {t('dataContract.addDataContract.buttons.cancel')}
           </button>
         </div>
       </div>

@@ -69,7 +69,7 @@ export const Delete = ({
   const handleOk = (productId: string) => {
     deleteDataProduct(productId).then((res: any) => {
       if (res.error) {
-        toast.error(`${t('deleteDataProduct.deletionErrorMessage')}`, {
+        toast.error(`${t('dataProduct.delete.deletionErrorMessage')}`, {
           position: 'top-right',
         });
       } else {
@@ -85,7 +85,7 @@ export const Delete = ({
         <div className="border-t h-90 w-full">
           {associatedCharts.length > 0 && (
             <p className="bg-yellow-200 px-3 py-2 rounded-md mt-3 text-gray-500">
-              {t('deleteDataProduct.chartsWarningMessage')}
+              {t('dataProduct.delete.chartsWarningMessage')}
             </p>
           )}
 
@@ -102,24 +102,26 @@ export const Delete = ({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell>{t('chartTitle')}</TableHeaderCell>
+                    <TableHeaderCell>{t('charts.chartTitle')}</TableHeaderCell>
                     <MediaQuery minWidth={768}>
                       <TableHeaderCell>
-                        {t('visualizationType')}
+                        {t('charts.visualizationType')}
                       </TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1090}>
-                      <TableHeaderCell>{t('dataset')}</TableHeaderCell>
+                      <TableHeaderCell>{t('charts.dataset')}</TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1220}>
-                      <TableHeaderCell>{t('createdBy')}</TableHeaderCell>
+                      <TableHeaderCell>{t('charts.createdBy')}</TableHeaderCell>
                     </MediaQuery>
                     <MediaQuery minWidth={1350}>
-                      <TableHeaderCell>{t('createdOn')}</TableHeaderCell>
-                      <TableHeaderCell>{t('modifiedBy')}</TableHeaderCell>
+                      <TableHeaderCell>{t('charts.createdOn')}</TableHeaderCell>
+                      <TableHeaderCell>
+                        {t('charts.modifiedBy')}
+                      </TableHeaderCell>
                     </MediaQuery>
                     <TableHeaderCell className="text-right">
-                      {t('lastModified')}
+                      {t('charts.lastModified')}
                     </TableHeaderCell>
                   </TableRow>
                 </TableHead>
@@ -174,10 +176,10 @@ export const Delete = ({
 
           <div>
             <p className="mt-12 text-gray-500">
-              {t('deleteDataProduct.confirmationMessage')}
+              {t('dataProduct.delete.confirmationMessage')}
             </p>
             <TextInput
-              placeholder={t('deleteDataProduct.confirmationPlaceholder')}
+              placeholder={t('dataProduct.delete.confirmationPlaceholder')}
               value={confirmationText}
               onChange={(e) => setConfirmationText(e.target.value)}
               className="mt-4"
@@ -189,16 +191,16 @@ export const Delete = ({
               className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
               onClick={handleCancel}
             >
-              {t('deleteDataProduct.cancelButton')}
+              {t('dataProduct.delete.cancelButton')}
             </Button>
             <Button
               onClick={() => handleOk(productId)}
               className="bg-primary text-white border-0 mt-4"
               disabled={
-                confirmationText !== t('deleteDataProduct.deleteCommand')
+                confirmationText !== t('dataProduct.delete.deleteCommand')
               }
             >
-              {t('deleteDataProduct.deleteButton')}
+              {t('dataProduct.delete.deleteButton')}
             </Button>
           </div>
         </div>

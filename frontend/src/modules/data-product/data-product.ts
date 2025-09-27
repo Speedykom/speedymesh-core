@@ -51,6 +51,45 @@ export const dataProductApi: any = createApi({
       }),
       invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
+    createLightweightDataProduct: builder.mutation<
+      {
+        status: string;
+        data_product: DataProduct;
+        warning?: string;
+        superset_url?: string;
+      },
+      DataProductCreateUpdateRequest
+    >({
+      query: (dataProduct) => ({
+        url: '/dataproduct/create-lightweight/',
+        method: 'POST',
+        body: dataProduct,
+      }),
+      invalidatesTags: [{ type: 'DataProduct', id: 'LIST' }],
+    }),
+    checkDagStatus: builder.mutation<
+      {
+        status: 'pending' | 'success' | 'error';
+        message?: string;
+        superset_redirect_url?: string;
+      },
+      { id: string }
+    >({
+      query: ({ id }) => ({
+        url: `/dataproduct/${id}/check-dag-status/`,
+        method: 'POST',
+      }),
+    }),
+    batchDagStatus: builder.mutation<
+      { statuses: Record<string, string> },
+      { names: string[] }
+    >({
+      query: ({ names }) => ({
+        url: `/dataproduct/batch-dag-status/`,
+        method: 'POST',
+        body: { names },
+      }),
+    }),
     updateDataProduct: builder.mutation<
       void,
       { id: string; data: DataProductCreateUpdateRequest }
@@ -384,6 +423,7 @@ export const {
   useListDataProductsQuery,
   useGetDataProductQuery,
   useCreateDataProductMutation,
+  useCreateLightweightDataProductMutation,
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
   useGetDataProductsPermissionsQuery,
@@ -416,4 +456,6 @@ export const {
   useCreateDownloadTokenMutation,
   useListDownloadTokensQuery,
   useGenerateDownloadLinkQuery,
+  useCheckDagStatusMutation,
+  useBatchDagStatusMutation,
 } = dataProductApi;

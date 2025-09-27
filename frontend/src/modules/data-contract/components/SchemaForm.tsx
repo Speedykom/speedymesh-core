@@ -79,11 +79,11 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
               <Database className="w-4 h-4 text-blue-600" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-              {t('createDataContract.sections.objectName')}
+              {t('dataContract.addDataContract.sections.objectName')}
             </h3>
           </div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.dataObjectName')}
+            {t('dataContract.addDataContract.labels.dataObjectName')}
           </label>
           <input
             type="text"
@@ -91,13 +91,16 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             onChange={(e) =>
               onSchemaChange({ ...schema, name: e.target.value })
             }
-            placeholder={t('createDataContract.placeholders.objectName') || ''}
+            placeholder={
+              t('dataContract.addDataContract.placeholders.objectName') || ''
+            }
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
               schema.name &&
               !isValidObjectOrPropertyName(schema.name, t).isValid
                 ? 'border-red-500'
                 : 'border-gray-300'
             }`}
+            data-testid="dc-object-name"
           />
           {schema.name &&
             !isValidObjectOrPropertyName(schema.name, t).isValid && (
@@ -113,11 +116,11 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
               <Columns className="w-4 h-4 text-purple-600" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-              {t('createDataContract.sections.physicalType')}
+              {t('dataContract.addDataContract.sections.physicalType')}
             </h3>
           </div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('createDataContract.labels.physicalType')}
+            {t('dataContract.addDataContract.labels.physicalType')}
           </label>
           <div className="space-y-2">
             {DATA_OBJECT_TYPES.map((type) => {
@@ -138,6 +141,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                   }`}
                   whileHover={!type.disabled ? { scale: 1.02 } : {}}
                   whileTap={!type.disabled ? { scale: 0.98 } : {}}
+                  data-testid={`dc-physical-${type.value}`}
                 >
                   <TypeIcon className="w-4 h-4" />
                   <span className="font-medium">{type.label}</span>
@@ -161,7 +165,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
               <TableIcon className="w-4 h-4 text-gray-600" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-              {t('createDataContract.sections.properties')}
+              {t('dataContract.addDataContract.sections.properties')}
             </h3>
           </div>
 
@@ -170,9 +174,10 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors w-full sm:w-auto justify-center"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            data-testid="dc-add-property"
           >
             <Plus className="w-4 h-4" />
-            {t('createDataContract.buttons.addProperty')}
+            {t('dataContract.addDataContract.buttons.addProperty')}
           </motion.button>
         </div>
 
@@ -184,24 +189,25 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
+              data-testid="dc-props-list"
             >
               <div className="bg-gradient-to-r from-primary/5 to-primary/10 rounded-lg p-3 sm:p-4">
                 <div className="hidden lg:block">
                   <div className="grid grid-cols-12 gap-4 font-medium text-sm text-gray-700 mb-3 px-2">
                     <div className="col-span-4 flex items-center gap-2">
                       <Hash className="w-4 h-4 text-primary" />
-                      {t('createDataContract.labels.propertyName')}
+                      {t('dataContract.addDataContract.labels.propertyName')}
                     </div>
                     <div className="col-span-3 flex items-center gap-2">
                       <Database className="w-4 h-4 text-primary" />
-                      {t('createDataContract.labels.type')}
+                      {t('dataContract.addDataContract.labels.type')}
                     </div>
                     <div className="col-span-4 flex items-center gap-2">
                       <Shield className="w-4 h-4 text-primary" />
-                      {t('createDataContract.labels.constraints')}
+                      {t('dataContract.addDataContract.labels.constraints')}
                     </div>
                     <div className="col-span-1 text-center">
-                      {t('createDataContract.labels.actions')}
+                      {t('dataContract.addDataContract.labels.actions')}
                     </div>
                   </div>
 
@@ -259,6 +265,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                             className="p-1 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
+                            data-testid={`dc-prop-edit-${index}`}
                           >
                             <Edit3 className="w-4 h-4" />
                           </motion.button>
@@ -267,6 +274,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                             className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
+                            data-testid={`dc-prop-del-${index}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </motion.button>
@@ -303,6 +311,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                               className="p-2 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded"
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
+                              data-testid={`dc-prop-edit-${index}`}
                             >
                               <Edit3 className="w-4 h-4" />
                             </motion.button>
@@ -311,6 +320,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                               className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded"
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
+                              data-testid={`dc-prop-del-${index}`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </motion.button>

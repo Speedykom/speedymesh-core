@@ -84,7 +84,7 @@ export const MyPipelines = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else if (downloadError) {
-      toast.error(t('pipelineDownloadFailed'), { position: 'top-right' });
+      toast.error(t('dataPipelines.pipelineDownloadFailed'), { position: 'top-right' });
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
@@ -105,18 +105,18 @@ export const MyPipelines = () => {
 
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
-      title: `${t('deletePipeline.title')} ${name}`,
+      title: `${t('pipeline.delete.title')} ${name}`,
       Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
     });
 
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
       if (res.error) {
-        toast.error(t('savePipelineAsTemplate.errorMessage'), {
+        toast.error(t('pipeline.saveAsTemplate.errorMessage'), {
           position: 'top-right',
         });
       } else {
-        toast.success(t('savePipelineAsTemplate.successMessage'), {
+        toast.success(t('pipeline.saveAsTemplate.successMessage'), {
           position: 'top-right',
         });
       }
@@ -167,12 +167,12 @@ export const MyPipelines = () => {
             </div>
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("dataContract.creationDate")}: {formatDate(item.created)}
+                {t('dataContract.creationDate')}: {formatDate(item.created)}
               </p>
             )}
             {item && item.created && (
               <p className="text-sm text-gray-500">
-                {t("at")}: {formatTime(item.created)} UTC
+                {t('common.at')}: {formatTime(item.created)} UTC
               </p>
             )}
             <Callout
@@ -236,7 +236,7 @@ export const MyPipelines = () => {
     return (
       <div className="flex flex-col sm:flex-row justify-between items-center mt-4 space-y-2 sm:space-y-0">
         <div className="text-sm">
-          {start} - {end} {t('of')} {total_items}
+          {start} - {end} {t('pagination.of')} {total_items}
         </div>
         <div className="flex gap-2">
           <Button
@@ -244,17 +244,17 @@ export const MyPipelines = () => {
             disabled={page === 1 || isFetching}
             onClick={() => setCurrentPage((p) => p - 1)}
           >
-            &larr; {t('prev')}
+            &larr; {t('pagination.prev')}
           </Button>
           <span className="mx-2">
-            {t('page')} {page} {t('of')} {total_pages}
+            {t('pagination.page')} {page} {t('pagination.of')} {total_pages}
           </span>
           <Button
             size="xs"
             disabled={page === total_pages || isFetching}
             onClick={() => setCurrentPage((p) => p + 1)}
           >
-            {t('next')} &rarr;
+            {t('pagination.next')} &rarr;
           </Button>
         </div>
       </div>
@@ -277,7 +277,7 @@ export const MyPipelines = () => {
                   <Plus size={50} className="text-primary" strokeWidth={2.5} />
                 </div>
                 <span className="text-base font-medium text-primary-600">
-                  {t('createPipeline')}
+                  {t('pipeline.actions.createPipeline')}
                 </span>
               </button>
             </>
@@ -287,7 +287,7 @@ export const MyPipelines = () => {
               className="bg-primary"
               onClick={() => setUploadDrawer(true)}
             >
-              {t('uploadPipeline')}
+              {t('pipeline.actions.uploadPipeline')}
             </Button>
           )}
         </div>
@@ -298,17 +298,17 @@ export const MyPipelines = () => {
           {isFetching && (
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-              <span>{t('Searching...')}</span>
+              <span>{t('pipeline.search.Searching')}</span>
             </div>
           )}
           {searchQuery && searchQuery.length === 1 && (
             <div className="text-xs text-gray-500">
-              {t('Type at least 2 characters')}
+              {t('pipeline.search.typeAtLeastTwoChars')}
             </div>
           )}
           {searchQuery && searchQuery.length >= 2 && (
             <div className="text-sm text-gray-600">
-              {t('Searching for')}: "{searchQuery}"
+              {t('pipeline.search.SearchingFor')}: "{searchQuery}"
             </div>
           )}
         </div>
@@ -320,13 +320,13 @@ export const MyPipelines = () => {
           placeholder={t('createProduct.placeholderSelect')}
           onValueChange={(value) => {
             setFilterValue(value);
-            setFilterField(value && value !== "all" ? "check_status" : "")
+            setFilterField(value && value !== 'all' ? 'check_status' : '');
             setCurrentPage(1); // Reset to first page when filter changes
           }}
         >
-          <SelectItem value="all">{t('listPipeline.all')}</SelectItem>
-          <SelectItem value="success">{t('listPipeline.valid')}</SelectItem>
-          <SelectItem value="failed">{t('listPipeline.invalid')}</SelectItem>
+          <SelectItem value="all">{t('pipeline.list.all')}</SelectItem>
+          <SelectItem value="success">{t('pipeline.list.valid')}</SelectItem>
+          <SelectItem value="failed">{t('pipeline.list.invalid')}</SelectItem>
         </Select>
       </div>
 
@@ -336,7 +336,7 @@ export const MyPipelines = () => {
       <UploadFilesModal
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
-        uploadSuccess={() => toast.success(t('FileUploadSuccess'))}
+        uploadSuccess={() => toast.success(t('pipeline.upload.fileUpload.success'))}
       />
       <AddPipeline
         state={drawer}

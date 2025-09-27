@@ -64,7 +64,7 @@ export const UploadPipeline = ({
         toast.error(message, { position: 'top-right' });
         return;
       }
-      toast.success(t('pipelineCreatedSuccessfully'), {
+      toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
         position: 'top-right',
       });
       cancel();
@@ -108,7 +108,7 @@ export const UploadPipeline = ({
             Uploading...
           </div>
         ) : (
-          t('upload')
+          t('pipeline.upload.fileUpload.upload')
         )}
       </Button>
       <Button
@@ -116,14 +116,14 @@ export const UploadPipeline = ({
         disabled={isLoading}
         className="w-full sm:w-auto bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-6 py-2.5 rounded-lg transition-colors duration-200"
       >
-        {t('cancel')}
+        {t('buttons.cancel')}
       </Button>
     </div>
   );
 
   return (
     <Drawer
-      title={t('uploadPipeline')}
+      title={t('pipeline.actions.uploadPipeline')}
       isOpen={state}
       onClose={cancel}
       placement="right"
@@ -137,24 +137,25 @@ export const UploadPipeline = ({
               className="block text-sm font-medium text-gray-700 mb-2"
               htmlFor="name"
             >
-              {t('pipelineName')} <span className="text-red-500">*</span>
+              {t('pipeline.upload.pipelineName')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <TextInput
               {...register('name', {
                 required: {
                   value: true,
-                  message: t('pipelineNameRequired'),
+                  message: t('pipeline.validation.pipelineNameRequired'),
                 },
                 pattern: {
                   value: permittedCharactersRegex,
-                  message: t('pipelineInvalidName'),
+                  message: t('pipeline.validation.pipelineInvalidName'),
                 },
               })}
               error={!!errors.name}
               errorMessage={errors?.name?.message?.toString()}
               type="text"
               className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
-              placeholder={t('enterPipelineName')}
+              placeholder={t('pipeline.upload.enterPipelineName')}
             />
           </div>
 
@@ -163,26 +164,28 @@ export const UploadPipeline = ({
               className="block text-sm font-medium text-gray-700 mb-2"
               htmlFor="description"
             >
-              Description <span className="text-red-500">*</span>
+              {t('pipeline.upload.description')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <TextInput
               {...register('description', {
                 required: {
                   value: true,
-                  message: t('descRequired'),
+                  message: t('pipeline.validation.descRequired'),
                 },
               })}
               error={!!errors.description}
               errorMessage={errors?.description?.message?.toString()}
               type="text"
               className="w-full rounded-lg border-gray-300 focus:border-primary focus:ring-primary shadow-sm"
-              placeholder={t('enterDesc')}
+              placeholder={t('pipeline.upload.enterDesc')}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Pipeline File <span className="text-red-500">*</span>
+              {t('pipeline.upload.fileUpload.pipelineFile')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <div
               {...getRootProps()}
@@ -201,17 +204,21 @@ export const UploadPipeline = ({
                 </div>
                 <p className="text-lg font-medium text-gray-900 mb-2">
                   {isDragActive
-                    ? 'Drop pipeline file here'
-                    : 'Upload pipeline file'}
+                    ? t('pipeline.upload.fileUpload.dropPipelineFileHere')
+                    : t('pipeline.upload.fileUpload.uploadPipelineFile')}
                 </p>
                 <p className="text-sm text-gray-500 mb-4">
-                  {isDragActive ? 'Release to upload' : t('fileUploadDesc')}
+                  {isDragActive
+                    ? t('pipeline.upload.fileUpload.releaseToUpload')
+                    : t('pipeline.upload.fileUpload.fileUploadDesc')}
                 </p>
                 <div className="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors duration-200">
-                  Choose File
+                  {t('pipeline.upload.fileUpload.chooseFile')}
                 </div>
                 <p className="text-xs text-gray-400 mt-3">
-                  Supported formats: .hop files only
+                  {t(
+                    'pipeline.upload.fileUpload.supported-formats-hop-files-only'
+                  )}
                 </p>
               </div>
             </div>
@@ -221,7 +228,7 @@ export const UploadPipeline = ({
                 <div className="flex items-center gap-2 mb-3">
                   <LuCheckCircle className="w-5 h-5 text-green-500" />
                   <h4 className="font-medium text-gray-900">
-                    {t('selectedFiles')}
+                    {t('pipeline.upload.fileUpload.selectedFiles')}
                   </h4>
                 </div>
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">

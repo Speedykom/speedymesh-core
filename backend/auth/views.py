@@ -27,6 +27,16 @@ from base64 import b64decode
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
 
+import docker
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
+from hop.views import redis_client_for_hop
+import json
+
+minio_access_key = os.getenv("MINIO_ACCESS_KEY")
+minio_secret_key = os.getenv("MINIO_SECRET_KEY")
+minio_host = os.getenv("MINIO_HOST")
+
+
 logger = logging.getLogger(__name__)
 
 class KeycloakTokenAPI(APIView):
@@ -134,13 +144,27 @@ class Logout (APIView):
         """
         Endpoint for loggin out
         """
+        client = docker.from_env()
         # Invalidate the user's token
         keycloak_openid = get_keycloak_openid()
         token = request.headers.get('Authorization').split(' ')[1]
+                
+        id_of_user = jwt.decode(token, options={"verify_signature": False}).get("sub")
+
+        keycloak_admin = get_keycloak_admin()
+        user_payload = keycloak_admin.get_user(id_of_user)
+
+
+        username = user_payload.get("username")
+        
+        container = client.containers.get(f"hop_instance_of_{username}")
+        container.stop(timeout=0)
+        container.remove(force=True)
+
         keycloak_openid.logout(token)
-            
         # Clear the session
         request.session.flush() 
+        return Response("logout successful", status=status.HTTP_200_OK)
 
 class KeyCloakLoginAPI(APIView):
     permission_classes = [AllowAny]
@@ -158,7 +182,12 @@ class KeyCloakLoginAPI(APIView):
         """
         Endpoint for authenticating with Keycloak (exchange code for token)
         """
+        redis_queue_name = "hop_waiting_queue"
+        
         try:
+            nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
+            base_image_of_hop_instance = "speedykom/speedy-hop-custom:1.0"
+
             config = settings.KEYCLOAK_CONFIG
             keycloak = get_keycloak_openid(request)
 
@@ -176,36 +205,166 @@ class KeyCloakLoginAPI(APIView):
                 redirect_uri=config["KEYCLOAK_REDIRECT_URI"] + "/",
                 scope="openid email profile offline_access roles",
             )
-            if credentials:
-                logger.info(f"Successfully obtained credentials for authentication code")
-                keycloak_admin = get_keycloak_admin()
-                client_id = config['KEYCLOAK_CLIENT_ID']
-                client_id = keycloak_admin.get_client_id(client_id)
-                client_authz_settings = keycloak_admin.get_client_authz_settings(client_id=client_id)
-                keycloak.authorization.load_config(client_authz_settings)
-                user_permissions = keycloak.get_permissions(credentials['access_token'])
-                if user_permissions is None:
-                    logger.error("No permissions returned for user")
-                    return Response(
-                        {"result": "Authentication failed - no user permissions available"}, status=status.HTTP_401_UNAUTHORIZED
-                    )
-                credentials["permissions"] = map(lambda p: {'name': p.name, 'scopes': p.scopes}, user_permissions)
 
-                active_sessions = get_number_of_logged_in_users()
-                total_instances = len(user_instances) + len(available_instances)
-                if active_sessions > total_instances:
+            if not credentials:
+                print("invalid credentials received")
+                return Response(
+                    {"result": "authentication failed, invalid credentials"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            keycloak_admin = get_keycloak_admin()
+            client_id = config['KEYCLOAK_CLIENT_ID']
+            client_id = keycloak_admin.get_client_id(client_id)
+            client_authz_settings = keycloak_admin.get_client_authz_settings(client_id=client_id)
+            keycloak.authorization.load_config(client_authz_settings)
+
+            user_permissions = keycloak.get_permissions(credentials['access_token'])
+            if user_permissions is None:
+                logger.error("No permissions returned for user")
+                return Response(
+                    {"result": "Authentication failed - no user permissions available"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            credentials["permissions"] = list(map(lambda p: {'name': p.name, 'scopes': p.scopes}, user_permissions))
+
+            username_suffix = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("preferred_username")
+            user_id = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("sub")
+
+            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
+            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
+            minio_host = os.getenv("MINIO_HOST")
+            if not all([minio_access_key, minio_secret_key, minio_host]):
+                logger.error("Missing MinIO environment variables")
+                return Response({"result": "Missing MinIO credentials"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            client = docker.from_env()
+
+            # ensure the network exists
+            try:
+                client.networks.get("backup_network")
+            except docker.errors.APIError:
+                client.networks.create("backup_network", driver="bridge")
+            
+            hop_instance_used_ports = set()
+            assigned_port = 0            
+            try:
+                containers = client.containers.list(filters={"name": "hop_instance_of_"})
+                for container in containers:
+                    ports = container.attrs['NetworkSettings']['Ports']
+                    if ports:
+                        for port_name, bindings_list in ports.items():
+                            if bindings_list:
+                                for binding in bindings_list:
+                                    host_port = binding.get('HostPort')
+                                    hop_instance_used_ports.add(host_port)
+
+
+                number_of_running_hop_instances = len(containers)
+                hop_instance_string = f"hop_instance_of_{username_suffix}"
+                current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
+
+                current_container_found = any(f"hop_instance_of_{username_suffix}" in container.name for container in containers)
+
+                MAX_RUNNING_INSTANCES = nb_instances
+                is_instance_allowed = True
+                if (hop_instance_string not in current_queue) and ( not current_container_found ) and (number_of_running_hop_instances >= MAX_RUNNING_INSTANCES):
+                    redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
+                    is_instance_allowed = False
+                    
+
+                for i in range(MAX_RUNNING_INSTANCES + 1):
+                    potential_port = str(61000 + i)
+                    if potential_port not in hop_instance_used_ports:
+                        assigned_port = potential_port
+                        break
+
+                if is_instance_allowed:
+                    # check if container already exists (running or stopped)
+                    container = None
+                    is_new_container = False
+                    
                     try:
-                        assigned_id = get_assigned_instance()
-                        start_hop_container(assigned_hop_id=assigned_id)
-                    except Exception:
-                        pass
-                
-                return Response(credentials, status=status.HTTP_200_OK)
+                        container = client.containers.get(hop_instance_string)
+                        
+                        # if container exists but is stopped, start it
+                        if container.status != 'running':
+                            container.start()
+                        else:
+                            print(f"container {container.name} is already running")
+                            
+                    except docker.errors.NotFound:
+                        # container doesn't exist => create a new one
+                        print(f"Creating new container: {hop_instance_string}")
+                        is_new_container = True
+                        container = client.containers.run(
+                            base_image_of_hop_instance,
+                            tty=True,
+                            name=hop_instance_string,
+                            detach=True,
+                            ports={'8080/tcp': int(assigned_port)},
+                            user="0",
+                            mem_limit="3.8g",
+                            network="backup_network",
+                            environment={
+                                "USER_ID": user_id,
+                                "MINIO_ACCESS_KEY": minio_access_key,
+                                "MINIO_SECRET_KEY": minio_secret_key,
+                                "MINIO_HOST": minio_host,
+                                "HOP_OPTIONS": "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
+                            }
+                        )
 
-            return Response({"result": "Authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
+                    # setup for new containers
+                    if is_new_container:
+                        download_commonsNetJar_cmd = "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/commons-net-3.8.0.jar" 
+                        download_result = container.exec_run(download_commonsNetJar_cmd)
+                        
+                        if download_result.exit_code != 0: 
+                            print(f"failed to  download FTP jar: {download_result.output.decode()}") 
+                        else: 
+                            print("minio FTP package jar downloaded successfully")
+
+                        project_root = "/usr/local/tomcat/webapps/ROOT/config/projects"
+                        project_path = f"{project_root}/default"
+                        container.exec_run(f"mkdir -p {project_path}")
+                        hop_projects_json = {
+                            "projects": [
+                                {
+                                    "name": "default",
+                                    "description": f"User-specific Hop project for {username_suffix}",
+                                    "filename": project_path,
+                                    "default": True
+                                }
+                            ]
+                        }
+                        hop_projects_content = json.dumps(hop_projects_json, indent=2)
+                        container.exec_run(f"bash -c 'cat > /usr/local/tomcat/webapps/ROOT/config/hop-projects.json << \"EOF\"\n{hop_projects_content}\nEOF'")
+                        container.exec_run(f"mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
+                        external_files_path = f"{project_path}/external_files"
+                        container.exec_run(f"mkdir -p {external_files_path}")
+
+                        ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
+                        download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
+                        if download_result.exit_code != 0:
+                            print(f"failed to download external files from FTP: {download_result.output.decode()}")
+                        else:
+                            print("external files downloaded successfully from FTP")
+                        
+                        container.restart()
+
+            except Exception as e:
+                return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+            return Response(credentials, status=status.HTTP_200_OK)
+
         except Exception as e:
             logger.error(f"Login failed with exception: {str(e)}")
-            return Response({"result": "Authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
+            print(f"Login failed with exception: {str(e)}")
+            return Response({"result": "authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
+
+
 
     """API to refresh and update keycloak access token
     """

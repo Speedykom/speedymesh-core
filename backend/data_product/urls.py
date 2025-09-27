@@ -21,12 +21,28 @@ urlpatterns = [
         'post': 'create'
     }), name='data-products-list'),
 
+    # Create a lightweight data product
+    path("/create-lightweight/", DataProductViewSet.as_view({
+        'post': 'create_lightweight'
+    }), name='data-product-create-lightweight'),
+
+    # Batch DAG status for multiple DataProducts (custom action)
+    # IMPORTANT: must be before the dynamic '/<str:pk>/' route
+    path("/batch-dag-status/", DataProductViewSet.as_view({
+        'post': 'batch_dag_status'
+    }), name='data-product-batch-dag-status'),
+
     # Retrieve, update, or delete a specific DataProduct by its ID
     path("/<str:pk>/", DataProductViewSet.as_view({
         'get': 'get',
         'put': 'update',
         'delete': 'destroy'
     }), name='data-product-detail'),
+
+    # Check DAG status for a specific DataProduct (custom action)
+    path("/<str:pk>/check-dag-status/", DataProductViewSet.as_view({
+        'post': 'check_dag_status'
+    }), name='data-product-check-dag-status'),
 
     # List versions of a specific Data Product YAML metadata representation
     path("/<str:pk>/<str:object_name>/versions/", DataProductViewSet.as_view({

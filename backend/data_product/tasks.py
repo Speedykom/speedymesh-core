@@ -3,7 +3,7 @@ import logging
 from django.db import transaction
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma, get_team_admins, assign_role_to_user, assign_role_to_team, DataProductScope
 
-def trigger_keycloak_role_setup(data_product, current_user, notification_service):
+def trigger_keycloak_resource_creation(data_product, user_id):
     """
     Once the DataProduct save is committed, fire off a daemon thread
     that creates Keycloak roles exactly as in `views.create()`,
@@ -23,7 +23,7 @@ def trigger_keycloak_role_setup(data_product, current_user, notification_service
                 "attributes": {
                     "team_id": data_product.team_id,
                     "access_type": data_product.access_type,
-                    "creator": current_user["id"]
+                    "creator": user_id
                 }
             }
             resource_set = keycloak_uma.resource_set_create(resource)

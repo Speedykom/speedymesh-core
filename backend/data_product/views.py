@@ -60,7 +60,7 @@ from .serializers import (
     ExposedDataProductSerializer,
     FileMetadataSerializer,
 )
-from .tasks import trigger_keycloak_role_setup
+from .tasks import trigger_keycloak_resource_creation
 
 
 
@@ -347,7 +347,7 @@ class DataProductViewSet(ViewSet):
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
+            trigger_keycloak_resource_creation(data_product, current_user["id"])
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

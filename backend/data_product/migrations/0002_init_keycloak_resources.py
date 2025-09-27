@@ -4,7 +4,7 @@ from django.db import migrations
 import json
 
 from django.conf import settings
-from data_product.tasks import trigger_keycloak_role_setup
+from data_product.tasks import trigger_keycloak_resource_creation
 from data_product.models import DataProduct
 
 from utils.keycloak_auth import get_keycloak_admin, grant_consume_permission_to_user, grant_consume_permission_to_team, get_all_teams
@@ -307,7 +307,7 @@ def create_data_product_resources():
 
     teams = get_all_teams()
     for data_product in all_data_products:
-        trigger_keycloak_role_setup(data_product,data_product.owner_id)
+        trigger_keycloak_resource_creation(data_product,data_product.owner_id)
         users = list_users_with_consumer_role_on_data_product(data_product.id)
         for user_id in users:
             grant_consume_permission_to_user(user_id,data_product.id)

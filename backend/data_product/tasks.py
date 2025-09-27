@@ -38,7 +38,7 @@ def trigger_keycloak_resource_creation(data_product, user_id):
     )
 
 
-def trigger_notify_users_of_data_product_creation(data_product, current_user, notification_service)
+def trigger_notify_users_of_data_product_creation(data_product, current_user, notification_service):
 
     def async_notify():
         try:

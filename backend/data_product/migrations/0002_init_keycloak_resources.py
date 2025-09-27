@@ -30,9 +30,7 @@ def rollback_keycloak_changes(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    dependencies = [
-        ('data_product', '0001_initial'),
-    ]
+    dependencies = []
 
     operations = [
         migrations.RunPython(apply_keycloak_changes, rollback_keycloak_changes)

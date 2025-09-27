@@ -299,13 +299,13 @@ class HopProxyAPIView(APIView):
             local = False
             user_id = retrieve_current_user_id(request)
             user_payload = get_user_by_id(user_id)
-            container_name = f"hop_instance_of_{user_payload['username']}"
+            hop_instance_string = f"hop_instance_of_{user_payload['username']}"
 
             client = docker.from_env()
             backend_url = request.get_host()
             
-            # total number of hop instances running
-            containers = client.containers.list(filters={"name": "hop_instance_of_"})
+            # total number of hop instances running (filter by hop_instance label)
+            containers = client.containers.list(filters={"label": "hop_instance"})
             number_of_running_hop_instances = len(containers)
 
             # get the public IP address (for production use only)
@@ -317,35 +317,41 @@ class HopProxyAPIView(APIView):
                 host = "127.0.0.1"
 
             container_info = None
-            try:
-                container = client.containers.get(container_name)
-                host_port = container.ports.get('8080/tcp', [])[0].get('HostPort')
-                print(f"container {container.name} is {container.status} on port {host_port}")
-                if container.status == "running":
+            
+            user_container = None
+            all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
+            for container in all_containers:
+                if container.labels.get('hop_instance') == hop_instance_string:
+                    user_container = container
+                    break
+            
+            if user_container:
+                assigned_port = user_container.labels.get('assigned_port')
+                print(f"container with hop_instance {hop_instance_string} is {user_container.status} on assigned port {assigned_port}")
+                
+                if user_container.status == "running" and assigned_port:
                     container_info = {
-                        "name": container.name,
-                        "status": container.status,
-                        # for debugging purposes only
-                        "port": int(host_port) if host_port else None,
+                        "name": user_container.name,
+                        "status": user_container.status,
+                        "hop_instance": hop_instance_string,
+                        "port": int(assigned_port),
                     }
-            except Exception:
-                container_info = None
 
             # local
             if local:
-              return Response({
-                  'status': 'success',
-                  'user': user_payload["username"],
-                  'container': container_info,
-                  "hop_web_ui_url": f"http://{host}:{container_info['port']}/ui" if container_info else None
-              }, status=200)
+                return Response({
+                    'status': 'success',
+                    'user': user_payload["username"],
+                    'container': container_info,
+                    "hop_web_ui_url": f"http://{host}:{container_info['port']}/ui" if container_info else None
+                }, status=200)
             
             # server
             return Response({
                 'status': 'success',
                 'user': user_payload["username"],
                 'container': container_info,
-                "hop_web_ui_url": f"/hop/{container_info['port'] - 61000}/"
+                "hop_web_ui_url": f"/hop/{container_info['port'] - 61000}/" if container_info else None
             }, status=200)
 
         except Exception as e:

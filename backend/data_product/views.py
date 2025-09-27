@@ -67,7 +67,7 @@ from .serializers import (
     FileMetadataSerializer,
     LightweightDataProductSerializer,
 )
-from .tasks import trigger_keycloak_resource_creation
+from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
 
 
 
@@ -458,6 +458,7 @@ class DataProductViewSet(ViewSet):
                 # Ensure the creator has roles on the newly created product
                 try:
                     trigger_keycloak_resource_creation(data_product, current_user['id'])
+                    trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
                 except Exception as role_e:
                     pass
                 
@@ -814,7 +815,8 @@ class DataProductViewSet(ViewSet):
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
+            trigger_keycloak_resource_creation(data_product, current_user['id'])
+            trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

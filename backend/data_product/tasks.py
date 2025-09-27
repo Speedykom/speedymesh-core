@@ -1,13 +1,12 @@
 import threading
 import logging
 from django.db import transaction
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma, get_team_admins, assign_role_to_user, assign_role_to_team, DataProductScope
+from utils.keycloak_auth import get_keycloak_uma, get_team_admins, DataProductScope
 
 def trigger_keycloak_resource_creation(data_product, user_id):
     """
     Once the DataProduct save is committed, fire off a daemon thread
-    that creates Keycloak roles exactly as in `views.create()`,
-    wires composites, assigns to users/teams, and sends notifications.
+    that creates Keycloak resource for data product.
     """
     def async_setup():
         try:
@@ -37,3 +36,57 @@ def trigger_keycloak_resource_creation(data_product, user_id):
     transaction.on_commit(
         lambda: threading.Thread(target=async_setup, daemon=True).start()
     )
+
+
+def trigger_notify_users_of_data_product_creation(data_product, current_user, notification_service)
+
+    def async_notify():
+        try:
+            if data_product.access_type == "public":
+                admins = get_team_admins(data_product.team_id)
+                for admin in admins:
+                    if admin["id"] != current_user["id"]:
+                        notification_service.notify_user_sync(
+                            user_id=admin["id"],
+                            message=(
+                                f"New data product '{data_product.name}' "
+                                f"has been created in your team by "
+                                f"{current_user.get('username','Unknown')}"
+                            ),
+                            title="New Data Product",
+                            notification_type="DataProductChanged"
+                        )
+            elif data_product.access_type == "teamonly":
+                admins = get_team_admins(data_product.team_id)
+                for admin in admins:
+                    if admin["id"] != current_user["id"]:
+                        notification_service.notify_user_sync(
+                            user_id=admin["id"],
+                            message=(
+                                f"New data product '{data_product.name}' "
+                                f"has been created in your team by "
+                                f"{current_user.get('username','Unknown')}"
+                            ),
+                            title="New Data Product",
+                            notification_type="DataProductChanged"
+                        )
+            notification_service.notify_user_sync(
+                user_id=current_user["id"],
+                message=(
+                    f"You have successfully created the data product: "
+                    f"{data_product.name}"
+                ),
+                title="Data Product Created",
+                notification_type="SUCCESS"
+            )
+
+        except Exception:
+            logging.exception(
+                "[async notify users] failed"
+            )
+
+    # ensure this only runs after the DataProduct save transaction commits
+    transaction.on_commit(
+        lambda: threading.Thread(target=async_notify, daemon=True).start()
+    )
+    

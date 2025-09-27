@@ -756,7 +756,7 @@ def trigger_validation(data_contract_id, parquet_file_storage_details, data_prod
 
         temp_file_path = None
         try:
-            with validation_lock(f"/tmp/datacontract_{data_contract_id}.lock", timeout=60):
+            with validation_lock(os.path.join(tempfile.gettempdir(), f"datacontract_{data_contract_id}.lock"), timeout=60):
                 # Dynamically update the servers field with the provided location and filepath
                 updated_servers = data_contract_dict['servers'][0].copy()  # Base server config
                 updated_servers.update({

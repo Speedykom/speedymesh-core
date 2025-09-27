@@ -250,22 +250,21 @@ class KeyCloakLoginAPI(APIView):
             hop_instance_used_ports = set()
             assigned_port = 0            
             try:
-                containers = client.containers.list(filters={"name": "hop_instance_of_"})
+                containers = client.containers.list(filters={"label": "hop_instance"})
+                
+                current_container_found = False
                 for container in containers:
-                    ports = container.attrs['NetworkSettings']['Ports']
-                    if ports:
-                        for port_name, bindings_list in ports.items():
-                            if bindings_list:
-                                for binding in bindings_list:
-                                    host_port = binding.get('HostPort')
-                                    hop_instance_used_ports.add(host_port)
-
+                    container_labels = container.labels
+                    
+                    if 'assigned_port' in container_labels:
+                        hop_instance_used_ports.add(container_labels['assigned_port'])
+                    
+                    if container_labels.get('hop_instance') == f"hop_instance_of_{username_suffix}":
+                        current_container_found = True
 
                 number_of_running_hop_instances = len(containers)
                 hop_instance_string = f"hop_instance_of_{username_suffix}"
                 current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
-
-                current_container_found = any(f"hop_instance_of_{username_suffix}" in container.name for container in containers)
 
                 MAX_RUNNING_INSTANCES = nb_instances
                 is_instance_allowed = True
@@ -281,22 +280,27 @@ class KeyCloakLoginAPI(APIView):
                         break
 
                 if is_instance_allowed:
-                    # check if container already exists (running or stopped)
+                    # check if container already exists (running or stopped) by searching through containers with hop_instance label
                     container = None
                     is_new_container = False
                     
-                    try:
-                        container = client.containers.get(hop_instance_string)
-                        
-                        # if container exists but is stopped, start it
+                    # find container by hop_instance label value
+                    existing_container = None
+                    all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
+                    for cont in all_containers:
+                        if cont.labels.get('hop_instance') == hop_instance_string:
+                            existing_container = cont
+                            break
+                    
+                    if existing_container:
+                        container = existing_container
                         if container.status != 'running':
                             container.start()
                         else:
                             print(f"container {container.name} is already running")
-                            
-                    except docker.errors.NotFound:
+                    else:
                         # container doesn't exist => create a new one
-                        print(f"Creating new container: {hop_instance_string}")
+                        print(f"Creating new container with hop_instance: {hop_instance_string}")
                         is_new_container = True
                         container = client.containers.run(
                             base_image_of_hop_instance,
@@ -314,7 +318,10 @@ class KeyCloakLoginAPI(APIView):
                                 "HOP_OPTIONS": "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
                             },
                             ports=None,
-                            labels={"hop_instance": hop_instance_string}
+                            labels={
+                                "hop_instance": hop_instance_string,
+                                "assigned_port": assigned_port,
+                            }
                         )
 
                     # setup for new containers

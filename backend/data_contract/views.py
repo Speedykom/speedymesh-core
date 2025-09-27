@@ -301,17 +301,25 @@ class DataContractViewSet(ViewSet):
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
                     user_id=admin_id,
-                    message=f"Data contract '{contract_name}' has been deleted by {owner_name}.",
-                    title="Data Contract Deleted",
-                    notification_type="DataContractChanged"
+                    message="",
+                    title="Data Contract",
+                    notification_type="DataContractChanged",
+                    metadata={
+                        "i18n_key": "notifications.dataContract.deletedAdmin",
+                        "params": {"name": contract_name, "username": owner_name},
+                    },
                 )
                 
-            # Notify the owner about the successful deletion
+            # Notify the owner about the successful deletion (concise, translatable)
             self.notification_service.notify_user_sync(
                 user_id=owner_id,
-                message=f"You have successfully deleted the data contract: {contract_name}",
-                title="Data Contract Deleted",
-                notification_type="SUCCESS"
+                message="",
+                title="Data Contract",
+                notification_type="SUCCESS",
+                metadata={
+                    "i18n_key": "notifications.dataContract.deletedOwner",
+                    "params": {"name": contract_name},
+                },
             )
             return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -418,21 +426,18 @@ class DataContractViewSet(ViewSet):
                     for admin in admins:
                         if admin['id'] != owner_id:  # Avoid notifying the owner twice.
                             unique_admin_ids.add(admin['id'])
-            # Send notifications to all unique team admins.
+            # Send concise admin notifications only (no verbose owner success notification)
             for admin_id in unique_admin_ids:
                 self.notification_service.notify_user_sync(
                     user_id=admin_id,
-                    message=f"New data contract '{new_data_contract.name}' has been created by {owner_name}.",
-                    title="New Data Contract",
-                    notification_type="DataContractChanged"
+                    message="",  # message will be rendered from i18n metadata
+                    title="Data Contract",
+                    notification_type="DataContractChanged",
+                    metadata={
+                        "i18n_key": "notifications.dataContract.createdAdmin",
+                        "params": {"name": new_data_contract.name, "username": owner_name},
+                    },
                 )
-                
-            self.notification_service.notify_user_sync(
-                user_id=owner_id,
-                message=f"You have successfully created the data contract: {new_data_contract.name}",
-                title="Data Contract Created",
-                notification_type="SUCCESS"
-            )
 
             # Log data contract creation event
             log_data_contract_created(

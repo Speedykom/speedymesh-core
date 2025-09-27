@@ -1170,7 +1170,17 @@
     "title": "Notifications",
     "today": "Aujourd'hui",
     "unread": "{{count}} non lue",
-    "yesterday": "Hier"
+    "yesterday": "Hier",
+    "showMore": "Afficher plus",
+    "showLess": "Afficher moins",
+    "dataContract": {
+      "createdAdmin": "Nouveau contrat de données '{{name}}' créé par {{username}}.",
+      "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}.",
+      "deletedOwner": "Vous avez supprimé avec succès le contrat de données : {{name}}."
+    },
+    "dataProduct": {
+      "deletedTeam": "Le produit de données d'équipe '{{name}}' a été supprimé par {{username}}."
+    }
   },
   "orchestration": {
     "backupRestoreSummary": "Résumé",

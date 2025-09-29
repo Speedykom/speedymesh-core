@@ -286,21 +286,9 @@ export const QualityCheckForm = ({
               </TableBody>
             </Table>
           ) : (
-            // Simple empty-state when there are no quality checks yet
             <div className="border border-dashed border-yellow-300 bg-yellow-50/50 rounded-lg p-6 text-sm text-yellow-800">
               {t('dataContract.addDataContract.noQualityChecksAdded') ||
                 'No quality checks added yet.'}{' '}
-              {!isAddingQualityCheck && (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingQualityCheck(true)}
-                  className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded border border-yellow-400 hover:bg-yellow-100"
-                >
-                  <Plus className="w-3 h-3" />
-                  {t('dataContract.addDataContract.addQualityCheckButton') ||
-                    'Add quality check'}
-                </button>
-              )}
             </div>
           )}
         </div>

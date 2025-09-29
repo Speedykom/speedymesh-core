@@ -184,6 +184,8 @@ class SupersetOperator(BaseOperator):
             db_name=db_id,
             owner_id=superset_user_id
         )
+
+    client.grant_dataset_access_to_role('{{dag_display_name}}_consumer','{{dag_display_name}}',  dataset_id)
     self.xcom_push(context, 'superset_dataset_id', dataset_id)
     self.xcom_push(context, 'superset_dataset_url', explore_url)
 

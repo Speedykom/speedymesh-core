@@ -34,6 +34,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
 }) => {
   const [pipelineName, setPipelineName] = useState<string>(initialPipelineName);
   const [isPreviewMode, setIsPreviewMode] = useState<boolean>(true);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [isEditing, setIsEditing] = useState<boolean>(false);
@@ -61,7 +62,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     if (!permittedCharactersRegex.test(name)) {
       setNameError(
         t(
-          'pipelineInvalidName',
+          'pipeline.validation.pipelineInvalidName',
           'Pipeline name cannot contain spaces or special characters'
         )
       );
@@ -247,7 +248,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
         (r) => r.status === 'fulfilled' && r.value === true
       );
       if (allSucceeded) {
-        toast.success(t('FileUploadSuccess'));
+        toast.success(t('pipeline.upload.fileUpload.success'));
       } else {
         setUploadError(t('hopUploadModal.uploadError'));
       }
@@ -275,7 +276,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     if (!permittedCharactersRegex.test(pipelineName)) {
       setNameError(
         t(
-          'pipelineInvalidName',
+          'pipeline.validation.pipelineInvalidName',
           'Pipeline name cannot contain spaces or special characters'
         )
       );
@@ -304,20 +305,6 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
       });
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  // Handle fullscreen state changes from HopUI
-  const handleHopFullscreenChange = (newFullscreenState: boolean) => {
-    setIsFullscreen(newFullscreenState);
-
-    // When entering fullscreen, hide scrollbars and add a class to the body
-    if (newFullscreenState) {
-      document.documentElement.style.overflow = 'hidden';
-      document.body.classList.add('hop-pipeline-fullscreen-active');
-    } else {
-      document.documentElement.style.overflow = '';
-      document.body.classList.remove('hop-pipeline-fullscreen-active');
     }
   };
 
@@ -581,12 +568,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
 
           <div className="relative rounded-lg border border-gray-200 overflow-hidden">
             {isEditing ? (
-              <HopUI
-                name={pipelineName}
-                onFullscreenChange={handleHopFullscreenChange}
-                initialFullscreen={isFullscreen}
-                disableNavigation={true} // Disable navigation in data product context
-              />
+              <HopUI name={pipelineName} />
             ) : pipelineName ? (
               <>
                 <div className="h-64 bg-gray-50 flex items-center justify-center">

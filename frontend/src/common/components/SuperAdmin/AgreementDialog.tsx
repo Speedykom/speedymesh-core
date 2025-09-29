@@ -60,7 +60,7 @@ export default function AgreementDialog({
                   as="h3"
                   className="text-lg font-medium leading-6 text-gray-900 flex justify-between items-center mb-4"
                 >
-                  <span>{t('Agreement Details')}</span>
+                  <span>{t('OrgMap.agreementDetails')}</span>
                   <button
                     type="button"
                     className="text-gray-400 hover:text-gray-500"

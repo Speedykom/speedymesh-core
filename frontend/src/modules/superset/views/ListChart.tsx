@@ -166,7 +166,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               );
             }}
           >
-            {t('createChartBtn')}
+            {t('charts.createChartBtn')}
           </Button>
         )}
       </div>
@@ -262,8 +262,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             {startDate && endDate
               ? t('charts.tryAdjustingDateRange')
               : filterByDagId
-                ? t('noChartsForDagId', { dagId: filterByDagId })
-                : t('noChartsAvailable')}
+                ? t('charts.noChartsForDagId', { dagId: filterByDagId })
+                : t('charts.noChartsAvailable')}
           </p>
           {startDate && endDate && (
             <button

@@ -140,7 +140,9 @@ export default function TopBar({ route = '' }: TopBarProps) {
         router.push('/');
       })
       .catch(() => {
-        toast.error(t('somethingWentWrong'), { position: 'top-right' });
+        toast.error(t('user.profile.somethingWentWrong'), {
+          position: 'top-right',
+        });
       });
   };
 
@@ -289,7 +291,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     </div>
                     <div className="hidden md:flex flex-col items-start">
                       <span className="font-semibold text-gray-800 text-sm">
-                        {username || t('user')}
+                        {username || t('topbar.user')}
                       </span>
                       <span className="text-xs text-blue-600 font-medium">
                         {t('topbar.admin')}
@@ -330,7 +332,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       </div>
                       <div className="ml-4">
                         <p className="text-sm font-semibold text-gray-800">
-                          {username || t('user')}
+                          {username || t('topbar.user')}
                         </p>
                         {currentUser?.email && (
                           <div className="flex items-center text-xs text-gray-500 mt-1">
@@ -353,7 +355,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                           } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
                           <UserIcon className="h-4 w-4 mr-3" />
-                          {t('yourProfile')}
+                          {t('topbar.yourProfile')}
                         </Link>
                       )}
                     </Menu.Item>
@@ -366,7 +368,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                           } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
                           <ClipboardDocumentIcon className="h-4 w-4 mr-3" />
-                          {t('accessRequests')}
+                          {t('topbar.accessRequests')}
                         </Link>
                       )}
                     </Menu.Item>
@@ -379,7 +381,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                           } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
                           <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-3" />
-                          {t('logOut')}
+                          {t('topbar.logOut')}
                         </button>
                       )}
                     </Menu.Item>
@@ -511,7 +513,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                   </div>
                   <div className="hidden md:flex flex-col items-start">
                     <span className="font-semibold text-gray-800 text-sm">
-                      {username || t('user')}
+                      {username || t('topbar.user')}
                     </span>
                     <span className="text-xs text-blue-600 font-medium">
                       {t(`roleLabels.${displayRole}`)}
@@ -552,7 +554,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     </div>
                     <div className="ml-4">
                       <p className="text-sm font-semibold text-gray-800">
-                        {username || t('user')}
+                        {username || t('topbar.user')}
                       </p>
                       {currentUser?.email && (
                         <div className="flex items-center text-xs text-gray-500 mt-1">
@@ -575,7 +577,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
                         <UserIcon className="h-4 w-4 mr-3" />
-                        {t('yourProfile')}
+                        {t('topbar.yourProfile')}
                       </Link>
                     )}
                   </Menu.Item>
@@ -588,7 +590,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
                         <ClipboardDocumentIcon className="h-4 w-4 mr-3" />
-                        {t('accessRequests')}
+                        {t('topbar.accessRequests')}
                       </Link>
                     )}
                   </Menu.Item>
@@ -601,7 +603,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
                         <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-3" />
-                        {t('logOut')}
+                        {t('topbar.logOut')}
                       </button>
                     )}
                   </Menu.Item>

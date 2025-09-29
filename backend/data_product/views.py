@@ -4,20 +4,16 @@ import logging
 import os
 import re
 import secrets
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
-from access_request.models import AccessRequest
-from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
-from core.settings import EMAIL_HOST_USER
-from django.core.mail import send_mail
-from utils.yaml_generator import DataProductYamlGenerator
-from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
+from io import BytesIO
 from urllib.parse import unquote
 
 import pandas as pd
 import pyarrow.parquet as pq
 import requests
 import time
+import yaml
 from ruamel.yaml import YAML
 
 from django.core.exceptions import ObjectDoesNotExist
@@ -29,48 +25,29 @@ from django.utils.timezone import now
 
 from rest_framework import status
 from rest_framework.decorators import action, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.decorators import action
-from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
-import re
+
 from minio.error import S3Error
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-from utils.minio import client
-from .models import DataProduct, ValidationResult, Tag
-from .serializers import DataProductSerializer, ValidationResultSerializer, LightweightDataProductSerializer
-from .tasks import trigger_keycloak_role_setup
-from datetime import datetime, date
-import requests
-import logging
-import json
-from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_team_admins, list_data_products_permissions, list_users_with_roles_on_data_product
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from utils.keycloak_auth import assign_role_to_team, assign_role_to_user
-from ruamel.yaml import YAML
-import os
-import io
-from supersets.views import SupersetAPI
-# AirflowInstance is defined directly in this file
-from utils.notification_service import NotificationService
-from data_contract.models import DataContract
 
-logger = logging.getLogger(__name__)
-from tag.models import Tag
-from django.http import JsonResponse
-import pandas as pd
-from io import BytesIO
-from django.core.exceptions import ObjectDoesNotExist
-import json
-import pandas as pd
-import yaml
-import pyarrow.parquet as pq
-from utils.decorators import team_org_membership_required
+from utils.minio import client
+from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
+from utils.yaml_generator import DataProductYamlGenerator
+from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
+from utils.keycloak_auth import (
+    get_current_user,
+    get_keycloak_admin,
+    get_team_admins,
+    list_data_products_permissions,
+    list_users_with_roles_on_data_product,
+    assign_role_to_team,
+    assign_role_to_user,
+)
+from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.notification_service import NotificationService
 from utils.decorators import team_org_membership_required
 
@@ -78,6 +55,8 @@ from core.settings import EMAIL_HOST_USER
 
 from access_request.models import AccessRequest
 from tag.models import Tag
+from supersets.views import SupersetAPI
+from data_contract.models import DataContract
 
 from .models import DataProduct, ValidationResult, AccessToken, ExposedDataProduct
 from .serializers import (
@@ -86,14 +65,12 @@ from .serializers import (
     AccessTokenSerializer,
     ExposedDataProductSerializer,
     FileMetadataSerializer,
+    LightweightDataProductSerializer,
 )
 from .tasks import trigger_keycloak_role_setup
 
 
-
-
 logger = logging.getLogger(__name__)
-
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
@@ -597,7 +574,7 @@ class DataProductViewSet(ViewSet):
             # Compute Superset URLs
             superset_root_url, superset_api_base_url = self._compute_superset_urls()
             if not superset_api_base_url:
-                logger.error("Superset URL not configured (NGINX_SUPERSET_DOMAIN_NAME/DOMAIN_SUFFIX or SUPERSET_BASE_URL)")
+                logger.error("Superset URL not configured (NGINX_SUPERSET_DO_NAME/DOMAIN_SUFFIX or SUPERSET_BASE_URL)")
                 return False, "Superset base URL not configured"
 
             # Create dataset in Superset
@@ -836,6 +813,19 @@ class DataProductViewSet(ViewSet):
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
             trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
+            
+            # Log data product creation event
+            log_data_product_created(
+                data_product_id=data_product.id,
+                request=request,
+                metadata={
+                    'name': data_product.name,
+                    'team': team_name,
+                    'organization': organization,
+                    'access_type': access_type
+                }
+            )
+            
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -994,6 +984,18 @@ class DataProductViewSet(ViewSet):
                 logger.error(f"MinIO deletion failed: {str(e)}")
                 return Response({"error": f"MinIO cleanup failed: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+            # Log data product deletion event before deleting
+            log_data_product_deleted(
+                data_product_id=data_product.id,
+                request=request,
+                metadata={
+                    'name': data_product.name,
+                    'team': data_product.team,
+                    'organization': data_product.organization,
+                    'access_type': original_access
+                }
+            )
+
             # 6. Delete database entry
             data_product.delete()
 
@@ -1011,13 +1013,17 @@ class DataProductViewSet(ViewSet):
                         if user["id"] != owner_id:
                             recipient_ids.add(user["id"])
 
-                    # Send notifications
+                    # Send notifications (translatable via metadata)
                     for user_id in recipient_ids:
                         self.notification_service.notify_user_sync(
                             user_id=user_id,
-                            message=f"Team data product '{data_product.name}' was deleted by {current_user['username']}",
-                            title="Data Product Deletion",
-                            notification_type="team_deletion"
+                            message="",
+                            title="Data Product",
+                            notification_type="team_deletion",
+                            metadata={
+                                "i18n_key": "notifications.dataProduct.deletedTeam",
+                                "params": {"name": data_product.name, "username": current_user["username"]},
+                            },
                         )
                 except Exception as e:
                     logger.error(f"Notification error: {str(e)}", exc_info=True)
@@ -1395,6 +1401,18 @@ class DataProductTokenViewSet(ViewSet):
                     content_type='application/octet-stream'
                 )
                 http_response['Content-Disposition'] = f'attachment; filename="{os.path.basename(file_path)}"'
+                
+                # Log data product download event
+                log_data_product_downloaded(
+                    data_product_id=data_product.id,
+                    request=request,
+                    metadata={
+                        'name': data_product.name,
+                        'file_path': file_path,
+                        'download_method': 'token_download'
+                    }
+                )
+                
                 return http_response
                 
             except S3Error as e:

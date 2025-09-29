@@ -37,8 +37,9 @@ import { useTranslation } from 'react-i18next';
 import {
   dataProductApi,
   useCheckDataProductNameQuery,
-  useCreateLightweightDataProductMutation,
+  useCreateDataProductMutation,
 } from '../data-product';
+import { useCreateProcessMutation } from '@modules/process/process';
 import type { DataProductCreateUpdateRequest, Team } from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
@@ -53,8 +54,6 @@ import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
 import TagDialog from './TagDialog';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
-import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
-import type { TransformedDataContract } from '@/modules/data-contract/interface';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -99,13 +98,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
-  const [contractSubmitTrigger, setContractSubmitTrigger] = useState(0);
-  const [createLightweightDataProduct] =
-    useCreateLightweightDataProductMutation();
+  const [createDataProduct] = useCreateDataProductMutation();
+  const [createProcess] = useCreateProcessMutation();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
-  const [createDataContract, { isLoading: isCreatingContract }] =
-    useCreateDataContractMutation();
-
   const initialState = {
     name: '',
     description: '',
@@ -413,25 +408,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setCurrentPage(pageNumber);
   };
 
-  // Handle contract creation from step 31
-  const onContractSubmit = async (
-    payload: Partial<TransformedDataContract>
-  ) => {
-    try {
-      const created = await createDataContract(payload).unwrap();
-      toast.success(t('dataContract.addDataContract.successMessage'));
-      setSelectedContractId(created.id);
-      setCurrentPage(2);
-    } catch (error: any) {
-      const message =
-        error?.data?.errors ||
-        error?.data?.detail ||
-        error?.message ||
-        t('createDataContract.errorMessage');
-      toast.error(message);
-    }
-  };
-
   const handleSubmit = async () => {
     if (
       !permittedCharactersRegex.test(formData.name) ||
@@ -446,19 +422,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       return;
     }
 
-    // Ensure a data contract is selected
-    if (!selectedContractId) {
-      toast.error(t('errors.dataContractRequired'));
-      return;
-    }
-
     try {
       const formattedScheduleDate = formData.scheduleDate || undefined;
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
-        // Pass the contract id expected by backend
-        data_contract_id: selectedContractId,
+
         input_ports: [
           {
             source: 'Operational System A',
@@ -500,46 +469,72 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           documentation: 'https://docs.example.com/healthcare_analytics',
           accessibility: 'Open to healthcare providers',
         },
-        output_ports: [],
+        output_ports: [
+          {
+            dataContractId: selectedContractId ? selectedContractId : '',
+          },
+        ],
       };
-      const result =
-        await createLightweightDataProduct(newDataProduct).unwrap();
 
-      toast.success(t('addDataProduct.success'), {
-        position: 'top-right',
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: 'light',
-      });
+      const newProcess = {
+        name: formData.name,
+        id: formData.name,
+        pipeline: formData.data_pipeline,
+        date: formData.scheduleDate?.toISOString().split('T')[0],
+        schedule_interval: formData.scheduleInterval,
+        description: formData.description,
+      };
 
-      if (onCreationSuccess) {
-        onCreationSuccess();
+      const [dataProductResponse, processResponse] = await Promise.all([
+        createDataProduct(newDataProduct),
+        createProcess(newProcess),
+      ]);
+
+      if (dataProductResponse.data && processResponse) {
+        toast.success(t('dataProduct.add.success'), {
+          position: 'top-right',
+          autoClose: 5000,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          progress: undefined,
+          theme: 'light',
+        });
+
+        if (onCreationSuccess) {
+          onCreationSuccess();
+        }
+        handleOnClose();
+        await dispatch(
+          dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
+        ).unwrap();
+        await (dispatch as any)(
+          userApi.endpoints.getUserRoles.initiate(undefined, {
+            forceRefetch: true,
+          })
+        ).unwrap();
+      } else {
+        toast.error(
+          dataProductResponse.error?.message || 'Error creating data product',
+          {
+            position: 'top-right',
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: 'light',
+          }
+        );
       }
-
-      handleOnClose();
-      await dispatch(
-        dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })
-      ).unwrap();
-      await (dispatch as any)(
-        userApi.endpoints.getUserRoles.initiate(undefined, {
-          forceRefetch: true,
-        })
-      ).unwrap();
     } catch (error: any) {
       if (error.status === 409) {
         setNameError(t('errors.nameExists'));
         toast.error(t('errors.nameExists'));
       } else {
-        const message =
-          error?.data?.errors ||
-          error?.data?.detail ||
-          error?.message ||
-          'Error';
-        toast.error(message, {
+        toast.error(error.message || 'Error', {
           position: 'top-right',
           autoClose: 5000,
           hideProgressBar: false,
@@ -576,9 +571,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const steps = [
-    { number: 1, title: t('createProduct.step1'), icon: Target },
-    { number: 2, title: t('createProduct.step2'), icon: Search },
-    { number: 3, title: t('createProduct.step3'), icon: Sparkles },
+    { number: 1, icon: Target },
+    { number: 2, icon: Search },
+    { number: 3, icon: Sparkles },
   ];
 
   return (
@@ -613,7 +608,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
                   onClick={() => handlePageChange(currentPage + 1)}
                 >
-                  <span>{t('addDataProduct.nextButton')}</span>
+                  <span>{t('dataProduct.add.nextButton')}</span>
                   <ChevronRight className="w-4 h-4" />
                 </motion.button>
               </div>
@@ -659,12 +654,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={isCreatingContract}
-                  onClick={() => setContractSubmitTrigger((n) => n + 1)}
+                  className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
+                  onClick={handleSubmit}
                 >
                   <Check className="w-4 h-4" />
-                  <span>{t('addDataProduct.nextButton')}</span>
+                  <span>{t('createProduct.fin')}</span>
                 </motion.button>
               </div>
             </div>
@@ -719,10 +713,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             </div>
             <div className="text-center mt-2">
               <span className="text-xs text-gray-500">
-                {t('addDataProduct.paginationStep', {
-                  currentPage: currentPage,
-                  totalPages: steps.length,
-                })}{' '}
+                Step {currentPage} of {steps.length}
               </span>
             </div>
           </motion.div>
@@ -747,7 +738,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   transition={{ delay: 0.1 }}
                 >
                   <h2 className="text-base font-semibold text-primary-900 mb-1">
-                    {t('addDataProduct.labelSpecial')}
+                    Let's Create Something Amazing! ✨
                   </h2>
                   <p className="text-primary-700 text-xs px-2">
                     {t('createProduct.addDataDesc')}
@@ -764,14 +755,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <FileText className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.name')}
+                        {t('dataProduct.add.name')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
                     <div className="relative">
                       <TextInput
                         value={formData.name}
-                        placeholder={t('addDataProduct.name')}
+                        placeholder={t('dataProduct.add.name')}
                         onChange={(e: { target: { value: any } }) => {
                           handleInputChange('name', e.target.value);
                           setNameError('');
@@ -814,7 +805,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <Calendar className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.scheduleDate')}
+                        {t('dataProduct.add.scheduleDate')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -846,7 +837,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <Clock className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.scheduleInterval')}
+                        {t('dataProduct.add.scheduleInterval')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -898,7 +889,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <Database className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.inputData')} (Pipelines)
+                        {t('dataProduct.add.inputData')} (Pipelines)
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -961,7 +952,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         <Shield className="w-4 h-4 text-primary-600" />
                       )}
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.accessType')}
+                        {t('dataProduct.add.accessType')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -1017,7 +1008,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <div className="flex items-center space-x-2">
                         <Users className="w-4 h-4 text-primary-600" />
                         <h3 className="font-medium text-sm text-gray-700">
-                          {t('addDataProduct.team')}
+                          {t('dataProduct.add.team')}
                           <span className="text-red-500 ml-1">*</span>
                         </h3>
                       </div>
@@ -1052,7 +1043,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                 }
                               }}
                               placeholder={t(
-                                'addDataProduct.searchAndSelectTeam'
+                                'dataProduct.add.searchAndSelectTeam'
                               )}
                               className="transition-all duration-200 hover:border-primary-300"
                             >
@@ -1086,7 +1077,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     <div className="flex items-center space-x-2">
                       <FileText className="w-4 h-4 text-primary-600" />
                       <h3 className="font-medium text-sm text-gray-700">
-                        {t('addDataProduct.description')}
+                        {t('dataProduct.add.description')}
                         <span className="text-red-500 ml-1">*</span>
                       </h3>
                     </div>
@@ -1096,7 +1087,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         handleInputChange('description', e.target.value)
                       }
                       className="resize-none transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
-                      placeholder={t('addDataProduct.descriptionPlaceholder')}
+                      placeholder={t('dataProduct.add.descriptionPlaceholder')}
                       rows={4}
                     />
                     {errors.description && (
@@ -1120,7 +1111,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       <div className="flex items-center space-x-2">
                         <TagIcon className="w-4 h-4 text-primary-600" />
                         <h3 className="font-medium text-sm text-gray-700">
-                          {t('addDataProduct.tags')}
+                          {t('dataProduct.add.tags')}
                           <span className="text-red-500 ml-1">*</span>
                         </h3>
                       </div>
@@ -1131,7 +1122,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         onClick={handleTagDialogOpen}
                       >
                         <Plus className="w-3 h-3" />
-                        <span>{t('addDataProduct.addNewTag')}</span>
+                        <span>{t('dataProduct.add.addNewTag')}</span>
                       </motion.button>
                     </div>
                     <MultiSelect
@@ -1188,10 +1179,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 exit="exit"
                 transition={{ duration: 0.3 }}
               >
-                <CreateContractStep
-                  submitTrigger={contractSubmitTrigger}
-                  onSubmit={onContractSubmit}
-                />
+                <CreateContractStep />
               </motion.div>
             )}
           </AnimatePresence>

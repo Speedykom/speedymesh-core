@@ -8,7 +8,7 @@ const LearnMore: React.FC = () => {
     <div className="m-4 p-4 bg-gray-200 border border-gray-300 rounded">
       <h2 className="text-xl font-bold text-primary mb-2">
         {' '}
-        {t('learnMoreText')}
+        {t('learnMore.learnMoreText')}
       </h2>
       <p className="text-base text-gray-700">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit...

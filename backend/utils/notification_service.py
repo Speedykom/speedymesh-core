@@ -6,7 +6,7 @@ class NotificationService:
     def __init__(self):
         self.handler = NotificationHandler()
 
-    async def notify_user(self, user_id, message, title=None, notification_type='INFO'):
+    async def notify_user(self, user_id, message, title=None, notification_type='INFO', metadata=None):
         """Send a notification to a specific user asynchronously"""
         self.handler.user_id = str(user_id.get('id', '')) if isinstance(user_id, dict) else str(user_id)
         title = str(title)[:255] if title else 'New Notification'
@@ -14,11 +14,12 @@ class NotificationService:
         notification = await self.handler.broadcast(
             message=message,
             title=title,
-            notification_type=notification_type
+            notification_type=notification_type,
+            metadata=metadata
         )
         return notification
 
-    def notify_user_sync(self, user_id, message, title=None, notification_type=None):
+    def notify_user_sync(self, user_id, message, title=None, notification_type=None, metadata=None):
         """
         Synchronous wrapper that runs the async notification in a background thread
         Sends a notification to a specific user
@@ -28,12 +29,13 @@ class NotificationService:
             message: The notification message
             title: Optional title for the notification
             notification_type: Type of notification (default: 'INFO')
+            metadata: Optional metadata payload (e.g., i18n keys/params)
         """
         notification_type = notification_type or "INFO"
         
         def run_async():
             async def async_notify():
-                await self.notify_user(user_id, message, title, notification_type)
+                await self.notify_user(user_id, message, title, notification_type, metadata)
 
             loop = asyncio.new_event_loop()
             asyncio.set_event_loop(loop)

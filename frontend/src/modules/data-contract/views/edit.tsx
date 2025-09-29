@@ -83,6 +83,7 @@ export const EditDataContract = ({
   // Quality checks
   const [newQualityCheck, setNewQualityCheck] = useState<{
     name: string;
+    description: string;
     level: string;
     property?: string;
     type: string;
@@ -90,6 +91,7 @@ export const EditDataContract = ({
     constraints: { operator: string; value: ConstraintValueType }[];
   }>({
     name: '',
+    description: '',
     level: '',
     property: '',
     type: 'SQL',
@@ -213,6 +215,7 @@ export const EditDataContract = ({
   const resetNewQualityCheck = () => {
     setNewQualityCheck({
       name: '',
+      description: '',
       level: '',
       property: '',
       type: 'SQL',
@@ -285,6 +288,7 @@ export const EditDataContract = ({
       newQualityCheck.level !== '' &&
       newQualityCheck.type !== '' &&
       newQualityCheck.query.trim() !== '' &&
+      newQualityCheck.description.trim() !== '' &&
       (newQualityCheck.level !== 'Property' || newQualityCheck.property !== '')
     );
   };
@@ -307,6 +311,7 @@ export const EditDataContract = ({
   const handleAddQualityCheck = () => {
     const qc: QualityCheck = {
       name: newQualityCheck.name,
+      description: newQualityCheck.description,
       level: newQualityCheck.level,
       ...(newQualityCheck.level === 'Property' && {
         property: newQualityCheck.property,
@@ -440,6 +445,7 @@ export const EditDataContract = ({
                   ),
                 quality: property.quality?.map((qc: QualityCheck) => ({
                   name: qc.name,
+                  description: qc.description,
                   level: 'Property',
                   property: property.name,
                   type: qc.type?.toUpperCase?.() || 'SQL',
@@ -456,6 +462,7 @@ export const EditDataContract = ({
             quality:
               contractData.schema.quality?.map((qc: QualityCheck) => ({
                 name: qc.name,
+                description: qc.description,
                 level: 'Object',
                 type: qc.type?.toUpperCase?.() || 'SQL',
                 query: qc.query,

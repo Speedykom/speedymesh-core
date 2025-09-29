@@ -27,6 +27,11 @@ from utils.notification_service import NotificationService
 import logging
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from utils.audit_logger import (
+    log_access_request_submitted,
+    log_access_request_approved,
+    log_access_request_revoked
+)
 
 
 logger = logging.getLogger(__name__)
@@ -195,8 +200,20 @@ class AccessRequests(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
+            access_request = self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
             self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
+
+            # Log access request submission event
+            log_access_request_submitted(
+                access_request_id=access_request.id,
+                request=request,
+                metadata={
+                    'data_product_name': data_product_name,
+                    'access_scope': access_scope,
+                    'purpose': purpose,
+                    'requester_team': selected_team_name if access_scope == TEAM_SCOPE else None
+                }
+            )
 
             # Send in-app notification to the data product owner
             try:
@@ -321,6 +338,17 @@ class AccessRequests(APIView):
             if access_request.access_scope.upper() == TEAM_SCOPE:
                 assign_role_to_team(access_request.requester_team, f"{access_request.resource}_consumer")
                 logger.info(f"Assigned consumer role to team {access_request.requester_team}")
+
+            # Log access request approval event
+            log_access_request_approved(
+                access_request_id=access_request.id,
+                request=request,
+                metadata={
+                    'resource_name': resource_name,
+                    'access_scope': access_request.access_scope,
+                    'requester': access_request.requester
+                }
+            )
 
         # Prepare notification message based on language and decision
         try:
@@ -455,6 +483,7 @@ class AccessRequests(APIView):
                 access_scope=access_scope
             )
         access_request.save()
+        return access_request
 
 class UserAccessRequests(APIView):
 
@@ -800,6 +829,17 @@ class AccessRequestHistory(APIView):
         access_request.status = 'REVOKED'
         access_request.save()
         logger.info(f"Successfully revoked access for request {request_id}")
+
+        # Log access request revocation event
+        log_access_request_revoked(
+            access_request_id=access_request.id,
+            request=request,
+            metadata={
+                'resource_name': access_request.resource_name,
+                'access_scope': access_request.access_scope,
+                'requester': access_request.requester
+            }
+        )
 
         language = request.data.get("user_language", "EN")
         resource_name = access_request.resource_name

@@ -1013,13 +1013,17 @@ class DataProductViewSet(ViewSet):
                         if user["id"] != owner_id:
                             recipient_ids.add(user["id"])
 
-                    # Send notifications
+                    # Send notifications (translatable via metadata)
                     for user_id in recipient_ids:
                         self.notification_service.notify_user_sync(
                             user_id=user_id,
-                            message=f"Team data product '{data_product.name}' was deleted by {current_user['username']}",
-                            title="Data Product Deletion",
-                            notification_type="team_deletion"
+                            message="",
+                            title="Data Product",
+                            notification_type="team_deletion",
+                            metadata={
+                                "i18n_key": "notifications.dataProduct.deletedTeam",
+                                "params": {"name": data_product.name, "username": current_user["username"]},
+                            },
                         )
                 except Exception as e:
                     logger.error(f"Notification error: {str(e)}", exc_info=True)

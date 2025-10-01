@@ -30,6 +30,7 @@ interface QualityChecksProps {
   };
   newQualityCheck: {
     name: string;
+    description: string;
     level: string;
     property?: string;
     type: string;
@@ -39,6 +40,7 @@ interface QualityChecksProps {
   setNewQualityCheck: React.Dispatch<
     React.SetStateAction<{
       name: string;
+      description: string;
       level: string;
       property?: string;
       type: string;
@@ -117,6 +119,11 @@ export const QualityCheckForm = ({
                       'Name'}
                   </TableHeaderCell>
                   <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    {t(
+                      'dataContract.addDataContract.qualityCheckDescriptionLabel'
+                    ) || 'Description'}
+                  </TableHeaderCell>
+                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {t('dataContract.addDataContract.qualityCheckLevelLabel') ||
                       'Level'}
                   </TableHeaderCell>
@@ -141,6 +148,9 @@ export const QualityCheckForm = ({
                   <TableRow key={`object-qc-${qcIndex}`}>
                     <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {qc.name}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 text-sm text-gray-900">
+                      {qc.description || '—'}
                     </TableCell>
                     <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {t(
@@ -178,6 +188,9 @@ export const QualityCheckForm = ({
                     >
                       <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {qc.name}
+                      </TableCell>
+                      <TableCell className="px-6 py-4 text-sm text-gray-900">
+                        {qc.description || '—'}
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {t(
@@ -231,6 +244,34 @@ export const QualityCheckForm = ({
                       })
                     }
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                  />
+                </div>
+
+                {/* Description field */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    {t(
+                      'dataContract.addDataContract.qualityCheckDescriptionLabel'
+                    ) || 'Description'}
+                    <span className="text-red-500"> * </span>
+                  </label>
+                  <textarea
+                    value={newQualityCheck.description}
+                    onChange={(e) =>
+                      setNewQualityCheck({
+                        ...newQualityCheck,
+                        description: e.target.value,
+                      })
+                    }
+                    rows={3}
+                    required
+                    placeholder={
+                      t(
+                        'dataContract.addDataContract.qualityCheckDescriptionPlaceholder'
+                      ) ||
+                      'Short human-friendly explanation of what this SQL check enforces'
+                    }
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none text-sm"
                   />
                 </div>
 

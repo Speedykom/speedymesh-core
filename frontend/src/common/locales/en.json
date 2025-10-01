@@ -504,6 +504,8 @@
       "qualityCheckConstraintsLabel": "Constraints",
       "qualityCheckLevelLabel": "Level",
       "qualityCheckNameLabel": "Check Name",
+      "qualityCheckDescriptionLabel": "Description",
+      "qualityCheckDescriptionPlaceholder": "Enter a Short human-friendly explanation of what this SQL quality check enforces...",
       "qualityCheckObjectLabel": "Object",
       "qualityCheckPropertyLabel": "Property",
       "qualityCheckQueryLabel": "SQL Query",
@@ -1168,7 +1170,17 @@
     "title": "Notifications",
     "today": "Today",
     "unread": "{{count}} unread",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "dataContract": {
+      "createdAdmin": "New data contract '{{name}}' has been created by {{username}}.",
+      "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}.",
+      "deletedOwner": "You have successfully deleted the data contract: {{name}}."
+    },
+    "dataProduct": {
+      "deletedTeam": "Team data product '{{name}}' was deleted by {{username}}."
+    }
   },
   "orchestration": {
     "backupRestoreSummary": "Summary",

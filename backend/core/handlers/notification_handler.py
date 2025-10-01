@@ -22,12 +22,13 @@ class NotificationHandler(BaseHandler):
         except Notification.DoesNotExist:
             pass
 
-    async def broadcast(self, message, title=None, notification_type='INFO'):
+    async def broadcast(self, message, title=None, notification_type='INFO', metadata=None):
         """Create and broadcast a notification"""
         notification = await self.create_notification(
             title or 'New Notification',
             message,
-            notification_type
+            notification_type,
+            metadata
         )        
         await self.channel_layer.group_send(
             f'user_{self.user_id}',
@@ -38,20 +39,22 @@ class NotificationHandler(BaseHandler):
                     'id': str(notification.id),
                     'title': notification.title,
                     'message': notification.message,
-                    'created_at': notification.created_at.isoformat()
+                    'created_at': notification.created_at.isoformat(),
+                    'metadata': notification.metadata if hasattr(notification, 'metadata') else None
                 },
                 "notification_type": notification_type
             }
         )
         return notification
 
-    async def create_notification(self, title, message, notification_type):
+    async def create_notification(self, title, message, notification_type, metadata=None):
         notification = await Notification.objects.acreate(
             user_id=self.user_id,
             title=title,
             message=message,
             type=notification_type,
-            created_at=timezone.now()
+            created_at=timezone.now(),
+            metadata=metadata or None
         )
         return notification
 

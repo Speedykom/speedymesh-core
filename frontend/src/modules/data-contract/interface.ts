@@ -41,6 +41,7 @@ export interface Property {
 
 export interface QualityCheck {
   name: string;
+  description: string;
   level: string;
   property?: string; // Only required for property-level checks
   type: string;

@@ -93,15 +93,15 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
           {t('dataPipelines.addDataBtn')}
         </div>
         <div className="mx-auto w-[350px] text-xs font-medium text-gray-600">
-          {t('largerPipelineNote')}
+          {t('dataPipelines.largerPipelineNote')}
         </div>
         <p className="bg-green-200 px-3 py-2 rounded-md mt-3 text-xs text-primary">
-          {t('addPipelineNote')}
+          {t('dataPipelines.addPipelineNote')}
         </p>
         <div className="relative w-full text-sm mt-1 px-1">
           <input
             type="text"
-            placeholder={t('searchForTemplate')}
+            placeholder={t('dataPipelines.searchForTemplate')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="placeholder:font-light placeholder:text-xs w-full h-10 border-[1px] bg-gray-100 rounded-md p-2 pr-10 focus:outline-none focus:ring-1 focus:ring-primary transition-shadow"
@@ -155,7 +155,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
           className="font-light h-[35px] px-7 text-center bg-white text-primary hover:bg-transparent"
           onClick={handleCancel}
         >
-          {t('cancel')}
+          {t('buttons.cancel')}
         </Button>
         <Button
           data-testid="continue-button"
@@ -163,7 +163,7 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
           onClick={handleOk}
           className="font-light px-7 text-center h-[35px]"
         >
-          {t('continue')}
+          {t('buttons.continue')}
         </Button>
         {/* Keep this stable element identifier. */}
       </div>

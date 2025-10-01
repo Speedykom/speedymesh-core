@@ -59,11 +59,11 @@ export const DeletePipeline = ({
             </TableCell>
             {process.status ? (
               <TableCell className="font-sans">
-                {t('deletePipeline.inactive')}
+                {t('pipeline.delete.inactive')}
               </TableCell>
             ) : (
               <TableCell className="font-sans">
-                {t('deletePipeline.active')}
+                {t('pipeline.delete.active')}
               </TableCell>
             )}
           </TableRow>
@@ -83,14 +83,14 @@ export const DeletePipeline = ({
         dags: dagIdList,
       }).unwrap();
 
-      toast.success(`${t('deletePipeline.successMessage')}`, {
+      toast.success(`${t('pipeline.delete.successMessage')}`, {
         position: 'top-right',
       });
 
       // Call the onDeleteSuccess callback if provided
       onDeleteSuccess?.(taskId);
     } catch (error) {
-      toast.error(`${t('deletePipeline.deletionErrorMessage')}`, {
+      toast.error(`${t('pipeline.delete.deletionErrorMessage')}`, {
         position: 'top-right',
       });
     } finally {
@@ -105,7 +105,7 @@ export const DeletePipeline = ({
   return (
     <div className="border-t h-90 w-full">
       <p className="bg-yellow-200 px-3 py-2 rounded-md mt-3 text-gray-500">
-        {t('deletePipeline.warningMessage')}
+        {t('pipeline.delete.warningMessage')}
       </p>
       <div className="mt-5">
         {isLoading && (
@@ -123,13 +123,13 @@ export const DeletePipeline = ({
               <TableHead>
                 <TableRow>
                   <TableHeaderCell>
-                    {t('deletePipeline.processName')}
+                    {t('pipeline.delete.processName')}
                   </TableHeaderCell>
                   <TableHeaderCell>
-                    {t('deletePipeline.processScheduleIntervalLabel')}
+                    {t('pipeline.delete.processScheduleIntervalLabel')}
                   </TableHeaderCell>
                   <TableHeaderCell>
-                    {t('deletePipeline.processStatus')}
+                    {t('pipeline.delete.processStatus')}
                   </TableHeaderCell>
                   <TableHeaderCell />
                 </TableRow>
@@ -141,12 +141,12 @@ export const DeletePipeline = ({
       )}
       <div>
         <p className="mt-12 text-gray-500">
-          {t('deletePipeline.confirmationMessage')}
+          {t('pipeline.delete.confirmationMessage')}
         </p>
         {/* Keep this stable element identifier. */}
         <input
           data-testid="confirmation-input"
-          placeholder={t('deletePipeline.confirmationPlaceholder')}
+          placeholder={t('pipeline.delete.confirmationPlaceholder')}
           value={confirmationText}
           onChange={(e) => setConfirmationText(e.target.value)}
           className="mt-4 w-full rounded-md border border-gray-300 px-3 py-2 text-sm font-normal text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -160,16 +160,16 @@ export const DeletePipeline = ({
           className="bg-gray-200 text-primary hover:text-white border-0 mt-4"
           onClick={handleCancel}
         >
-          {t('deletePipeline.cancelButton')}
+          {t('pipeline.delete.cancelButton')}
         </Button>
         {/* Keep this stable element identifier. */}
         <Button
           data-testid="confirm-delete-button"
           onClick={() => handleOk()}
           className="bg-primary text-white border-0 mt-4"
-          disabled={confirmationText !== t('deletePipeline.deleteCommand')}
+          disabled={confirmationText !== t('pipeline.delete.deleteCommand')}
         >
-          {t('deletePipeline.deleteButton')}
+          {t('pipeline.delete.deleteButton')}
         </Button>
       </div>
     </div>

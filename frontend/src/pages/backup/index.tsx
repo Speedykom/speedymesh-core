@@ -8,7 +8,7 @@ export default function BackupDags() {
   const { t } = useTranslation();
   const { data: rolesData, isLoading } = useGetUserRolesQuery();
 
-  if (isLoading) return <p>{t('loading')}</p>;
+  if (isLoading) return <p>{t('common.loading')}</p>;
 
   // Check if the user is a super-admin
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');

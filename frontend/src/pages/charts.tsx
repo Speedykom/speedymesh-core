@@ -13,7 +13,7 @@ export default function Charts() {
 
   // Check team or organization membership
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
-  if (isLoading) return <p>{t('loading')}</p>;
+  if (isLoading) return <p>{t('common.loading')}</p>;
 
   return (
     <Layout>

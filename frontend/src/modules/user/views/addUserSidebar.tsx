@@ -170,7 +170,7 @@ export function CreateUserSidebar({
               required: t('addMemberSidebar.validation.required'),
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: t('validEmail'),
+                message: t('addUser.validEmail'),
               },
             }}
             render={({ field }) => (
@@ -243,15 +243,21 @@ export function CreateUserSidebar({
                 className="rounded-none"
               >
                 {!(userRealmRole === 'organization_admin') && (
-                  <SelectItem value="super_admin">Super Admin</SelectItem>
+                  <SelectItem value="super_admin">
+                    {t('addMemberSidebar.superAdmin')}
+                  </SelectItem>
                 )}
                 {!(userRealmRole === 'organization_admin') && (
                   <SelectItem value="organization_admin">
-                    Organization Admin
+                    {t('addMemberSidebar.organizationAdmin')}
                   </SelectItem>
                 )}
-                <SelectItem value="team_admin">Team Admin</SelectItem>
-                <SelectItem value="standard_user">Standard User</SelectItem>
+                <SelectItem value="team_admin">
+                  {t('addMemberSidebar.teamAdmin')}
+                </SelectItem>
+                <SelectItem value="standard_user">
+                  {t('addMemberSidebar.standard_user')}
+                </SelectItem>
               </Select>
             )}
           />

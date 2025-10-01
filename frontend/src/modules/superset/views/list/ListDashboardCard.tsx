@@ -35,8 +35,12 @@ interface DashboardCardData {
 
 const ListDashboardCard = ({
   data,
+  showOnlyFavorites = false,
+  onFavoriteStatusChange,
 }: {
   data: DashboardCardData | undefined;
+  showOnlyFavorites?: boolean;
+  onFavoriteStatusChange?: (dashboardId: string, isFavorite: boolean) => void;
 }) => {
   const { t } = useTranslation();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
@@ -67,6 +71,13 @@ const ListDashboardCard = ({
     )?.value;
   };
 
+  useEffect(() => {
+    if (data?.id && favoriteStatus?.result) {
+      const isFavorite = getIsFavorite(Number(data.id));
+      onFavoriteStatusChange?.(data.id, isFavorite || false);
+    }
+  }, [data?.id, favoriteStatus?.result, onFavoriteStatusChange]);
+
   const toggleFavorite = async (dashboardId: number) => {
     const isFavorite = getIsFavorite(dashboardId);
     if (isFavorite) {
@@ -83,9 +94,13 @@ const ListDashboardCard = ({
   };
 
   const ownersList =
-    data?.owners
-      ?.map((owner) => `${owner.first_name} ${owner.last_name}`)
-      .join(', ') || 'N/A';
+    data?.owners?.map((o) => `${o.first_name} ${o.last_name}`).join(', ') ||
+    t('dashboardFeature.notAvailable');
+
+  const isFavorite = getIsFavorite(Number(data?.id));
+  if (showOnlyFavorites && !isFavorite) {
+    return null;
+  }
 
   return (
     <Card
@@ -104,19 +119,31 @@ const ListDashboardCard = ({
             <ArrowUpRight className="h-4 w-4 text-primary" />
           </div>
         </div>
-        <div className="absolute top-4 left-4">
+
+        {showOnlyFavorites && isFavorite && (
+          <div className="absolute top-4 left-4 bg-yellow-400/90 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs font-semibold shadow-lg border border-yellow-300/20">
+            <div className="flex items-center gap-1">
+              <StarSolid className="w-3 h-3 text-white" />
+              <span>{t('dashboardFeature.favorite')}</span>
+            </div>
+          </div>
+        )}
+
+        <div
+          className={`absolute top-4 ${showOnlyFavorites && isFavorite ? 'right-16' : 'left-4'}`}
+        >
           {data?.published ? (
             <div className="bg-primary/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-primary/20">
               <div className="flex items-center gap-1.5">
                 <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                {t('published')}
+                {t('dashboardFeature.published')}
               </div>
             </div>
           ) : (
             <div className="bg-gray-600/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-gray-500/20">
               <div className="flex items-center gap-1.5">
                 <Edit className="w-3 h-3" />
-                {t('createDataContract.buttons.status.draft')}
+                {t('dashboardFeature.draft')}
               </div>
             </div>
           )}
@@ -133,15 +160,17 @@ const ListDashboardCard = ({
           </div>
           <button
             aria-label={
-              getIsFavorite(Number(data?.id))
-                ? 'Remove from favorites'
-                : 'Add to favorites'
+              isFavorite
+                ? t('dashboardFeature.removeFromFavorites')
+                : t('dashboardFeature.addToFavorites')
             }
             onClick={(e) => {
               e.stopPropagation();
               toggleFavorite(Number(data?.id));
             }}
-            className="p-2 rounded-xl hover:bg-primary/10 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 group/btn" // Removed scale animation
+            className={`p-2 rounded-xl transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 group/btn ${
+              isFavorite ? 'hover:bg-yellow-50' : 'hover:bg-primary/10'
+            }`}
           >
             {getIsFavorite(Number(data?.id)) ? (
               <StarSolid className="h-6 w-6 text-yellow-500 drop-shadow-sm" />
@@ -158,7 +187,9 @@ const ListDashboardCard = ({
                 <CalendarDays className="h-3 w-3 text-primary" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">Created</div>
+                <div className="text-xs text-gray-500 font-medium">
+                  {t('dashboardFeature.created')}
+                </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {data.created_on_delta_humanized}
                 </div>
@@ -172,7 +203,7 @@ const ListDashboardCard = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs text-gray-500 font-medium">
-                  {t('cohisIntegration.datasets.updatedAgo')}
+                  {t('dashboardFeature.updatedAgo')}
                 </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {data.changed_on_delta_humanized}
@@ -187,7 +218,7 @@ const ListDashboardCard = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs text-gray-500 font-medium">
-                  {t('changedBy')}
+                  {t('dashboardFeature.changedBy')}
                 </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {data.changed_by_name}
@@ -201,7 +232,9 @@ const ListDashboardCard = ({
                 <User2 className="h-3 w-3 text-purple-600" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">Owners</div>
+                <div className="text-xs text-gray-500 font-medium">
+                  {t('dashboardFeature.owners')}
+                </div>
                 <div className="text-xs font-semibold text-gray-800 truncate">
                   {ownersList}
                 </div>
@@ -214,22 +247,22 @@ const ListDashboardCard = ({
           <div className="flex items-center gap-2">
             <Globe className="h-4 w-4 text-gray-400" />
             <span className="text-xs text-gray-500">
-              {t('dataContractDetails.status')} :{' '}
+              {t('dashboardFeature.status')} :{' '}
             </span>
             {data?.published ? (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary text-primary-foreground">
-                {t('published')}
+                {t('dashboardFeature.published')}
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-800">
-                {t('createDataContract.buttons.status.draft')}
+                {t('dashboardFeature.draft')}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
             <ArrowUpRight className="h-4 w-4 text-primary" />
             <span className="text-xs font-medium text-primary">
-              {t('adminsManagement.viewBtn')}
+              {t('dashboardFeature.viewBtn')}
             </span>
           </div>
         </div>

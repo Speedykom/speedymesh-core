@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, X, Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,7 @@ interface Notification {
   type: string;
   read: boolean;
   created_at: string;
+  metadata?: Record<string, any> | null;
 }
 
 interface NotificationPopupProps {
@@ -30,6 +31,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
   const [clear] = useClearMutation();
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const handleMarkAllRead = async () => {
     try {
@@ -76,6 +78,21 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const getTranslatedMessage = (n: Notification): string => {
+    const key = n?.metadata?.i18n_key as string | undefined;
+    const params = (n?.metadata?.params as Record<string, any>) || {};
+    if (key) {
+      const translated = t(key, params);
+      return typeof translated === 'string' ? translated : String(translated);
+    }
+    return n.message || '';
+  };
+
+  const isLong = (text: string) => text.length > 180;
+
+  const toggleExpand = (id: string) =>
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
 
   return (
     <AnimatePresence>
@@ -166,9 +183,42 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
                           <h4 className="font-semibold text-gray-900 truncate pr-2">
                             {notification.title}
                           </h4>
-                          <p className="text-sm text-gray-600 mt-1 line-clamp-2">
-                            {notification.message}
-                          </p>
+                          {(() => {
+                            const msg = getTranslatedMessage(notification);
+                            const expandedState = !!expanded[notification.id];
+                            const long = isLong(msg);
+                            return (
+                              <div className="mt-1">
+                                <p
+                                  className={`text-sm text-gray-700 whitespace-pre-wrap ${
+                                    expandedState
+                                      ? ''
+                                      : long
+                                        ? 'line-clamp-2'
+                                        : ''
+                                  }`}
+                                >
+                                  {msg}
+                                </p>
+                                {long && (
+                                  <button
+                                    type="button"
+                                    className="mt-1 text-xs font-medium text-primary hover:text-primary/80"
+                                    onClick={() =>
+                                      toggleExpand(notification.id)
+                                    }
+                                  >
+                                    {expandedState
+                                      ? t('notifications.showLess', 'Show less')
+                                      : t(
+                                          'notifications.showMore',
+                                          'Show more'
+                                        )}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                           <span className="text-xs text-gray-400 mt-2 block">
                             {formatDate(notification.created_at)}
                           </span>

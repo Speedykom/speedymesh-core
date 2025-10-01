@@ -14,9 +14,13 @@ import {
   Shield,
   X,
 } from 'lucide-react';
+import { useDebounce } from 'use-debounce';
 
 // Import the API hook and validation functions
-import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
+import {
+  useCreateDataContractMutation,
+  useCheckDataContractNameQuery,
+} from '@/modules/data-contract/data-contract';
 import type {
   Property,
   QualityCheck,
@@ -26,6 +30,7 @@ import type {
 import {
   isValidObjectOrPropertyName,
   validateDummyData,
+  isValidIdentifier,
 } from '@/common/utils/formValidators';
 
 import { transformToYamlFormat, parseConstraintValue } from '../utils/helpers';
@@ -104,6 +109,16 @@ export const AddDataContract = ({
     },
   });
   const [dummyRows, setDummyRows] = useState<Record<string, any>[]>([{}]);
+  const [nameError, setNameError] = useState<string>('');
+  const [debouncedName] = useDebounce((formData.name ?? '').trim(), 400);
+
+  //call check-name API only if input exists and frontend validation passes
+  const baseNameCheck = isValidIdentifier(formData.name, t);
+  const shouldCheck = !!debouncedName && baseNameCheck.isValid;
+  const { data: dcNameCheck, isFetching: isCheckingName } =
+    useCheckDataContractNameQuery(debouncedName, {
+      skip: !shouldCheck,
+    });
 
   const steps = [
     {
@@ -135,6 +150,32 @@ export const AddDataContract = ({
       return next;
     });
   }, [currentStep]);
+
+  useEffect(() => {
+    if (!formData.name) {
+      setNameError('');
+      return;
+    }
+    if (!baseNameCheck.isValid) {
+      setNameError(baseNameCheck.errorMessage);
+      return;
+    }
+    if (dcNameCheck) {
+      if (dcNameCheck.exists || !dcNameCheck.valid) {
+        setNameError(
+          t('dataContract.addDataContract.formValidation.nameExists')
+        );
+      } else {
+        setNameError('');
+      }
+    }
+  }, [
+    formData.name,
+    baseNameCheck.isValid,
+    baseNameCheck.errorMessage,
+    dcNameCheck,
+    t,
+  ]);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -379,6 +420,7 @@ export const AddDataContract = ({
     setCurrentStep(0);
     setIsAddingProperty(false);
     setEditingProperty(null);
+    setNameError('');
   };
 
   const handleClosePanel = () => {
@@ -440,11 +482,13 @@ export const AddDataContract = ({
     switch (step) {
       case 0:
         return (
-          formData.name &&
+          !!formData.name &&
+          isValidIdentifier(formData.name, t).isValid &&
+          !nameError && // block when contract name is duplicate or invalid
           (formData.description.purpose ||
             formData.description.limitations ||
             formData.description.usage) &&
-          formData.status
+          !!formData.status
         );
       case 1:
         return (
@@ -480,11 +524,13 @@ export const AddDataContract = ({
         Object.values(row).some((value) => value !== '' && value != null)
     );
     return (
-      formData.name &&
+      !!formData.name &&
+      isValidIdentifier(formData.name, t).isValid &&
+      !nameError &&
       (formData.description.purpose ||
         formData.description.limitations ||
         formData.description.usage) &&
-      formData.status &&
+      !!formData.status &&
       formData.schema.name &&
       isValidObjectOrPropertyName(formData.schema.name, t).isValid &&
       formData.schema.physicalType &&
@@ -516,7 +562,14 @@ export const AddDataContract = ({
       ).unwrap();
       toast.success(t('dataContract.addDataContract.successMessage'));
       handleClosePanel();
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.status === 409) {
+        setNameError(
+          t('dataContract.addDataContract.formValidation.nameExists')
+        );
+        setCurrentStep(0);
+        return;
+      }
       toast.error(t('dataContract.addDataContract.errorMessage'));
     }
   };
@@ -668,12 +721,31 @@ export const AddDataContract = ({
                       description: formData.description,
                       status: formData.status,
                     }}
-                    onChangeName={(v) => handleInputChange('name', v)}
+                    onChangeName={(v) => {
+                      handleInputChange('name', v);
+                      const { isValid, errorMessage } = isValidIdentifier(
+                        (v ?? '').trim(),
+                        t
+                      );
+                      setNameError(isValid ? '' : errorMessage);
+                    }}
                     onChangeStatus={(v) => handleInputChange('status', v)}
                     onChangeDescription={(k, v) =>
                       handleDescriptionChange(k, v)
                     }
+                    nameInvalid={!!nameError}
+                    nameError={nameError}
+                    nameChecking={isCheckingName}
                   />
+                  {nameError && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-2 text-xs text-red-600"
+                    >
+                      {nameError}
+                    </motion.p>
+                  )}
                 </div>
               )}
               {currentStep === 1 && (
@@ -709,6 +781,7 @@ export const AddDataContract = ({
                   />
                 </div>
               )}
+
               {currentStep === 3 && (
                 <div data-testid="dc-step-quality">
                   <QualityCheckForm

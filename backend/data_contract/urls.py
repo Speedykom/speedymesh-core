@@ -3,6 +3,11 @@ from django.urls import path
 from .views import DataContractViewSet, MinioWebhookView
 
 urlpatterns = [
+    # Check uniqueness of DataContract name
+    path("check-name/", DataContractViewSet.as_view(
+        {'get': 'check_name'
+    }), name='datacontract-check-name'),
+
     # Retrieve, update, or delete a specific DataContract by its ID
     path("<str:pk>/", DataContractViewSet.as_view({
         'get': 'retrieve',
@@ -38,9 +43,4 @@ urlpatterns = [
     path("<str:pk>/rollback/", DataContractViewSet.as_view({
         'post': 'rollback'
     }), name='data-contract-rollback'),
-
-    # Check uniqueness of DataContract name
-    path("check-name/", DataContractViewSet.as_view(
-        {'get': 'check_name'
-    }), name='datacontract-check-name'),
 ]

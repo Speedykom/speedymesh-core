@@ -588,7 +588,6 @@
     "description": "Description",
     "descriptionDetails": "Détails de la description",
     "editButton": "Modifier",
-    "editYaml": "Modifier YAML",
     "errorLoadingContractDetails": "Erreur lors du chargement des détails du contrat",
     "errorLoadingYaml": "Erreur lors du chargement de la version YAML",
     "exampleData": "Données d'exemple",
@@ -615,8 +614,7 @@
     "versionsTab": "Versions",
     "viewDiff": "Voir les différences",
     "yamlInvalidError": "Format YAML invalide",
-    "yamlRepresentation": "Représentation YAML",
-    "yamlSaveSuccess": "YAML enregistré avec succès"
+    "yamlRepresentation": "Représentation YAML"
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
@@ -1584,80 +1582,6 @@
       "standardUser": "Utilisateur standard",
       "superAdmin": "Super Administrateur",
       "teamAdmin": "Administrateur d'équipe"
-    }
-  },
-  "yamlEditorFields": {
-    "buttons": {
-      "addExample": "Ajouter un exemple",
-      "addProperty": "Ajouter une propriété",
-      "cancel": "Annuler",
-      "remove": "Supprimer",
-      "save": "Enregistrer YAML",
-      "saving": "Enregistrement..."
-    },
-    "fields": {
-      "contractStatus": "Statut du contrat",
-      "examples": "Exemples",
-      "limitations": "Limitations",
-      "logicalType": "Type logique",
-      "name": "Nom",
-      "physicalType": "Type physique",
-      "primaryKey": "Clé primaire",
-      "properties": "Propriétés",
-      "purpose": "Objectif",
-      "schemaName": "Nom du schéma",
-      "usage": "Utilisation"
-    },
-    "labels": {
-      "example": "Exemple {{index}}"
-    },
-    "messages": {
-      "noExamples": "Aucun exemple défini. Cliquez sur \"Ajouter un exemple\" pour commencer.",
-      "noProperties": "Aucune propriété définie. Cliquez sur \"Ajouter une propriété\" pour commencer."
-    },
-    "options": {
-      "logicalType": {
-        "boolean": "Booléen",
-        "date": "Date",
-        "decimal": "Décimal",
-        "integer": "Entier",
-        "string": "Chaîne",
-        "timestamp": "Horodatage"
-      },
-      "physicalType": {
-        "file": "Fichier",
-        "table": "Table",
-        "view": "Vue"
-      },
-      "status": {
-        "active": "Actif",
-        "deprecated": "Déprécié",
-        "draft": "Brouillon"
-      }
-    },
-    "placeholders": {
-      "exampleValue": "Exemple {{property}}",
-      "limitations": "Décrivez toutes les limitations ou contraintes...",
-      "propertyName": "Nom de la propriété",
-      "purpose": "Décrivez l'objectif de ce contrat de données...",
-      "schemaName": "Entrez le nom du schéma...",
-      "usage": "Décrivez comment ces données doivent être utilisées..."
-    },
-    "sections": {
-      "description": "Description",
-      "schema": "Schéma",
-      "status": "Statut"
-    },
-    "status": {
-      "invalid": "Invalide",
-      "valid": "Valide"
-    },
-    "title": "Éditeur YAML",
-    "validation": {
-      "propertiesRequired": "Toutes les propriétés doivent avoir un nom et un type logique",
-      "purposeRequired": "L'objectif est requis",
-      "saveError": "Erreur lors de l'enregistrement du YAML : ",
-      "schemaNameRequired": "Le nom du schéma est requis"
     }
   }
 }

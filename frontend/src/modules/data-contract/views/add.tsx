@@ -152,30 +152,11 @@ export const AddDataContract = ({
   }, [currentStep]);
 
   useEffect(() => {
-    if (!formData.name) {
-      setNameError('');
-      return;
+    if (!shouldCheck) return;
+    if (dcNameCheck?.exists) {
+      setNameError(t('dataContract.addDataContract.formValidation.nameExists'));
     }
-    if (!baseNameCheck.isValid) {
-      setNameError(baseNameCheck.errorMessage);
-      return;
-    }
-    if (dcNameCheck) {
-      if (dcNameCheck.exists || !dcNameCheck.valid) {
-        setNameError(
-          t('dataContract.addDataContract.formValidation.nameExists')
-        );
-      } else {
-        setNameError('');
-      }
-    }
-  }, [
-    formData.name,
-    baseNameCheck.isValid,
-    baseNameCheck.errorMessage,
-    dcNameCheck,
-    t,
-  ]);
+  }, [dcNameCheck, shouldCheck, t]);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     setFormData((prevData) => ({
@@ -737,15 +718,6 @@ export const AddDataContract = ({
                     nameError={nameError}
                     nameChecking={isCheckingName}
                   />
-                  {nameError && (
-                    <motion.p
-                      initial={{ opacity: 0, y: -8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-2 text-xs text-red-600"
-                    >
-                      {nameError}
-                    </motion.p>
-                  )}
                 </div>
               )}
               {currentStep === 1 && (

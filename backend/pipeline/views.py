@@ -13,7 +13,7 @@ from datetime import datetime
 from data_product.models import DataProduct
 from utils.keycloak_auth import retrieve_current_user_id, get_current_user_id
 from utils.audit_logger import log_pipeline_created, log_pipeline_deleted
-from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
+from utils.hop_pipeline_generator import generate_hop_pipeline
 from rest_framework.parsers import MultiPartParser
 from .validator import check_pipeline_validity
 import pyclamd
@@ -354,19 +354,15 @@ class MergePipelineCreateView(APIView):
         """Endpoint for creating a merge pipeline based on user input."""
         user_id = retrieve_current_user_id(request)
         name = request.data.get("name")
-        harmonized_schema = request.data.get("harmonizedSchema")
-        user_transforms = request.data.get("transforms")
         data_products = request.data.get("dataProducts")
 
-        if isinstance(harmonized_schema, str):
-            try:
-                harmonized_schema = json.loads(harmonized_schema)
-            except json.JSONDecodeError:
-                return Response(
-                    {"status": "Fail", "message": "Invalid JSON format for harmonizedSchema."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-                
+        # Ensure at least two data products selected
+        if not isinstance(data_products, list) or len(data_products) < 2:
+            return Response(
+                {"status": "Fail", "message": "At least two data products must be selected."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
         # Check if pipeline already exists
         if Pipeline.objects.filter(owner_id=user_id, name=name).exists():
             return Response(
@@ -377,16 +373,13 @@ class MergePipelineCreateView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
             
-        validation_errors = validate_transforms(user_transforms)
-        if validation_errors:
-            return Response(
-                {"status": "Fail", "message": "Invalid transforms.", "errors": validation_errors},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
         input_paths = {}
+        schemas = {}
+
         for data_product in data_products:
             dag_id = dag_display_name = data_product["name"]
+            schema = data_product.get("schema", {})
+            schemas[dag_id] = schema
             data_product_instance = DataProduct.objects.get(name=dag_id)
             owner_id = data_product_instance.owner_id
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
@@ -408,6 +401,44 @@ class MergePipelineCreateView(APIView):
                     {"status": "Fail", "message": f"Error copying file: {str(e)}"},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
+        # Sync the external parquet files into user specific Hop container
+        try:
+            DockerClient = docker.from_env()
+            username = get_user_by_id(user_id)["username"]
+            hop_instance_string = f"hop_instance_of_{username}"
+            hop_instance = None
+            all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
+            for container in all_containers:
+                if container.labels.get('hop_instance') == hop_instance_string:
+                    hop_instance = container
+                    break
+            
+            if not hop_instance:
+                print(f"no container found with hop_instance label: {hop_instance_string}")
+                return Response(
+                    {"status": "Fail", "message": "user's hop instance not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            elif hop_instance.status != 'running':
+                return Response(
+                    {"status": "Fail", "message": "User's hop instance is not running"},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            else:
+                # download the external file from FTP to hop container
+                external_files_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+                ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
+                download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
+                if download_result.exit_code != 0:
+                    logger.error("failed to download external files from FTP: %s", download_result.output.decode())
+                else:
+                    logger.info("external files downloaded successfully from ftp")
+        except Exception as e:
+            logger.error("Error syncing external files into Hop container: %s", e)
+            return Response(
+                {"status": "Fail", "message": "Error syncing files into Hop container."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
         try:
             # Create pipeline in PostgreSQL
             pipeline = Pipeline.objects.create(
@@ -422,6 +453,7 @@ class MergePipelineCreateView(APIView):
                 user_id=user_id,
                 name=name,
                 input_paths=input_paths,
+                schema_fields=schemas
             )
 
             valid_pipeline, check_text = check_pipeline_validity(name, user_id)

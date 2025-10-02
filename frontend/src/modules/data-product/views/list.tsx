@@ -36,6 +36,9 @@ import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap } from 'lucide-react';
+import getConfig from 'next/config';
+import secureLocalStorage from 'react-secure-storage';
+import { DataProduct } from '../interface';
 
 export default function DataProductList() {
   const router = useRouter();
@@ -67,6 +70,7 @@ export default function DataProductList() {
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
+  const [availableProducts, setAvailableProducts] = useState<string[]>([]);
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
   const { data, isLoading } = useGetTagsQuery();
@@ -85,6 +89,72 @@ export default function DataProductList() {
     tab: activeTab,
     tags: selectedTags.join(','),
   });
+
+  useEffect(() => {
+    if (!isMergeMode || !DataProduct?.resources?.length || !rolesData?.roles)
+      return;
+
+    const { publicRuntimeConfig } = getConfig();
+    const tokens = secureLocalStorage.getItem('tokens') as {
+      accessToken?: string;
+    };
+
+    if (!tokens?.accessToken) {
+      // eslint-disable-next-line no-console
+      console.error('No auth token available for merge availability check');
+      return;
+    }
+
+    const roleSuffixes = ['_owner', '_editor', '_consumer'];
+
+    // Eligible products on this page based on roles
+    const pageProducts = DataProduct.resources.filter((product: any) =>
+      roleSuffixes.some((suffix) =>
+        rolesData.roles.includes(`${product.id}${suffix}`)
+      )
+    );
+
+    const toCheck = pageProducts
+      .filter((p: any) => !availableProducts.includes(p.id))
+      .map((p: any) => ({ id: p.id, name: p.name }));
+
+    if (!toCheck.length) return;
+
+    (async () => {
+      try {
+        const results = await Promise.all(
+          toCheck.map(async (p: DataProduct) => {
+            try {
+              const resp = await fetch(
+                `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${encodeURIComponent(p.name)}/`,
+                { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
+              );
+              if (!resp.ok) return null;
+
+              const data = await resp.json();
+              return data?.last_segment ? p.id : null;
+            } catch (err) {
+              // eslint-disable-next-line no-console
+              console.error('Availability check failed for', p.name, err);
+              return null;
+            }
+          })
+        );
+
+        const newlyAvailable = results.filter((id): id is string =>
+          Boolean(id)
+        );
+        if (newlyAvailable.length) {
+          setAvailableProducts((prev) =>
+            Array.from(new Set([...prev, ...newlyAvailable]))
+          );
+        }
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.error('Batch availability check failed', e);
+      }
+    })();
+  }, [isMergeMode, DataProduct, rolesData, availableProducts]);
 
   const handleCreationSuccess = () => {
     setIsCreatingProduct(true);
@@ -188,8 +258,12 @@ export default function DataProductList() {
   };
 
   const toggleMergeMode = () => {
-    setIsMergeMode((prev) => !prev);
+    const newMergeMode = !isMergeMode;
+    setIsMergeMode(newMergeMode);
     setSelectedProducts([]);
+    if (!newMergeMode) {
+      setAvailableProducts([]);
+    }
   };
 
   const toggleProductSelection = (product: any) => {

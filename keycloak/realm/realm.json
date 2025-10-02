@@ -752,6 +752,18 @@
       "groups": []
     },
     {
+      "id": "6456314e-d048-463b-a14b-c78df0439a19",
+      "username": "service-account-${CLICKHOUSE_KEYCLOAK_CLIENT_ID}",
+      "emailVerified": false,
+      "createdTimestamp": 1759395889577,
+      "enabled": true,
+      "totp": false,
+      "serviceAccountClientId": "${CLICKHOUSE_KEYCLOAK_CLIENT_ID}",
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "notBefore": 0
+    },
+    {
       "id": "18e17ea3-7231-40ac-b5f3-edbc7ff1526c",
       "username": "service-account-${KEYCLOAK_CLIENT_ID}",
       "emailVerified": false,
@@ -785,24 +797,25 @@
   },
   "clients": [
     {
+      "id": "6c3f1896-9194-4acf-8068-14a3935b9599",
       "clientId": "clickhouse",
       "name": "clickhouse",
       "description": "",
-      "rootUrl": "http://clickhouse.speedymesh.local/",
+      "rootUrl": "http://${NGINX_CLICKHOUSE_DOMAIN_NAME}",
       "adminUrl": "",
-      "baseUrl": "http://clickhouse.speedymesh.local/",
+      "baseUrl": "http://${NGINX_CLICKHOUSE_DOMAIN_NAME}",
       "surrogateAuthRequired": false,
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "REDACTED",
+      "secret": "${CLICKHOUSE_KEYCLOAK_CLIENT_SECRET}",
       "redirectUris": [
-        "http://clickhouse.speedymesh.local/*",
-        "https://clickhouse.speedymesh.local/*"
+        "http://${NGINX_CLICKHOUSE_DOMAIN_NAME}/*",
+        "https://${NGINX_CLICKHOUSE_DOMAIN_NAME}/*"
       ],
       "webOrigins": [
-        "https://clickhouse.speedymesh.local",
-        "http://clickhouse.speedymesh.local"
+        "https://${NGINX_CLICKHOUSE_DOMAIN_NAME}",
+        "http://${NGINX_CLICKHOUSE_DOMAIN_NAME}"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -820,6 +833,7 @@
         "backchannel.logout.session.required": "true",
         "post.logout.redirect.uris": "+",
         "oauth2.device.authorization.grant.enabled": "false",
+        "display.on.consent.screen": "false",
         "backchannel.logout.revoke.offline.tokens": "false"
       },
       "authenticationFlowBindingOverrides": {},
@@ -827,44 +841,50 @@
       "nodeReRegistrationTimeout": -1,
       "protocolMappers": [
         {
-          "name": "Client ID",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.session.note": "client_id",
-            "id.token.claim": "true",
-            "introspection.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "client_id",
-            "jsonType.label": "String"
-          }
-        },
-        {
-          "name": "Client Host",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "consentRequired": false,
-          "config": {
-            "user.session.note": "clientHost",
-            "id.token.claim": "true",
-            "introspection.token.claim": "true",
-            "access.token.claim": "true",
-            "claim.name": "clientHost",
-            "jsonType.label": "String"
-          }
-        },
-        {
+          "id": "f3f563e9-3ba7-4413-9958-799b1ecac302",
           "name": "Client IP Address",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "consentRequired": false,
           "config": {
             "user.session.note": "clientAddress",
-            "id.token.claim": "true",
             "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
             "access.token.claim": "true",
             "claim.name": "clientAddress",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "id": "ebe38018-5043-4c5b-8acb-5bfd5bef2c04",
+          "name": "Client Host",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "clientHost",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "clientHost",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "id": "0f659c03-5f6e-4a31-bd7f-8195de79f420",
+          "name": "Client ID",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "client_id",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "client_id",
             "jsonType.label": "String"
           }
         }
@@ -881,12 +901,7 @@
         "phone",
         "offline_access",
         "microprofile-jwt"
-      ],
-      "access": {
-        "view": true,
-        "configure": true,
-        "manage": true
-      }
+      ]
     },
     {
       "id": "d8e81fba-777e-4214-b674-b85bcef9c15e",

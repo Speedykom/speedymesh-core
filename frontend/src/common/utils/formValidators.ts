@@ -128,16 +128,49 @@ const SQL_RESERVED_KEYWORDS = new Set(
   ].map((keyword) => keyword.toLowerCase())
 );
 
-// Object & Property Name Validator
-export const isValidObjectOrPropertyName = (
-  name: string,
-  t: TFunction
-): { isValid: boolean; errorMessage: string } => {
-  // Check for empty or undefined name
+// Base empty check
+const checkEmptyName = (name: string, t: TFunction) => {
   if (!name?.trim()) {
     return {
       isValid: false,
       errorMessage: t('dataContract.addDataContract.formValidation.nameEmpty'),
+    };
+  }
+  return { isValid: true, errorMessage: '' };
+};
+
+// Validate identifier format (base checks)
+export const isValidIdentifier = (name: string, t: TFunction) => {
+  const emptyCheck = checkEmptyName(name, t);
+  if (!emptyCheck.isValid) return emptyCheck;
+
+  // Allows only letters, numbers, underscores, dashes; cannot start with number, No special characters, No spaces
+  const isValidFormat = /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name);
+  if (!isValidFormat) {
+    return {
+      isValid: false,
+      errorMessage: t(
+        'dataContract.addDataContract.formValidation.invalidIdentifier'
+      ),
+    };
+  }
+
+  return { isValid: true, errorMessage: '' };
+};
+
+// Object & Property Name Validator
+export const isValidObjectOrPropertyName = (name: string, t: TFunction) => {
+  const emptyCheck = checkEmptyName(name, t);
+  if (!emptyCheck.isValid) return emptyCheck;
+
+  // Allows only letters, numbers, underscores; cannot start with number, No special characters, No spaces, No dashes
+  const isValidFormat = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+  if (!isValidFormat) {
+    return {
+      isValid: false,
+      errorMessage: t(
+        'dataContract.addDataContract.formValidation.invalidObjectOrPropertyName'
+      ),
     };
   }
 
@@ -148,19 +181,6 @@ export const isValidObjectOrPropertyName = (
       errorMessage: t(
         'dataContract.addDataContract.formValidation.reservedKeyword',
         { name }
-      ),
-    };
-  }
-
-  // Allows only alphanumeric and underscores
-  // Cannot start with number
-  // No special characters or spaces
-  const isValidFormat = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
-  if (!isValidFormat) {
-    return {
-      isValid: false,
-      errorMessage: t(
-        'dataContract.addDataContract.formValidation.invalidObjectOrPropertyName'
       ),
     };
   }

@@ -152,6 +152,21 @@ class DataContractViewSet(ViewSet):
         
         except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
+    
+    @team_org_membership_required
+    def check_name(self, request):
+        """
+        Data contract name check: returns {valid: bool, exists: bool}
+        - valid=False when name is empty or already exists
+        - exists=True when a data contract with the same name exists
+        """
+        name = (request.query_params.get("name") or "").strip()
+
+        if not name:
+            return Response({"valid": False, "exists": False}, status=status.HTTP_200_OK)
+
+        exists = DataContractModel.objects.filter(name__iexact=name).exists()
+        return Response({"valid": not exists, "exists": exists}, status=status.HTTP_200_OK)
 
     @team_org_membership_required 
     def update(self, request, pk=None):

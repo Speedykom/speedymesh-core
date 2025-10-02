@@ -333,7 +333,8 @@
     "loading": "Loading...",
     "published": "Published",
     "save": "Save",
-    "saving": "saving"
+    "saving": "saving",
+    "checking": "checking..."
   },
   "contractCard": {
     "consumer": "Consumer",
@@ -451,9 +452,11 @@
         "invalidDateTime": "Field {{fieldName}} must be a valid date/time in row {{rowIndex}}.",
         "invalidDouble": "Field {{fieldName}} must be a number in row {{rowIndex}}.",
         "invalidInteger": "Field {{fieldName}} must be an integer in row {{rowIndex}}.",
+        "invalidIdentifier": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores or dashes",
         "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
         "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
         "nameEmpty": "Name cannot be empty.",
+        "nameExists": "Data Contract name is already taken. Please choose a different name.",
         "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
         "primaryKeyMissing": "Field {{fieldName}} is a primary key but missing or empty in row {{rowIndex}}.",
         "requiredFieldMissing": "Field {{fieldName}} is required but missing or empty in row {{rowIndex}}.",

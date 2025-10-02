@@ -333,7 +333,8 @@
     "loading": "Chargement...",
     "published": "Publié",
     "save": "Enregistrer",
-    "saving": "enregistrement"
+    "saving": "enregistrement",
+    "checking": "vérification..."
   },
   "contractCard": {
     "consumer": "Consommateur",
@@ -451,9 +452,11 @@
         "invalidDateTime": "Le champ {{fieldName}} doit être une date/heure valide dans la ligne {{rowIndex}}.",
         "invalidDouble": "Le champ {{fieldName}} doit être un nombre dans la ligne {{rowIndex}}.",
         "invalidInteger": "Le champ {{fieldName}} doit être un entier dans la ligne {{rowIndex}}.",
+        "invalidIdentifier": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques, des traits de soulignement ou des tirets.",
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
         "requiredFieldMissing": "Le champ {{fieldName}} est requis mais manquant ou vide dans la ligne {{rowIndex}}.",

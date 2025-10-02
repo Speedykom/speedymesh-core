@@ -20,6 +20,9 @@ interface BasicInfoFormProps {
   onChangeStatus: (value: string) => void;
   onChangeDescription: (key: DescKey, value: string) => void;
   readOnlyName?: boolean;
+  nameInvalid?: boolean;
+  nameError?: string;
+  nameChecking?: boolean;
 }
 
 export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
@@ -28,6 +31,9 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
   onChangeStatus,
   onChangeDescription,
   readOnlyName = false,
+  nameInvalid = false,
+  nameError = '',
+  nameChecking = false,
 }) => {
   const { t } = useTranslation();
 
@@ -59,13 +65,25 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
             placeholder={
               t('dataContract.addDataContract.placeholders.contractName') || ''
             }
+            readOnly={readOnlyName}
+            aria-invalid={nameInvalid ? 'true' : 'false'}
+            aria-describedby={nameInvalid ? 'dc-name-error' : undefined}
             className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
               readOnlyName
                 ? 'border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed'
-                : 'border-gray-300'
+                : nameInvalid
+                  ? 'border-red-500'
+                  : 'border-gray-300'
             }`}
-            readOnly={readOnlyName}
           />
+          {nameChecking && !nameInvalid && !!formData.name?.trim() && (
+            <p className="mt-1 text-xs text-gray-500">{t('common.checking')}</p>
+          )}
+          {nameInvalid && (
+            <p id="dc-name-error" className="mt-1 text-sm text-red-600">
+              {nameError}
+            </p>
+          )}
         </div>
 
         {/* Data Contract Status */}

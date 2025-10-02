@@ -849,9 +849,14 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
 
+        # Access type transition guards
+        requested_access = request.data.get("access_type")
         # If the data product is public, the user cannot edit it to become private or team only
-        if data_product.access_type == "public" and request.data["access_type"] != "public":
+        if data_product.access_type == "public" and requested_access and requested_access != "public":
             return Response({"error": "DataProduct is public, you cannot edit its access type"}, status=status.HTTP_400_BAD_REQUEST)
+        # If the data product is team-only, it cannot be changed to private (only to public)
+        if data_product.access_type == "teamonly" and requested_access == "private":
+            return Response({"error": "DataProduct with team-only access cannot be changed to private. Only change to public is allowed."}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
         if not serializer.is_valid():

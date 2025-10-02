@@ -99,6 +99,10 @@
       "minLength": "La longueur minimale est de {count} caractères",
       "required": "Ce champ est requis"
     }
+    ,
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
+    }
   },
   "addOrgSidebar": {
     "addAdminLabel": "Ajouter un administrateur",
@@ -751,7 +755,12 @@
         "openInNewTab": "Ouvrir dans un nouvel onglet"
       }
     }
-  },
+    ,
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
+    }
+  }
+,
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",

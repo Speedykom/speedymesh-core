@@ -1575,6 +1575,7 @@
       "fullName": "Full Name",
       "status": "Status",
       "username": "Username",
+      "Profile": "Profile",
       "userRole": "User Role"
     },
     "title": "Application Accounts",

@@ -412,10 +412,7 @@ export const UserList = () => {
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>
-                        {t('usersView.table.fullName')}
-                      </TableHeaderCell>
-                      <TableHeaderCell>
-                        {t('usersView.table.username')}
+                        {t('usersView.table.Profile')}
                       </TableHeaderCell>
                       <TableHeaderCell>
                         {t('usersView.table.email')}
@@ -442,11 +439,20 @@ export const UserList = () => {
                           transition={{ duration: 0.3, delay: index * 0.05 }}
                           className="hover:bg-gray-50"
                         >
-                          <TableCell className="whitespace-nowrap text-sm font-medium text-gray-900">
-                            {user.firstName} {user.lastName}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap text-sm text-gray-500">
-                            {user.username}
+                          <TableCell>
+                            <div className="flex items-center gap-x-3">
+                              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                {user.firstName[0] || 'U'}
+                              </div>
+                              <div>
+                                <div className="font-medium text-gray-800">
+                                  {user.firstName} {user.lastName}
+                                </div>
+                                <div className="text-gray-500 text-sm">
+                                  @{user.username}
+                                </div>
+                              </div>
+                            </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap text-sm text-gray-500">
                             {user.email}

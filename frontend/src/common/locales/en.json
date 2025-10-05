@@ -28,10 +28,12 @@
   },
   "accounts": {
     "btn": "Create Account",
-    "error": "Error creating account (same email, username) or team admin already exists",
     "label": "Please complete the fields below to create your account.",
     "success": "Account created successfully!",
-    "title": "Create a New Account"
+    "title": "Create a New Account",
+    "error": "Error creating account please contact your administrator",
+    "userExistsUsername": "Username already exists",
+    "userExistsEmail": "Email already exists"
   },
   "addLightweightProduct": {
     "confirmStepMessage": "We are creating the artifacts and processing the data in the background. It will appear in Superset shortly. You can safely close this window and wait for the results.",
@@ -97,7 +99,10 @@
       "invalidEmail": "Please enter a valid email address",
       "invalidRole": "Please select a valid role",
       "minLength": "Minimum length is {count} characters",
-      "required": "This field is required"
+      "required": "This field is required",
+      "invalidUsername":
+        "Property username can only contain letters, numbers, and underscores."
+
     }
   },
   "addOrgSidebar": {

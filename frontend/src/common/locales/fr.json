@@ -28,10 +28,13 @@
   },
   "accounts": {
     "btn": "Créer un compte",
-    "error": "Erreur lors de la création du compte (e-mail ou nom d'utilisateur déjà utilisé) ou un administrateur d'équipe existe déjà",
     "label": "Veuillez remplir les champs ci-dessous pour créer votre compte.",
     "success": "Compte créé avec succès !",
-    "title": "Créer un nouveau compte"
+    "title": "Créer un nouveau compte",
+    "error":
+      "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
+    "userExistsUsername": "Le nom d'utilisateur existe déjà",
+    "userExistsEmail": "L'adresse e-mail existe déjà"
   },
   "addLightweightProduct": {
     "confirmStepMessage": "Nous créons actuellement les artefacts et traitons les données en arrière-plan. Elles seront disponibles dans Superset sous peu. Vous pouvez fermer cette fenêtre en toute sécurité et attendre les résultats.",
@@ -97,7 +100,9 @@
       "invalidEmail": "Veuillez entrer une adresse email valide",
       "invalidRole": "Veuillez sélectionner un rôle valide",
       "minLength": "La longueur minimale est de {count} caractères",
-      "required": "Ce champ est requis"
+      "required": "Ce champ est requis",
+      "invalidUsername":
+        "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
     }
     ,
     "edit": {

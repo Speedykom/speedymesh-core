@@ -5,6 +5,8 @@ import {
   DagRunsResponse,
   DagRunTasksResponse,
   DagRunTasksRequest,
+  BackupFilesResponse,
+  DagRunCreateRequest,
 } from '../backup/interface';
 import { baseQuery } from '@/common/redux/api';
 
@@ -15,7 +17,7 @@ export const backupApi = createApi({
   endpoints: (builder) => ({
     // List of all backups (DAGs)
     getBackups: builder.query<DagDetailsResponse, string>({
-      query: (query) => `/backup${query ? `?query=${query}` : ''}`,
+      query: (query) => `/backup/${query ? `?query=${query}` : ''}`,
       providesTags: ['backup'],
     }),
 
@@ -41,12 +43,19 @@ export const backupApi = createApi({
     }),
 
     // Create a dag run (Trigger the DAG to run)
-    createDagRun: builder.mutation<void, string>({
-      query: (dag_id) => ({
+    createDagRun: builder.mutation<void, DagRunCreateRequest>({
+      query: ({ dag_id, backup_date }) => ({
         url: `/backup/${dag_id}/dagRuns`,
         method: 'POST',
+        body: backup_date ? { backup_date } : {},
       }),
       invalidatesTags: ['backup'],
+    }),
+
+    // List available backup files for a given service/dag
+    getBackupFiles: builder.query<BackupFilesResponse, void>({
+      query: () => `/backup/files`,
+      providesTags: ['backup'],
     }),
 
     // Retrieve tasks of a specific dag run
@@ -72,6 +81,7 @@ export const {
   useToggleBackupStatusMutation,
   useGetDagRunsQuery,
   useCreateDagRunMutation,
+  useGetBackupFilesQuery,
   useGetDagRunTasksQuery,
   useGetTaskLogQuery,
 } = backupApi;

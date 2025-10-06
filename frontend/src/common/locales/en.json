@@ -164,6 +164,10 @@
     "teamNameMinLength": "Team name must be at least 3 characters long.",
     "teamNLabel": "Team Name"
   },
+  "addDataProduct": {
+    "enablePreview": "Enable public preview",
+    "enablePreviewHelp": "Allow anonymous visitors to preview the first 10 rows. Sensitive fields may be masked. Available only for public data products."
+  },
   "addUser": {
     "basicInformation": "Basic Information",
     "contactNumber": "Contact Number",
@@ -819,6 +823,9 @@
     "secondTabExecution": "Execution",
     "secondTabHistory": "History",
     "secondTabMap": "Map",
+    "preview": "Preview",
+    "previewMeta": "Showing first 10 rows (masked where sensitive).",
+    "noDataToPreview": "No data to preview.",
     "showHistory": "Show Validation History",
     "thirdCardTotalConsumersLabel": "Total Consumers",
     "validationErrorMessage": " Check error details below!",

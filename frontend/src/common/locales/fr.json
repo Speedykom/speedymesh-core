@@ -783,6 +783,10 @@
     "title": "Historique des demandes d'accès",
     "type": "Type"
   },
+  "addDataProduct": {
+    "enablePreview": "Activer l'aperçu public",
+    "enablePreviewHelp": "Autoriser les visiteurs anonymes à prévisualiser les 10 premières lignes. Les champs sensibles peuvent être masqués. Disponible uniquement pour les produits de données publics."
+  },
   "dataProductDetails": {
     "checksModalTitle": "Vérifications de validation",
     "closeModal": "Fermer",
@@ -824,6 +828,9 @@
     "secondTabExecution": "Exécution",
     "secondTabHistory": "Historique",
     "secondTabMap": "Carte",
+    "preview": "Aperçu",
+    "previewMeta": "Affichage des 10 premières lignes (les champs sensibles peuvent être masqués).",
+    "noDataToPreview": "Aucune donnée à prévisualiser.",
     "showHistory": "Afficher l’historique de validation",
     "thirdCardTotalConsumersLabel": "Total des consommateurs",
     "validationErrorMessage": " Vérifiez les détails de l’erreur ci-dessous!",

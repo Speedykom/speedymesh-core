@@ -152,7 +152,7 @@ class SupersetClient:
                 break
         return first_user_id
     
-    def grant_dataset_access_to_role(self,role_name: str, dataset_name: str,  dataset_id: int):
+    def grant_dataset_access_to_role(self,role_name: str, dataset_name: str,  dataset_id: int, cluster_name: str = "Apache Druid"):
         """ Grant dataset access to role via custom API call """
         #from airflow.models import Variable ### 
         #api_key = Variable.get(" secret? ")
@@ -161,7 +161,8 @@ class SupersetClient:
                 json={
                     "role_name": role_name,
                     "dataset_id": dataset_id,
-                    "dataset_name": dataset_name
+                    "dataset_name": dataset_name,
+                    "cluster_name": cluster_name
                 },
               headers = self.authorize({}, True)
         )

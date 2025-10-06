@@ -32,16 +32,16 @@ def grant_dataset_access():
         role_name = data.get("role_name")
         dataset_name = data.get("dataset_name")
         dataset_id = data.get("dataset_id")
-
+        cluster_name = data.get("cluster_name", "Apache Druid")
         if not role_name or not dataset_id:
             return jsonify({"error": "role_name and dataset_id required"}), 400
 
 
         role = security_manager.find_role(role_name)
         if not role:
-            return jsonify({"error": f"Role '{role_name}' not found"}), 404
-
-        cluster_name = "Apache Druid"
+            role = security_manager.add_role(role_name)
+            db.session.commit()
+        
         perm_name = f"[{cluster_name}].[{dataset_name}](id:{dataset_id})"
 
         perm_view = security_manager.add_permission_view_menu(

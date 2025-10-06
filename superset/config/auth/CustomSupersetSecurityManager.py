@@ -20,7 +20,14 @@ logger = logging.getLogger(__name__)
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView
     # a single admin‐client for looking up realm-roles
-    kc_admin = fetch_keycloak_admin_internal()
+    kc_admin = KeycloakAdmin(
+        server_url=f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/auth",
+        username=SUPERSET_KEYCLOAK_ADMIN_USERNAME,
+        password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
+        realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+        user_realm_name="master",
+        verify=False,
+    )
 
     @functools.lru_cache(maxsize=512)
     def get_dp_name(self, dp_id: str) -> str:
@@ -98,7 +105,11 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
     def request_loader(self, request: Request) -> Optional[User]:
         """token extraction and validation"""
-        keycloak_openid = fetch_keycloak_openid_external()
+        keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
+                                client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
+                                realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+                                client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
+                                verify=False)
 
         access_token = request.headers.get('X-KeycloakToken')
         if access_token:
@@ -316,7 +327,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     
     def _sync_roles(self, user: User, role_keys: list[str]) -> None:
         """On background sync, do exactly the same: only consumer|owner|editor, remapped."""
-        logger.debug("Syncing roles for %s: %s", user.username, role_keys)
+        log.debug("Syncing roles for %s: %s", user.username, role_keys)
 
         # 1) drop any existing consumer|owner|editor roles
         for role in list(user.roles):

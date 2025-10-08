@@ -122,6 +122,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     newFieldName: '',
     newFieldType: 'String',
     tags: [] as string[],
+    enable_preview: false,
   };
 
   const [formData, setFormData] = useState(initialState);
@@ -187,7 +188,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       ...prevData,
       [key]: value,
     }));
-    setErrors((prevErrors) => ({
+    setErrors((prevErrors: any) => ({
       ...prevErrors,
       [key]: value ? '' : prevErrors[key],
     }));
@@ -474,6 +475,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             dataContractId: selectedContractId ? selectedContractId : '',
           },
         ],
+        enable_preview: formData.enable_preview,
       };
 
       const newProcess = {
@@ -700,6 +702,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         <Icon className="w-4 h-4" />
                       )}
                     </motion.div>
+
                     {index < steps.length - 1 && (
                       <div
                         className={`w-8 h-0.5 mx-1 transition-colors duration-300 ${
@@ -963,6 +966,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         if (value === 'private') {
                           handleInputChange('teamData', { id: '', name: '' });
                         }
+                        // Ensure preview is only enabled for public access
+                        if (value !== 'public' && formData.enable_preview) {
+                          handleInputChange('enable_preview', false);
+                        }
                       }}
                       placeholder={t('createProduct.placeholderSelect')}
                       className="transition-all duration-200 hover:border-primary-300"
@@ -996,6 +1003,40 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </motion.p>
                     )}
                   </motion.div>
+
+                  {/* Enable Preview Toggle - only visible for public */}
+                  {formData.access_type === 'public' && (
+                    <motion.div
+                      className="space-y-2 mt-2"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.65 }}
+                    >
+                      <label className="flex items-center justify-between p-3 border rounded-lg cursor-pointer">
+                        <div className="flex items-center space-x-2">
+                          <Shield className="w-4 h-4 text-primary-600" />
+                          <span className="font-medium text-sm text-gray-700">
+                            {t('addDataProduct.enablePreview')}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          aria-label={t('addDataProduct.enablePreview')}
+                          checked={formData.enable_preview}
+                          onChange={(e) =>
+                            handleInputChange(
+                              'enable_preview',
+                              e.target.checked
+                            )
+                          }
+                          className="w-5 h-5"
+                        />
+                      </label>
+                      <p className="text-xs text-gray-500">
+                        {t('addDataProduct.enablePreviewHelp')}
+                      </p>
+                    </motion.div>
+                  )}
 
                   {/* Team */}
                   {formData.access_type !== 'private' && (

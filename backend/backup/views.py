@@ -3,18 +3,26 @@ import requests
 import os
 import re
 import logging
+from typing import List, Tuple, Union, Optional
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 from rest_framework.viewsets import ViewSet
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from typing import Tuple, Union
 from utils.keycloak_auth import get_current_user, get_keycloak_admin
+from utils.audit_logger import audit_logger
 
 
 class AirflowInstance:
     url = os.getenv("AIRFLOW_BACKUP_API")
     username = os.getenv("AIRFLOW_BACKUP_USER")
     password = os.getenv("AIRFLOW_BACKUP_PASSWORD")
+
+
+# Base URL for the backup files API (running in the separate backups container)
+# Defaults to the docker-compose service name reachable on the default network
+BACKUP_FILES_API_BASE = os.getenv("BACKUP_FILES_API", "http://backup-api:5000")
 
 
 class Dag:
@@ -66,6 +74,16 @@ class BackupView(ViewSet):
                 return Response(
                     {"status": "failed", "message": "Forbidden"},
                     status=status.HTTP_403_FORBIDDEN
+                )
+
+            # Validate Airflow base URL configuration
+            if not AirflowInstance.url or not str(AirflowInstance.url).startswith(("http://", "https://")):
+                return Response(
+                    {
+                        "status": "failed",
+                        "message": "AIRFLOW_BACKUP_API is not configured with a valid URL (e.g., http://airflow-webserver:8080/api/v1).",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
             query = request.GET.get("query")
@@ -214,18 +232,76 @@ class BackupRunView(ViewSet):
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
     def create(self, request, dag_id=None):
-        """Endpoint to create a dag-run: run the dag"""
-        route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
-        airflow_response = requests.post(
-            route,
-            auth=(AirflowInstance.username, AirflowInstance.password),
-            json={},
-        )
+        """Endpoint to create a dag-run: run the dag.
+        Accepts optional backup_date in the request body to restore a specific backup.
+        Only super_admins are allowed to trigger restores.
+        """
+        try:
+            current_user = get_current_user(request)
+            if not current_user or "super_admin" not in current_user.get("roles", []):
+                return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
-        if airflow_response.ok:
-            return Response({"status": "success"}, status=status.HTTP_201_CREATED)
-        else:
-            return Response({"status": "failed"}, status=airflow_response.status_code)
+            body = request.data or {}
+            backup_date = body.get("backup_date")  # expected format YYYY-MM-DD per filename convention
+
+            route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
+            payload = {"conf": {}}
+            if backup_date:
+                # Backup selection should only be allowed for RESTORE DAGs
+                if not dag_id or not str(dag_id).startswith("restore_"):
+                    return Response(
+                        {
+                            "status": "failed",
+                            "message": "backup_date is only supported for restoration DAGs (dag_id must start with 'restore_').",
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                # Validate format
+                if not re.match(r"^\d{4}-\d{2}-\d{2}$", backup_date):
+                    return Response({"status": "failed", "message": "Invalid backup_date format. Expected YYYY-MM-DD"}, status=status.HTTP_400_BAD_REQUEST)
+                # Validate file existence in known backup directory (best-effort)
+                service = BackupFilesView.SERVICE_DIR_MAP.get(dag_id)  # type: ignore[attr-defined]
+                if service:
+                    base_dir = os.getenv(service["env"], service["default"])  # type: ignore[index]
+                    # Only validate if directory is accessible from this service
+                    if base_dir and os.path.isdir(base_dir):
+                        pattern = re.compile(service["pattern"])  # type: ignore[index]
+                        expected_candidates = [
+                            name for name in os.listdir(base_dir) if pattern.match(name)
+                        ]
+                        date_exists = any(item for item in expected_candidates if backup_date in item)
+                        if not date_exists:
+                            return Response({"status": "failed", "message": f"Backup for date {backup_date} not found."}, status=status.HTTP_400_BAD_REQUEST)
+                payload["conf"]["backup_date"] = backup_date
+
+            airflow_response = requests.post(
+                route,
+                auth=(AirflowInstance.username, AirflowInstance.password),
+                json=payload,
+            )
+
+            if airflow_response.ok:
+                # Log audit event (optional requirement)
+                try:
+                    audit_logger.log_event(
+                        event_type='SYSTEM_RESTORE_TRIGGERED',
+                        resource_type='backup',
+                        resource_id=str(dag_id or 'unknown'),
+                        request=request,
+                        metadata={"dag_id": dag_id, "backup_date": backup_date}
+                    )
+                except Exception:
+                    pass
+                return Response({"status": "success"}, status=status.HTTP_201_CREATED)
+            else:
+                msg = None
+                try:
+                    msg = airflow_response.json()
+                except Exception:
+                    msg = airflow_response.text
+                return Response({"status": "failed", "message": msg}, status=airflow_response.status_code)
+        except Exception as e:
+            return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def retrieve(self, request, dag_id=None, dag_run_id=None):
         route = (
@@ -265,6 +341,131 @@ class BackupRunView(ViewSet):
                 return Response({"log": airflow_response.text}, status=status.HTTP_200_OK)
             else:
                 return Response({"status": "failed", "message": "Failed to fetch task log"}, status=airflow_response.status_code)
+        except Exception as e:
+            return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class BackupFilesView(APIView):
+    """
+    List available backup files for a given service DAG (super_admin only).
+    Returns a list of items with filename, date (YYYY-MM-DD), and absolute_path if available.
+    """
+
+    # Map dag_id (service) to environment variables and default directories inside the repo for dev
+    SERVICE_DIR_MAP = {
+        "restore_airflow_db": {
+            "env": "AIRFLOW_BACKUP_DIR",
+            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "airflow_db", "backup_airflow")),
+            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_airflow_db\.tar\.gz",
+        },
+        "restore_keycloak_db": {
+            "env": "KEYCLOAK_BACKUP_DIR",
+            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "keycloak_db", "backup_keycloak")),
+            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_keycloak-pg\.tar\.gz",
+        },
+        "restore_backend_db": {
+            "env": "BACKEND_BACKUP_DIR",
+            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "backend_db", "backup_backend")),
+            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_backend_db\.tar\.gz",
+        },
+        "restore_druid_db": {
+            "env": "DRUID_BACKUP_DIR",
+            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "druid_db", "backup_druid")),
+            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_druid_db\.tar\.gz",
+        },
+        "restore_minio_db": {
+            "env": "MINIO_BACKUP_DIR",
+            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "minio_db", "backup_minio")),
+            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_minio_db\.tar\.gz",
+        },
+        "restore_superset_db": {
+            "env": "SUPERSET_BACKUP_DIR",
+            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "superset_db", "backup_superset")),
+            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_superset_db\.tar\.gz",
+        },
+    }
+
+
+
+    @swagger_auto_schema(
+        operation_summary="List available backup files for all services",
+        operation_description="Return all available .tar.gz backup files for all supported services in a single response. This endpoint queries the backup-api container; if unavailable, it falls back to a local filesystem scan (if mounted).",
+        tags=["Backups"],
+        responses={
+            200: openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'files_by_service': openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        additional_properties=openapi.Schema(
+                            type=openapi.TYPE_ARRAY,
+                            items=openapi.Schema(
+                                type=openapi.TYPE_OBJECT,
+                                properties={
+                                    'filename': openapi.Schema(type=openapi.TYPE_STRING, description='Backup filename'),
+                                    'date': openapi.Schema(type=openapi.TYPE_STRING, description='Date extracted from filename in YYYY-MM-DD'),
+                                    'path': openapi.Schema(type=openapi.TYPE_STRING, description='Absolute path on the backups container')
+                                }
+                            )
+                        ),
+                        description='Mapping of service key to its list of backup files (sorted by date desc)'
+                    )
+                }
+            ),
+            403: openapi.Response(description='Forbidden'),
+            500: openapi.Response(description='Internal error')
+        },
+        security=[{"Bearer": []}],
+    )
+    def get(self, request):
+        try:
+            current_user = get_current_user(request)
+            if not current_user or "super_admin" not in current_user.get("roles", []):
+                return Response({"status": "failed", "message": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+
+            # Prefer calling the backup-api aggregate endpoint
+            try:
+                api_resp = requests.get(f"{BACKUP_FILES_API_BASE}/files", timeout=6)
+                if api_resp.ok:
+                    data = api_resp.json() or {}
+                    files_by_service = data.get("files_by_service", {})
+                    # Best-effort ensure each list is sorted by date desc
+                    try:
+                        for k, v in files_by_service.items():
+                            if isinstance(v, list):
+                                v.sort(key=lambda x: x.get("date", ""), reverse=True)
+                    except Exception:
+                        pass
+                    return Response({"files_by_service": files_by_service}, status=status.HTTP_200_OK)
+            except Exception:
+                pass
+
+            # Fallback: Local filesystem scan for all services (if backups are mounted into backend)
+            files_by_service: dict = {}
+            for svc_key, cfg in self.SERVICE_DIR_MAP.items():
+                base_dir = os.getenv(cfg["env"], cfg["default"])  # type: ignore[index]
+                pattern = re.compile(cfg["pattern"])  # type: ignore[index]
+                items: List[dict] = []
+                try:
+                    if base_dir and os.path.isdir(base_dir):
+                        for name in os.listdir(base_dir):
+                            if not name.endswith(".tar.gz"):
+                                continue
+                            m = pattern.match(name)
+                            if not m:
+                                continue
+                            date_str = m.group(1)
+                            full_path = os.path.join(base_dir, name)
+                            items.append({
+                                "filename": name,
+                                "date": date_str,
+                                "path": full_path,
+                            })
+                        items.sort(key=lambda x: x["date"], reverse=True)
+                except Exception:
+                    items = []
+                files_by_service[svc_key] = items
+
+            return Response({"files_by_service": files_by_service}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

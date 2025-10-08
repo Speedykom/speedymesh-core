@@ -17,6 +17,7 @@ import {
 import { DagDetailsResponse } from '../interface';
 import { useTranslation } from 'react-i18next';
 import BackupCard from '../components/BackupCard';
+import { toast } from 'react-toastify';
 
 export default function BackupList() {
   const { t } = useTranslation();
@@ -91,11 +92,17 @@ export default function BackupList() {
     );
   };
 
-  const [runBackupById] = useCreateDagRunMutation();
+  const [createDagRun] = useCreateDagRunMutation();
   const [toggleBackupStatus] = useToggleBackupStatusMutation();
 
-  const handleRunBackup = async (dagId: string) => {
-    await runBackupById(dagId);
+  const handleRunBackup = async (dagId: string, backupDate?: string) => {
+    try {
+      await createDagRun({ dag_id: dagId, backup_date: backupDate }).unwrap();
+      toast.success(t('Restore started successfully'));
+    } catch (e: any) {
+      const msg = e?.data?.message || e?.error || 'Failed to start restore';
+      toast.error(`${t('Error')}: ${msg}`);
+    }
   };
 
   const handleToggleBackupStatus = async (dagId: string) => {

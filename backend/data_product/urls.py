@@ -30,7 +30,11 @@ urlpatterns = [
         'put': 'update',
         'delete': 'destroy'
     }), name='data-product-detail'),
-
+  
+  # Preview a small sample of a specific DataProduct output
+    path("/<str:pk>/preview/", DataProductViewSet.as_view({
+        'get': 'preview'
+    }), name='data-product-preview'),
     # Check DAG status for a specific DataProduct (custom action)
     path("/<str:pk>/check-dag-status/", DataProductViewSet.as_view({
         'post': 'check_dag_status'

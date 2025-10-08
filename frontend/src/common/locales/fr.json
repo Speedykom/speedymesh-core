@@ -28,10 +28,13 @@
   },
   "accounts": {
     "btn": "Créer un compte",
-    "error": "Erreur lors de la création du compte (e-mail ou nom d'utilisateur déjà utilisé) ou un administrateur d'équipe existe déjà",
     "label": "Veuillez remplir les champs ci-dessous pour créer votre compte.",
     "success": "Compte créé avec succès !",
-    "title": "Créer un nouveau compte"
+    "title": "Créer un nouveau compte",
+    "error":
+      "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
+    "userExistsUsername": "Le nom d'utilisateur existe déjà",
+    "userExistsEmail": "L'adresse e-mail existe déjà"
   },
   "addLightweightProduct": {
     "confirmStepMessage": "Nous créons actuellement les artefacts et traitons les données en arrière-plan. Elles seront disponibles dans Superset sous peu. Vous pouvez fermer cette fenêtre en toute sécurité et attendre les résultats.",
@@ -97,7 +100,13 @@
       "invalidEmail": "Veuillez entrer une adresse email valide",
       "invalidRole": "Veuillez sélectionner un rôle valide",
       "minLength": "La longueur minimale est de {count} caractères",
-      "required": "Ce champ est requis"
+      "required": "Ce champ est requis",
+      "invalidUsername":
+        "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
+    }
+    ,
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
   },
   "addOrgSidebar": {
@@ -333,7 +342,8 @@
     "loading": "Chargement...",
     "published": "Publié",
     "save": "Enregistrer",
-    "saving": "enregistrement"
+    "saving": "enregistrement",
+    "checking": "vérification..."
   },
   "contractCard": {
     "consumer": "Consommateur",
@@ -451,9 +461,11 @@
         "invalidDateTime": "Le champ {{fieldName}} doit être une date/heure valide dans la ligne {{rowIndex}}.",
         "invalidDouble": "Le champ {{fieldName}} doit être un nombre dans la ligne {{rowIndex}}.",
         "invalidInteger": "Le champ {{fieldName}} doit être un entier dans la ligne {{rowIndex}}.",
+        "invalidIdentifier": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques, des traits de soulignement ou des tirets.",
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
         "requiredFieldMissing": "Le champ {{fieldName}} est requis mais manquant ou vide dans la ligne {{rowIndex}}.",
@@ -588,7 +600,6 @@
     "description": "Description",
     "descriptionDetails": "Détails de la description",
     "editButton": "Modifier",
-    "editYaml": "Modifier YAML",
     "errorLoadingContractDetails": "Erreur lors du chargement des détails du contrat",
     "errorLoadingYaml": "Erreur lors du chargement de la version YAML",
     "exampleData": "Données d'exemple",
@@ -615,8 +626,7 @@
     "versionsTab": "Versions",
     "viewDiff": "Voir les différences",
     "yamlInvalidError": "Format YAML invalide",
-    "yamlRepresentation": "Représentation YAML",
-    "yamlSaveSuccess": "YAML enregistré avec succès"
+    "yamlRepresentation": "Représentation YAML"
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
@@ -750,7 +760,12 @@
         "openInNewTab": "Ouvrir dans un nouvel onglet"
       }
     }
-  },
+    ,
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
+    }
+  }
+,
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
@@ -767,6 +782,10 @@
     "status": "Statut",
     "title": "Historique des demandes d'accès",
     "type": "Type"
+  },
+  "addDataProduct": {
+    "enablePreview": "Activer l'aperçu public",
+    "enablePreviewHelp": "Autoriser les visiteurs anonymes à prévisualiser les 10 premières lignes. Les champs sensibles peuvent être masqués. Disponible uniquement pour les produits de données publics."
   },
   "dataProductDetails": {
     "checksModalTitle": "Vérifications de validation",
@@ -809,6 +828,9 @@
     "secondTabExecution": "Exécution",
     "secondTabHistory": "Historique",
     "secondTabMap": "Carte",
+    "preview": "Aperçu",
+    "previewMeta": "Affichage des 10 premières lignes (les champs sensibles peuvent être masqués).",
+    "noDataToPreview": "Aucune donnée à prévisualiser.",
     "showHistory": "Afficher l’historique de validation",
     "thirdCardTotalConsumersLabel": "Total des consommateurs",
     "validationErrorMessage": " Vérifiez les détails de l’erreur ci-dessous!",
@@ -1476,6 +1498,7 @@
     "uploadSuccess": "La photo de profil a été actualisée avec succès"
   },
   "user": {
+    "Profile": "Profil",
     "actions": "Actions",
     "active": "Actif",
     "basicInformation": "Simples informations",
@@ -1569,6 +1592,7 @@
       "disabled": "Désactivé"
     },
     "table": {
+      "Profile": "Profil",
       "actions": "Actions",
       "email": "E-mail",
       "fullName": "Nom complet",
@@ -1584,80 +1608,6 @@
       "standardUser": "Utilisateur standard",
       "superAdmin": "Super Administrateur",
       "teamAdmin": "Administrateur d'équipe"
-    }
-  },
-  "yamlEditorFields": {
-    "buttons": {
-      "addExample": "Ajouter un exemple",
-      "addProperty": "Ajouter une propriété",
-      "cancel": "Annuler",
-      "remove": "Supprimer",
-      "save": "Enregistrer YAML",
-      "saving": "Enregistrement..."
-    },
-    "fields": {
-      "contractStatus": "Statut du contrat",
-      "examples": "Exemples",
-      "limitations": "Limitations",
-      "logicalType": "Type logique",
-      "name": "Nom",
-      "physicalType": "Type physique",
-      "primaryKey": "Clé primaire",
-      "properties": "Propriétés",
-      "purpose": "Objectif",
-      "schemaName": "Nom du schéma",
-      "usage": "Utilisation"
-    },
-    "labels": {
-      "example": "Exemple {{index}}"
-    },
-    "messages": {
-      "noExamples": "Aucun exemple défini. Cliquez sur \"Ajouter un exemple\" pour commencer.",
-      "noProperties": "Aucune propriété définie. Cliquez sur \"Ajouter une propriété\" pour commencer."
-    },
-    "options": {
-      "logicalType": {
-        "boolean": "Booléen",
-        "date": "Date",
-        "decimal": "Décimal",
-        "integer": "Entier",
-        "string": "Chaîne",
-        "timestamp": "Horodatage"
-      },
-      "physicalType": {
-        "file": "Fichier",
-        "table": "Table",
-        "view": "Vue"
-      },
-      "status": {
-        "active": "Actif",
-        "deprecated": "Déprécié",
-        "draft": "Brouillon"
-      }
-    },
-    "placeholders": {
-      "exampleValue": "Exemple {{property}}",
-      "limitations": "Décrivez toutes les limitations ou contraintes...",
-      "propertyName": "Nom de la propriété",
-      "purpose": "Décrivez l'objectif de ce contrat de données...",
-      "schemaName": "Entrez le nom du schéma...",
-      "usage": "Décrivez comment ces données doivent être utilisées..."
-    },
-    "sections": {
-      "description": "Description",
-      "schema": "Schéma",
-      "status": "Statut"
-    },
-    "status": {
-      "invalid": "Invalide",
-      "valid": "Valide"
-    },
-    "title": "Éditeur YAML",
-    "validation": {
-      "propertiesRequired": "Toutes les propriétés doivent avoir un nom et un type logique",
-      "purposeRequired": "L'objectif est requis",
-      "saveError": "Erreur lors de l'enregistrement du YAML : ",
-      "schemaNameRequired": "Le nom du schéma est requis"
     }
   }
 }

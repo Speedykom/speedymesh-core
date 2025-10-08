@@ -3,14 +3,15 @@ import { FaPlay } from 'react-icons/fa';
 import { AiOutlineStop } from 'react-icons/ai';
 import { Button, TableCell, TableRow } from '@tremor/react';
 import { toast } from 'react-toastify';
-import { DagDetails } from '../interface';
+import { BackupFilesResponse, DagDetails, BackupFile } from '../interface';
+import { useGetBackupFilesQuery } from '../backup';
 import BackupDialog from '../views/dialog';
 
 interface BackupCardProps {
   paginatedBackups: DagDetails[];
   showDisabled: boolean;
   t: (key: string) => string;
-  handleRunBackup: (dagId: string) => Promise<void>;
+  handleRunBackup: (dagId: string, backupDate?: string) => Promise<void>;
   handleToggleBackupStatus: (dagId: string) => Promise<void>;
   handleViewReport: (dagId: string) => void;
 }
@@ -24,6 +25,11 @@ const BackupCard: React.FC<BackupCardProps> = ({
 }) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedBackup, setSelectedBackup] = useState<DagDetails | null>(null);
+  const [selectedDates, setSelectedDates] = useState<
+    Record<string, string | undefined>
+  >({});
+  // Fetch all backup files once (must be before any early returns to avoid conditional hook execution)
+  const { data, isLoading, isError } = useGetBackupFilesQuery();
 
   if (!paginatedBackups) return null;
 
@@ -31,6 +37,12 @@ const BackupCard: React.FC<BackupCardProps> = ({
     setSelectedBackup(backup);
     setIsDialogOpen(true);
   };
+
+  const handleSelectChange = (dagId: string, date?: string) => {
+    setSelectedDates((prev) => ({ ...prev, [dagId]: date }));
+  };
+
+  if (!paginatedBackups) return null;
 
   return (
     <>
@@ -95,11 +107,30 @@ const BackupCard: React.FC<BackupCardProps> = ({
               <div className="flex flex-row gap-x-2">
                 {e?.status ? (
                   <>
+                    {/* Only show date selector for RESTORE DAGs */}
+                    {String(e.dag_id).startsWith('restore_') && (
+                      <BackupDateSelector
+                        dagId={e.dag_id}
+                        t={t}
+                        selectedDate={selectedDates[e.dag_id]}
+                        onChange={(d) => handleSelectChange(e.dag_id, d)}
+                        isLoading={isLoading}
+                        isError={isError}
+                        data={data}
+                      />
+                    )}
                     <FaPlay
                       size="40"
                       color="#15803d"
                       className="p-2 rounded-md border-[1.8px] border-green-700 cursor-pointer"
-                      onClick={() => handleRunBackup(e?.dag_id)}
+                      onClick={() =>
+                        handleRunBackup(
+                          e?.dag_id,
+                          String(e.dag_id).startsWith('restore_')
+                            ? selectedDates[e.dag_id]
+                            : undefined
+                        )
+                      }
                     />
                     <AiOutlineStop
                       size="40"
@@ -153,3 +184,59 @@ const BackupCard: React.FC<BackupCardProps> = ({
 };
 
 export default BackupCard;
+
+function BackupDateSelector({
+  dagId,
+  t,
+  selectedDate,
+  onChange,
+  isLoading,
+  isError,
+  data,
+}: {
+  dagId: string;
+  t: (k: string) => string;
+  selectedDate?: string;
+  onChange: (date?: string) => void;
+  isLoading: boolean;
+  isError: boolean;
+  data: BackupFilesResponse | undefined;
+}) {
+  // Map Airflow DAG IDs to backup-api service keys
+  const SERVICE_MAP: Record<string, string> = {
+    restore_airflow_db: 'airflow_db',
+    restore_keycloak_db: 'keycloak_db',
+    restore_backend_db: 'backend_db',
+    restore_druid_db: 'druid_db',
+    restore_minio_db: 'minio_db',
+    restore_superset_db: 'superset_db',
+    // In case DAG IDs use backup_* naming in UI, also support those mapping back
+    backup_airflow_db: 'airflow_db',
+    backup_keycloak_db: 'keycloak_db',
+    backup_backend_db: 'backend_db',
+    backup_druid_db: 'druid_db',
+    backup_minio_db: 'minio_db',
+    backup_superset_db: 'superset_db',
+  };
+
+  const serviceKey = SERVICE_MAP[dagId] || '';
+  const files = serviceKey ? data?.files_by_service?.[serviceKey] || [] : [];
+
+  return (
+    <select
+      className="border rounded-md p-2 mr-2"
+      value={selectedDate || ''}
+      onChange={(e) => onChange(e.target.value || undefined)}
+      title={t('Select backup date')}
+    >
+      <option value="">{t('Latest')}</option>
+      {!isLoading &&
+        !isError &&
+        files.map((f: BackupFile, idx: number) => (
+          <option key={idx} value={f.date}>
+            {f.date}
+          </option>
+        ))}
+    </select>
+  );
+}

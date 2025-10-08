@@ -43,3 +43,22 @@ export interface DagRunTasksRequest {
 export interface DagRunTasksResponse {
   tasks: DagRunTask[];
 }
+
+export interface BackupFile {
+  filename: string;
+  date: string; // YYYY-MM-DD
+  path: string;
+}
+
+export interface FilesByService {
+  [service: string]: BackupFile[];
+}
+
+export interface BackupFilesResponse {
+  files_by_service: FilesByService;
+}
+
+export interface DagRunCreateRequest {
+  dag_id: string;
+  backup_date?: string;
+}

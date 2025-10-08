@@ -36,6 +36,17 @@ export const dataContractApi = createApi({
       invalidatesTags: ['DataContract'],
     }),
 
+    // Check if a data contract name already exists
+    checkDataContractName: builder.query<
+      { valid: boolean; exists: boolean },
+      string
+    >({
+      query: (name) => ({
+        url: `/datacontract/check-name/`,
+        params: { name },
+      }),
+    }),
+
     // Update an existing data contract
     updateDataContract: builder.mutation<
       DataContract,
@@ -89,6 +100,7 @@ export const {
   useListDataContractsQuery,
   useGetDataContractQuery,
   useCreateDataContractMutation,
+  useCheckDataContractNameQuery,
   useUpdateDataContractMutation,
   useDeleteDataContractMutation,
   useListDataContractVersionsQuery,

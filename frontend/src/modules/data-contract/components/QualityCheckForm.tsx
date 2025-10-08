@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Shield, Check, Trash2, Plus, X } from 'lucide-react';
@@ -25,7 +25,7 @@ import {
   type SqlRules,
 } from '../components/SqlEditor';
 
-const SQL_RULES: SqlRules = {
+const BASE_SQL_RULES: SqlRules = {
   dialect: 'PostgreSQL',
   allowMultipleStatements: false,
   allowNonSelect: false,
@@ -47,6 +47,7 @@ const SQL_RULES: SqlRules = {
     'COMMIT',
     'ROLLBACK',
     'SET',
+    'DO',
   ],
   allowPlaceholders: true,
   allowedCurlyPlaceholders: ['table', 'column'],
@@ -118,12 +119,33 @@ export const QualityCheckForm = ({
 }: QualityChecksProps) => {
   const { t } = useTranslation();
   const [sqlErrors, setSqlErrors] = useState<SqlEditorError[]>([]);
+  const requiresProperty = /\{column\}/i.test(newQualityCheck.query || '');
 
   // NEW: local UI state to show/hide the add form
   const [isAddingQualityCheck, setIsAddingQualityCheck] = useState(false);
 
+  // Compute rules dynamically: for Property-level, recommend/require {column}; for Object-level keep neutral
+  const SQL_RULES = useMemo<SqlRules>(() => {
+    const base = { ...BASE_SQL_RULES };
+    if (newQualityCheck.level === 'Property') {
+      return { ...base, requireOneOfPlaceholders: ['column'] };
+    }
+    return { ...base, requireOneOfPlaceholders: [] };
+  }, [newQualityCheck.level]);
+
+  // Schema info for completions only (we still keep {table}/{column} in the query string)
+  const tableName = formData.schema.name;
+  const columnNames = useMemo(
+    () => formData.schema.properties.map((p) => p.name),
+    [formData.schema.properties]
+  );
+
   // Gate the submit on editor errors too
-  const canSubmit = isQualityCheckValid() && sqlErrors.length === 0;
+  const canSubmit =
+    isQualityCheckValid() &&
+    sqlErrors.length === 0 &&
+    (!requiresProperty ||
+      (newQualityCheck.level === 'Property' && !!newQualityCheck.property));
 
   // Close form after successful add
   const onAddQualityCheck = () => {
@@ -153,7 +175,6 @@ export const QualityCheckForm = ({
             </h3>
           </div>
 
-          {/* NEW: Toggle button shows the add form on click */}
           {!isAddingQualityCheck && (
             <motion.button
               onClick={() => setIsAddingQualityCheck(true)}
@@ -390,6 +411,7 @@ export const QualityCheckForm = ({
                           property: e.target.value,
                         })
                       }
+                      required={requiresProperty}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     >
                       <option value="">
@@ -467,12 +489,37 @@ export const QualityCheckForm = ({
                   }
                   onErrorsChange={setSqlErrors}
                   rules={SQL_RULES}
-                  height="240px"
+                  height="260px"
                   placeholder={t(
                     'dataContract.addDataContract.qualityCheckQueryPlaceholder'
                   )}
                   showHelp
+                  // schema-aware suggestions for columns/tables while keeping placeholders in the query
+                  schema={{ tableName, columnNames }}
+                  autoPlaceholder={{
+                    tableName,
+                    columnName:
+                      newQualityCheck.level === 'Property'
+                        ? newQualityCheck.property
+                        : undefined,
+                  }}
                 />
+                {requiresProperty && newQualityCheck.level !== 'Property' && (
+                  <div className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+                    {t(
+                      'dataContract.addDataContract.columnPlaceholderRequiresProperty'
+                    )}
+                  </div>
+                )}
+                {requiresProperty &&
+                  newQualityCheck.level === 'Property' &&
+                  !newQualityCheck.property && (
+                    <div className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+                      {t(
+                        'dataContract.addDataContract.columnPlaceholderPickProperty'
+                      )}
+                    </div>
+                  )}
               </div>
 
               {/* Constraints section */}
@@ -495,6 +542,7 @@ export const QualityCheckForm = ({
                         valueMax: '',
                       })
                     }
+                    required={requiresProperty}
                     className="sm:col-span-3 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                   >
                     <option value="">

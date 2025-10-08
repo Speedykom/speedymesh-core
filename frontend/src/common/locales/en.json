@@ -100,9 +100,7 @@
       "invalidRole": "Please select a valid role",
       "minLength": "Minimum length is {count} characters",
       "required": "This field is required",
-      "invalidUsername":
-        "Property username can only contain letters, numbers, and underscores."
-
+      "invalidUsername": "Property username can only contain letters, numbers, and underscores."
     }
   },
   "addOrgSidebar": {
@@ -419,6 +417,59 @@
       "addConstraintButton": "Add Constraint",
       "addQualityCheckButton": "Add Quality Check",
       "noQualityChecksAdded": "No quality checks added yet. Use the 'Add' button above to add quality checks.",
+      "qualityCheckSqlEditorKeyList": {
+        "toolbarTitle": "SQL quality check",
+        "showHelp": "Show help",
+        "hideHelp": "Hide help",
+
+        "emptyQuery": "Query cannot be empty.",
+        "useCurlyPlaceholders": "Use curly placeholders like {table} / {column} instead of the actual table and column names. {{expr}} is not supported.",
+        "forbiddenKeyword": "Forbidden keyword detected: {{keyword}}. Only read-only checks are allowed.",
+        "multipleStatements": "Multiple statements are not allowed. Remove extra semicolons.",
+        "onlySelectAllowed": "Only SELECT queries are allowed for quality checks.",
+        "cteNotAllowed": "CTE (WITH ...) is not allowed by policy.",
+        "unknownPlaceholders": "Unknown placeholder(s): {{placeholders}}.",
+        "expectedOneOfPlaceholders": "Expected one of placeholders: {{placeholders}}.",
+        "scalarResultHint": "This query should return a single value (one column), e.g. COUNT(*) or EXISTS(...).",
+
+        "incompleteQuery": "The query is incomplete. Check for a missing column, keyword, or closing parenthesis.",
+        "incompleteQueryTyping": "Continue typing — the query looks incomplete.",
+        "syntaxErrorGeneric": "Syntax error. Check commas, parentheses, and operators near the highlighted area.",
+        "invalidSql": "Invalid SQL syntax.",
+        "lineCol": "Line {{line}}, Col {{column}}: {{message}}",
+
+        "helpTitle": "How to write SQL quality checks",
+        "helpBullets": {
+          "placeholdersLead": "Use curly placeholders like {table} / {column} instead of the actual table and column names, The CLI will replace them.",
+          "placeholdersAutoTip": "Tip: if you type the actual table/column names, the editor will automatically replace them with these placeholders.",
+          "singleSelect": "Provide a single, read-only",
+          "noDdlDml": "No DDL/DML (INSERT/UPDATE/DELETE/…), no multiple statements; trailing semicolons are fine.",
+          "ctesAllowed": "CTEs (WITH) are allowed unless your policy disables them."
+        },
+
+        "insertableExamplesLabel": "Insertable examples:",
+        "exampleNoNullsTitle": "No NULLs",
+        "exampleNoNullsDesc": "Counts the rows where the column is empty. No NULLs are allowed.",
+        "exampleRowCountTitle": "Row count > 0",
+        "exampleRowCountDesc": "Counts the number of rows in the table. Must be > 0 so the table should not be empty.",
+        "exampleDupKeysTitle": "Duplicate keys count",
+        "exampleDupKeysDesc": "Counts rows with duplicate values in a column. Each value should be unique.",
+        "exampleRegexTitle": "Regex / pattern (Postgres)",
+        "exampleRegexDesc": "Counts rows where values do not match the expected pattern. All values must follow the format. ",
+        "exampleBoundsTitle": "Out-of-bounds values",
+        "exampleBoundsDesc": "Counts rows where values are outside the expected range. All values must be within the range.",
+        "pairWith": "Pair with",
+        "insertBtn": "Insert",
+
+        "completion": {
+          "tablePlaceholderInfo": "Replaced by the table/view name",
+          "columnPlaceholderInfo": "Replaced by the column name",
+          "tableNameInfo": "Table name",
+          "columnNameInfo": "Column in table"
+        }
+      },
+      "columnPlaceholderRequiresProperty": "Using {column} requires selecting Level = Property.",
+      "columnPlaceholderPickProperty": "Pick a property to replace {column}",
       "buttons": {
         "add": "Add",
         "addProperty": "Add Property",
@@ -760,8 +811,7 @@
         "copyUrl": "Copy URL",
         "openInNewTab": "Open in new tab"
       }
-    }
-    ,
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
     }

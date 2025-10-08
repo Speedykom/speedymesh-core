@@ -31,8 +31,7 @@
     "label": "Veuillez remplir les champs ci-dessous pour créer votre compte.",
     "success": "Compte créé avec succès !",
     "title": "Créer un nouveau compte",
-    "error":
-      "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
+    "error": "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
     "userExistsUsername": "Le nom d'utilisateur existe déjà",
     "userExistsEmail": "L'adresse e-mail existe déjà"
   },
@@ -101,10 +100,8 @@
       "invalidRole": "Veuillez sélectionner un rôle valide",
       "minLength": "La longueur minimale est de {count} caractères",
       "required": "Ce champ est requis",
-      "invalidUsername":
-        "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
-    }
-    ,
+      "invalidUsername": "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
@@ -419,6 +416,59 @@
       "addConstraintButton": "Ajouter une contrainte",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
       "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.Utilisez le bouton « Ajouter » ci-dessus pour créer des contrôles qualité.",
+      "qualityCheckSqlEditorKeyList": {
+        "toolbarTitle": "Vérification de qualité SQL",
+        "showHelp": "Afficher l’aide",
+        "hideHelp": "Masquer l’aide",
+
+        "emptyQuery": "La requête ne peut pas être vide.",
+        "useCurlyPlaceholders": "Utilisez des espaces réservés entre accolades comme {{table}} / {{column}} au lieu de noms réels de table et de colonne. {{expr}} n’est pas pris en charge.",
+        "forbiddenKeyword": "Mot-clé interdit détecté : {{keyword}}. Seules les vérifications en lecture seule sont autorisées.",
+        "multipleStatements": "Plusieurs instructions ne sont pas autorisées. Supprimez les points-virgules en trop.",
+        "onlySelectAllowed": "Seules les requêtes SELECT sont autorisées pour les vérifications de qualité.",
+        "cteNotAllowed": "Les CTE (WITH …) ne sont pas autorisés par la politique.",
+        "unknownPlaceholders": "Espace(s) réservé(s) inconnu(s) : {{placeholders}}.",
+        "expectedOneOfPlaceholders": "Un des espaces réservés suivants est attendu : {{placeholders}}.",
+        "scalarResultHint": "Cette requête doit renvoyer une seule valeur (une colonne), p. ex. COUNT(*) ou EXISTS(...).",
+
+        "incompleteQuery": "La requête est incomplète. Vérifiez les colonnes, mots-clés ou parenthèses manquants.",
+        "incompleteQueryTyping": "Continuez à taper — la requête semble incomplète.",
+        "syntaxErrorGeneric": "Erreur de syntaxe. Vérifiez virgules, parenthèses et opérateurs près de la zone surlignée.",
+        "invalidSql": "Syntaxe SQL invalide.",
+        "lineCol": "Ligne {{line}}, Col {{column}} : {{message}}",
+
+        "helpTitle": "Comment écrire des vérifications de qualité SQL",
+        "helpBullets": {
+          "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
+          "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
+          "singleSelect": "Fournissez une requête unique en lecture seule",
+          "noDdlDml": "Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de multiples instructions ; les points-virgules finaux sont acceptés.",
+          "ctesAllowed": "Les CTE (WITH) sont autorisés sauf si votre politique les interdit."
+        },
+
+        "insertableExamplesLabel": "Exemples insérables :",
+        "exampleNoNullsTitle": "Aucune valeur NULL",
+        "exampleNoNullsDesc": "Compte les lignes où la colonne est vide. Aucune valeur manquante n'est autorisée.",
+        "exampleRowCountTitle": "Nombre de lignes > 0",
+        "exampleRowCountDesc": "Compte le nombre de lignes dans la table. Doit etre > 0 afin que la table ne soit pas vide.",
+        "exampleDupKeysTitle": "Doublons de clés",
+        "exampleDupKeysDesc": "Compte les lignes avec des valeurs en double dans une colonne. Chaque valeur doit etre unique.",
+        "exampleRegexTitle": "Expression régulière / motif (Postgres)",
+        "exampleRegexDesc": "Compte les lignes ou les valeurs ne correspondent pas au format attendu. Toutes les valeurs doivent suivre le format.",
+        "exampleBoundsTitle": "Valeurs hors bornes",
+        "exampleBoundsDesc": "Compte les lignes ou les valeurs sont en dehors des bornes attendues. Toutes les valeurs doivent etre comprises dans les bornes.",
+        "pairWith": "À associer avec",
+        "insertBtn": "Insérer",
+
+        "completion": {
+          "tablePlaceholderInfo": "Remplacé par le nom de la table/vue",
+          "columnPlaceholderInfo": "Remplacé par le nom de la colonne",
+          "tableNameInfo": "Nom de la table",
+          "columnNameInfo": "Colonne de la table"
+        }
+      },
+      "columnPlaceholderRequiresProperty": "Utilisation de {column} requiert de choisir Level = Propriété.",
+      "columnPlaceholderPickProperty": "Choisissez une propriété pour remplacer {column}",
       "buttons": {
         "add": "Ajouter",
         "addProperty": "Ajouter une Propriété",
@@ -760,13 +810,11 @@
         "copyUrl": "Copier l'URL",
         "openInNewTab": "Ouvrir dans un nouvel onglet"
       }
-    }
-    ,
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
-  }
-,
+  },
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",

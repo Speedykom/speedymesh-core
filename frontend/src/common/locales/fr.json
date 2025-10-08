@@ -441,7 +441,7 @@
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
           "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
-          "singleSelect": "Fournissez une requête unique en lecture seule",
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule",
           "noDdlDml": "Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de multiples instructions ; les points-virgules finaux sont acceptés.",
           "ctesAllowed": "Les CTE (WITH) sont autorisés sauf si votre politique les interdit."
         },

@@ -442,7 +442,7 @@
         "helpBullets": {
           "placeholdersLead": "Use curly placeholders like {table} / {column} instead of the actual table and column names, The CLI will replace them.",
           "placeholdersAutoTip": "Tip: if you type the actual table/column names, the editor will automatically replace them with these placeholders.",
-          "singleSelect": "Provide a single, read-only",
+          "singleSelect": "Provide a single, read-only select query",
           "noDdlDml": "No DDL/DML (INSERT/UPDATE/DELETE/…), no multiple statements; trailing semicolons are fine.",
           "ctesAllowed": "CTEs (WITH) are allowed unless your policy disables them."
         },

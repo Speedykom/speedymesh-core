@@ -1,0 +1,9 @@
+import os
+# Enable MapBox maps
+MAPBOX_API_KEY = os.getenv('MAPBOX_API_KEY', 'REDACTED')
+
+FEATURE_FLAGS = {
+    "THUMBNAILS": True,
+    "LISTVIEWS_DEFAULT_CARD_VIEW": True,
+    "THUMBNAILS_SQLA_LISTENERS": True
+}

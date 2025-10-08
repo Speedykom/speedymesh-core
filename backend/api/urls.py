@@ -179,7 +179,7 @@ urlpatterns = [
     path("policy-team/", include("policy_team.urls")),
     
   # ---------------------- Backup Management Endpoints -----------------
-    path("backup", include("backup.urls")),
+    path("backup/", include("backup.urls")),
     path("shared-datasets/", include("shared_datasets.urls")),
     
     # ---------------------- Audit Log Endpoints --------------------------------

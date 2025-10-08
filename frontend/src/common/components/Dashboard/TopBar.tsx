@@ -294,7 +294,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         {username || t('topbar.user')}
                       </span>
                       <span className="text-xs text-blue-600 font-medium">
-                        {t('topbar.admin')}
+                        {t(`roleLabels.${displayRole}`)}
                       </span>
                     </div>
                     <ChevronDownIcon className="h-4 w-4 text-gray-500" />

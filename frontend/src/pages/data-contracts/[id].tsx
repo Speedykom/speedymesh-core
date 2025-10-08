@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import {
   useGetDataContractQuery,
   useDeleteDataContractMutation,
-  useUpdateDataContractMutation,
   useListDataContractVersionsQuery,
   useGetDataContractYAMLVersionQuery,
 } from '../../modules/data-contract/data-contract';
@@ -12,9 +11,7 @@ import DifferenceViewer from '../../modules/data-contract/views/DifferenceViewer
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useSelector } from 'react-redux';
 import type {
-  DataContract,
   TeamMember,
-  TransformedDataContract,
   Version,
 } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/Dashboard/Layout';
@@ -22,7 +19,6 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
 import { EditDataContract } from '../../modules/data-contract/views/edit';
-import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import {
@@ -45,7 +41,6 @@ import {
   Shield,
 } from 'lucide-react';
 import TopBar from '@/common/components/Dashboard/TopBar';
-import { YamlEditor } from '@/modules/data-contract/components/yamlEditor';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 export default function ContractDetailsPage() {
@@ -55,8 +50,6 @@ export default function ContractDetailsPage() {
   const [selectedTab, setSelectedTab] = useState(0);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
-  const [showYamlEditor, setShowYamlEditor] = useState(false);
-  const [yamlContent, setYamlContent] = useState('');
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     null
   );
@@ -67,7 +60,6 @@ export default function ContractDetailsPage() {
     data: contract,
     error,
     isLoading,
-    refetch,
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
@@ -101,7 +93,6 @@ export default function ContractDetailsPage() {
 
   const versions = versionsData?.versions || [];
   const [deleteDataContract] = useDeleteDataContractMutation();
-  const [updateDataContract] = useUpdateDataContractMutation();
 
   const handleDelete = async () => {
     if (contractId) {
@@ -109,28 +100,6 @@ export default function ContractDetailsPage() {
       setShowDeleteConfirmation(false);
       router.push('/data-contracts');
     }
-  };
-
-  const filterRestrictedFields = (contract: any) => {
-    const { ...editableFields } = contract;
-    return editableFields;
-  };
-
-  const preserveRestrictedFields = (
-    originalContract: DataContract,
-    updatedContract: Partial<TransformedDataContract>
-  ): Partial<TransformedDataContract> => {
-    return {
-      ...updatedContract,
-      apiVersion: originalContract.apiVersion,
-      kind: originalContract.kind,
-      id: originalContract.id,
-      name: originalContract.name,
-      version: originalContract.version,
-      team: originalContract.team,
-      servers: originalContract.servers,
-      contractCreatedTs: originalContract.contractCreatedTs,
-    };
   };
 
   const yamlRepresentation = contract
@@ -149,48 +118,6 @@ export default function ContractDetailsPage() {
 
   const closeEditForm = () => {
     setShowEditForm(false);
-  };
-
-  const handleYamlEditClick = () => {
-    if (!yamlContent && contract) {
-      const filteredContract = filterRestrictedFields(contract);
-      setYamlContent(yaml.dump(filteredContract));
-    }
-    setShowYamlEditor(true);
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleYamlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setYamlContent(e.target.value);
-  };
-
-  const handleYamlSave = async () => {
-    try {
-      const updatedDataFromYaml = yaml.load(
-        yamlContent
-      ) as Partial<TransformedDataContract>;
-      if (!contractId) {
-        throw new Error('Contract ID is missing');
-      }
-
-      if (contract) {
-        const updatedContract = preserveRestrictedFields(
-          contract,
-          updatedDataFromYaml
-        );
-        await updateDataContract({
-          id: contractId,
-          body: updatedContract,
-        }).unwrap();
-      }
-
-      await refetch();
-      setShowYamlEditor(false);
-      toast.success(t('dataContractDetails.yamlSaveSuccess'));
-    } catch (e) {
-      toast.error(t('dataContractDetails.yamlInvalidError'));
-      throw e;
-    }
   };
 
   const getStatusColor = (status: string) => {
@@ -279,12 +206,6 @@ export default function ContractDetailsPage() {
           panelState={showEditForm}
           closePanel={closeEditForm}
         />
-      ) : showYamlEditor ? (
-        <YamlEditor
-          initialContent={yamlRepresentation}
-          onSave={handleYamlSave}
-          onCancel={() => setShowYamlEditor(false)}
-        />
       ) : (
         <div className="max-w-7xl mx-auto p-6">
           {/* Header Section */}
@@ -307,13 +228,6 @@ export default function ContractDetailsPage() {
                   >
                     <Edit3 className="w-4 h-4 mr-2" />
                     {t('dataContractDetails.editButton')}
-                  </button>
-                  <button
-                    onClick={handleYamlEditClick}
-                    className="inline-flex items-center px-4 py-2 bg-primary-100 text-primary-700 rounded-lg hover:bg-primary-200 transition-colors duration-200 font-medium"
-                  >
-                    <Code2 className="w-4 h-4 mr-2" />
-                    {t('dataContractDetails.editYaml')}
                   </button>
                   <button
                     onClick={triggerDeleteConfirmation}
@@ -797,15 +711,6 @@ export default function ContractDetailsPage() {
                     <h3 className="text-lg font-semibold text-gray-900">
                       {t('dataContractDetails.yamlRepresentation')}
                     </h3>
-                    {isOwner && (
-                      <button
-                        onClick={handleYamlEditClick}
-                        className="inline-flex items-center px-3 py-2 bg-primary-100 text-primary-700 rounded-lg hover:bg-primary-200 transition-colors duration-200 text-sm font-medium"
-                      >
-                        <Edit3 className="w-4 h-4 mr-2" />
-                        {t('dataContractDetails.editYaml')}
-                      </button>
-                    )}
                   </div>
                   <YamlPreview
                     content={yamlRepresentation}

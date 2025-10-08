@@ -492,6 +492,7 @@ class PipelineDetailView(APIView):
             user_id = retrieve_current_user_id(request)
             username = get_user_by_id(user_id)["username"]
             remote_file = f"/opened-pipelines/{user_id}/data-orch.list"
+            hop_instance_string = f"hop_instance_of_{username}"
 
             # Get pipeline from PostgreSQL
             pipeline = Pipeline.objects.get(owner_id=user_id, name=name)
@@ -522,22 +523,34 @@ class PipelineDetailView(APIView):
                     print("successfully opened pipeline in hop web UI")
                     
                     hop_client = docker.from_env()
-                    user_hop_container = hop_client.containers.get(f"hop_instance_of_{username}")
-
-                    hop_container_response = user_hop_container.exec_run(
-                        f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
-                    )
                     
-                    if hop_container_response.exit_code != 0:
-                        print(f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}")
-
-                    # Download external files
-                    wget_response = user_hop_container.exec_run(
-                        f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
-                    )    
-                    if wget_response.exit_code != 0:
-                        print(f"Warning: External files download failed => wget exit code: {wget_response.exit_code}")
+                    # find container by hop_instance label value
+                    user_hop_container = None
+                    all_containers = hop_client.containers.list(all=True, filters={"label": "hop_instance"})
+                    for container in all_containers:
+                        if container.labels.get('hop_instance') == hop_instance_string:
+                            user_hop_container = container
+                            break
+                    
+                    if not user_hop_container:
+                        print(f"no container found with hop_instance label: {hop_instance_string}")
+                    elif user_hop_container.status != 'running':
+                        print(f"container with hop_instance {hop_instance_string} is not running (status: {user_hop_container.status})")
+                    else:
+                        hop_container_response = user_hop_container.exec_run(
+                            f"curl -o /usr/local/tomcat/webapps/ROOT/audit/default/data-orch.list ftp://{minio_ftp}/pipelines/opened-pipelines/{user_id}/data-orch.list"
+                        )
                         
+                        if hop_container_response.exit_code != 0:
+                            print(f"could not update data-orch.list => curl exit code: {hop_container_response.exit_code}")
+
+                        # Download external files
+                        wget_response = user_hop_container.exec_run(
+                            f"wget -r -nd ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/ -P /files/external_files/"
+                        )    
+                        if wget_response.exit_code != 0:
+                            print(f"Warning: External files download failed => wget exit code: {wget_response.exit_code}")
+                            
                 except Exception as file_error:
                     print(f"Warning: File operations failed: {file_error}")
             else:
@@ -549,7 +562,7 @@ class PipelineDetailView(APIView):
                 "check_status": pipeline.check_status,
                 "check_text": pipeline.check_text,
                 "created": pipeline.created.isoformat(),
-                "instance": f"hop_instance_of_{username}",
+                "instance": hop_instance_string,
             }
             
             return Response(response_data, status=status.HTTP_200_OK)
@@ -564,7 +577,6 @@ class PipelineDetailView(APIView):
                 {"status": "error", "message": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-
     def put(self, request, name=None):
         user_id = retrieve_current_user_id(request)
         try:
@@ -777,6 +789,8 @@ class PipelineUploadExternalFilesView(APIView):
         
         user_id = get_current_user_id(request)
         username = get_user_by_id(user_id)["username"]
+        hop_instance_string = f"hop_instance_of_{username}"
+        
         # name = request.data.get("name")
         # todo no need to pass a description for external files as this will never be used
         uploaded_file = request.FILES.get("uploadedFile")
@@ -824,17 +838,33 @@ class PipelineUploadExternalFilesView(APIView):
                 length=os.path.getsize(local_save_path),
             )
             
+            hop_instance = None
+            all_containers = DockerClient.containers.list(all=True, filters={"label": "hop_instance"})
+            for container in all_containers:
+                if container.labels.get('hop_instance') == hop_instance_string:
+                    hop_instance = container
+                    break
             
-            hop_instance = DockerClient.containers.get(f"hop_instance_of_{username}")
-
-            # download the external file from FTP to hop container
-            external_files_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
-            ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
-            download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
-            if download_result.exit_code != 0:
-                print(f"failed to download external files from FTP: {download_result.output.decode()}")
+            if not hop_instance:
+                print(f"no container found with hop_instance label: {hop_instance_string}")
+                return Response(
+                    {"status": "Fail", "message": "user's hop instance not found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            elif hop_instance.status != 'running':
+                return Response(
+                    {"status": "Fail", "message": "User's hop instance is not running"},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
             else:
-                print("external files downloaded successfully from ftp")
+                # download the external file from FTP to hop container
+                external_files_path = f"/usr/local/tomcat/webapps/ROOT/config/projects/default/external_files"
+                ftp_download_cmd = f"cd {external_files_path} && wget -r -nd -N \"ftp://{minio_access_key}:{minio_secret_key}@{minio_ftp_server}/pipelines/external_files/{user_id}/\""            
+                download_result = hop_instance.exec_run(f"bash -c '{ftp_download_cmd}'")
+                if download_result.exit_code != 0:
+                    print(f"failed to download external files from FTP: {download_result.output.decode()}")
+                else:
+                    print("external files downloaded successfully from ftp")
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Exception as e:
             logging.error(f"Error uploading file: {str(e)}")

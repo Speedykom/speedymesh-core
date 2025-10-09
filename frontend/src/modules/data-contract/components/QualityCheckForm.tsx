@@ -321,7 +321,7 @@ export const QualityCheckForm = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t('dataContract.addDataContract.qualityCheckNameLabel')}
+                    {t('dataContract.addDataContract.qualityCheckNameLabel')} *
                   </label>
                   <input
                     type="text"
@@ -341,8 +341,8 @@ export const QualityCheckForm = ({
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     {t(
                       'dataContract.addDataContract.qualityCheckDescriptionLabel'
-                    ) || 'Description'}
-                    <span className="text-red-500"> * </span>
+                    ) || 'Description'}{' '}
+                    *
                   </label>
                   <textarea
                     value={newQualityCheck.description}
@@ -366,7 +366,7 @@ export const QualityCheckForm = ({
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t('dataContract.addDataContract.qualityCheckLevelLabel')}
+                    {t('dataContract.addDataContract.qualityCheckLevelLabel')} *
                   </label>
                   <div className="flex space-x-2">
                     {QUALITY_CHECK_LEVELS.map((level) => (
@@ -401,7 +401,8 @@ export const QualityCheckForm = ({
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       {t(
                         'dataContract.addDataContract.qualityCheckPropertyLabel'
-                      )}
+                      )}{' '}
+                      *
                     </label>
                     <select
                       value={newQualityCheck.property || ''}
@@ -431,7 +432,8 @@ export const QualityCheckForm = ({
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     {t('dataContract.addDataContract.qualityCheckTypeLabel') ||
-                      'Type'}
+                      'Type'}{' '}
+                    *
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
                     {QUALITY_CHECK_TYPES.map((type) => {
@@ -480,7 +482,7 @@ export const QualityCheckForm = ({
               {/* Query field */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('dataContract.addDataContract.qualityCheckQueryLabel')}
+                  {t('dataContract.addDataContract.qualityCheckQueryLabel')} *
                 </label>
                 <SqlEditor
                   value={newQualityCheck.query}
@@ -527,7 +529,8 @@ export const QualityCheckForm = ({
                 <label className="block text-sm font-medium text-gray-700">
                   {t(
                     'dataContract.addDataContract.qualityCheckConstraintsLabel'
-                  )}
+                  )}{' '}
+                  *
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

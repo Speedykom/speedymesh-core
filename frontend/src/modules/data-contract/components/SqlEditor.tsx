@@ -737,6 +737,7 @@ export const SqlEditor: React.FC<{
               {t(
                 'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.placeholdersLead'
               )}{' '}
+              <br />
               <em className="ml-1 text-gray-600">
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.placeholdersAutoTip'
@@ -751,11 +752,6 @@ export const SqlEditor: React.FC<{
             <li>
               {t(
                 'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.noDdlDml'
-              )}
-            </li>
-            <li>
-              {t(
-                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.ctesAllowed'
               )}
             </li>
           </ul>
@@ -778,7 +774,6 @@ export const SqlEditor: React.FC<{
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleNoNullsDesc'
                 )}{' '}
-                <code>mustBe: 0</code>.
               </div>
               <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
                 {`SELECT COUNT(*) FROM {table} WHERE {column} IS NULL`}
@@ -787,7 +782,9 @@ export const SqlEditor: React.FC<{
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
                 )}{' '}
-                <code>mustBe: 0</code>.
+                <b>
+                  <code>mustBe: 0</code>.
+                </b>
               </div>
               <button
                 type="button"
@@ -824,7 +821,9 @@ export const SqlEditor: React.FC<{
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
                 )}{' '}
-                <code>mustBeGreaterThan: 0</code>.
+                <b>
+                  <code>mustBeGreaterThan: 0</code>.
+                </b>
               </div>
               <button
                 type="button"
@@ -861,7 +860,9 @@ export const SqlEditor: React.FC<{
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
                 )}{' '}
-                <code>mustBe: 0</code>.
+                <b>
+                  <code>mustBe: 0</code>.
+                </b>
               </div>
               <button
                 type="button"
@@ -902,7 +903,9 @@ export const SqlEditor: React.FC<{
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
                 )}{' '}
-                <code>mustBe: 0</code>.
+                <b>
+                  <code>mustBe: 0</code>.
+                </b>
               </div>
               <button
                 type="button"
@@ -938,7 +941,9 @@ export const SqlEditor: React.FC<{
                 {t(
                   'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
                 )}{' '}
-                <code>mustBe: 0</code>.
+                <b>
+                  <code>mustBe: 0</code>.
+                </b>
               </div>
               <button
                 type="button"

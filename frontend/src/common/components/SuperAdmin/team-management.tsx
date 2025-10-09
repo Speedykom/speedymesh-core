@@ -131,17 +131,25 @@ export default function TeamManagement({
               >
                 <TableCell>
                   <div className="flex items-center gap-x-3">
-                    <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm">
-                      {item.name?.charAt(0) || 'T'}
-                    </div>
                     <div className="font-semibold text-gray-800 max-w-[200px]">
                       {item.name}
                     </div>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <div className="text-gray-800 font-medium">
-                    {item.attributes.team_admin[0]}
+                  <div className="flex items-center gap-x-3">
+                    <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                      {item.attributes.team_admin[0][0] || 'U'}
+                    </div>
+                    <div>
+                      <div className="font-medium text-gray-800">
+                        {item.attributes.team_admin[0].split(' ')[0]}{' '}
+                        {item.attributes.team_admin[0].split(' ')[1]}
+                      </div>
+                      <div className="text-gray-500 text-sm">
+                        @{item.attributes.team_admin[1]}
+                      </div>
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell>

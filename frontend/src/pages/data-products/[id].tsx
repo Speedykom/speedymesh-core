@@ -1,4 +1,15 @@
-import { Tab, TabGroup, TabList, Button } from '@tremor/react';
+import {
+  Tab,
+  TabGroup,
+  TabList,
+  Button,
+  Table,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableBody,
+  TableCell,
+} from '@tremor/react';
 import { ArrowLeft, Share2 } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useEffect, useState, useRef } from 'react';
@@ -18,6 +29,7 @@ import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
+  useGetDataProductPreviewQuery,
 } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
@@ -32,6 +44,79 @@ import { DataProductScope } from '@/modules/data-product/interface';
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
+}
+
+function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
+  const { data, isLoading, error } = useGetDataProductPreviewQuery({
+    id: dataProductId,
+  });
+  const { t } = useTranslation();
+
+  if (isLoading) {
+    return (
+      <div className="p-4 text-gray-600">
+        {t('common.loading') || 'Loading...'}
+      </div>
+    );
+  }
+  if (error) {
+    const message =
+      (error as any)?.data?.error ||
+      (error as any)?.error ||
+      'Unable to load preview';
+    return <div className="p-4 text-red-600 text-sm">{message}</div>;
+  }
+  if (!data || !data.rows || data.rows.length === 0) {
+    return (
+      <div className="p-4 text-gray-600">
+        {t('dataProductDetails.noDataToPreview') || 'No data to preview.'}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2">
+      <div className="text-xs text-gray-600 mb-2">
+        {t('dataProductDetails.previewMeta') ||
+          'Showing first 10 rows (masked where sensitive).'}
+      </div>
+      <div
+        className="overflow-auto max-h-[60vh] border rounded-md bg-white text-black"
+        data-testid="preview-table"
+      >
+        <Table className="bg-white">
+          <TableHead className="bg-gray-100">
+            <TableRow>
+              {data.columns.map((col: any) => (
+                <TableHeaderCell
+                  key={col.name}
+                  className="text-xs font-semibold text-black"
+                >
+                  <div className="flex flex-col">
+                    <span>{col.name}</span>
+                    <span className="text-[10px] text-gray-500">
+                      {col.dtype}
+                    </span>
+                  </div>
+                </TableHeaderCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody className="bg-white">
+            {data.rows.map((row: any, idx: any) => (
+              <TableRow key={idx} className="bg-white">
+                {data.columns.map((col: any) => (
+                  <TableCell key={col.name} className="text-xs text-black">
+                    {String(row[col.name])}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
 }
 
 export default function DataProductDetailsPage() {
@@ -114,6 +199,13 @@ export default function DataProductDetailsPage() {
   const isPublic = dataProduct?.access_type === 'public';
   const isPrivate = dataProduct?.access_type === 'private';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
+  const previewAllowed = Boolean(
+    dataProduct?.enable_preview &&
+      isPublic &&
+      !isOwner() &&
+      !isEditor() &&
+      !isConsumer()
+  );
 
   const handleShareExternally = () => {
     setIsShareUIVisible(!isShareUIVisible);
@@ -236,6 +328,25 @@ export default function DataProductDetailsPage() {
                   className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
                 >
                   {t('accessManagement.requestAccessBtn')}
+                </Button>
+              </motion.div>
+            )}
+            {previewAllowed && (
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: 0.35 }}
+              >
+                <Button
+                  variant="light"
+                  size="xs"
+                  onClick={() =>
+                    setSelectedTabs((e) => ({ ...e, tabsListOne: 6 }))
+                  }
+                  className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
+                  data-testid="preview-button"
+                >
+                  {t('dataProductDetails.preview') || 'Preview'}
                 </Button>
               </motion.div>
             )}
@@ -399,6 +510,19 @@ export default function DataProductDetailsPage() {
                     )}
                   </>
                 )}
+                {previewAllowed && (
+                  <Tab
+                    value="preview"
+                    className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
+                    onClick={() =>
+                      setSelectedTabs((e) => ({ ...e, tabsListOne: 6 }))
+                    }
+                  >
+                    <p className="inline-block whitespace-nowrap">
+                      {t('dataProductDetails.preview') || 'Preview'}
+                    </p>
+                  </Tab>
+                )}
               </TabList>
             </TabGroup>
           </div>
@@ -425,6 +549,9 @@ export default function DataProductDetailsPage() {
             )}
             {selectedTabs.tabsListOne === 5 && isOwner() && (
               <AccessRequestHistoryTab dpId={dataProduct.id} />
+            )}
+            {selectedTabs.tabsListOne === 6 && previewAllowed && (
+              <DataProductPreviewTab dataProductId={productId as string} />
             )}
           </motion.div>
         </AnimatePresence>

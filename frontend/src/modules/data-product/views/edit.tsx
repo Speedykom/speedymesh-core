@@ -551,16 +551,18 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     </h3>
                     <Select
                       value={formData.access_type}
-                      onValueChange={(values) =>
-                        handleInputChange('access_type', values)
+                      onValueChange={(value) =>
+                        handleInputChange('access_type', value)
                       }
                     >
                       <SelectItem value="public">
                         {t('accessType.public')}
                       </SelectItem>
-                      <SelectItem value="private">
-                        {t('accessType.private')}
-                      </SelectItem>
+                      {dataProductAccessType !== 'teamonly' && (
+                        <SelectItem value="private">
+                          {t('accessType.private')}
+                        </SelectItem>
+                      )}
                       <SelectItem value="teamonly">
                         {t('accessType.teamOnly')}
                       </SelectItem>

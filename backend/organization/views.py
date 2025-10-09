@@ -34,13 +34,13 @@ class OrganizationsView(APIView):
             
             # Filter out the Governance Group from organization listing
             # as it's not a real organization
-            organization_groups = [group for group in groups 
-                                 if group.get("name") != "Governance Group"]
+            # organization_groups = [group for group in groups 
+            #                      if group.get("name") != "Governance Group"]
             
-            for group in organization_groups:
+            for group in groups:
                 members = keycloak_admin.get_group_members(group["id"])
                 group["organization_admin"] = members[0] if members else None
-            data = {"organizations": organization_groups}
+            data = {"organizations": groups}
             return Response(data)
         else:
             keycloak_admin = get_keycloak_admin()
@@ -86,9 +86,11 @@ class OrganizationsView(APIView):
 
         # Count top-level groups but exclude the "Governance Group" 
         # as it's not a real organization
-        number_of_owned_orgs = sum(1 for e in user_groups 
-                                 if e["path"].count("/") == 1 and 
-                                 e.get("name") != "Governance Group")
+        # number_of_owned_orgs = sum(1 for e in user_groups 
+        #                          if e["path"].count("/") == 1 and 
+        #                          e.get("name") != "Governance Group")
+        
+        number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
         
         if number_of_owned_orgs >= 1:
             return JsonResponse({"validation": "user already owns an organization"})
@@ -109,7 +111,7 @@ class OrganizationsView(APIView):
             keycloak_admin.group_user_add(user_id=admin_id, group_id=group_id)
             
             # Auto-assign organization admin to policy team
-            add_user_to_policy_team(admin_id)
+            # add_user_to_policy_team(admin_id)
             
         except KeycloakPostError as e:
             error_message = f"Failed to assign user to organization, error: {e}"
@@ -155,7 +157,7 @@ class OrganizationsView(APIView):
             admin.group_user_add(user_id=organization_admin, group_id=id)
             
             # Auto-assign new organization admin to policy team
-            add_user_to_policy_team(organization_admin)
+            # add_user_to_policy_team(organization_admin)
             
             group["name"] = organization_name
             group["path"] = f"/{organization_name}"
@@ -267,11 +269,12 @@ class OrganizationMap(APIView):
         
         # Filter out the Governance Group from organization mapping
         # as it's not a real organization
-        organization_groups = [group for group in groups 
-                             if group.get("name") != "Governance Group"]
+        # organization_groups = [group for group in groups 
+        #                      if group.get("name") != "Governance Group"]
         
         organizations = [{"id": group["id"], "name": group["name"], "path": group["path"]} 
-                        for group in organization_groups]
+                        for group in groups]
+
         dp_count = DataProduct.objects.count()
         dc_count = DataContract.objects.count()
         

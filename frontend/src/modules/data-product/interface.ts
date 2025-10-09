@@ -39,6 +39,7 @@ export interface DataProduct {
   accessRole: string;
   tags: string[];
   access_type: string;
+  enable_preview?: boolean;
 }
 
 export interface DataProductPermission {
@@ -95,6 +96,22 @@ export interface DataProductCreateUpdateRequest {
   domain?: string;
   access_type?: string;
   tags: string[];
+  enable_preview?: boolean;
+}
+
+export interface DataPreviewColumn {
+  name: string;
+  dtype: string;
+}
+
+export interface DataProductPreviewResponse {
+  columns: DataPreviewColumn[];
+  rows: Record<string, any>[];
+  row_count: number;
+  total_rows?: number;
+  total_columns?: number;
+  source: string;
+  masked: boolean;
 }
 
 export interface DataProductAccessRequest {

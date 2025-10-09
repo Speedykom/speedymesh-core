@@ -296,26 +296,11 @@ class HopProxyAPIView(APIView):
     """
     def get(self, request):
         try:
-            local = False
             user_id = retrieve_current_user_id(request)
             user_payload = get_user_by_id(user_id)
             hop_instance_string = f"hop_instance_of_{user_payload['username']}"
 
             client = docker.from_env()
-            backend_url = request.get_host()
-            
-            # total number of hop instances running (filter by hop_instance label)
-            containers = client.containers.list(filters={"label": "hop_instance"})
-            number_of_running_hop_instances = len(containers)
-
-            # get the public IP address (for production use only)
-            host = requests.get("https://ipinfo.io/ip").text.strip()
-
-            # to make sure it is not a local request (for local use only)
-            if ".local" in backend_url:
-                local = True
-                host = "127.0.0.1"
-
             container_info = None
             
             user_container = None
@@ -337,16 +322,8 @@ class HopProxyAPIView(APIView):
                         "port": int(assigned_port),
                     }
 
-            # local
-            if local:
-                return Response({
-                    'status': 'success',
-                    'user': user_payload["username"],
-                    'container': container_info,
-                    "hop_web_ui_url": f"http://{host}:{container_info['port']}/ui" if container_info else None
-                }, status=200)
             
-            # server
+            # server & local
             return Response({
                 'status': 'success',
                 'user': user_payload["username"],
@@ -369,7 +346,7 @@ class HopInstancesCheckout(APIView):
   """
   def get(self, request):
     nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-    base_image_of_hop_instance = "speedykom/speedy-hop-custom:1.0"
+    base_image_of_hop_instance = "speedykom/speedy-hop-custom:2.0"
     
     redis_queue_name = "hop_waiting_queue"
     

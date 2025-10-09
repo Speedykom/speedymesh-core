@@ -157,10 +157,13 @@ class Logout (APIView):
 
         username = user_payload.get("username")
         
-        container = client.containers.get(f"hop_instance_of_{username}")
-        container.stop(timeout=0)
-        container.remove(force=True)
-
+        label_value = f"hop_instance_of_{username}"
+        containers = client.containers.list(all=True, filters={"label": f"hop_instance={label_value}"})
+        
+        for container in containers:
+            container.stop(timeout=0)
+            container.remove(force=True)
+        
         keycloak_openid.logout(token)
         # Clear the session
         request.session.flush() 
@@ -186,7 +189,7 @@ class KeyCloakLoginAPI(APIView):
         
         try:
             nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-            base_image_of_hop_instance = "speedykom/speedy-hop-custom:1.0"
+            base_image_of_hop_instance = "speedykom/speedy-hop-custom:2.0"
 
             config = settings.KEYCLOAK_CONFIG
             keycloak = get_keycloak_openid(request)

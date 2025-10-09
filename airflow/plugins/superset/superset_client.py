@@ -151,3 +151,23 @@ class SupersetClient:
                 first_user_id = entry['id']
                 break
         return first_user_id
+    
+    def grant_dataset_access_to_role(self,role_name: str, dataset_name: str,  dataset_id: int, cluster_name: str = "Apache Druid"):
+        """ Grant dataset access to role via custom API call """
+        #from airflow.models import Variable ### 
+        #api_key = Variable.get(" secret? ")
+        response = requests.post(
+                url = f"{self._base_url}/custom/grant-dataset-access",
+                json={
+                    "role_name": role_name,
+                    "dataset_id": dataset_id,
+                    "dataset_name": dataset_name,
+                    "cluster_name": cluster_name
+                },
+              headers = self.authorize({}, True)
+        )
+
+        if response.status_code >= 400:
+            logger.error("Failed to grand dataset access to role {}".format(response.text))
+            raise RuntimeError("Failed to grand dataset access to role {}".format(role_name))
+        logger.info("dataset %s succesffuly given access to role %s", dataset_name, role_name)

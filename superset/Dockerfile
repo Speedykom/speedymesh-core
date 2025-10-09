@@ -20,9 +20,8 @@ RUN apt-get update \
     && apt-get install -y chromium-driver chromium-l10n \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-
+COPY . /app/pythonpath/
 COPY speedymesh-superset-startup.sh /usr/bin/speedymesh-superset-startup.sh
-
 RUN chmod +x /usr/bin/speedymesh-superset-startup.sh
 
 USER superset

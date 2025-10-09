@@ -756,11 +756,11 @@ export const SqlEditor: React.FC<{
             </li>
           </ul>
 
-          <p className="text-xs text-gray-600">
+          <div className="font-medium">
             {t(
               'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertableExamplesLabel'
             )}
-          </p>
+          </div>
 
           <div className="grid md:grid-cols-2 gap-3">
             <div className="p-2 rounded border border-gray-200">

@@ -415,20 +415,20 @@
       "addButton": "Créer un Contrat de Données",
       "addConstraintButton": "Ajouter une contrainte",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
-      "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.Utilisez le bouton « Ajouter » ci-dessus pour créer des contrôles qualité.",
+      "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.",
       "qualityCheckSqlEditorKeyList": {
         "toolbarTitle": "Vérification de qualité SQL",
         "showHelp": "Afficher l’aide",
         "hideHelp": "Masquer l’aide",
 
         "emptyQuery": "La requête ne peut pas être vide.",
-        "useCurlyPlaceholders": "Utilisez des espaces réservés entre accolades comme {{table}} / {{column}} au lieu de noms réels de table et de colonne. {{expr}} n’est pas pris en charge.",
+        "useCurlyPlaceholders": "Utilisez les mots réservés entre accolades {{table}} / {{column}} au lieu de noms réels de table et de colonne. {{expr}} n’est pas pris en charge.",
         "forbiddenKeyword": "Mot-clé interdit détecté : {{keyword}}. Seules les vérifications en lecture seule sont autorisées.",
         "multipleStatements": "Plusieurs instructions ne sont pas autorisées. Supprimez les points-virgules en trop.",
         "onlySelectAllowed": "Seules les requêtes SELECT sont autorisées pour les vérifications de qualité.",
         "cteNotAllowed": "Les CTE (WITH …) ne sont pas autorisés par la politique.",
-        "unknownPlaceholders": "Espace(s) réservé(s) inconnu(s) : {{placeholders}}.",
-        "expectedOneOfPlaceholders": "Un des espaces réservés suivants est attendu : {{placeholders}}.",
+        "unknownPlaceholders": "Mot(s) réservé(s) inconnu(s) : {{placeholders}}.",
+        "expectedAllPlaceholders": "Mots réservés manquants: {{placeholders}}.",
         "scalarResultHint": "Cette requête doit renvoyer une seule valeur (une colonne), p. ex. COUNT(*) ou EXISTS(...).",
 
         "incompleteQuery": "La requête est incomplète. Vérifiez les colonnes, mots-clés ou parenthèses manquants.",
@@ -441,21 +441,16 @@
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
           "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
-          "singleSelect": "Fournir une seule requête SELECT en lecture seule",
-          "noDdlDml": "Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de multiples instructions ; les points-virgules finaux sont acceptés."
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. "
         },
 
         "insertableExamplesLabel": "Exemples insérables :",
         "exampleNoNullsTitle": "Aucune valeur NULL",
-        "exampleNoNullsDesc": "Compte les lignes où la colonne est vide. Exemple: Aucune valeur manquante n'est autorisée.",
+        "exampleNoNullsDesc": " Aucune valeur manquante n'est autorisée dans la colonne choisie",
         "exampleRowCountTitle": "Nombre de lignes > 0",
-        "exampleRowCountDesc": "Compte le nombre de lignes dans la table. Exemple: Doit etre > 0 afin que la table ne soit pas vide.",
-        "exampleDupKeysTitle": "Doublons de clés",
-        "exampleDupKeysDesc": "Compte les lignes avec des valeurs en double dans une colonne. Exemple: Chaque valeur doit etre unique.",
-        "exampleRegexTitle": "Expression régulière / motif (Postgres)",
-        "exampleRegexDesc": "Compte les lignes ou les valeurs ne correspondent pas au format attendu. Toutes les valeurs doivent suivre le format attendu. Exemple: Chaque valeur de {column} est un code alphanumérique de 10 caractères en majuscules ",
+        "exampleRowCountDesc": "La table ne doit pas être vide (Le nombre des lignes dans la table doit être > 0).",
         "exampleBoundsTitle": "Valeurs hors bornes",
-        "exampleBoundsDesc": "Compte les lignes ou les valeurs sont en dehors des bornes attendues. Exemple : Toutes les valeurs doivent etre comprises dans l'intervalle ]1-100[",
+        "exampleBoundsDesc": "Toutes les valeurs d'une colonne donnée doivent être comprises dans l'intervalle ]1-100[",
         "pairWith": "À associer avec",
         "insertBtn": "Insérer",
 

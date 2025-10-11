@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { sql as cmSQL, PostgreSQL } from '@codemirror/lang-sql';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +10,13 @@ import {
   type LintSource,
 } from '@codemirror/lint';
 import type { Extension } from '@codemirror/state';
-import { autocompletion, completeFromList } from '@codemirror/autocomplete';
+import {
+  autocompletion,
+  completeFromList,
+  Completion,
+} from '@codemirror/autocomplete';
 import { Parser } from 'node-sql-parser';
 import type { ReactCodeMirrorProps } from '@uiw/react-codemirror';
-
 const CodeMirror = dynamic<ReactCodeMirrorProps>(
   () => import('@uiw/react-codemirror').then((m) => m.default),
   { ssr: false }
@@ -40,7 +43,7 @@ export type SqlRules = {
   allowCTE?: boolean; // default: true
   blockKeywords?: string[]; // extra hard blocks
   allowPlaceholders?: boolean; // default: true
-  requireOneOfPlaceholders?: ('table' | 'column')[];
+  requirePlaceholders?: ('table' | 'column')[];
   allowedCurlyPlaceholders?: ('table' | 'column' | string)[];
 };
 
@@ -52,7 +55,7 @@ const DEFAULT_RULES: Required<
 > & {
   dialect: string;
   allowedCurlyPlaceholders: string[];
-  requireOneOfPlaceholders: string[];
+  requirePlaceholders: string[];
 } = {
   dialect: 'PostgreSQL',
   allowMultipleStatements: false,
@@ -79,7 +82,7 @@ const DEFAULT_RULES: Required<
   ],
   allowPlaceholders: true,
   allowedCurlyPlaceholders: ['table', 'column'],
-  requireOneOfPlaceholders: [],
+  requirePlaceholders: [],
 };
 
 /* ---------- utils ---------- */
@@ -216,19 +219,48 @@ export function replaceIdentifiersWithPlaceholders(
     }
     if (inSL) {
       out += ch;
-      if (ch === "'" && src[i - 1] !== '\\') inSL = false;
+      if (ch === "'") {
+        if (src[i + 1] === "'") {
+          out += "'";
+          i += 2;
+          continue;
+        }
+        inSL = false;
+        i++;
+        continue;
+      }
       i++;
       continue;
     }
+
     if (inDL) {
       out += ch;
-      if (ch === '"' && src[i - 1] !== '\\') inDL = false;
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          out += '"';
+          i += 2;
+          continue;
+        }
+        inDL = false;
+        i++;
+        continue;
+      }
       i++;
       continue;
     }
+
     if (inBT) {
       out += ch;
-      if (ch === '`') inBT = false;
+      if (ch === '`') {
+        if (src[i + 1] === '`') {
+          out += '`';
+          i += 2;
+          continue;
+        }
+        inBT = false;
+        i++;
+        continue;
+      }
       i++;
       continue;
     }
@@ -308,7 +340,7 @@ export const SqlEditor: React.FC<{
   onChange,
   onErrorsChange,
   rules,
-  height = '220px',
+  height = '80px',
   placeholder,
   disabled,
   showHelp = true,
@@ -320,11 +352,10 @@ export const SqlEditor: React.FC<{
   const [helpOpen, setHelpOpen] = useState(false);
   const [touched, setTouched] = useState(false);
   const [blurred, setBlurred] = useState(false);
-  const lastTypeRef = useRef<number>(0);
 
   // Completions: placeholders, common functions, plus contract schema (table & columns)
   const completion = useMemo(() => {
-    const items: any[] = [
+    const items: Completion[] = [
       {
         label: '{table}',
         type: 'keyword',
@@ -355,15 +386,15 @@ export const SqlEditor: React.FC<{
       } as any);
     }
     if (schema?.columnNames?.length) {
-      for (const c of schema.columnNames) {
-        items.push({
+      items.push(
+        ...schema.columnNames.map<Completion>((c) => ({
           label: c,
           type: 'variable',
           info: t(
             'dataContract.addDataContract.qualityCheckSqlEditorKeyList.completion.columnNameInfo'
           ),
-        } as any);
-      }
+        }))
+      );
     }
     return autocompletion({ override: [completeFromList(items)] });
   }, [t, schema?.tableName, schema?.columnNames]);
@@ -375,14 +406,16 @@ export const SqlEditor: React.FC<{
       ...(rules || {}),
       allowedCurlyPlaceholders: (rules?.allowedCurlyPlaceholders ??
         DEFAULT_RULES.allowedCurlyPlaceholders) as string[],
-      requireOneOfPlaceholders: (rules?.requireOneOfPlaceholders ??
-        DEFAULT_RULES.requireOneOfPlaceholders) as string[],
+      requirePlaceholders: (
+        rules?.requirePlaceholders ?? DEFAULT_RULES.requirePlaceholders
+      ).filter(
+        (placeholder) => placeholder === 'table' || placeholder === 'column'
+      ) as ('table' | 'column')[],
       dialect: (rules?.dialect ?? DEFAULT_RULES.dialect) as string,
     };
     const dialect = parserDialect(cfg.dialect);
 
     const runLint: LintSource = (view) => {
-      const now = Date.now();
       const diags: Diagnostic[] = [];
       const code = view.state.doc.toString();
       const raw = code.trim();
@@ -488,9 +521,6 @@ export const SqlEditor: React.FC<{
       }
 
       try {
-        // Slight debounce on hard parsing
-        const typingGapMs = now - lastTypeRef.current;
-        void typingGapMs; //skip parse on ultra-fast typing
         const preTrim = preSQL.trimEnd().replace(/;$/, '');
         let ast: any = parser.astify(preTrim, { database: dialect });
         if (Array.isArray(ast)) ast = ast[0];
@@ -540,24 +570,25 @@ export const SqlEditor: React.FC<{
           diags.push(d);
         }
 
-        // require at least one placeholder
-        if (cfg.requireOneOfPlaceholders.length > 0) {
-          const needed = cfg.requireOneOfPlaceholders.some((n) =>
-            found.has(n.toLowerCase())
+        // check required placeholders
+        if (cfg.requirePlaceholders.length > 0) {
+          const missing = cfg.requirePlaceholders.filter(
+            (n) => !found.has(n.toLowerCase())
           );
-          if (!needed) {
+          if (missing.length > 0) {
+            const msg =
+              t(
+                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.expectedAllPlaceholders',
+                {
+                  placeholders: missing.map((p) => `{${p}}`).join(', '),
+                }
+              ) ||
+              `Query must include: ${missing.map((p) => `{${p}}`).join(', ')}`;
             const d: Diagnostic = {
               from: 0,
               to: 1,
-              message: t(
-                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.expectedOneOfPlaceholders',
-                {
-                  placeholders: cfg.requireOneOfPlaceholders
-                    .map((p) => `{${p}}`)
-                    .join(', '),
-                }
-              ),
-              severity: 'warning',
+              message: msg,
+              severity: 'error',
             };
             diags.push(d);
           }
@@ -628,7 +659,7 @@ export const SqlEditor: React.FC<{
 
     // delay to avoid jitter while typing
     return linter(runLint, { delay: 600 });
-  }, [onErrorsChange, JSON.stringify(rules ?? {}), touched, blurred]);
+  }, [onErrorsChange, JSON.stringify(rules ?? {}), touched, blurred, t, rules]);
 
   const insertExample = (sql: string) => onChange(sql);
 
@@ -666,7 +697,6 @@ export const SqlEditor: React.FC<{
         <CodeMirror
           value={value}
           onChange={(v) => {
-            lastTypeRef.current = Date.now();
             if (!touched) setTouched(true);
             let next = v;
             if (
@@ -730,234 +760,153 @@ export const SqlEditor: React.FC<{
           <div className="font-medium">
             {t(
               'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpTitle'
-            )}
+            ) || 'How to write a quality check'}
           </div>
-          <ul className="list-disc pl-5 space-y-1">
-            <li>
-              {t(
-                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.placeholdersLead'
-              )}{' '}
-              <br />
-              <em className="ml-1 text-gray-600">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.placeholdersAutoTip'
-                )}
-              </em>
-            </li>
+
+          <ol className="list-decimal pl-5 space-y-1">
             <li>
               {t(
                 'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.singleSelect'
-              )}{' '}
+              ) ||
+                'Write one SELECT that returns a single number (or use EXISTS(...)).'}
             </li>
             <li>
               {t(
-                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.noDdlDml'
-              )}
+                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.placeholdersLead'
+              ) || 'Use {table} and, for column checks, {column}.'}
+              <div className="text-xs text-gray-600">
+                {t(
+                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.placeholdersAutoTip'
+                ) ||
+                  'We auto-suggest your table/columns and can replace typed names with placeholders.'}
+              </div>
             </li>
-          </ul>
+            <li>
+              {t(
+                'dataContract.addDataContract.columnPlaceholderRequiresProperty'
+              ) || 'If you use {column}, pick a Property-level check.'}
+            </li>
+            <li>
+              {t(
+                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.helpBullets.addConstraint'
+              ) ||
+                'After saving, attach a constraint (e.g. mustBe: 0) and a threshold to decide pass/fail.'}
+            </li>
+          </ol>
 
-          <div className="font-medium">
-            {t(
-              'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertableExamplesLabel'
-            )}
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-3">
-            <div className="p-2 rounded border border-gray-200">
-              <div className="font-medium mb-1">
-                {' '}
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleNoNullsTitle'
-                )}{' '}
-              </div>
-              <div className="text-xs text-gray-600 mb-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleNoNullsDesc'
-                )}{' '}
-              </div>
-              <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
-                {`SELECT COUNT(*) FROM {table} WHERE {column} IS NULL`}
-              </pre>
-              <div className="text-xs text-gray-600 mt-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
-                )}{' '}
-                <b>
-                  <code>mustBe: 0</code>.
-                </b>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  insertExample(
-                    'SELECT COUNT(*) FROM {table} WHERE {column} IS NULL'
-                  )
-                }
-                className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
-              >
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
-                )}
-              </button>
+          <div>
+            <div className="font-medium mb-2">
+              {t(
+                'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertableExamplesLabel'
+              ) || 'Examples'}
             </div>
+            <div className="grid md:grid-cols-3 gap-3">
+              <div className="p-2 rounded border border-gray-200">
+                <div className="font-medium mb-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleNoNullsTitle'
+                  )}{' '}
+                </div>
+                <div className="text-xs text-gray-600 mb-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleNoNullsDesc'
+                  )}{' '}
+                </div>
+                <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
+                  {`SELECT COUNT(*) FROM {table} WHERE {column} IS NULL`}
+                </pre>
+                <div className="text-xs text-gray-600 mt-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
+                  ) || 'Pair with'}{' '}
+                  <b>
+                    <code>mustBe: 0</code>
+                  </b>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    insertExample(
+                      'SELECT COUNT(*) FROM {table} WHERE {column} IS NULL'
+                    )
+                  }
+                  className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
+                >
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
+                  ) || 'Insert'}
+                </button>
+              </div>
 
-            <div className="p-2 rounded border border-gray-200">
-              <div className="font-medium mb-1">
-                {' '}
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleRowCountTitle'
-                )}{' '}
+              <div className="p-2 rounded border border-gray-200">
+                <div className="font-medium mb-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleRowCountTitle'
+                  )}{' '}
+                </div>
+                <div className="text-xs text-gray-600 mb-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleRowCountDesc'
+                  )}
+                </div>
+                <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
+                  {`SELECT COUNT(*) FROM {table}`}
+                </pre>
+                <div className="text-xs text-gray-600 mt-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
+                  ) || 'Pair with'}{' '}
+                  <b>
+                    <code>mustBeGreaterThan: 0</code>
+                  </b>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => insertExample('SELECT COUNT(*) FROM {table}')}
+                  className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
+                >
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
+                  ) || 'Insert'}
+                </button>
               </div>
-              <div className="text-xs text-gray-600 mb-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleRowCountDesc'
-                )}{' '}
-                <code>mustBeGreaterThan: 0</code>.
+              <div className="p-2 rounded border border-gray-200">
+                <div className="font-medium mb-1">
+                  {' '}
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleBoundsTitle'
+                  )}{' '}
+                </div>
+                <div className="text-xs text-gray-600 mb-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleBoundsDesc'
+                  )}
+                </div>
+                <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
+                  {`SELECT COUNT(*) FROM {table} WHERE {column} < 0 OR {column} > 100`}
+                </pre>
+                <div className="text-xs text-gray-600 mt-1">
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
+                  )}{' '}
+                  <b>
+                    <code>mustBe: 0</code>.
+                  </b>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    insertExample(
+                      'SELECT COUNT(*) FROM {table} WHERE {column} < 0 OR {column} > 100'
+                    )
+                  }
+                  className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
+                >
+                  {t(
+                    'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
+                  )}
+                </button>
               </div>
-              <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
-                {`SELECT COUNT(*) FROM {table}`}
-              </pre>
-              <div className="text-xs text-gray-600 mt-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
-                )}{' '}
-                <b>
-                  <code>mustBeGreaterThan: 0</code>.
-                </b>
-              </div>
-              <button
-                type="button"
-                onClick={() => insertExample('SELECT COUNT(*) FROM {table}')}
-                className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
-              >
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
-                )}
-              </button>
-            </div>
-
-            <div className="p-2 rounded border border-gray-200">
-              <div className="font-medium mb-1">
-                {' '}
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleDupKeysTitle'
-                )}{' '}
-              </div>
-              <div className="text-xs text-gray-600 mb-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleDupKeysDesc'
-                )}
-              </div>
-              <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
-                {`SELECT COUNT(*) FROM (
-                    SELECT {column}, COUNT(*) c
-                    FROM {table}
-                    GROUP BY {column}
-                    HAVING COUNT(*) > 1
-                  ) dups`}
-              </pre>
-              <div className="text-xs text-gray-600 mt-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
-                )}{' '}
-                <b>
-                  <code>mustBe: 0</code>.
-                </b>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  insertExample(
-                    `SELECT COUNT(*) FROM (
-                      SELECT {column}, COUNT(*) c
-                      FROM {table}
-                      GROUP BY {column}
-                      HAVING COUNT(*) > 1
-                    ) dups`
-                  )
-                }
-                className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
-              >
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
-                )}
-              </button>
-            </div>
-
-            <div className="p-2 rounded border border-gray-200">
-              <div className="font-medium mb-1">
-                {' '}
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleRegexTitle'
-                )}{' '}
-              </div>
-              <div className="text-xs text-gray-600 mb-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleRegexDesc'
-                )}
-              </div>
-              <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
-                {`SELECT COUNT(*) FROM {table} WHERE {column} !~ '^[A-Z0-9]{10}$'`}
-              </pre>
-              <div className="text-xs text-gray-600 mt-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
-                )}{' '}
-                <b>
-                  <code>mustBe: 0</code>.
-                </b>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  insertExample(
-                    "SELECT COUNT(*) FROM {table} WHERE {column} !~ '^[A-Z0-9]{10}$'"
-                  )
-                }
-                className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
-              >
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
-                )}
-              </button>
-            </div>
-
-            <div className="p-2 rounded border border-gray-200">
-              <div className="font-medium mb-1">
-                {' '}
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleBoundsTitle'
-                )}{' '}
-              </div>
-              <div className="text-xs text-gray-600 mb-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.exampleBoundsDesc'
-                )}
-              </div>
-              <pre className="bg-gray-50 p-2 rounded text-xs overflow-x-auto">
-                {`SELECT COUNT(*) FROM {table} WHERE {column} < 0 OR {column} > 100`}
-              </pre>
-              <div className="text-xs text-gray-600 mt-1">
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.pairWith'
-                )}{' '}
-                <b>
-                  <code>mustBe: 0</code>.
-                </b>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  insertExample(
-                    'SELECT COUNT(*) FROM {table} WHERE {column} < 0 OR {column} > 100'
-                  )
-                }
-                className="mt-2 text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
-              >
-                {t(
-                  'dataContract.addDataContract.qualityCheckSqlEditorKeyList.insertBtn'
-                )}
-              </button>
             </div>
           </div>
         </div>

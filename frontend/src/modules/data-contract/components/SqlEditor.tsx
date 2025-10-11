@@ -15,7 +15,7 @@ import {
   completeFromList,
   Completion,
 } from '@codemirror/autocomplete';
-import { Parser } from 'node-sql-parser';
+import { Parser, AST } from 'node-sql-parser';
 import type { ReactCodeMirrorProps } from '@uiw/react-codemirror';
 const CodeMirror = dynamic<ReactCodeMirrorProps>(
   () => import('@uiw/react-codemirror').then((m) => m.default),
@@ -522,11 +522,28 @@ export const SqlEditor: React.FC<{
 
       try {
         const preTrim = preSQL.trimEnd().replace(/;$/, '');
-        let ast: any = parser.astify(preTrim, { database: dialect });
-        if (Array.isArray(ast)) ast = ast[0];
+        const parsed = parser.astify(preTrim, { database: dialect }) as
+          | AST
+          | AST[];
+        const ast: AST | undefined = Array.isArray(parsed) ? parsed[0] : parsed;
+
+        if (!ast) {
+          // if parse produced nothing, surface a generic error
+          const d: Diagnostic = {
+            from: 0,
+            to: code.length,
+            message: t(
+              'dataContract.addDataContract.qualityCheckSqlEditorKeyList.invalidSql'
+            ),
+            severity: 'error',
+          };
+          setErrors([{ message: d.message }]);
+          onErrorsChange?.([{ message: d.message }]);
+          return [d];
+        }
 
         const type = String(ast?.type ?? '').toLowerCase();
-        const hasWith = Boolean(ast?.with);
+        const hasWith = Boolean((ast as any)?.with);
 
         if (!cfg.allowNonSelect && type !== 'select') {
           const d: Diagnostic = {
@@ -595,7 +612,9 @@ export const SqlEditor: React.FC<{
         }
 
         // Ensure scalar result — allow EXISTS(...)
-        const cols = Array.isArray(ast?.columns) ? ast.columns : [];
+        const cols = Array.isArray((ast as any)?.columns)
+          ? (ast as any).columns
+          : [];
         const isExists =
           cols.length === 1 &&
           cols[0]?.expr &&

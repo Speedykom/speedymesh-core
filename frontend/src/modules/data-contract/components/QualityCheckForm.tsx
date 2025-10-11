@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Shield, Check, Trash2, Plus, X } from 'lucide-react';
+import { Shield, Check, Plus, X } from 'lucide-react';
 import {
   Button,
   Table,

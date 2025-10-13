@@ -17,10 +17,12 @@ export default function UploadFilesModal({
   isOpen,
   setIsOpen,
   uploadSuccess,
+  uploadFail,
 }: {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   uploadSuccess: () => void;
+  uploadFail: () => void;
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -231,6 +233,7 @@ export default function UploadFilesModal({
       } else {
         // Keep modal open, show error summary
         setUploadError(t('hopUploadModal.uploadError'));
+        uploadFail();
         clearInterval(progressInterval);
         await new Promise((resolve) => setTimeout(resolve, 600));
         setFileStatuses(newStatuses);

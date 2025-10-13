@@ -31,8 +31,7 @@
     "label": "Veuillez remplir les champs ci-dessous pour créer votre compte.",
     "success": "Compte créé avec succès !",
     "title": "Créer un nouveau compte",
-    "error":
-      "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
+    "error": "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
     "userExistsUsername": "Le nom d'utilisateur existe déjà",
     "userExistsEmail": "L'adresse e-mail existe déjà"
   },
@@ -101,10 +100,8 @@
       "invalidRole": "Veuillez sélectionner un rôle valide",
       "minLength": "La longueur minimale est de {count} caractères",
       "required": "Ce champ est requis",
-      "invalidUsername":
-        "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
-    }
-    ,
+      "invalidUsername": "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
@@ -759,13 +756,11 @@
         "copyUrl": "Copier l'URL",
         "openInNewTab": "Ouvrir dans un nouvel onglet"
       }
-    }
-    ,
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
-  }
-,
+  },
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
@@ -1139,8 +1134,6 @@
   "months": {
     "0": "janvier",
     "1": "février",
-    "10": "novembre",
-    "11": "décembre",
     "2": "mars",
     "3": "avril",
     "4": "mai",
@@ -1148,7 +1141,9 @@
     "6": "juillet",
     "7": "août",
     "8": "septembre",
-    "9": "octobre"
+    "9": "octobre",
+    "10": "novembre",
+    "11": "décembre"
   },
   "myAccessRequests": {
     "accessStatus": {
@@ -1364,7 +1359,8 @@
         "success": "Fichier téléchargé avec succès",
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
         "upload": "Charger",
-        "uploadPipelineFile": "Télécharger le fichier "
+        "uploadPipelineFile": "Télécharger le fichier ",
+        "error": "File upload failed"
       },
       "pipelineName": "Nom du pipeline*"
     },

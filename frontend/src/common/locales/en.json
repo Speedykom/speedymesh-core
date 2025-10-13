@@ -100,9 +100,7 @@
       "invalidRole": "Please select a valid role",
       "minLength": "Minimum length is {count} characters",
       "required": "This field is required",
-      "invalidUsername":
-        "Property username can only contain letters, numbers, and underscores."
-
+      "invalidUsername": "Property username can only contain letters, numbers, and underscores."
     }
   },
   "addOrgSidebar": {
@@ -759,8 +757,7 @@
         "copyUrl": "Copy URL",
         "openInNewTab": "Open in new tab"
       }
-    }
-    ,
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
     }
@@ -1134,8 +1131,6 @@
   "months": {
     "0": "January",
     "1": "February",
-    "10": "November",
-    "11": "December",
     "2": "March",
     "3": "April",
     "4": "May",
@@ -1143,7 +1138,9 @@
     "6": "July",
     "7": "August",
     "8": "September",
-    "9": "October"
+    "9": "October",
+    "10": "November",
+    "11": "December"
   },
   "myAccessRequests": {
     "accessStatus": {
@@ -1359,7 +1356,8 @@
         "success": "File uploaded successfully",
         "supported-formats-hop-files-only": "Supported formats: .hop files only",
         "upload": "Upload",
-        "uploadPipelineFile": "Upload pipeline file"
+        "uploadPipelineFile": "Upload pipeline file",
+        "error": "Échec du téléchargement du fichier"
       },
       "pipelineName": "Pipeline Name*"
     },

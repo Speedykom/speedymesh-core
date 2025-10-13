@@ -337,7 +337,7 @@ export const MyPipelines = () => {
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
         uploadSuccess={() => toast.success(t('pipeline.upload.fileUpload.success'))}
-        uploadError={() => toast.error(t('pipeline.upload.fileUpload.error'))}
+        uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
       <AddPipeline
         state={drawer}

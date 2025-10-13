@@ -61,12 +61,12 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   useEffect(() => {
     if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
+      document.body.classList.add('overflow-hidden');
     } else {
-      document.body.style.overflow = 'unset';
+      document.body.classList.remove('overflow-hidden');
     }
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.classList.remove('overflow-hidden');
     };
   }, [isFullscreen]);
 
@@ -191,30 +191,126 @@ export const HopUI = ({ name }: HopUIProps) => {
     );
   }
 
-  if (isFullscreen) {
-    return (
-      <div className="fixed inset-0 top-0 left-0 z-[9999] bg-white w-screen h-screen overflow-hidden">
-        {/* Full-screen iframe displaying Hop web UI */}
+  return (
+    <div
+      className={
+        isFullscreen
+          ? 'fixed inset-0 top-0 left-0 z-[9999] bg-white w-screen h-screen overflow-hidden'
+          : ''
+      }
+    >
+      {!isFullscreen && (
+        <nav className="mb-5 flex justify-between items-center px-4 md:px-8">
+          <div className="flex items-start gap-4">
+            <div className="flex items-center gap-2">
+              <DocumentTextIcon className="w-7 h-7 text-blue-500" />
+              <div>
+                <h2 className="text-3xl font-semibold leading-tight">
+                  Pipeline : {name}
+                </h2>
+                <div className="mt-1 flex items-center gap-2">
+                  <InformationCircleIcon className="w-4 h-4 text-gray-400" />
+                  <p className="text-gray-600 text-sm">{data?.description}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center">
+            <Button
+              icon={CheckCircleIcon}
+              onClick={handleSave}
+              disabled={pipelineLoading || isSaving || !data}
+              className="bg-green-500 hover:bg-green-600 text-white border-0 mr-2"
+            >
+              {isSaving ? t('common.saving') : t('common.save')}
+            </Button>
+
+            <Button
+              icon={ArrowPathIcon}
+              onClick={handleRefresh}
+              className="bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 mr-2"
+              title={t('pipeline.refresh')}
+              aria-label={t('pipeline.refresh')}
+            >
+              {t('pipeline.refresh')}
+            </Button>
+
+            <Button
+              icon={ArrowLeftIcon}
+              onClick={navigateToPipelines}
+              className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700 mx-1"
+              title={t('pipeline.backToPipelines')}
+              aria-label={t('pipeline.backToPipelines')}
+            >
+              {t('pipeline.backToPipelines')}
+            </Button>
+
+            <Button
+              icon={ArrowsPointingOutIcon}
+              onClick={() => setIsFullscreen(true)}
+              className={`bg-blue-500 hover:bg-blue-600 text-white border-0 ml-3 ${!iframeUrl ? 'opacity-60 cursor-not-allowed' : ''}`}
+              disabled={!iframeUrl}
+              title={t('hop.openFullScreen')}
+              aria-label={t('hop.openFullScreen')}
+            >
+              {t('hop.openFullScreen')}
+            </Button>
+          </div>
+        </nav>
+      )}
+
+      <div className={isFullscreen ? 'w-full h-full' : 'relative'}>
         {iframeUrl ? (
           <iframe
             ref={iframeRef}
             src={iframeUrl}
-            className="w-full h-full border-none"
+            className={
+              isFullscreen
+                ? 'w-full h-full border-none'
+                : 'w-full rounded-md shadow-inner border border-gray-100 transition-all duration-200'
+            }
+            style={isFullscreen ? undefined : { height: 'calc(100vh - 120px)' }}
             onLoad={() => setIframeLoading(false)}
             title={name}
           />
         ) : (
-          <div className="flex items-center justify-center w-full h-full bg-gray-50">
-            <div className="text-center">
-              <ExclamationCircleIcon className="w-12 h-12 mx-auto text-red-500 mb-3" />
+          <div
+            className={
+              isFullscreen
+                ? 'flex items-center justify-center w-full h-full bg-gray-50'
+                : 'flex items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg'
+            }
+            style={isFullscreen ? undefined : { height: 'calc(100vh - 120px)' }}
+          >
+            <ExclamationCircleIcon className="w-12 h-12 mx-auto text-red-500 mb-3" />
+            {isFullscreen ? (
               <p className="text-gray-700 font-medium mb-3">
                 {t('hop.noContentAvailable')}
               </p>
-            </div>
+            ) : (
+              <div className="flex justify-center gap-2">
+                <Button
+                  icon={ArrowPathIcon}
+                  onClick={handleRefresh}
+                  className="bg-blue-500 hover:bg-blue-600 text-white border-0"
+                >
+                  {t('pipeline.refresh')}
+                </Button>
+                <Button
+                  icon={ArrowLeftIcon}
+                  onClick={navigateToPipelines}
+                  className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700"
+                >
+                  {t('pipeline.backToPipelines')}
+                </Button>
+              </div>
+            )}
           </div>
         )}
+      </div>
 
-        {/* Action buttons for full-screen mode: Save, Refresh, Back, Exit Full-screen */}
+      {isFullscreen && (
         <div className="absolute bottom-6 left-6 flex flex-wrap items-center gap-3 z-[10000]">
           <Button
             icon={CheckCircleIcon}
@@ -229,7 +325,6 @@ export const HopUI = ({ name }: HopUIProps) => {
             icon={ArrowPathIcon}
             onClick={handleRefresh}
             className="bg-white/90 hover:bg-white border border-gray-300 text-gray-700 shadow-md backdrop-blur-sm"
-            disabled={iframeLoading}
           >
             {t('pipeline.refresh')}
           </Button>
@@ -250,108 +345,7 @@ export const HopUI = ({ name }: HopUIProps) => {
             {t('hop.closeFullScreen')}
           </Button>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <nav className="mb-5 flex justify-between items-center px-4 md:px-8">
-        <div className="flex items-start gap-4">
-          <div className="flex items-center gap-2">
-            <DocumentTextIcon className="w-7 h-7 text-blue-500" />
-            <div>
-              <h2 className="text-3xl font-semibold leading-tight">
-                Pipeline : {name}
-              </h2>
-              <div className="mt-1 flex items-center gap-2">
-                <InformationCircleIcon className="w-4 h-4 text-gray-400" />
-                <p className="text-gray-600 text-sm">{data?.description}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center">
-          <Button
-            icon={CheckCircleIcon}
-            onClick={handleSave}
-            disabled={pipelineLoading || isSaving || !data}
-            className="bg-green-500 hover:bg-green-600 text-white border-0 mr-2"
-          >
-            {isSaving ? t('common.saving') : t('common.save')}
-          </Button>
-
-          <Button
-            icon={ArrowPathIcon}
-            onClick={handleRefresh}
-            className="bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 mr-2"
-            title={t('pipeline.refresh')}
-            aria-label={t('pipeline.refresh')}
-            disabled={iframeLoading}
-          >
-            {t('pipeline.refresh')}
-          </Button>
-
-          <Button
-            icon={ArrowLeftIcon}
-            onClick={navigateToPipelines}
-            className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700 mx-1"
-            title={t('pipeline.backToPipelines')}
-            aria-label={t('pipeline.backToPipelines')}
-          >
-            {t('pipeline.backToPipelines')}
-          </Button>
-
-          <Button
-            icon={ArrowsPointingOutIcon}
-            onClick={() => setIsFullscreen(true)}
-            className={`bg-blue-500 hover:bg-blue-600 text-white border-0 ml-3 ${!iframeUrl ? 'opacity-60 cursor-not-allowed' : ''}`}
-            disabled={!iframeUrl}
-            title={t('hop.openFullScreen')}
-            aria-label={t('hop.openFullScreen')}
-          >
-            {t('hop.openFullScreen')}
-          </Button>
-        </div>
-      </nav>
-
-      <div className="relative">
-        {iframeUrl ? (
-          <iframe
-            ref={iframeRef}
-            src={iframeUrl}
-            className="w-full rounded-md shadow-inner border border-gray-100 transition-all duration-200"
-            style={{ height: 'calc(100vh - 120px)' }}
-            onLoad={() => setIframeLoading(false)}
-            title={name}
-          />
-        ) : (
-          <div
-            className="flex items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg"
-            style={{ height: 'calc(100vh - 120px)' }}
-          >
-            <ExclamationCircleIcon className="w-12 h-12 mx-auto text-red-500 mb-3" />
-            <div className="flex justify-center gap-2">
-              <Button
-                icon={ArrowPathIcon}
-                onClick={handleRefresh}
-                className="bg-blue-500 hover:bg-blue-600 text-white border-0"
-                disabled={iframeLoading}
-              >
-                {t('pipeline.refresh')}
-              </Button>
-              <Button
-                icon={ArrowLeftIcon}
-                onClick={navigateToPipelines}
-                className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700"
-              >
-                {t('pipeline.backToPipelines')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 };

@@ -1004,7 +1004,7 @@
     "mb": "Mo",
     "pending": "En attente",
     "selectedFiles": "Fichiers sélectionnés",
-    "supportedFormats": "Formats supportés : PDF, DOC, DOCX, XLS, XLSX, PNG, JPG",
+    "supportedFormats": "Formats supportés : CSV, XLS, XLSX, XML, JSON, PARQUET",
     "uploadBtn": "Télécharger les fichiers",
     "uploadDescription": "Téléchargez vos fichiers vers le système",
     "uploaded": "Téléchargé",

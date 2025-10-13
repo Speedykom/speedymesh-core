@@ -1001,7 +1001,7 @@
     "mb": "MB",
     "pending": "Pending",
     "selectedFiles": "Selected Files",
-    "supportedFormats": "Supported formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG",
+    "supportedFormats": "Supported formats: CSV, XLS, XLSX, XML, JSON, PARQUET",
     "uploadBtn": "Upload Files",
     "uploadDescription": "Upload your files to the system",
     "uploaded": "Uploaded",

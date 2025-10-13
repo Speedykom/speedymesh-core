@@ -35,6 +35,16 @@ export default function UploadFilesModal({
 
   const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
     useDropzone({
+      accept: {
+        'text/csv': ['.csv'],
+        'application/vnd.ms-excel': ['.xls'],
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': [
+          '.xlsx',
+        ],
+        'application/xml': ['.xml'],
+        'application/json': ['.json'],
+        'application/octet-stream': ['.parquet'],
+      },
       onDropRejected: (fileRejections) => {
         const errors = fileRejections.flatMap((fr) => fr.errors);
         const hasInvalidFilename = errors.some(

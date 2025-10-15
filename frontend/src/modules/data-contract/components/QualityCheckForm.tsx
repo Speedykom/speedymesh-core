@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Shield, Check, Trash2 } from 'lucide-react';
+import { Shield, Check, Plus, X } from 'lucide-react';
 import {
   Button,
   Table,
@@ -19,6 +19,39 @@ import {
 } from '../utils/constants';
 
 import type { QualityCheck, Property, ConstraintValueType } from '../interface';
+import {
+  SqlEditor,
+  SqlEditorError,
+  type SqlRules,
+} from '../components/SqlEditor';
+
+const BASE_SQL_RULES: SqlRules = {
+  dialect: 'PostgreSQL',
+  allowMultipleStatements: false,
+  allowNonSelect: false,
+  allowCTE: true,
+  blockKeywords: [
+    'INSERT',
+    'UPDATE',
+    'DELETE',
+    'DROP',
+    'TRUNCATE',
+    'ALTER',
+    'CREATE',
+    'MERGE',
+    'REPLACE',
+    'CALL',
+    'COPY',
+    'GRANT',
+    'REVOKE',
+    'COMMIT',
+    'ROLLBACK',
+    'SET',
+    'DO',
+  ],
+  allowPlaceholders: true,
+  allowedCurlyPlaceholders: ['table', 'column'],
+};
 
 interface QualityChecksProps {
   formData: {
@@ -72,6 +105,23 @@ interface QualityChecksProps {
   isQualityCheckValid: () => boolean;
 }
 
+const ConstraintPill: React.FC<{
+  text: string;
+  onRemove: () => void;
+}> = ({ text, onRemove }) => (
+  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-gray-100 border border-gray-200 text-xs">
+    {text}
+    <button
+      type="button"
+      onClick={onRemove}
+      className="hover:text-red-600"
+      aria-label="Remove constraint"
+    >
+      <X className="w-3 h-3" />
+    </button>
+  </span>
+);
+
 export const QualityCheckForm = ({
   formData,
   newQualityCheck,
@@ -85,6 +135,38 @@ export const QualityCheckForm = ({
   isQualityCheckValid,
 }: QualityChecksProps) => {
   const { t } = useTranslation();
+  const [sqlErrors, setSqlErrors] = useState<SqlEditorError[]>([]);
+  const requiresProperty = /\{column\}/i.test(newQualityCheck.query || '');
+
+  const [isAddingQualityCheck, setIsAddingQualityCheck] = useState(false);
+
+  const SQL_RULES = useMemo<SqlRules>(() => {
+    const base = { ...BASE_SQL_RULES };
+    return newQualityCheck.level === 'Property'
+      ? { ...base, requirePlaceholders: ['table', 'column'] }
+      : { ...base, requirePlaceholders: ['table'] };
+  }, [newQualityCheck.level]);
+
+  const tableName = formData.schema.name;
+  const columnNames = useMemo(
+    () => formData.schema.properties.map((p) => p.name),
+    [formData.schema.properties]
+  );
+
+  const canSubmit =
+    isQualityCheckValid() &&
+    sqlErrors.length === 0 &&
+    (!requiresProperty ||
+      (newQualityCheck.level === 'Property' && !!newQualityCheck.property));
+
+  const onAddQualityCheck = () => {
+    handleAddQualityCheck();
+    setIsAddingQualityCheck(false);
+  };
+
+  const hasAnyQuality =
+    formData.schema.quality.length > 0 ||
+    formData.schema.properties.some((p) => (p.quality?.length ?? 0) > 0);
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -94,81 +176,93 @@ export const QualityCheckForm = ({
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.1 }}
       >
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-yellow-100 rounded-lg">
-            <Shield className="w-4 h-4 text-yellow-600" />
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-yellow-100 rounded-lg">
+              <Shield className="w-4 h-4 text-yellow-700" />
+            </div>
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+              {t('dataContract.addDataContract.qualityChecksLabel')}
+            </h3>
           </div>
-          <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-            {t('dataContract.addDataContract.qualityChecksLabel')}
-          </h3>
+
+          {!isAddingQualityCheck && (
+            <motion.button
+              onClick={() => setIsAddingQualityCheck(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors text-sm"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              <Plus className="w-4 h-4" />
+              {t('dataContract.addDataContract.addQualityCheckButton') ||
+                'Add quality check'}
+            </motion.button>
+          )}
         </div>
 
-        {/* Quality Checks Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          {/* Quality Checks Table */}
-          <div className="mb-6">
+        {/* Quality Checks Table */}
+        <div className="mb-6">
+          {hasAnyQuality ? (
             <Table className="min-w-full divide-y divide-gray-200 border border-gray-300">
               <TableHead className="bg-gray-50">
                 <TableRow>
-                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <TableHeaderCell className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {t('dataContract.addDataContract.qualityCheckNameLabel') ||
                       'Name'}
                   </TableHeaderCell>
-                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <TableHeaderCell className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">
                     {t(
                       'dataContract.addDataContract.qualityCheckDescriptionLabel'
                     ) || 'Description'}
                   </TableHeaderCell>
-                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <TableHeaderCell className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {t('dataContract.addDataContract.qualityCheckLevelLabel') ||
                       'Level'}
                   </TableHeaderCell>
-                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <TableHeaderCell className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">
                     {t('dataContract.addDataContract.qualityCheckQueryLabel') ||
                       'Query'}
                   </TableHeaderCell>
-                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <TableHeaderCell className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">
                     {t(
                       'dataContract.addDataContract.qualityCheckConstraintsLabel'
                     ) || 'Constraints'}
                   </TableHeaderCell>
-                  <TableHeaderCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <TableHeaderCell className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {t('dataContract.editDataContract.actionsLabel') ||
                       'Action'}
                   </TableHeaderCell>
                 </TableRow>
               </TableHead>
+
               <TableBody className="bg-white divide-y divide-gray-200">
                 {/* Object-level quality checks */}
                 {formData.schema.quality.map((qc, qcIndex) => (
                   <TableRow key={`object-qc-${qcIndex}`}>
-                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                       {qc.name}
                     </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-gray-900">
+                    <TableCell className="px-4 py-3 text-sm text-gray-900 hidden md:table-cell">
                       {qc.description || '—'}
                     </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                       {t(
                         'dataContract.addDataContract.qualityCheckObjectLabel'
                       )}{' '}
                       : {formData.schema.name}
                     </TableCell>
-                    <TableCell className="px-6 py-4 text-sm text-gray-900">
+                    <TableCell className="px-4 py-3 text-xs text-gray-700 hidden lg:table-cell max-w-[280px] truncate">
                       {qc.query}
                     </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {qc.constraints
-                        ?.map(
-                          (c) => `${c.operator}: ${JSON.stringify(c.value)}`
-                        )
-                        .join(', ')}
+                    <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-gray-700 hidden lg:table-cell">
+                      {qc.constraints?.map((c, i) => (
+                        <span
+                          key={i}
+                          className="inline-block mr-1"
+                        >{`${c.operator}: ${JSON.stringify(c.value)}`}</span>
+                      ))}
                     </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <TableCell className="px-4 py-3 whitespace-nowrap">
                       <Button
                         size="sm"
                         onClick={() => handleRemoveQualityCheck(null, qcIndex)}
@@ -186,29 +280,30 @@ export const QualityCheckForm = ({
                     <TableRow
                       key={`property-${prop.name}-${index}-qc-${qcIndex}`}
                     >
-                      <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <TableCell className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                         {qc.name}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-sm text-gray-900">
+                      <TableCell className="px-4 py-3 text-sm text-gray-900 hidden md:table-cell">
                         {qc.description || '—'}
                       </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <TableCell className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                         {t(
                           'dataContract.addDataContract.qualityCheckPropertyLabel'
                         )}{' '}
                         : {prop.name}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-sm text-gray-900">
+                      <TableCell className="px-4 py-3 text-xs text-gray-700 hidden lg:table-cell max-w-[280px] truncate">
                         {qc.query}
                       </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {qc.constraints
-                          ?.map(
-                            (c) => `${c.operator}: ${JSON.stringify(c.value)}`
-                          )
-                          .join(', ')}
+                      <TableCell className="px-4 py-3 whitespace-nowrap text-xs text-gray-700 hidden lg:table-cell">
+                        {qc.constraints?.map((c, i) => (
+                          <span
+                            key={i}
+                            className="inline-block mr-1"
+                          >{`${c.operator}: ${JSON.stringify(c.value)}`}</span>
+                        ))}
                       </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <TableCell className="px-4 py-3 whitespace-nowrap">
                         <Button
                           size="sm"
                           onClick={() =>
@@ -224,15 +319,23 @@ export const QualityCheckForm = ({
                 )}
               </TableBody>
             </Table>
-          </div>
+          ) : (
+            <div className="border border-dashed border-gray-300 bg-gray-50 rounded-lg p-4 text-sm text-gray-700">
+              {t('dataContract.addDataContract.noQualityChecksAdded') ||
+                'No quality checks added yet.'}{' '}
+            </div>
+          )}
+        </div>
 
-          {/* Add New Quality Check Form */}
-          <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30">
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t('dataContract.addDataContract.qualityCheckNameLabel')}
+        {/* Add New Quality Check Form */}
+        {isAddingQualityCheck && (
+          <div className="bg-gray-50 rounded-lg p-4 sm:p-5 border border-gray-200">
+            <div className="space-y-5">
+              {/* BASICS */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div className="md:col-span-5">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    {t('dataContract.addDataContract.qualityCheckNameLabel')} *
                   </label>
                   <input
                     type="text"
@@ -243,46 +346,19 @@ export const QualityCheckForm = ({
                         name: e.target.value,
                       })
                     }
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                   />
                 </div>
 
-                {/* Description field */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t(
-                      'dataContract.addDataContract.qualityCheckDescriptionLabel'
-                    ) || 'Description'}
-                    <span className="text-red-500"> * </span>
+                <div className="md:col-span-3">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    {t('dataContract.addDataContract.qualityCheckLevelLabel')} *
                   </label>
-                  <textarea
-                    value={newQualityCheck.description}
-                    onChange={(e) =>
-                      setNewQualityCheck({
-                        ...newQualityCheck,
-                        description: e.target.value,
-                      })
-                    }
-                    rows={3}
-                    required
-                    placeholder={
-                      t(
-                        'dataContract.addDataContract.qualityCheckDescriptionPlaceholder'
-                      ) ||
-                      'Short human-friendly explanation of what this SQL check enforces'
-                    }
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t('dataContract.addDataContract.qualityCheckLevelLabel')}
-                  </label>
-                  <div className="flex space-x-2">
+                  <div className="flex gap-2">
                     {QUALITY_CHECK_LEVELS.map((level) => (
-                      <motion.button
+                      <button
                         key={level}
+                        type="button"
                         onClick={() =>
                           setNewQualityCheck({
                             ...newQualityCheck,
@@ -293,26 +369,25 @@ export const QualityCheckForm = ({
                                 : newQualityCheck.property,
                           })
                         }
-                        className={`flex-1 px-4 py-2 rounded-lg border-2 transition-all ${
+                        className={`flex-1 px-3 py-2 rounded-lg border text-xs ${
                           newQualityCheck.level === level
                             ? 'border-primary bg-primary/10 text-primary'
                             : 'border-gray-200 hover:border-gray-300 bg-white'
                         }`}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
                       >
                         {level}
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
                 </div>
 
                 {newQualityCheck.level === 'Property' && (
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <div className="md:col-span-4">
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
                       {t(
                         'dataContract.addDataContract.qualityCheckPropertyLabel'
-                      )}
+                      )}{' '}
+                      *
                     </label>
                     <select
                       value={newQualityCheck.property || ''}
@@ -322,7 +397,8 @@ export const QualityCheckForm = ({
                           property: e.target.value,
                         })
                       }
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                      required={requiresProperty}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                     >
                       <option value="">
                         {t(
@@ -338,49 +414,65 @@ export const QualityCheckForm = ({
                   </div>
                 )}
 
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {t('dataContract.addDataContract.qualityCheckTypeLabel') ||
-                      'Type'}
+                <div className="md:col-span-12">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    {t(
+                      'dataContract.addDataContract.qualityCheckDescriptionLabel'
+                    ) || 'Description'}{' '}
+                    *
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+                  <textarea
+                    value={newQualityCheck.description}
+                    onChange={(e) =>
+                      setNewQualityCheck({
+                        ...newQualityCheck,
+                        description: e.target.value,
+                      })
+                    }
+                    rows={2}
+                    placeholder={
+                      t(
+                        'dataContract.addDataContract.qualityCheckDescriptionPlaceholder'
+                      ) || 'Short explanation of what this SQL check enforces'
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+                  />
+                </div>
+
+                <div className="md:col-span-12">
+                  <label className="block text-xs font-medium text-gray-700 mb-2">
+                    {t('dataContract.addDataContract.qualityCheckTypeLabel') ||
+                      'Type'}{' '}
+                    *
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {QUALITY_CHECK_TYPES.map((type) => {
                       const TypeIcon = type.icon;
+                      const active = newQualityCheck.type === type.value;
                       return (
-                        <motion.button
+                        <button
                           key={type.value}
+                          type="button"
                           onClick={() =>
                             setNewQualityCheck({
                               ...newQualityCheck,
                               type: type.value,
                             })
                           }
-                          className={`flex items-center gap-2 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                            newQualityCheck.type === type.value
+                          className={`flex items-center gap-2 p-2 rounded-lg border text-xs ${
+                            active
                               ? 'border-primary bg-primary/10 text-primary'
                               : 'border-gray-200 hover:border-gray-300 bg-white'
                           }`}
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
                         >
-                          <div
+                          <span
                             className={`p-1 rounded ${type.color} text-white`}
                           >
                             <TypeIcon className="w-3 h-3" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-medium">
-                            {type.label}
                           </span>
-                          {newQualityCheck.type === type.value && (
-                            <motion.div
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
-                              className="ml-auto"
-                            >
-                              <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
-                            </motion.div>
-                          )}
-                        </motion.button>
+                          <span className="font-medium">{type.label}</span>
+                          {active && <Check className="w-3 h-3 ml-auto" />}
+                        </button>
                       );
                     })}
                   </div>
@@ -388,35 +480,60 @@ export const QualityCheckForm = ({
               </div>
 
               {/* Query field */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('dataContract.addDataContract.qualityCheckQueryLabel')}
+              <div className="space-y-2">
+                <label className="block text-xs font-medium text-gray-700">
+                  {t('dataContract.addDataContract.qualityCheckQueryLabel')} *
                 </label>
-                <textarea
+                <SqlEditor
                   value={newQualityCheck.query}
-                  onChange={(e) =>
-                    setNewQualityCheck({
-                      ...newQualityCheck,
-                      query: e.target.value,
-                    })
+                  onChange={(v) =>
+                    setNewQualityCheck({ ...newQualityCheck, query: v })
                   }
-                  rows={5}
+                  onErrorsChange={setSqlErrors}
+                  rules={SQL_RULES}
+                  height="80px"
                   placeholder={t(
                     'dataContract.addDataContract.qualityCheckQueryPlaceholder'
                   )}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none font-mono text-sm"
+                  showHelp
+                  schema={{ tableName, columnNames }}
+                  autoPlaceholder={{
+                    tableName,
+                    columnName:
+                      newQualityCheck.level === 'Property'
+                        ? newQualityCheck.property
+                        : undefined,
+                  }}
                 />
+                {requiresProperty && newQualityCheck.level !== 'Property' && (
+                  <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                    {t(
+                      'dataContract.addDataContract.columnPlaceholderRequiresProperty'
+                    )}
+                  </div>
+                )}
+                {requiresProperty &&
+                  newQualityCheck.level === 'Property' &&
+                  !newQualityCheck.property && (
+                    <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                      {t(
+                        'dataContract.addDataContract.columnPlaceholderPickProperty'
+                      )}
+                    </div>
+                  )}
               </div>
 
-              {/* Constraints section */}
-              <div className="space-y-4">
-                <label className="block text-sm font-medium text-gray-700">
+              {/* CONSTRAINTS */}
+              <div className="space-y-3">
+                <label className="block text-xs font-medium text-gray-700">
                   {t(
                     'dataContract.addDataContract.qualityCheckConstraintsLabel'
-                  )}
+                  )}{' '}
+                  *
                 </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
+                  {/* Operator */}
                   <select
                     value={newConstraint.operator}
                     onChange={(e) =>
@@ -428,7 +545,7 @@ export const QualityCheckForm = ({
                         valueMax: '',
                       })
                     }
-                    className="sm:col-span-3 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    className="md:col-span-4 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                   >
                     <option value="">
                       {t(
@@ -442,6 +559,7 @@ export const QualityCheckForm = ({
                     ))}
                   </select>
 
+                  {/* Values */}
                   {['mustBeBetween', 'mustNotBeBetween'].includes(
                     newConstraint.operator
                   ) ? (
@@ -458,7 +576,7 @@ export const QualityCheckForm = ({
                         placeholder={t(
                           'dataContract.addDataContract.constraintMinValueLabel'
                         )}
-                        className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                        className="md:col-span-3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                       />
                       <input
                         type="text"
@@ -472,7 +590,7 @@ export const QualityCheckForm = ({
                         placeholder={t(
                           'dataContract.addDataContract.constraintMaxValueLabel'
                         )}
-                        className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                        className="md:col-span-3 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                       />
                     </>
                   ) : (
@@ -488,72 +606,69 @@ export const QualityCheckForm = ({
                       placeholder={t(
                         'dataContract.addDataContract.constraintValueLabel'
                       )}
-                      className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                      className="md:col-span-6 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
                     />
                   )}
 
-                  <button
-                    onClick={handleAddConstraint}
-                    disabled={!isConstraintValid()}
-                    className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                    {t('dataContract.addDataContract.addConstraintButton')}
-                  </button>
+                  <div className="md:col-span-2 flex md:justify-end">
+                    <button
+                      onClick={handleAddConstraint}
+                      disabled={!isConstraintValid()}
+                      className="w-full md:w-auto px-3 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                    >
+                      {t('dataContract.addDataContract.addConstraintButton') ||
+                        'Add'}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Constraints list */}
-                <div className="mt-4 bg-white rounded-lg p-4 border border-gray-200">
-                  <h4 className="text-sm font-medium text-gray-700 mb-2">
-                    {t('dataContract.addDataContract.currentConstraintsLabel')}
-                  </h4>
+                <div className="flex flex-wrap gap-2">
                   {newQualityCheck.constraints.length > 0 ? (
-                    <ul className="space-y-2">
-                      {newQualityCheck.constraints.map((constraint, index) => (
-                        <li
-                          key={index}
-                          className="flex justify-between items-center p-2 bg-gray-50 rounded"
-                        >
-                          <span className="text-sm">
-                            {constraint.operator}:{' '}
-                            {JSON.stringify(constraint.value)}
-                          </span>
-                          <button
-                            onClick={() =>
-                              setNewQualityCheck({
-                                ...newQualityCheck,
-                                constraints: newQualityCheck.constraints.filter(
-                                  (_, i) => i !== index
-                                ),
-                              })
-                            }
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                    newQualityCheck.constraints.map((c, index) => (
+                      <ConstraintPill
+                        key={index}
+                        text={`${c.operator}: ${JSON.stringify(c.value)}`}
+                        onRemove={() =>
+                          setNewQualityCheck({
+                            ...newQualityCheck,
+                            constraints: newQualityCheck.constraints.filter(
+                              (_, i) => i !== index
+                            ),
+                          })
+                        }
+                      />
+                    ))
                   ) : (
-                    <p className="text-sm text-gray-500">
+                    <p className="text-xs text-gray-500">
                       {t('dataContract.addDataContract.noConstraintsAdded')}
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* Submit button */}
-              <div className="flex justify-end pt-4">
+              {/* Actions */}
+              <div className="flex justify-end gap-2 pt-2">
                 <button
-                  onClick={handleAddQualityCheck}
-                  disabled={!isQualityCheckValid()}
-                  className="px-6 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  type="button"
+                  onClick={() => setIsAddingQualityCheck(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+                >
+                  <X className="w-4 h-4 inline-block mr-1" />
+                  {t('dataContract.editDataContract.cancelButton')}
+                </button>
+
+                <button
+                  onClick={onAddQualityCheck}
+                  disabled={!canSubmit}
+                  className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                 >
                   {t('dataContract.addDataContract.addQualityCheckButton')}
                 </button>
               </div>
             </div>
           </div>
-        </motion.div>
+        )}
       </motion.div>
     </div>
   );

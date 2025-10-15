@@ -486,13 +486,7 @@ export const AddDataContract = ({
         );
         return hasValidDummyData && dummyDataErrors.length === 0;
       case 3:
-        const hasObjectQualityChecks = formData.schema.quality.some(
-          (qc) => qc.name && qc.type && qc.query
-        );
-        const hasPropertyQualityChecks = formData.schema.properties.some(
-          (prop) => prop.quality?.some((qc) => qc.name && qc.type && qc.query)
-        );
-        return hasObjectQualityChecks || hasPropertyQualityChecks;
+        return true;
       default:
         return false;
     }

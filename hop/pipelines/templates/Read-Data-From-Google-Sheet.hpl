@@ -32,8 +32,8 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>138</height>
-      <xloc>1040</xloc>
+      <height>162</height>
+      <xloc>832</xloc>
       <yloc>272</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
@@ -43,7 +43,7 @@ click on edit transform
 
 Target fields don't accept white spaces or
 specefic characters</note>
-      <width>333</width>
+      <width>399</width>
     </notepad>
   </notepads>
   <order>
@@ -95,45 +95,32 @@ specefic characters</note>
       <schema_name/>
     </partitioning>
     <fields>
-      <select_unspecified>N</select_unspecified>
       <meta>
-        <name>Date</name>
-        <rename>Date</rename>
-        <type>Date</type>
-        <length>-2</length>
-        <precision>-2</precision>
         <conversion_mask>MMM/dd/yyyy</conversion_mask>
-        <date_format_lenient>false</date_format_lenient>
-        <date_format_locale/>
-        <date_format_timezone/>
-        <lenient_string_to_number>false</lenient_string_to_number>
-        <encoding/>
-        <decimal_symbol/>
-        <grouping_symbol/>
-        <currency_symbol/>
+        <date_format_lenient>N</date_format_lenient>
+        <length>-2</length>
+        <lenient_string_to_number>N</lenient_string_to_number>
+        <name>Date</name>
+        <precision>-2</precision>
+        <rename>Date</rename>
         <storage_type/>
+        <type>Date</type>
       </meta>
       <meta>
-        <name>Fully Vaccinated (%)</name>
-        <rename>FullyVaccinated</rename>
-        <type>None</type>
+        <date_format_lenient>N</date_format_lenient>
         <length>-2</length>
+        <lenient_string_to_number>N</lenient_string_to_number>
+        <name>Fully Vaccinated (%)</name>
         <precision>-2</precision>
-        <conversion_mask/>
-        <date_format_lenient>false</date_format_lenient>
-        <date_format_locale/>
-        <date_format_timezone/>
-        <lenient_string_to_number>false</lenient_string_to_number>
-        <encoding/>
-        <decimal_symbol/>
-        <grouping_symbol/>
-        <currency_symbol/>
+        <rename>FullyVaccinated</rename>
         <storage_type/>
+        <type>None</type>
       </meta>
+      <select_unspecified>N</select_unspecified>
     </fields>
     <attributes/>
     <GUI>
-      <xloc>464</xloc>
+      <xloc>384</xloc>
       <yloc>112</yloc>
     </GUI>
   </transform>
@@ -159,7 +146,7 @@ specefic characters</note>
     <transform2>Sort Countries details descending</transform2>
     <attributes/>
     <GUI>
-      <xloc>688</xloc>
+      <xloc>608</xloc>
       <yloc>208</yloc>
     </GUI>
   </transform>
@@ -384,14 +371,14 @@ specefic characters</note>
       <schema_name/>
     </partitioning>
     <fields>
-      <select_unspecified>N</select_unspecified>
       <remove>
         <name>MEMBER STATE_1</name>
       </remove>
+      <select_unspecified>N</select_unspecified>
     </fields>
     <attributes/>
     <GUI>
-      <xloc>864</xloc>
+      <xloc>736</xloc>
       <yloc>208</yloc>
     </GUI>
   </transform>
@@ -406,26 +393,23 @@ specefic characters</note>
       <method>none</method>
       <schema_name/>
     </partitioning>
-    <directory>${java.io.tmpdir}</directory>
-    <prefix>out</prefix>
-    <sort_size>1000000</sort_size>
-    <free_memory/>
     <compress>N</compress>
-    <compress_variable/>
-    <unique_rows>N</unique_rows>
+    <directory>${java.io.tmpdir}</directory>
     <fields>
       <field>
-        <name>MEMBER STATE</name>
         <ascending>N</ascending>
         <case_sensitive>N</case_sensitive>
         <collator_enabled>N</collator_enabled>
         <collator_strength>0</collator_strength>
+        <name>MEMBER STATE</name>
         <presorted>N</presorted>
       </field>
     </fields>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
     <attributes/>
     <GUI>
-      <xloc>480</xloc>
+      <xloc>432</xloc>
       <yloc>208</yloc>
     </GUI>
   </transform>
@@ -440,26 +424,23 @@ specefic characters</note>
       <method>none</method>
       <schema_name/>
     </partitioning>
-    <directory>${java.io.tmpdir}</directory>
-    <prefix>out</prefix>
-    <sort_size>1000000</sort_size>
-    <free_memory/>
     <compress>N</compress>
-    <compress_variable/>
-    <unique_rows>N</unique_rows>
+    <directory>${java.io.tmpdir}</directory>
     <fields>
       <field>
-        <name>MEMBER STATE</name>
         <ascending>N</ascending>
         <case_sensitive>N</case_sensitive>
         <collator_enabled>N</collator_enabled>
         <collator_strength>0</collator_strength>
+        <name>MEMBER STATE</name>
         <presorted>N</presorted>
       </field>
     </fields>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
     <attributes/>
     <GUI>
-      <xloc>688</xloc>
+      <xloc>608</xloc>
       <yloc>112</yloc>
     </GUI>
   </transform>
@@ -553,7 +534,7 @@ specefic characters</note>
     <version>1.0</version>
     <attributes/>
     <GUI>
-      <xloc>1136</xloc>
+      <xloc>912</xloc>
       <yloc>208</yloc>
     </GUI>
   </transform>

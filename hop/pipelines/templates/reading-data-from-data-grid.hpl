@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <pipeline>
   <info>
-    <name>Reading-Data-From-Data-Grid</name>
+    <name>reading-data-from-data-grid</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
     <description/>
     <extended_description/>
@@ -32,8 +32,8 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>138</height>
-      <xloc>944</xloc>
+      <height>162</height>
+      <xloc>640</xloc>
       <yloc>256</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
@@ -43,7 +43,7 @@ click on edit transform
 
 Target fields don't accept white spaces or
 specefic characters</note>
-      <width>333</width>
+      <width>399</width>
     </notepad>
   </notepads>
   <order>
@@ -22943,7 +22943,7 @@ specefic characters</note>
     <version>2.0</version>
     <attributes/>
     <GUI>
-      <xloc>1072</xloc>
+      <xloc>688</xloc>
       <yloc>192</yloc>
     </GUI>
   </transform>

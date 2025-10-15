@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <pipeline>
   <info>
-    <name>Reading-Data-From-2-Parquet-File-Inputs</name>
+    <name>Reading-Data-From-2-Parquet-Files</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
     <description/>
     <extended_description/>
@@ -32,7 +32,7 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>82</height>
+      <height>86</height>
       <xloc>0</xloc>
       <yloc>352</yloc>
       <note>Please open Get file names, head 
@@ -55,7 +55,7 @@ process for both the upper and lower trails</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>82</height>
+      <height>86</height>
       <xloc>640</xloc>
       <yloc>352</yloc>
       <note>Use this transform to sort data ascending 
@@ -78,9 +78,9 @@ from different sources.</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>154</height>
-      <xloc>1216</xloc>
-      <yloc>480</yloc>
+      <height>162</height>
+      <xloc>1104</xloc>
+      <yloc>448</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
 
@@ -105,7 +105,7 @@ specefic characters</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>82</height>
+      <height>86</height>
       <xloc>336</xloc>
       <yloc>352</yloc>
       <note>Make sure to open the parquet files,
@@ -239,7 +239,7 @@ to compile it on both trails.</note>
 </keys_2>
     <attributes/>
     <GUI>
-      <xloc>1136</xloc>
+      <xloc>1040</xloc>
       <yloc>384</yloc>
     </GUI>
   </transform>
@@ -284,7 +284,7 @@ to compile it on both trails.</note>
     <filename_field>filename</filename_field>
     <attributes/>
     <GUI>
-      <xloc>400</xloc>
+      <xloc>320</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>
@@ -329,7 +329,7 @@ to compile it on both trails.</note>
     <filename_field>filename</filename_field>
     <attributes/>
     <GUI>
-      <xloc>400</xloc>
+      <xloc>304</xloc>
       <yloc>496</yloc>
     </GUI>
   </transform>
@@ -360,7 +360,7 @@ to compile it on both trails.</note>
     <unique_rows>N</unique_rows>
     <attributes/>
     <GUI>
-      <xloc>736</xloc>
+      <xloc>912</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>
@@ -391,7 +391,7 @@ to compile it on both trails.</note>
     <unique_rows>N</unique_rows>
     <attributes/>
     <GUI>
-      <xloc>736</xloc>
+      <xloc>912</xloc>
       <yloc>496</yloc>
     </GUI>
   </transform>
@@ -441,7 +441,7 @@ to compile it on both trails.</note>
     <version>1.0</version>
     <attributes/>
     <GUI>
-      <xloc>1408</xloc>
+      <xloc>1184</xloc>
       <yloc>384</yloc>
     </GUI>
   </transform>

@@ -32,8 +32,8 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>138</height>
-      <xloc>800</xloc>
+      <height>162</height>
+      <xloc>544</xloc>
       <yloc>288</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
@@ -43,7 +43,7 @@ click on edit transform
 
 Target fields don't accept white spaces or
 specefic characters</note>
-      <width>333</width>
+      <width>399</width>
     </notepad>
   </notepads>
   <order>
@@ -250,7 +250,7 @@ specefic characters</note>
     <version>2.0</version>
     <attributes/>
     <GUI>
-      <xloc>864</xloc>
+      <xloc>608</xloc>
       <yloc>208</yloc>
     </GUI>
   </transform>

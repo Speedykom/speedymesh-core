@@ -32,7 +32,7 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>100</height>
+      <height>105</height>
       <xloc>48</xloc>
       <yloc>304</yloc>
       <note>Please open this transform and ensure that the
@@ -56,9 +56,9 @@ fields you want to read out from the csv file</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>64</height>
-      <xloc>112</xloc>
-      <yloc>80</yloc>
+      <height>67</height>
+      <xloc>32</xloc>
+      <yloc>16</yloc>
       <note>If you have a date format different than 
 MMM/dd/yyyy, create a new hop from your 
 csv input, and link it to this transform instead. </note>
@@ -78,9 +78,9 @@ csv input, and link it to this transform instead. </note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>64</height>
-      <xloc>624</xloc>
-      <yloc>32</yloc>
+      <height>67</height>
+      <xloc>592</xloc>
+      <yloc>16</yloc>
       <note>Use the remove nulls transform if you want to clean up your data
 and remove nulls from a specific column
 An example of removing nulls from the Date column is provided</note>
@@ -100,8 +100,8 @@ An example of removing nulls from the Date column is provided</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>64</height>
-      <xloc>608</xloc>
+      <height>67</height>
+      <xloc>464</xloc>
       <yloc>304</yloc>
       <note>Use this transform to sort data ascending or descending.
 This transform is mandatory when trying to merge join
@@ -122,8 +122,8 @@ different data from different sources</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>154</height>
-      <xloc>1120</xloc>
+      <height>162</height>
+      <xloc>928</xloc>
       <yloc>304</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
@@ -203,28 +203,22 @@ specefic characters</note>
       <schema_name/>
     </partitioning>
     <fields>
-      <select_unspecified>N</select_unspecified>
       <meta>
-        <name>Date</name>
-        <rename>Date</rename>
-        <type>Date</type>
-        <length>-2</length>
-        <precision>-2</precision>
         <conversion_mask>MMM/dd/yyyy</conversion_mask>
-        <date_format_lenient>false</date_format_lenient>
-        <date_format_locale/>
-        <date_format_timezone/>
-        <lenient_string_to_number>false</lenient_string_to_number>
-        <encoding/>
-        <decimal_symbol/>
-        <grouping_symbol/>
-        <currency_symbol/>
+        <date_format_lenient>N</date_format_lenient>
+        <length>-2</length>
+        <lenient_string_to_number>N</lenient_string_to_number>
+        <name>Date</name>
+        <precision>-2</precision>
+        <rename>Date</rename>
         <storage_type/>
+        <type>Date</type>
       </meta>
+      <select_unspecified>N</select_unspecified>
     </fields>
     <attributes/>
     <GUI>
-      <xloc>512</xloc>
+      <xloc>192</xloc>
       <yloc>112</yloc>
     </GUI>
   </transform>
@@ -251,7 +245,7 @@ specefic characters</note>
     </compare>
     <attributes/>
     <GUI>
-      <xloc>800</xloc>
+      <xloc>544</xloc>
       <yloc>112</yloc>
     </GUI>
   </transform>
@@ -282,7 +276,7 @@ specefic characters</note>
     <unique_rows>N</unique_rows>
     <attributes/>
     <GUI>
-      <xloc>736</xloc>
+      <xloc>544</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>
@@ -332,7 +326,7 @@ specefic characters</note>
     <version>1.0</version>
     <attributes/>
     <GUI>
-      <xloc>1248</xloc>
+      <xloc>1008</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>

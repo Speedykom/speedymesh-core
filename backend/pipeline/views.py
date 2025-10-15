@@ -807,7 +807,7 @@ class PipelineUploadExternalFilesView(APIView):
             ".xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
             ".csv": ["text/csv", "text/plain"],
             ".xml": ["application/xml", "text/xml", "text/plain"],
-            ".json": ["application/json"],
+            ".json": ["application/json", "text/plain"],
             ".parquet": ["application/octet-stream"],
         }
 
@@ -818,6 +818,7 @@ class PipelineUploadExternalFilesView(APIView):
             )
 
         mime_type = magic.from_buffer(uploaded_file.read(2048), mime=True)
+        uploaded_file.seek(0)
         if mime_type not in ALLOWED_EXTENSIONS[file_extension]:
             return Response(
                 {"status": "Fail", "message": f"MIME type {mime_type} not allowed for {file_extension}"},

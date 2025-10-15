@@ -1360,7 +1360,7 @@
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
         "upload": "Charger",
         "uploadPipelineFile": "Télécharger le fichier ",
-        "error": "File upload failed"
+        "error": "Échec du téléchargement du fichier"
       },
       "pipelineName": "Nom du pipeline*"
     },

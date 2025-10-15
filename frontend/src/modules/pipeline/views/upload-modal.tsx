@@ -38,12 +38,15 @@ export default function UploadFilesModal({
       accept: {
         'text/csv': ['.csv'],
         'application/vnd.ms-excel': ['.xls'],
+        'application/x-ole-storage': ['.xls'],
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': [
           '.xlsx',
         ],
         'application/xml': ['.xml'],
+        'text/xml': ['.xml'],
         'application/json': ['.json'],
         'application/octet-stream': ['.parquet'],
+        'text/plain': ['.csv', '.xml', '.json'],
       },
       onDropRejected: (fileRejections) => {
         const errors = fileRejections.flatMap((fr) => fr.errors);

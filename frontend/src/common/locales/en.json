@@ -1357,7 +1357,7 @@
         "supported-formats-hop-files-only": "Supported formats: .hop files only",
         "upload": "Upload",
         "uploadPipelineFile": "Upload pipeline file",
-        "error": "Échec du téléchargement du fichier"
+        "error": "File upload failed"
       },
       "pipelineName": "Pipeline Name*"
     },

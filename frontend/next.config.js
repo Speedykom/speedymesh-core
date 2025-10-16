@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverActions: false,
-  },
   reactStrictMode: true,
   serverRuntimeConfig: {
     NEXT_PRIVATE_BASE_URL: process.env.NEXT_PRIVATE_BASE_URL,

@@ -27,6 +27,7 @@ from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data
 from .models import Pipeline
 from django.core.paginator import Paginator
 from utils.keycloak_auth import get_user_by_id
+import magic
 
 logger = logging.getLogger(__name__)
 
@@ -799,6 +800,28 @@ class PipelineUploadExternalFilesView(APIView):
         if not file_extension:
             return Response(
                 {"status": "Fail", "message": "Uploaded file does not have a valid extension"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ALLOWED_EXTENSIONS = {
+            ".xls": ["application/vnd.ms-excel", "application/x-ole-storage"],
+            ".xlsx": ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+            ".csv": ["text/csv", "text/plain"],
+            ".xml": ["application/xml", "text/xml", "text/plain"],
+            ".json": ["application/json", "text/plain"],
+            ".parquet": ["application/octet-stream"],
+        }
+
+        if file_extension not in ALLOWED_EXTENSIONS:
+            return Response(
+                {"status": "Fail", "message": f"Extension {file_extension} not allowed"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        mime_type = magic.from_buffer(uploaded_file.read(2048), mime=True)
+        uploaded_file.seek(0)
+        if mime_type not in ALLOWED_EXTENSIONS[file_extension]:
+            return Response(
+                {"status": "Fail", "message": f"MIME type {mime_type} not allowed for {file_extension}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

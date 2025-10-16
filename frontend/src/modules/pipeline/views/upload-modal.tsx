@@ -17,10 +17,12 @@ export default function UploadFilesModal({
   isOpen,
   setIsOpen,
   uploadSuccess,
+  uploadFail,
 }: {
   isOpen: boolean;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   uploadSuccess: () => void;
+  uploadFail: () => void;
 }) {
   const { t } = useTranslation();
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -33,6 +35,19 @@ export default function UploadFilesModal({
 
   const { acceptedFiles, getRootProps, getInputProps, isDragActive, inputRef } =
     useDropzone({
+      accept: {
+        'text/csv': ['.csv'],
+        'application/vnd.ms-excel': ['.xls'],
+        'application/x-ole-storage': ['.xls'],
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': [
+          '.xlsx',
+        ],
+        'application/xml': ['.xml'],
+        'text/xml': ['.xml'],
+        'application/json': ['.json'],
+        'application/octet-stream': ['.parquet'],
+        'text/plain': ['.csv', '.xml', '.json'],
+      },
       onDropRejected: (fileRejections) => {
         const errors = fileRejections.flatMap((fr) => fr.errors);
         const hasInvalidFilename = errors.some(
@@ -231,6 +246,7 @@ export default function UploadFilesModal({
       } else {
         // Keep modal open, show error summary
         setUploadError(t('hopUploadModal.uploadError'));
+        uploadFail();
         clearInterval(progressInterval);
         await new Promise((resolve) => setTimeout(resolve, 600));
         setFileStatuses(newStatuses);

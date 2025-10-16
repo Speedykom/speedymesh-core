@@ -1052,7 +1052,7 @@
     "mb": "Mo",
     "pending": "En attente",
     "selectedFiles": "Fichiers sélectionnés",
-    "supportedFormats": "Formats supportés : PDF, DOC, DOCX, XLS, XLSX, PNG, JPG",
+    "supportedFormats": "Formats supportés : CSV, XLS, XLSX, XML, JSON, PARQUET",
     "uploadBtn": "Télécharger les fichiers",
     "uploadDescription": "Téléchargez vos fichiers vers le système",
     "uploaded": "Téléchargé",
@@ -1182,8 +1182,6 @@
   "months": {
     "0": "janvier",
     "1": "février",
-    "10": "novembre",
-    "11": "décembre",
     "2": "mars",
     "3": "avril",
     "4": "mai",
@@ -1191,7 +1189,9 @@
     "6": "juillet",
     "7": "août",
     "8": "septembre",
-    "9": "octobre"
+    "9": "octobre",
+    "10": "novembre",
+    "11": "décembre"
   },
   "myAccessRequests": {
     "accessStatus": {
@@ -1407,7 +1407,8 @@
         "success": "Fichier téléchargé avec succès",
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
         "upload": "Charger",
-        "uploadPipelineFile": "Télécharger le fichier "
+        "uploadPipelineFile": "Télécharger le fichier ",
+        "error": "Échec du téléchargement du fichier"
       },
       "pipelineName": "Nom du pipeline*"
     },

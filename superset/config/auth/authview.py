@@ -19,7 +19,6 @@ class CustomAuthOAuthView(AuthOAuthView):
 
     @expose("/login/")
     def login(self) -> WerkzeugResponse:
-        """ Override Superset's login mechanism to skip into Keycloak directly """
         provider="keycloak"
         logger.debug("Provider: %s", provider)
         if g.user is not None and g.user.is_authenticated:

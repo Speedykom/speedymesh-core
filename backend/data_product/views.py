@@ -40,6 +40,7 @@ from utils.yaml_generator import DataProductYamlGenerator
 from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from utils.keycloak_auth import (
     DataProductScope,
+    user_has_dp_permission,
     get_user_dp_permissions,
     get_current_user,
     get_keycloak_admin,
@@ -242,7 +243,7 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
-            if not (f"{pk}_viewer" in current_user["roles"]):
+            if not user_has_dp_permission(request, pk,DataProductScope.VIEW):
                return Response(
                 {"message": "Unauthorized"},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -270,7 +271,7 @@ class DataProductViewSet(ViewSet):
         try:
             current_user = get_current_user(request)
             # Must at least be a viewer
-            if not (f"{pk}_viewer" in current_user["roles"]):
+            if not user_has_dp_permission(request, pk,DataProductScope.VIEW):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
 
             try:

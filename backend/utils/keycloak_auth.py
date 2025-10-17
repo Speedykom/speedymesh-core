@@ -511,7 +511,7 @@ def get_user_dp_permissions(request, data_product_id ="", scopes: list[DataProdu
         raise
 
 
-def get_dp_permissions(request, data_product_id, scope: DataProductScope):
+def user_has_dp_permission(request, data_product_id, scope: DataProductScope):
     if get_user_dp_permissions(request, data_product_id, [scope]):
         return True
     return False

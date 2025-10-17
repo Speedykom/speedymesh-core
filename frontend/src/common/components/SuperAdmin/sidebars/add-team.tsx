@@ -3,6 +3,7 @@ import { type Dispatch, type SetStateAction, useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { X, ChevronDown } from 'lucide-react';
+import { toast } from 'react-toastify';
 import {
   useCreateTeamMutation,
   useListUsersWithTeamRolesQuery,
@@ -60,21 +61,46 @@ export default function AddTeam({
       : [];
 
   async function onSubmit(data: any) {
+    const teamData = {
+      team_name: data.teamName,
+      team_admin_id: userId,
+      organization_name: organization_name,
+    };
+
     try {
       if (!userId) {
         alert(t('addTeamSidebar.errors.nameRequired'));
         return;
       }
-      await createTeam({
-        team_name: data.teamName,
-        team_admin_id: userId,
-        organization_name: organization_name,
-      }).unwrap();
+
+      await createTeam(teamData).unwrap();
       reset();
       setSelectedUser(t('addTeamSidebar.selectAUser'));
+      toast.success(t('addTeamSidebar.teamCreatedSuccessfully'));
       setUserId('');
       setSidebar(false);
-    } catch (err) {}
+    } catch (err: any) {
+      let errorMsg =
+        err?.data?.error || err?.error || (typeof err === 'string' ? err : '');
+
+      if (err?.data?.error?.includes('errorMessage')) {
+        try {
+          errorMsg = JSON.parse(
+            err.data.error.replace(/^.*b'|'.$/g, '')
+          ).errorMessage;
+        } catch {}
+      }
+
+      if (
+        errorMsg.includes('already exists') &&
+        errorMsg.includes('Sibling group named')
+      ) {
+        reset();
+        toast.error(t('addTeamSidebar.errors.teamNameAlreadyExists'));
+      } else {
+        toast.error(t('common.unexpectedError'));
+      }
+    }
   }
 
   return (

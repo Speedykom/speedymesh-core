@@ -149,7 +149,9 @@
     "addTeamContent": "Please enter the required information to add a team.",
     "createBtn": "Create Team",
     "errors": {
-      "nameRequired": "You must select a user for the team admin."
+      "nameRequired": "You must select a user for the team admin.",
+      "teamNameAlreadyExists": "Team name already exists.",
+      "unexpectedError": "An unexpected error occurred. Please contact the administrator."
     },
     "managementValidationFields": {
       "teamName": "Team name is required."
@@ -160,7 +162,8 @@
     "selectUser": "Select a user",
     "teamAdminLabel": "Team Admin",
     "teamNameMinLength": "Team name must be at least 3 characters long.",
-    "teamNLabel": "Team Name"
+    "teamNLabel": "Team Name",
+    "teamCreatedSuccessfully": "Team created successfully."
   },
   "addDataProduct": {
     "enablePreview": "Enable public preview",
@@ -982,6 +985,9 @@
     "teamPlaceholder": "Enter team name",
     "updateTeam": "Update Team",
     "userRequired": "A user must be selected"
+  },
+  "DeleteTeamSidebar": {
+    "deleteTeamSuccess": "Team deleted successfully"
   },
   "errors": {
     "accessTypeRequired": "Access type is required",

@@ -320,7 +320,7 @@ class AccessRequests(APIView):
             logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message":"No request with this id"}, status=400)
 
-        if not (f"{access_request.resource}_owner" in current_user["roles"]):
+        if not user_has_dp_permission(request, access_request.resource,DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=401)
 
         language = request.data.get("user_language", "EN")

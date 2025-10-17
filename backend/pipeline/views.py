@@ -213,10 +213,17 @@ class PipelineListView(APIView):
                 check_text=''
             )
             if template:
+                template_path = f"templates/{template}"
+                try:
+                    client.stat_object("pipelines", template_path)
+                except Exception:
+                    template_path = f"templates/{user_id}/{template}"
+                    client.stat_object("pipelines", template_path)
+
                 client.copy_object(
                     "pipelines",
                     hpl_file_path,
-                    CopySource("pipelines", f"templates/{template}"),
+                    CopySource("pipelines", template_path),
                     metadata_directive=REPLACE,
                 )
 
@@ -1120,11 +1127,12 @@ class TemplateView(APIView):
         user_id = retrieve_current_user_id(request)
         name = request.data.get("name", None)
         try:
+            hpl_object_name = f"pipelines-created/{user_id}/{name}/{name}.hpl"
             # save pipeline file as Template in Minio
             client.copy_object(
                 "pipelines",
                 f"templates/{user_id}/{name}.hpl",
-                CopySource("pipelines", pipeline.minio_path),
+                CopySource("pipelines", hpl_object_name),
             )
             return Response({"status": "success"}, status=status.HTTP_200_OK)
         except Pipeline.DoesNotExist:

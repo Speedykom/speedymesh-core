@@ -17,6 +17,9 @@ keycloak_internal_client_id = keycloak_admin.get_client_id(config['KEYCLOAK_CLIE
 client = keycloak_admin.get_client(keycloak_internal_client_id)
 
 def apply_keycloak_changes(apps, schema_editor):
+    if is_already_applied():
+        print("Keycloak changes already applied. Skipping migration.")
+        return
     print("Applying Keycloak changes...")
     apply_realm_changes()
     create_data_product_resources()
@@ -36,6 +39,10 @@ class Migration(migrations.Migration):
         migrations.RunPython(apply_keycloak_changes, rollback_keycloak_changes)
     ]
 
+
+def is_already_applied():
+    permissions = keycloak_admin.get_client_authz_permissions(keycloak_internal_client_id)
+    return any(perm["name"] == "dp_public_view" for perm in permissions)
 
 
 

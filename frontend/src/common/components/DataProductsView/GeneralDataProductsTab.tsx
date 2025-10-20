@@ -211,7 +211,22 @@ export default function GeneralDataProducts({
             <p className="text-lg font-semibold text-gray-800">
               {t('dataProductDetails.firstCardDescriptionLabel')}
             </p>
-            <p className="text-gray-600 text-sm">{dataProduct.description}</p>
+            {dataProduct.description && (
+              <div className="space-y-2 pl-4">
+                <p className="text-gray-600 text-sm">
+                  {t('dataProductDetails.descriptionPurpose')}{' '}
+                  {dataProduct.description.purpose}
+                </p>
+                <p className="text-gray-600 text-sm">
+                  {t('dataProductDetails.descriptionLimitations')}{' '}
+                  {dataProduct.description.limitations}
+                </p>
+                <p className="text-gray-600 text-sm">
+                  {t('dataProductDetails.descriptionUsage')}{' '}
+                  {dataProduct.description.usage}
+                </p>
+              </div>
+            )}
           </div>
           <div>
             <p className="text-lg font-semibold text-gray-800">

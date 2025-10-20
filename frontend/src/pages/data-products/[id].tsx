@@ -27,6 +27,7 @@ import AnalyticsDataModel from '@/modules/process/components/StepperElements/Ana
 import Charts from '@/modules/process/components/StepperElements/Charts';
 import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import {
+  useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
   useGetDataProductPreviewQuery,
 } from '@/modules/data-product/data-product';
@@ -38,6 +39,7 @@ import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
+import { DataProductScope } from '@/modules/data-product/interface';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -176,10 +178,22 @@ export default function DataProductDetailsPage() {
     isError: rolesError,
   } = useGetUserRolesQuery();
 
-  const isOwner = () => userRoles?.roles?.includes(`${productId}_owner`);
-  const isViewer = () => userRoles?.roles?.includes(`${productId}_viewer`);
-  const isEditor = () => userRoles?.roles?.includes(`${productId}_editor`);
-  const isConsumer = () => userRoles?.roles?.includes(`${productId}_consumer`);
+  const {
+    data: permissionData,
+    error: permissionError,
+    isLoading: permissionLoading,
+  } = useGetDataProductPermissionsByIdQuery(productId || '', {
+    skip: !productId,
+  });
+
+  const hasPermission = (scope: DataProductScope) => {
+    return permissionData?.scopes?.includes(scope);
+  };
+
+  const isOwner = () => hasPermission(DataProductScope.own);
+  const isViewer = () => hasPermission(DataProductScope.view);
+  const isEditor = () => hasPermission(DataProductScope.edit);
+  const isConsumer = () => hasPermission(DataProductScope.consume);
   const isTeamAdmin = userRoles?.roles?.includes('team_admin');
 
   const isPublic = dataProduct?.access_type === 'public';
@@ -238,7 +252,9 @@ export default function DataProductDetailsPage() {
   }
 
   if (rolesLoading) return <p>Loading roles...</p>;
+  if (permissionLoading) return <p>Loading permissions...</p>;
   if (rolesError) return <p>Error loading roles.</p>;
+  if (permissionError) return <p>Error loading permissions.</p>;
   return (
     <Layout>
       <TopBar route="" />

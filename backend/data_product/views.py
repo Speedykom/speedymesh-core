@@ -39,13 +39,14 @@ from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
 from utils.yaml_generator import DataProductYamlGenerator
 from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
 from utils.keycloak_auth import (
+    DataProductScope,
+    user_has_dp_permission,
+    get_user_dp_permissions,
     get_current_user,
     get_keycloak_admin,
     get_team_admins,
-    list_data_products_permissions,
     list_users_with_roles_on_data_product,
-    assign_role_to_team,
-    assign_role_to_user,
+    update_dp_access_type_in_keycloak,
 )
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.notification_service import NotificationService
@@ -67,7 +68,9 @@ from .serializers import (
     FileMetadataSerializer,
     LightweightDataProductSerializer,
 )
-from .tasks import trigger_keycloak_role_setup
+from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
+
+
 
 
 logger = logging.getLogger(__name__)
@@ -161,8 +164,8 @@ class DataProductViewSet(ViewSet):
         search_query = request.GET.get("search", "").lower()
         tags_param = request.GET.get("tags", "")
         tags = tags_param.split(",") if tags_param else []
-        authorized_data_products = list_data_products_permissions(current_user)
-        authorized_ids = [dataproduct["id"] for dataproduct in authorized_data_products]
+        authorized_data_products = get_user_dp_permissions(request)
+        authorized_ids = [dataproduct.id for dataproduct in authorized_data_products]
         if listing_filter == "all":
             # Include public and authorized "teamonly" DataProducts
             data_products = DataProduct.objects.filter(
@@ -240,7 +243,7 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
-            if not (f"{pk}_viewer" in current_user["roles"]):
+            if not user_has_dp_permission(request, pk,DataProductScope.VIEW):
                return Response(
                 {"message": "Unauthorized"},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -268,7 +271,7 @@ class DataProductViewSet(ViewSet):
         try:
             current_user = get_current_user(request)
             # Must at least be a viewer
-            if not (f"{pk}_viewer" in current_user["roles"]):
+            if not user_has_dp_permission(request, pk,DataProductScope.VIEW):
                 return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
 
             try:
@@ -551,7 +554,8 @@ class DataProductViewSet(ViewSet):
                 
                 # Ensure the creator has roles on the newly created product
                 try:
-                    trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
+                    trigger_keycloak_resource_creation(data_product, current_user['id'])
+                    trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
                 except Exception as role_e:
                     pass
                 
@@ -908,20 +912,8 @@ class DataProductViewSet(ViewSet):
                 logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
                 return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            trigger_keycloak_role_setup(data_product, current_user, self.notification_service)
-            
-            # Log data product creation event
-            log_data_product_created(
-                data_product_id=data_product.id,
-                request=request,
-                metadata={
-                    'name': data_product.name,
-                    'team': team_name,
-                    'organization': organization,
-                    'access_type': access_type
-                }
-            )
-            
+            trigger_keycloak_resource_creation(data_product, current_user['id'])
+            trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -930,10 +922,9 @@ class DataProductViewSet(ViewSet):
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
         current_user = get_current_user(request)
-        editor_role = f"{pk}_editor"
-        owner_role = f"{pk}_owner"
+        dp_permission = get_user_dp_permissions(request, pk)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-        if not any(role in current_user["roles"] for role in [editor_role, owner_role]):
+        if not dp_permission or len(dp_permission)!=1 or not DataProductScope.EDIT in dp_permission[0].scopes:
             return Response(
                 {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -958,6 +949,8 @@ class DataProductViewSet(ViewSet):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+        if data_product.access_type != request.data["access_type"]:
+            update_dp_access_type_in_keycloak(data_product, request.data["access_type"])
 
         try:
             updated_product = serializer.save(
@@ -1278,6 +1271,23 @@ class DataProductViewSet(ViewSet):
                 {"status": "error", "message": f"Unable to fetch the YAML for {object_name} version {version_id}: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+    def get_user_data_products_permissions(self, request):
+        """
+        Get the list of data products the user has access to
+        """
+        dps = [dp.to_dict() for dp in get_user_dp_permissions(request)]
+        return Response(dps, status=status.HTTP_200_OK)
+
+    def get_data_product_permissions(self, request, pk=None):
+        """
+        Get the list of data products the user has access to
+        """
+        dps = get_user_dp_permissions(request, data_product_id=pk)
+        if not dps:
+            return Response({"message": "No access to this data product"}, status=status.HTTP_404_NOT_FOUND)
+        dp = dps[0].to_dict()
+        return Response(dp, status=status.HTTP_200_OK)
 
 # Endpoint for listing data products that the user have access_to
 # This endpoint will be used at a later stage

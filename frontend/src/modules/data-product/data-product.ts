@@ -31,11 +31,23 @@ export const dataProductApi: any = createApi({
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
-      { page?: number; filter?: string; tab?: string; tags?: string }
+      {
+        page?: number;
+        filter?: string;
+        tab?: string;
+        tags?: string;
+        search?: string;
+      }
     >({
-      query: ({ page = 1, filter = 'All', tab = '1', tags = '' }) => ({
+      query: ({
+        page = 1,
+        filter = 'All',
+        tab = '1',
+        tags = '',
+        search = '',
+      }) => ({
         url: '/dataproduct',
-        params: { page, filter, tab, tags },
+        params: { page, filter, tab, tags, search },
       }),
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),

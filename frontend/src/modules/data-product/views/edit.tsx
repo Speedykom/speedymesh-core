@@ -415,6 +415,61 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                   )}
                 </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('dataProduct.add.description')}
+                    <span className="text-red-500">
+                      {t('dataProduct.add.starIndicator')}
+                    </span>
+                  </h3>
+
+                  {/* Purpose */}
+                  <Textarea
+                    value={formData.description.purpose}
+                    onChange={(e) =>
+                      handleInputChange('description', {
+                        purpose: e.target.value,
+                      })
+                    }
+                    className="resize-none"
+                    placeholder={t(
+                      'dataProduct.add.descriptionPurposePlaceholder'
+                    )}
+                  />
+                  {errors.description && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.description}
+                    </p>
+                  )}
+
+                  {/* Limitations */}
+                  <Textarea
+                    value={formData.description.limitations}
+                    onChange={(e) =>
+                      handleInputChange('description', {
+                        limitations: e.target.value,
+                      })
+                    }
+                    className="resize-none"
+                    placeholder={t(
+                      'dataProduct.add.descriptionLimitationsPlaceholder'
+                    )}
+                  />
+
+                  {/* Usage */}
+                  <Textarea
+                    value={formData.description.usage}
+                    onChange={(e) =>
+                      handleInputChange('description', {
+                        usage: e.target.value,
+                      })
+                    }
+                    className="resize-none"
+                    placeholder={t(
+                      'dataProduct.add.descriptionUsagePlaceholder'
+                    )}
+                  />
+                </div>
                 {dataProductAccessType !== 'public' && (
                   <div className="space-y-2">
                     <h3 className="font-medium text-sm text-gray-600">
@@ -507,61 +562,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
                   )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('dataProduct.add.description')}
-                    <span className="text-red-500">
-                      {t('dataProduct.add.starIndicator')}
-                    </span>
-                  </h3>
-
-                  {/* Purpose */}
-                  <Textarea
-                    value={formData.description.purpose}
-                    onChange={(e) =>
-                      handleInputChange('description', {
-                        purpose: e.target.value,
-                      })
-                    }
-                    className="resize-none"
-                    placeholder={t(
-                      'dataProduct.add.descriptionPurposePlaceholder'
-                    )}
-                  />
-                  {errors.description && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.description}
-                    </p>
-                  )}
-
-                  {/* Limitations */}
-                  <Textarea
-                    value={formData.description.limitations}
-                    onChange={(e) =>
-                      handleInputChange('description', {
-                        limitations: e.target.value,
-                      })
-                    }
-                    className="resize-none"
-                    placeholder={t(
-                      'dataProduct.add.descriptionLimitationsPlaceholder'
-                    )}
-                  />
-
-                  {/* Usage */}
-                  <Textarea
-                    value={formData.description.usage}
-                    onChange={(e) =>
-                      handleInputChange('description', {
-                        usage: e.target.value,
-                      })
-                    }
-                    className="resize-none"
-                    placeholder={t(
-                      'dataProduct.add.descriptionUsagePlaceholder'
-                    )}
-                  />
                 </div>
               </div>
             </>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <pipeline>
   <info>
-    <name>Reading-Data-From-Parquet-File</name>
+    <name>Reading-Data-From-COHIS</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
     <description/>
     <extended_description/>
@@ -9,14 +9,14 @@
     <pipeline_type>Normal</pipeline_type>
     <parameters>
       <parameter>
-        <name>COHIS_TOKEN</name>
-        <default_value>your_cohis_token_here</default_value>
-        <description>Bearer token for COHIS API authentication</description>
-      </parameter>
-      <parameter>
         <name>COHIS_DATASET</name>
         <default_value>dataset_name.parquet</default_value>
         <description>Name of the COHIS parquet dataset(s) to read (semicolon-separated for multiple)</description>
+      </parameter>
+      <parameter>
+        <name>COHIS_TOKEN</name>
+        <default_value>your_cohis_token_here</default_value>
+        <description>Bearer token for COHIS API authentication</description>
       </parameter>
     </parameters>
     <capture_transform_performance>N</capture_transform_performance>
@@ -42,7 +42,7 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>64</height>
+      <height>67</height>
       <xloc>32</xloc>
       <yloc>320</yloc>
       <note>Please open Get file names,
@@ -64,7 +64,7 @@ the path to your parquet file</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>46</height>
+      <height>48</height>
       <xloc>288</xloc>
       <yloc>48</yloc>
       <note>Use these helper transformation if you have a
@@ -85,7 +85,7 @@ date format different than MMM/dd/yyyy</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>64</height>
+      <height>67</height>
       <xloc>736</xloc>
       <yloc>32</yloc>
       <note>Use the remove nulls transform if you want to clean up your data
@@ -107,7 +107,7 @@ An example of removing nulls from the Date column is provided</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>64</height>
+      <height>67</height>
       <xloc>640</xloc>
       <yloc>320</yloc>
       <note>Use this transform to sort data ascending or descending.
@@ -129,9 +129,9 @@ different data from different sources</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>154</height>
-      <xloc>1168</xloc>
-      <yloc>304</yloc>
+      <height>162</height>
+      <xloc>1088</xloc>
+      <yloc>128</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
 
@@ -156,7 +156,7 @@ specefic characters</note>
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>100</height>
+      <height>105</height>
       <xloc>304</xloc>
       <yloc>320</yloc>
       <note>Make sure to open the parquet file,
@@ -206,29 +206,103 @@ to compile it!
       <schema_name/>
     </partitioning>
     <fields>
-      <select_unspecified>N</select_unspecified>
       <meta>
-        <name>Date</name>
-        <rename>Date</rename>
-        <type>Date</type>
-        <length>-2</length>
-        <precision>-2</precision>
         <conversion_mask>MMM/dd/yyyy</conversion_mask>
-        <date_format_lenient>false</date_format_lenient>
-        <date_format_locale/>
-        <date_format_timezone/>
-        <lenient_string_to_number>false</lenient_string_to_number>
-        <encoding/>
-        <decimal_symbol/>
-        <grouping_symbol/>
-        <currency_symbol/>
+        <date_format_lenient>N</date_format_lenient>
+        <length>-2</length>
+        <lenient_string_to_number>N</lenient_string_to_number>
+        <name>Date</name>
+        <precision>-2</precision>
+        <rename>Date</rename>
         <storage_type/>
+        <type>Date</type>
       </meta>
+      <select_unspecified>N</select_unspecified>
     </fields>
     <attributes/>
     <GUI>
-      <xloc>560</xloc>
+      <xloc>320</xloc>
       <yloc>112</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Get file names</name>
+    <type>GetFileNames</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <doNotFailIfNoFile>N</doNotFailIfNoFile>
+    <dynamic_include_subfolders>N</dynamic_include_subfolders>
+    <file>
+      <file_required>N</file_required>
+      <include_subfolders>N</include_subfolders>
+    </file>
+    <file>
+      <file_required>N</file_required>
+      <include_subfolders>N</include_subfolders>
+    </file>
+    <filefield>N</filefield>
+    <filter>
+      <filterfiletype>all_files</filterfiletype>
+    </filter>
+    <isaddresult>Y</isaddresult>
+    <limit>0</limit>
+    <raiseAnExceptionIfNoFile>N</raiseAnExceptionIfNoFile>
+    <rownum>N</rownum>
+    <attributes/>
+    <GUI>
+      <xloc>144</xloc>
+      <yloc>240</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Parquet File Input</name>
+    <type>ParquetFileInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <fields>
+      <field>
+        <source_field>sepal.length</source_field>
+        <target_field>sepal.length</target_field>
+        <target_type>Number</target_type>
+      </field>
+      <field>
+        <source_field>sepal.width</source_field>
+        <target_field>sepal.width</target_field>
+        <target_type>Number</target_type>
+      </field>
+      <field>
+        <source_field>petal.length</source_field>
+        <target_field>petal.length</target_field>
+        <target_type>Number</target_type>
+      </field>
+      <field>
+        <source_field>petal.width</source_field>
+        <target_field>petal.width</target_field>
+        <target_type>Number</target_type>
+      </field>
+      <field>
+        <source_field>variety</source_field>
+        <target_field>variety</target_field>
+        <target_type>String</target_type>
+      </field>
+    </fields>
+    <filename_field>filename</filename_field>
+    <attributes/>
+    <GUI>
+      <xloc>304</xloc>
+      <yloc>240</yloc>
     </GUI>
   </transform>
   <transform>
@@ -254,7 +328,7 @@ to compile it!
     </compare>
     <attributes/>
     <GUI>
-      <xloc>848</xloc>
+      <xloc>560</xloc>
       <yloc>112</yloc>
     </GUI>
   </transform>
@@ -285,7 +359,7 @@ to compile it!
     <unique_rows>N</unique_rows>
     <attributes/>
     <GUI>
-      <xloc>784</xloc>
+      <xloc>560</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>
@@ -335,112 +409,7 @@ to compile it!
     <version>1.0</version>
     <attributes/>
     <GUI>
-      <xloc>1296</xloc>
-      <yloc>240</yloc>
-    </GUI>
-  </transform>
-  <transform>
-    <name>Get file names</name>
-    <type>GetFileNames</type>
-    <description/>
-    <distribute>Y</distribute>
-    <custom_distribution/>
-    <copies>1</copies>
-    <partitioning>
-      <method>none</method>
-      <schema_name/>
-    </partitioning>
-    <doNotFailIfNoFile>N</doNotFailIfNoFile>
-    <dynamic_include_subfolders>N</dynamic_include_subfolders>
-    <exclude_wildcard_Field/>
-    <file>
-      <exclude_filemask/>
-      <file_required>N</file_required>
-      <filemask/>
-      <include_subfolders>N</include_subfolders>
-      <name/>
-    </file>
-    <file>
-      <exclude_filemask/>
-      <file_required>N</file_required>
-      <filemask/>
-      <include_subfolders>N</include_subfolders>
-      <name/>
-    </file>
-    <filefield>N</filefield>
-    <filename_Field/>
-    <filter>
-      <filterfiletype>all_files</filterfiletype>
-    </filter>
-    <isaddresult>Y</isaddresult>
-    <limit>0</limit>
-    <raiseAnExceptionIfNoFile>N</raiseAnExceptionIfNoFile>
-    <rownum>N</rownum>
-    <rownum_field/>
-    <wildcard_Field/>
-    <attributes/>
-    <GUI>
-      <xloc>144</xloc>
-      <yloc>240</yloc>
-    </GUI>
-  </transform>
-  <transform>
-    <name>Parquet File Input</name>
-    <type>ParquetFileInput</type>
-    <description/>
-    <distribute>Y</distribute>
-    <custom_distribution/>
-    <copies>1</copies>
-    <partitioning>
-      <method>none</method>
-      <schema_name/>
-    </partitioning>
-    <fields>
-      <field>
-        <source_field>sepal.length</source_field>
-        <target_field>sepal.length</target_field>
-        <target_format/>
-        <target_length/>
-        <target_precision/>
-        <target_type>Number</target_type>
-      </field>
-      <field>
-        <source_field>sepal.width</source_field>
-        <target_field>sepal.width</target_field>
-        <target_format/>
-        <target_length/>
-        <target_precision/>
-        <target_type>Number</target_type>
-      </field>
-      <field>
-        <source_field>petal.length</source_field>
-        <target_field>petal.length</target_field>
-        <target_format/>
-        <target_length/>
-        <target_precision/>
-        <target_type>Number</target_type>
-      </field>
-      <field>
-        <source_field>petal.width</source_field>
-        <target_field>petal.width</target_field>
-        <target_format/>
-        <target_length/>
-        <target_precision/>
-        <target_type>Number</target_type>
-      </field>
-      <field>
-        <source_field>variety</source_field>
-        <target_field>variety</target_field>
-        <target_format/>
-        <target_length/>
-        <target_precision/>
-        <target_type>String</target_type>
-      </field>
-    </fields>
-    <filename_field>filename</filename_field>
-    <attributes/>
-    <GUI>
-      <xloc>400</xloc>
+      <xloc>864</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>

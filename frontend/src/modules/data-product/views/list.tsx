@@ -78,6 +78,7 @@ export default function DataProductList() {
     filter,
     tab: activeTab,
     tags: selectedTags.join(','),
+    search: searchQuery,
   });
   const {
     data: permissionsData,

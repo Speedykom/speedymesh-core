@@ -69,7 +69,7 @@ export default function AddTeam({
 
     try {
       if (!userId) {
-        alert(t('addTeamSidebar.errors.nameRequired'));
+        toast.error(t('addTeamSidebar.errors.nameRequired'));
         return;
       }
 
@@ -88,7 +88,10 @@ export default function AddTeam({
           errorMsg = JSON.parse(
             err.data.error.replace(/^.*b'|'.$/g, '')
           ).errorMessage;
-        } catch {}
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error(error);
+        }
       }
 
       if (
@@ -98,7 +101,7 @@ export default function AddTeam({
         reset();
         toast.error(t('addTeamSidebar.errors.teamNameAlreadyExists'));
       } else {
-        toast.error(t('common.unexpectedError'));
+        toast.error(t('addTeamSidebar.errors.unexpectedError'));
       }
     }
   }

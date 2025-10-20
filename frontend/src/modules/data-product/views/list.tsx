@@ -84,6 +84,7 @@ export default function DataProductList() {
     filter,
     tab: activeTab,
     tags: selectedTags.join(','),
+    search: searchQuery,
   });
 
   const handleCreationSuccess = () => {
@@ -166,6 +167,11 @@ export default function DataProductList() {
       setDagStatuses((prev) => ({ ...prev, ...batchStatusData.statuses }));
     }
   }, [batchStatusData, setDagStatuses]);
+
+  useEffect(() => {
+    setCurrentPageIndex(1);
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   if (isLoading || rolesLoading) return <p>{t('dataProduct.list.loading')}</p>;
   if (isError || rolesError)

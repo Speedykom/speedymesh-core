@@ -26,9 +26,12 @@ class Command(BaseCommand):
             logger.info("All predefined domains already exist. No new domains to create.")
             return
 
-        # Create the new domains
+        # Create Domain objects
+        domain_objs = [Domain(name=domain) for domain in new_domains]
+        Domain.objects.bulk_create(domain_objs)
+
+        # Log creations
         for domain in new_domains:
-            Domain.objects.create(name=domain)
             logger.info(f"Created domain: {domain}")
 
         logger.info("Successfully added predefined domains to the database.")

@@ -437,7 +437,8 @@ class DataProductViewSet(ViewSet):
                 )
             
             # Extract data contract ID and fetch full contract server-side
-            data_contract_id = request.data.get("data_contract_id")
+            output_ports = payload.get("output_ports") or []
+            data_contract_id = output_ports[0].get('dataContractId', None) if output_ports else None
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -888,7 +889,7 @@ class DataProductViewSet(ViewSet):
 
             # Generate and upload YAML to MinIO
             yaml_generator = DataProductYamlGenerator()
-            yaml_string = yaml_generator.generateDataProductYaml(data_product, owner_name=owner_name)
+            yaml_string = yaml_generator.generateDataProductYaml(data_product)
 
             yaml_content = yaml_string.encode('utf-8')
             yaml_file = io.BytesIO(yaml_content)
@@ -993,7 +994,7 @@ class DataProductViewSet(ViewSet):
             owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
 
 
-            yaml_string = yaml_generator.generateDataProductYaml(updated_product, owner_name=owner_name)
+            yaml_string = yaml_generator.generateDataProductYaml(updated_product)
 
 
             yaml_content = yaml_string.encode('utf-8')

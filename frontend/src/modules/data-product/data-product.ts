@@ -10,6 +10,7 @@ import type {
   DataProductVersion,
   GenerateDownloadLinkResponse,
   Tag,
+  Domain,
   TagCreateRequest,
   ValidationResult,
   CreateExposureRequest,
@@ -27,6 +28,7 @@ export const dataProductApi: any = createApi({
     'ValidationResult',
     'ValidationHistory',
     'Exposure',
+    'Domain',
   ],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
@@ -135,6 +137,13 @@ export const dataProductApi: any = createApi({
     >({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
+    }),
+    listDomains: builder.query<Domain[], void>({
+      query: () => ({
+        url: '/domains/list/',
+        method: 'GET',
+      }),
+      providesTags: ['Domain'],
     }),
     requestAccess: builder.mutation<
       void,
@@ -453,6 +462,7 @@ export const {
   useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
   useCheckDataProductNameQuery,
+  useListDomainsQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
   useGetDataProductExposuresQuery,

@@ -132,6 +132,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         access_type: formDataInput.access_type || '',
         tags: formDataInput.metadata || [],
         domain: formDataInput.domain || '',
+        teamData: {
+          id: formDataInput.team_id || '',
+          name: formDataInput.team || '',
+        },
+        organization: formDataInput.organization || '',
       }));
     }
   }, [isOpen, formDataInput]);

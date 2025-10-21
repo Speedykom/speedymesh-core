@@ -6,6 +6,7 @@ import {
   useDeleteOrganizationMutation,
   useDeleteTeamMutation,
 } from '@/modules/admin/admin';
+import { toast } from 'react-toastify';
 
 export default function DeleteTeamModal({
   isOpen,
@@ -36,6 +37,7 @@ export default function DeleteTeamModal({
     try {
       if (id !== null) {
         await deleteTeam({ id });
+        toast.success(t('DeleteTeamSidebar.deleteTeamSuccess'));
       }
     } catch (error) {
       // eslint-disable-next-line no-console

@@ -42,6 +42,17 @@ export interface DataProduct {
   enable_preview?: boolean;
 }
 
+export interface DataProductPermission {
+  id: string;
+  scopes: DataProductScope[];
+}
+export enum DataProductScope {
+  view = 'view',
+  edit = 'edit',
+  own = 'own',
+  consume = 'consume',
+}
+
 export interface TagCreateRequest {
   name: string;
 }

@@ -2020,8 +2020,10 @@
       "defaultClientScopes": [
         "web-origins",
         "acr",
+        "consumed_products",
         "roles",
         "profile",
+        "groups",
         "email"
       ],
       "optionalClientScopes": [
@@ -2077,6 +2079,84 @@
             "config": {
               "fetchRoles": "false",
               "roles": "[{\"id\":\"${KEYCLOAK_CLIENT_ID}/super_admin\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "dp_is_private",
+            "description": "Checks if the data product is private",
+            "type": "script-dp_is_private_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "dp_is_public",
+            "description": "Checks if the data product is public",
+            "type": "script-dp_is_public_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "dp_is_team_only",
+            "description": "Checks if the data product is team only",
+            "type": "script-dp_is_team_only_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "is_dp_creator",
+            "description": "Checks if the user is the creator of the data product",
+            "type": "script-is_dp_creator_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "is_dp_team_member",
+            "description": "Checks if the user is a member of the team of the Data Product",
+            "type": "script-is_dp_team_member_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "has_dp_scope_consume",
+            "description": "Data Product - Has Consume Scope: Grants access to consume data products if the dataProduct id is in the user's attributes.consumed_products array (or in the team's attributes)",
+            "type": "script-has_dp_scope_consume_policy.js",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {}
+          },
+          {
+            "name": "is_dp_team_admin",
+            "description": "Is the user the team admin of the team of the Data Product",
+            "type": "aggregate",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "applyPolicies": "[\"team_owner_policy\",\"is_dp_team_member\"]"
+            }
+          },
+          {
+            "name": "is_dp_creator_or_team_admin",
+            "description": "the user is the Data Product creator or the team admin ",
+            "type": "aggregate",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "applyPolicies": "[\"is_dp_team_admin\",\"is_dp_creator\"]"
+            }
+          },
+          {
+            "name": "dp_is_public_or_team_only",
+            "description": "Checks if the data product is public or team only",
+            "type": "aggregate",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "applyPolicies": "[\"dp_is_public\",\"dp_is_team_only\"]"
             }
           },
           {
@@ -2189,6 +2269,54 @@
             "config": {
               "scopes": "[\"team:read\",\"team:update\",\"team:add\",\"team:remove\"]",
               "applyPolicies": "[\"organization_owner_policy\",\"super_admin_policy\"]"
+            }
+          },
+          {
+            "name": "dp_consume",
+            "description": "Data Product - Has Consume Scope: Grants access to consume data products if the dataProduct id is in the user's attributes.consumed_products array",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"has_dp_scope_consume\"]",
+              "scopes": "[\"consume\"]"
+            }
+          },
+          {
+            "name": "dp_own",
+            "description": "This permission allows creator and team admin to have full access to a Data Product",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"is_dp_creator_or_team_admin\"]",
+              "scopes": "[\"edit\",\"view\",\"own\",\"consume\"]"
+            }
+          },
+          {
+            "name": "dp_public_view",
+            "description": "This permission allows anyone to view a public Data Product",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"dp_is_public\"]",
+              "scopes": "[\"view\"]"
+            }
+          },
+          {
+            "name": "dp_team",
+            "description": "This permission allows team members to view, edit and consume `team_only` and public Data Products",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "data_product",
+              "applyPolicies": "[\"is_dp_team_member\",\"dp_is_public_or_team_only\"]",
+              "scopes": "[\"edit\",\"view\",\"consume\"]"
             }
           }
         ],
@@ -2347,9 +2475,21 @@
             "name": "team:read",
             "iconUri": "",
             "displayName": "Read a team"
+          },
+          {
+            "name": "view"
+          },
+          {
+            "name": "own"
+          },
+          {
+            "name": "edit"
+          },
+          {
+            "name": "consume"
           }
         ],
-        "decisionStrategy": "UNANIMOUS"
+        "decisionStrategy": "AFFIRMATIVE"
       },
       "access": {
         "view": true,
@@ -2519,6 +2659,68 @@
             "single": "false",
             "attribute.nameformat": "Basic",
             "attribute.name": "Role"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fa66fbce-0957-4e1a-a237-21fbe6af1269",
+      "name": "groups",
+      "description": "Custom scope: Groups of the user",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false",
+        "gui.order": "",
+        "consent.screen.text": ""
+      },
+      "protocolMappers": [
+        {
+          "id": "26f4cd0e-4c86-4dae-a207-4783e911cba3",
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "custom-group-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "lightweight.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups"
+          }
+        }
+      ]
+    },
+    {
+      "id": "4ee4fd04-3926-4057-aaea-90b252c9d1c5",
+      "name": "consumed_products",
+      "description": "consumed_products",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false",
+        "gui.order": "",
+        "consent.screen.text": ""
+      },
+      "protocolMappers": [
+        {
+          "id": "07ee8079-44d1-4d57-aec8-5580b4d09457",
+          "name": "User Consumed Data Products",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "aggregate.attrs": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "consumed_data_products",
+            "id.token.claim": "true",
+            "lightweight.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "consumed_data_products",
+            "jsonType.label": "String"
           }
         }
       ]
@@ -2946,7 +3148,9 @@
     "offline_access",
     "address",
     "phone",
-    "microprofile-jwt"
+    "microprofile-jwt",
+    "groups",
+    "consumed_products"
   ],
   "browserSecurityHeaders": {
     "contentSecurityPolicyReportOnly": "",
@@ -3091,7 +3295,11 @@
         "id": "42db95bc-1111-4055-87c0-7ecc3550d591",
         "providerId": "declarative-user-profile",
         "subComponents": {},
-        "config": {}
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}],\"unmanagedAttributePolicy\":\"ENABLED\"}"
+          ]
+        }
       }
     ],
     "org.keycloak.keys.KeyProvider": [

@@ -31,8 +31,7 @@
     "label": "Veuillez remplir les champs ci-dessous pour créer votre compte.",
     "success": "Compte créé avec succès !",
     "title": "Créer un nouveau compte",
-    "error":
-      "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
+    "error": "Erreur lors de la création du compte. Veillez contacter l'administrateur.",
     "userExistsUsername": "Le nom d'utilisateur existe déjà",
     "userExistsEmail": "L'adresse e-mail existe déjà"
   },
@@ -101,10 +100,8 @@
       "invalidRole": "Veuillez sélectionner un rôle valide",
       "minLength": "La longueur minimale est de {count} caractères",
       "required": "Ce champ est requis",
-      "invalidUsername":
-        "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
-    }
-    ,
+      "invalidUsername": "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
@@ -155,7 +152,9 @@
     "addTeamContent": "Veuillez entrer les informations requises pour ajouter une équipe.",
     "createBtn": "Créer l'équipe",
     "errors": {
-      "nameRequired": "Vous devez sélectionner un utilisateur pour l'administrateur de l'équipe."
+      "nameRequired": "Vous devez sélectionner un utilisateur pour l'administrateur de l'équipe.",
+      "teamNameAlreadyExists": "Le nom de l'équipe existe déjà.",
+      "unexpectedError": "Une erreur inattendue s'est produite. Veuillez contacter l'administrateur."
     },
     "managementValidationFields": {
       "teamName": "Le nom de l'équipe est requis."
@@ -166,7 +165,8 @@
     "selectUser": "Sélectionner un utilisateur",
     "teamAdminLabel": "Administrateur de l'équipe",
     "teamNameMinLength": "Le nom de l'équipe doit comporter au moins 3 caractères.",
-    "teamNLabel": "Nom de l'équipe"
+    "teamNLabel": "Nom de l'équipe",
+    "teamCreatedSuccessfully": "Équipe créée avec succès."
   },
   "addUser": {
     "basicInformation": "Informations de base",
@@ -418,6 +418,54 @@
       "addButton": "Créer un Contrat de Données",
       "addConstraintButton": "Ajouter une contrainte",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
+      "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.",
+      "qualityCheckSqlEditorKeyList": {
+        "toolbarTitle": "Vérification de qualité SQL",
+        "showHelp": "Afficher l’aide",
+        "hideHelp": "Masquer l’aide",
+
+        "emptyQuery": "La requête ne peut pas être vide.",
+        "useCurlyPlaceholders": "Utilisez les mots réservés entre accolades {{table}} / {{column}} au lieu de noms réels de table et de colonne. {{expr}} n’est pas pris en charge.",
+        "forbiddenKeyword": "Mot-clé interdit détecté : {{keyword}}. Seules les vérifications en lecture seule sont autorisées.",
+        "multipleStatements": "Plusieurs instructions ne sont pas autorisées. Supprimez les points-virgules en trop.",
+        "onlySelectAllowed": "Seules les requêtes SELECT sont autorisées pour les vérifications de qualité.",
+        "cteNotAllowed": "Les CTE (WITH …) ne sont pas autorisés par la politique.",
+        "unknownPlaceholders": "Mot(s) réservé(s) inconnu(s) : {{placeholders}}.",
+        "expectedAllPlaceholders": "Mots réservés manquants: {{placeholders}}.",
+        "scalarResultHint": "Cette requête doit renvoyer une seule valeur (une colonne), p. ex. COUNT(*) ou EXISTS(...).",
+
+        "incompleteQuery": "La requête est incomplète. Vérifiez les colonnes, mots-clés ou parenthèses manquants.",
+        "incompleteQueryTyping": "Continuez à taper — la requête semble incomplète.",
+        "syntaxErrorGeneric": "Erreur de syntaxe. Vérifiez virgules, parenthèses et opérateurs près de la zone surlignée.",
+        "invalidSql": "Syntaxe SQL invalide.",
+        "lineCol": "Ligne {{line}}, Col {{column}} : {{message}}",
+
+        "helpTitle": "Comment écrire des vérifications de qualité SQL",
+        "helpBullets": {
+          "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
+          "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. "
+        },
+
+        "insertableExamplesLabel": "Exemples insérables :",
+        "exampleNoNullsTitle": "Aucune valeur NULL",
+        "exampleNoNullsDesc": " Aucune valeur manquante n'est autorisée dans la colonne choisie",
+        "exampleRowCountTitle": "Nombre de lignes > 0",
+        "exampleRowCountDesc": "La table ne doit pas être vide (Le nombre des lignes dans la table doit être > 0).",
+        "exampleBoundsTitle": "Valeurs hors bornes",
+        "exampleBoundsDesc": "Toutes les valeurs d'une colonne donnée doivent être comprises dans l'intervalle ]1-100[",
+        "pairWith": "À associer avec",
+        "insertBtn": "Insérer",
+
+        "completion": {
+          "tablePlaceholderInfo": "Remplacé par le nom de la table/vue",
+          "columnPlaceholderInfo": "Remplacé par le nom de la colonne",
+          "tableNameInfo": "Nom de la table",
+          "columnNameInfo": "Colonne de la table"
+        }
+      },
+      "columnPlaceholderRequiresProperty": "Utilisation de {column} requiert de choisir Level = Propriété.",
+      "columnPlaceholderPickProperty": "Choisissez une propriété pour remplacer {column}",
       "buttons": {
         "add": "Ajouter",
         "addProperty": "Ajouter une Propriété",
@@ -759,13 +807,11 @@
         "copyUrl": "Copier l'URL",
         "openInNewTab": "Ouvrir dans un nouvel onglet"
       }
-    }
-    ,
+    },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
     }
-  }
-,
+  },
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
@@ -943,6 +989,9 @@
     "updateTeam": "Mettre à jour l'équipe",
     "userRequired": "Un utilisateur doit être sélectionné"
   },
+  "DeleteTeamSidebar": {
+    "deleteTeamSuccess": "Équipe supprimée avec succès"
+  },
   "errors": {
     "accessTypeRequired": "Type d'accès est requis",
     "dataContractRequired": "Contrat de données est requis",
@@ -1009,7 +1058,7 @@
     "mb": "Mo",
     "pending": "En attente",
     "selectedFiles": "Fichiers sélectionnés",
-    "supportedFormats": "Formats supportés : PDF, DOC, DOCX, XLS, XLSX, PNG, JPG",
+    "supportedFormats": "Formats supportés : CSV, XLS, XLSX, XML, JSON, PARQUET",
     "uploadBtn": "Télécharger les fichiers",
     "uploadDescription": "Téléchargez vos fichiers vers le système",
     "uploaded": "Téléchargé",
@@ -1139,8 +1188,6 @@
   "months": {
     "0": "janvier",
     "1": "février",
-    "10": "novembre",
-    "11": "décembre",
     "2": "mars",
     "3": "avril",
     "4": "mai",
@@ -1148,7 +1195,9 @@
     "6": "juillet",
     "7": "août",
     "8": "septembre",
-    "9": "octobre"
+    "9": "octobre",
+    "10": "novembre",
+    "11": "décembre"
   },
   "myAccessRequests": {
     "accessStatus": {
@@ -1364,7 +1413,8 @@
         "success": "Fichier téléchargé avec succès",
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
         "upload": "Charger",
-        "uploadPipelineFile": "Télécharger le fichier "
+        "uploadPipelineFile": "Télécharger le fichier ",
+        "error": "Échec du téléchargement du fichier"
       },
       "pipelineName": "Nom du pipeline*"
     },

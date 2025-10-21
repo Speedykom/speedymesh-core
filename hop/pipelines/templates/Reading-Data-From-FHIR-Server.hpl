@@ -32,7 +32,7 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>90</height>
+      <height>105</height>
       <xloc>48</xloc>
       <yloc>320</yloc>
       <note>Please ensure that the URL, Login Username and
@@ -40,7 +40,7 @@
 
         Please fill up in addition the Field tab with the
         fields you want to return from the api</note>
-      <width>314</width>
+      <width>377</width>
     </notepad>
     <notepad>
       <backgroundcolorblue>251</backgroundcolorblue>
@@ -56,12 +56,12 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>42</height>
+      <height>48</height>
       <xloc>368</xloc>
       <yloc>336</yloc>
       <note>Use this transform to read the json data
         returned from the FHIR API</note>
-      <width>254</width>
+      <width>296</width>
     </notepad>
     <notepad>
       <backgroundcolorblue>90</backgroundcolorblue>
@@ -77,9 +77,9 @@
       <fontitalic>N</fontitalic>
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
-      <height>138</height>
-      <xloc>1120</xloc>
-      <yloc>304</yloc>
+      <height>162</height>
+      <xloc>752</xloc>
+      <yloc>320</yloc>
       <note>This is a mandatory transform! Please do not remove.
         Only add the fields you want to process.
 
@@ -88,7 +88,7 @@
 
         Target fields don't accept white spaces or
         specefic characters</note>
-      <width>333</width>
+      <width>399</width>
     </notepad>
   </notepads>
   <order>
@@ -284,7 +284,7 @@
     <version>1.0</version>
     <attributes/>
     <GUI>
-      <xloc>1216</xloc>
+      <xloc>848</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>
@@ -338,26 +338,34 @@
     </partitioning>
     <fields>
       <field>
+        <length>-2</length>
         <name>birthDate</name>
+        <precision>-2</precision>
         <rename>BirthDate</rename>
       </field>
       <field>
+        <length>-2</length>
         <name>gender</name>
+        <precision>-2</precision>
         <rename>Gender</rename>
       </field>
       <field>
+        <length>-2</length>
         <name>id</name>
+        <precision>-2</precision>
         <rename>Id</rename>
       </field>
       <field>
+        <length>-2</length>
         <name>address</name>
+        <precision>-2</precision>
         <rename>Address</rename>
       </field>
       <select_unspecified>N</select_unspecified>
     </fields>
     <attributes/>
     <GUI>
-      <xloc>784</xloc>
+      <xloc>640</xloc>
       <yloc>240</yloc>
     </GUI>
   </transform>

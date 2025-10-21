@@ -420,7 +420,7 @@ class HopInstancesCheckout(APIView):
                 if queued_item:
                     # extract username from queued_item (e.g., "hop_instance_of_dhia" -> "dhia")
                     username = queued_item.split('_')[-1]
-                    # get the user id from the username (where the user is outside the DOHP system "logged out user")
+                    # get the user id from the username (where the user is outside the Speedymesh system "logged out user")
                     user_id = get_user_id_by_username(username)
                     
                     minio_access_key = os.getenv("MINIO_ACCESS_KEY")

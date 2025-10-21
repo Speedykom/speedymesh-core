@@ -17,6 +17,7 @@ import type {
   DataProductExposure,
   ExposureDetails,
   DataProductExposureEnhanced,
+  DataProductPermission,
 } from './interface';
 
 export const dataProductApi: any = createApi({
@@ -145,6 +146,14 @@ export const dataProductApi: any = createApi({
       }),
       providesTags: ['Domain'],
     }),
+    getDataProductsPermissions: builder.query<DataProductPermission[], void>({
+      query: () => '/dataproduct/permissions/',
+    }),
+    getDataProductPermissionsById: builder.query<DataProductPermission, string>(
+      {
+        query: (id) => `/dataproduct/permissions/${id}/`,
+      }
+    ),
     requestAccess: builder.mutation<
       void,
       {
@@ -449,6 +458,8 @@ export const {
   useCreateLightweightDataProductMutation,
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
+  useGetDataProductsPermissionsQuery,
+  useGetDataProductPermissionsByIdQuery,
   useRequestAccessMutation,
   useUpdateAccessRequestMutation,
   useGetAccessHistoryQuery,

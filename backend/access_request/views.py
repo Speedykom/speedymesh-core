@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, revoke_role_from_user, revoke_role_from_team, get_team_admins
+from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, grant_consume_permission_to_team, grant_consume_permission_to_user, revoke_consume_permission_from_team, revoke_consume_permission_from_user, revoke_role_from_user, revoke_role_from_team, get_team_admins, user_has_dp_permission
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
@@ -320,7 +320,7 @@ class AccessRequests(APIView):
             logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message":"No request with this id"}, status=400)
 
-        if not (f"{access_request.resource}_owner" in current_user["roles"]):
+        if not user_has_dp_permission(request, access_request.resource,DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=401)
 
         language = request.data.get("user_language", "EN")
@@ -333,10 +333,10 @@ class AccessRequests(APIView):
 
         if request_decision.upper() == STATUS_APPROVED:
             if access_request.access_scope.upper() == SINGLE_USER_SCOPE:
-                assign_role_to_user(access_request.requester, f"{access_request.resource}_consumer")
+                grant_consume_permission_to_user(access_request.requester, access_request.resource)
                 logger.info(f"Assigned consumer role to user {access_request.requester}")
             if access_request.access_scope.upper() == TEAM_SCOPE:
-                assign_role_to_team(access_request.requester_team, f"{access_request.resource}_consumer")
+                grant_consume_permission_to_team(access_request.requester_team, access_request.resource)
                 logger.info(f"Assigned consumer role to team {access_request.requester_team}")
 
             # Log access request approval event
@@ -691,7 +691,7 @@ class AccessRequestsDataProducts(APIView):
                 {"message": "Missing param: dp_id"},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if not (f"{dp_id}_owner" in current_user["roles"]):
+        if not user_has_dp_permission(request, dp_id,DataProductScope.OWN):
             return Response(
                 {"status": "Forbidden", "message": "You are not the owner of this data product."},
                 status=status.HTTP_401_UNAUTHORIZED
@@ -749,7 +749,7 @@ class AccessRequestHistory(APIView):
     def get(self, request, dp_id):
         '''Get all access requests history for a data product'''
         current_user = get_current_user(request)
-        if not (f"{dp_id}_owner" in current_user["roles"]):
+        if not user_has_dp_permission(request, dp_id,DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=401)
 
         # Only get non-pending requests
@@ -805,7 +805,7 @@ class AccessRequestHistory(APIView):
         '''Revoke access for a data product'''
         current_user = get_current_user(request)
 
-        if not (f"{dp_id}_owner" in current_user["roles"]):
+        if not user_has_dp_permission(request, dp_id,DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=401)
 
         access_request = AccessRequest.objects.filter(id=request_id).first()
@@ -818,9 +818,11 @@ class AccessRequestHistory(APIView):
             return JsonResponse({"message": "Only approved requests can be revoked"}, status=400)
 
         if access_request.access_scope == 'SINGLE_USER':
-            result = revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
+            result = revoke_consume_permission_from_user(access_request.requester, dp_id)
+            #result = revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
         else:
-            result = revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
+            result = revoke_consume_permission_from_team(access_request.requester_team, dp_id)
+            #result = revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
 
         if result is not True:
             logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")

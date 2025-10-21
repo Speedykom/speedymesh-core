@@ -212,7 +212,6 @@ CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
     "https://portal.example.org",
-    "https://portal.example.org",
 ]
 
 # Excempt list - URL paths that doesn't need Keycloak Authorization

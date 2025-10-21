@@ -397,7 +397,7 @@ const DataProductChatUI = () => {
         <div className="flex flex-row items-center justify-between max-w-3xl mx-auto">
           <div className="flex items-center space-x-2">
             <h1 className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-blue-400">
-              DOHP: {t('chatbot.title')}
+              Speedymesh: {t('chatbot.title')}
             </h1>
             <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
           </div>

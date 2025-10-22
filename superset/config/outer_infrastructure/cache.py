@@ -2,7 +2,7 @@ from superset.superset_typing import CacheConfig
 from flask_caching.backends.rediscache import RedisCache
 import redis
 import os
-from .env import DOMAIN_SUFFIX
+from ..env import DOMAIN_SUFFIX
 # Redis connection
 REDIS_HOST = os.getenv("REDIS_HOST", "superset_cache")
 REDIS_PORT = os.getenv("REDIS_PORT", "6379")

@@ -168,11 +168,64 @@ class DruidOperator(BaseOperator):
     task_logger.debug('Druid ingestion still running')
     self.wait_for_completion(process_id)
 
+# Utility function to wait for Druid datasource to be fully served
+def wait_for_druid_served(router_sql_url: str, datasource: str, timeout_s: int = 300, interval_s: int = 5):
+    """
+    Poll the Druid Router SQL API until all segments for `datasource`
+    are available on historicals (served == total > 0).
+    """
+    headers = {"Content-Type": "application/json"}
+    url = f"{router_sql_url.rstrip('/')}/druid/v2/sql"
+
+    # SQL query to count how many segments are served and total segments for the datasource
+    sql_served = """
+    SELECT
+      SUM(CASE WHEN is_available = TRUE OR is_available = 1 OR is_available = 'true' THEN 1 ELSE 0 END) AS served,
+      COUNT(*) AS total
+    FROM sys.segments
+    WHERE datasource = ?
+    """
+    # SQL query to check that the datasource table exists (sanity check)
+    sql_exists = "SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = ?"
+
+    params = [{"type": "VARCHAR", "value": datasource}]
+    deadline = datetime.utcnow().timestamp() + timeout_s
+    last = None
+    while datetime.utcnow().timestamp() < deadline:
+        # Check how many segments are served
+        r = requests.post(url, json={"query": sql_served, "parameters": params},
+                          headers=headers, auth=druid_auth, timeout=10)
+        if not r.ok:
+            task_logger.error("Druid SQL 400: %s", r.text)
+            r.raise_for_status()
+        rows = r.json()
+        if rows:
+            served = rows[0].get("served") or 0
+            total  = rows[0].get("total")  or 0
+            last = (served, total)
+            # If all segments are served, log info and exit
+            if total > 0 and served == total:   # or use: if served > 0:
+                task_logger.info("Datasource %s now fully served: served=%s, total=%s", datasource, served, total)
+                return
+
+        # Existence Guard: keep waiting if the table does not exist yet
+        r2 = requests.post(url, json={"query": sql_exists, "parameters": params}, headers=headers, auth=druid_auth, timeout=10)
+        if not r2.ok:
+            task_logger.error("Druid SQL 400 (exists-check): %s", r2.text)
+            r2.raise_for_status()
+        time.sleep(interval_s)
+
+    raise AirflowException(f"Druid datasource not served in time: {datasource}. Last={last}")
+
 class SupersetOperator(BaseOperator):
   def __init__(self, **kwargs):
     super().__init__(task_id = 'link_dataset_to_superset', **kwargs)
 
   def execute(self, context: Context):
+
+    # Wait until Druid actually serves the datasource
+    wait_for_druid_served(druid_router_url, '{{dag_display_name}}', timeout_s=300, interval_s=5)
+
     client = SupersetClient(base_url = superset_base_url)
     db_id = self.prepare_db(client)
 

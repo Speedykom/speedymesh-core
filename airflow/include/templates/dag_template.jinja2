@@ -185,9 +185,6 @@ def wait_for_druid_served(router_sql_url: str, datasource: str, timeout_s: int =
     FROM sys.segments
     WHERE datasource = ?
     """
-    # SQL query to check that the datasource table exists (sanity check)
-    sql_exists = "SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = ?"
-
     params = [{"type": "VARCHAR", "value": datasource}]
     deadline = datetime.utcnow().timestamp() + timeout_s
     last = None
@@ -208,11 +205,6 @@ def wait_for_druid_served(router_sql_url: str, datasource: str, timeout_s: int =
                 task_logger.info("Datasource %s now fully served: served=%s, total=%s", datasource, served, total)
                 return
 
-        # Existence Guard: keep waiting if the table does not exist yet
-        r2 = requests.post(url, json={"query": sql_exists, "parameters": params}, headers=headers, auth=druid_auth, timeout=10)
-        if not r2.ok:
-            task_logger.error("Druid SQL 400 (exists-check): %s", r2.text)
-            r2.raise_for_status()
         time.sleep(interval_s)
 
     raise AirflowException(f"Druid datasource not served in time: {datasource}. Last={last}")

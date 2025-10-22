@@ -15,7 +15,7 @@ from superset.superset_client import SupersetClient
 import urllib.parse
 from typing import Dict, Any
 import xml.etree.ElementTree as ET
-
+import time
 
 task_logger = logging.getLogger('airflow.task')
 
@@ -180,7 +180,7 @@ def wait_for_druid_served(router_sql_url: str, datasource: str, timeout_s: int =
     # SQL query to count how many segments are served and total segments for the datasource
     sql_served = """
     SELECT
-      SUM(CASE WHEN is_available = TRUE OR is_available = 1 OR is_available = 'true' THEN 1 ELSE 0 END) AS served,
+      SUM(CASE WHEN CAST(is_available AS BOOLEAN) THEN 1 ELSE 0 END) AS served,
       COUNT(*) AS total
     FROM sys.segments
     WHERE datasource = ?
@@ -204,7 +204,7 @@ def wait_for_druid_served(router_sql_url: str, datasource: str, timeout_s: int =
             total  = rows[0].get("total")  or 0
             last = (served, total)
             # If all segments are served, log info and exit
-            if total > 0 and served == total:   # or use: if served > 0:
+            if total > 0 and served == total:
                 task_logger.info("Datasource %s now fully served: served=%s, total=%s", datasource, served, total)
                 return
 

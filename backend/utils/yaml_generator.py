@@ -31,48 +31,48 @@ class DataProductYamlGenerator:
         self.yaml = YAML()
         self.yaml.default_flow_style = False
         self.yaml.preserve_quotes = True
+    
+    def _as_dict(self, val, default=None):
+        return val if isinstance(val, dict) else (default if default is not None else {})
 
-    def generateDataProductYaml(self, data_product, owner_name=None):
-        def validate_json_field(field, default_value=None):
-            if isinstance(field, (dict, list)):
-                return field
-            return default_value
+    def _as_list(self, val, default=None):
+        return val if isinstance(val, list) else (default if default is not None else [])
+    
+    def _omit_nulls(self, d: dict) -> dict:
+        """Drop keys whose value is None; keep False/0/'' as-is."""
+        return {k: v for k, v in d.items() if v is not None}
+
+    def generateDataProductYaml(self, data_product):
 
         tags_list = list(data_product.tags.values_list("name", flat=True))
 
         yaml_data = {
             "id": str(data_product.id),
+            "apiVersion": getattr(data_product, "api_version", "v1.0.0"),
+            "kind": getattr(data_product, "kind", "DataProduct"),
             "name": data_product.name,
-            "description": data_product.description,
-            "tags": tags_list,
+            "description": self._as_dict(getattr(data_product, "description", {}), {}),
             "owner_id": str(data_product.owner_id),
-            "creation_date": data_product.creation_date.isoformat(),
-            "last_update": data_product.last_update.isoformat(),
-            "data": validate_json_field(
-                data_product.data, default_value=[]
-            ),
-            "quality_metrics": validate_json_field(
-                data_product.quality_metrics, default_value={}
-            ),
-            "metadata": validate_json_field(
-                data_product.metadata, default_value={}
-            ),
-            "usage_guidelines": data_product.usage_guidelines,
-            "input_ports": validate_json_field(
-                data_product.input_ports, default_value=[]
-            ),
-            "discovery_port": validate_json_field(
-                data_product.discovery_port, default_value={}
-            ),
-            "consumers": data_product.consumers,
-            "data_pipeline": data_product.data_pipeline,
-            "audit_trail": data_product.audit_trail,
-            "organization": data_product.organization,
-            "team": data_product.team,
-            "domain": data_product.domain,
-            "team_id": data_product.team_id,
-            "access_type": data_product.access_type,
+            "owner_name": data_product.owner_name,
+            "productCreatedTs": data_product.creation_date.isoformat() if getattr(data_product, "creation_date", None) else None,
+            "productLastUpdateTs": data_product.last_update.isoformat() if getattr(data_product, "last_update", None) else None,
+            "metadata": self._as_dict(getattr(data_product, "metadata", {}), {}),
+            "output_ports": self._as_list(getattr(data_product, "output_ports", []), []),
+            "input_ports": self._as_list(getattr(data_product, "input_ports", []), []),
+            "consumers": getattr(data_product, "consumers", ""),
+            "data_pipeline": getattr(data_product, "data_pipeline", ""),
+            "audit_trail": getattr(data_product, "audit_trail", ""),
+            "organization": getattr(data_product, "organization", ""),
+            "team": getattr(data_product, "team", None),
+            "team_id": getattr(data_product, "team_id", None),
+            "domain": str(getattr(data_product, "domain", "")),
+            "access_type": getattr(data_product, "access_type", ""),
+            "enable_preview": bool(getattr(data_product, "enable_preview", False)),
+            "tags": tags_list,
         }
+
+        # Drop keys with value None so YAML doesn't contain `null` entries.
+        yaml_data = self._omit_nulls(yaml_data)
 
         output_stream = io.StringIO()
         try:

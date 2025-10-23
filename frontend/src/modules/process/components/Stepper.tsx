@@ -8,13 +8,14 @@ import { QueryActionCreatorResult } from '@reduxjs/toolkit/dist/query/core/build
 import AnalyticsDataModel from './StepperElements/AnalyticsDataModel';
 import Charts from './StepperElements/Charts';
 import { useTranslation } from 'react-i18next';
+import { Description } from '@/modules/data-product/interface';
 
 interface StepperProps {
   pipeline: string;
   pipelineList: PaginatedResponse<PipelineData>;
   dagId: string;
   refetch: () => QueryActionCreatorResult<any>;
-  description: string;
+  description: Description;
   nextDagRun: string;
   lastParsedTime: string;
   createChartUrl: string | null;

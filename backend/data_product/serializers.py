@@ -4,7 +4,7 @@ from .models import AccessToken
 from django.utils.timezone import now
 from datetime import timedelta
 from .models import ExposedDataProduct
-
+from domain.models import Domain
 from django.utils import timezone
 
 class DataProductSerializer(serializers.ModelSerializer):
@@ -22,30 +22,25 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
     Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,
     an inline data_contract JSON is still accepted but optional.
     """
-    data_contract_id = serializers.UUIDField(required=True, help_text="ID of the data contract to associate")
-    data_contract = serializers.JSONField(required=False, help_text="Minimal data contract information (optional)")
     # Optional schedule interval for DAG, not a model field
     schedule_interval = serializers.CharField(required=False, allow_blank=True)
     
     class Meta:
         model = DataProduct
         fields = ['name', 'description', 'owner_id', 'owner_name', 'team', 'team_id',
-                 'data', 'data_pipeline', 'data_contract_id', 'data_contract', 'tags', 'schedule_interval']
+                  'data_pipeline', 'tags', 'schedule_interval', 'output_ports']
         extra_kwargs = {
             'owner_name': {'required': False},
             'description': {'required': True},
-            'data': {'required': True},
             'data_pipeline': {'required': True},
+            'output_ports': {'required': True},
         }
     
     def create(self, validated_data):
         # Extract non-model fields from validated_data (they are not part of DataProduct model)
         schedule_interval = validated_data.pop('schedule_interval', None)
-        validated_data.pop('data_contract', None)
-        validated_data.pop('data_contract_id', None)
         
         # Set default values for required fields that aren't needed for lightweight products
-        validated_data['quality_metrics'] = validated_data.get('quality_metrics', {})
         validated_data['metadata'] = validated_data.get('metadata', {})
         # Persist schedule interval into metadata if provided
         if schedule_interval:
@@ -55,17 +50,17 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             except KeyError:
                 validated_data['metadata'] = {}
             validated_data['metadata']['schedule_interval'] = schedule_interval
-        validated_data['usage_guidelines'] = validated_data.get('usage_guidelines', '')
         validated_data['output_ports'] = validated_data.get('output_ports', [])
         validated_data['input_ports'] = validated_data.get('input_ports', {})
-        validated_data['discovery_port'] = validated_data.get('discovery_port', {})
         validated_data['consumers'] = validated_data.get('consumers', '')
         validated_data['audit_trail'] = validated_data.get('audit_trail', '')
         validated_data['organization'] = validated_data.get('organization', '')
         validated_data['access_type'] = validated_data.get('access_type', 'Team Only')
-        # Domain is required on the model; lightweight flow no longer asks for it -> set to empty string by default
-        if 'domain' not in validated_data:
-            validated_data['domain'] = ''
+
+        # Fetch default domain if not provided
+        if not validated_data.get('domain'):
+            default_domain, _ = Domain.objects.get_or_create(name="Human Health")
+            validated_data['domain'] = default_domain
         
         # Create the data product
         tags = validated_data.pop('tags', [])

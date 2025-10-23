@@ -17,9 +17,15 @@ import {
   dataProductApi,
   useUpdateDataProductMutation,
   useGetTagsQuery,
+  useListDomainsQuery,
   useCreateTagMutation,
 } from '../data-product';
-import { DataProductCreateUpdateRequest } from '../interface';
+import {
+  DataProductCreateUpdateRequest,
+  Description,
+  Domain,
+  Team,
+} from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import TagDialog from './TagDialog';
@@ -47,6 +53,11 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   // Fetch tags and allow tag creation
   const { data = [], isLoading: isTagsLoading } = useGetTagsQuery();
   const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
+  const {
+    data: domains,
+    isLoading: isDomainsLoading,
+    error: domainsError,
+  } = useListDomainsQuery();
   const [createTag] = useCreateTagMutation();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
 
@@ -67,21 +78,18 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [formData, setFormData] = useState({
     id: '',
     name: '',
-    description: '',
+    description: {
+      purpose: '',
+      limitations: '',
+      usage: '',
+    } as Description,
     access_type: '',
+    teamData: { id: '', name: '' } as Team,
+    organization: '',
     input_ports: [] as string[],
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    dataContract: {
-      schema: 'schema_v1',
-      expected_format: 'CSV',
-      ingestion_method: 'file drop',
-      location: '/data/incoming/system_a/',
-    },
-    dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
-    editingIndex: -1,
-    newFieldName: '',
-    newFieldType: 'String',
+    domain: '',
     tags: [] as string[],
   });
 
@@ -99,14 +107,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     scheduleInterval: '',
     dataContract: '',
     access_type: '',
-    // accessRole: '',
-    //dataContract: '',
     description: '',
     tags: '',
-    dataFields: '',
-    editingIndex: '',
-    newFieldName: '',
-    newFieldType: '',
+    domain: '',
   });
 
   const [callout, setCallout] = useState({ index: -1, valid: false });
@@ -118,145 +121,45 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
         ...prevFormData,
         id: formDataInput.id || '',
         name: formDataInput.name || '',
-        description: formDataInput.description || '',
+        description: (formDataInput.description as Description) || {
+          purpose: '',
+          limitations: '',
+          usage: '',
+        },
         input_ports: formDataInput.input_ports || [],
         scheduleDate: formDataInput.scheduleDate || undefined,
         scheduleInterval: formDataInput.scheduleInterval || '',
-        dataFields: formDataInput.data || [
-          { name: 'Field 1', type: 'String', valid: false },
-        ],
         access_type: formDataInput.access_type || '',
         tags: formDataInput.metadata || [],
+        domain: formDataInput.domain || '',
+        teamData: {
+          id: formDataInput.team_id || '',
+          name: formDataInput.team || '',
+        },
+        organization: formDataInput.organization || '',
       }));
     }
   }, [isOpen, formDataInput]);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      [key]: value,
-    }));
-    setErrors((prevErrors) => ({
+    if (key === 'description') {
+      setFormData((prevData) => ({
+        ...prevData,
+        description: {
+          ...prevData.description,
+          ...value,
+        },
+      }));
+    } else {
+      setFormData((prevData) => ({
+        ...prevData,
+        [key]: value,
+      }));
+    }
+    setErrors((prevErrors: any) => ({
       ...prevErrors,
       [key]: value ? '' : prevErrors[key],
     }));
-  };
-
-  const handleScheduleDateChange = (scheduleDate: Date | undefined) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      scheduleDate,
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
-    }));
-  };
-
-  const handleAddNewInput = () => {
-    if (!formData.newFieldName) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        name: t('errors.fieldNameRequired'),
-      }));
-      return;
-    }
-    if (!formData.newFieldType) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldType: t('errors.fieldTypeRequired'),
-      }));
-      return;
-    }
-    setFormData((prevData) => ({
-      ...prevData,
-      dataFields: [
-        ...prevData.dataFields,
-        {
-          name: prevData.newFieldName,
-          type: prevData.newFieldType,
-          valid: false,
-        },
-      ],
-      newFieldName: '',
-      newFieldType: 'String',
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      name: '',
-      newFieldType: '',
-    }));
-  };
-
-  const handleEditField = (index: number) => {
-    const field = formData.dataFields[index];
-    setFormData((prevData) => ({
-      ...prevData,
-      editingIndex: index,
-      newFieldName: field.name,
-      newFieldType: field.type,
-    }));
-  };
-
-  const handleSaveEdit = () => {
-    if (!formData.newFieldName) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldName: t('errors.fieldNameRequired'),
-      }));
-      return;
-    }
-    if (!formData.newFieldType) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldType: t('errors.fieldTypeRequired'),
-      }));
-      return;
-    }
-    setFormData((prevData) => {
-      const updatedFields = [...prevData.dataFields];
-      updatedFields[prevData.editingIndex] = {
-        name: prevData.newFieldName,
-        type: prevData.newFieldType,
-        valid: updatedFields[prevData.editingIndex].valid,
-      };
-      return {
-        ...prevData,
-        dataFields: updatedFields,
-        editingIndex: -1,
-        newFieldName: '',
-        newFieldType: 'String',
-      };
-    });
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      newFieldName: '',
-      newFieldType: '',
-    }));
-  };
-
-  const handleDeleteField = (index: number) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      dataFields: prevData.dataFields.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleCancelEdit = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      editingIndex: -1,
-      newFieldName: '',
-      newFieldType: 'String',
-    }));
-  };
-
-  const handleIconClick = (index: number, valid: boolean) => {
-    setCallout({ index, valid });
-  };
-
-  const handleDismissCallout = () => {
-    setCallout({ index: -1, valid: false });
   };
 
   const validatePage1 = () => {
@@ -273,10 +176,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       access_type: '',
       description: '',
       tags: '',
-      dataFields: '',
-      editingIndex: '',
-      newFieldName: '',
-      newFieldType: '',
+      domain: '',
     };
 
     if (!formData.name) {
@@ -290,10 +190,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
     }
     if (!formData.scheduleInterval) {
       newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
-      valid = false;
-    }
-    if (!formData.dataContract) {
-      newErrors.dataContract = t('errors.dataContractRequired');
       valid = false;
     }
     if (!formData.description) {
@@ -349,38 +245,16 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
             source: 'Operational System A',
           },
         ],
-        data: formData.dataFields,
-        owner_id: 'owner_id',
-        quality_metrics: {
-          accuracy: 99.8,
-          completeness: 98.5,
-          timeliness: 97.0,
-        },
         metadata: formData.tags,
         tags: formData.tags,
-        usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
-        data_pipeline: 'ETL_pipeline_1',
+        data_pipeline: formDataInput.data_pipeline,
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
-        organization: 'Tunisia',
-        team: 'Ministers of Health',
-        domain: 'Human Health',
-        discovery_port: {
-          metadata: {
-            description: 'Analytics data for the healthcare sector.',
-            tags: ['healthcare', 'analytics', 'public health'],
-            schema: {
-              fields: [
-                { name: 'patient_id', type: 'string' },
-                { name: 'age', type: 'integer' },
-                { name: 'conditions', type: 'array' },
-              ],
-            },
-          },
-          documentation: 'https://docs.example.com/healthcare_analytics',
-          accessibility: 'Open to healthcare providers',
-        },
+        organization: formData.organization,
+        team: formData.teamData.name,
+        team_id: formData.teamData.id,
+        domain: formData.domain,
         output_ports: [
           { dataContractId: selectedContractId ? selectedContractId : '' },
         ],
@@ -541,6 +415,61 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     <p className="text-red-500 text-xs mt-1">{errors.name}</p>
                   )}
                 </div>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('dataProduct.add.description')}
+                    <span className="text-red-500">
+                      {t('dataProduct.add.starIndicator')}
+                    </span>
+                  </h3>
+
+                  {/* Purpose */}
+                  <Textarea
+                    value={formData.description.purpose}
+                    onChange={(e) =>
+                      handleInputChange('description', {
+                        purpose: e.target.value,
+                      })
+                    }
+                    className="resize-none"
+                    placeholder={t(
+                      'dataProduct.add.descriptionPurposePlaceholder'
+                    )}
+                  />
+                  {errors.description && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.description}
+                    </p>
+                  )}
+
+                  {/* Limitations */}
+                  <Textarea
+                    value={formData.description.limitations}
+                    onChange={(e) =>
+                      handleInputChange('description', {
+                        limitations: e.target.value,
+                      })
+                    }
+                    className="resize-none"
+                    placeholder={t(
+                      'dataProduct.add.descriptionLimitationsPlaceholder'
+                    )}
+                  />
+
+                  {/* Usage */}
+                  <Textarea
+                    value={formData.description.usage}
+                    onChange={(e) =>
+                      handleInputChange('description', {
+                        usage: e.target.value,
+                      })
+                    }
+                    className="resize-none"
+                    placeholder={t(
+                      'dataProduct.add.descriptionUsagePlaceholder'
+                    )}
+                  />
+                </div>
                 {dataProductAccessType !== 'public' && (
                   <div className="space-y-2">
                     <h3 className="font-medium text-sm text-gray-600">
@@ -575,6 +504,38 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                   </div>
                 )}
                 <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-gray-600">
+                    {t('dataProduct.add.domain')}
+                    <span className="text-red-500">
+                      {t('dataProduct.add.starIndicator')}
+                    </span>
+                  </h3>
+                  {isDomainsLoading ? (
+                    <p>{t('common.loading')}</p>
+                  ) : domainsError ? (
+                    <p className="text-red-500">
+                      {t('dataProduct.add.failedToLoadDomains')}
+                    </p>
+                  ) : (
+                    <Select
+                      value={formData.domain}
+                      onValueChange={(value) =>
+                        handleInputChange('domain', value)
+                      }
+                      placeholder={t('dataProduct.add.selectDomain')}
+                    >
+                      {domains?.map((domain: Domain) => (
+                        <SelectItem key={domain.id} value={domain.id}>
+                          {domain.name}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                  )}
+                  {errors.domain && (
+                    <p className="text-red-500 text-xs mt-1">{errors.domain}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600 flex items-center justify-between">
                     {t('dataProduct.add.tags')}
                     <Button
@@ -582,7 +543,7 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                       className="text-sm"
                       onClick={handleTagDialogOpen}
                     >
-                      Add New Tag
+                      <span>{t('dataProduct.add.addNewTag')}</span>
                     </Button>
                   </h3>
                   <MultiSelect
@@ -600,27 +561,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
                   {errors.tags && (
                     <p className="text-red-500 text-xs mt-1">{errors.tags}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-gray-600">
-                    {t('dataProduct.add.description')}
-                    <span className="text-red-500">
-                      {t('dataProduct.add.starIndicator')}
-                    </span>
-                  </h3>
-                  <Textarea
-                    value={formData.description}
-                    onChange={(e) =>
-                      handleInputChange('description', e.target.value)
-                    }
-                    className=" resize-none"
-                    placeholder={t('dataProduct.add.descriptionPlaceholder')}
-                  />
-                  {errors.description && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.description}
-                    </p>
                   )}
                 </div>
               </div>

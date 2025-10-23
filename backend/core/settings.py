@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "data_product",
     "notification",
     "tag",
+    "domain",
     "data_contract",
     "access_request",
     "organization",

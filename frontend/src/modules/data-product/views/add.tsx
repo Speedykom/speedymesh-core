@@ -31,6 +31,7 @@ import {
   Sparkles,
   Zap,
   Target,
+  Building,
 } from 'lucide-react';
 import Drawer from '../../../common/components/common/Drawer';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +41,12 @@ import {
   useCreateDataProductMutation,
 } from '../data-product';
 import { useCreateProcessMutation } from '@modules/process/process';
-import type { DataProductCreateUpdateRequest, Team } from '../interface';
+import type {
+  DataProductCreateUpdateRequest,
+  Description,
+  Domain,
+  Team,
+} from '../interface';
 import { toast } from 'react-toastify';
 import { useDispatch } from 'react-redux';
 import { useDebounce } from 'use-debounce';
@@ -50,7 +56,11 @@ import type {
   PipelineData,
 } from '@/modules/pipeline/interface';
 import { useGetCurrentUserTeamsQuery, userApi } from '@modules/user/user';
-import { useGetTagsQuery, useCreateTagMutation } from '../data-product';
+import {
+  useGetTagsQuery,
+  useCreateTagMutation,
+  useListDomainsQuery,
+} from '../data-product';
 import TagDialog from './TagDialog';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
@@ -75,6 +85,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 }) => {
   const { data, isLoading: isTagsLoading } = useGetTagsQuery();
   const tags = data && Array.isArray(data.tags) ? data.tags : [];
+  const {
+    data: domains,
+    isLoading: isDomainsLoading,
+    error: domainsError,
+  } = useListDomainsQuery();
   const [createTag] = useCreateTagMutation();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
 
@@ -103,7 +118,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
   const initialState = {
     name: '',
-    description: '',
+    description: {
+      purpose: '',
+      limitations: '',
+      usage: '',
+    } as Description,
     input_ports: [] as string[],
     dataContractId: '',
     data_pipeline: '',
@@ -111,16 +130,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     scheduleInterval: '',
     access_type: '',
     teamData: { id: '', name: '' } as Team,
-    dataContract: {
-      schema: 'schema_v1',
-      expected_format: 'CSV',
-      ingestion_method: 'file drop',
-      location: '/data/incoming/system_a/',
-    },
-    dataFields: [{ name: 'Field 1', type: 'String', valid: false }],
-    editingIndex: -1,
-    newFieldName: '',
-    newFieldType: 'String',
+    organization: '',
+    domain: '',
     tags: [] as string[],
     enable_preview: false,
   };
@@ -154,10 +165,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     dataContract: '',
     description: '',
     tags: '',
-    dataFields: '',
-    editingIndex: '',
-    newFieldName: '',
-    newFieldType: '',
+    domain: '',
   });
 
   useEffect(() => {
@@ -184,10 +192,29 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const calloutRef = useRef<HTMLDivElement | null>(null);
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      [key]: value,
-    }));
+    if (key === 'teamData') {
+      const selectedTeam = teamsList?.teams?.find(
+        (team) => team.id === value.id
+      );
+      setFormData((prevData) => ({
+        ...prevData,
+        teamData: value,
+        organization: selectedTeam?.organization || '',
+      }));
+    } else if (key === 'description') {
+      setFormData((prevData) => ({
+        ...prevData,
+        description: {
+          ...prevData.description,
+          ...value,
+        },
+      }));
+    } else {
+      setFormData((prevData) => ({
+        ...prevData,
+        [key]: value,
+      }));
+    }
     setErrors((prevErrors: any) => ({
       ...prevErrors,
       [key]: value ? '' : prevErrors[key],
@@ -202,104 +229,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     setErrors((prevErrors) => ({
       ...prevErrors,
       scheduleDate: scheduleDate ? '' : t('errors.dateRequired'),
-    }));
-  };
-
-  const handleAddNewInput = () => {
-    if (!formData.newFieldName) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        name: t('errors.fieldNameRequired'),
-      }));
-      return;
-    }
-    if (!formData.newFieldType) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        type: t('errors.fieldTypeRequired'),
-      }));
-      return;
-    }
-    setFormData((prevData) => ({
-      ...prevData,
-      dataFields: [
-        ...prevData.dataFields,
-        {
-          name: prevData.newFieldName,
-          type: prevData.newFieldType,
-          valid: false,
-        },
-      ],
-      newFieldName: '',
-      newFieldType: 'String',
-    }));
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      name: '',
-      type: '',
-    }));
-  };
-
-  const handleEditField = (index: number) => {
-    const field = formData.dataFields[index];
-    setFormData((prevData) => ({
-      ...prevData,
-      editingIndex: index,
-      newFieldName: field.name,
-      newFieldType: field.type,
-    }));
-  };
-
-  const handleSaveEdit = () => {
-    if (!formData.newFieldName) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldName: t('errors.fieldNameRequired'),
-      }));
-      return;
-    }
-    if (!formData.newFieldType) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        newFieldType: t('errors.fieldTypeRequired'),
-      }));
-      return;
-    }
-    setFormData((prevData) => {
-      const updatedFields = [...prevData.dataFields];
-      updatedFields[prevData.editingIndex] = {
-        name: prevData.newFieldName,
-        type: prevData.newFieldType,
-        valid: updatedFields[prevData.editingIndex].valid,
-      };
-      return {
-        ...prevData,
-        dataFields: updatedFields,
-        editingIndex: -1,
-        newFieldName: '',
-        newFieldType: 'String',
-      };
-    });
-    setErrors((prevErrors) => ({
-      ...prevErrors,
-      newFieldName: '',
-      newFieldType: '',
-    }));
-  };
-
-  const handleDeleteField = (index: number) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      dataFields: prevData.dataFields.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleCancelEdit = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      editingIndex: -1,
-      newFieldName: '',
-      newFieldType: 'String',
     }));
   };
 
@@ -339,10 +268,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       dataContract: '',
       description: '',
       tags: '',
-      dataFields: '',
-      editingIndex: '',
-      newFieldName: '',
-      newFieldType: '',
+      domain: '',
     };
 
     newErrors.name = '';
@@ -385,13 +311,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       }
     }
 
-    if (!formData.dataContract) {
-      newErrors.dataContract = t('errors.dataContractRequired');
+    if (
+      !formData.description.purpose &&
+      !formData.description.limitations &&
+      !formData.description.usage
+    ) {
+      newErrors.description = t('errors.descriptionRequired');
       valid = false;
     }
 
-    if (!formData.description) {
-      newErrors.description = t('errors.descriptionRequired');
+    if (!formData.domain) {
+      newErrors.domain = t('errors.domainRequired');
       valid = false;
     }
 
@@ -427,8 +357,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       const formattedScheduleDate = formData.scheduleDate || undefined;
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
+        api_version: '1.0.0',
+        kind: 'DataProduct',
         description: formData.description,
-
         input_ports: [
           {
             source: 'Operational System A',
@@ -436,40 +367,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         ],
         scheduleDate: formattedScheduleDate,
         scheduleInterval: formData.scheduleInterval,
-        data: formData.dataFields,
-        owner_id: 'owner_id',
-        quality_metrics: {
-          accuracy: 99.8,
-          completeness: 98.5,
-          timeliness: 97.0,
-        },
+        owner_id: '', // Will be set by backend
         metadata: formData.tags,
         tags: formData.tags,
-        usage_guidelines: 'Use for healthcare analytics and reporting.',
         consumers: 'healthcare_providers',
         data_pipeline: formData.data_pipeline,
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
-        organization: 'Tunisia',
+        organization: formData.organization,
         team: formData.teamData.name,
         team_id: formData.teamData.id,
-        domain: 'Human Health',
+        domain: formData.domain,
         access_type: formData.access_type,
-        discovery_port: {
-          metadata: {
-            description: 'Analytics data for the healthcare sector.',
-            tags: ['healthcare', 'analytics', 'public health'],
-            schema: {
-              fields: [
-                { name: 'patient_id', type: 'string' },
-                { name: 'age', type: 'integer' },
-                { name: 'conditions', type: 'array' },
-              ],
-            },
-          },
-          documentation: 'https://docs.example.com/healthcare_analytics',
-          accessibility: 'Open to healthcare providers',
-        },
         output_ports: [
           {
             dataContractId: selectedContractId ? selectedContractId : '',
@@ -798,6 +707,82 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     )}
                   </motion.div>
 
+                  <motion.div
+                    className="space-y-2"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.8 }}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <FileText className="w-4 h-4 text-primary-600" />
+                      <h3 className="font-medium text-sm text-gray-700">
+                        {t('dataProduct.add.description')}
+                        <span className="text-red-500 ml-1">*</span>
+                      </h3>
+                    </div>
+                    {/* Purpose */}
+                    <Textarea
+                      value={formData.description.purpose}
+                      onChange={(e) =>
+                        handleInputChange('description', {
+                          purpose: e.target.value,
+                        })
+                      }
+                      className="resize-none transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
+                      placeholder={t(
+                        'dataProduct.add.descriptionPurposePlaceholder'
+                      )}
+                      rows={2}
+                    />
+                    {errors.description && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-red-500 text-xs"
+                      >
+                        {errors.description}
+                      </motion.p>
+                    )}
+                    {/* Limitations */}
+                    <Textarea
+                      value={formData.description.limitations}
+                      onChange={(e) =>
+                        handleInputChange('description', {
+                          limitations: e.target.value,
+                        })
+                      }
+                      className="resize-none transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
+                      placeholder={t(
+                        'dataProduct.add.descriptionLimitationsPlaceholder'
+                      )}
+                      rows={2}
+                    />
+                    {/* Usage */}
+                    <Textarea
+                      value={formData.description.usage}
+                      onChange={(e) =>
+                        handleInputChange('description', {
+                          usage: e.target.value,
+                        })
+                      }
+                      className="resize-none transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
+                      placeholder={t(
+                        'dataProduct.add.descriptionUsagePlaceholder'
+                      )}
+                      rows={2}
+                    />
+
+                    {errors.description && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-red-500 text-xs"
+                      >
+                        {errors.description}
+                      </motion.p>
+                    )}
+                  </motion.div>
+
                   {/* Schedule Date */}
                   <motion.div
                     className="space-y-2"
@@ -1038,6 +1023,53 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     </motion.div>
                   )}
 
+                  {/* Domain Selection */}
+                  <motion.div
+                    className="space-y-2"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.7 }}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Globe className="w-4 h-4 text-primary-600" />
+                      <h3 className="font-medium text-sm text-gray-700">
+                        {t('dataProduct.add.domain')}
+                        <span className="text-red-500 ml-1">*</span>
+                      </h3>
+                    </div>
+                    {isDomainsLoading ? (
+                      <p>{t('common.loading')}</p>
+                    ) : domainsError ? (
+                      <p className="text-red-500">
+                        {t('dataProduct.add.failedToLoadDomains')}
+                      </p>
+                    ) : (
+                      <Select
+                        value={formData.domain}
+                        onValueChange={(value) =>
+                          handleInputChange('domain', value)
+                        }
+                        placeholder={t('dataProduct.add.selectDomain')}
+                        className="transition-all duration-200 hover:border-primary-300"
+                      >
+                        {domains?.map((domain: Domain) => (
+                          <SelectItem key={domain.id} value={domain.id}>
+                            {domain.name}
+                          </SelectItem>
+                        ))}
+                      </Select>
+                    )}
+                    {errors.domain && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-red-500 text-xs"
+                      >
+                        {errors.domain}
+                      </motion.p>
+                    )}
+                  </motion.div>
+
                   {/* Team */}
                   {formData.access_type !== 'private' && (
                     <motion.div
@@ -1066,34 +1098,59 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                             );
                           const selectedTeam = getSelectedTeam(value?.id);
                           return (
-                            <SearchSelect
-                              {...field}
-                              value={selectedTeam ? selectedTeam.id : ''}
-                              onChange={(selectedTeamId) => {
-                                const teamId =
-                                  selectedTeamId as unknown as string;
-                                const selectedTeam = getSelectedTeam(teamId);
-                                if (selectedTeam) {
-                                  const teamData = {
-                                    id: selectedTeam.id,
-                                    name: selectedTeam.name,
-                                  };
-                                  onChange(teamData);
-                                  handleInputChange('teamData', teamData);
-                                  formData.teamData = teamData;
-                                }
-                              }}
-                              placeholder={t(
-                                'dataProduct.add.searchAndSelectTeam'
+                            <>
+                              <SearchSelect
+                                {...field}
+                                value={selectedTeam ? selectedTeam.id : ''}
+                                onChange={(selectedTeamId) => {
+                                  const teamId =
+                                    selectedTeamId as unknown as string;
+                                  const selectedTeam = getSelectedTeam(teamId);
+                                  if (selectedTeam) {
+                                    const teamData = {
+                                      id: selectedTeam.id,
+                                      name: selectedTeam.name,
+                                    };
+                                    onChange(teamData);
+                                    handleInputChange('teamData', teamData);
+                                    handleInputChange(
+                                      'organization',
+                                      selectedTeam.organization
+                                    );
+                                    formData.teamData = teamData;
+                                  }
+                                }}
+                                placeholder={t(
+                                  'dataProduct.add.searchAndSelectTeam'
+                                )}
+                                className="transition-all duration-200 hover:border-primary-300"
+                              >
+                                {teamsList?.teams?.map((team) => (
+                                  <SearchSelectItem
+                                    key={team.id}
+                                    value={team.id}
+                                  >
+                                    {team.name}
+                                  </SearchSelectItem>
+                                ))}
+                              </SearchSelect>
+                              {formData.organization && (
+                                <motion.div
+                                  className="flex items-center space-x-2 mt-2"
+                                  initial={{ opacity: 0, y: 20 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  transition={{ delay: 0.2 }}
+                                >
+                                  <Building className="w-4 h-4 text-primary-600" />
+                                  <h3 className="font-medium text-sm text-gray-700">
+                                    {t('dataProduct.add.organization')}:
+                                  </h3>
+                                  <p className="text-sm text-gray-600">
+                                    {formData.organization}
+                                  </p>
+                                </motion.div>
                               )}
-                              className="transition-all duration-200 hover:border-primary-300"
-                            >
-                              {teamsList?.teams?.map((team) => (
-                                <SearchSelectItem key={team.id} value={team.id}>
-                                  {team.name}
-                                </SearchSelectItem>
-                              ))}
-                            </SearchSelect>
+                            </>
                           );
                         }}
                       />
@@ -1108,39 +1165,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       )}
                     </motion.div>
                   )}
-
-                  <motion.div
-                    className="space-y-2"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.8 }}
-                  >
-                    <div className="flex items-center space-x-2">
-                      <FileText className="w-4 h-4 text-primary-600" />
-                      <h3 className="font-medium text-sm text-gray-700">
-                        {t('dataProduct.add.description')}
-                        <span className="text-red-500 ml-1">*</span>
-                      </h3>
-                    </div>
-                    <Textarea
-                      value={formData.description}
-                      onChange={(e) =>
-                        handleInputChange('description', e.target.value)
-                      }
-                      className="resize-none transition-all duration-200 hover:border-primary-300 focus:border-primary-500"
-                      placeholder={t('dataProduct.add.descriptionPlaceholder')}
-                      rows={4}
-                    />
-                    {errors.description && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="text-red-500 text-xs"
-                      >
-                        {errors.description}
-                      </motion.p>
-                    )}
-                  </motion.div>
 
                   <motion.div
                     className="space-y-2"

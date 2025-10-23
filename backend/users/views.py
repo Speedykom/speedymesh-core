@@ -151,8 +151,8 @@ class UsersView(APIView):
                 keycloak_admin.group_user_add(user_id=user_id, group_id=group_id)
                 
                 # Auto-assign to policy team if user has admin role
-                if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:
-                    add_user_to_policy_team(user_id)
+                # if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:
+                #     add_user_to_policy_team(user_id)
                 
                 return JsonResponse({"user_id": user_id})
 
@@ -163,8 +163,8 @@ class UsersView(APIView):
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
                 
                 # Auto-assign to policy team if user has admin role
-                if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:
-                    add_user_to_policy_team(user_id)
+                # if requested_role in [UserRole.SUPER_ADMIN.value, UserRole.ORGANIZATION_ADMIN.value]:
+                #     add_user_to_policy_team(user_id)
                 
                 return JsonResponse({"user_id": user_id})
         except Exception as e:

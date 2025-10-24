@@ -7,7 +7,7 @@ from django.core.management.utils import get_random_secret_key
 # --- Disable Prometheus during management commands ---
 MANAGEMENT_COMMANDS = {'makemigrations', 'migrate', 'showmigrations', 'createsuperuser', 'collectstatic', 'test'}
 
-if any(cmd in sys.argv for cmd in MANAGEMENT_COMMANDS):
+if len(sys.argv) > 1 and sys.argv[1] in MANAGEMENT_COMMANDS:
     os.environ['ENABLE_PROMETHEUS'] = 'false'
     PROMETHEUS_EXPORT_MIGRATIONS = False
 else:

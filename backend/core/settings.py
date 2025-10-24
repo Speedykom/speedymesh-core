@@ -5,7 +5,7 @@ from pathlib import Path
 from django.core.management.utils import get_random_secret_key
 
 # --- Disable Prometheus during management commands ---
-MANAGEMENT_COMMANDS = {'makemigrations', 'migrate', 'showmigrations', 'createsuperuser', 'collectstatic', 'test'}
+MANAGEMENT_COMMANDS = {'makemigrations', 'migrate', 'showmigrations', 'createsuperuser', 'collectstatic', 'test', 'create_predefined_domains', 'create_predefined_tags'}
 
 if len(sys.argv) > 1 and sys.argv[1] in MANAGEMENT_COMMANDS:
     os.environ['ENABLE_PROMETHEUS'] = 'false'

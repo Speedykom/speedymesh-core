@@ -16,6 +16,8 @@ import urllib.parse
 from typing import Dict, Any
 import xml.etree.ElementTree as ET
 import time
+import os
+import stat
 
 task_logger = logging.getLogger('airflow.task')
 
@@ -29,11 +31,10 @@ default_args = {
     "retry_delay": timedelta(minutes=5)
 }
 
+# -------- Variables --------
 minio_url = Variable.get("minio_url")
 minio_access_key = Variable.get("minio_access_key")
 minio_secret_key = Variable.get("minio_secret_key")
-minio_ftp_server = Variable.get("minio_ftp_server")
-minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
 
 superset_base_url = Variable.get('superset_base_url')
 speedymesh_db_name = Variable.get('speedymesh_db_name')
@@ -43,42 +44,102 @@ druid_auth = HTTPBasicAuth('admin', druid_admin_password)
 druid_coordinator_url = Variable.get('druid_coordinator_url')
 druid_router_url = Variable.get('druid_router_url')
 
-# This is a mandatory transformation to replace the parquet filename entered by the user with the correct one that can be processed by airflow
+# -------- Constants --------
+# Shared volume: Hop writes to /files (inside container), Airflow accesses the same files via ./hop/pipelines on the host
+LOCAL_PARQUET_HOP = "/files/exports/{{user_id}}/{{dag_display_name}}/{{dag_id}}" # No '.parquet' extension here; Hop adds .parquet
+LOCAL_PARQUET_AIRFLOW = "/hop/pipelines/exports/{{user_id}}/{{dag_display_name}}/{{dag_id}}.parquet"
+MINIO_DATA_PRODUCTS_BUCKET = "data-products"
+MINIO_OBJECT = "{{user_id}}/{{dag_display_name}}/{{dag_id}}.parquet"
+
+def _minio_client_from_url(url: str) -> Minio:
+    secure = url.startswith("https://")
+    endpoint = url.replace("http://", "").replace("https://", "")
+    return Minio(endpoint, access_key=minio_access_key, secret_key=minio_secret_key, secure=secure)
+
+def _ensure_dir(p: str):
+    os.makedirs(p, exist_ok=True)
+    try:
+        os.chmod(p, 0o777)
+    except Exception:
+        pass
+
+# Update the Parquet output path to match the local path seen inside the Hop container
 def update_parquet_filename_in_content(xml_content, new_filename):
     root = ET.fromstring(xml_content)
-    
     for transform in root.findall("transform"):
         transform_type = transform.find("type")
         if transform_type is not None and transform_type.text == "ParquetFileOutput":
             filename_base = transform.find("filename_base")
             if filename_base is not None:
                 filename_base.text = new_filename
-    
-    updated_content = ET.tostring(root, encoding="unicode")
-    return updated_content
+            # Ensure parent folder creation
+            cpf = transform.find("create_parent_folder")
+            if cpf is not None:
+                cpf.text = "Y"
+    return ET.tostring(root, encoding="unicode")
 
-# Download pipeline from minio bucket
+# Download pipeline from MinIO and redirect output to local directory
 def download_pipeline_minio():
     task_logger.debug('Beginning download of pipeline from MinIO…')
-    client = Minio(minio_url, access_key=minio_access_key , secret_key=minio_secret_key, secure=False)
-    client.fget_object("pipelines","pipelines-created/{{user_id}}/{{pipeline_display_name | replace('.hpl', '')}}/{{pipeline_display_name}}","/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}")
-    task_logger.info('Download of pipeline from MinIO completed')
+    client = _minio_client_from_url(minio_url)
+    src = "pipelines-created/{{user_id}}/{{pipeline_display_name | replace('.hpl', '')}}/{{pipeline_display_name}}"
+    dst = "/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}"
+    _ensure_dir(os.path.dirname(dst))
+    client.fget_object("pipelines", src, dst)
+    task_logger.info('Download completed: %s', dst)
 
-    # Open the file in read-write mode to modify in place
+    _ensure_dir(os.path.dirname(LOCAL_PARQUET_AIRFLOW))
+
     try:
-        with open("/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}", 'r+') as file:
+        with open(dst, 'r+', encoding="utf-8") as file:
             content = file.read()
             updated_content = content.replace("${PROJECT_HOME}", "/files/")
             # This is a mandatory transformation to replace the parquet filename entered by the user with the correct one that can be processed by airflow
-            updated_content = update_parquet_filename_in_content(updated_content, "ftp://${minio_ftp}/data-products/${user_id}/${dag_display_name}/${dag_id}")
+            updated_content = update_parquet_filename_in_content(updated_content, LOCAL_PARQUET_HOP)
             file.seek(0)
             file.write(updated_content)
             file.truncate()
+        task_logger.info('Pipeline patched to write locally at: %s', LOCAL_PARQUET_HOP)
     except Exception as e:
         task_logger.error(f"Error while modifying the file: {e}")
         raise AirflowException(f"Failed to replace string in pipeline file: {e}")
 
-# Ingest to druid
+# Upload to MinIO once Hop succeeds
+def upload_parquet_to_minio():
+    task_logger.info("Hop finished OK; uploading parquet to MinIO…")
+    if not os.path.exists(LOCAL_PARQUET_AIRFLOW):
+        raise AirflowException(f"Parquet file not found: {LOCAL_PARQUET_AIRFLOW}")
+    size = os.path.getsize(LOCAL_PARQUET_AIRFLOW)
+    if size == 0:
+        raise AirflowException(f"Parquet file is empty: {LOCAL_PARQUET_AIRFLOW}")
+
+    client = _minio_client_from_url(minio_url)
+    try:
+        if not client.bucket_exists(MINIO_DATA_PRODUCTS_BUCKET):
+            client.make_bucket(MINIO_DATA_PRODUCTS_BUCKET)
+    except Exception as e:
+        raise AirflowException(f"Failed to create/check MinIO bucket: {e}")
+
+    try:
+      task_logger.info("Uploading %s bytes to s3://%s/%s", size, MINIO_DATA_PRODUCTS_BUCKET, MINIO_OBJECT)
+      client.fput_object(MINIO_DATA_PRODUCTS_BUCKET, MINIO_OBJECT, LOCAL_PARQUET_AIRFLOW, content_type="application/octet-stream")
+      task_logger.info("Upload complete: s3://%s/%s", MINIO_DATA_PRODUCTS_BUCKET, MINIO_OBJECT)
+    except Exception as e:
+        raise AirflowException(f"Failed to upload parquet to MinIO: {e}")
+
+    try:
+        os.remove(LOCAL_PARQUET_AIRFLOW)
+    except Exception:
+        pass
+
+# ---------------- Hop with upload operator -------
+class HopWithUploadOperator(HopPipelineOperator):
+        def post_execute(self, context, result=None):
+            # Upload parquet to MinIO after pipeline finishes
+            upload_parquet_to_minio()
+            return result
+
+# ---------------- Druid ingestion ----------------
 class DruidOperator(BaseOperator):
   def __init__(self, **kwargs):
     super().__init__(task_id = 'speedymesh_druid_ingestion', **kwargs)
@@ -109,8 +170,8 @@ class DruidOperator(BaseOperator):
             },
             "objects": [
               {
-                "bucket": "data-products",
-                "path": "{{user_id}}/{{dag_display_name}}/{{dag_id}}.parquet"
+                "bucket": MINIO_DATA_PRODUCTS_BUCKET,
+                "path": MINIO_OBJECT
               }
             ],
             "properties": {
@@ -209,6 +270,7 @@ def wait_for_druid_served(router_sql_url: str, datasource: str, timeout_s: int =
 
     raise AirflowException(f"Druid datasource not served in time: {datasource}. Last={last}")
 
+# ---------------- Superset dataset linking --------------
 class SupersetOperator(BaseOperator):
   def __init__(self, **kwargs):
     super().__init__(task_id = 'link_dataset_to_superset', **kwargs)
@@ -245,26 +307,30 @@ with DAG("{{dag_id}}", dag_display_name="{{dag_display_name}}",default_args=defa
 
     task_logger.debug('Setting up components of DAG')
 
-    # Download pipeline from minio bucket
+    # Step 1: Download Pipeline from Minio Bucket & Patch Parquet Output to Local Hop Path
     pipeline_minio = PythonOperator(
         task_id="pipeline_minio",
         python_callable=download_pipeline_minio
-        )
+    )
 
-    # Run Hop pipeline by sending it over HTTP to Hop server
-    hop = HopPipelineOperator(
+    # Step 2: Run Hop Pipeline by Sending it over HTTP to Hop server & Upload Resulting Parquet File to MinIO on Success
+    hop = HopWithUploadOperator(
       task_id="{{pipeline_display_name}}",
       task_display_name="{{pipeline_display_name}}",
       pipeline="{{user_id}}/{{pipeline_display_name}}",
       pipe_config='remote hop server',
       project_name='default',
       log_level='Basic',
-      hop_params={'user_id':'{{user_id}}','minio_ftp':f'{minio_ftp}','dag_id':'{{dag_id}}','dag_display_name':'{{dag_display_name}}'}
+      hop_params={'user_id':'{{user_id}}',
+                  'dag_id':'{{dag_id}}',
+                  'dag_display_name':'{{dag_display_name}}'},
     )
 
-    # Run Druid ingestion
+  
+    # Step 3: Run Druid ingestion
     druid = DruidOperator()
 
+    # Step 4: Link dataset in Superset
     superset = SupersetOperator()
 
     task_logger.debug('Now starting DAG…')

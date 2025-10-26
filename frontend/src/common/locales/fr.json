@@ -424,7 +424,6 @@
         "toolbarTitle": "Vérification de qualité SQL",
         "showHelp": "Afficher l’aide",
         "hideHelp": "Masquer l’aide",
-
         "emptyQuery": "La requête ne peut pas être vide.",
         "useCurlyPlaceholders": "Utilisez les mots réservés entre accolades {{table}} / {{column}} au lieu de noms réels de table et de colonne. {{expr}} n’est pas pris en charge.",
         "forbiddenKeyword": "Mot-clé interdit détecté : {{keyword}}. Seules les vérifications en lecture seule sont autorisées.",
@@ -1633,7 +1632,8 @@
       "disable": "Désactiver",
       "disableUserTooltip": "Désactiver l'utilisateur",
       "enable": "Activer",
-      "enableUserTooltip": "Activer l'utilisateur"
+      "enableUserTooltip": "Activer l'utilisateur",
+      "cannotDisableSuperAdmin": "Impossible de désactiver le superadmin"
     },
     "clearFiltersButton": "Tout effacer",
     "description": "Affichez et gérez tous les comptes utilisateurs du système.",

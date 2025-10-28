@@ -60,8 +60,8 @@ def _ensure_dir(p: str):
     os.makedirs(p, exist_ok=True)
     try:
         os.chmod(p, 0o777)
-    except Exception:
-        pass
+    except OSError as e:
+        task_logger.warning("Could not set permissions on directory %s: %s", p, e)
 
 # Update the Parquet output path to match the local path seen inside the Hop container
 def update_parquet_filename_in_content(xml_content, new_filename):
@@ -129,8 +129,8 @@ def upload_parquet_to_minio():
 
     try:
         os.remove(LOCAL_PARQUET_AIRFLOW)
-    except Exception:
-        pass
+    except OSError as e:  
+        task_logger.warning("Failed to remove local parquet file %s: %s", LOCAL_PARQUET_AIRFLOW, e) 
 
 # ---------------- Hop with upload operator -------
 class HopWithUploadOperator(HopPipelineOperator):

@@ -115,68 +115,6 @@ export default function GovernanceDataProductsTab() {
             </AccordionBody>
           </Accordion>
         </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-        >
-          <Accordion
-            className={`rounded-lg shadow-sm border border-gray-200 ${
-              accordionState.auditsOpen ? 'bg-white' : 'bg-gray-50'
-            } transition-colors duration-200`}
-            defaultOpen={accordionState.auditsOpen}
-          >
-            <AccordionHeader
-              className="text-base font-semibold text-gray-800 dark:text-dark-tremor-content-strong p-4 flex justify-between items-center hover:bg-gray-100 transition-colors duration-200 rounded-t-lg"
-              onClick={() => toggleAccordion('auditsOpen')}
-            >
-              {t('dataProductsGovernance.audits')}{' '}
-              <motion.div
-                animate={{
-                  rotate: accordionState.auditsOpen ? 180 : 0,
-                }}
-                transition={{ duration: 0.2 }}
-              >
-                <ChevronDown className="h-5 w-5 text-gray-600" />
-              </motion.div>
-            </AccordionHeader>
-            <AccordionBody className="space-y-6 p-4 border-t border-gray-200">
-              <p className="text-gray-600">Audit content goes here.</p>
-            </AccordionBody>
-          </Accordion>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-        >
-          <Accordion
-            className={`rounded-lg shadow-sm border border-gray-200 ${
-              accordionState.rulesOpen ? 'bg-white' : 'bg-gray-50'
-            } transition-colors duration-200`}
-            defaultOpen={accordionState.rulesOpen}
-          >
-            <AccordionHeader
-              className="text-base font-semibold text-gray-800 dark:text-dark-tremor-content-strong p-4 flex justify-between items-center hover:bg-gray-100 transition-colors duration-200 rounded-t-lg"
-              onClick={() => toggleAccordion('rulesOpen')}
-            >
-              {t('dataProductsGovernance.rules')}{' '}
-              <motion.div
-                animate={{
-                  rotate: accordionState.rulesOpen ? 180 : 0,
-                }}
-                transition={{ duration: 0.2 }}
-              >
-                <ChevronDown className="h-5 w-5 text-gray-600" />
-              </motion.div>
-            </AccordionHeader>
-            <AccordionBody className="space-y-6 p-4 border-t border-gray-200">
-              <p className="text-gray-600">Rules content goes here.</p>
-            </AccordionBody>
-          </Accordion>
-        </motion.div>
       </AccordionList>
     </section>
   );

@@ -43,6 +43,11 @@ const mightBeActiveAdmin = (user: { realm_role?: string[] }): boolean => {
   return roles.includes('team_admin') || roles.includes('organization_admin');
 };
 
+const isSuperAdmin = (user: { realm_role?: string[] }): boolean => {
+  if (!user.realm_role || !Array.isArray(user.realm_role)) return false;
+  return user.realm_role.includes('super_admin');
+};
+
 const getUserTypeIcon = (roles: string[] | undefined) => {
   if (!roles || !Array.isArray(roles))
     return <User className="h-4 w-4 text-gray-500" />;
@@ -531,10 +536,13 @@ export const UserList = () => {
                                 <Button
                                   size="xs"
                                   variant="light"
+                                  disabled={isSuperAdmin(user) && user.enabled}
                                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md font-medium transition-all duration-200 ${
-                                    user.enabled
-                                      ? 'bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 hover:border-orange-300'
-                                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
+                                    isSuperAdmin(user) && user.enabled
+                                      ? 'bg-gray-50 text-gray-400 border border-gray-200 cursor-not-allowed'
+                                      : user.enabled
+                                        ? 'bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 hover:border-orange-300'
+                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
                                   }`}
                                   onClick={() =>
                                     user.enabled
@@ -542,17 +550,21 @@ export const UserList = () => {
                                       : handleEnableClick(user.id)
                                   }
                                   title={
-                                    mightBeActiveAdmin(user)
+                                    isSuperAdmin(user) && user.enabled
                                       ? t(
-                                          'usersView.actions.activeAdminWarning'
+                                          'usersView.actions.cannotDisableSuperAdmin'
                                         )
-                                      : user.enabled
+                                      : mightBeActiveAdmin(user)
                                         ? t(
-                                            'usersView.actions.disableUserTooltip'
+                                            'usersView.actions.activeAdminWarning'
                                           )
-                                        : t(
-                                            'usersView.actions.enableUserTooltip'
-                                          )
+                                        : user.enabled
+                                          ? t(
+                                              'usersView.actions.disableUserTooltip'
+                                            )
+                                          : t(
+                                              'usersView.actions.enableUserTooltip'
+                                            )
                                   }
                                 >
                                   {user.enabled ? (

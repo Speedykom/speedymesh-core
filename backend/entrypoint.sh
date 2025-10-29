@@ -18,5 +18,6 @@ python manage.py migrate
 
 # Run the custom management commands to add predefined tags
 python manage.py create_predefined_tags
+python manage.py create_predefined_domains
 
 exec "$@"

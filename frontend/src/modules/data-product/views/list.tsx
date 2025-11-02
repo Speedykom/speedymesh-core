@@ -40,6 +40,7 @@ import { Zap } from 'lucide-react';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 import { DataProduct } from '../interface';
+import { useGetUserRolesQuery } from '@modules/user/user';
 
 export default function DataProductList() {
   const router = useRouter();
@@ -89,6 +90,12 @@ export default function DataProductList() {
     isLoading: permissionsLoading,
     isError: permissionsError,
   } = useGetDataProductsPermissionsQuery();
+
+  const {
+    data: rolesData,
+    isLoading: rolesLoading,
+    isError: rolesError,
+  } = useGetUserRolesQuery();
 
   useEffect(() => {
     if (!isMergeMode || !DataProduct?.resources?.length || !rolesData?.roles)
@@ -174,17 +181,20 @@ export default function DataProductList() {
 
   const hasPermission = (product: any, scope: DataProductScope) => {
     return permissionsData
-      .find(
+      ?.find(
         (dp_permission: DataProductPermission) =>
           dp_permission.id === product.id
       )
       ?.scopes?.includes(scope);
   };
 
-  const mergeableProducts = sortedProducts.filter((product) =>
-    hasPermission(product, DataProductScope.view)
-  );
+  const hasRole = (role: string) => rolesData?.roles?.includes(role);
 
+  const mergeableProducts = sortedProducts.filter((product) =>
+    ['_owner', '_editor', '_consumer'].some((suffix) =>
+      hasRole(`${product.id}${suffix}`)
+    )
+  );
   const canShowMergeButton = mergeableProducts.length >= 2;
 
   // Updated filtering logic to use searchQuery from context
@@ -241,9 +251,9 @@ export default function DataProductList() {
     }
   }, [batchStatusData, setDagStatuses]);
 
-  if (isLoading || permissionsLoading)
+  if (isLoading || permissionsLoading || rolesLoading)
     return <p>{t('dataProduct.list.loading')}</p>;
-  if (isError || permissionsError)
+  if (isError || permissionsError || rolesError)
     return <p>{t('dataProduct.list.errorLoadingData')}</p>;
 
   const openSidebar = () => setSidebarOpen(true);
@@ -626,6 +636,11 @@ export default function DataProductList() {
                       product,
                       DataProductScope.view
                     );
+                    const canConsume = hasPermission(
+                      product,
+                      DataProductScope.consume
+                    );
+                    const isAvailable = availableProducts.includes(product.id);
                     return (
                       <div key={product.id} className="group">
                         <Link href={`/data-products/${product.id}`}>
@@ -642,21 +657,21 @@ export default function DataProductList() {
                                   : undefined
                               }
                               productId={product.id}
-                              disabled={!canView || isCreatingProduct}
+                              disabled={
+                                !canView ||
+                                isCreatingProduct ||
+                                (isMergeMode && !isAvailable)
+                              }
                               dagStatus={dagStatuses[product.name]}
                               selectable={
                                 isMergeMode &&
-                                hasPermission(
-                                  product,
-                                  DataProductScope.consume
-                                ) &&
+                                canConsume &&
+                                isAvailable &&
                                 !isCreatingProduct
                               }
                               {...(isMergeMode &&
-                                hasPermission(
-                                  product,
-                                  DataProductScope.consume
-                                ) &&
+                                canConsume &&
+                                isAvailable &&
                                 !isCreatingProduct && {
                                   isSelected: selectedProducts.some(
                                     (item) => item.id === product.id

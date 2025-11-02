@@ -10,17 +10,6 @@ import logging
 from xml.dom import minidom
 logger = logging.getLogger(__name__)
 
-HOP_TYPE_MAP = {
-    "string": "String",
-    "integer": "Integer",
-    "number": "Number",
-    "float": "Number",
-    "double": "Number",
-    "boolean": "Boolean",
-    "date": "Date",
-    "timestamp": "Timestamp",
-}
-
 def generate_hop_pipeline(user_id, name, input_paths=None, schema_fields=None):
     """
     Generate a Hop pipeline to merge multiple data products.
@@ -71,14 +60,8 @@ def create_hop_pipeline(pipeline_path, minio_paths, name, schema_fields=None):
 
     input_transforms = []
 
-    for i, (source, entry) in enumerate(sorted(minio_paths.items()), 1):
-        # Support both formats: value is string path OR dict {"path": "..."}
-        if isinstance(entry, dict):
-            path = entry.get("path")
-        else:
-            path = entry
-
-
+    for i, (source, path) in enumerate(sorted(minio_paths.items()), 1):
+        
         prefix = f"{i} " if i > 1 else ""
         y_pos = 100 + (i - 1) * 200
 

@@ -15,7 +15,7 @@ import type { Team } from '../../interface';
 interface MinimalProductFormProps {
   formData: {
     name: string;
-    description: string;
+    description: { purpose: string; limitations: string; usage: string };
     teamData: Team;
     tags: string[];
     scheduleInterval?: string;
@@ -163,7 +163,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           </motion.div>
 
           <motion.div
-            className="space-y-2"
+            className="space-y-3"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
@@ -188,16 +188,55 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
                 <span className="text-red-500 ml-1">*</span>
               </h3>
             </div>
-            <Textarea
-              placeholder={t(
-                'lightweightProduct.productStep.descriptionPlaceholder'
-              )}
-              value={formData.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              className="transition-all duration-200 hover:border-primary-300"
-              rows={4}
-              data-testid="product-description-input"
-            />
+            <div className="space-y-1">
+              <Textarea
+                placeholder={t('dataProduct.add.descriptionPurposePlaceholder')}
+                value={formData.description?.purpose || ''}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    ...formData.description,
+                    purpose: e.target.value,
+                  })
+                }
+                className="transition-all duration-200 hover:border-primary-300"
+                rows={1}
+                data-testid="product-description-purpose"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Textarea
+                placeholder={t(
+                  'dataProduct.add.descriptionLimitationsPlaceholder'
+                )}
+                value={formData.description?.limitations || ''}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    ...formData.description,
+                    limitations: e.target.value,
+                  })
+                }
+                className="transition-all duration-200 hover:border-primary-300"
+                rows={1}
+                data-testid="product-description-limitations"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Textarea
+                placeholder={t('dataProduct.add.descriptionUsagePlaceholder')}
+                value={formData.description?.usage || ''}
+                onChange={(e) =>
+                  handleInputChange('description', {
+                    ...formData.description,
+                    usage: e.target.value,
+                  })
+                }
+                className="transition-all duration-200 hover:border-primary-300"
+                rows={1}
+                data-testid="product-description-usage"
+              />
+            </div>
             {errors.description && (
               <motion.p
                 initial={{ opacity: 0, y: -10 }}

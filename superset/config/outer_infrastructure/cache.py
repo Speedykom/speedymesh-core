@@ -2,7 +2,7 @@ from superset.superset_typing import CacheConfig
 from flask_caching.backends.rediscache import RedisCache
 import redis
 import os
-
+from ..env import DOMAIN_SUFFIX
 # Redis connection
 REDIS_HOST = os.getenv("REDIS_HOST", "superset_cache")
 REDIS_PORT = os.getenv("REDIS_PORT", "6379")
@@ -12,11 +12,12 @@ SESSION_TYPE = "redis"
 SESSION_REDIS = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=3)
 SESSION_USE_SIGNER = True
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SECURE = True
-SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_PERMANENT = True
 PERMANENT_SESSION_LIFETIME = 3600
 SESSION_SERVER_SIDE = True
+SESSION_COOKIE_SAMESITE = "None"
+SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_DOMAIN = f".{DOMAIN_SUFFIX}"
 
 # Async queries (real-time transport)
 GLOBAL_ASYNC_QUERIES_TRANSPORT = "polling"

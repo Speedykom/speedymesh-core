@@ -1,9 +1,11 @@
+import { Description } from '../data-product/interface';
+
 export interface DagForm {
   name: string;
   id: string;
   pipeline: string;
   schedule_interval: string;
-  description: string;
+  description: Description;
 }
 
 export interface ScheduleInterval {
@@ -19,7 +21,7 @@ export interface DagDetails {
   start_date: any;
   schedule_interval: ScheduleInterval;
   status: boolean;
-  description: string;
+  description: Description;
   last_parsed_time: string;
   next_dagrun: string;
   next_dagrun_create_after: string;

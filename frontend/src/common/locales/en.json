@@ -44,6 +44,7 @@
       "descriptionRequired": "Description is required",
       "domainRequired": "Domain is required",
       "nameRequired": "Product name is required",
+      "nameAlreadyExists": "Product name already exists",
       "pipelineNotSaved": "Please save the pipeline before continuing",
       "pipelineRequired": "Please select or create a pipeline",
       "schemaRequired": "At least one schema field is required",
@@ -100,9 +101,7 @@
       "invalidRole": "Please select a valid role",
       "minLength": "Minimum length is {count} characters",
       "required": "This field is required",
-      "invalidUsername":
-        "Property username can only contain letters, numbers, and underscores."
-
+      "invalidUsername": "Property username can only contain letters, numbers, and underscores."
     }
   },
   "addOrgSidebar": {
@@ -151,7 +150,9 @@
     "addTeamContent": "Please enter the required information to add a team.",
     "createBtn": "Create Team",
     "errors": {
-      "nameRequired": "You must select a user for the team admin."
+      "nameRequired": "You must select a user for the team admin.",
+      "teamNameAlreadyExists": "Team name already exists.",
+      "unexpectedError": "An unexpected error occurred. Please contact the administrator."
     },
     "managementValidationFields": {
       "teamName": "Team name is required."
@@ -162,7 +163,8 @@
     "selectUser": "Select a user",
     "teamAdminLabel": "Team Admin",
     "teamNameMinLength": "Team name must be at least 3 characters long.",
-    "teamNLabel": "Team Name"
+    "teamNLabel": "Team Name",
+    "teamCreatedSuccessfully": "Team created successfully."
   },
   "addDataProduct": {
     "enablePreview": "Enable public preview",
@@ -418,6 +420,54 @@
       "addButton": "Create Data Contract",
       "addConstraintButton": "Add Constraint",
       "addQualityCheckButton": "Add Quality Check",
+      "noQualityChecksAdded": "No quality checks added yet.",
+      "qualityCheckSqlEditorKeyList": {
+        "toolbarTitle": "SQL quality check",
+        "showHelp": "Show help",
+        "hideHelp": "Hide help",
+
+        "emptyQuery": "Query cannot be empty.",
+        "useCurlyPlaceholders": "Use curly placeholders like {table} / {column} instead of the actual table and column names. {{expr}} is not supported.",
+        "forbiddenKeyword": "Forbidden keyword detected: {{keyword}}. Only read-only checks are allowed.",
+        "multipleStatements": "Multiple statements are not allowed. Remove extra semicolons.",
+        "onlySelectAllowed": "Only SELECT queries are allowed for quality checks.",
+        "cteNotAllowed": "CTE (WITH ...) is not allowed by policy.",
+        "unknownPlaceholders": "Unknown placeholder(s): {{placeholders}}.",
+        "expectedAllPlaceholders": "Missing required placeholders: {{placeholders}}.",
+        "scalarResultHint": "This query should return a single value (one column), e.g. COUNT(*) or EXISTS(...).",
+
+        "incompleteQuery": "The query is incomplete. Check for a missing column, keyword, or closing parenthesis.",
+        "incompleteQueryTyping": "Continue typing — the query looks incomplete.",
+        "syntaxErrorGeneric": "Syntax error. Check commas, parentheses, and operators near the highlighted area.",
+        "invalidSql": "Invalid SQL syntax.",
+        "lineCol": "Line {{line}}, Col {{column}}: {{message}}",
+
+        "helpTitle": "How to write SQL quality checks",
+        "helpBullets": {
+          "placeholdersLead": "Use curly placeholders like {table} / {column} instead of the actual table and column names, The CLI will replace them.",
+          "placeholdersAutoTip": "Tip: if you type the actual table/column names, the editor will automatically replace them with these placeholders.",
+          "singleSelect": "Provide a single, read-only select query. No DDL/DML (INSERT/UPDATE/DELETE/…), no multiple statements; trailing semicolons are fine.",
+          "addConstraint": "After adding your query (either by writing it or selecting it from the insertable examples below), attach a constraint (e.g., mustBe: 0) and a threshold to it"
+        },
+        "insertableExamplesLabel": "Insertable examples:",
+        "exampleNoNullsTitle": "No NULLs",
+        "exampleNoNullsDesc": "No NULLs are allowed in the selected column.",
+        "exampleRowCountTitle": "Row count > 0",
+        "exampleRowCountDesc": "The table should not be empty (Number of Rows in the Table Must be > 0).",
+        "exampleBoundsTitle": "Out-of-bounds values",
+        "exampleBoundsDesc": "All values of a specific column must be within the range ]1-100[",
+        "pairWith": "Pair with Constraint : ",
+        "insertBtn": "Insert",
+
+        "completion": {
+          "tablePlaceholderInfo": "Replaced by the table/view name",
+          "columnPlaceholderInfo": "Replaced by the column name",
+          "tableNameInfo": "Table name",
+          "columnNameInfo": "Column in table"
+        }
+      },
+      "columnPlaceholderRequiresProperty": "Using {column} requires selecting Level = Property.",
+      "columnPlaceholderPickProperty": "Pick a property to replace {column}",
       "buttons": {
         "add": "Add",
         "addProperty": "Add Property",
@@ -647,7 +697,9 @@
       "accessType": "Access Type",
       "addNewTag": "Add New Tag",
       "description": "Description",
-      "descriptionPlaceholder": "Write your description",
+      "descriptionPurposePlaceholder": "Describe the purpose of this data product",
+      "descriptionLimitationsPlaceholder": "Describe the limitations of this data product",
+      "descriptionUsagePlaceholder": "Explain how this data product will be used",
       "inputData": "Input Data",
       "labelSpecial": "Let's Create Something Amazing! ✨",
       "name": "Name",
@@ -659,7 +711,11 @@
       "starIndicator": " *",
       "success": "Data Product and Process Chain Created Successfully",
       "tags": "Tags",
-      "team": "Team"
+      "domain": "Domain",
+      "team": "Team",
+      "organization": "Organization",
+      "selectDomain": "Select Domain",
+      "failedToLoadDomains": "Failed to load domains"
     },
     "back": "Back",
     "backTitle": "Back to Data Products",
@@ -785,6 +841,9 @@
     "checksModalTitle": "Validation Checks",
     "closeModal": "Close",
     "deleteButton": "Delete",
+    "descriptionPurpose": "Purpose:",
+    "descriptionLimitations": "Limitations:",
+    "descriptionUsage": "Usage:",
     "editButton": "Edit",
     "errorLoadingHistory": "Failed to load validation history",
     "errorLoadingValidationResult": " Failed to load validation result: no results have been saved",
@@ -938,19 +997,21 @@
     "updateTeam": "Update Team",
     "userRequired": "A user must be selected"
   },
+  "DeleteTeamSidebar": {
+    "deleteTeamSuccess": "Team deleted successfully"
+  },
   "errors": {
     "accessTypeRequired": "Access type is required",
     "dataContractRequired": "Data contract is required",
     "dateRequired": "Date is required",
     "descriptionRequired": "Description is required",
-    "fieldNameRequired": "Field name is required",
-    "fieldTypeRequired": "Field type is required",
     "inputDataRequired": "Input data is required",
     "invalidDataProductName": "Data Product Name must consist exclusively of alphanumeric characters, dashes, dots and underscores",
     "nameExists": "Data Product name is already taken",
     "nameRequired": "Name is required",
     "scheduleIntervalRequired": "Schedule interval is required",
     "tagsRequired": "At least one tag is required",
+    "domainRequired": "Domain is required",
     "teamRequired": "Field Team is required"
   },
   "footer": {
@@ -986,7 +1047,7 @@
     "mb": "MB",
     "pending": "Pending",
     "selectedFiles": "Selected Files",
-    "supportedFormats": "Supported formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG",
+    "supportedFormats": "Supported formats: CSV, XLS, XLSX, XML, JSON, PARQUET",
     "uploadBtn": "Upload Files",
     "uploadDescription": "Upload your files to the system",
     "uploaded": "Uploaded",
@@ -1114,8 +1175,6 @@
   "months": {
     "0": "January",
     "1": "February",
-    "10": "November",
-    "11": "December",
     "2": "March",
     "3": "April",
     "4": "May",
@@ -1123,7 +1182,9 @@
     "6": "July",
     "7": "August",
     "8": "September",
-    "9": "October"
+    "9": "October",
+    "10": "November",
+    "11": "December"
   },
   "myAccessRequests": {
     "accessStatus": {
@@ -1339,7 +1400,8 @@
         "success": "File uploaded successfully",
         "supported-formats-hop-files-only": "Supported formats: .hop files only",
         "upload": "Upload",
-        "uploadPipelineFile": "Upload pipeline file"
+        "uploadPipelineFile": "Upload pipeline file",
+        "error": "File upload failed"
       },
       "pipelineName": "Pipeline Name*"
     },
@@ -1548,7 +1610,8 @@
       "disable": "Disable",
       "disableUserTooltip": "Disable User",
       "enable": "Enable",
-      "enableUserTooltip": "Enable User"
+      "enableUserTooltip": "Enable User",
+      "cannotDisableSuperAdmin": "Cannot disable superadmin"
     },
     "clearFiltersButton": "Clear All",
     "description": "View and manage all user accounts in the system.",

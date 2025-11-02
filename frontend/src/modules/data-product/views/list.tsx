@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import {
+  useGetDataProductsPermissionsQuery,
   useBatchDagStatusMutation,
   useListDataProductsQuery,
 } from '../data-product';
@@ -22,7 +23,6 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import EditDataProduct from './edit';
 import MergeDataProduct from './merge';
-import { useGetUserRolesQuery } from '@modules/user/user';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
 import type {
@@ -30,11 +30,12 @@ import type {
   PipelineData,
 } from '@/modules/pipeline/interface';
 import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
-import { selectCurrentUser, selectCurrentUserId } from '@/modules/auth/auth';
+import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import { DataProductPermission, DataProductScope } from '../interface';
 import { Zap } from 'lucide-react';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
@@ -42,7 +43,6 @@ import { DataProduct } from '../interface';
 
 export default function DataProductList() {
   const router = useRouter();
-  const currentUserId = useSelector(selectCurrentUserId);
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
   const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -77,18 +77,18 @@ export default function DataProductList() {
   const tags: { id: string; name: string }[] =
     data && Array.isArray(data.tags) ? data.tags : [];
 
-  const {
-    data: rolesData,
-    isLoading: rolesLoading,
-    isError: rolesError,
-  } = useGetUserRolesQuery();
-
   const { data: DataProduct, isError } = useListDataProductsQuery({
     page: currentPageIndex,
     filter,
     tab: activeTab,
     tags: selectedTags.join(','),
+    search: searchQuery,
   });
+  const {
+    data: permissionsData,
+    isLoading: permissionsLoading,
+    isError: permissionsError,
+  } = useGetDataProductsPermissionsQuery();
 
   useEffect(() => {
     if (!isMergeMode || !DataProduct?.resources?.length || !rolesData?.roles)
@@ -172,13 +172,17 @@ export default function DataProductList() {
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
 
-  const hasRole = (role: string) => rolesData?.roles?.includes(role);
+  const hasPermission = (product: any, scope: DataProductScope) => {
+    return permissionsData
+      .find(
+        (dp_permission: DataProductPermission) =>
+          dp_permission.id === product.id
+      )
+      ?.scopes?.includes(scope);
+  };
 
-  const mergeableProducts = sortedProducts.filter(
-    (product) =>
-      hasRole(`${product.id}_owner`) ||
-      hasRole(`${product.id}_editor`) ||
-      hasRole(`${product.id}_consumer`)
+  const mergeableProducts = sortedProducts.filter((product) =>
+    hasPermission(product, DataProductScope.view)
   );
 
   const canShowMergeButton = mergeableProducts.length >= 2;
@@ -237,8 +241,9 @@ export default function DataProductList() {
     }
   }, [batchStatusData, setDagStatuses]);
 
-  if (isLoading || rolesLoading) return <p>{t('dataProduct.list.loading')}</p>;
-  if (isError || rolesError)
+  if (isLoading || permissionsLoading)
+    return <p>{t('dataProduct.list.loading')}</p>;
+  if (isError || permissionsError)
     return <p>{t('dataProduct.list.errorLoadingData')}</p>;
 
   const openSidebar = () => setSidebarOpen(true);
@@ -275,34 +280,6 @@ export default function DataProductList() {
           : [...prevSelected, product];
       });
     }
-  };
-
-  const canEditProduct = (product: any) => {
-    const isEditor = hasRole(`${product.id}_editor`);
-    const isOwner = hasRole(`${product.id}_owner`);
-    const isConsumer = hasRole(`${product.id}_consumer`);
-
-    if (
-      product.access_type === 'private' ||
-      product.owner_id === currentUserId
-    ) {
-      return isOwner;
-    } else if (product.access_type === 'teamonly') {
-      return isConsumer;
-    } else if (product.access_type === 'public') {
-      return isEditor;
-    }
-    return false;
-  };
-
-  const canViewProduct = (product: any) => {
-    const isOwner = hasRole(`${product.id}_owner`);
-    const isConsumer = hasRole(`${product.id}_consumer`);
-
-    if (product.access_type === 'private') return isOwner;
-    if (product.access_type === 'teamonly') return isConsumer;
-    if (product.access_type === 'public' || product.owner_id === currentUserId)
-      return true;
   };
 
   const handleOpenModal = () => setModalOpen(true);
@@ -641,8 +618,14 @@ export default function DataProductList() {
               <div className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {currentItems.map((product) => {
-                    const canEdit = canEditProduct(product);
-                    const canView = canViewProduct(product);
+                    const canEdit = hasPermission(
+                      product,
+                      DataProductScope.edit
+                    );
+                    const canView = hasPermission(
+                      product,
+                      DataProductScope.view
+                    );
                     return (
                       <div key={product.id} className="group">
                         <Link href={`/data-products/${product.id}`}>
@@ -663,15 +646,17 @@ export default function DataProductList() {
                               dagStatus={dagStatuses[product.name]}
                               selectable={
                                 isMergeMode &&
-                                (hasRole(`${product.id}_owner`) ||
-                                  hasRole(`${product.id}_editor`) ||
-                                  hasRole(`${product.id}_consumer`)) &&
+                                hasPermission(
+                                  product,
+                                  DataProductScope.consume
+                                ) &&
                                 !isCreatingProduct
                               }
                               {...(isMergeMode &&
-                                (hasRole(`${product.id}_owner`) ||
-                                  hasRole(`${product.id}_editor`) ||
-                                  hasRole(`${product.id}_consumer`)) &&
+                                hasPermission(
+                                  product,
+                                  DataProductScope.consume
+                                ) &&
                                 !isCreatingProduct && {
                                   isSelected: selectedProducts.some(
                                     (item) => item.id === product.id

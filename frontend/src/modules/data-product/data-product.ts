@@ -10,12 +10,14 @@ import type {
   DataProductVersion,
   GenerateDownloadLinkResponse,
   Tag,
+  Domain,
   TagCreateRequest,
   ValidationResult,
   CreateExposureRequest,
   DataProductExposure,
   ExposureDetails,
   DataProductExposureEnhanced,
+  DataProductPermission,
 } from './interface';
 
 export const dataProductApi: any = createApi({
@@ -27,15 +29,28 @@ export const dataProductApi: any = createApi({
     'ValidationResult',
     'ValidationHistory',
     'Exposure',
+    'Domain',
   ],
   endpoints: (builder) => ({
     listDataProducts: builder.query<
       DataProduct[],
-      { page?: number; filter?: string; tab?: string; tags?: string }
+      {
+        page?: number;
+        filter?: string;
+        tab?: string;
+        tags?: string;
+        search?: string;
+      }
     >({
-      query: ({ page = 1, filter = 'All', tab = '1', tags = '' }) => ({
+      query: ({
+        page = 1,
+        filter = 'All',
+        tab = '1',
+        tags = '',
+        search = '',
+      }) => ({
         url: '/dataproduct',
-        params: { page, filter, tab, tags },
+        params: { page, filter, tab, tags, search },
       }),
       providesTags: [{ type: 'DataProduct', id: 'LIST' }],
     }),
@@ -124,6 +139,21 @@ export const dataProductApi: any = createApi({
       query: (id) => `/dataproduct/${id}/versions/`,
       providesTags: ['DataProduct'],
     }),
+    listDomains: builder.query<Domain[], void>({
+      query: () => ({
+        url: '/domains/list/',
+        method: 'GET',
+      }),
+      providesTags: ['Domain'],
+    }),
+    getDataProductsPermissions: builder.query<DataProductPermission[], void>({
+      query: () => '/dataproduct/permissions/',
+    }),
+    getDataProductPermissionsById: builder.query<DataProductPermission, string>(
+      {
+        query: (id) => `/dataproduct/permissions/${id}/`,
+      }
+    ),
     requestAccess: builder.mutation<
       void,
       {
@@ -428,6 +458,8 @@ export const {
   useCreateLightweightDataProductMutation,
   useUpdateDataProductMutation,
   useDeleteDataProductMutation,
+  useGetDataProductsPermissionsQuery,
+  useGetDataProductPermissionsByIdQuery,
   useRequestAccessMutation,
   useUpdateAccessRequestMutation,
   useGetAccessHistoryQuery,
@@ -441,6 +473,7 @@ export const {
   useGetDataProductRequestsQuery,
   useGetDataProductUsersQuery,
   useCheckDataProductNameQuery,
+  useListDomainsQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
   useGetDataProductExposuresQuery,

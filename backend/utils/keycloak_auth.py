@@ -1,12 +1,44 @@
-from keycloak import KeycloakAdmin, KeycloakOpenID
+from dataclasses import dataclass
+from keycloak import KeycloakAdmin, KeycloakOpenID, KeycloakUMA, KeycloakOpenIDConnection
 from django.conf import settings
-from typing import Union
+from typing import Any, Dict, Union
 from core.user_id import get_current_user_id as get_current_user_id_thread, get_current_user_name
 import jwt
 from rest_framework.response import Response
 from rest_framework import status
 import re
 from data_product.models import DataProduct
+from enum import Enum
+from keycloak.uma_permissions import Resource, Scope
+from keycloak.exceptions import KeycloakPostError
+
+
+class DataProductScope(Enum):
+    VIEW = "view"
+    EDIT = "edit"
+    OWN = "own"
+    CONSUME = "consume"
+    
+@dataclass
+class UserDataProductPermission:
+    id: str
+    #keycloak_id: str
+    scopes: list[DataProductScope]
+
+    @classmethod
+    def from_keycloak(cls, raw: Dict[Any, Any]) -> "UserDataProductPermission":
+        return cls(
+            #keycloak_id=raw["rsid"],
+            #id=raw.get("rsname", "")[3:], #rsname is `dp_{id}`
+            id=raw["rsid"],
+            scopes=[DataProductScope(scope) for scope in raw.get("scopes", [])],
+        )
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "scopes": [s.value for s in self.scopes],
+        }
+
 
 def get_current_user_id(request=None) -> Union[str, None]:
     """Retrieves the ID (username) of the user who made the request
@@ -61,6 +93,18 @@ def get_keycloak_admin():
         realm_name=config['KEYCLOAK_REALM'],
         user_realm_name="master",
         verify=False)
+
+
+def get_keycloak_uma():
+    config = settings.KEYCLOAK_CONFIG
+    keycloak_connection = KeycloakOpenIDConnection(
+                        server_url=config['KEYCLOAK_INTERNAL_SERVER_URL'] + "/auth",
+       			        realm_name=config['KEYCLOAK_REALM'],
+                        client_id=config['KEYCLOAK_CLIENT_ID'],
+                        client_secret_key=config['KEYCLOAK_CLIENT_SECRET_KEY'])	
+    keycloak_uma = KeycloakUMA(connection=keycloak_connection)
+    return keycloak_uma
+
 
 def get_current_user(request):
     current_user = request.current_user
@@ -253,31 +297,85 @@ def get_current_user_teams(current_user_id):
     if len(groups) == 0:
         return []
 
-    teams = [
-        group
-        for group in groups
-        if group.get("path") and group["path"].count("/") > 1
-    ]
+    teams = []
+    for group in groups:
+        if group.get("path") and group["path"].count("/") > 1:
+            # Extract the organization from the path
+            path_parts = group["path"].split("/")
+            organization = path_parts[1] if len(path_parts) > 1 else None
+            # Add the organization field to the team
+            teams.append({
+                "id": group.get("id"),
+                "name": group.get("name"),
+                "path": group.get("path"),
+                "organization": organization,
+            })
+
     return teams
 
-# List Users with their Roles on Data Product
+# Temporary function to fetch users with roles on data product - to be replaced with custom SPI in Keycloak
 def list_users_with_roles_on_data_product(data_product_id):
-    keycloak_admin = get_keycloak_admin()
-    users = keycloak_admin.get_users()
-
-    # Define expected user roles in priority order
-    role_priority = {
-        f"{data_product_id}_owner": "owner",
-        f"{data_product_id}_editor": "editor",
-        f"{data_product_id}_consumer": "consumer",
-        f"{data_product_id}_viewer": "viewer"
+    PERMISSION_HIERARCHY = {
+        "own": ["edit", "consume", "view"],
+        "edit": ["consume", "view"],
+        "consume": ["view"],
+        "view": []
     }
+    users = {}
+    keycloak_admin = get_keycloak_admin()
+    keycloak_uma = get_keycloak_uma()
+
+    def add_permission_to_user(user, permission):
+        if user["id"] not in users:
+            users[user["id"]] = {
+                "user": user,
+                "permissions": [],
+            }
+
+        # add the permission itself
+        if permission not in users[user["id"]]["permissions"]:
+            users[user["id"]]["permissions"].append(permission)
+
+        # add inherited permissions
+        for inherited in PERMISSION_HIERARCHY.get(permission, []):
+            if inherited not in users[user["id"]]["permissions"]:
+                users[user["id"]]["permissions"].append(inherited)
+
+    dp_resource = keycloak_uma.resource_set_read(str(data_product_id))
+
+
+    user_consumers = dp_resource["attributes"].get("user_consumers", [])
+    team_consumers = dp_resource["attributes"].get("team_consumers", [])
+
+    for user_id in user_consumers:
+        user_consumer = keycloak_admin.get_user(user_id)
+        add_permission_to_user(user_consumer, DataProductScope.CONSUME.value)
+
+    for team_id in team_consumers:
+        team_members = keycloak_admin.get_group_members(team_id)
+        for member in team_members:
+            add_permission_to_user(member, DataProductScope.CONSUME.value)
+
+    
+    access_type = dp_resource['attributes'].get("access_type", ["private"])[0]
+    team_id = dp_resource['attributes'].get("team_id", [])[0]
+    team_members = keycloak_admin.get_group_members(team_id)
+    team_admin = get_team_admins(team_id)[0]
+    dp_creator_id = dp_resource['attributes'].get("creator", [""])[0]
+    dp_creator = keycloak_admin.get_user(dp_creator_id)
+
+    add_permission_to_user(dp_creator, DataProductScope.OWN.value)
+    add_permission_to_user(team_admin, DataProductScope.OWN.value)
+
+    if access_type in ["public", "team_only"]:
+        for member in team_members:
+            add_permission_to_user(member, DataProductScope.EDIT.value)
 
     user_roles = []
-    for user in users:
-        # Get user roles and groups from keykloak
-        user_realm_roles = keycloak_admin.get_composite_realm_roles_of_user(user["id"]) or []
-        user_roles_list = {role["name"] for role in user_realm_roles}
+    for data in users.values():
+        user = data["user"]
+    
+        # Get user roles and groups from keycloak
         user_groups = keycloak_admin.get_user_groups(user_id=user["id"])
         # Extract all users' teams and organizations
         user_teams = [
@@ -291,19 +389,16 @@ def list_users_with_roles_on_data_product(data_product_id):
             if 'parentGroup' not in group or group['parentGroup'] == "/"
         ))
 
-        # Extract all permissions (keycloak roles) sorted by priority
-        permissions = [role_name for role, role_name in role_priority.items() if role in user_roles_list]
+        user_roles.append({
+            "user_id": user["id"],
+            "username": user["username"],
+            "permissions": data["permissions"],
+            "user_teams": user_teams or [],
+            "user_organizations": user_organizations or []
+        })
+    return user_roles  
 
-        if permissions:
-            user_roles.append({
-                "user_id": user["id"],
-                "username": user["username"],
-                "permissions": permissions,
-                "user_teams": user_teams or [],
-                "user_organizations": user_organizations or []
-            })
-    return user_roles
-
+    
 
 def assign_role_to_user(user_id, role_name):
     '''Assing a role to a user'''
@@ -399,3 +494,147 @@ def get_user_id_by_username(username: str):
     except Exception as e:
         print(f"error fetching userid for username: '{username}': {e}")
         return None
+
+
+def get_user_dp_permissions(request, data_product_id ="", scopes: list[DataProductScope] = []):
+    try:
+        auth_header = request.META.get('HTTP_AUTHORIZATION').split()
+        token = auth_header[1] if len(auth_header) == 2 else auth_header[0]
+        keycloak_openid = get_keycloak_openid()
+        if not data_product_id and not scopes:
+            result = keycloak_openid.uma_permissions(token,[])
+        else:
+            resource = Resource(data_product_id)
+            permissions = []
+            if scopes:
+                for scope in scopes:
+                    permissions.append(resource(Scope(scope.value)))
+            else:
+                permissions.append(resource)
+            
+            result = keycloak_openid.uma_permissions(token, permissions)
+        return [UserDataProductPermission.from_keycloak(raw) for raw in result]
+    except KeycloakPostError:
+        return []
+    except Exception as e:
+        raise
+
+
+def user_has_dp_permission(request, data_product_id, scope: DataProductScope):
+    if get_user_dp_permissions(request, data_product_id, [scope]):
+        return True
+    return False
+
+
+
+def grant_consume_permission_to_user(user_id, data_product_id):
+    try:
+        # add data_product to user attribute
+        keycloak_admin = get_keycloak_admin()
+        user: Dict[str, Any] = keycloak_admin.get_user(user_id)
+        user_attributes = user.get("attributes", {})
+        user_consumed_products = user_attributes.get("consumed_data_products", [])
+        if str(data_product_id) not in user_consumed_products:
+            user_consumed_products.append(str(data_product_id))
+            user_attributes["consumed_data_products"] = user_consumed_products
+            keycloak_admin.update_user(user["id"], {"attributes": user_attributes})
+        
+        # add consumer to data_product resource attribute
+        keycloak_uma = get_keycloak_uma()
+        resource : Dict = keycloak_uma.resource_set_read(str(data_product_id))
+        resource_consumers = resource["attributes"].get("user_consumers", [])
+        if str(user_id) not in resource_consumers:
+            resource_consumers.append(str(user_id))
+            resource["attributes"]["user_consumers"] = resource_consumers
+            keycloak_uma.resource_set_update(resource["_id"], resource)
+        return True
+    except Exception as e:
+        print(f"Error granting consume permission to user {user_id} for data product {data_product_id}: {e}")
+        return False
+
+
+def revoke_consume_permission_from_user(user_id, data_product_id):
+    try:
+        # remove data_product from user attribute
+        keycloak_admin = get_keycloak_admin()
+        user: Dict[str, Any] = keycloak_admin.get_user(user_id)
+        user_attributes = user.get("attributes", {})
+        user_consumed_products = user_attributes.get("consumed_data_products", [])
+        if str(data_product_id) in user_consumed_products:
+            user_consumed_products.remove(str(data_product_id))
+            user_attributes["consumed_data_products"] = user_consumed_products
+            keycloak_admin.update_user(user["id"], {"attributes": user_attributes})
+        # remove consumer from data_product resource attribute
+        keycloak_uma = get_keycloak_uma()
+        resource : Dict = keycloak_uma.resource_set_read(str(data_product_id))
+        resource_consumers = resource["attributes"].get("user_consumers", [])
+        if str(user_id) in resource_consumers:
+            resource_consumers.remove(str(user_id))
+            resource["attributes"]["user_consumers"] = resource_consumers
+            keycloak_uma.resource_set_update(resource["_id"], resource)
+        return True
+    except Exception as e:
+        print(f"Error revoking consume permission from user {user_id} for data product {data_product_id}: {e}")
+        return False
+
+
+def grant_consume_permission_to_team(team_id, data_product_id):
+    try:
+        # add data_product to team attribute
+        keycloak_admin = get_keycloak_admin()
+        team: Dict[str, Any] = keycloak_admin.get_group(team_id)
+        team_attributes = team.get("attributes", {})
+        team_consumed_products = team_attributes.get("consumed_data_products", [])
+        if str(data_product_id) not in team_consumed_products:
+            team_consumed_products.append(str(data_product_id))
+            team_attributes["consumed_data_products"] = team_consumed_products
+            keycloak_admin.update_group(team["id"], team)
+        # add consumer to data_product resource attribute
+        keycloak_uma = get_keycloak_uma()
+        resource : Dict = keycloak_uma.resource_set_read(str(data_product_id))
+        resource_consumers = resource["attributes"].get("team_consumers", [])
+        if str(team_id) not in resource_consumers:
+            resource_consumers.append(str(team_id))
+            resource["attributes"]["team_consumers"] = resource_consumers
+            keycloak_uma.resource_set_update(resource["_id"], resource)
+        return True
+    except Exception as e:
+        print(f"Error granting consume permission to team {team_id} for data product {data_product_id}: {e}")
+        return False
+
+
+def revoke_consume_permission_from_team(team_id, data_product_id):
+    try:
+        # remove data_product from team attributes
+        keycloak_admin = get_keycloak_admin()
+        team: Dict[str, Any] = keycloak_admin.get_group(team_id)
+        team_attributes = team.get("attributes", {})
+        team_consumed_products = team_attributes.get("consumed_data_products", [])
+        if str(data_product_id) in team_consumed_products:
+            team_consumed_products.remove(str(data_product_id))
+            team_attributes["consumed_data_products"] = team_consumed_products
+            keycloak_admin.update_group(team["id"], team)
+        # remove team from data_product resource attribute
+        keycloak_uma = get_keycloak_uma()
+        resource: Dict = keycloak_uma.resource_set_read(str(data_product_id))
+        resource_consumers = resource["attributes"].get("team_consumers", [])
+        if str(team_id) in resource_consumers:
+            resource_consumers.remove(str(team_id))
+            resource["attributes"]["team_consumers"] = resource_consumers
+            keycloak_uma.resource_set_update(resource["_id"], resource)
+        return True
+    except Exception as e:
+        print(f"Error revoking consume permission from team {team_id} for data product {data_product_id}: {e}")
+        return False
+
+        
+def update_dp_access_type_in_keycloak(data_product: DataProduct, new_access_type: str):
+    try:
+        keycloak_uma = get_keycloak_uma()
+        resource: Dict = keycloak_uma.resource_set_read(str(data_product.id))
+        resource["attributes"]["access_type"] = new_access_type
+        keycloak_uma.resource_set_update(resource["_id"], resource)
+        return True
+    except Exception as e:
+        print(f"Error updating access type for data product {data_product.id} in Keycloak: {e}")
+        return False

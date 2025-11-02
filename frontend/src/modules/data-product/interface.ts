@@ -4,29 +4,17 @@ export interface Tag {
 }
 export interface DataProduct {
   id: string;
+  apiVersion: string;
+  kind: string;
   name: string;
-  description: string;
+  description: Description;
   owner_id: string;
   owner_name: string;
   creation_date: string;
   last_update: string;
-  data: any;
-  quality_metrics: any;
   metadata: any;
-  usage_guidelines: string;
   output_ports: any;
   input_ports: any;
-  discovery_port: {
-    metadata: {
-      tags: string[];
-      schema: {
-        fields: { name: string; type: string }[];
-      };
-      description: string;
-    };
-    accessibility: string;
-    documentation: string;
-  };
   consumers: string;
   data_pipeline: string;
   audit_trail: string;
@@ -40,6 +28,17 @@ export interface DataProduct {
   tags: string[];
   access_type: string;
   enable_preview?: boolean;
+}
+
+export interface DataProductPermission {
+  id: string;
+  scopes: DataProductScope[];
+}
+export enum DataProductScope {
+  view = 'view',
+  edit = 'edit',
+  own = 'own',
+  consume = 'consume',
 }
 
 export interface TagCreateRequest {
@@ -61,31 +60,39 @@ export interface DataProductVersion {
 
 export interface DataProductCreateUpdateRequest {
   id?: string;
+  api_version: string;
+  kind: string;
   name: string;
-  description: string;
+  description: Description;
   owner_id: string;
-  data: any;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
-  quality_metrics: any;
   metadata: any;
-  usage_guidelines: string;
   // Preferred: send the server-side contract reference
-  data_contract_id?: string;
-  data_contract?: any;
   output_ports: any;
   input_ports: any;
-  discovery_port: any;
   consumers: string;
   data_pipeline: string;
   audit_trail: string;
   organization: string;
   team: string;
   team_id: string;
-  domain?: string;
+  domain: string;
   access_type?: string;
   tags: string[];
   enable_preview?: boolean;
+}
+
+export interface Description {
+  purpose: string;
+  limitations: string;
+  usage: string;
+}
+
+export interface Domain {
+  id: string;
+  name: string;
+  description?: string;
 }
 
 export interface DataPreviewColumn {

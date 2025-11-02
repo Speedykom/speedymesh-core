@@ -1,10 +1,11 @@
 import { Divider } from '@tremor/react';
 import History from './History';
 import { useTranslation } from 'react-i18next';
+import { Description } from '@/modules/data-product/interface';
 
 interface OrchestrationProps {
   dagId: string;
-  description: string;
+  description: Description;
   lastParsedTime: string;
   nextDagRun: string;
 }
@@ -35,7 +36,22 @@ export default function Orchestration({
                 Description
               </td>
               <td className="p-3 bg-gray-100 w-3/4 border border-gray-200">
-                {description}
+                {description ? (
+                  <div className="space-y-1">
+                    <p>
+                      <strong>Purpose:</strong> {description.purpose || '—'}
+                    </p>
+                    <p>
+                      <strong>Limitations:</strong>{' '}
+                      {description.limitations || '—'}
+                    </p>
+                    <p>
+                      <strong>Usage:</strong> {description.usage || '—'}
+                    </p>
+                  </div>
+                ) : (
+                  '—'
+                )}
               </td>
             </tr>
             <tr>

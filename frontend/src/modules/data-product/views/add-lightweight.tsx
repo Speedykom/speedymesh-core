@@ -7,7 +7,11 @@ import {
   useCheckDataProductNameQuery,
   useCreateLightweightDataProductMutation,
 } from '../data-product';
-import type { DataProductCreateUpdateRequest, Team } from '../interface';
+import type {
+  DataProductCreateUpdateRequest,
+  Description,
+  Team,
+} from '../interface';
 import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
 import { toast } from 'react-toastify';
@@ -56,7 +60,11 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   // Form data for the lightweight product
   const initialState = {
     name: '',
-    description: '',
+    description: {
+      purpose: '',
+      limitations: '',
+      usage: '',
+    } as Description,
     teamData: { id: '', name: '' } as Team,
     tags: [] as string[],
     scheduleInterval: '',
@@ -168,7 +176,11 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         t('addLightweightProduct.errors.nameAlreadyExists');
     }
 
-    if (!formData.description) {
+    if (
+      !formData.description.purpose &&
+      !formData.description.limitations &&
+      !formData.description.usage
+    ) {
       newErrors.description = t(
         'addLightweightProduct.errors.descriptionRequired'
       );
@@ -230,9 +242,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                 name: formData.contractData.name,
                 version: formData.contractData.version || '1.0.0',
                 description: {
-                  purpose: formData.description || '',
-                  limitations: '',
-                  usage: '',
+                  purpose: formData.description?.purpose ?? '',
+                  limitations: formData.description?.limitations ?? '',
+                  usage: formData.description?.usage ?? '',
                 },
                 status: 'active',
                 team: [],
@@ -308,9 +320,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
           name: formData.contractData.name,
           version: formData.contractData.version || '1.0.0',
           description: {
-            purpose: formData.description || '',
-            limitations: '',
-            usage: '',
+            purpose: formData.description?.purpose ?? '',
+            limitations: formData.description?.limitations ?? '',
+            usage: formData.description?.usage ?? '',
           },
           status: 'active',
           team: [],
@@ -325,6 +337,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
 
       // Create a lightweight data product with minimal required fields
       const lightweightProduct: DataProductCreateUpdateRequest = {
+        api_version: '1.0.0',
+        kind: 'DataProduct',
         name: formData.name,
         description: formData.description,
         team: formData.teamData.name,
@@ -333,21 +347,21 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         // Add pipeline data
         data_pipeline: formData.pipelineData.name, // Using name instead of id as the unique identifier
         // Send only the contract id expected by backend
-        data_contract_id: contractIdToUse,
         // Required fields with default values for lightweight products
         owner_id: '', // Will be set by backend
-        data: {},
         scheduleDate: undefined,
         scheduleInterval: formData.scheduleInterval || '',
-        quality_metrics: {},
         metadata: {},
-        usage_guidelines: '',
-        output_ports: [],
+        output_ports: [
+          {
+            dataContractId: contractIdToUse,
+          },
+        ],
         input_ports: {},
-        discovery_port: {},
         consumers: '',
         audit_trail: '',
         organization: '',
+        domain: '',
         access_type: 'public',
       };
 
@@ -356,6 +370,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         ...lightweightProduct,
         schedule_interval: lightweightProduct.scheduleInterval,
       } as any;
+      delete payloadBody.scheduleInterval;
 
       // Create the lightweight data product (backend triggers DAG)
       const creation = await createLightweightDataProduct(payloadBody)

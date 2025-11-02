@@ -25,10 +25,11 @@ OAUTH_PROVIDERS = [
             "client_id": SUPERSET_KEYCLOAK_CLIENT_ID,
             "client_secret": SUPERSET_KEYCLOAK_CLIENT_SECRET,
             "api_base_url": f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect",
-            "client_kwargs": {"scope": "openid email profile roles"},
+            "client_kwargs": {"scope": "openid email profile roles","prompt": "none"},
             "access_token_url": f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token",
             "authorize_url": f"{SUPERSET_KEYCLOAK_EXTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/auth",
             "server_metadata_url": f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/.well-known/openid-configuration",
         },
+        "custom_redirect": True,
     }
 ]

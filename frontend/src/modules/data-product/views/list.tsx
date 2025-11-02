@@ -519,7 +519,9 @@ export default function DataProductList() {
                   })}
                 </p>
               </div>
+
               <div className="flex gap-3">
+                {/* Cancel */}
                 <Button
                   onClick={toggleMergeMode}
                   disabled={isCreatingProduct}
@@ -527,6 +529,8 @@ export default function DataProductList() {
                 >
                   {t('dataProduct.list.cancelButton')}
                 </Button>
+
+                {/* Merge */}
                 <Button
                   onClick={handleOpenModal}
                   className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
@@ -555,6 +559,11 @@ export default function DataProductList() {
                     setActiveTab('1');
                     setCurrentPage(1);
                   }
+                  if (isMergeMode) {
+                    setIsMergeMode(false);
+                    setSelectedProducts([]);
+                    setAvailableProducts([]);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
@@ -571,6 +580,11 @@ export default function DataProductList() {
                   if (!isCreatingProduct) {
                     setActiveTab('2');
                     setCurrentPage(1);
+                  }
+                  if (isMergeMode) {
+                    setIsMergeMode(false);
+                    setSelectedProducts([]);
+                    setAvailableProducts([]);
                   }
                 }}
               >
@@ -592,6 +606,11 @@ export default function DataProductList() {
                   if (!isCreatingProduct) {
                     setActiveTab('3');
                     setCurrentPage(1);
+                  }
+                  if (isMergeMode) {
+                    setIsMergeMode(false);
+                    setSelectedProducts([]);
+                    setAvailableProducts([]);
                   }
                 }}
               >

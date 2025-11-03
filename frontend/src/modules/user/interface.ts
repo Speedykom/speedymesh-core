@@ -67,6 +67,7 @@ export interface UserTeamsResponse {
   teams: {
     id: string;
     name: string;
+    organization: string;
     path: string;
     parentId: string;
     subGroups: any[];

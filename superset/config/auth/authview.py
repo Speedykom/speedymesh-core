@@ -6,6 +6,8 @@ from flask_appbuilder.views import expose# type: ignore
 from flask_appbuilder._compat import as_unicode# type: ignore
 from flask_login import login_user# type: ignore
 from werkzeug.wrappers import Response as WerkzeugResponse
+from flask_appbuilder.security.utils import generate_random_string
+from flask import url_for
 import logging
 from ..env import *
 
@@ -14,6 +16,33 @@ logger = logging.getLogger(__name__)
 
 
 class CustomAuthOAuthView(AuthOAuthView):
+
+    @expose("/login/")
+    def login(self) -> WerkzeugResponse:
+        provider="keycloak"
+        logger.debug("Provider: %s", provider)
+        if g.user is not None and g.user.is_authenticated:
+            logger.debug("Already authenticated %s", g.user)
+            return redirect(self.appbuilder.get_url_for_index)
+
+        logger.debug("Going to call authorize for: %s", provider)
+        random_state = generate_random_string()
+        state = jwt.encode(
+            request.args.to_dict(flat=False), random_state, algorithm="HS256"
+        )
+        session["oauth_state"] = random_state
+        try:
+            return self.appbuilder.sm.oauth_remotes[provider].authorize_redirect(
+                redirect_uri=url_for(
+                    ".oauth_authorized", provider=provider, _external=True
+                ),
+                state=state.decode("ascii") if isinstance(state, bytes) else state,
+            )
+        except Exception as e:
+            logger.error("Error on OAuth authorize: %s", e)
+            flash(as_unicode(self.invalid_login_message), "warning")
+            return redirect(self.appbuilder.get_url_for_index)
+
     @expose("/oauth-authorized/<provider>")
     def oauth_authorized(self, provider: str) -> WerkzeugResponse:
         logger.debug("Authorized init")

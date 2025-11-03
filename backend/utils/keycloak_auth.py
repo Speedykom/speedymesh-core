@@ -297,11 +297,20 @@ def get_current_user_teams(current_user_id):
     if len(groups) == 0:
         return []
 
-    teams = [
-        group
-        for group in groups
-        if group.get("path") and group["path"].count("/") > 1
-    ]
+    teams = []
+    for group in groups:
+        if group.get("path") and group["path"].count("/") > 1:
+            # Extract the organization from the path
+            path_parts = group["path"].split("/")
+            organization = path_parts[1] if len(path_parts) > 1 else None
+            # Add the organization field to the team
+            teams.append({
+                "id": group.get("id"),
+                "name": group.get("name"),
+                "path": group.get("path"),
+                "organization": organization,
+            })
+
     return teams
 
 # Temporary function to fetch users with roles on data product - to be replaced with custom SPI in Keycloak

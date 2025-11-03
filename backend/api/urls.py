@@ -141,6 +141,9 @@ urlpatterns = [
     # ---------------------- Tags Endpoints -----------------------------------------
     path("tags/", include("tag.urls")),
 
+    # ---------------------- Domain Endpoints ---------------------------------------
+    path("domains/", include("domain.urls")),
+
     # ---------------------- Data Contract Endpoints --------------------------------
     path("datacontract/", include("data_contract.urls")),
 

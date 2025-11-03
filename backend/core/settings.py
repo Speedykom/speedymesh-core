@@ -1,7 +1,17 @@
+import sys
 import os
 import environ
 from pathlib import Path
 from django.core.management.utils import get_random_secret_key
+
+# --- Disable Prometheus during management commands ---
+MANAGEMENT_COMMANDS = {'makemigrations', 'migrate', 'showmigrations', 'createsuperuser', 'collectstatic', 'test', 'create_predefined_domains', 'create_predefined_tags'}
+
+if len(sys.argv) > 1 and sys.argv[1] in MANAGEMENT_COMMANDS:
+    os.environ['ENABLE_PROMETHEUS'] = 'false'
+    PROMETHEUS_EXPORT_MIGRATIONS = False
+else:
+    PROMETHEUS_EXPORT_MIGRATIONS = True
 
 env = environ.Env()
 
@@ -60,6 +70,7 @@ INSTALLED_APPS = [
     "data_product",
     "notification",
     "tag",
+    "domain",
     "data_contract",
     "access_request",
     "organization",

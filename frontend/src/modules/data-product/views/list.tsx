@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import {
@@ -39,8 +39,6 @@ import { DataProductPermission, DataProductScope } from '../interface';
 import { Zap } from 'lucide-react';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
-import { DataProduct } from '../interface';
-import { useGetUserRolesQuery } from '@modules/user/user';
 
 export default function DataProductList() {
   const router = useRouter();
@@ -91,14 +89,20 @@ export default function DataProductList() {
     isError: permissionsError,
   } = useGetDataProductsPermissionsQuery();
 
-  const {
-    data: rolesData,
-    isLoading: rolesLoading,
-    isError: rolesError,
-  } = useGetUserRolesQuery();
+  const hasPermission = useCallback(
+    (product: any, scope: DataProductScope) => {
+      return permissionsData
+        ?.find(
+          (dp_permission: DataProductPermission) =>
+            dp_permission.id === product.id
+        )
+        ?.scopes?.includes(scope);
+    },
+    [permissionsData]
+  );
 
   useEffect(() => {
-    if (!isMergeMode || !DataProduct?.resources?.length || !rolesData?.roles)
+    if (!isMergeMode || !DataProduct?.resources?.length || !permissionsData)
       return;
 
     const { publicRuntimeConfig } = getConfig();
@@ -112,13 +116,9 @@ export default function DataProductList() {
       return;
     }
 
-    const roleSuffixes = ['_owner', '_editor', '_consumer'];
-
-    // Eligible products on this page based on roles
-    const pageProducts = DataProduct.resources.filter((product: any) =>
-      roleSuffixes.some((suffix) =>
-        rolesData.roles.includes(`${product.id}${suffix}`)
-      )
+    // Only products the user can CONSUME
+    const pageProducts = DataProduct.resources.filter((p: any) =>
+      hasPermission(p, DataProductScope.consume)
     );
 
     const toCheck = pageProducts
@@ -130,14 +130,13 @@ export default function DataProductList() {
     (async () => {
       try {
         const results = await Promise.all(
-          toCheck.map(async (p: DataProduct) => {
+          toCheck.map(async (p: { id: string; name: string }) => {
             try {
               const resp = await fetch(
                 `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${encodeURIComponent(p.name)}/`,
                 { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
               );
               if (!resp.ok) return null;
-
               const data = await resp.json();
               return data?.last_segment ? p.id : null;
             } catch (err) {
@@ -161,8 +160,13 @@ export default function DataProductList() {
         console.error('Batch availability check failed', e);
       }
     })();
-  }, [isMergeMode, DataProduct, rolesData, availableProducts]);
-
+  }, [
+    isMergeMode,
+    DataProduct,
+    permissionsData,
+    availableProducts,
+    hasPermission,
+  ]);
   const handleCreationSuccess = () => {
     setIsCreatingProduct(true);
     setCreationSuccess(true);
@@ -179,23 +183,17 @@ export default function DataProductList() {
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
 
-  const hasPermission = (product: any, scope: DataProductScope) => {
-    return permissionsData
-      ?.find(
-        (dp_permission: DataProductPermission) =>
-          dp_permission.id === product.id
-      )
-      ?.scopes?.includes(scope);
-  };
-
-  const hasRole = (role: string) => rolesData?.roles?.includes(role);
-
-  const mergeableProducts = sortedProducts.filter((product) =>
-    ['_owner', '_editor', '_consumer'].some((suffix) =>
-      hasRole(`${product.id}${suffix}`)
-    )
+  const mergeableProducts = useMemo(
+    () =>
+      (DataProduct?.resources ?? []).filter((p: any) =>
+        hasPermission(p, DataProductScope.consume)
+      ),
+    [DataProduct, hasPermission]
   );
+
   const canShowMergeButton = mergeableProducts.length >= 2;
+  // eslint-disable-next-line no-console
+  console.log('mergeableProducts', mergeableProducts);
 
   // Updated filtering logic to use searchQuery from context
   const filteredProducts = sortedProducts
@@ -251,9 +249,9 @@ export default function DataProductList() {
     }
   }, [batchStatusData, setDagStatuses]);
 
-  if (isLoading || permissionsLoading || rolesLoading)
+  if (isLoading || permissionsLoading)
     return <p>{t('dataProduct.list.loading')}</p>;
-  if (isError || permissionsError || rolesError)
+  if (isError || permissionsError)
     return <p>{t('dataProduct.list.errorLoadingData')}</p>;
 
   const openSidebar = () => setSidebarOpen(true);

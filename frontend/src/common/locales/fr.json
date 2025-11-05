@@ -613,6 +613,12 @@
       "successMessage": "Contrat de données mis à jour avec succès",
       "validationError": "Veuillez remplir tous les champs obligatoires"
     },
+    "deleteDataContract": {
+      "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
+      "deleteDataContractError": "Échec de la suppression du contrat de données",
+      "confirmDel": "Confirmer la suppression",
+      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+    },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
     "noContractsAvailableMessage": "Aucune donnée de contrat disponible.",
@@ -1013,7 +1019,8 @@
     "scheduleIntervalRequired": "Intervalle de planification est requis",
     "tagsRequired": "Au moins un tag est requis",
     "domainRequired": "Domaine est requis",
-    "teamRequired": "Équipe est requise"
+    "teamRequired": "Équipe est requise",
+    "RequiredFields": "Veuillez remplir tous les champs obligatoires"
   },
   "footer": {
     "businessAgreement": "Accords de business",

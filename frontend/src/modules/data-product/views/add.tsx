@@ -330,6 +330,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       valid = false;
     }
 
+    if (valid == false) {
+      toast.error(t('errors.RequiredFields'));
+    }
     setErrors(newErrors);
     return valid;
   };

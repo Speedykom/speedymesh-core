@@ -16,7 +16,6 @@ logger = logging.getLogger(__name__)
 
 
 class CustomAuthOAuthView(AuthOAuthView):
-
     @expose("/login/")
     def login(self) -> WerkzeugResponse:
         provider="keycloak"
@@ -42,7 +41,6 @@ class CustomAuthOAuthView(AuthOAuthView):
             logger.error("Error on OAuth authorize: %s", e)
             flash(as_unicode(self.invalid_login_message), "warning")
             return redirect(self.appbuilder.get_url_for_index)
-
     @expose("/oauth-authorized/<provider>")
     def oauth_authorized(self, provider: str) -> WerkzeugResponse:
         logger.debug("Authorized init")

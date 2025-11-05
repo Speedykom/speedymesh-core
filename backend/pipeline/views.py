@@ -393,14 +393,8 @@ class MergePipelineCreateView(APIView):
             data_product_path = f"{owner_id}/{dag_display_name}/{dag_id}.parquet"
             pipeline_input_path = f"external_files/{user_id}/{dag_id}.parquet"
             try:
-                existing_objects = list(client.list_objects("pipelines", prefix=f"external_files/{user_id}/{dag_id}.parquet"))
-                if not existing_objects:
-                    copy_source = CopySource("data-products", data_product_path)
-                    client.copy_object(
-                        "pipelines",
-                        pipeline_input_path,
-                        copy_source,
-                    )
+                copy_source = CopySource("data-products", data_product_path)
+                client.copy_object("pipelines", pipeline_input_path, copy_source)
                 input_paths[dag_id] = f"${{PROJECT_HOME}}/external_files/{dag_id}.parquet"
 
             except Exception as e:

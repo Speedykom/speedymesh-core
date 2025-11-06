@@ -1,6 +1,5 @@
 import React from 'react';
 import { Button, Card, TextInput } from '@tremor/react';
-import { FaArrowsAltH } from 'react-icons/fa';
 import Modal from 'react-modal';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +9,6 @@ interface MergeDataProductModalProps {
   selectedDataProducts: any[];
   handleMerge: () => void;
   isMerging: boolean;
-  harmonizedSchema: any;
   pipelineName: string;
   setPipelineName: (name: string) => void;
   isPipelineNameValid: boolean;
@@ -22,7 +20,6 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
   selectedDataProducts,
   handleMerge,
   isMerging,
-  harmonizedSchema,
   pipelineName,
   setPipelineName,
   isPipelineNameValid,
@@ -65,46 +62,33 @@ const MergeDataProductModal: React.FC<MergeDataProductModalProps> = ({
               ))}
             </div>
 
-            <div className="space-y-1">
-              <Card className="p-4">
-                <div className="flex items-center gap-3">
-                  <FaArrowsAltH size={40} />
-                  <p>{t('mergeDataProductModal.mergeAction')}</p>
-                </div>
-              </Card>
+            <div className="space-y-2 mt-4">
+              <label className="block text-sm font-bold text-gray-700">
+                {t('mergeDataProductModal.mergePipelineName')}
+              </label>
+              <TextInput
+                value={pipelineName}
+                onChange={(e) => setPipelineName(e.target.value)}
+                placeholder={t('mergeDataProductModal.enterPipelineName')}
+                className={`mt-1 p-2 border ${
+                  isPipelineNameValid ? 'border-green-500' : 'border-red-500'
+                } rounded w-full`}
+              />
+              {!isPipelineNameValid && pipelineName.length > 0 && (
+                <p className="text-red-500 text-sm mt-1">
+                  {t('mergeDataProductModal.invalidPipelineName')}
+                </p>
+              )}
             </div>
-
-            {harmonizedSchema && (
-              <div className="space-y-2 mt-4">
-                <label className="block text-sm font-bold text-gray-700">
-                  {t('mergeDataProductModal.mergePipelineName')}
-                </label>
-                <TextInput
-                  value={pipelineName}
-                  onChange={(e) => setPipelineName(e.target.value)}
-                  placeholder={t('mergeDataProductModal.enterPipelineName')}
-                  className={`mt-1 p-2 border ${
-                    isPipelineNameValid ? 'border-green-500' : 'border-red-500'
-                  } rounded w-full`}
-                />
-                {!isPipelineNameValid && pipelineName.length > 0 && (
-                  <p className="text-red-500 text-sm mt-1">
-                    {t('mergeDataProductModal.invalidPipelineName')}
-                  </p>
-                )}
-                <h3 className="text-lg font-bold">
-                  {t('mergeDataProductModal.harmonizedSchema')}
-                </h3>
-                <pre className="bg-gray-100 p-4 text-sm rounded overflow-x-auto max-h-[50vh]">
-                  {JSON.stringify(harmonizedSchema, null, 2)}
-                </pre>
-              </div>
-            )}
           </div>
         </div>
 
         <div className="py-2 flex justify-end space-x-1">
-          <Button variant="primary" onClick={handleMerge} disabled={isMerging}>
+          <Button
+            variant="primary"
+            onClick={handleMerge}
+            disabled={isMerging || selectedDataProducts.length < 2}
+          >
             {isMerging
               ? t('mergeDataProductModal.merging')
               : t('mergeDataProductModal.merge')}

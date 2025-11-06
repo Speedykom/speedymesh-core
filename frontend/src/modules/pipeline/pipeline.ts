@@ -9,6 +9,10 @@ import type {
   TemplateList,
 } from './interface';
 import { processApi } from '../process/process';
+export type MergeProductPayload = {
+  name: string;
+  schema: Record<string, string>; // { fieldName: hopTypeString }
+};
 
 export const pipelineApi = createApi({
   reducerPath: 'pipelineApi',
@@ -92,9 +96,7 @@ export const pipelineApi = createApi({
       any,
       {
         name: string;
-        harmonizedSchema: any;
-        transforms: any;
-        dataProducts: any;
+        dataProducts: MergeProductPayload[];
       }
     >({
       query: (body) => ({

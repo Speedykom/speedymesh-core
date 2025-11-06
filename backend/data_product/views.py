@@ -37,7 +37,7 @@ from drf_yasg import openapi
 from utils.minio import client
 from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
 from utils.yaml_generator import DataProductYamlGenerator
-from utils.hop_pipeline_generator import generate_hop_pipeline, validate_transforms
+from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.keycloak_auth import (
     DataProductScope,
     user_has_dp_permission,

@@ -60,9 +60,7 @@ export default function ContractCard({
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error(error);
-      toast.success(
-        t('dataContract.deleteDataContract.deleteDataContractError')
-      );
+      toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
     }
   };
 

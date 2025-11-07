@@ -4,7 +4,7 @@ from .views import TemplateView, PipelineDeleteView, PipelineUploadView, Pipelin
 urlpatterns = [
     #List of pipelines
     path("", PipelineListView.as_view()),
-    path("list/", PipelineListView.as_view()),
+    path("list", PipelineListView.as_view()),
     path("list/<str:query>", PipelineListView.as_view()),
     #Single pipeline
     path("<str:name>", PipelineDetailView.as_view()),

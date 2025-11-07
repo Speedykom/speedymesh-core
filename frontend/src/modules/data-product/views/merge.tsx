@@ -1,13 +1,12 @@
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@tremor/react';
 import MergeDataProductModal from '../../../common/components/DataProductsView/MergeDialog';
-import HarmonizationModal from '../../../common/components/DataProductsView/HarmonizationModal';
-import TransformModal from '../../../common/components/DataProductsView/TransformModal';
 import { toast, Slide } from 'react-toastify';
 import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
+import getConfig from 'next/config';
+import secureLocalStorage from 'react-secure-storage';
 
 interface MergeDataProductProps {
   selectedProducts: any[];
@@ -27,17 +26,7 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
   handleCloseModal,
 }) => {
   const { t } = useTranslation();
-  const [isHarmonizationModalOpen, setIsHarmonizationModalOpen] =
-    useState(false);
-  const [isTransformModalOpen, setIsTransformModalOpen] = useState(false);
   const [mergePipeline, { isLoading: isMerging }] = useMergePipelineMutation();
-  const [selectedDimension, setSelectedDimension] = useState<string | null>(
-    null
-  );
-  const [storedTransforms, setStoredTransforms] = useState<Record<string, any>>(
-    {}
-  );
-  const [harmonizedSchema, setHarmonizedSchema] = useState<any>(null);
   const [pipelineName, setPipelineName] = useState('');
   const [pipelineNameError, setPipelineNameError] = useState<string | null>(
     null
@@ -58,56 +47,26 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     setPipelineNameError(validatePipelineName(newName));
   };
 
-  const handleOpenHarmonizationModal = useCallback(() => {
-    setIsHarmonizationModalOpen(true);
-  }, []);
-
-  const handleCloseHarmonizationModal = useCallback(() => {
-    setIsHarmonizationModalOpen(false);
-  }, []);
-
-  const handleOpenTransformModal = useCallback((dimension: string) => {
-    setSelectedDimension(dimension);
-    setIsTransformModalOpen(true);
-  }, []);
-
-  const handleCloseTransformModal = useCallback(() => {
-    setSelectedDimension(null);
-    setIsTransformModalOpen(false);
-  }, []);
-
-  const handleMerge = async () => {
-    if (selectedProducts.length < 2) {
-      toast.error(t('dataProductMerge.errors.selectAtLeastTwo'), {
-        position: 'bottom-right',
-        autoClose: 2000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: false,
-        progress: undefined,
-        theme: 'colored',
-        transition: Slide,
-      });
-      return;
-    }
-
-    handleOpenHarmonizationModal();
-  };
-
   const showToast = (type: 'success' | 'error', message: string) => {
     toast[type](message, {
       position: 'bottom-right',
       autoClose: 2000,
+      hideProgressBar: true,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: false,
+      progress: undefined,
+      theme: 'colored',
+      transition: Slide,
     });
   };
 
-  const finalizeMerge = async () => {
-    if (!harmonizedSchema) {
-      showToast('error', t('dataProductMerge.errors.noHarmonizedSchema'));
-      return;
-    }
+  const resetMergeState = () => {
+    setPipelineName('');
+    setPipelineNameError(null);
+  };
 
+  const handleMerge = async () => {
     const nameError = validatePipelineName(pipelineName);
     if (nameError) {
       setPipelineNameError(nameError);
@@ -116,12 +75,51 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
     }
 
     try {
+      const { publicRuntimeConfig } = getConfig();
+      const tokens = secureLocalStorage.getItem('tokens') as {
+        accessToken: string;
+      };
+
+      // Fetch schema for each product
+      const productsWithSchema = await Promise.all(
+        selectedProducts.map(async (p) => {
+          try {
+            const resp = await fetch(
+              `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${encodeURIComponent(p.name)}/`,
+              { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
+            );
+            let schema = {};
+            if (resp.ok) {
+              const data = await resp.json();
+              schema = {
+                dimensions: data?.last_segment?.dimensions || [],
+                measures: data?.last_segment?.measures || [],
+              };
+            }
+            return { name: p.name, schema };
+          } catch {
+            return { name: p.name, schema: {} };
+          }
+        })
+      );
+
       const response = await mergePipeline({
         name: pipelineName,
-        harmonizedSchema: harmonizedSchema,
-        transforms: Object.values(storedTransforms),
-        dataProducts: selectedProducts.map((p) => ({ name: p.name })),
+        dataProducts: productsWithSchema,
       });
+
+      if (
+        'error' in response &&
+        'status' in response.error &&
+        response.error.status === 409
+      ) {
+        showToast(
+          'error',
+          t('dataProductMerge.errors.alreadyExists') ||
+            `Pipeline "${pipelineName}" already exists`
+        );
+        return;
+      }
 
       if ('data' in response && response.data.status === 'Success') {
         showToast('success', t('dataProductMerge.success.pipelineCreated'));
@@ -130,61 +128,27 @@ const MergeDataProduct: React.FC<MergeDataProductProps> = ({
         showToast('error', t('dataProductMerge.errors.mergeFailed'));
       }
     } catch (error) {
-      console.error('Error in finalizeMerge:', error);
+      console.error('Error in handleMerge:', error);
       showToast('error', t('dataProductMerge.errors.mergeFailed'));
     }
   };
 
-  const handleTransformApply = (dimension: string, transform: any) => {
-    console.log(`Applying transform to ${dimension}:`, transform);
-
-    setStoredTransforms((prev) => {
-      const updatedTransforms = { ...prev, [dimension]: transform };
-      console.log('Updated Stored Transforms:', updatedTransforms);
-
-      return updatedTransforms;
-    });
-  };
-
-  const storedTransformsSet = new Set<string>(Object.keys(storedTransforms));
-
-  const handleTransformAppliedWrapper = (dimension: string) => {
-    handleTransformApply(dimension, storedTransforms[dimension]);
-  };
-
-  const handleHarmonizationComplete = (harmonizedSchema: any) => {
-    setHarmonizedSchema(harmonizedSchema);
-    setIsHarmonizationModalOpen(false);
+  const handleCloseMergeModal = () => {
+    resetMergeState();
+    handleCloseModal();
   };
 
   return (
     <div className="p-6 relative">
       <MergeDataProductModal
         isOpen={isModalOpen}
-        onClose={handleCloseModal}
+        onClose={handleCloseMergeModal}
         selectedDataProducts={selectedProducts}
-        handleMerge={harmonizedSchema ? finalizeMerge : handleMerge}
+        handleMerge={handleMerge}
         isMerging={isMerging}
-        harmonizedSchema={harmonizedSchema}
         pipelineName={pipelineName}
         setPipelineName={handlePipelineNameChange}
         isPipelineNameValid={!pipelineNameError}
-      />
-      <HarmonizationModal
-        isOpen={isHarmonizationModalOpen}
-        onClose={handleCloseHarmonizationModal}
-        selectedDataProducts={selectedProducts}
-        isMerging={isMerging}
-        handleConflictResolution={handleOpenTransformModal}
-        storedTransforms={storedTransforms}
-        onTransformApplied={handleTransformAppliedWrapper}
-        onHarmonizationComplete={handleHarmonizationComplete}
-      />
-      <TransformModal
-        isOpen={isTransformModalOpen}
-        onClose={handleCloseTransformModal}
-        dimension={selectedDimension || ''}
-        onApply={handleTransformApply}
       />
     </div>
   );

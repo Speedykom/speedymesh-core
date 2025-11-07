@@ -929,9 +929,10 @@
     "errors": {
       "invalidCharacters": "Le nom du pipeline contient des caractères invalides",
       "mergeFailed": "Échec de la création du pipeline de fusion",
-      "noHarmonizedSchema": "Aucun schéma harmonisé trouvé",
+      "alreadyExists": "Un pipeline portant le même nom existe déjà.",
       "pipelineRequired": "Le nom du pipeline est requis",
-      "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner"
+      "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner",
+      "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
       "pipelineCreated": "pipeline de fusion cree avec succes!"
@@ -1027,24 +1028,6 @@
     "learnMore": "Savoir plus",
     "privacy": "Confidentialité",
     "termsOfService": "Conditions d'utilisation"
-  },
-  "harmonizationModal": {
-    "cancel": "Annuler",
-    "dimensions": "Dimensions",
-    "error": "Erreur",
-    "fetchError": "Échec de la récupération des données",
-    "loading": "Chargement des sources de données...",
-    "mergeConflicts": "Conflits de Fusion",
-    "mergeSuccess": "Les schémas sont compatibles, fusion réussie !",
-    "merging": "Fusion en cours...",
-    "missingInProduct1": "Manquant dans le Produit 1",
-    "missingInProduct2": "Manquant dans le Produit 2",
-    "noDimensions": "Aucune dimension disponible",
-    "proceed": "Continuer vers le Résultat Fusionné",
-    "selectDimensions": "Sélectionnez les dimensions à harmoniser entre les produits de données.",
-    "title": "Harmonisation du Schéma",
-    "transform": "Transformer",
-    "unknownError": "Erreur inconnue"
   },
   "home": {
     "favorite_dashboard": "Tableaux de bord favoris",
@@ -1191,10 +1174,8 @@
     "cancel": "Annuler",
     "description": "Vous allez fusionner les produits de données suivants.",
     "enterPipelineName": "Entrez le nom du pipeline",
-    "harmonizedSchema": "Schéma Harmonisé",
     "invalidPipelineName": "Caractères invalides. Le nom du pipeline doit contenir uniquement des caractères alphanumériques, des tirets, des points et des underscores.",
     "merge": "Fusionner",
-    "mergeAction": "Fusionner les produits de données sélectionnés.",
     "mergePipelineName": "Nom du Pipeline de Fusion",
     "merging": "Fusion en cours...",
     "selectedDataProducts": "Produits de Données Sélectionnés",

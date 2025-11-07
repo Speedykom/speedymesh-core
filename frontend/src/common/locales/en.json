@@ -927,9 +927,10 @@
     "errors": {
       "invalidCharacters": "Pipeline name contains invalid characters",
       "mergeFailed": "Failed to create merge pipeline.",
-      "noHarmonizedSchema": "No harmonized schema found.",
+      "alreadyExists": "A pipeline with the same name already exists.",
       "pipelineRequired": "Pipeline name is required",
-      "selectAtLeastTwo": "Please select at least two data products to merge."
+      "selectAtLeastTwo": "Please select at least two data products to merge.",
+      "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
       "pipelineCreated": "Merge pipeline created successfully!"
@@ -1025,24 +1026,6 @@
     "learnMore": "Learn More",
     "privacy": "Privacy",
     "termsOfService": "Terms of Service"
-  },
-  "harmonizationModal": {
-    "cancel": "Cancel",
-    "dimensions": "Dimensions",
-    "error": "Error",
-    "fetchError": "Failed to fetch data",
-    "loading": "Loading data sources...",
-    "mergeConflicts": "Merge Conflicts",
-    "mergeSuccess": "Schemas are compatible, merging completed successfully!",
-    "merging": "Merging...",
-    "missingInProduct1": "Missing in Product 1",
-    "missingInProduct2": "Missing in Product 2",
-    "noDimensions": "No dimensions available",
-    "proceed": "Proceed to Merged Result",
-    "selectDimensions": "Select the dimensions to harmonize across data products.",
-    "title": "Schema Harmonization",
-    "transform": "Transform",
-    "unknownError": "Unknown error"
   },
   "home": {
     "favorite_dashboard": "Favorite Dashboards",
@@ -1189,10 +1172,8 @@
     "cancel": "Cancel",
     "description": "You are about to merge the following data products.",
     "enterPipelineName": "Enter pipeline name",
-    "harmonizedSchema": "Harmonized Schema",
     "invalidPipelineName": "Invalid characters. Pipeline name must consist exclusively of alphanumeric characters, dashes, dots, and underscores.",
     "merge": "Merge",
-    "mergeAction": "Merge the selected data products.",
     "mergePipelineName": "Merge Pipeline Name",
     "merging": "Merging...",
     "selectedDataProducts": "Selected Data Products",

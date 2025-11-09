@@ -1,22 +1,18 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_current_user, assign_role_to_team, assign_role_to_user, get_current_user_profile, grant_consume_permission_to_team, grant_consume_permission_to_user, revoke_consume_permission_from_team, revoke_consume_permission_from_user, revoke_role_from_user, revoke_role_from_team, get_team_admins, user_has_dp_permission
+from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_current_user, get_current_user_profile, grant_consume_permission_to_team, grant_consume_permission_to_user, revoke_consume_permission_from_team, revoke_consume_permission_from_user, revoke_role_from_user, revoke_role_from_team, get_team_admins, user_has_dp_permission
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest
 from data_product.models import DataProduct
 from uuid import UUID
-from django.core.serializers import serialize
 import json
 import os
 import smtplib
 from email.mime.text import MIMEText
 from jinja2 import Template
 from .constants import *
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from uuid import UUID
-from data_product.models import DataProduct
-from data_product.serializers import DataProductSerializer
 from django.core.exceptions import ObjectDoesNotExist
+from uuid import UUID
 from keycloak.exceptions import KeycloakError
 from rest_framework.response import Response
 from django.core.mail import send_mail

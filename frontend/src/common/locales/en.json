@@ -345,7 +345,8 @@
     "published": "Published",
     "save": "Save",
     "saving": "saving",
-    "checking": "checking..."
+    "checking": "checking...",
+    "notSet": "Not Set"
   },
   "contractCard": {
     "consumer": "Consumer",
@@ -713,6 +714,7 @@
       "tags": "Tags",
       "domain": "Domain",
       "team": "Team",
+      "teamInfo": "The owning team of this Data Product",
       "organization": "Organization",
       "selectDomain": "Select Domain",
       "failedToLoadDomains": "Failed to load domains"

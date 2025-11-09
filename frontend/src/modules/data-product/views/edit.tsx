@@ -51,8 +51,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const [updateDataProduct] = useUpdateDataProductMutation();
 
   // Fetch tags and allow tag creation
-  const { data = [], isLoading: isTagsLoading } = useGetTagsQuery();
-  const tags: Tag[] = data && Array.isArray(data.tags) ? data.tags : [];
+  const { data = { tags: [] }, isLoading: isTagsLoading } = useGetTagsQuery();
+  const tags: Tag[] = Array.isArray(data.tags) ? data.tags : [];
+
   const {
     data: domains,
     isLoading: isDomainsLoading,
@@ -84,11 +85,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       usage: '',
     } as Description,
     access_type: '',
-    teamData: { id: '', name: '' } as Team,
-    organization: '',
-    input_ports: [] as string[],
-    scheduleDate: undefined as Date | undefined,
-    scheduleInterval: '',
     domain: '',
     tags: [] as string[],
   });
@@ -100,12 +96,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   };
 
   const [errors, setErrors] = useState({
-    id: '',
-    name: '',
-    input_ports: '',
-    scheduleDate: '',
-    scheduleInterval: '',
-    dataContract: '',
     access_type: '',
     description: '',
     tags: '',
@@ -126,17 +116,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           limitations: '',
           usage: '',
         },
-        input_ports: formDataInput.input_ports || [],
-        scheduleDate: formDataInput.scheduleDate || undefined,
-        scheduleInterval: formDataInput.scheduleInterval || '',
         access_type: formDataInput.access_type || '',
         tags: formDataInput.metadata || [],
         domain: formDataInput.domain || '',
-        teamData: {
-          id: formDataInput.team_id || '',
-          name: formDataInput.team || '',
-        },
-        organization: formDataInput.organization || '',
       }));
     }
   }, [isOpen, formDataInput]);
@@ -165,37 +147,21 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   const validatePage1 = () => {
     let valid = true;
     const newErrors: typeof errors = {
-      id: '',
-      name: '',
-      input_ports: '',
-      scheduleDate: '',
-      scheduleInterval: '',
-      dataContract: '',
-      // accessRole: '',
-      //dataContract: '',
       access_type: '',
       description: '',
       tags: '',
       domain: '',
     };
 
-    if (!formData.name) {
-      newErrors.name = t('errors.nameRequired');
-      valid = false;
-    }
-
-    if (!formData.scheduleDate) {
-      newErrors.scheduleDate = t('errors.dateRequired');
-      valid = false;
-    }
-    if (!formData.scheduleInterval) {
-      newErrors.scheduleInterval = t('errors.scheduleIntervalRequired');
-      valid = false;
-    }
-    if (!formData.description) {
+    if (
+      !formData.description.purpose &&
+      !formData.description.limitations &&
+      !formData.description.usage
+    ) {
       newErrors.description = t('errors.descriptionRequired');
       valid = false;
     }
+
     if (formData.tags.length === 0) {
       newErrors.tags = t('errors.tagsRequired');
       valid = false;
@@ -240,24 +206,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
             ? formData.access_type
             : formDataInput.access_type,
         description: formData.description,
-        input_ports: [
-          {
-            source: 'Operational System A',
-          },
-        ],
-        metadata: formData.tags,
         tags: formData.tags,
-        consumers: 'healthcare_providers',
-        data_pipeline: formDataInput.data_pipeline,
-        audit_trail:
-          'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
-        organization: formData.organization,
-        team: formData.teamData.name,
-        team_id: formData.teamData.id,
         domain: formData.domain,
-        output_ports: [
-          { dataContractId: selectedContractId ? selectedContractId : '' },
-        ],
       };
 
       updateDataProduct({ id: formData.id, data: newDataProduct })
@@ -411,9 +361,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     placeholder={t('dataProduct.add.name')}
                     readOnly
                   />
-                  {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                  )}
                 </div>
                 <div className="space-y-2">
                   <h3 className="font-medium text-sm text-gray-600">

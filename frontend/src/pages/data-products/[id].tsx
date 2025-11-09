@@ -39,7 +39,7 @@ import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
-import { DataProductScope } from '@/modules/data-product/interface';
+import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -390,7 +390,11 @@ export default function DataProductDetailsPage() {
                 dataProduct={dataProduct}
                 buttonRef={shareButtonRef}
                 dataProductId={id as string}
-                ownerId={dataProduct.owner_id}
+                ownerId={
+                  dataProduct.team?.members?.find(
+                    (m: TeamMember) => m.role === 'owner'
+                  )?.id
+                }
               />
             )}
 

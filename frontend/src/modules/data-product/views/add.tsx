@@ -304,11 +304,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
       valid = false;
     }
 
-    if (formData.access_type !== 'private') {
-      if (formData.teamData.id === '' || formData.teamData.name === '') {
-        newErrors.teamData = t('errors.teamRequired');
-        valid = false;
-      }
+    if (!formData.teamData?.id || !formData.teamData?.name) {
+      newErrors.teamData = t('errors.teamRequired');
+      valid = false;
     }
 
     if (
@@ -355,10 +353,13 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
     try {
       const formattedScheduleDate = formData.scheduleDate || undefined;
+      const teamPayload: Team = {
+        id: formData.teamData.id,
+        name: formData.teamData.name,
+        members: [], // backend will append owner
+      };
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
-        api_version: '1.0.0',
-        kind: 'DataProduct',
         description: formData.description,
         input_ports: [
           {
@@ -367,7 +368,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         ],
         scheduleDate: formattedScheduleDate,
         scheduleInterval: formData.scheduleInterval,
-        owner_id: '', // Will be set by backend
         metadata: formData.tags,
         tags: formData.tags,
         consumers: 'healthcare_providers',
@@ -375,8 +375,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         audit_trail:
           'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: formData.organization,
-        team: formData.teamData.name,
-        team_id: formData.teamData.id,
+        team: teamPayload,
         domain: formData.domain,
         access_type: formData.access_type,
         output_ports: [
@@ -948,9 +947,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       value={formData.access_type}
                       onValueChange={(value) => {
                         handleInputChange('access_type', value);
-                        if (value === 'private') {
-                          handleInputChange('teamData', { id: '', name: '' });
-                        }
                         // Ensure preview is only enabled for public access
                         if (value !== 'public' && formData.enable_preview) {
                           handleInputChange('enable_preview', false);
@@ -1071,100 +1067,95 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   </motion.div>
 
                   {/* Team */}
-                  {formData.access_type !== 'private' && (
-                    <motion.div
-                      className="space-y-2"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.7 }}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <Users className="w-4 h-4 text-primary-600" />
-                        <h3 className="font-medium text-sm text-gray-700">
-                          {t('dataProduct.add.team')}
-                          <span className="text-red-500 ml-1">*</span>
-                        </h3>
-                      </div>
-                      <Controller
-                        name="team"
-                        control={control}
-                        defaultValue={''}
-                        render={({ field: { onChange, value, ...field } }) => {
-                          const getSelectedTeam = (
-                            teamId: string | undefined
-                          ) =>
-                            teamsList?.teams?.find(
-                              (team) => team.id === teamId
-                            );
-                          const selectedTeam = getSelectedTeam(value?.id);
-                          return (
-                            <>
-                              <SearchSelect
-                                {...field}
-                                value={selectedTeam ? selectedTeam.id : ''}
-                                onChange={(selectedTeamId) => {
-                                  const teamId =
-                                    selectedTeamId as unknown as string;
-                                  const selectedTeam = getSelectedTeam(teamId);
-                                  if (selectedTeam) {
-                                    const teamData = {
-                                      id: selectedTeam.id,
-                                      name: selectedTeam.name,
-                                    };
-                                    onChange(teamData);
-                                    handleInputChange('teamData', teamData);
-                                    handleInputChange(
-                                      'organization',
-                                      selectedTeam.organization
-                                    );
-                                    formData.teamData = teamData;
-                                  }
-                                }}
-                                placeholder={t(
-                                  'dataProduct.add.searchAndSelectTeam'
-                                )}
-                                className="transition-all duration-200 hover:border-primary-300"
-                              >
-                                {teamsList?.teams?.map((team) => (
-                                  <SearchSelectItem
-                                    key={team.id}
-                                    value={team.id}
-                                  >
-                                    {team.name}
-                                  </SearchSelectItem>
-                                ))}
-                              </SearchSelect>
-                              {formData.organization && (
-                                <motion.div
-                                  className="flex items-center space-x-2 mt-2"
-                                  initial={{ opacity: 0, y: 20 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  transition={{ delay: 0.2 }}
-                                >
-                                  <Building className="w-4 h-4 text-primary-600" />
-                                  <h3 className="font-medium text-sm text-gray-700">
-                                    {t('dataProduct.add.organization')}:
-                                  </h3>
-                                  <p className="text-sm text-gray-600">
-                                    {formData.organization}
-                                  </p>
-                                </motion.div>
+                  <motion.div
+                    className="space-y-2"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.7 }}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Users className="w-4 h-4 text-primary-600" />
+                      <h3 className="font-medium text-sm text-gray-700">
+                        {t('dataProduct.add.team')}
+                        <span className="text-red-500 ml-1">*</span>
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        {t('dataProduct.add.teamInfo')}
+                      </p>
+                    </div>
+                    <Controller
+                      name="team"
+                      control={control}
+                      defaultValue={''}
+                      render={({ field: { onChange, value, ...field } }) => {
+                        const getSelectedTeam = (teamId: string | undefined) =>
+                          teamsList?.teams?.find((team) => team.id === teamId);
+                        const selectedTeam = getSelectedTeam(value?.id);
+                        return (
+                          <>
+                            <SearchSelect
+                              {...field}
+                              value={selectedTeam ? selectedTeam.id : ''}
+                              onChange={(selectedTeamId) => {
+                                const teamId =
+                                  selectedTeamId as unknown as string;
+                                const selectedTeam = getSelectedTeam(teamId);
+                                if (selectedTeam) {
+                                  const teamData = {
+                                    id: selectedTeam.id,
+                                    name: selectedTeam.name,
+                                    members: [],
+                                  };
+                                  onChange(teamData);
+                                  handleInputChange('teamData', teamData);
+                                  handleInputChange(
+                                    'organization',
+                                    selectedTeam.organization
+                                  );
+                                  formData.teamData = teamData;
+                                }
+                              }}
+                              placeholder={t(
+                                'dataProduct.add.searchAndSelectTeam'
                               )}
-                            </>
-                          );
-                        }}
-                      />
-                      {errors.teamData && (
-                        <motion.p
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="text-red-500 text-xs"
-                        >
-                          {errors.teamData}
-                        </motion.p>
-                      )}
-                    </motion.div>
-                  )}
+                              className="transition-all duration-200 hover:border-primary-300"
+                            >
+                              {teamsList?.teams?.map((team) => (
+                                <SearchSelectItem key={team.id} value={team.id}>
+                                  {team.name}
+                                </SearchSelectItem>
+                              ))}
+                            </SearchSelect>
+                            {formData.organization && (
+                              <motion.div
+                                className="flex items-center space-x-2 mt-2"
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: 0.2 }}
+                              >
+                                <Building className="w-4 h-4 text-primary-600" />
+                                <h3 className="font-medium text-sm text-gray-700">
+                                  {t('dataProduct.add.organization')}:
+                                </h3>
+                                <p className="text-sm text-gray-600">
+                                  {formData.organization}
+                                </p>
+                              </motion.div>
+                            )}
+                          </>
+                        );
+                      }}
+                    />
+                    {errors.teamData && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="text-red-500 text-xs"
+                      >
+                        {errors.teamData}
+                      </motion.p>
+                    )}
+                  </motion.div>
 
                   <motion.div
                     className="space-y-2"

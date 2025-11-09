@@ -344,7 +344,8 @@
     "published": "Publié",
     "save": "Enregistrer",
     "saving": "enregistrement",
-    "checking": "vérification..."
+    "checking": "vérification...",
+    "notSet": "Non défini"
   },
   "contractCard": {
     "consumer": "Consommateur",
@@ -711,6 +712,7 @@
       "tags": "Tags",
       "domain": "Domaine",
       "team": "Équipe",
+      "teamInfo": "L'equipe proprietaire de ce produit de données.",
       "organization": "Organisation",
       "selectDomain": "Sélectionnez un domaine",
       "failedToLoadDomains": "Impossible de charger les domaines"

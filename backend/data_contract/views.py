@@ -667,9 +667,11 @@ class MinioWebhookView(APIView):
                 user_id, data_product_name = match.groups()
                 # Fetch data product and trigger validation
                 try:
-                    data_product = DataProductModel.objects.get(
-                        owner_id=user_id,
-                        name=data_product_name,
+                    data_product = (
+                        DataProductModel.objects.get(
+                            team__members__contains=[{"role": "owner", "id": str(user_id)}],
+                            name=data_product_name,
+                        )
                     )
                     output_ports = data_product.output_ports
                     # identify assoacited data-contract

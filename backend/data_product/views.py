@@ -498,6 +498,7 @@ class DataProductViewSet(ViewSet):
 
                     # Update team object
                     data_product.team = team
+                    data_product.save(update_fields=["team"])
                 
                 # Use the pipeline name provided in the request (required by serializer)
                 pipeline_name = data_product.data_pipeline

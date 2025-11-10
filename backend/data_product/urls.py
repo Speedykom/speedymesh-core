@@ -71,4 +71,7 @@ urlpatterns = [
 
     # Retrieve the Validation Result(s) of a specific data-product
     path("/<str:pk>/validation-results/", ValidationResultsView.as_view(), name='data-product-validation-results'),
+
+    # Verify non-empty Parquet file for the data product in MinIO
+    path("/<str:pk>/has-data/", DataProductViewSet.as_view({'get': 'has_data'}), name="data-product-has-data"),
 ]

@@ -669,7 +669,7 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
 
         object_key = self._parquet_object_key(dp)
-        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
 
         try:
             stat = client.stat_object(bucket_name, object_key)

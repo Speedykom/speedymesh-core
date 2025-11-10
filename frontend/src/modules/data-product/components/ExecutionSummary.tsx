@@ -54,8 +54,8 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
       );
     }
     // if only one has a start date, it comes first
-    if (a.start_date && !b.start_date) return -1;
-    if (!a.start_date && b.start_date) return 1;
+    if (a.start_date) return -1;
+    if (b.start_date) return 1;
 
     // otherwise keep original order
     return 0;

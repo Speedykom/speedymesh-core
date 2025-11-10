@@ -24,6 +24,7 @@ import {
   useGetTagsQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
+  useGetDataProductHasDataQuery,
 } from '@/modules/data-product/data-product';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
@@ -78,7 +79,6 @@ export default function GeneralDataProducts({
     }
     subscribeToDataProduct(dataProduct.id);
     onValidationUpdate(handleValidationUpdate);
-    setIsValidationPending(true);
     return () => {
       offValidationUpdate(handleValidationUpdate);
       setIsValidationPending(false);
@@ -105,10 +105,23 @@ export default function GeneralDataProducts({
     },
     {
       skip: !dataProduct.id,
-      refetchOnMountOrArgChange: true,
-      refetchOnFocus: true,
+      refetchOnMountOrArgChange: false,
+      refetchOnFocus: false,
       refetchOnReconnect: true,
     }
+  );
+
+  const shouldCheckHasData =
+    !isValidationLoading &&
+    !isValidationPending &&
+    !validationResult &&
+    !validationError;
+
+  const { data: hasDataResp } = useGetDataProductHasDataQuery(
+    {
+      dataProductId: dataProduct.id,
+    },
+    { skip: !shouldCheckHasData }
   );
 
   const {
@@ -122,8 +135,8 @@ export default function GeneralDataProducts({
     },
     {
       skip: !dataProduct.id,
-      refetchOnMountOrArgChange: true,
-      refetchOnFocus: true,
+      refetchOnMountOrArgChange: false,
+      refetchOnFocus: false,
       refetchOnReconnect: true,
     }
   );
@@ -142,11 +155,16 @@ export default function GeneralDataProducts({
     if (isValidationPending) {
       const timeout = setTimeout(() => {
         setIsValidationPending(false);
-        refetch();
+        dispatch(
+          dataProductApi.util.invalidateTags([
+            { type: 'ValidationResult', id: dataProduct.id },
+            { type: 'ValidationHistory', id: dataProduct.id },
+          ])
+        );
       }, 30000);
       return () => clearTimeout(timeout);
     }
-  }, [isValidationPending, refetch]);
+  }, [isValidationPending, dispatch, dataProduct.id]);
 
   const { data } = useGetDagByIdQuery(dataProduct.name);
   const formattedNextExecution =
@@ -352,6 +370,10 @@ export default function GeneralDataProducts({
                     {validationError ? (
                       <p className="text-sm text-red-500">
                         {t('dataProductDetails.errorLoadingValidationResult')}
+                      </p>
+                    ) : hasDataResp?.has_data === false ? (
+                      <p className="text-sm text-gray-700">
+                        {t('dataProductDetails.noValidationResultNoData')}
                       </p>
                     ) : (
                       <p className="text-sm text-gray-700">

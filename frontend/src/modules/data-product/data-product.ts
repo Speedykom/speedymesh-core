@@ -286,6 +286,16 @@ export const dataProductApi: any = createApi({
         { type: 'ValidationHistory', id: dataProductId },
       ],
     }),
+    getDataProductHasData: builder.query<
+      { hasData: boolean },
+      { dataProductId: string }
+    >({
+      query: ({ dataProductId }) => `/dataproduct/${dataProductId}/has-data/`,
+      providesTags: (result, error, { dataProductId }) => [
+        { type: 'DataProduct', id: dataProductId },
+      ],
+      keepUnusedDataFor: 0,
+    }),
     getDataProductExposures: builder.query<
       DataProductExposureEnhanced[],
       string
@@ -476,6 +486,7 @@ export const {
   useListDomainsQuery,
   useGetLatestValidationResultQuery,
   useGetValidationHistoryQuery,
+  useGetDataProductHasDataQuery,
   useGetDataProductExposuresQuery,
   useCreateExposureMutation,
   useGetExposureDetailsQuery,

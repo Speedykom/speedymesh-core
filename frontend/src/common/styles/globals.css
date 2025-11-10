@@ -25,11 +25,9 @@ body {
   border: none;
 }
 
-
 .react-flow__handle {
   opacity: 0;
 }
-
 
 .react-datepicker-wrapper {
   width: 100%;

@@ -46,10 +46,20 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     });
 
   const allTasks = taskData?.tasks || [];
-  const sortedTasks = [...allTasks].sort(
-    (a, b) =>
-      new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-  );
+  const sortedTasks = [...allTasks].sort((a, b) => {
+    // if both have start dates, sort by time
+    if (a.start_date && b.start_date) {
+      return (
+        new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+      );
+    }
+    // if only one has a start date, it comes first
+    if (a.start_date && !b.start_date) return -1;
+    if (!a.start_date && b.start_date) return 1;
+
+    // otherwise keep original order
+    return 0;
+  });
 
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
   const [runProcessById] = useRunProcessByIdMutation();
@@ -104,6 +114,19 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     );
   }
 
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return 'Pending Execution';
+
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Pending Execution';
+
+    return (
+      date.toLocaleDateString() +
+      ' ' +
+      date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    );
+  };
+
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
@@ -151,7 +174,7 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                 return (
                   <TableRow key={task.task_id}>
                     <TableCell className="text-center py-2">
-                      {new Date(task.start_date).toLocaleDateString() || 'N/A'}
+                      {formatDate(task.start_date)}
                     </TableCell>
                     <TableCell className="text-center py-2">
                       {task.task_id || 'N/A'}

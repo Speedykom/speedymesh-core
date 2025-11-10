@@ -23,6 +23,21 @@ import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
 import TaskLogModal from '@/modules/process/components/TaskLogModal';
 
+const formatDate = (dateString?: string) => {
+  if (!dateString) return 'Pending Execution';
+
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return 'Pending Execution';
+
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 interface ExecutionSummaryProps {
   processId: DagDetails['dag_id'];
 }
@@ -113,19 +128,6 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
       </div>
     );
   }
-
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return 'Pending Execution';
-
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return 'Pending Execution';
-
-    return (
-      date.toLocaleDateString() +
-      ' ' +
-      date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    );
-  };
 
   return (
     <div className="flex flex-col">

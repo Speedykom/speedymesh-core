@@ -292,20 +292,17 @@ def list_data_products_permissions(current_user):
 def get_current_user_organizations(current_user_id):
     keycloak_admin = get_keycloak_admin()
     groups = keycloak_admin.get_user_groups(current_user_id)
-    print("groups:", groups)
-    if len(groups) == 0:
-        return []
 
-    organizations = []
-    for group in groups:
-        # A top-level organization has exactly one '/' in its path (like '/org')
-        if group.get("path") and group["path"].count("/") == 1:
-            organizations.append({
-                "id": group.get("id"),
-                "name": group.get("name"),
-                "path": group.get("path"),
-            })
-    return organizations
+    # A top-level organization has exactly one '/' in its path (like '/org')
+    return [
+        {
+            "id": group.get("id"),
+            "name": group.get("name"),
+            "path": group.get("path"),
+        }
+        for group in groups
+        if group.get("path") and group["path"].count("/") == 1
+    ]
 
 def get_current_user_teams(current_user_id):
     keycloak_admin = get_keycloak_admin()

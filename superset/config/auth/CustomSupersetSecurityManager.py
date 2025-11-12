@@ -31,32 +31,48 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         verify=False,
     )
 
-    @functools.lru_cache(maxsize=512)
+
     def get_dp_name(self, dp_id: str) -> str:
         """
-        Look up the <dp_id>_owner realm-role in Keycloak and parse its
-        description ("…: {DataProductName}") to return the human name.
-        Fallback to dp_id on any failure.
-        """
+        Look up the display name for a given data product ID by querying Keycloak
+        """ 
         try:
-            role = self.kc_admin.get_realm_role(f"{dp_id}_owner")
-            desc = role.get("description", "")
-            if ":" in desc:
-                # everything after the last colon is the friendly name
-                return desc.rsplit(":", 1)[1].strip()
-        except Exception:
-            pass
-        return dp_id
+            headers = {"Content-Type": "application/x-www-form-urlencoded"}
+            data = {
+                    "grant_type": "client_credentials",
+                    "client_id": KEYCLOAK_CLIENT_ID,
+                    "client_secret": BACKEND_CLIENT_SECRET,
+                }
+            logger.debug(
+                f"Fetching token from Keycloak!"
+                f"{{server_url={SUPERSET_KEYCLOAK_INTERNAL_URL}, client_id={KEYCLOAK_CLIENT_ID}, "
+                f"realm_name={SUPERSET_KEYCLOAK_APP_REALM}, client_secret_key={BACKEND_CLIENT_SECRET}}}"
+            )
+            token_resp = requests.post(
+                f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token",
+                data=data,
+                headers =headers
+            )
+            logger.debug(f"tokengotten: {token_resp}")
+            token = token_resp.json()["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+            url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
+            logger.debug(f"before_get_request: {token}")
+            resp = requests.get(url,headers=headers, verify=False)
+            #resp.raise_for_status()
+            resource = resp.json()
+            logger.debug(f"get_dp_name: {resource}")
+            return resource.get("displayName")
+        except Exception as e:
+            logger.error(f"Error get_dp_name: {str(e)}")
+            return None
 
     def get_oauth_user_info(self, provider, resp):
         """
         Translates the OAuth provider’s data ( resp ) into something Superset understands ( userinfo dict)
         """
+        
 
-        logger.info(f" get_oauth_user_info : {resp}")
-
-        resources = CustomSupersetSecurityManager.get_user_resources(resp['access_token'])
-        logger.info(f" get_oauth_user_info.resources : {resources}")
         if provider in ["keycloak", "keycloak_before_17"]:
             try:
                 me = self.appbuilder.sm.oauth_remotes[provider].get(
@@ -77,23 +93,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     key=KEYCLOAK_PUBLIC_KEY,
                     options=options,
                 )
-                # pull raw <dp_id>_suffix roles from both client & realm
-                raw = (
-                    full_data.get("resource_access", {})
-                              .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
-                              .get("roles", [])
-                    + full_data.get("realm_access", {}).get("roles", [])
-                )
-                # remap <dp_id>_suffix → <dp_name>_suffix
-                all_roles = []
-                for r in raw:
-                    m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
-                    if m:
-                        dp_id, suffix = m.groups()
-                        dp_name = self.get_dp_name(dp_id)
-                        all_roles.append(f"{dp_name}_{suffix}")
-                    else:
-                        all_roles.append(r)
+                # pull realm roles
+                all_roles = full_data.get("resource_access", {}).get(SUPERSET_KEYCLOAK_CLIENT_ID, {}).get("roles", []) + full_data.get("realm_access", {}).get("roles", [])
 
                 return {
                     "username": data.get("preferred_username", ""),
@@ -101,6 +102,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "last_name": data.get("family_name", ""),
                     "email": data.get("email", ""),
                     "role_keys": all_roles,
+                    "access_token": resp['access_token'],
                 }
 
             except Exception as e:
@@ -310,58 +312,32 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         """
         uses the userinfo dict from get_oauth_user_info to find or create a superset User
         """
-        logger.info(f" auth_user_oauth : {userinfo}")
         user = super().auth_user_oauth(userinfo)
+        logger.info(f"User roles before: {[r.name for r in user.roles]}")
 
-        # 1) build a list of only those dp_id_(consumer|owner|editor) roles
-        mapped = []
-        for r in userinfo.get("role_keys", []):
-            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
-            if m:
-                dp_id, suffix = m.groups()
-                dp_name = self.get_dp_name(dp_id)
-                mapped.append(f"{dp_name}_{suffix}")
+        resources = CustomSupersetSecurityManager.get_user_resources(userinfo['access_token'])
+        logger.info(f" get_oauth_user_info.resources : {resources}")
+        resources_names = []
+        for res in resources:
+            resname = self.get_dp_name(res['resource_id'])
+            if(resname):
+                resources_names.append(resname)
+            else:
+                logger.warning(f" get_oauth_user_info.unknown_resource : {res['resource_id']}")
+        # remap <dp_name> → <dp_name>_consumer
+        for r_name in resources_names:
+            rolename = f"{r_name}_consumer"
+            user.roles.append( self.find_role(rolename) or self.add_role(rolename) )
 
-        # 2) purge any stale dp_* roles
-        for role in list(user.roles):
-            if re.match(r".*_(consumer|owner|editor)$", role.name):
-                user.roles.remove(role)
-
-        # 3) only add the freshly mapped ones
-        for name in mapped:
-            sup_role = self.find_role(name) or self.add_role(name)
-            if sup_role not in user.roles:
-                user.roles.append(sup_role)
-
+        logger.info(f"User roles after: {[r.name for r in user.roles]}")
         self.update_user(user)
         return user
 
     def _sync_roles(self, user: User, role_keys: list[str]) -> None:
         """On background sync, do exactly the same: only consumer|owner|editor, remapped."""
-        logger.info(f" _sync_roles : {user.username} with roles {role_keys}")
-
-        # 1) drop any existing consumer|owner|editor roles
-        for role in list(user.roles):
-            if re.match(r".*_(consumer|owner|editor)$", role.name):
-                user.roles.remove(role)
-
-        # 2) remap only those in role_keys
-        remapped = []
-        for key in role_keys:
-            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", key)
-            if m:
-                dp_id, suffix = m.groups()
-                dp_name = self.get_dp_name(dp_id)
-                remapped.append(f"{dp_name}_{suffix}")
-
-        # 3) add them back
-        for name in remapped:
-            sup_role = self.find_role(name) or self.add_role(name)
-            if sup_role not in user.roles:
-                user.roles.append(sup_role)
-
-        # 4) persist
+        user = super().auth_user_oauth(userinfo)
         self.update_user(user)
+
     @staticmethod
     def get_user_resources(access_token: str) -> list[dict]:
         """
@@ -399,28 +375,19 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 auth=(KEYCLOAK_CLIENT_ID, BACKEND_CLIENT_SECRET),
                 verify=False
             )
-
+            
             if resp.status_code != 200:
                 logger.error(f"Failed to get RPT: {resp.status_code} {resp.text}")
                 return []
 
             logger.debug(f"response json: {resp.json()}")
-            rpt_token = resp.json().get("rpt")
+            rpt_token = resp.json()
             if not rpt_token:
                 logger.warning("No RPT returned")
                 return []
 
-            # Decode RPT
-            public_key = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
-            decoded = keycloak_openid.decode_token(
-                rpt_token,
-                key=public_key,
-                options={"verify_signature": True, "verify_aud": False, "verify_exp": True}
-            )
-
-            logger.debug(f"Decoded: {decoded}")
             resources = []
-            for perm in decoded.get("permissions", []):
+            for perm in rpt_token:
                 resources.append({
                     "resource_id": perm.get("rsid"),
                     "resource_name": perm.get("rsname"),

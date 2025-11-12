@@ -324,18 +324,6 @@ class DataContractViewSet(ViewSet):
                         "params": {"name": contract_name, "username": owner_name},
                     },
                 )
-                
-            # Notify the owner about the successful deletion (concise, translatable)
-            self.notification_service.notify_user_sync(
-                user_id=owner_id,
-                message="",
-                title="Data Contract",
-                notification_type="SUCCESS",
-                metadata={
-                    "i18n_key": "notifications.dataContract.deletedOwner",
-                    "params": {"name": contract_name},
-                },
-            )
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Exception as e:

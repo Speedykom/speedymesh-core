@@ -76,14 +76,20 @@ export default function GeneralDataProducts({
   const [pos, setPos] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
+    if (!selectedLogs && !selectedChecks) {
+      return;
+    }
+
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth) * 100;
       const y = (e.clientY / window.innerHeight) * 100;
       setPos({ x, y });
     };
+
     window.addEventListener('mousemove', handleMouseMove);
     return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
+  }, [selectedLogs, selectedChecks]);
+
   useEffect(() => {
     if (!currentUser?.id || !dataProduct?.id || !isConnected) {
       return;

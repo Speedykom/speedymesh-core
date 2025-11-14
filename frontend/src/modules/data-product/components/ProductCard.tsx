@@ -56,9 +56,10 @@ export default function ProductCard({
 
   return (
     <Card
-      className={`p-4 border rounded shadow-md bg-white relative ${
-        disabled ? 'opacity-60 cursor-not-allowed border-gray-300' : ''
-      } ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}`}
+      className={`p-4 border rounded shadow-md bg-white relative 
+    min-h-[200px] flex flex-col justify-between
+    ${disabled ? 'opacity-60 cursor-not-allowed border-gray-300' : ''}
+    ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}`}
     >
       <div
         onClick={() => {
@@ -70,20 +71,23 @@ export default function ProductCard({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <h2 className="text-2xl font-semibold text-black break-all">
+            <h2 className="text-2xl font-semibold text-black line-clamp-2">
               {disabled ? disabledContent : title}
             </h2>
+
             {isLightweight && !disabled && (
               <Badge color="blue" icon={BoltIcon} className="ml-2">
                 Lightweight
               </Badge>
             )}
+
             {!disabled && dagStatus && (
               <Badge color={statusMeta.color as any} className="ml-2">
                 {statusMeta.label}
               </Badge>
             )}
           </div>
+
           {edit != undefined && !disabled && (
             <button
               className="relative z-20"
@@ -110,20 +114,24 @@ export default function ProductCard({
             </button>
           )}
         </div>
+
         <h3 className="text-gray-600 text-sm">
           {disabled ? disabledContent : organization}
         </h3>
-        <div className="my-3 space-y-1">
+
+        <div className="my-3 space-y-1 max-h-[120px] overflow-hidden">
           <h3 className="text-sm text-gray-600 flex items-center">
             <FaUsers className="w-4 h-4 mr-1" />
             {t('dataProduct.list.consumers')}{' '}
             {disabled ? disabledContent : noConsumer}
           </h3>
+
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <FaRegEdit className="w-4 h-4 mr-1" />
             {t('dataProduct.list.lastUpdate')}{' '}
             {disabled ? disabledContent : update}
           </h3>
+
           <h3 className="text-sm text-gray-600 mb-4 flex items-center">
             <UserGroupIcon className="w-4 h-4 mr-1" />
             {t('dataProduct.list.team')} {disabled ? disabledContent : team}

@@ -261,7 +261,7 @@ export default function ContractDetailsPage() {
                     {owner && (
                       <div className="flex items-center text-gray-500 text-sm">
                         <User className="w-4 h-4 mr-1" />
-                        {owner.userID}
+                        {owner.username}
                       </div>
                     )}
                   </div>
@@ -406,7 +406,7 @@ export default function ContractDetailsPage() {
                         </label>
                         <div className="p-3 bg-gray-50 rounded-lg border">
                           <p className="text-gray-900">
-                            {owner?.userID || 'N/A'}
+                            {owner?.username || 'N/A'}
                           </p>
                         </div>
                       </div>

@@ -57,7 +57,7 @@ export default function ProductCard({
   return (
     <Card
       className={`p-4 border rounded shadow-md bg-white relative 
-    min-h-[200px] flex flex-col justify-between
+    min-h-[220px] flex flex-col justify-between
     ${disabled ? 'opacity-60 cursor-not-allowed border-gray-300' : ''}
     ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-300'}`}
     >

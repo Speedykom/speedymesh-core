@@ -1240,8 +1240,7 @@
     "showLess": "Show less",
     "dataContract": {
       "createdAdmin": "New data contract '{{name}}' has been created by {{username}}.",
-      "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}.",
-      "deletedOwner": "You have successfully deleted the data contract: {{name}}."
+      "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}."
     },
     "dataProduct": {
       "deletedTeam": "Team data product '{{name}}' was deleted by {{username}}."

@@ -1,4 +1,5 @@
 import type React from 'react';
+import CopyLogsButton from './CopyLogsButton';
 
 import {
   Badge,
@@ -31,7 +32,7 @@ import { CheckCircle, XCircle } from 'lucide-react'; // Updated icons
 import { dataProductApi } from '@/modules/data-product/data-product';
 import { useDispatch } from 'react-redux';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
@@ -71,6 +72,23 @@ export default function GeneralDataProducts({
     },
     [dispatch, dataProduct.id]
   );
+
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (!selectedLogs && !selectedChecks) {
+      return;
+    }
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const x = (e.clientX / window.innerWidth) * 100;
+      const y = (e.clientY / window.innerHeight) * 100;
+      setPos({ x, y });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, [selectedLogs, selectedChecks]);
 
   useEffect(() => {
     if (!currentUser?.id || !dataProduct?.id || !isConnected) {
@@ -583,80 +601,97 @@ export default function GeneralDataProducts({
           </Card>
         </motion.div>
       )}
-
-      {(selectedLogs || selectedChecks) && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <AnimatePresence>
+        {(selectedLogs || selectedChecks) && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            onClick={closeModal}
+            style={{
+              background: `radial-gradient(circle at ${pos.x}% ${pos.y}%,  rgba(75, 85, 85, 0.25) 30%, rgba(75, 85, 85, 0.37) 45%)`,
+              transition: 'background 0.05s',
+            }}
+            className="fixed inset-0 bg-black/20 bg-opacity-50 flex items-center justify-center z-[600] p-4 backdrop-blur-sm"
           >
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-gray-900">
-                {selectedLogs
-                  ? t('dataProductDetails.logsModalTitle')
-                  : t('dataProductDetails.checksModalTitle')}
-              </h2>
-              <button
-                onClick={closeModal}
-                className="text-gray-500 hover:text-gray-700 transition-colors duration-200"
-                aria-label="Close modal"
-              >
-                <XCircle className="w-7 h-7" />
-              </button>
-            </div>
-            {selectedLogs && (
-              <pre className="bg-gray-100 p-4 rounded-md text-sm overflow-x-auto font-mono text-gray-800">
-                {JSON.stringify(selectedLogs, null, 2)}
-              </pre>
-            )}
-            {selectedChecks && (
-              <div className="space-y-3">
-                {selectedChecks.map((check, index) => (
-                  <div
-                    key={index}
-                    className={`flex items-start space-x-3 p-3 rounded-md ${
-                      check.result === 'failed' || check.result === 'error'
-                        ? 'bg-red-50 border-l-4 border-red-400'
-                        : 'bg-green-50 border-l-4 border-green-400'
-                    }`}
-                  >
-                    {check.result === 'passed' ? (
-                      <CheckCircle className="text-green-600 w-6 h-6 mt-0.5" />
-                    ) : (
-                      <XCircle className="text-red-600 w-6 h-6 mt-0.5" />
-                    )}
-                    <div>
-                      <p className="text-base font-medium text-gray-900">
-                        {check.name}
-                      </p>
-                      {(check.result === 'failed' ||
-                        check.result === 'error') &&
-                        check.reason && (
-                          <p className="text-sm text-red-700 mt-1 italic">
-                            {t('dataProductDetails.reason')} {check.reason}
-                          </p>
-                        )}
-                    </div>
-                  </div>
-                ))}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.3 }}
+              className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-center p-4">
+                <h2 className="text-xl font-bold text-gray-900">
+                  {selectedLogs
+                    ? t('dataProductDetails.logsModalTitle')
+                    : t('dataProductDetails.checksModalTitle')}
+                </h2>
+                <button
+                  onClick={closeModal}
+                  className="text-gray-500 hover:text-gray-700 transition-colors duration-200"
+                  aria-label="Close modal"
+                >
+                  <XCircle className="w-7 h-7" />
+                </button>
               </div>
-            )}
-            <div className="mt-6 flex justify-end">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={closeModal}
-                className="bg-gray-100 hover:bg-gray-200 text-gray-700 transition-all duration-200 ease-in-out"
-              >
-                {t('dataProductDetails.closeModal')}
-              </Button>
-            </div>
+              <div className="p-6 pr-4 pt-0 overflow-y-scroll mt-1 mr-1 h-[80vh] [scrollbar-width:2px]  [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar]:p-5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300/80 hover:[&::-webkit-scrollbar-thumb]:bg-gray-500/80">
+                {selectedLogs && (
+                  <div className="relative bg-gray-100 rounded-md">
+                    <div className="sticky top-0 right-0 flex justify-end bg-gray-100/100 rounded-md ">
+                      <p className="w-full px-5 py-2 text-gray-400">
+                        {selectedLogs
+                          ? t('dataProductDetails.logsModalTitle')
+                          : t('dataProductDetails.checksModalTitle')}
+                      </p>
+                      <CopyLogsButton
+                        logs={JSON.stringify(selectedLogs, null, 2)}
+                      />
+                    </div>
+                    <pre className="bg-gray-100 p-4 rounded-md text-sm overflow-x-auto font-mono text-gray-800">
+                      {JSON.stringify(selectedLogs, null, 2)}
+                    </pre>
+                  </div>
+                )}
+                {selectedChecks && (
+                  <div className="space-y-3">
+                    {selectedChecks.map((check, index) => (
+                      <div
+                        key={index}
+                        className={`flex items-start space-x-3 p-3 rounded-md ${
+                          check.result === 'failed' || check.result === 'error'
+                            ? 'bg-red-50 border-l-4 border-red-400'
+                            : 'bg-green-50 border-l-4 border-green-400'
+                        }`}
+                      >
+                        {check.result === 'passed' ? (
+                          <CheckCircle className="text-green-600 w-6 h-6 mt-0.5" />
+                        ) : (
+                          <XCircle className="text-red-600 w-6 h-6 mt-0.5" />
+                        )}
+                        <div>
+                          <p className="text-base font-medium text-gray-900">
+                            {check.name}
+                          </p>
+                          {(check.result === 'failed' ||
+                            check.result === 'error') &&
+                            check.reason && (
+                              <p className="text-sm text-red-700 mt-1 italic">
+                                {t('dataProductDetails.reason')} {check.reason}
+                              </p>
+                            )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
           </motion.div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </section>
   );
 }

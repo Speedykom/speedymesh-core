@@ -1,7 +1,7 @@
 from functools import wraps
 from rest_framework.response import Response
 from rest_framework import status
-from utils.keycloak_auth import get_current_user_id, get_current_user_teams
+from utils.keycloak_auth import get_current_user_id, get_current_user_organizations, get_current_user_teams
 
 def team_org_membership_required(func):
     """
@@ -21,11 +21,12 @@ def team_org_membership_required(func):
                     status=status.HTTP_401_UNAUTHORIZED
                 )
                 
-            # Get user's teams
+            # Get user's organization and team memberships
+            organizations = get_current_user_organizations(current_user_id)
             teams = get_current_user_teams(current_user_id)
             
-            # If user has no teams, deny access
-            if not teams:
+            # If user has no teams and no organization, deny access
+            if not teams and not organizations:
                 return Response(
                     {"error": "Access denied: User not assigned to any organization or team!"},
                     status=status.HTTP_403_FORBIDDEN

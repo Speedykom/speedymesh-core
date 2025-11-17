@@ -615,6 +615,12 @@
       "successMessage": "Data contract updated successfully",
       "validationError": "Please fill in all required fields"
     },
+    "deleteDataContract": {
+      "deleteDataContractSuccess": "Data contract deleted successfully.",
+      "deleteDataContractError": "Error deleting data contract",
+      "confirmDel": "Confirm Deletion",
+      "textDel": "Are you sure you want to delete this item? This action cannot be undone."
+    },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
     "noContractsAvailableMessage": "No contracts data available.",
@@ -1012,7 +1018,8 @@
     "scheduleIntervalRequired": "Schedule interval is required",
     "tagsRequired": "At least one tag is required",
     "domainRequired": "Domain is required",
-    "teamRequired": "Field Team is required"
+    "teamRequired": "Field Team is required",
+    "RequiredFields": "Please fill in all required fields"
   },
   "footer": {
     "businessAgreement": "Business Agreement",
@@ -1233,8 +1240,7 @@
     "showLess": "Show less",
     "dataContract": {
       "createdAdmin": "New data contract '{{name}}' has been created by {{username}}.",
-      "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}.",
-      "deletedOwner": "You have successfully deleted the data contract: {{name}}."
+      "deletedAdmin": "Data contract '{{name}}' has been deleted by {{username}}."
     },
     "dataProduct": {
       "deletedTeam": "Team data product '{{name}}' was deleted by {{username}}."

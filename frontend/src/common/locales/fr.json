@@ -855,6 +855,7 @@
     "editButton": "Modifier",
     "errorLoadingHistory": "Échec du chargement de l’historique de validation",
     "errorLoadingValidationResult": "Échec du chargement du résultat de validation : aucun résultat n'a été sauvegardé",
+    "noValidationResultNoData": "Aucun résultat de validation disponible; le produit de données n'a aucune donnée à valider",
     "firstCardAccessTypeLabel": "Type d\"accès",
     "firstCardDescriptionLabel": "Description",
     "firstCardNameLabel": "Nom",

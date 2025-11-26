@@ -907,7 +907,10 @@
     "validationResultLabel": "Résultats de validation récents: Conformité du Produit de Données avec la Spécification du Contrat de Données",
     "validationUnknown": "❓ Le résultat de la validation est inconnu!",
     "viewChecks": "Voir les vérifications",
-    "viewLogs": "Voir les journaux (logs)"
+    "viewLogs": "Voir les journaux (logs)",
+    "checkingDataForModel": "Vérification de la disponibilité des données pour le modèle de données...",
+    "noDataForDataModel": "Aucune donnée disponible pour afficher le modèle de données.",
+    "dataModelError": "Impossible de charger le modèle de données actuellement."
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",

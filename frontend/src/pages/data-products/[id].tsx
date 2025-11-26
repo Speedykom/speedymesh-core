@@ -30,6 +30,7 @@ import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
   useGetDataProductPreviewQuery,
+  useGetDataProductHasDataQuery,
 } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
@@ -135,6 +136,15 @@ export default function DataProductDetailsPage() {
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
+
+  const {
+    data: hasDataResp,
+    isLoading: hasDataLoading,
+    error: hasDataError,
+  } = useGetDataProductHasDataQuery(
+    { dataProductId: productId || '' },
+    { skip: !productId }
+  );
 
   const showDataProductDeleteConfirmModal = (
     productId: string,
@@ -630,7 +640,34 @@ export default function DataProductDetailsPage() {
                 <ExecutionSummary processId={dataProduct.name} />
               )}
             {selectedTabs.tabsListTwo === 2 && (
-              <AnalyticsDataModel dataSourceName={dataProduct.name} />
+              <>
+                {hasDataLoading && (
+                  <div className="text-sm text-gray-600">
+                    {t('dataProductDetails.checkingDataForModel') ||
+                      'Checking data availability for the data model...'}
+                  </div>
+                )}
+
+                {!hasDataLoading && hasDataResp?.has_data === false && (
+                  <div className="text-sm text-gray-600">
+                    {t('dataProductDetails.noDataForDataModel') ||
+                      'No data available yet to display the data model.'}
+                  </div>
+                )}
+
+                {!hasDataLoading &&
+                  hasDataResp?.has_data !== false &&
+                  !hasDataError && (
+                    <AnalyticsDataModel dataSourceName={dataProduct.name} />
+                  )}
+
+                {!hasDataLoading && hasDataError && (
+                  <div className="text-sm text-red-600">
+                    {t('dataProductDetails.dataModelError') ||
+                      'Unable to load the data model at the moment.'}
+                  </div>
+                )}
+              </>
             )}
             {selectedTabs.tabsListTwo === 3 &&
               (isOwner() || isEditor() || isConsumer()) && (

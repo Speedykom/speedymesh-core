@@ -641,32 +641,24 @@ export default function DataProductDetailsPage() {
               )}
             {selectedTabs.tabsListTwo === 2 && (
               <>
-                {hasDataLoading && (
+                {hasDataLoading ? (
                   <div className="text-sm text-gray-600">
                     {t('dataProductDetails.checkingDataForModel') ||
                       'Checking data availability for the data model...'}
                   </div>
-                )}
-
-                {!hasDataLoading && hasDataResp?.has_data === false && (
-                  <div className="text-sm text-gray-600">
-                    {t('dataProductDetails.noDataForDataModel') ||
-                      'No data available yet to display the data model.'}
-                  </div>
-                )}
-
-                {!hasDataLoading &&
-                  hasDataResp?.has_data !== false &&
-                  !hasDataError && (
-                    <AnalyticsDataModel dataSourceName={dataProduct.name} />
-                  )}
-
-                {!hasDataLoading && hasDataError && (
+                ) : hasDataError ? (
                   <div className="text-sm text-red-600">
                     {t('dataProductDetails.dataModelError') ||
                       'Unable to load the data model at the moment.'}
                   </div>
-                )}
+                ) : hasDataResp?.has_data === false ? (
+                  <div className="text-sm text-gray-600">
+                    {t('dataProductDetails.noDataForDataModel') ||
+                      'No data available yet to display the data model.'}
+                  </div>
+                ) : hasDataResp?.has_data ? (
+                  <AnalyticsDataModel dataSourceName={dataProduct.name} />
+                ) : null}
               </>
             )}
             {selectedTabs.tabsListTwo === 3 &&

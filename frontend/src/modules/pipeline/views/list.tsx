@@ -84,7 +84,9 @@ export const MyPipelines = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } else if (downloadError) {
-      toast.error(t('dataPipelines.pipelineDownloadFailed'), { position: 'top-right' });
+      toast.error(t('dataPipelines.pipelineDownloadFailed'), {
+        position: 'top-right',
+      });
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
@@ -336,7 +338,9 @@ export const MyPipelines = () => {
       <UploadFilesModal
         isOpen={uploadModal}
         setIsOpen={setUploadModal}
-        uploadSuccess={() => toast.success(t('pipeline.upload.fileUpload.success'))}
+        uploadSuccess={() =>
+          toast.success(t('pipeline.upload.fileUpload.success'))
+        }
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
       <AddPipeline

@@ -289,6 +289,20 @@ def list_data_products_permissions(current_user):
         })
     return data_products
 
+def get_current_user_organizations(current_user_id):
+    keycloak_admin = get_keycloak_admin()
+    groups = keycloak_admin.get_user_groups(current_user_id)
+
+    # A top-level organization has exactly one '/' in its path (like '/org')
+    return [
+        {
+            "id": group.get("id"),
+            "name": group.get("name"),
+            "path": group.get("path"),
+        }
+        for group in groups
+        if group.get("path") and group["path"].count("/") == 1
+    ]
 
 def get_current_user_teams(current_user_id):
     keycloak_admin = get_keycloak_admin()

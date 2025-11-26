@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 
 interface ContractCardProps {
   id: string;
@@ -50,8 +51,17 @@ export default function ContractCard({
   };
 
   const handleDelete = async () => {
-    await deleteDataContract(id).unwrap();
-    setShowDeleteConfirmation(false);
+    try {
+      await deleteDataContract(id).unwrap();
+      setShowDeleteConfirmation(false);
+      toast.success(
+        t('dataContract.deleteDataContract.deleteDataContractSuccess')
+      );
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+      toast.error(t('dataContract.deleteDataContract.deleteDataContractError'));
+    }
   };
 
   const navigateToDetails = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -179,12 +189,11 @@ export default function ContractCard({
                   as="h3"
                   className="text-lg font-medium leading-6 text-gray-900"
                 >
-                  Confirm Deletion
+                  {t('dataContract.deleteDataContract.confirmDel')}
                 </Dialog.Title>
                 <div className="mt-2">
                   <p className="text-sm text-gray-500">
-                    Are you sure you want to delete this contract? This action
-                    cannot be undone.
+                    {t('dataContract.deleteDataContract.textDel')}
                   </p>
                 </div>
 

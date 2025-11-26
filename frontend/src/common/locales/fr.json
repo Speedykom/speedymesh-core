@@ -614,6 +614,12 @@
       "successMessage": "Contrat de données mis à jour avec succès",
       "validationError": "Veuillez remplir tous les champs obligatoires"
     },
+    "deleteDataContract": {
+      "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
+      "deleteDataContractError": "Échec de la suppression du contrat de données",
+      "confirmDel": "Confirmer la suppression",
+      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+    },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
     "noContractsAvailableMessage": "Aucune donnée de contrat disponible.",
@@ -851,6 +857,7 @@
     "editButton": "Modifier",
     "errorLoadingHistory": "Échec du chargement de l’historique de validation",
     "errorLoadingValidationResult": "Échec du chargement du résultat de validation : aucun résultat n'a été sauvegardé",
+    "noValidationResultNoData": "Aucun résultat de validation disponible; le produit de données n'a aucune donnée à valider",
     "firstCardAccessTypeLabel": "Type d\"accès",
     "firstCardDescriptionLabel": "Description",
     "firstCardNameLabel": "Nom",
@@ -1016,7 +1023,8 @@
     "scheduleIntervalRequired": "Intervalle de planification est requis",
     "tagsRequired": "Au moins un tag est requis",
     "domainRequired": "Domaine est requis",
-    "teamRequired": "Équipe est requise"
+    "teamRequired": "Équipe est requise",
+    "RequiredFields": "Veuillez remplir tous les champs obligatoires"
   },
   "footer": {
     "businessAgreement": "Accords de business",
@@ -1237,8 +1245,7 @@
     "showLess": "Afficher moins",
     "dataContract": {
       "createdAdmin": "Nouveau contrat de données '{{name}}' créé par {{username}}.",
-      "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}.",
-      "deletedOwner": "Vous avez supprimé avec succès le contrat de données : {{name}}."
+      "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}."
     },
     "dataProduct": {
       "deletedTeam": "Le produit de données d'équipe '{{name}}' a été supprimé par {{username}}."

@@ -664,6 +664,60 @@ class DataProductViewSet(ViewSet):
             logger.error(f"batch_dag_status error: {str(e)}", exc_info=True)
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
+    def _parquet_object_key(self, dp: DataProduct) -> str:
+        return f"{dp.owner_id}/{dp.name}/{dp.name}.parquet"
+        
+    @swagger_auto_schema(
+        operation_summary="Check if the data product has a non-empty Parquet file",
+        operation_description=(
+            "Returns has_data=true if a Parquet object exists and size>0 in MinIO "
+            "at owner_id/{name}/{name}.parquet. Uses stat_object (metadata-only, no download)."
+        ),
+        tags=["Data Products"],
+        responses={200: openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                "has_data": openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                "object_key": openapi.Schema(type=openapi.TYPE_STRING),
+                "size": openapi.Schema(type=openapi.TYPE_INTEGER),
+                "last_modified": openapi.Schema(type=openapi.TYPE_STRING, format="date-time"),
+            }
+        )}
+    )
+    @team_org_membership_required
+    def has_data(self, request, pk=None):
+        """
+        Fast check (no download) to see if the expected Parquet object exists in MinIO and is non-empty.
+        """
+        try:
+            dp = DataProduct.objects.get(id=pk)
+        except DataProduct.DoesNotExist:
+            return Response({"error": "DataProduct not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        object_key = self._parquet_object_key(dp)
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+
+        try:
+            stat = client.stat_object(bucket_name, object_key)
+            has_data = (stat.size or 0) > 0
+            return Response({
+                "has_data": has_data,
+                "object_key": object_key,
+                "size": stat.size,
+                "last_modified": getattr(stat, "last_modified", None)
+            }, status=status.HTTP_200_OK)
+
+        except S3Error as e:
+            code = getattr(e, "code", "") or ""
+            if code in ("NoSuchKey", "NoSuchObject", "NotFound"):
+                return Response({"has_data": False, "object_key": object_key}, status=status.HTTP_200_OK)
+            logger.error(f"MinIO error during has-data check: {str(e)}", exc_info=True)
+            return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        except Exception as e:
+            logger.error(f"Unexpected error in has-data: {str(e)}", exc_info=True)
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
     def register_parquet_with_superset(self, data_product_id):
         """Register output Parquet files with Superset for lightweight data products"""
         try:

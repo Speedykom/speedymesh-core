@@ -70,15 +70,6 @@ def trigger_notify_users_of_data_product_creation(data_product, current_user, no
                             title="New Data Product",
                             notification_type="DataProductChanged"
                         )
-            notification_service.notify_user_sync(
-                user_id=current_user["id"],
-                message=(
-                    f"You have successfully created the data product: "
-                    f"{data_product.name}"
-                ),
-                title="Data Product Created",
-                notification_type="SUCCESS"
-            )
 
         except Exception:
             logging.exception(

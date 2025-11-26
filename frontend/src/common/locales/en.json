@@ -908,7 +908,7 @@
     "viewLogs": "View Logs",
     "checkingDataForModel": "Checking data availability for the data model..",
     "noDataForDataModel": "No data available yet to display the data model.",
-    "dataModelError":"Unable to load the data model at the moment."
+    "dataModelError": "Unable to load the data model at the moment."
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",

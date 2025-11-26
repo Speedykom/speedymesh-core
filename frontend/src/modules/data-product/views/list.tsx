@@ -35,7 +35,11 @@ import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DataProductPermission, DataProductScope } from '../interface';
+import {
+  DataProduct,
+  DataProductPermission,
+  DataProductScope,
+} from '../interface';
 import { Zap } from 'lucide-react';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
@@ -198,7 +202,7 @@ export default function DataProductList() {
   // Updated filtering logic to use searchQuery from context
   const filteredProducts = sortedProducts
     .filter((product) =>
-      product.name.toLowerCase().includes(searchQuery.toLowerCase())
+      (product.name ?? '').toLowerCase().includes(searchQuery.toLowerCase())
     )
     .filter((product) => {
       if (filter === 'All') return true;
@@ -208,10 +212,16 @@ export default function DataProductList() {
       return false;
     });
 
+  const getOwnerId = (product: DataProduct) => {
+    const owner = product.team?.members?.find((m) => m.role === 'owner');
+    return owner?.id;
+  };
+
   const tabFilteredProducts = filteredProducts.filter((product) => {
+    const ownerId = getOwnerId(product);
     if (activeTab === '1') return true;
-    if (activeTab === '2') return currentUser?.id === product.owner_id;
-    if (activeTab === '3') return currentTeams.includes(product.team_id);
+    if (activeTab === '2') return currentUser?.id === ownerId;
+    if (activeTab === '3') return currentTeams.includes(product.team?.id);
     return true;
   });
 
@@ -591,7 +601,7 @@ export default function DataProductList() {
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter(
-                        (p) => currentUser?.id === p.owner_id
+                        (p) => currentUser?.id === getOwnerId(p)
                       ).length
                     }
                   </span>
@@ -617,7 +627,7 @@ export default function DataProductList() {
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter((p) =>
-                        currentTeams.includes(p.team_id)
+                        currentTeams.includes(p.team?.id)
                       ).length
                     }
                   </span>
@@ -667,7 +677,7 @@ export default function DataProductList() {
                               organization={product.organization || 'Unknown'}
                               noConsumer={product.consumers || '0'}
                               update={product.last_update || 'Unknown'}
-                              team={product.team || 'Unknown'}
+                              team={product.team?.name || 'Unknown'}
                               edit={
                                 canEdit
                                   ? () => openEditSidebar(product)

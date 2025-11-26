@@ -93,6 +93,13 @@ class DataProductViewSet(ViewSet):
         self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
         self.notification_service = NotificationService()
 
+    def parse_version(self, version_str):
+        """Extract semantic version components; fallback to 1.0.0"""
+        try:
+            return tuple(map(int, (version_str or "1.0.0").split('.')[:3]))
+        except (ValueError, AttributeError):
+            return (1, 0, 0)
+
     def _compute_superset_urls(self):
         """Compute Superset root and API base URLs from env.
         Priority:
@@ -190,9 +197,12 @@ class DataProductViewSet(ViewSet):
             data_products = DataProduct.objects.filter(id__in=authorized_ids)
 
         if tab_filter == "2":
-            data_products = data_products.filter(owner_id=current_user["id"])
+            data_products = data_products.filter(
+                team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
+            )
         elif tab_filter == "3":
-            data_products = data_products.filter(team_id__in=current_user["teams"])
+            team_ids = [str(t) for t in current_user.get("teams", [])]
+            data_products = data_products.filter(team__id__in=team_ids)
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
@@ -468,11 +478,27 @@ class DataProductViewSet(ViewSet):
             # Validate and create the data product
             serializer = LightweightDataProductSerializer(data=payload)
             if serializer.is_valid():
-                data_product = serializer.save()
+                data_product = serializer.save(version="1.0.0")
                 # Safety net: ensure owner_id is correctly set
-                if getattr(data_product, 'owner_id', None) != current_user["id"]:
-                    data_product.owner_id = current_user["id"]
-                    data_product.save(update_fields=["owner_id"]) 
+                team = data_product.team or {}
+                members = list((team.get("members") or []))
+
+                data_product_owner_id = next(
+                    (str(m.get("id")) for m in members if m.get("role") == "owner" and m.get("id")),
+                    None
+                )
+                if data_product_owner_id != str(current_user["id"]):
+                    members = [m for m in members if m.get("role") != "owner"]
+                    members.append({
+                        "id": str(current_user["id"]),
+                        "name": current_user.get("name", "Owner"),
+                        "role": "owner"
+                    })
+                    team["members"] = members
+
+                    # Update team object
+                    data_product.team = team
+                    data_product.save(update_fields=["team"])
                 
                 # Use the pipeline name provided in the request (required by serializer)
                 pipeline_name = data_product.data_pipeline
@@ -853,10 +879,11 @@ class DataProductViewSet(ViewSet):
             logger.error(f"Error registering Parquet with Superset: {str(e)}")
             return False, f"Error registering Parquet with Superset: {str(e)}"
     
+    @team_org_membership_required
     def create(self, request):
         current_user = get_current_user(request)
-        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
-        name = request.data.get('name', '')
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
+        name = (request.data.get('name') or '').strip()
 
         if DataProduct.objects.filter(name__iexact=name).exists():
             return Response(
@@ -868,117 +895,98 @@ class DataProductViewSet(ViewSet):
                 {"message": "DataProduct name contains invalid characters."},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        serializer = DataProductSerializer(data=request.data)
 
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            # Ensure bucket exists
+            if not client.bucket_exists(bucket_name):
+                client.make_bucket(bucket_name)
+        except S3Error as e:
+            return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        if DataProduct.objects.filter(name=request.data.get('name')).exists():
-            return Response({"message": f"DataProduct '{request.data.get('name')}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
-        if serializer.is_valid():
+        # Retrieve user information from Keycloak
+        owner_id = current_user["id"]
+        keycloak_admin = get_keycloak_admin()
+
+        try:
+            # Get owner details
+            owner_info = keycloak_admin.get_user(owner_id)
+            owner_name = f"{owner_info.get('firstName')} {owner_info.get('lastName')}".strip() or "Unknown User"
+        except Exception as e:
+            return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        team = request.data.get("team") or {}
+        if not isinstance(team, dict):
+            return Response({"message": "Invalid team payload."}, status=400)
+        team_id = (team.get("id") or "").strip()
+        
+        if not team_id:
+            return Response({"message": "Team is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if team_id not in current_user["teams"]:
+            return Response({"message": "User not member of the specified team."}, status=status.HTTP_403_FORBIDDEN)
+        
+        members = [
+            {"id": owner_id, "name": owner_name, "role": "owner"}
+        ]
+        updated_team = {**team, "members": members}  
+        payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
+        payload["team"] = updated_team
+
+        # Validate payload & Save DataProduct
+        serializer = DataProductSerializer(data=payload)
+        serializer.is_valid(raise_exception=True)
+        data_product = serializer.save()
+
+
+        # Handle tags
+        tags_data = request.data.get('tags', [])
+        tag_objects = []
+        for tag_id in tags_data:
             try:
-                # Ensure bucket exists
-                if not client.bucket_exists(bucket_name):
-                    client.make_bucket(bucket_name)
-            except S3Error as e:
-                return Response({"error": f"MinIO error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # Retrieve user information from Keycloak
-            owner_id = current_user["id"]
-            keycloak_admin = get_keycloak_admin()
-
-            try:
-                # Get owner details
-                owner_info = keycloak_admin.get_user(owner_id)
-                owner_name = f"{owner_info.get('firstName')} {owner_info.get('lastName')}"
-                if not owner_name:
-                    owner_name = 'Unknown User'
-                # Get team and organization information
-                user_groups = keycloak_admin.get_user_groups(owner_id)
-                if user_groups is None:
-                    return Response({"message": "User has no associated groups."}, status=status.HTTP_404_NOT_FOUND)
-                team_name = request.data.get("team", "")
-                team_id = request.data.get("team_id", "")
-                access_type = request.data.get("access_type", "")
-
-
-                # Validate if the current user is member of team_id
-                if access_type != "private":
-                    if not (team_id in current_user["teams"]):
-                        return Response({"message": "User not member of the specified team."}, status=status.HTTP_400_BAD_REQUEST)
-
-                organization = next(
-                    (group['path'].split("/")[1] for group in user_groups if 'parentGroup' not in group or group['parentGroup'] == "/"),
-                    None
+                # Fetch existing tag by UUID
+                tag = Tag.objects.get(id=tag_id)
+                tag_objects.append(tag)
+            except Tag.DoesNotExist:
+                return Response(
+                    {"tags": [f"Tag with ID '{tag_id}' does not exist."]},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-                if organization is None:
-                    return Response({"message": "Organization not found."}, status=status.HTTP_404_NOT_FOUND)
+        
+        # Associate tags
+        data_product.tags.set(tag_objects)
 
-            except Exception as e:
-                return Response({"error": f"Failed to fetch user details from Keycloak: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        # Generate and upload YAML to MinIO
+        yaml_generator = DataProductYamlGenerator()
+        yaml_string = yaml_generator.generateDataProductYaml(data_product)
 
-            # Handle tags
-            tags_data = request.data.get('tags', [])
-            tag_objects = []
-            for tag_id in tags_data:
-                try:
-                    # Fetch existing tag by UUID
-                    tag = Tag.objects.get(id=tag_id)
-                    tag_objects.append(tag)
-                except Tag.DoesNotExist:
-                    return Response(
-                        {"tags": [f"Tag with ID '{tag_id}' does not exist."]},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-            # Save DataProduct
-            data_product = serializer.save(
-                creation_date=date.today(),
-                last_update=date.today(),
-                owner_id = owner_id,
-                owner_name = owner_name,
-                team=team_name,
-                team_id=team_id,
-                organization=organization,
+        yaml_content = yaml_string.encode('utf-8')
+        yaml_file = io.BytesIO(yaml_content)
+        length = len(yaml_content)
+        object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
+        yaml_file.seek(0)
+        try:
+            client.put_object(
+                bucket_name=bucket_name,
+                object_name=object_name,
+                data=yaml_file,
+                length=length,
+                content_type="application/x-yaml",
+                metadata={"uploaded": f"{timezone.now()}"}
             )
+        except S3Error as e:
+            logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
+            return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # Associate tags
-            data_product.tags.set(tag_objects)
-
-            # Generate and upload YAML to MinIO
-            yaml_generator = DataProductYamlGenerator()
-            yaml_string = yaml_generator.generateDataProductYaml(data_product)
-
-            yaml_content = yaml_string.encode('utf-8')
-            yaml_file = io.BytesIO(yaml_content)
-            length = len(yaml_content)
-            object_name = f"{owner_id}/{data_product.name}/{data_product.name}.yaml"
-            yaml_file.seek(0)
-            try:
-                client.put_object(
-                    bucket_name=bucket_name,
-                    object_name=object_name,
-                    data=yaml_file,
-                    length=length,
-                    content_type="application/x-yaml",
-                    metadata={"uploaded": f"{timezone.now()}"}
-                )
-            except S3Error as e:
-                logging.error(f"Failed to upload YAML to MinIO: {str(e)}")
-                return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            trigger_keycloak_resource_creation(data_product, current_user['id'])
-            trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        else:
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        trigger_keycloak_resource_creation(data_product, current_user['id'])
+        trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @team_org_membership_required
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
         current_user = get_current_user(request)
         dp_permission = get_user_dp_permissions(request, pk)
-        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET")
+        bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
         if not dp_permission or len(dp_permission)!=1 or not DataProductScope.EDIT in dp_permission[0].scopes:
             return Response(
                 {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
@@ -1001,44 +1009,31 @@ class DataProductViewSet(ViewSet):
             return Response({"error": "DataProduct with team-only access cannot be changed to private. Only change to public is allowed."}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = DataProductSerializer(data_product, data=request.data, partial=True)
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.is_valid(raise_exception=True)
+        
+        # bump patch on update
+        major, minor, patch = self.parse_version(data_product.version)
+        new_version = f"{major}.{minor}.{patch + 1}"
 
-        if data_product.access_type != request.data["access_type"]:
+        if request.data.get("access_type") and data_product.access_type != request.data["access_type"]:
             update_dp_access_type_in_keycloak(data_product, request.data["access_type"])
+
 
         try:
             updated_product = serializer.save(
-                    last_update=date.today(),
+                    version=new_version,
+                    last_update=timezone.now(),
                 )
         except Exception as e:
             logging.error(f"Error updating data product: {str(e)}")
             return Response({"error": f"An error occurred during update: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-        try:
-            # Retrieve owner information from Keycloak
-            keycloak_admin = get_keycloak_admin()
-            owner_id = str(updated_product.owner_id)
-            owner_info = keycloak_admin.get_user(owner_id)
-            owner_name = f"{owner_info.get('firstName', '')} {owner_info.get('lastName', '')}"
-            if not owner_name.strip():
-                owner_name = 'Unknown User'
-        except Exception as e:
-            logging.error(f"Failed to get owner info: {str(e)}")
-            owner_name = 'Unknown User'
-
-
         # Generate and upload new YAML version to MinIO
         try:
-
-
             if not client.bucket_exists(bucket_name):
                 client.make_bucket(bucket_name)
 
             yaml_generator = DataProductYamlGenerator()
-            owner_name = f"{current_user.get('firstName', '')} {current_user.get('lastName', '')}"
 
 
             yaml_string = yaml_generator.generateDataProductYaml(updated_product)
@@ -1067,7 +1062,7 @@ class DataProductViewSet(ViewSet):
                 error_type = "S3Error" if isinstance(e, S3Error) else "Error"
                 logging.error(f"Failed to upload YAML to MinIO ({error_type}): {str(e)}")
 
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(DataProductSerializer(updated_product).data, status=status.HTTP_200_OK)
 
     @team_org_membership_required
     def destroy(self, request, pk=None):

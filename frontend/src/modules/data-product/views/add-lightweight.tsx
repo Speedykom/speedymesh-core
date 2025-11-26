@@ -335,20 +335,21 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         setCreatedContractId(contractIdToUse);
       }
 
+      const teamPayload: Team = {
+        id: formData.teamData.id,
+        name: formData.teamData.name,
+        members: [], // backend will append owner
+      };
       // Create a lightweight data product with minimal required fields
       const lightweightProduct: DataProductCreateUpdateRequest = {
-        api_version: '1.0.0',
-        kind: 'DataProduct',
         name: formData.name,
         description: formData.description,
-        team: formData.teamData.name,
-        team_id: formData.teamData.id,
+        team: teamPayload,
         tags: formData.tags,
         // Add pipeline data
         data_pipeline: formData.pipelineData.name, // Using name instead of id as the unique identifier
         // Send only the contract id expected by backend
         // Required fields with default values for lightweight products
-        owner_id: '', // Will be set by backend
         scheduleDate: undefined,
         scheduleInterval: formData.scheduleInterval || '',
         metadata: {},

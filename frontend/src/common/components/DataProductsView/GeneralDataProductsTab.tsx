@@ -17,6 +17,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type {
   DataProduct,
   Tag,
+  TeamMember,
   ValidationCheck,
   ValidationResult,
 } from '@/modules/data-product/interface';
@@ -274,7 +275,11 @@ export default function GeneralDataProducts({
             <p className="text-lg font-semibold text-gray-800">
               {t('dataProductDetails.firstCardOwnerLabel')}
             </p>
-            <p className="text-gray-600 text-sm">{dataProduct.owner_name}</p>
+            <p className="text-gray-600 text-sm">
+              {dataProduct.team?.members?.find(
+                (m: TeamMember) => m.role === 'owner'
+              )?.name ?? t('common.notSet')}
+            </p>
           </div>
         </Card>
       </motion.div>

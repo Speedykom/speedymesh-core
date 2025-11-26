@@ -60,8 +60,8 @@ def update_parquet_filename_in_content(xml_content, new_filename):
 # Download pipeline from minio bucket
 def download_pipeline_minio():
     task_logger.debug('Beginning download of pipeline from MinIO…')
-    client = Minio(minio_url, access_key=minio_access_key , secret_key=minio_secret_key, secure=False)
-    client.fget_object("pipelines","pipelines-created/{{user_id}}/{{pipeline_display_name | replace('.hpl', '')}}/{{pipeline_display_name}}","/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}")
+    client = Minio(endpoint=minio_url, access_key=minio_access_key , secret_key=minio_secret_key, secure=False)
+    client.fget_object(bucket_name="pipelines", object_name="pipelines-created/{{user_id}}/{{pipeline_display_name | replace('.hpl', '')}}/{{pipeline_display_name}}", file_path="/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}")
     task_logger.info('Download of pipeline from MinIO completed')
 
     # Open the file in read-write mode to modify in place
@@ -131,7 +131,7 @@ class ClickHouseOperator(BaseOperator):
     def load_parquet_data(self, client: Client, table_name: str, context: Context):
         """Load data from MinIO parquet file and insert into ClickHouse"""
         minio_client = Minio(
-            minio_url,
+            endpoint=minio_url,
             access_key=minio_access_key,
             secret_key=minio_secret_key,
             secure=False
@@ -141,7 +141,7 @@ class ClickHouseOperator(BaseOperator):
         parquet_path = f"{{user_id}}/{{dag_display_name}}/{{dag_id}}.parquet"
         local_file_path = f"/tmp/{{dag_id}}.parquet"
 
-        minio_client.fget_object("data-products", parquet_path, local_file_path)
+        minio_client.fget_object(bucket_name="data-products", object_name=parquet_path, file_path=local_file_path)
 
         df = pd.read_parquet(local_file_path)
 

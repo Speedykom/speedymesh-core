@@ -698,7 +698,7 @@
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
-    "noPipelinesFound": "Aucun pipeline de données trouvé.",
+    "noPipelinesFound": "Aucun pipeline de données trouvé...",
     "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
   },
   "dataProduct": {

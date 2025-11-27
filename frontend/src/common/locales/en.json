@@ -700,7 +700,7 @@
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
     "validB": "Valid",
-    "noPipelinesFound": "No data pipelines found.",
+    "noPipelinesFound": "No data pipelines found...",
     "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
   },
   "dataProduct": {

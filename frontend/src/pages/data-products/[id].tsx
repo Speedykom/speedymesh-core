@@ -30,6 +30,7 @@ import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
   useGetDataProductPreviewQuery,
+  useGetDataProductHasDataQuery,
 } from '@/modules/data-product/data-product';
 import { useGetProcessQuery } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
@@ -39,7 +40,7 @@ import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
-import { DataProductScope } from '@/modules/data-product/interface';
+import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -135,6 +136,15 @@ export default function DataProductDetailsPage() {
 
   const productId = Array.isArray(id) ? id[0] : id;
   const shareButtonRef = useRef<HTMLButtonElement>(null);
+
+  const {
+    data: hasDataResp,
+    isLoading: hasDataLoading,
+    error: hasDataError,
+  } = useGetDataProductHasDataQuery(
+    { dataProductId: productId || '' },
+    { skip: !productId }
+  );
 
   const showDataProductDeleteConfirmModal = (
     productId: string,
@@ -390,7 +400,11 @@ export default function DataProductDetailsPage() {
                 dataProduct={dataProduct}
                 buttonRef={shareButtonRef}
                 dataProductId={id as string}
-                ownerId={dataProduct.owner_id}
+                ownerId={
+                  dataProduct.team?.members?.find(
+                    (m: TeamMember) => m.role === 'owner'
+                  )?.id
+                }
               />
             )}
 
@@ -626,7 +640,26 @@ export default function DataProductDetailsPage() {
                 <ExecutionSummary processId={dataProduct.name} />
               )}
             {selectedTabs.tabsListTwo === 2 && (
-              <AnalyticsDataModel dataSourceName={dataProduct.name} />
+              <>
+                {hasDataLoading ? (
+                  <div className="text-sm text-gray-600">
+                    {t('dataProductDetails.checkingDataForModel') ||
+                      'Checking data availability for the data model...'}
+                  </div>
+                ) : hasDataError ? (
+                  <div className="text-sm text-red-600">
+                    {t('dataProductDetails.dataModelError') ||
+                      'Unable to load the data model at the moment.'}
+                  </div>
+                ) : hasDataResp?.has_data === false ? (
+                  <div className="text-sm text-gray-600">
+                    {t('dataProductDetails.noDataForDataModel') ||
+                      'No data available yet to display the data model.'}
+                  </div>
+                ) : hasDataResp?.has_data ? (
+                  <AnalyticsDataModel dataSourceName={dataProduct.name} />
+                ) : null}
+              </>
             )}
             {selectedTabs.tabsListTwo === 3 &&
               (isOwner() || isEditor() || isConsumer()) && (

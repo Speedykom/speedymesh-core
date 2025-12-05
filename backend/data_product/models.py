@@ -1,5 +1,7 @@
 from django.db import models
 from django.db.models import JSONField
+from django.contrib.postgres.indexes import GinIndex
+from django.core.exceptions import ValidationError
 from domain.models import Domain
 import uuid
 
@@ -7,6 +9,7 @@ from tag.models import Tag
 
 from datetime import timedelta
 from django.utils.timezone import now
+from typing import Optional
 
 
 
@@ -16,9 +19,8 @@ class DataProduct(models.Model):
     api_version = models.CharField(max_length=20, default="v1.0.0")
     kind = models.CharField(max_length=40, default="DataProduct")
     name = models.CharField(max_length=255, unique=True)
+    version = models.CharField(max_length=20, default="1.0.0")
     description = JSONField(default=dict)   # purpose/limitations/usage
-    owner_id = models.UUIDField(default=uuid.uuid4, editable=False)
-    owner_name = models.CharField(max_length=255)
     creation_date = models.DateField(auto_now_add=True)
     last_update = models.DateField(auto_now=True)
     metadata = JSONField()
@@ -28,9 +30,8 @@ class DataProduct(models.Model):
     data_pipeline = models.TextField()
     audit_trail = models.TextField()
     organization = models.TextField()
-    team = models.TextField(null=True, blank=True)
+    team = JSONField(default=dict)
     domain = models.ForeignKey(Domain, on_delete=models.SET_NULL, null=True, blank=True, related_name="data_products")
-    team_id = models.TextField(null=True, blank=True)
     access_type = models.TextField()
     enable_preview = models.BooleanField(default=False)
     tags = models.ManyToManyField(
@@ -41,6 +42,33 @@ class DataProduct(models.Model):
     )
     class Meta:
         db_table = 'dataproduct_dataproduct'
+        indexes = [GinIndex(fields=['team'], name='dataprod_team_gin')]
+    
+    @property
+    def owner_id(self) -> str:
+        team = self.team or {}
+        for m in (team.get("members") or []):
+            if (m or {}).get("role") == "owner" and m.get("id"):
+                return str(m["id"])
+        raise ValidationError("team.members must contain exactly one owner with an 'id'.")
+
+    @property
+    def owner_name(self) -> str:
+        team = self.team or {}
+        for m in (team.get("members") or []):
+            if (m or {}).get("role") == "owner":
+                name = (m or {}).get("name")
+                if name:
+                    return str(name)
+                break
+        raise ValidationError("team.members must contain an owner with a non-empty 'name'.")
+    
+    @property
+    def team_id(self) -> str:
+        team_id = (self.team or {}).get("id")
+        if team_id:
+            return str(team_id)
+        raise ValidationError("team.id must be set.")
 
 class ValidationResult(models.Model):
     id = models.CharField(max_length=100,primary_key=True)

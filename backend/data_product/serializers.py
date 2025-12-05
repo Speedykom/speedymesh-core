@@ -12,10 +12,24 @@ class DataProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = DataProduct
         fields = '__all__'
+        read_only_fields = (
+            "id",
+            "api_version",
+            "kind",
+            "creation_date",
+        )
         extra_kwargs = {
-            # still validation for owner_name but not strict
-            'owner_name': {'required': False}
         }
+        
+    def validate_team(self, value):
+        team = value or {}
+        members = team.get("members") or []
+        owners = [m for m in members if (m or {}).get("role") == "owner"]
+        if len(owners) != 1:
+            raise serializers.ValidationError("team.members must contain exactly one member with role='owner'.")
+        if not owners[0].get("id"):
+            raise serializers.ValidationError("owner member must include an 'id'.")
+        return value
 
 class LightweightDataProductSerializer(serializers.ModelSerializer):
     """Serializer for creating lightweight data products with minimal required fields.

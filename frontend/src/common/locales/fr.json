@@ -344,7 +344,8 @@
     "published": "Publié",
     "save": "Enregistrer",
     "saving": "enregistrement",
-    "checking": "vérification..."
+    "checking": "vérification...",
+    "notSet": "Non défini"
   },
   "contractCard": {
     "consumer": "Consommateur",
@@ -613,6 +614,12 @@
       "successMessage": "Contrat de données mis à jour avec succès",
       "validationError": "Veuillez remplir tous les champs obligatoires"
     },
+    "deleteDataContract": {
+      "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
+      "deleteDataContractError": "Échec de la suppression du contrat de données",
+      "confirmDel": "Confirmer la suppression",
+      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+    },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
     "noContractsAvailableMessage": "Aucune donnée de contrat disponible.",
@@ -711,6 +718,7 @@
       "tags": "Tags",
       "domain": "Domaine",
       "team": "Équipe",
+      "teamInfo": "L'equipe proprietaire de ce produit de données.",
       "organization": "Organisation",
       "selectDomain": "Sélectionnez un domaine",
       "failedToLoadDomains": "Impossible de charger les domaines"
@@ -849,6 +857,7 @@
     "editButton": "Modifier",
     "errorLoadingHistory": "Échec du chargement de l’historique de validation",
     "errorLoadingValidationResult": "Échec du chargement du résultat de validation : aucun résultat n'a été sauvegardé",
+    "noValidationResultNoData": "Aucun résultat de validation disponible; le produit de données n'a aucune donnée à valider",
     "firstCardAccessTypeLabel": "Type d\"accès",
     "firstCardDescriptionLabel": "Description",
     "firstCardNameLabel": "Nom",
@@ -898,7 +907,10 @@
     "validationResultLabel": "Résultats de validation récents: Conformité du Produit de Données avec la Spécification du Contrat de Données",
     "validationUnknown": "❓ Le résultat de la validation est inconnu!",
     "viewChecks": "Voir les vérifications",
-    "viewLogs": "Voir les journaux (logs)"
+    "viewLogs": "Voir les journaux (logs)",
+    "checkingDataForModel": "Vérification de la disponibilité des données pour le modèle de données...",
+    "noDataForDataModel": "Aucune donnée disponible pour afficher le modèle de données.",
+    "dataModelError": "Impossible de charger le modèle de données actuellement."
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",
@@ -923,9 +935,10 @@
     "errors": {
       "invalidCharacters": "Le nom du pipeline contient des caractères invalides",
       "mergeFailed": "Échec de la création du pipeline de fusion",
-      "noHarmonizedSchema": "Aucun schéma harmonisé trouvé",
+      "alreadyExists": "Un pipeline portant le même nom existe déjà.",
       "pipelineRequired": "Le nom du pipeline est requis",
-      "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner"
+      "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner",
+      "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
       "pipelineCreated": "pipeline de fusion cree avec succes!"
@@ -1013,31 +1026,14 @@
     "scheduleIntervalRequired": "Intervalle de planification est requis",
     "tagsRequired": "Au moins un tag est requis",
     "domainRequired": "Domaine est requis",
-    "teamRequired": "Équipe est requise"
+    "teamRequired": "Équipe est requise",
+    "RequiredFields": "Veuillez remplir tous les champs obligatoires"
   },
   "footer": {
     "businessAgreement": "Accords de business",
     "learnMore": "Savoir plus",
     "privacy": "Confidentialité",
     "termsOfService": "Conditions d'utilisation"
-  },
-  "harmonizationModal": {
-    "cancel": "Annuler",
-    "dimensions": "Dimensions",
-    "error": "Erreur",
-    "fetchError": "Échec de la récupération des données",
-    "loading": "Chargement des sources de données...",
-    "mergeConflicts": "Conflits de Fusion",
-    "mergeSuccess": "Les schémas sont compatibles, fusion réussie !",
-    "merging": "Fusion en cours...",
-    "missingInProduct1": "Manquant dans le Produit 1",
-    "missingInProduct2": "Manquant dans le Produit 2",
-    "noDimensions": "Aucune dimension disponible",
-    "proceed": "Continuer vers le Résultat Fusionné",
-    "selectDimensions": "Sélectionnez les dimensions à harmoniser entre les produits de données.",
-    "title": "Harmonisation du Schéma",
-    "transform": "Transformer",
-    "unknownError": "Erreur inconnue"
   },
   "home": {
     "favorite_dashboard": "Tableaux de bord favoris",
@@ -1184,10 +1180,8 @@
     "cancel": "Annuler",
     "description": "Vous allez fusionner les produits de données suivants.",
     "enterPipelineName": "Entrez le nom du pipeline",
-    "harmonizedSchema": "Schéma Harmonisé",
     "invalidPipelineName": "Caractères invalides. Le nom du pipeline doit contenir uniquement des caractères alphanumériques, des tirets, des points et des underscores.",
     "merge": "Fusionner",
-    "mergeAction": "Fusionner les produits de données sélectionnés.",
     "mergePipelineName": "Nom du Pipeline de Fusion",
     "merging": "Fusion en cours...",
     "selectedDataProducts": "Produits de Données Sélectionnés",
@@ -1254,8 +1248,7 @@
     "showLess": "Afficher moins",
     "dataContract": {
       "createdAdmin": "Nouveau contrat de données '{{name}}' créé par {{username}}.",
-      "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}.",
-      "deletedOwner": "Vous avez supprimé avec succès le contrat de données : {{name}}."
+      "deletedAdmin": "Le contrat de données '{{name}}' a été supprimé par {{username}}."
     },
     "dataProduct": {
       "deletedTeam": "Le produit de données d'équipe '{{name}}' a été supprimé par {{username}}."

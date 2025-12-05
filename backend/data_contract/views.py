@@ -324,18 +324,6 @@ class DataContractViewSet(ViewSet):
                         "params": {"name": contract_name, "username": owner_name},
                     },
                 )
-                
-            # Notify the owner about the successful deletion (concise, translatable)
-            self.notification_service.notify_user_sync(
-                user_id=owner_id,
-                message="",
-                title="Data Contract",
-                notification_type="SUCCESS",
-                metadata={
-                    "i18n_key": "notifications.dataContract.deletedOwner",
-                    "params": {"name": contract_name},
-                },
-            )
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Exception as e:
@@ -667,9 +655,11 @@ class MinioWebhookView(APIView):
                 user_id, data_product_name = match.groups()
                 # Fetch data product and trigger validation
                 try:
-                    data_product = DataProductModel.objects.get(
-                        owner_id=user_id,
-                        name=data_product_name,
+                    data_product = (
+                        DataProductModel.objects.get(
+                            team__members__contains=[{"role": "owner", "id": str(user_id)}],
+                            name=data_product_name,
+                        )
                     )
                     output_ports = data_product.output_ports
                     # identify assoacited data-contract

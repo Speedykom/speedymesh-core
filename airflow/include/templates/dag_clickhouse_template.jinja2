@@ -1,0 +1,232 @@
+from airflow import DAG
+from airflow.exceptions import AirflowException
+from airflow.models import BaseOperator, Variable
+from airflow.operators.python_operator import PythonOperator
+from airflow_hop.operators import HopPipelineOperator
+import logging
+from datetime import datetime, timedelta
+from airflow.utils.context import Context
+from minio import Minio
+from read_parquet_schema.parquet_functions_clickhouse import read_parquet_schema_for_clickhouse
+from superset.superset_client import SupersetClient
+from typing import Dict, Any
+import xml.etree.ElementTree as ET
+from airflow_clickhouse_plugin.operators.clickhouse import ClickHouseOperator
+from clickhouse_driver import Client
+import pandas as pd
+
+task_logger = logging.getLogger('airflow.task')
+
+default_args = {
+    "owner": "{{owner}}",
+    "depend_on_past": False,
+    "start_date": datetime({{date}}),
+    "email_on_failure": False,
+    "email_on_retry": False,
+    "retries": 1,
+    "retry_delay": timedelta(minutes=5)
+}
+
+minio_url = Variable.get("minio_url")
+minio_access_key = Variable.get("minio_access_key")
+minio_secret_key = Variable.get("minio_secret_key")
+minio_ftp_server = Variable.get("minio_ftp_server")
+minio_ftp = f"{minio_access_key}:{minio_secret_key}@{minio_ftp_server}"
+
+superset_base_url = Variable.get('superset_base_url')
+speedymesh_db_name = Variable.get('clickhouse_database')
+
+clickhouse_host = Variable.get('clickhouse_host')
+clickhouse_http_port = Variable.get('clickhouse_http_port')
+clickhouse_tcp_port = Variable.get('clickhouse_tcp_port')
+clickhouse_user = Variable.get('clickhouse_user')
+clickhouse_password = Variable.get('clickhouse_password')
+clickhouse_database = Variable.get('clickhouse_database')
+
+# This is a mandatory transformation to replace the parquet filename entered by the user with the correct one that can be processed by airflow
+def update_parquet_filename_in_content(xml_content, new_filename):
+    root = ET.fromstring(xml_content)
+
+    for transform in root.findall("transform"):
+        transform_type = transform.find("type")
+        if transform_type is not None and transform_type.text == "ParquetFileOutput":
+            filename_base = transform.find("filename_base")
+            if filename_base is not None:
+                filename_base.text = new_filename
+
+    updated_content = ET.tostring(root, encoding="unicode")
+    return updated_content
+
+# Download pipeline from minio bucket
+def download_pipeline_minio():
+    task_logger.debug('Beginning download of pipeline from MinIO…')
+    client = Minio(endpoint=minio_url, access_key=minio_access_key , secret_key=minio_secret_key, secure=False)
+    client.fget_object(bucket_name="pipelines", object_name="pipelines-created/{{user_id}}/{{pipeline_display_name | replace('.hpl', '')}}/{{pipeline_display_name}}", file_path="/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}")
+    task_logger.info('Download of pipeline from MinIO completed')
+
+    # Open the file in read-write mode to modify in place
+    try:
+        with open("/hop/config/projects/default/{{user_id}}/{{pipeline_display_name}}", 'r+') as file:
+            content = file.read()
+            updated_content = content.replace("${PROJECT_HOME}", "/files/")
+            # This is a mandatory transformation to replace the parquet filename entered by the user with the correct one that can be processed by airflow
+            updated_content = update_parquet_filename_in_content(updated_content, "ftp://${minio_ftp}/data-products/${user_id}/${dag_display_name}/${dag_id}")
+            file.seek(0)
+            file.write(updated_content)
+            file.truncate()
+    except Exception as e:
+        task_logger.error(f"Error while modifying the file: {e}")
+        raise AirflowException(f"Failed to replace string in pipeline file: {e}")
+
+# Ingest to ClickHouse
+class ClickHouseOperator(BaseOperator):
+    def __init__(self, **kwargs):
+        super().__init__(task_id='clickhouse_ingestion', **kwargs)
+
+    def execute(self, context: Context):
+        # Read parquet schema and data
+        schema = read_parquet_schema_for_clickhouse(
+            file="{{dag_id}}.parquet", 
+            path="{{user_id}}/{{dag_display_name}}"
+        )
+
+        client = Client(
+            host=clickhouse_host,
+            port=int(clickhouse_tcp_port),
+            user=clickhouse_user,
+            password=clickhouse_password,
+            database=clickhouse_database
+        )
+
+        # Drop table if exists and create new one
+        table_name = "{{dag_display_name}}"
+        drop_sql = f"DROP TABLE IF EXISTS `{table_name}`"
+        client.execute(drop_sql)
+
+        # Create table with schema
+        create_sql = self.generate_create_table_sql(table_name, schema)
+        client.execute(create_sql)
+
+        self.load_parquet_data(client, table_name, context)
+
+        task_logger.info('ClickHouse ingestion successfully completed')
+
+    def generate_create_table_sql(self, table_name: str, schema: list) -> str:
+        """Generate CREATE TABLE SQL from schema"""
+        columns = []
+        for column_def in schema:
+            column_name = column_def.get('name', '')
+            column_type = column_def.get('type', 'String')
+            columns.append(f"`{column_name}` {column_type}")
+
+        columns_sql = ",\n    ".join(columns)
+
+        return f"""
+        CREATE TABLE `{table_name}` (
+            {columns_sql}
+        ) ENGINE = MergeTree()
+        ORDER BY tuple()
+        """
+
+    def load_parquet_data(self, client: Client, table_name: str, context: Context):
+        """Load data from MinIO parquet file and insert into ClickHouse"""
+        minio_client = Minio(
+            endpoint=minio_url,
+            access_key=minio_access_key,
+            secret_key=minio_secret_key,
+            secure=False
+        )
+
+        # Download parquet file
+        parquet_path = f"{{user_id}}/{{dag_display_name}}/{{dag_id}}.parquet"
+        local_file_path = f"/tmp/{{dag_id}}.parquet"
+
+        minio_client.fget_object(bucket_name="data-products", object_name=parquet_path, file_path=local_file_path)
+
+        df = pd.read_parquet(local_file_path)
+
+        # Insert data in batches
+        batch_size = 10000
+        total_rows = len(df)
+
+        task_logger.info(f'Inserting {total_rows} rows into ClickHouse table {table_name}')
+
+        for i in range(0, total_rows, batch_size):
+            batch_df = df.iloc[i:i+batch_size]
+
+            # Convert DataFrame to list of tuples for ClickHouse
+            data = [tuple(row) for row in batch_df.values]
+
+            # Insert batch
+            columns = [f"`{col}`" for col in batch_df.columns]  # Quote column names
+            insert_sql = f"INSERT INTO `{table_name}` ({', '.join(columns)}) VALUES"
+
+            client.execute(insert_sql, data)
+
+            task_logger.debug(f'Inserted batch {i//batch_size + 1}, rows {i+1} to {min(i+batch_size, total_rows)}')
+
+        # Clean up temporary file
+        import os
+        os.remove(local_file_path)
+
+
+class SupersetOperator(BaseOperator):
+    def __init__(self, **kwargs):
+        super().__init__(task_id='link_dataset_to_superset', **kwargs)
+
+    def execute(self, context: Context):
+        client = SupersetClient(base_url=superset_base_url)
+        db_id = self.prepare_db(client)
+
+        # Fetch the current user ID
+        superset_user_id = client.get_current_user_id('{{owner}}')
+
+        dataset_id, explore_url = client.create_or_update_dataset(
+            name='{{dag_display_name}}',
+            db_name=db_id,
+            owner_id=superset_user_id
+        )
+        self.xcom_push(context, 'superset_dataset_id', dataset_id)
+        self.xcom_push(context, 'superset_dataset_url', explore_url)
+
+    def prepare_db(self, client: SupersetClient) -> int:
+        # Create ClickHouse connection string for Superset
+        connection_str = f"clickhousedb://{clickhouse_user}:{clickhouse_password}@{clickhouse_host}:{clickhouse_http_port}/{clickhouse_database}"
+        db_id = client.ensure_db_exists(speedymesh_db_name, connection_str)
+        return db_id
+
+
+with DAG("{{dag_id}}", dag_display_name="{{dag_display_name}}", default_args=default_args, start_date=datetime({{date}}), schedule_interval="{{schedule_interval}}", description="{{description}}", catchup=False, is_paused_upon_creation=False) as dag:
+
+    task_logger.debug('Setting up components of DAG')
+
+    # Download pipeline from minio bucket
+    pipeline_minio = PythonOperator(
+        task_id="pipeline_minio",
+        python_callable=download_pipeline_minio
+    )
+
+    # Run Hop pipeline by sending it over HTTP to Hop server
+    hop = HopPipelineOperator(
+        task_id="{{pipeline_display_name}}",
+        task_display_name="{{pipeline_display_name}}",
+        pipeline="{{user_id}}/{{pipeline_display_name}}",
+        pipe_config='remote hop server',
+        project_name='default',
+        log_level='Basic',
+        hop_params={
+            'user_id': '{{user_id}}',
+            'minio_ftp': f'{minio_ftp}',
+            'dag_id': '{{dag_id}}',
+            'dag_display_name': '{{dag_display_name}}'
+        }
+    )
+
+    # Run ClickHouse ingestion
+    clickhouse = ClickHouseOperator()
+
+    superset = SupersetOperator()
+
+    task_logger.debug('Now starting DAG…')
+
+    pipeline_minio >> hop >> clickhouse >> superset

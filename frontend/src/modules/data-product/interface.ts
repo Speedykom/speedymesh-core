@@ -2,14 +2,37 @@ export interface Tag {
   id: string;
   name: string;
 }
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  members: TeamMember[];
+}
+export interface Description {
+  purpose: string;
+  limitations: string;
+  usage: string;
+}
+
+export interface Domain {
+  id: string;
+  name: string;
+  description?: string;
+}
+
 export interface DataProduct {
   id: string;
   apiVersion: string;
   kind: string;
   name: string;
+  version: string;
   description: Description;
-  owner_id: string;
-  owner_name: string;
   creation_date: string;
   last_update: string;
   metadata: any;
@@ -19,7 +42,7 @@ export interface DataProduct {
   data_pipeline: string;
   audit_trail: string;
   organization: string;
-  team: string;
+  team: Team;
   domain?: string;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
@@ -60,11 +83,8 @@ export interface DataProductVersion {
 
 export interface DataProductCreateUpdateRequest {
   id?: string;
-  api_version: string;
-  kind: string;
   name: string;
   description: Description;
-  owner_id: string;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
   metadata: any;
@@ -75,24 +95,11 @@ export interface DataProductCreateUpdateRequest {
   data_pipeline: string;
   audit_trail: string;
   organization: string;
-  team: string;
-  team_id: string;
+  team: Team;
   domain: string;
   access_type?: string;
   tags: string[];
   enable_preview?: boolean;
-}
-
-export interface Description {
-  purpose: string;
-  limitations: string;
-  usage: string;
-}
-
-export interface Domain {
-  id: string;
-  name: string;
-  description?: string;
 }
 
 export interface DataPreviewColumn {

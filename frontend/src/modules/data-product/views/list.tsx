@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import {
@@ -35,8 +35,14 @@ import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/context/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DataProductPermission, DataProductScope } from '../interface';
+import {
+  DataProduct,
+  DataProductPermission,
+  DataProductScope,
+} from '../interface';
 import { Zap } from 'lucide-react';
+import getConfig from 'next/config';
+import secureLocalStorage from 'react-secure-storage';
 
 export default function DataProductList() {
   const router = useRouter();
@@ -67,6 +73,7 @@ export default function DataProductList() {
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
+  const [availableProducts, setAvailableProducts] = useState<string[]>([]);
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
   const { data, isLoading } = useGetTagsQuery();
@@ -86,6 +93,84 @@ export default function DataProductList() {
     isError: permissionsError,
   } = useGetDataProductsPermissionsQuery();
 
+  const hasPermission = useCallback(
+    (product: any, scope: DataProductScope) => {
+      return permissionsData
+        ?.find(
+          (dp_permission: DataProductPermission) =>
+            dp_permission.id === product.id
+        )
+        ?.scopes?.includes(scope);
+    },
+    [permissionsData]
+  );
+
+  useEffect(() => {
+    if (!isMergeMode || !DataProduct?.resources?.length || !permissionsData)
+      return;
+
+    const { publicRuntimeConfig } = getConfig();
+    const tokens = secureLocalStorage.getItem('tokens') as {
+      accessToken?: string;
+    };
+
+    if (!tokens?.accessToken) {
+      // eslint-disable-next-line no-console
+      console.error('No auth token available for merge availability check');
+      return;
+    }
+
+    // Only products the user can CONSUME
+    const pageProducts = DataProduct.resources.filter((p: any) =>
+      hasPermission(p, DataProductScope.consume)
+    );
+
+    const toCheck = pageProducts
+      .filter((p: any) => !availableProducts.includes(p.id))
+      .map((p: any) => ({ id: p.id, name: p.name }));
+
+    if (!toCheck.length) return;
+
+    (async () => {
+      try {
+        const results = await Promise.all(
+          toCheck.map(async (p: { id: string; name: string }) => {
+            try {
+              const resp = await fetch(
+                `${publicRuntimeConfig.NEXT_PUBLIC_BASE_URL}/api/process/datasource/${encodeURIComponent(p.name)}/`,
+                { headers: { Authorization: `Bearer ${tokens.accessToken}` } }
+              );
+              if (!resp.ok) return null;
+              const data = await resp.json();
+              return data?.last_segment ? p.id : null;
+            } catch (err) {
+              // eslint-disable-next-line no-console
+              console.error('Availability check failed for', p.name, err);
+              return null;
+            }
+          })
+        );
+
+        const newlyAvailable = results.filter((id): id is string =>
+          Boolean(id)
+        );
+        if (newlyAvailable.length) {
+          setAvailableProducts((prev) =>
+            Array.from(new Set([...prev, ...newlyAvailable]))
+          );
+        }
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.error('Batch availability check failed', e);
+      }
+    })();
+  }, [
+    isMergeMode,
+    DataProduct,
+    permissionsData,
+    availableProducts,
+    hasPermission,
+  ]);
   const handleCreationSuccess = () => {
     setIsCreatingProduct(true);
     setCreationSuccess(true);
@@ -102,25 +187,22 @@ export default function DataProductList() {
       new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
 
-  const hasPermission = (product: any, scope: DataProductScope) => {
-    return permissionsData
-      .find(
-        (dp_permission: DataProductPermission) =>
-          dp_permission.id === product.id
-      )
-      ?.scopes?.includes(scope);
-  };
-
-  const mergeableProducts = sortedProducts.filter((product) =>
-    hasPermission(product, DataProductScope.view)
+  const mergeableProducts = useMemo(
+    () =>
+      (DataProduct?.resources ?? []).filter((p: any) =>
+        hasPermission(p, DataProductScope.consume)
+      ),
+    [DataProduct, hasPermission]
   );
 
   const canShowMergeButton = mergeableProducts.length >= 2;
+  // eslint-disable-next-line no-console
+  console.log('mergeableProducts', mergeableProducts);
 
   // Updated filtering logic to use searchQuery from context
   const filteredProducts = sortedProducts
     .filter((product) =>
-      product.name.toLowerCase().includes(searchQuery.toLowerCase())
+      (product.name ?? '').toLowerCase().includes(searchQuery.toLowerCase())
     )
     .filter((product) => {
       if (filter === 'All') return true;
@@ -130,10 +212,16 @@ export default function DataProductList() {
       return false;
     });
 
+  const getOwnerId = (product: DataProduct) => {
+    const owner = product.team?.members?.find((m) => m.role === 'owner');
+    return owner?.id;
+  };
+
   const tabFilteredProducts = filteredProducts.filter((product) => {
+    const ownerId = getOwnerId(product);
     if (activeTab === '1') return true;
-    if (activeTab === '2') return currentUser?.id === product.owner_id;
-    if (activeTab === '3') return currentTeams.includes(product.team_id);
+    if (activeTab === '2') return currentUser?.id === ownerId;
+    if (activeTab === '3') return currentTeams.includes(product.team?.id);
     return true;
   });
 
@@ -193,8 +281,12 @@ export default function DataProductList() {
   };
 
   const toggleMergeMode = () => {
-    setIsMergeMode((prev) => !prev);
+    const newMergeMode = !isMergeMode;
+    setIsMergeMode(newMergeMode);
     setSelectedProducts([]);
+    if (!newMergeMode) {
+      setAvailableProducts([]);
+    }
   };
 
   const toggleProductSelection = (product: any) => {
@@ -435,7 +527,9 @@ export default function DataProductList() {
                   })}
                 </p>
               </div>
+
               <div className="flex gap-3">
+                {/* Cancel */}
                 <Button
                   onClick={toggleMergeMode}
                   disabled={isCreatingProduct}
@@ -443,6 +537,8 @@ export default function DataProductList() {
                 >
                   {t('dataProduct.list.cancelButton')}
                 </Button>
+
+                {/* Merge */}
                 <Button
                   onClick={handleOpenModal}
                   className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
@@ -471,6 +567,11 @@ export default function DataProductList() {
                     setActiveTab('1');
                     setCurrentPage(1);
                   }
+                  if (isMergeMode) {
+                    setIsMergeMode(false);
+                    setSelectedProducts([]);
+                    setAvailableProducts([]);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
@@ -488,6 +589,11 @@ export default function DataProductList() {
                     setActiveTab('2');
                     setCurrentPage(1);
                   }
+                  if (isMergeMode) {
+                    setIsMergeMode(false);
+                    setSelectedProducts([]);
+                    setAvailableProducts([]);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
@@ -495,7 +601,7 @@ export default function DataProductList() {
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter(
-                        (p) => currentUser?.id === p.owner_id
+                        (p) => currentUser?.id === getOwnerId(p)
                       ).length
                     }
                   </span>
@@ -509,6 +615,11 @@ export default function DataProductList() {
                     setActiveTab('3');
                     setCurrentPage(1);
                   }
+                  if (isMergeMode) {
+                    setIsMergeMode(false);
+                    setSelectedProducts([]);
+                    setAvailableProducts([]);
+                  }
                 }}
               >
                 <span className="flex items-center gap-2">
@@ -516,7 +627,7 @@ export default function DataProductList() {
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
                     {
                       sortedProducts.filter((p) =>
-                        currentTeams.includes(p.team_id)
+                        currentTeams.includes(p.team?.id)
                       ).length
                     }
                   </span>
@@ -552,6 +663,11 @@ export default function DataProductList() {
                       product,
                       DataProductScope.view
                     );
+                    const canConsume = hasPermission(
+                      product,
+                      DataProductScope.consume
+                    );
+                    const isAvailable = availableProducts.includes(product.id);
                     return (
                       <div key={product.id} className="group">
                         <Link href={`/data-products/${product.id}`}>
@@ -561,28 +677,28 @@ export default function DataProductList() {
                               organization={product.organization || 'Unknown'}
                               noConsumer={product.consumers || '0'}
                               update={product.last_update || 'Unknown'}
-                              team={product.team || 'Unknown'}
+                              team={product.team?.name || 'Unknown'}
                               edit={
                                 canEdit
                                   ? () => openEditSidebar(product)
                                   : undefined
                               }
                               productId={product.id}
-                              disabled={!canView || isCreatingProduct}
+                              disabled={
+                                !canView ||
+                                isCreatingProduct ||
+                                (isMergeMode && !isAvailable)
+                              }
                               dagStatus={dagStatuses[product.name]}
                               selectable={
                                 isMergeMode &&
-                                hasPermission(
-                                  product,
-                                  DataProductScope.consume
-                                ) &&
+                                canConsume &&
+                                isAvailable &&
                                 !isCreatingProduct
                               }
                               {...(isMergeMode &&
-                                hasPermission(
-                                  product,
-                                  DataProductScope.consume
-                                ) &&
+                                canConsume &&
+                                isAvailable &&
                                 !isCreatingProduct && {
                                   isSelected: selectedProducts.some(
                                     (item) => item.id === product.id

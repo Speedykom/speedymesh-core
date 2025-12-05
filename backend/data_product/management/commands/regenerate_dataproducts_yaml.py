@@ -73,6 +73,12 @@ class Command(BaseCommand):
             dp_label = f"{data_product.id} ({data_product.name})"
             try:
                 owner_key = self._get_owner_key(data_product)
+                if not owner_key:
+                    raise ValueError(
+                        f"No owner with role 'owner' found for DataProduct {dp_label}; "
+                        "cannot build stable object path."
+                    )
+
                 object_name = self._build_object_name(owner_key, data_product)
 
                 yaml_string = generator.generateDataProductYaml(data_product)
@@ -149,7 +155,6 @@ class Command(BaseCommand):
                     return str(owner_id)
                 else:
                     logger.debug(f"Member with role 'owner' has no 'id': {member}")
-
         logger.debug(f"No owner with role 'owner' found for DataProduct {data_product.id} ({data_product.name}). Team: {team}")
         return None
 

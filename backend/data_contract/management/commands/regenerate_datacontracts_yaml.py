@@ -73,9 +73,8 @@ class Command(BaseCommand):
             try:
                 owner_key = self._get_owner_key(data_contract)
                 if not owner_key:
-                    # Explicitly treat "no owner" as an error, as you wanted
                     raise ValueError(
-                        "No owner with role 'owner' found in team.members; "
+                        f"No owner with role 'owner' found for DataContract {dc_label}; "
                         "cannot build stable object path."
                     )
 
@@ -141,7 +140,6 @@ class Command(BaseCommand):
                 continue
             if member.get("role") == "owner" and member.get("userID"):
                 return str(member["userID"])
-            
         # No owner found
         return None
 

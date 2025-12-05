@@ -31,7 +31,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         verify=False,
     )
 
-
+    @functools.lru_cache(maxsize=512)
     def get_dp_name(self, dp_id: str) -> str:
         """
         Look up the display name for a given data product ID by querying Keycloak
@@ -44,9 +44,10 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "client_secret": BACKEND_CLIENT_SECRET,
                 }
             logger.debug(
-                f"Fetching token from Keycloak!"
-                f"{{server_url={SUPERSET_KEYCLOAK_INTERNAL_URL}, client_id={KEYCLOAK_CLIENT_ID}, "
-                f"realm_name={SUPERSET_KEYCLOAK_APP_REALM}, client_secret_key={BACKEND_CLIENT_SECRET}}}"
+                "Fetching user resources from Keycloak (server_url=%s, client_id=%s, realm_name=%s)",
+                SUPERSET_KEYCLOAK_INTERNAL_URL,
+                KEYCLOAK_CLIENT_ID,
+                SUPERSET_KEYCLOAK_APP_REALM,
             )
             token_resp = requests.post(
                 f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token",
@@ -57,7 +58,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             token = token_resp.json()["access_token"]
             headers = {"Authorization": f"Bearer {token}"}
             url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
-            logger.debug(f"before_get_request: {token}")
+            logger.debug("Requesting resource_set for dp_id=%s", dp_id)
             resp = requests.get(url,headers=headers, verify=False)
             #resp.raise_for_status()
             resource = resp.json()
@@ -315,28 +316,31 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         user = super().auth_user_oauth(userinfo)
         logger.info(f"User roles before: {[r.name for r in user.roles]}")
 
-        resources = CustomSupersetSecurityManager.get_user_resources(userinfo['access_token'])
-        logger.info(f" get_oauth_user_info.resources : {resources}")
-        resources_names = []
-        for res in resources:
-            resname = self.get_dp_name(res['resource_id'])
-            if(resname):
-                resources_names.append(resname)
-            else:
-                logger.warning(f" get_oauth_user_info.unknown_resource : {res['resource_id']}")
-        # remap <dp_name> → <dp_name>_consumer
-        for r_name in resources_names:
-            rolename = f"{r_name}_consumer"
-            user.roles.append( self.find_role(rolename) or self.add_role(rolename) )
+        access_token = userinfo.get("access_token")
+        if not access_token:
+            logger.warning("auth_user_oauth called without access_token; skipping UMA role sync")
+            return user
 
-        logger.info(f"User roles after: {[r.name for r in user.roles]}")
-        self.update_user(user)
+        try:
+            resources = CustomSupersetSecurityManager.get_user_resources(access_token)
+            logger.info(f" get_oauth_user_info.resources : {resources}")
+            resources_names = []
+            for res in resources:
+                resname = self.get_dp_name(res['resource_id'])
+                if(resname):
+                    resources_names.append(resname)
+                else:
+                    logger.warning(f" get_oauth_user_info.unknown_resource : {res['resource_id']}")
+            # remap <dp_name> → <dp_name>_consumer
+            for r_name in resources_names:
+                rolename = f"{r_name}_consumer"
+                user.roles.append( self.find_role(rolename) or self.add_role(rolename) )
+
+            logger.info(f"User roles after: {[r.name for r in user.roles]}")
+            self.update_user(user)
+        except Exception as e:
+            logger.error(f"Error during UMA role sync: {e}")
         return user
-
-    def _sync_roles(self, user: User, role_keys: list[str]) -> None:
-        """On background sync, do exactly the same: only consumer|owner|editor, remapped."""
-        user = super().auth_user_oauth(userinfo)
-        self.update_user(user)
 
     @staticmethod
     def get_user_resources(access_token: str) -> list[dict]:

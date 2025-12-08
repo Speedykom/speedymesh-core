@@ -1,5 +1,5 @@
 # hello@speedykom.de dockerhub account
-FROM speedykom/speedy-hop-custom:3.0
+FROM speedykom/speedy-hop-custom:2.0
 
 # add installation of inotify tools
 USER root

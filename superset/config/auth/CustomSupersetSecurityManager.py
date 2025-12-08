@@ -113,7 +113,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
     def request_loader(self, request: Request) -> Optional[User]:
         """Runs for every request to superset and returns the superset User making the request if possible"""
-        logger.info(f" request_loader : {request.headers}")
         keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
@@ -179,7 +178,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     @staticmethod
     def before_request():
         """Runs before every request to superset"""
-        logger.info(f" before_request : {request.headers}")
         from superset import security_manager as sm
         g.user = current_user
         api_token = request.headers.get('X-KeycloakToken')
@@ -266,7 +264,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     # order to implement a slightly more complex user account lookup logic
     def load_user_jwt(self, _jwt_header, jwt_data):
         try:
-            logger.info(f"Loading user from JWT data: {jwt_data}")
+            logger.debug("Loading user from JWT: sub=%s, preferred_username=%s",jwt_data.get("sub"), jwt_data.get("preferred_username"))
+
             superset_user_name = None
             for claim in ["sub", "preferred_username"]:
                 remote = jwt_data[claim]
@@ -295,7 +294,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "email": jwt_data.get("email", ""),
                     "role_keys": client_roles + realm_roles,
                 }
-                logger.info(f"Creating new user from JWT data: {userinfo}")
+                logger.info("Creating new user from JWT: username=%s", userinfo.get("username"))
                 created_user = self.auth_user_oauth(userinfo)
                 if created_user:
                     logger.info(f"User created successfully: {vars(created_user)}")
@@ -374,9 +373,11 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         using the UMA Entitlement API (RPT).
         """
         logger.debug(
-            f"Fetching user resources from Keycloak (manual POST) "
-            f"{{server_url={SUPERSET_KEYCLOAK_INTERNAL_URL}, client_id={KEYCLOAK_CLIENT_ID}, "
-            f"realm_name={SUPERSET_KEYCLOAK_APP_REALM}, client_secret_key={BACKEND_CLIENT_SECRET}}}"
+            "Fetching user resources from Keycloak (manual POST) "
+            "server_url=%s, client_id=%s, realm_name=%s",
+            SUPERSET_KEYCLOAK_INTERNAL_URL,
+            KEYCLOAK_CLIENT_ID,
+            SUPERSET_KEYCLOAK_APP_REALM,
         )
         try:
             keycloak_openid = KeycloakOpenID(

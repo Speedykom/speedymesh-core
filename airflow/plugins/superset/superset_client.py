@@ -98,7 +98,7 @@ class SupersetClient:
         create_dataset_body = {
             "database": db_id,
             "table_name": name,
-            "schema": "default",
+            "schema": "druid",
             "owners": [owner_id]
         }
         create_response = requests.post(url=create_dataset_url, headers=self.authorize({}, True), json=create_dataset_body)

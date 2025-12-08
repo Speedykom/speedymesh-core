@@ -17,7 +17,6 @@ from config.auth.authview import CustomAuthOAuthView
 from ..env import *
 
 logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView
@@ -311,10 +310,11 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         
     def auth_user_oauth(self, userinfo):
         """
-        uses the userinfo dict from get_oauth_user_info to find or create a superset User
+        Uses the userinfo dict from get_oauth_user_info to find or create a Superset User
+        and syncs data-product *consumer* roles from UMA permissions.
         """
         user = super().auth_user_oauth(userinfo)
-        logger.info(f"User roles before: {[r.name for r in user.roles]}")
+        logger.debug("User roles before UMA sync: %s", [r.name for r in user.roles])
 
         access_token = userinfo.get("access_token")
         if not access_token:
@@ -323,23 +323,48 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
         try:
             resources = CustomSupersetSecurityManager.get_user_resources(access_token)
-            logger.info(f" get_oauth_user_info.resources : {resources}")
-            resources_names = []
-            for res in resources:
-                resname = self.get_dp_name(res['resource_id'])
-                if(resname):
-                    resources_names.append(resname)
-                else:
-                    logger.warning(f" get_oauth_user_info.unknown_resource : {res['resource_id']}")
-            # remap <dp_name> → <dp_name>_consumer
-            for r_name in resources_names:
-                rolename = f"{r_name}_consumer"
-                user.roles.append( self.find_role(rolename) or self.add_role(rolename) )
+            logger.debug("UMA resources for %s: %s", user.username, resources)
 
-            logger.info(f"User roles after: {[r.name for r in user.roles]}")
+            # 1) Drop any existing *_consumer roles to avoid stale permissions
+            for role in list(user.roles):
+                if role.name.endswith("_consumer"):
+                    user.roles.remove(role)
+
+            required_scope = "consume"
+
+            # 2) For each resource, only create a _consumer role if 'consume' is in keycloak scopes
+            for res in resources:
+                scopes = res.get("scopes") or []
+                if required_scope not in scopes:
+                    logger.debug(
+                        "Skipping resource %s (name=%s); scopes=%s do not contain '%s'",
+                        res.get("resource_id"),
+                        res.get("resource_name"),
+                        scopes,
+                        required_scope,
+                    )
+                    continue
+
+                dp_id = res["resource_id"]
+                dp_name = self.get_dp_name(dp_id)
+                if not dp_name:
+                    logger.warning(
+                        "UMA resource %s has no displayName in Keycloak; skipping", dp_id
+                    )
+                    continue
+
+                rolename = f"{dp_name}_consumer"
+                role = self.find_role(rolename) or self.add_role(rolename)
+                if role not in user.roles:
+                    user.roles.append(role)
+                    logger.debug("Assigned role %s to user %s", rolename, user.username)
+
+            logger.info("User roles after UMA sync: %s", [r.name for r in user.roles])
             self.update_user(user)
+
         except Exception as e:
-            logger.error(f"Error during UMA role sync: {e}")
+            logger.error("Error during UMA role sync: %s", e)
+
         return user
 
     @staticmethod

@@ -346,7 +346,7 @@ class HopInstancesCheckout(APIView):
   """
   def get(self, request):
     nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-    base_image_of_hop_instance = "speedykom/speedy-hop-custom:3.0"
+    base_image_of_hop_instance = "speedykom/speedy-hop-custom:2.0"
     
     redis_queue_name = "hop_waiting_queue"
     

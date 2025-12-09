@@ -627,6 +627,8 @@
     "noContractsAvailableMessage": "No contracts data available.",
     "noContractsFoundMessage": "No contracts found...",
     "noQualityChecks": "No quality checks",
+    "noSearchResults": "No results found for \"{{searchTerm}}\"",
+    "getStartedCreating": "Get started by creating a new data contract.",
     "rollback": {
       "buttonText": "Rollback to this version",
       "cancelButton": "Cancel",
@@ -697,7 +699,9 @@
     "pipelineDownloadFailed": "Failed to download the pipeline",
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
-    "validB": "Valid"
+    "validB": "Valid",
+    "noPipelinesFound": "No data pipelines found...",
+    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
   },
   "dataProduct": {
     "add": {

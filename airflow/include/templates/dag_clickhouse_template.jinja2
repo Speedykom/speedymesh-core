@@ -107,7 +107,7 @@ class ClickHouseOperator(BaseOperator):
         create_sql = self.generate_create_table_sql(table_name, schema)
         client.execute(create_sql)
 
-        self.load_parquet_data(client, table_name, context)
+        self.load_parquet_data(client, table_name, context, schema)
 
         task_logger.info('ClickHouse ingestion successfully completed')
 
@@ -128,7 +128,7 @@ class ClickHouseOperator(BaseOperator):
         ORDER BY tuple()
         """
 
-    def load_parquet_data(self, client: Client, table_name: str, context: Context):
+    def load_parquet_data(self, client: Client, table_name: str, context: Context, schema: list):
         """Load data from MinIO parquet file and insert into ClickHouse"""
         minio_client = Minio(
             endpoint=minio_url,
@@ -145,6 +145,60 @@ class ClickHouseOperator(BaseOperator):
 
         df = pd.read_parquet(local_file_path)
 
+        # Map ClickHouse types for normalization
+        ch_types: Dict[str, str] = {c['name']: c['type'] for c in schema}
+
+        # Normalize pandas types to Python-native types expected by clickhouse_driver
+        for col in df.columns:
+            ch_t = ch_types.get(col, 'String')
+
+            # Handle Nullable types
+            if ch_t.startswith('Nullable(') and ch_t.endswith(')'):
+                ch_t = ch_t[len('Nullable('):-1]
+
+            # Dates / Date32
+            if ch_t in ('Date', 'Date32'):
+                # Ensure datetime-like, then convert to datetime.date
+                df[col] = pd.to_datetime(df[col], errors='coerce').dt.date
+
+            # DateTime / DateTime64
+            elif ch_t.startswith('DateTime'):
+                # Convert to Python datetime
+                s = pd.to_datetime(df[col], errors='coerce')
+                # If timezone-aware, drop TZ
+                try:
+                    s = s.dt.tz_localize(None)
+                except TypeError:
+                    # already tz-naive
+                    pass
+
+                df[col] = s.dt.to_pydatetime()
+
+            # Booleans mapped to UInt8 in ClickHouse
+            elif ch_t in ('UInt8',) and df[col].dtype == 'bool':
+                df[col] = df[col].astype('uint8')
+
+            # Int / UInt columns: ensure Python ints, not strings
+            elif ch_t.startswith(('Int', 'UInt')):
+                # If parquet delivered nullable ints, keep as float -> replace NaN with None
+                try:
+                    df[col] = pd.to_numeric(df[col], errors='coerce')
+                except Exception:
+                    pass
+
+            # Decimal(N,S) should be Python Decimal
+            elif ch_t.startswith('Decimal'):
+                from decimal import Decimal
+                df[col] = df[col].apply(lambda x: Decimal(str(x)) if pd.notnull(x) else None)
+
+        # Replace NaN/NaT with None for ClickHouse NULLs
+        df = df.where(pd.notnull(df), None)
+
+        # Generator to yield rows as tuples
+        def rows_iter(frame: pd.DataFrame):
+            for tup in frame.itertuples(index=False, name=None):
+                yield tup
+
         # Insert data in batches
         batch_size = 10000
         total_rows = len(df)
@@ -152,16 +206,12 @@ class ClickHouseOperator(BaseOperator):
         task_logger.info(f'Inserting {total_rows} rows into ClickHouse table {table_name}')
 
         for i in range(0, total_rows, batch_size):
-            batch_df = df.iloc[i:i+batch_size]
-
-            # Convert DataFrame to list of tuples for ClickHouse
-            data = [tuple(row) for row in batch_df.values]
-
+            batch_df = df.iloc[i:i + batch_size]
             # Insert batch
             columns = [f"`{col}`" for col in batch_df.columns]  # Quote column names
             insert_sql = f"INSERT INTO `{table_name}` ({', '.join(columns)}) VALUES"
 
-            client.execute(insert_sql, data)
+            client.execute(insert_sql, rows_iter(batch_df), types_check=True)
 
             task_logger.debug(f'Inserted batch {i//batch_size + 1}, rows {i+1} to {min(i+batch_size, total_rows)}')
 

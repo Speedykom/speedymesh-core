@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from airflow_clickhouse_plugin.operators.clickhouse import ClickHouseOperator
 from clickhouse_driver import Client
 import pandas as pd
+from decimal import Decimal
 
 task_logger = logging.getLogger('airflow.task')
 
@@ -183,12 +184,12 @@ class ClickHouseOperator(BaseOperator):
                 # If parquet delivered nullable ints, keep as float -> replace NaN with None
                 try:
                     df[col] = pd.to_numeric(df[col], errors='coerce')
-                except Exception:
+                except Exception as e:
+                    task_logger.warning(f"Could not convert column '{col}' to numeric, leaving as is. Error: {e}")
                     pass
 
             # Decimal(N,S) should be Python Decimal
             elif ch_t.startswith('Decimal'):
-                from decimal import Decimal
                 df[col] = df[col].apply(lambda x: Decimal(str(x)) if pd.notnull(x) else None)
 
         # Replace NaN/NaT with None for ClickHouse NULLs

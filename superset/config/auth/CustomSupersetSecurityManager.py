@@ -53,7 +53,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 data=data,
                 headers =headers
             )
-            logger.debug(f"tokengotten: {token_resp}")
             token = token_resp.json()["access_token"]
             headers = {"Authorization": f"Bearer {token}"}
             url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
@@ -127,7 +126,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 if token_info['active']:
                     user = self.find_user(username=token_info['preferred_username'])
                     if user:
-                        logger.info("Keycloak auth success {}".format(vars(user)))
+                        logger.info("Keycloak auth success username=%s", user.username)
                         return user
                     else:
                         try:
@@ -146,18 +145,17 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                 "email": token_info.get("email", ""),
                                 "role_keys": all_roles,
                             }
-                            logger.info(f"Creating user with info: {userinfo}")
                             created_user = self.auth_user_oauth(userinfo)
                             if created_user:
-                                logger.info(f"User created successfully: {vars(created_user)}")
+                                logger.info("User created successfully username=%s", created_user.username)
                                 new_user = self.find_user(username=token_info['preferred_username'])
                                 if new_user:
-                                    logger.info("Created new user: {}".format(vars(new_user)))
+                                    logger.info("Created new user username=%s", new_user.username)
                                     return new_user
                                 else:
                                     logger.error(f"User creation failed, user not found after creation: {token_info['preferred_username']}")
                             else:
-                                logger.error(f"User creation failed: {userinfo}")
+                                logger.error("User creation failed username=%s", userinfo.get("username"))
                             return None
                         except Exception as e:
                             logger.error(f"Error creating user: {str(e)}")
@@ -204,10 +202,10 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                             "email": full_data.get("email", ""),
                             "role_keys": full_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
                         }
-                        logger.info(f"Creating user in before_request with info: {userinfo}")
+                        logger.info("Creating user in before_request username=%s roles_count=%s", userinfo.get("username"), len(userinfo.get("role_keys", [])))
                         created_user = sm.auth_user_oauth(userinfo)
                         if created_user:
-                            logger.info(f"User created successfully in before_request: {vars(created_user)}")
+                            logger.info("User created successfully in before_request username=%s", created_user.username)
                             new_user = sm.find_user(username=full_data['preferred_username'])
                             if new_user:
                                 logger.info("Created new user in before_request: {}".format(vars(new_user)))
@@ -277,7 +275,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             user = self.find_user(username=superset_user_name)
             if user:
                 g.user = user
-                logger.info(f"Successfully loaded user from JWT: {vars(user)}")
                 return user
             else:
                 client_roles = (
@@ -297,11 +294,10 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 logger.info("Creating new user from JWT: username=%s", userinfo.get("username"))
                 created_user = self.auth_user_oauth(userinfo)
                 if created_user:
-                    logger.info(f"User created successfully: {vars(created_user)}")
                     g.user = created_user
                     return created_user
                 else:
-                    logger.error(f"User creation failed: {userinfo}")
+                    logger.error("User creation failed username=%s", userinfo.get("username"))
                     return None
         except Exception as e:
             logger.error(f"Error loading user from JWT: {str(e)}")
@@ -407,10 +403,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             )
             
             if resp.status_code != 200:
-                logger.error(f"Failed to get RPT: {resp.status_code} {resp.text}")
+                logger.error("Failed to get RPT status=%s", resp.status_code)
                 return []
 
-            logger.debug(f"response json: {resp.json()}")
             rpt_token = resp.json()
             if not rpt_token:
                 logger.warning("No RPT returned")

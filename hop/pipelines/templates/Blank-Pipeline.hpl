@@ -33,7 +33,7 @@
       <fontname>.AppleSystemUIFont</fontname>
       <fontsize>13</fontsize>
       <height>138</height>
-      <xloc>944</xloc>
+      <xloc>485</xloc>
       <yloc>256</yloc>
       <note>This is a mandatory transform! Please do not remove.
 Only add the fields you want to process.
@@ -78,7 +78,7 @@ specefic characters</note>
     <version>2.0</version>
     <attributes/>
     <GUI>
-      <xloc>1072</xloc>
+      <xloc>650</xloc>
       <yloc>192</yloc>
     </GUI>
   </transform>

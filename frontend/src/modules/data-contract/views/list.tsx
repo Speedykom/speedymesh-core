@@ -76,37 +76,79 @@ export default function DataContractsList() {
     );
   };
 
+  const renderEmptyState = () => (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="text-center py-16">
+        <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+          <Plus className="w-12 h-12 text-gray-400" />
+        </div>
+        <h3 className="text-xl font-semibold text-gray-900 mb-2">
+          {t('dataContract.noContractsFoundMessage')}
+        </h3>
+        <p className="text-gray-600 mb-6 max-w-md mx-auto">
+          {searchQuery
+            ? t('dataContract.noSearchResults', { searchQuery })
+            : t('dataContract.getStartedCreating')}
+        </p>
+        {!searchQuery && (
+          <button
+            onClick={() => setAddComponent(true)}
+            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors"
+          >
+            <Plus size={16} />
+            {t('dataContract.addDataContract.addButton')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   const renderContracts = () => {
     if (!data || !Array.isArray(data)) {
-      return <p>{t('dataContract.noContractsAvailableMessage')}</p>;
+      return renderEmptyState();
+    }
+
+    if (data.length === 0) {
+      return renderEmptyState();
     }
 
     const startIndex = (currentPage - 1) * defaultPageSize;
     const endIndex = startIndex + defaultPageSize;
     const filteredContracts = data.slice(startIndex, endIndex);
 
-    if (filteredContracts.length === 0) {
-      return <p>{t('dataContract.noContractsFoundMessage')}</p>;
-    }
-
-    return filteredContracts.map((response: DataContract, index: number) => {
-      return (
-        <li
-          key={index}
-          className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4"
-          data-testid="dc-card-item"
-        >
-          <ContractCard
-            id={response?.id}
-            title={response?.name}
-            version={response?.version}
-            description={response?.description}
-            status={response?.status}
-            team={response?.team}
-          />
-        </li>
-      );
-    });
+    return (
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="p-6">
+          <ul
+            role="list"
+            className="flex list-none flex-wrap -mx-2"
+            data-testid="dc-list"
+          >
+            {filteredContracts.map((response: DataContract, index: number) => {
+              return (
+                <li
+                  key={index}
+                  className="w-full sm:w-1/2 lg:w-1/3 px-2 mb-4"
+                  data-testid="dc-card-item"
+                >
+                  <ContractCard
+                    id={response?.id}
+                    title={response?.name}
+                    version={response?.version}
+                    description={response?.description}
+                    status={response?.status}
+                    team={response?.team}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="border-t border-gray-100 bg-gray-50/50 px-6 py-4">
+          {renderPagination()}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -134,25 +176,18 @@ export default function DataContractsList() {
           </div>
         </div>
       </nav>
-      <ul
-        role="list"
-        className="flex list-none flex-wrap -mx-2 mt-2"
-        data-testid="dc-list"
-      >
-        {isLoading ? (
-          renderSkeletons()
-        ) : data ? (
-          data.length > 0 ? (
-            renderContracts()
-          ) : (
-            <p>{t('dataContract.noContractsFoundMessage')}</p>
-          )
-        ) : (
-          <p>{t('dataContract.noContractsAvailableMessage')}</p>
-        )}
-      </ul>
 
-      {renderPagination()}
+      {isLoading ? (
+        <ul
+          role="list"
+          className="flex list-none flex-wrap -mx-2 mt-2"
+          data-testid="dc-list"
+        >
+          {renderSkeletons()}
+        </ul>
+      ) : (
+        renderContracts()
+      )}
 
       {addComponent && (
         <AddDataContract panelState={addComponent} closePanel={closePanel} />

@@ -2540,7 +2540,9 @@
         "acr",
         "roles",
         "profile",
-        "email"
+        "email",
+        "groups",
+        "consumed_products"
       ],
       "optionalClientScopes": [
         "address",

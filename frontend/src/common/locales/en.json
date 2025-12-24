@@ -627,6 +627,8 @@
     "noContractsAvailableMessage": "No contracts data available.",
     "noContractsFoundMessage": "No contracts found...",
     "noQualityChecks": "No quality checks",
+    "noSearchResults": "No results found for \"{{searchTerm}}\"",
+    "getStartedCreating": "Get started by creating a new data contract.",
     "rollback": {
       "buttonText": "Rollback to this version",
       "cancelButton": "Cancel",
@@ -697,7 +699,9 @@
     "pipelineDownloadFailed": "Failed to download the pipeline",
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
-    "validB": "Valid"
+    "validB": "Valid",
+    "noPipelinesFound": "No data pipelines found...",
+    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
   },
   "dataProduct": {
     "add": {
@@ -905,7 +909,10 @@
     "validationResultLabel": "Latest Validation Results: Data Product Compliance with Data Contract Specification",
     "validationUnknown": "❓Validation result is unknown!",
     "viewChecks": "View Checks",
-    "viewLogs": "View Logs"
+    "viewLogs": "View Logs",
+    "checkingDataForModel": "Checking data availability for the data model..",
+    "noDataForDataModel": "No data available yet to display the data model.",
+    "dataModelError": "Unable to load the data model at the moment."
   },
   "dataProductExecution": {
     "controlProcess": "Control the execution process:",

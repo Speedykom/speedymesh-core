@@ -10,6 +10,7 @@ from superset.extensions import feature_flag_manager # type: ignore
 from keycloak import KeycloakOpenID, KeycloakAdmin
 import logging
 import jose # type: ignore
+import requests
 from typing import Optional
 
 from config.auth.authview import CustomAuthOAuthView
@@ -32,25 +33,46 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     @functools.lru_cache(maxsize=512)
     def get_dp_name(self, dp_id: str) -> str:
         """
-        Look up the <dp_id>_owner realm-role in Keycloak and parse its
-        description ("…: {DataProductName}") to return the human name.
-        Fallback to dp_id on any failure.
-        """
+        Look up the display name for a given data product ID by querying Keycloak
+        """ 
         try:
-            role = self.kc_admin.get_realm_role(f"{dp_id}_owner")
-            desc = role.get("description", "")
-            if ":" in desc:
-                # everything after the last colon is the friendly name
-                return desc.rsplit(":", 1)[1].strip()
-        except Exception:
-            pass
-        return dp_id
+            headers = {"Content-Type": "application/x-www-form-urlencoded"}
+            data = {
+                    "grant_type": "client_credentials",
+                    "client_id": KEYCLOAK_CLIENT_ID,
+                    "client_secret": BACKEND_CLIENT_SECRET,
+                }
+            logger.debug(
+                "Fetching user resources from Keycloak (server_url=%s, client_id=%s, realm_name=%s)",
+                SUPERSET_KEYCLOAK_INTERNAL_URL,
+                KEYCLOAK_CLIENT_ID,
+                SUPERSET_KEYCLOAK_APP_REALM,
+            )
+            token_resp = requests.post(
+                f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token",
+                data=data,
+                headers =headers
+            )
+            logger.debug(f"tokengotten: {token_resp}")
+            token = token_resp.json()["access_token"]
+            headers = {"Authorization": f"Bearer {token}"}
+            url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
+            logger.debug("Requesting resource_set for dp_id=%s", dp_id)
+            resp = requests.get(url,headers=headers, verify=False)
+            #resp.raise_for_status()
+            resource = resp.json()
+            logger.debug(f"get_dp_name: {resource}")
+            return resource.get("displayName")
+        except Exception as e:
+            logger.error(f"Error get_dp_name: {str(e)}")
+            return None
 
     def get_oauth_user_info(self, provider, resp):
         """
-        Since there are different OAuth API's with different ways to
-        retrieve user info
+        Translates the OAuth provider’s data ( resp ) into something Superset understands ( userinfo dict)
         """
+        
+
         if provider in ["keycloak", "keycloak_before_17"]:
             try:
                 me = self.appbuilder.sm.oauth_remotes[provider].get(
@@ -71,23 +93,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     key=KEYCLOAK_PUBLIC_KEY,
                     options=options,
                 )
-                # pull raw <dp_id>_suffix roles from both client & realm
-                raw = (
-                    full_data.get("resource_access", {})
-                              .get(SUPERSET_KEYCLOAK_CLIENT_ID, {})
-                              .get("roles", [])
-                    + full_data.get("realm_access", {}).get("roles", [])
-                )
-                # remap <dp_id>_suffix → <dp_name>_suffix
-                all_roles = []
-                for r in raw:
-                    m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
-                    if m:
-                        dp_id, suffix = m.groups()
-                        dp_name = self.get_dp_name(dp_id)
-                        all_roles.append(f"{dp_name}_{suffix}")
-                    else:
-                        all_roles.append(r)
+                # pull realm roles
+                all_roles = full_data.get("resource_access", {}).get(SUPERSET_KEYCLOAK_CLIENT_ID, {}).get("roles", []) + full_data.get("realm_access", {}).get("roles", [])
 
                 return {
                     "username": data.get("preferred_username", ""),
@@ -95,6 +102,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "last_name": data.get("family_name", ""),
                     "email": data.get("email", ""),
                     "role_keys": all_roles,
+                    "access_token": resp['access_token'],
                 }
 
             except Exception as e:
@@ -104,7 +112,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             return {}
 
     def request_loader(self, request: Request) -> Optional[User]:
-        """token extraction and validation"""
+        """Runs for every request to superset and returns the superset User making the request if possible"""
         keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
@@ -169,6 +177,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
 
     @staticmethod
     def before_request():
+        """Runs before every request to superset"""
         from superset import security_manager as sm
         g.user = current_user
         api_token = request.headers.get('X-KeycloakToken')
@@ -255,7 +264,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
     # order to implement a slightly more complex user account lookup logic
     def load_user_jwt(self, _jwt_header, jwt_data):
         try:
-            logger.info(f"Loading user from JWT data: {jwt_data}")
+            logger.debug("Loading user from JWT: sub=%s, preferred_username=%s",jwt_data.get("sub"), jwt_data.get("preferred_username"))
+
             superset_user_name = None
             for claim in ["sub", "preferred_username"]:
                 remote = jwt_data[claim]
@@ -284,7 +294,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     "email": jwt_data.get("email", ""),
                     "role_keys": client_roles + realm_roles,
                 }
-                logger.info(f"Creating new user from JWT data: {userinfo}")
+                logger.info("Creating new user from JWT: username=%s", userinfo.get("username"))
                 created_user = self.auth_user_oauth(userinfo)
                 if created_user:
                     logger.info(f"User created successfully: {vars(created_user)}")
@@ -298,56 +308,124 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             return None
         
     def auth_user_oauth(self, userinfo):
-        """On initial login, drop everything except data-product roles, remap them, and persist."""
+        """
+        Uses the userinfo dict from get_oauth_user_info to find or create a Superset User
+        and syncs data-product *consumer* roles from UMA permissions.
+        """
         user = super().auth_user_oauth(userinfo)
+        logger.debug("User roles before UMA sync: %s", [r.name for r in user.roles])
 
-        # 1) build a list of only those dp_id_(consumer|owner|editor) roles
-        mapped = []
-        for r in userinfo.get("role_keys", []):
-            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", r)
-            if m:
-                dp_id, suffix = m.groups()
+        access_token = userinfo.get("access_token")
+        if not access_token:
+            logger.warning("auth_user_oauth called without access_token; skipping UMA role sync")
+            return user
+
+        try:
+            resources = CustomSupersetSecurityManager.get_user_resources(access_token)
+            logger.debug("UMA resources for %s: %s", user.username, resources)
+
+            # 1) Drop any existing *_consumer roles to avoid stale permissions
+            for role in list(user.roles):
+                if role.name.endswith("_consumer"):
+                    user.roles.remove(role)
+
+            required_scope = "consume"
+
+            # 2) For each resource, only create a _consumer role if 'consume' is in keycloak scopes
+            for res in resources:
+                scopes = res.get("scopes") or []
+                if required_scope not in scopes:
+                    logger.debug(
+                        "Skipping resource %s (name=%s); scopes=%s do not contain '%s'",
+                        res.get("resource_id"),
+                        res.get("resource_name"),
+                        scopes,
+                        required_scope,
+                    )
+                    continue
+
+                dp_id = res["resource_id"]
                 dp_name = self.get_dp_name(dp_id)
-                mapped.append(f"{dp_name}_{suffix}")
+                if not dp_name:
+                    logger.warning(
+                        "UMA resource %s has no displayName in Keycloak; skipping", dp_id
+                    )
+                    continue
 
-        # 2) purge any stale dp_* roles
-        for role in list(user.roles):
-            if re.match(r".*_(consumer|owner|editor)$", role.name):
-                user.roles.remove(role)
+                rolename = f"{dp_name}_consumer"
+                role = self.find_role(rolename) or self.add_role(rolename)
+                if role not in user.roles:
+                    user.roles.append(role)
+                    logger.debug("Assigned role %s to user %s", rolename, user.username)
 
-        # 3) only add the freshly mapped ones
-        for name in mapped:
-            sup_role = self.find_role(name) or self.add_role(name)
-            if sup_role not in user.roles:
-                user.roles.append(sup_role)
+            logger.info("User roles after UMA sync: %s", [r.name for r in user.roles])
+            self.update_user(user)
 
-        self.update_user(user)
+        except Exception as e:
+            logger.error("Error during UMA role sync: %s", e)
+
         return user
 
-    
-    def _sync_roles(self, user: User, role_keys: list[str]) -> None:
-        """On background sync, do exactly the same: only consumer|owner|editor, remapped."""
-        log.debug("Syncing roles for %s: %s", user.username, role_keys)
+    @staticmethod
+    def get_user_resources(access_token: str) -> list[dict]:
+        """
+        Given a user's access token, fetch all Keycloak resources the user has access to
+        using the UMA Entitlement API (RPT).
+        """
+        logger.debug(
+            "Fetching user resources from Keycloak (manual POST) "
+            "server_url=%s, client_id=%s, realm_name=%s",
+            SUPERSET_KEYCLOAK_INTERNAL_URL,
+            KEYCLOAK_CLIENT_ID,
+            SUPERSET_KEYCLOAK_APP_REALM,
+        )
+        try:
+            keycloak_openid = KeycloakOpenID(
+                server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
+                client_id=KEYCLOAK_CLIENT_ID,
+                realm_name=SUPERSET_KEYCLOAK_APP_REALM,
+                client_secret_key=BACKEND_CLIENT_SECRET
+            )
 
-        # 1) drop any existing consumer|owner|editor roles
-        for role in list(user.roles):
-            if re.match(r".*_(consumer|owner|editor)$", role.name):
-                user.roles.remove(role)
+            token_url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token"
 
-        # 2) remap only those in role_keys
-        remapped = []
-        for key in role_keys:
-            m = re.match(r"^([A-Za-z0-9_-]+)_(consumer|owner|editor)$", key)
-            if m:
-                dp_id, suffix = m.groups()
-                dp_name = self.get_dp_name(dp_id)
-                remapped.append(f"{dp_name}_{suffix}")
+            payload = {
+                "grant_type": "urn:ietf:params:oauth:grant-type:uma-ticket",
+                "audience": KEYCLOAK_CLIENT_ID,
+                "response_mode": "permissions",
+                "claim_token": access_token,
+            }
 
-        # 3) add them back
-        for name in remapped:
-            sup_role = self.find_role(name) or self.add_role(name)
-            if sup_role not in user.roles:
-                user.roles.append(sup_role)
+            headers = {"Content-Type": "application/x-www-form-urlencoded"}
 
-        # 4) persist
-        self.update_user(user)
+            resp = requests.post(
+                token_url,
+                data=payload,
+                headers=headers,
+                auth=(KEYCLOAK_CLIENT_ID, BACKEND_CLIENT_SECRET),
+                verify=False
+            )
+            
+            if resp.status_code != 200:
+                logger.error(f"Failed to get RPT: {resp.status_code} {resp.text}")
+                return []
+
+            logger.debug(f"response json: {resp.json()}")
+            rpt_token = resp.json()
+            if not rpt_token:
+                logger.warning("No RPT returned")
+                return []
+
+            resources = []
+            for perm in rpt_token:
+                resources.append({
+                    "resource_id": perm.get("rsid"),
+                    "resource_name": perm.get("rsname"),
+                    "scopes": perm.get("scopes", []),
+                })
+
+            return resources
+
+        except Exception as e:
+            logger.error(f"Failed to fetch user resources: {e}")
+            return []

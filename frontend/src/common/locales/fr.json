@@ -625,6 +625,8 @@
     "noContractsAvailableMessage": "Aucune donnée de contrat disponible.",
     "noContractsFoundMessage": "Aucun contrat trouvé...",
     "noQualityChecks": "Pas de vérifications de qualité définies",
+    "noSearchResults": "Aucun résultat de recherche pour \"{{searchTerm}}\"",
+    "getStartedCreating": "Commencez par créer un contrat de données",
     "rollback": {
       "buttonText": "Restaurer cette version",
       "cancelButton": "Annuler",
@@ -695,7 +697,9 @@
     "pipelineDownloadFailed": "Échec du téléchargement du pipeline",
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
-    "validB": "Valide"
+    "validB": "Valide",
+    "noPipelinesFound": "Aucun pipeline de données trouvé...",
+    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
   },
   "dataProduct": {
     "add": {
@@ -907,7 +911,10 @@
     "validationResultLabel": "Résultats de validation récents: Conformité du Produit de Données avec la Spécification du Contrat de Données",
     "validationUnknown": "❓ Le résultat de la validation est inconnu!",
     "viewChecks": "Voir les vérifications",
-    "viewLogs": "Voir les journaux (logs)"
+    "viewLogs": "Voir les journaux (logs)",
+    "checkingDataForModel": "Vérification de la disponibilité des données pour le modèle de données...",
+    "noDataForDataModel": "Aucune donnée disponible pour afficher le modèle de données.",
+    "dataModelError": "Impossible de charger le modèle de données actuellement."
   },
   "dataProductExecution": {
     "controlProcess": "Contrôlez le processus d'exécution:",

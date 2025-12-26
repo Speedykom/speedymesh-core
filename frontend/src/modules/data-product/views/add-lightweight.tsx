@@ -360,7 +360,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         ],
         input_ports: {},
         consumers: '',
-        audit_trail: '',
         organization: '',
         domain: '',
         access_type: 'public',

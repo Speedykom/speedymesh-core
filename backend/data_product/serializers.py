@@ -67,7 +67,6 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
         validated_data['output_ports'] = validated_data.get('output_ports', [])
         validated_data['input_ports'] = validated_data.get('input_ports', {})
         validated_data['consumers'] = validated_data.get('consumers', '')
-        validated_data['audit_trail'] = validated_data.get('audit_trail', '')
         validated_data['organization'] = validated_data.get('organization', '')
         validated_data['access_type'] = validated_data.get('access_type', 'Team Only')
 

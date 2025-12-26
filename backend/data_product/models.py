@@ -28,7 +28,6 @@ class DataProduct(models.Model):
     input_ports = JSONField()
     consumers = models.TextField()
     data_pipeline = models.TextField()
-    audit_trail = models.TextField()
     organization = models.TextField()
     team = JSONField(default=dict)
     domain = models.ForeignKey(Domain, on_delete=models.SET_NULL, null=True, blank=True, related_name="data_products")

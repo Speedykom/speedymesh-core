@@ -40,7 +40,6 @@ export interface DataProduct {
   input_ports: any;
   consumers: string;
   data_pipeline: string;
-  audit_trail: string;
   organization: string;
   team: Team;
   domain?: string;
@@ -93,7 +92,6 @@ export interface DataProductCreateUpdateRequest {
   input_ports: any;
   consumers: string;
   data_pipeline: string;
-  audit_trail: string;
   organization: string;
   team: Team;
   domain: string;

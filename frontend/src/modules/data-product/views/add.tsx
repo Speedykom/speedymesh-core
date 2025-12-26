@@ -375,8 +375,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         tags: formData.tags,
         consumers: 'healthcare_providers',
         data_pipeline: formData.data_pipeline,
-        audit_trail:
-          'https://minio.example.com/bucket_name/audit_trails/healthcare_analytics_audit.json',
         organization: formData.organization,
         team: teamPayload,
         domain: formData.domain,

@@ -8,6 +8,10 @@ from domain.models import Domain
 from django.utils import timezone
 
 class DataProductSerializer(serializers.ModelSerializer):
+    from tag.models import Tag
+    tags = serializers.PrimaryKeyRelatedField(
+        queryset=Tag.objects.all(), many=True, required=False
+    )
 
     class Meta:
         model = DataProduct

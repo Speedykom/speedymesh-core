@@ -117,7 +117,9 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
           usage: '',
         },
         access_type: formDataInput.access_type || '',
-        tags: formDataInput.metadata || [],
+        tags: Array.isArray(formDataInput.tags)
+          ? formDataInput.tags.map((v: any) => String(v))
+          : [],
         domain: formDataInput.domain || '',
       }));
     }
@@ -500,7 +502,10 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
                     }
                   >
                     {tags.map((tag) => (
-                      <MultiSelectItem key={tag.id} value={tag.id}>
+                      <MultiSelectItem
+                        key={String(tag.id)}
+                        value={String(tag.id)}
+                      >
                         {tag.name}
                       </MultiSelectItem>
                     ))}

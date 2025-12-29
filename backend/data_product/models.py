@@ -23,7 +23,6 @@ class DataProduct(models.Model):
     description = JSONField(default=dict)   # purpose/limitations/usage
     creation_date = models.DateField(auto_now_add=True)
     last_update = models.DateField(auto_now=True)
-    metadata = JSONField()
     output_ports = JSONField(default=list)
     input_ports = JSONField()
     consumers = models.TextField()

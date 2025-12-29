@@ -42,8 +42,6 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
     an inline data_contract JSON is still accepted but optional.
     """
 
-    schedule_interval = serializers.CharField(required=False, allow_blank=True)
-
     tags = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Tag.objects.all(),
@@ -65,48 +63,15 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             "enable_preview",
             "creation_date",
             "last_update",
-            "metadata",
             "output_ports",
             "input_ports",
             "consumers",
             "organization",
             "domain",
-            "schedule_date",
-            "schedule_interval",
         ]
         read_only_fields = ("id", "api_version", "kind", "creation_date")
 
     
-    def create(self, validated_data):
-        # Extract non-model fields from validated_data (they are not part of DataProduct model)
-        schedule_interval = validated_data.pop('schedule_interval', None)
-        
-        # Set default values for required fields that aren't needed for lightweight products
-        validated_data['metadata'] = validated_data.get('metadata', {})
-        tags = validated_data.pop("tags", [])
-        # Persist schedule interval into metadata if provided
-        if schedule_interval:
-            try:
-                if not isinstance(validated_data['metadata'], dict):
-                    validated_data['metadata'] = {}
-            except KeyError:
-                validated_data['metadata'] = {}
-            validated_data['metadata']['schedule_interval'] = schedule_interval
-        validated_data['output_ports'] = validated_data.get('output_ports', [])
-        validated_data['input_ports'] = validated_data.get('input_ports', {})
-        validated_data['consumers'] = validated_data.get('consumers', '')
-        validated_data['organization'] = validated_data.get('organization', '')
-        validated_data.setdefault("access_type", "public")
-        # Create the data product
-        data_product = DataProduct.objects.create(**validated_data)
-        
-        # Add tags if provided
-        if tags:
-            data_product.tags.set(tags)
-        
-        # Note: Data contract fetching/association is handled in the view after creating the data product
-        
-        return data_product
 
 
 class ValidationResultSerializer(serializers.ModelSerializer):

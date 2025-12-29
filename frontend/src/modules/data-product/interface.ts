@@ -35,7 +35,6 @@ export interface DataProduct {
   description: Description;
   creation_date: string;
   last_update: string;
-  metadata: any;
   output_ports: any;
   input_ports: any;
   consumers: string;
@@ -86,7 +85,6 @@ export interface DataProductCreateUpdateRequest {
   description: Description;
   scheduleDate: Date | undefined;
   scheduleInterval: string;
-  metadata: any;
   // Preferred: send the server-side contract reference
   output_ports: any;
   input_ports: any;

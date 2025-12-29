@@ -411,11 +411,8 @@ class DataProductViewSet(ViewSet):
         try:
             current_user = get_current_user(request)
 
-            try:
-                payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
-            except Exception:
-                payload = dict(getattr(request, "data", {}) or {})
-            
+            payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data or {})
+
             # Enforce unique DataProduct name (case-insensitive) before proceeding
             name_value = (payload.get("name") or "").strip()
             if not name_value:

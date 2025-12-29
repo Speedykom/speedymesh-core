@@ -372,7 +372,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         ],
         scheduleDate: formattedScheduleDate,
         scheduleInterval: formData.scheduleInterval,
-        metadata: formData.metadata,
         tags: formData.tags,
         consumers: 'healthcare_providers',
         data_pipeline: formData.data_pipeline,

@@ -400,7 +400,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         scheduleDate: formData.scheduleDate,
         scheduleInterval: formData.scheduleInterval || '@once',
 
-        metadata: {},
         output_ports: [
           {
             dataContractId: contractIdToUse,

@@ -23,6 +23,8 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
+import { useCreateProcessMutation } from '@/modules/process/process';
+import { useListDomainsQuery } from '../data-product';
 
 // Step components
 import HopPipelineEditor from './lightweight/HopPipelineEditor';
@@ -40,6 +42,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   isOpen,
   onClose,
   pipelineList,
+  onCreationSuccess,
 }) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -50,12 +53,15 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const tags = data && Array.isArray(data.tags) ? data.tags : [];
   const [createTag] = useCreateTagMutation();
   const [createDataContract] = useCreateDataContractMutation();
+  const [createProcess] = useCreateProcessMutation();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [createdContractId, setCreatedContractId] = useState<string | null>(
     null
   );
+  const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
+  const { data: domains } = useListDomainsQuery();
 
   // Form data for the lightweight product
   const initialState = {
@@ -66,7 +72,10 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       usage: '',
     } as Description,
     teamData: { id: '', name: '' } as Team,
+    organization: '',
     tags: [] as string[],
+    domain: '',
+    scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
     // Pipeline data (Step 1)
     pipelineData: {
@@ -105,26 +114,39 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   };
 
   const handleInputChange = (key: string, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
+    setFormData((prev) => {
+      if (key === 'teamData') {
+        const selected = teamsList?.teams?.find((t: any) => t.id === value?.id);
+        return {
+          ...prev,
+          teamData: value,
+          organization: selected?.organization || prev.organization || '',
+        };
+      }
 
-    // Clear error for this field if it exists
+      if (key === 'description') {
+        return { ...prev, description: { ...prev.description, ...value } };
+      }
+
+      return { ...prev, [key]: value };
+    });
+
     if (errors[key]) {
       setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[key];
-        return newErrors;
+        const next = { ...prev };
+        delete next[key];
+        return next;
       });
     }
   };
 
   const handleOnClose = () => {
+    setIsTagDialogOpen(false);
     setFormData(initialState);
     setCurrentPage(1);
     setErrors({});
     setCreatedContractId(null);
+    setSupersetRootUrl(null);
     onClose();
   };
 
@@ -176,11 +198,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         t('addLightweightProduct.errors.nameAlreadyExists');
     }
 
-    if (
-      !formData.description.purpose &&
-      !formData.description.limitations &&
-      !formData.description.usage
-    ) {
+    // lightweight: only purpose required
+    if (!formData.description?.purpose?.trim()) {
       newErrors.description = t(
         'addLightweightProduct.errors.descriptionRequired'
       );
@@ -190,8 +209,30 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       newErrors.team = t('addLightweightProduct.errors.teamRequired');
     }
 
+    if (!formData.organization?.trim()) {
+      newErrors.organization = t(
+        'addLightweightProduct.errors.organizationRequired'
+      );
+    }
+
     if (formData.tags.length === 0) {
       newErrors.tags = t('addLightweightProduct.errors.tagsRequired');
+    }
+
+    if (!formData.domain) {
+      newErrors.domain = t('addLightweightProduct.errors.domainRequired');
+    }
+
+    if (!formData.scheduleDate) {
+      newErrors.scheduleDate = t(
+        'addLightweightProduct.errors.scheduleDateRequired'
+      );
+    }
+
+    if (!formData.scheduleInterval) {
+      newErrors.scheduleInterval = t(
+        'addLightweightProduct.errors.scheduleIntervalRequired'
+      );
     }
 
     setErrors(newErrors);
@@ -243,8 +284,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                 version: formData.contractData.version || '1.0.0',
                 description: {
                   purpose: formData.description?.purpose ?? '',
-                  limitations: formData.description?.limitations ?? '',
-                  usage: formData.description?.usage ?? '',
+                  limitations: '',
+                  usage: '',
                 },
                 status: 'active',
                 team: [],
@@ -256,7 +297,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
               if (!createdContractId) {
                 const created =
                   await createDataContract(contractPayload).unwrap();
-                const id = (created as any)?.data?.id;
+                const id = (created as any)?.data?.id || (created as any)?.id;
                 if (!id) throw new Error('Failed to create data contract');
                 setCreatedContractId(id);
               }
@@ -321,8 +362,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
           version: formData.contractData.version || '1.0.0',
           description: {
             purpose: formData.description?.purpose ?? '',
-            limitations: formData.description?.limitations ?? '',
-            usage: formData.description?.usage ?? '',
+            limitations: '',
+            usage: '',
           },
           status: 'active',
           team: [],
@@ -330,7 +371,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
           servers: [],
         };
         const created = await createDataContract(contractPayload).unwrap();
-        contractIdToUse = (created as any)?.id;
+        contractIdToUse = (created as any)?.data?.id || (created as any)?.id;
         if (!contractIdToUse) throw new Error('Failed to create data contract');
         setCreatedContractId(contractIdToUse);
       }
@@ -343,52 +384,88 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       // Create a lightweight data product with minimal required fields
       const lightweightProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
-        description: formData.description,
+        description: {
+          purpose: formData.description?.purpose ?? '',
+          limitations: '',
+          usage: '',
+        } as Description,
         team: teamPayload,
+        organization: formData.organization,
         tags: formData.tags,
+        domain: formData.domain,
         // Add pipeline data
         data_pipeline: formData.pipelineData.name, // Using name instead of id as the unique identifier
         // Send only the contract id expected by backend
         // Required fields with default values for lightweight products
-        scheduleDate: undefined,
-        scheduleInterval: formData.scheduleInterval || '',
+        scheduleDate: formData.scheduleDate,
+        scheduleInterval: formData.scheduleInterval || '@once',
+
         metadata: {},
         output_ports: [
           {
             dataContractId: contractIdToUse,
           },
         ],
+
+        // defaults for fields not present in UI
         input_ports: {},
-        consumers: '',
-        organization: '',
-        domain: '',
+        consumers: 'default_consumer',
         access_type: 'public',
       };
 
-      // Map camelCase to snake_case for backend
       const payloadBody = {
         ...lightweightProduct,
         schedule_interval: lightweightProduct.scheduleInterval,
+        schedule_date: lightweightProduct.scheduleDate
+          ? lightweightProduct.scheduleDate.toISOString().split('T')[0]
+          : undefined,
       } as any;
-      delete payloadBody.scheduleInterval;
 
-      // Create the lightweight data product (backend triggers DAG)
-      const creation = await createLightweightDataProduct(payloadBody)
-        .unwrap()
-        .then((res: any) => res)
-        .catch((e: any) => {
-          throw e;
-        });
+      delete payloadBody.scheduleInterval;
+      delete payloadBody.scheduleDate;
+
+      const creation = await createLightweightDataProduct(payloadBody).unwrap();
+
       const createdId = creation?.data_product?.id;
       if (!createdId) {
         throw new Error('Failed to retrieve created data product id');
       }
 
-      // Immediately proceed to confirmation without polling
-      toast.success(t('addLightweightProduct.success')); // Show success and allow user to close safely
+      // Create process chain
+      try {
+        const processPayload = {
+          name: formData.name,
+          id: formData.name,
+          pipeline: formData.pipelineData.name,
+          date: payloadBody.schedule_date,
+          schedule_interval: payloadBody.schedule_interval,
+          description: {
+            purpose: formData.description?.purpose ?? '',
+            limitations: '',
+            usage: '',
+          },
+        };
+
+        await createProcess(processPayload).unwrap();
+      } catch (procErr: any) {
+        const msg =
+          procErr?.data?.message ||
+          procErr?.data?.detail ||
+          procErr?.message ||
+          t('addLightweightProduct.errors.processError');
+
+        toast.error(msg);
+        return;
+      }
+
+      // store superset root for link in confirmation step
+      setSupersetRootUrl(creation?.superset_root_url ?? null);
+
+      toast.success(t('addLightweightProduct.success'));
+      if (onCreationSuccess) onCreationSuccess();
+
       setCurrentPage(4);
     } catch (error: any) {
-      // Log error through toast notification
       const msg =
         error?.data?.message ||
         error?.data?.detail ||
@@ -522,11 +599,12 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                 data-testid="lw-step-3"
               >
                 <MinimalProductForm
-                  formData={formData}
+                  formData={formData as any}
                   handleInputChange={handleInputChange}
                   errors={errors}
                   teamsList={teamsList}
                   tags={tags}
+                  domains={domains || []}
                   handleTagDialogOpen={handleTagDialogOpen}
                 />
               </motion.div>
@@ -578,7 +656,28 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                         {formData.contractData?.name || '-'}
                       </div>
                     </div>
+
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">
+                        {t('addLightweightProduct.labels.scheduleDate')}
+                      </div>
+                      <div className="text-sm text-gray-800">
+                        {formData.scheduleDate
+                          ? formData.scheduleDate.toISOString().split('T')[0]
+                          : '-'}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-xs text-gray-500 mb-1">
+                        {t('addLightweightProduct.labels.scheduleInterval')}
+                      </div>
+                      <div className="text-sm text-gray-800">
+                        {formData.scheduleInterval || '-'}
+                      </div>
+                    </div>
                   </div>
+
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleOnClose}
@@ -587,6 +686,18 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                     >
                       {t('common.close')}
                     </button>
+
+                    {supersetRootUrl && (
+                      <a
+                        href={`${supersetRootUrl}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90"
+                        data-testid="wizard-open-superset"
+                      >
+                        {t('addLightweightProduct.openInSupersetButton')}
+                      </a>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -606,7 +717,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
               <span>{t('pagination.prev')}</span>
             </button>
           ) : (
-            <div></div>
+            <div />
           )}
 
           {currentPage < 3 && (

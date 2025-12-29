@@ -49,12 +49,18 @@
       "pipelineRequired": "Please select or create a pipeline",
       "schemaRequired": "At least one schema field is required",
       "tagsRequired": "At least one tag is required",
-      "teamRequired": "Team is required"
+      "teamRequired": "Team is required",
+      "organizationRequired": "Organization is required",
+      "scheduleDateRequired": "Schedule date is required",
+      "scheduleIntervalRequired": "Schedule interval is required",
+      "processError": "An error occurred while creating the process chain."
     },
     "labels": {
       "contractName": "Data contract name",
       "pipelineName": "Pipeline name",
-      "productName": "Product name"
+      "productName": "Product name",
+      "scheduleDate": "Schedule date",
+      "scheduleInterval": "Schedule interval"
     },
     "loading": "Loading...",
     "openInSupersetButton": "Open in Superset",
@@ -624,7 +630,6 @@
     },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
-    "noContractsAvailableMessage": "No contracts data available.",
     "noContractsFoundMessage": "No contracts found...",
     "noQualityChecks": "No quality checks",
     "noSearchResults": "No results found for \"{{searchTerm}}\"",
@@ -1138,6 +1143,8 @@
       "namePlaceholder": "Enter product name...",
       "scheduleInterval": "Schedule Interval",
       "schedulePlaceholder": "Choose a schedule interval",
+      "scheduleDate": "Schedule Date",
+      "scheduleDatePlaceholder": "Select a date...",
       "tags": "Tags",
       "tagsPlaceholder": "Select tags...",
       "team": "Team",

@@ -49,12 +49,18 @@
       "pipelineRequired": "Veuillez sélectionner ou créer un pipeline",
       "schemaRequired": "Au moins un champ de schéma est requis",
       "tagsRequired": "Au moins un tag est requis",
-      "teamRequired": "L'équipe est requise"
+      "teamRequired": "L'équipe est requise",
+      "organizationRequired": "L'organisation est requise",
+      "scheduleDateRequired": "La date de planification est requise",
+      "scheduleIntervalRequired": "L'intervalle de planification est requis",
+      "processError": "Une erreur est survenue lors de la création du processus"
     },
     "labels": {
       "contractName": "Nom du contrat de données",
       "pipelineName": "Nom du pipeline",
-      "productName": "Nom du produit"
+      "productName": "Nom du produit",
+      "scheduleDate": "Date de planification",
+      "scheduleInterval": "Intervalle de planification"
     },
     "loading": "Chargement...",
     "openInSupersetButton": "Ouvrir dans Superset",
@@ -622,7 +628,6 @@
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
-    "noContractsAvailableMessage": "Aucune donnée de contrat disponible.",
     "noContractsFoundMessage": "Aucun contrat trouvé...",
     "noQualityChecks": "Pas de vérifications de qualité définies",
     "noSearchResults": "Aucun résultat de recherche pour \"{{searchTerm}}\"",
@@ -1140,6 +1145,8 @@
       "namePlaceholder": "Entrez le nom du produit...",
       "scheduleInterval": "Intervalle de planification",
       "schedulePlaceholder": "Choisir un intervalle de planification",
+      "scheduleDate": "Date de planification",
+      "scheduleDatePlaceholder": "Choisir une date de planification",
       "tags": "Tags",
       "tagsPlaceholder": "Sélectionnez des tags...",
       "team": "Équipe",

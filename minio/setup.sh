@@ -60,4 +60,4 @@ mc event add minio-remote/data-contracts arn:minio:sqs::$DATA_CONTRACT_WEBHOOK_I
   --event put \
   --suffix .yaml
 
-mc mirror  /tmp/templates/ minio-remote/pipelines/templates
+mc mirror --overwrite /tmp/templates/ minio-remote/pipelines/templates

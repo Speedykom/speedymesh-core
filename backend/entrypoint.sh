@@ -11,9 +11,7 @@ then
     echo "PostgreSQL started"
 fi
 
-python manage.py makemigrations
 # Apply database migrations
-#python manage.py flush --no-input
 python manage.py migrate
 
 # Run the custom management commands to add predefined tags

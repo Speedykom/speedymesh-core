@@ -21,6 +21,14 @@ def list_roles():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+def ensure_base_perms(role: Role) -> None:
+    """
+    Ensure the role has base consumer permissions.
+    """
+    perm_view = security_manager.add_permission_view_menu("can_samples", "Datasource")
+    if perm_view not in role.permissions:
+        role.permissions.append(perm_view)
+
 @api_bp.route("/grant-dataset-access", methods=["POST"])
 def grant_dataset_access():
     """
@@ -36,11 +44,12 @@ def grant_dataset_access():
             return jsonify({"error": "role_name and dataset_id required"}), 400
 
 
-        role = security_manager.find_role(role_name)
-        if not role:
-            role = security_manager.add_role(role_name)
-            db.session.commit()
+        role = security_manager.find_role(role_name) or security_manager.add_role(role_name)
         
+        # Minimal required perms    
+        ensure_base_perms(role)
+
+        # Dataset-scoped permission
         perm_name = f"[{cluster_name}].[{dataset_name}](id:{dataset_id})"
 
         perm_view = security_manager.add_permission_view_menu(
@@ -51,15 +60,16 @@ def grant_dataset_access():
         # Give permission to role (if not already granted)
         if perm_view not in role.permissions:
             role.permissions.append(perm_view)
-            db.session.commit()
-            return jsonify({
-                "message": f"Granted access to Druid datasource '{dataset_name}' (ID: {dataset_id}) for role '{role_name}'",
-                "permission": perm_name
-            }), 200
-        else:
-            return jsonify({
-                "message": f"Role '{role_name}' already has access to Druid datasource ID {dataset_id}"
-            }), 200
+
+        db.session.commit()
+        return jsonify({
+            "message": "Role permissions updated",
+            "role": role_name,
+            "added": {
+                "base": ["can_samples/Datasource"],
+                "dataset": f"datasource_access/{perm_name}",
+            }
+        }), 200
 
     except Exception as e:
         db.session.rollback()

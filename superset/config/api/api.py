@@ -1,7 +1,6 @@
 # custom/api.py
 from flask import Blueprint, request, jsonify
 from superset import db, security_manager
-from sqlalchemy import create_engine, MetaData
 from flask_appbuilder.security.sqla.models import Role
 api_bp = Blueprint('api', __name__)
 

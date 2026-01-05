@@ -4,7 +4,7 @@ from config.auth.auth_config import *
 from config.auth.CustomSupersetSecurityManager import CustomSupersetSecurityManager
 from config.env import *
 from flask import Flask
-from config.keycloak_utils import fetch_jwt_public_key, JWT_ALGORITHM
+from config.keycloak_utils import fetch_jwt_public_key
 
 from config.outer_infrastructure.features import *
 from config.outer_infrastructure.cache import *
@@ -24,10 +24,4 @@ DEBUG = False
 
 JWT_PUBLIC_KEY = fetch_jwt_public_key()
 
-
-
-logger = logging.getLogger(__name__)
-
-
 CUSTOM_SECURITY_MANAGER = CustomSupersetSecurityManager
-

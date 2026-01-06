@@ -9,7 +9,6 @@ from keycloak import KeycloakOpenID, KeycloakAdmin
 import jose # type: ignore
 import requests
 from typing import Optional
-import os
 from config.auth.authview import CustomAuthOAuthView
 from ..env import *
 from config.keycloak_utils import kc_tls_verify 

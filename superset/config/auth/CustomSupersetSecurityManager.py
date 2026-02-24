@@ -1,22 +1,20 @@
-import re, html, time, jwt, functools, logging # type: ignore
+import time, functools, logging # type: ignore
 from flask import Request
 from flask_appbuilder.security.sqla.models import (User) # pyright: ignore[reportMissingImports]
-from flask import flash, redirect, request, session, g
+from flask import redirect, request, session, g
 from flask_login import  logout_user, current_user # type: ignore
-from werkzeug.wrappers import Response as WerkzeugResponse
-from config.keycloak_utils import fetch_keycloak_admin_internal,fetch_keycloak_openid_external
 from superset.security import SupersetSecurityManager # type: ignore
 from superset.extensions import feature_flag_manager # type: ignore
 from keycloak import KeycloakOpenID, KeycloakAdmin
-import logging
 import jose # type: ignore
 import requests
 from typing import Optional
-
 from config.auth.authview import CustomAuthOAuthView
 from ..env import *
+from config.keycloak_utils import kc_tls_verify 
 
 logger = logging.getLogger(__name__)
+timeout = (3.05, 10)
 
 class CustomSupersetSecurityManager(SupersetSecurityManager):
     authoauthview = CustomAuthOAuthView
@@ -27,7 +25,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
         realm_name=SUPERSET_KEYCLOAK_APP_REALM,
         user_realm_name="master",
-        verify=False,
+        verify=kc_tls_verify(),
     )
 
     @functools.lru_cache(maxsize=512)
@@ -51,17 +49,22 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             token_resp = requests.post(
                 f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token",
                 data=data,
-                headers =headers
+                headers =headers,
+                timeout=timeout,
+                verify=kc_tls_verify(),
             )
-            logger.debug(f"tokengotten: {token_resp}")
-            token = token_resp.json()["access_token"]
+            token_resp.raise_for_status()
+            token = token_resp.json().get("access_token")
+            if not token:
+                logger.error("No access_token returned from token endpoint")
+                return None
             headers = {"Authorization": f"Bearer {token}"}
             url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/authz/protection/resource_set/{dp_id}"
             logger.debug("Requesting resource_set for dp_id=%s", dp_id)
-            resp = requests.get(url,headers=headers, verify=False)
-            #resp.raise_for_status()
+            resp = requests.get(url,headers=headers, timeout=timeout, verify=kc_tls_verify())
+            resp.raise_for_status()
             resource = resp.json()
-            logger.debug(f"get_dp_name: {resource}")
+            logger.debug("get_dp_name dp_id=%s displayName=%s", dp_id, resource.get("displayName"))
             return resource.get("displayName")
         except Exception as e:
             logger.error(f"Error get_dp_name: {str(e)}")
@@ -77,7 +80,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             try:
                 me = self.appbuilder.sm.oauth_remotes[provider].get(
                     f"{SUPERSET_KEYCLOAK_EXTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/userinfo",
-                    verify=False
+                    timeout=timeout,
+                    verify=kc_tls_verify()
                 )
                 me.raise_for_status()
                 data = me.json()
@@ -85,7 +89,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
                                                  client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
-                                                 client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET)
+                                                 client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
+                                                 verify=kc_tls_verify())
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True, "verify_aud": False, "verify_exp": True}
                 full_data = keycloak_openid.decode_token(
@@ -117,7 +122,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                 client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                 client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
-                                verify=False)
+                                verify=kc_tls_verify())
 
         access_token = request.headers.get('X-KeycloakToken')
         if access_token:
@@ -127,7 +132,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 if token_info['active']:
                     user = self.find_user(username=token_info['preferred_username'])
                     if user:
-                        logger.info("Keycloak auth success {}".format(vars(user)))
+                        logger.info("Keycloak auth success username=%s", user.username)
                         return user
                     else:
                         try:
@@ -146,18 +151,17 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                 "email": token_info.get("email", ""),
                                 "role_keys": all_roles,
                             }
-                            logger.info(f"Creating user with info: {userinfo}")
                             created_user = self.auth_user_oauth(userinfo)
                             if created_user:
-                                logger.info(f"User created successfully: {vars(created_user)}")
+                                logger.info("User created successfully username=%s", created_user.username)
                                 new_user = self.find_user(username=token_info['preferred_username'])
                                 if new_user:
-                                    logger.info("Created new user: {}".format(vars(new_user)))
+                                    logger.info("Created new user username=%s", new_user.username)
                                     return new_user
                                 else:
                                     logger.error(f"User creation failed, user not found after creation: {token_info['preferred_username']}")
                             else:
-                                logger.error(f"User creation failed: {userinfo}")
+                                logger.error("User creation failed username=%s", userinfo.get("username"))
                             return None
                         except Exception as e:
                             logger.error(f"Error creating user: {str(e)}")
@@ -188,7 +192,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                  client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                                  realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                  client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
-                                                 verify=False)
+                                                 verify=kc_tls_verify())
                 KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                 options = {"verify_signature": True,
                            "verify_aud": False, "verify_exp": True}
@@ -204,13 +208,13 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                             "email": full_data.get("email", ""),
                             "role_keys": full_data["resource_access"][SUPERSET_KEYCLOAK_CLIENT_ID]["roles"]
                         }
-                        logger.info(f"Creating user in before_request with info: {userinfo}")
+                        logger.info("Creating user in before_request username=%s roles_count=%s", userinfo.get("username"), len(userinfo.get("role_keys", [])))
                         created_user = sm.auth_user_oauth(userinfo)
                         if created_user:
-                            logger.info(f"User created successfully in before_request: {vars(created_user)}")
+                            logger.info("User created successfully in before_request username=%s", created_user.username)
                             new_user = sm.find_user(username=full_data['preferred_username'])
                             if new_user:
-                                logger.info("Created new user in before_request: {}".format(vars(new_user)))
+                                logger.info("Created new user in before_request username=%s", new_user.username)
                             else:
                                 logger.error(f"User creation failed in before_request, user not found after creation: {full_data['preferred_username']}")
                         else:
@@ -218,7 +222,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                     except Exception as e:
                         logger.error(f"Error creating user in before_request: {str(e)}")
                 else:
-                    logger.info(f"User already exists: {user.username}")
+                    logger.info("User already exists username=%s", user.username)
             except Exception as e:
                 logger.error(f"Error in before_request: {str(e)}")
         elif current_user.is_authenticated and not api_token and session.get('oauth', ""):
@@ -232,7 +236,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                                                      client_id=SUPERSET_KEYCLOAK_CLIENT_ID,
                                                      realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                                                      client_secret_key=SUPERSET_KEYCLOAK_CLIENT_SECRET,
-                                                     verify=False)
+                                                     verify=kc_tls_verify())
                     KEYCLOAK_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\n" + keycloak_openid.public_key() + "\n-----END PUBLIC KEY-----"
                     options = {"verify_signature": True,
                                "verify_aud": False, "verify_exp": True}
@@ -244,7 +248,7 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                             password=SUPERSET_KEYCLOAK_ADMIN_PASSWORD,
                             realm_name=SUPERSET_KEYCLOAK_APP_REALM,
                             user_realm_name="master",
-                            verify=False)
+                            verify=kc_tls_verify())
                     sessions = keycloak_admin.get_sessions(user_id=full_data["sub"])
 
                     if (len(sessions) > 0):
@@ -277,7 +281,6 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
             user = self.find_user(username=superset_user_name)
             if user:
                 g.user = user
-                logger.info(f"Successfully loaded user from JWT: {vars(user)}")
                 return user
             else:
                 client_roles = (
@@ -297,11 +300,10 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 logger.info("Creating new user from JWT: username=%s", userinfo.get("username"))
                 created_user = self.auth_user_oauth(userinfo)
                 if created_user:
-                    logger.info(f"User created successfully: {vars(created_user)}")
                     g.user = created_user
                     return created_user
                 else:
-                    logger.error(f"User creation failed: {userinfo}")
+                    logger.error("User creation failed username=%s", userinfo.get("username"))
                     return None
         except Exception as e:
             logger.error(f"Error loading user from JWT: {str(e)}")
@@ -384,7 +386,8 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 server_url=SUPERSET_KEYCLOAK_INTERNAL_URL,
                 client_id=KEYCLOAK_CLIENT_ID,
                 realm_name=SUPERSET_KEYCLOAK_APP_REALM,
-                client_secret_key=BACKEND_CLIENT_SECRET
+                client_secret_key=BACKEND_CLIENT_SECRET,
+                verify=kc_tls_verify(),
             )
 
             token_url = f"{SUPERSET_KEYCLOAK_INTERNAL_URL}/realms/{SUPERSET_KEYCLOAK_APP_REALM}/protocol/openid-connect/token"
@@ -403,14 +406,14 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
                 data=payload,
                 headers=headers,
                 auth=(KEYCLOAK_CLIENT_ID, BACKEND_CLIENT_SECRET),
-                verify=False
+                timeout=timeout,
+                verify=kc_tls_verify()
             )
             
             if resp.status_code != 200:
-                logger.error(f"Failed to get RPT: {resp.status_code} {resp.text}")
+                logger.error("Failed to get RPT status=%s", resp.status_code)
                 return []
 
-            logger.debug(f"response json: {resp.json()}")
             rpt_token = resp.json()
             if not rpt_token:
                 logger.warning("No RPT returned")

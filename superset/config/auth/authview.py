@@ -8,7 +8,6 @@ from flask_login import login_user# type: ignore
 from werkzeug.wrappers import Response as WerkzeugResponse
 from flask_appbuilder.security.utils import generate_random_string
 from flask import url_for
-import logging
 from ..env import *
 
 logger = logging.getLogger(__name__)
@@ -58,7 +57,7 @@ class CustomAuthOAuthView(AuthOAuthView):
                         ]
                     }
                 })
-            logger.debug("Access token (JWT): %s", resp.get("access_token"))
+            logger.debug("Received access token (len=%s)", len(resp.get("access_token","")))
         except Exception as e:
             logger.error("Error authorizing OAuth access token: {0}".format(e))
             flash("The request to sign in was denied.", "error")

@@ -1,6 +1,6 @@
 from flask_appbuilder.security.manager import AUTH_OAUTH# type: ignore
 from ..env import *
-
+import os
 AUTH_TYPE = AUTH_OAUTH
 AUTH_USER_REGISTRATION = True
 TALISMAN_ENABLED = False

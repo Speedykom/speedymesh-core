@@ -60,7 +60,6 @@ class DataProductYamlGenerator:
             "input_ports": self._as_list(getattr(data_product, "input_ports", []), []),
             "consumers": getattr(data_product, "consumers", ""),
             "data_pipeline": getattr(data_product, "data_pipeline", ""),
-            "audit_trail": getattr(data_product, "audit_trail", ""),
             "organization": getattr(data_product, "organization", ""),
             "team" : getattr(data_product, "team", {}) or {},
             "domain": str(getattr(data_product, "domain", "")),

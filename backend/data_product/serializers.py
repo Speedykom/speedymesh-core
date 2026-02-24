@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.core.exceptions import ValidationError
 from .models import DataProduct, ValidationResult
 from .models import AccessToken
 from django.utils.timezone import now
@@ -6,8 +7,12 @@ from datetime import timedelta
 from .models import ExposedDataProduct
 from domain.models import Domain
 from django.utils import timezone
+from tag.models import Tag
 
 class DataProductSerializer(serializers.ModelSerializer):
+    tags = serializers.PrimaryKeyRelatedField(
+        queryset=Tag.objects.all(), many=True, required=False
+    )
 
     class Meta:
         model = DataProduct
@@ -36,57 +41,37 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
     Accepts a data_contract_id to fetch the contract server-side. For backward compatibility,
     an inline data_contract JSON is still accepted but optional.
     """
-    # Optional schedule interval for DAG, not a model field
-    schedule_interval = serializers.CharField(required=False, allow_blank=True)
-    
+
+    tags = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Tag.objects.all(),
+        required=False,
+    )
+
+
     class Meta:
         model = DataProduct
-        fields = ['name', 'description', 'owner_id', 'owner_name', 'team', 'team_id',
-                  'data_pipeline', 'tags', 'schedule_interval', 'output_ports']
-        extra_kwargs = {
-            'owner_name': {'required': False},
-            'description': {'required': True},
-            'data_pipeline': {'required': True},
-            'output_ports': {'required': True},
-        }
-    
-    def create(self, validated_data):
-        # Extract non-model fields from validated_data (they are not part of DataProduct model)
-        schedule_interval = validated_data.pop('schedule_interval', None)
-        
-        # Set default values for required fields that aren't needed for lightweight products
-        validated_data['metadata'] = validated_data.get('metadata', {})
-        # Persist schedule interval into metadata if provided
-        if schedule_interval:
-            try:
-                if not isinstance(validated_data['metadata'], dict):
-                    validated_data['metadata'] = {}
-            except KeyError:
-                validated_data['metadata'] = {}
-            validated_data['metadata']['schedule_interval'] = schedule_interval
-        validated_data['output_ports'] = validated_data.get('output_ports', [])
-        validated_data['input_ports'] = validated_data.get('input_ports', {})
-        validated_data['consumers'] = validated_data.get('consumers', '')
-        validated_data['audit_trail'] = validated_data.get('audit_trail', '')
-        validated_data['organization'] = validated_data.get('organization', '')
-        validated_data['access_type'] = validated_data.get('access_type', 'Team Only')
+        fields = [
+            "id",
+            "name",
+            "version",
+            "description",
+            "team",
+            "tags",
+            "data_pipeline",
+            "access_type",
+            "enable_preview",
+            "creation_date",
+            "last_update",
+            "output_ports",
+            "input_ports",
+            "consumers",
+            "organization",
+            "domain",
+        ]
+        read_only_fields = ("id", "api_version", "kind", "creation_date")
 
-        # Fetch default domain if not provided
-        if not validated_data.get('domain'):
-            default_domain, _ = Domain.objects.get_or_create(name="Human Health")
-            validated_data['domain'] = default_domain
-        
-        # Create the data product
-        tags = validated_data.pop('tags', [])
-        data_product = DataProduct.objects.create(**validated_data)
-        
-        # Add tags if provided
-        if tags:
-            data_product.tags.set(tags)
-        
-        # Note: Data contract fetching/association is handled in the view after creating the data product
-        
-        return data_product
+    
 
 
 class ValidationResultSerializer(serializers.ModelSerializer):

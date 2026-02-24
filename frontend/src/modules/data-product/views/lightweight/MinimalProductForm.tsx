@@ -4,13 +4,23 @@ import {
   TextInput,
   MultiSelect,
   MultiSelectItem,
+  DatePicker,
   Select,
   SelectItem,
   Textarea,
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { Database, TagIcon, Plus, Zap, Users } from 'lucide-react';
-import type { Team } from '../../interface';
+import {
+  Database,
+  TagIcon,
+  Plus,
+  Zap,
+  Users,
+  Calendar,
+  Clock,
+  Globe,
+} from 'lucide-react';
+import type { Domain, Team } from '../../interface';
 
 interface MinimalProductFormProps {
   formData: {
@@ -18,12 +28,16 @@ interface MinimalProductFormProps {
     description: { purpose: string; limitations: string; usage: string };
     teamData: Team;
     tags: string[];
-    scheduleInterval?: string;
+    domain: string;
+    scheduleInterval: string;
+    scheduleDate: Date | undefined;
   };
   handleInputChange: (key: string, value: any) => void;
   errors: Record<string, string>;
   teamsList: any;
   tags: Array<{ id: string; name: string }>;
+  domains: Domain[];
+  isDomainsLoading?: boolean;
   handleTagDialogOpen: () => void;
 }
 
@@ -33,6 +47,8 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   errors,
   teamsList,
   tags,
+  domains,
+  isDomainsLoading,
   handleTagDialogOpen,
 }) => {
   const { t } = useTranslation();
@@ -55,6 +71,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
         </div>
 
         <div className="space-y-6">
+          {/* Name */}
           <motion.div
             className="space-y-2"
             initial={{ opacity: 0, y: 20 }}
@@ -86,6 +103,61 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             )}
           </motion.div>
 
+          {/* Description (purpose only UI) */}
+          <motion.div
+            className="space-y-3"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 }}
+          >
+            <div className="flex items-center space-x-2">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-4 h-4 text-primary-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16m-7 6h7"
+                />
+              </svg>
+              <h3 className="font-medium text-sm text-gray-700">
+                {t('lightweightProduct.productStep.description')}
+                <span className="text-red-500 ml-1">*</span>
+              </h3>
+            </div>
+
+            <Textarea
+              placeholder={t('dataProduct.add.descriptionPurposePlaceholder')}
+              value={formData.description?.purpose || ''}
+              onChange={(e) =>
+                handleInputChange('description', {
+                  purpose: e.target.value,
+                  limitations: formData.description?.limitations ?? '',
+                  usage: formData.description?.usage ?? '',
+                })
+              }
+              className="transition-all duration-200 hover:border-primary-300"
+              rows={2}
+              data-testid="product-description-purpose"
+            />
+
+            {errors.description && (
+              <motion.p
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-red-500 text-xs"
+              >
+                {errors.description}
+              </motion.p>
+            )}
+          </motion.div>
+
+          {/* Schedule Date */}
           <motion.div
             className="space-y-2"
             initial={{ opacity: 0, y: 20 }}
@@ -93,9 +165,45 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             transition={{ delay: 0.3 }}
           >
             <div className="flex items-center space-x-2">
-              <Database className="w-4 h-4 text-primary-600" />
+              <Calendar className="w-4 h-4 text-primary-600" />
+              <h3 className="font-medium text-sm text-gray-700">
+                {t('lightweightProduct.productStep.scheduleDate')}
+                <span className="text-red-500 ml-1">*</span>
+              </h3>
+            </div>
+
+            <DatePicker
+              minDate={new Date()}
+              value={formData.scheduleDate}
+              onValueChange={(date) => handleInputChange('scheduleDate', date)}
+              placeholder={t('createProduct.placeholderAddDate')}
+              className="transition-all duration-200 hover:border-primary-300"
+              data-testid="product-schedule-date"
+            />
+
+            {errors.scheduleDate && (
+              <motion.p
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-red-500 text-xs"
+              >
+                {errors.scheduleDate}
+              </motion.p>
+            )}
+          </motion.div>
+
+          {/* Schedule Interval */}
+          <motion.div
+            className="space-y-2"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+          >
+            <div className="flex items-center space-x-2">
+              <Clock className="w-4 h-4 text-primary-600" />
               <h3 className="font-medium text-sm text-gray-700">
                 {t('lightweightProduct.productStep.scheduleInterval')}
+                <span className="text-red-500 ml-1">*</span>
               </h3>
             </div>
             <Select
@@ -109,19 +217,86 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               className="transition-all duration-200 hover:border-primary-300"
               data-testid="product-schedule-interval"
             >
-              <SelectItem value="@once">@once</SelectItem>
-              <SelectItem value="@hourly">@hourly</SelectItem>
-              <SelectItem value="@daily">@daily</SelectItem>
-              <SelectItem value="@weekly">@weekly</SelectItem>
-              <SelectItem value="@monthly">@monthly</SelectItem>
+              <SelectItem value="@once">
+                {t('schedule_intervals.once')}
+              </SelectItem>
+              <SelectItem value="@hourly">
+                {t('schedule_intervals.hourly')}
+              </SelectItem>
+              <SelectItem value="@daily">
+                {t('schedule_intervals.daily')}
+              </SelectItem>
+              <SelectItem value="@weekly">
+                {t('schedule_intervals.weekly')}
+              </SelectItem>
+              <SelectItem value="@monthly">
+                {t('schedule_intervals.monthly')}
+              </SelectItem>
+              <SelectItem value="@yearly">
+                {t('schedule_intervals.yearly')}
+              </SelectItem>
             </Select>
+
+            {errors.scheduleInterval && (
+              <motion.p
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-red-500 text-xs"
+              >
+                {errors.scheduleInterval}
+              </motion.p>
+            )}
           </motion.div>
 
+          {/* Domain */}
           <motion.div
             className="space-y-2"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
+          >
+            <div className="flex items-center space-x-2">
+              <Globe className="w-4 h-4 text-primary-600" />
+              <h3 className="font-medium text-sm text-gray-700">
+                {t('lightweightProduct.productStep.domain')}
+                <span className="text-red-500 ml-1">*</span>
+              </h3>
+            </div>
+
+            <Select
+              value={formData.domain || ''}
+              onValueChange={(value) => handleInputChange('domain', value)}
+              placeholder={t(
+                'lightweightProduct.productStep.domainPlaceholder'
+              )}
+              className="transition-all duration-200 hover:border-primary-300"
+              data-testid="product-domain-select"
+              disabled={!!isDomainsLoading}
+            >
+              {(domains || []).map((d) => (
+                <SelectItem key={d.id} value={d.id}>
+                  {d.name}
+                </SelectItem>
+              ))}
+            </Select>
+
+            {errors.domain && (
+              <motion.p
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-red-500 text-xs"
+              >
+                {errors.domain}
+              </motion.p>
+            )}
+          </motion.div>
+
+          {/* Team */}
+          <motion.div
+            className="space-y-2"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
           >
             <div className="flex items-center space-x-2">
               <Users className="w-4 h-4 text-primary-600" />
@@ -162,97 +337,12 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
             )}
           </motion.div>
 
-          <motion.div
-            className="space-y-3"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-          >
-            <div className="flex items-center space-x-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-4 h-4 text-primary-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16m-7 6h7"
-                />
-              </svg>
-              <h3 className="font-medium text-sm text-gray-700">
-                {t('lightweightProduct.productStep.description')}
-                <span className="text-red-500 ml-1">*</span>
-              </h3>
-            </div>
-            <div className="space-y-1">
-              <Textarea
-                placeholder={t('dataProduct.add.descriptionPurposePlaceholder')}
-                value={formData.description?.purpose || ''}
-                onChange={(e) =>
-                  handleInputChange('description', {
-                    ...formData.description,
-                    purpose: e.target.value,
-                  })
-                }
-                className="transition-all duration-200 hover:border-primary-300"
-                rows={1}
-                data-testid="product-description-purpose"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Textarea
-                placeholder={t(
-                  'dataProduct.add.descriptionLimitationsPlaceholder'
-                )}
-                value={formData.description?.limitations || ''}
-                onChange={(e) =>
-                  handleInputChange('description', {
-                    ...formData.description,
-                    limitations: e.target.value,
-                  })
-                }
-                className="transition-all duration-200 hover:border-primary-300"
-                rows={1}
-                data-testid="product-description-limitations"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Textarea
-                placeholder={t('dataProduct.add.descriptionUsagePlaceholder')}
-                value={formData.description?.usage || ''}
-                onChange={(e) =>
-                  handleInputChange('description', {
-                    ...formData.description,
-                    usage: e.target.value,
-                  })
-                }
-                className="transition-all duration-200 hover:border-primary-300"
-                rows={1}
-                data-testid="product-description-usage"
-              />
-            </div>
-            {errors.description && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-500 text-xs"
-              >
-                {errors.description}
-              </motion.p>
-            )}
-          </motion.div>
-
+          {/* Tags */}
           <motion.div
             className="space-y-2"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
+            transition={{ delay: 0.5 }}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">

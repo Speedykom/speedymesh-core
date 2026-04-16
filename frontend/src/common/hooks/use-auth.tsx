@@ -77,8 +77,7 @@ export const AuthProvider = ({ children }: AuthProviderProps): JSX.Element => {
   }, [router.asPath, isAuthenticated]);
 
   useEffect(() => {
-    const { asPath } = router;
-    const hash = asPath.split('#')[1];
+    const hash = window.location.hash.substring(1);
     if (!oauthRef.current && isLoginPage && hash) {
       const params = parseQuery(hash) as OAuthParams;
       oauthRef.current = params;

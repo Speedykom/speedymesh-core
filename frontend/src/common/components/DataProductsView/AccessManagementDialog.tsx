@@ -17,7 +17,7 @@ interface AccessManagementDataProductDialogProps {
     React.SetStateAction<boolean>
   >;
   isTeamAdmin: boolean;
-  requestInfo: { name?: string; team?: string };
+  requestInfo: { name?: string; team?: any };
 }
 
 const PurposesFR: Array<string> = [
@@ -147,7 +147,7 @@ export default function AccessManagementDataProductDialog({
                 <p>
                   {t('accessManagement.requestAccessDesc3')}
                   <span className="text-blue-600 font-bold">
-                    {requestInfo.team}
+                    {requestInfo.team?.name || ''}
                   </span>
                   {t('accessManagement.requestAccessDesc4')}
                 </p>

@@ -203,13 +203,18 @@ export const dataProductApi: any = createApi({
       invalidatesTags: ['DataProduct'],
     }),
     getAccessHistory: builder.query({
-      query: (id) => `access-requests/${id}/history`,
+      query: (id) => `/access-requests/${id}/history`,
     }),
     revokeAccess: builder.mutation({
       query: ({ dpId, requestId }) => ({
-        url: `access-requests/${dpId}/${requestId}/revoke`,
+        url: `/access-requests/${dpId}/${requestId}/revoke`,
         method: 'PATCH',
+        body: {
+          user_language:
+            localStorage.getItem('language')?.toUpperCase() || 'EN',
+        },
       }),
+      invalidatesTags: ['DataProduct'],
     }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({

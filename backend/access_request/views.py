@@ -34,7 +34,8 @@ logger = logging.getLogger(__name__)
 
 class AccessRequests(APIView):
 
-    def __init__(self):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
         self.notification_service = NotificationService()
 
     @swagger_auto_schema(
@@ -46,6 +47,8 @@ class AccessRequests(APIView):
     def get(self, request):
         '''endpoint for listing all the access requests for all users'''
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         team = current_user['teams'][0]
 
 
@@ -170,9 +173,9 @@ class AccessRequests(APIView):
             # Check if the access request already exists and isn't revoked
             if access_scope == SINGLE_USER_SCOPE:
                 existing_request = AccessRequest.objects.filter(
-                    requester=current_user["id"],
+                    requester=str(current_user["id"]),
                     resource=pk
-                ).exclude(status='REVOKED').first()
+                ).exclude(status__in=['REVOKED', 'DENIED']).first()
 
                 if existing_request:
                     return Response(
@@ -183,7 +186,7 @@ class AccessRequests(APIView):
                 existing_request = AccessRequest.objects.filter(
                     requester_team=selected_team,
                     resource=pk
-                ).exclude(status='REVOKED').first()
+                ).exclude(status__in=['REVOKED', 'DENIED']).first()
 
                 if existing_request:
                     return Response(
@@ -197,7 +200,10 @@ class AccessRequests(APIView):
                 )
 
             access_request = self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
-            self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
+            try:
+                self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
+            except Exception as email_err:
+                logger.error(f"Failed to send access request email: {str(email_err)}", exc_info=True)
 
             # Log access request submission event
             log_access_request_submitted(
@@ -317,7 +323,7 @@ class AccessRequests(APIView):
             return JsonResponse({"message":"No request with this id"}, status=400)
 
         if not user_has_dp_permission(request, access_request.resource,DataProductScope.OWN):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
+            return JsonResponse({"message": "Unauthorized"}, status=403)
 
         language = request.data.get("user_language", "EN")
         access_request.status = request_decision
@@ -375,7 +381,10 @@ class AccessRequests(APIView):
                         resource_status ="refusée"
 
                 user = keycloak_admin.get_user(access_request.requester)
-                requester_email, requester_name = user["email"], user["firstName"]
+                requester_email = user.get("email", "")
+                requester_name = user.get("firstName", "")
+                if not requester_email:
+                    raise ValueError("Requester has no email address")
 
                 template_file_name = f"access_request_status_{language.upper()}.jinja.html"
                 with open("email_templates/" + template_file_name) as f:
@@ -406,7 +415,7 @@ class AccessRequests(APIView):
                     exc_info=True,
                     extra={
                         'request_id': request_id,
-                        'recipient': requester_email,
+                        'recipient': locals().get('requester_email', 'unknown'),
                         'resource': resource_name
                     }
                 )
@@ -464,21 +473,18 @@ class AccessRequests(APIView):
         send_mail(subject, message, EMAIL_HOST_USER, [data_product_owner['email']], html_message=html_message)
 
     def save_access_request(self, data_product, purpose, selected_team, selected_team_name, current_user, access_scope):
-        if selected_team == "":
-            selected_team = None
         access_request = AccessRequest.objects.create(
-                requester=current_user["id"],
+                requester=str(current_user["id"]),
                 resource=data_product.id,
-                resource_team=data_product.team_id,
+                resource_team=str(data_product.team_id) if data_product.team_id else "",
                 resource_type="DATA_PRODUCT",
                 status="PENDING",
                 resource_name=data_product.name,
                 purpose=purpose,
-                requester_team=selected_team,
-                requester_team_name=selected_team_name,
+                requester_team=selected_team or "",
+                requester_team_name=selected_team_name or "",
                 access_scope=access_scope
             )
-        access_request.save()
         return access_request
 
 class UserAccessRequests(APIView):
@@ -489,8 +495,10 @@ class UserAccessRequests(APIView):
         operation_description="Returns non-revoked access requests submitted by the current user or their teams (if the user is a team admin).",
         responses={200: openapi.Response("List of access requests")},
     )
-    def get(self, request):
+    def get(self, request, **kwargs):
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         user_id = current_user["id"]
         result = []
 
@@ -498,7 +506,7 @@ class UserAccessRequests(APIView):
             # Get non-revoked requests where user is the direct requester
             user_requests = AccessRequest.objects.filter(
                 requester=user_id
-            ).exclude(status='REVOKED').order_by('-creation_date')
+            ).exclude(status='REVOKED').order_by('-created_at')
             # Get non-revoked requests where user is a team admin requesting for their team
             team_requests = []
             if "team_admin" in current_user["roles"]:
@@ -506,7 +514,7 @@ class UserAccessRequests(APIView):
                 if user_teams:
                     team_requests = AccessRequest.objects.filter(
                         requester_team__in=user_teams
-                    ).exclude(status='REVOKED').order_by('-creation_date')
+                    ).exclude(status='REVOKED').order_by('-created_at')
 
             all_requests = list(user_requests) + list(team_requests)
             unique_requests = {req.id: req for req in all_requests}.values()
@@ -551,7 +559,7 @@ class UserAccessRequests(APIView):
                             "type": req.resource_type
                         },
                         "requester": requester_info,
-                        "created_at": req.creation_date.strftime("%Y-%m-%d"),
+                        "created_at": req.created_at.strftime("%Y-%m-%d") if req.created_at else None,
                         "status": req.status,
                         "purpose": req.purpose or "No purpose provided",
                         "access_scope": req.access_scope,
@@ -579,78 +587,6 @@ class UserAccessRequests(APIView):
                 status=500
             )
 
-    @swagger_auto_schema(
-        operation_summary="Cancel an access request",
-        tags=["Access Requests"],
-        operation_description="Cancel a pending access request by ID if the user is the requester or a team admin of the requesting team.",
-        manual_parameters=[
-            openapi.Parameter(
-                'request_id',
-                openapi.IN_PATH,
-                description="UUID of the access request to cancel",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
-        responses={
-            200: openapi.Response(description="Request canceled successfully"),
-            400: openapi.Response(description="Invalid request ID format"),
-            403: openapi.Response(description="User not authorized to cancel this request"),
-            404: openapi.Response(description="Request not found"),
-            500: openapi.Response(description="Internal server error")
-        }
-    )
-    def delete(self, request, request_id):
-        '''Endpoint for canceling/deleting an access request'''
-        current_user = get_current_user(request)
-        user_id = current_user["id"]
-
-        try:
-            try:
-                request_uuid = UUID(str(request_id))
-            except ValueError:
-                return JsonResponse(
-                    {"message": "Invalid request ID format"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-
-            access_request = AccessRequest.objects.get(id=request_uuid)
-
-            can_cancel = (
-                access_request.status == 'PENDING' and (
-                    str(access_request.requester) == str(user_id) or
-                    ("team_admin" in current_user["roles"] and
-                    str(access_request.requester_team) in [str(team) for team in current_user["teams"]]
-                    )
-                )
-            )
-
-            if not can_cancel:
-                return JsonResponse(
-                    {"message": "You cannot cancel this request"},
-                    status=status.HTTP_403_FORBIDDEN
-                )
-
-            access_request.delete()
-
-            return JsonResponse(
-                {"message": "Request canceled successfully"},
-                status=status.HTTP_200_OK
-            )
-
-        except AccessRequest.DoesNotExist:
-            return JsonResponse(
-                {"message": "Request not found"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-        except Exception as e:
-            logger.error(f"Error canceling request {request_id}: {str(e)}")
-            return JsonResponse(
-                {"message": "An error occurred while canceling the request"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-
-
 class AccessRequestsDataProducts(APIView):
 
     @swagger_auto_schema(
@@ -677,6 +613,9 @@ class AccessRequestsDataProducts(APIView):
     )
     def get(self, request):
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+        user_id = current_user["id"]
 
         keycloak_admin = get_keycloak_admin()
 
@@ -690,7 +629,7 @@ class AccessRequestsDataProducts(APIView):
         if not user_has_dp_permission(request, dp_id,DataProductScope.OWN):
             return Response(
                 {"status": "Forbidden", "message": "You are not the owner of this data product."},
-                status=status.HTTP_401_UNAUTHORIZED
+                status=status.HTTP_403_FORBIDDEN
             )
 
         if not DataProduct.objects.filter(id=dp_id).exists():
@@ -709,16 +648,26 @@ class AccessRequestsDataProducts(APIView):
         for access_request in access_requests:
             try:
                 user = keycloak_admin.get_user(access_request.requester)
+
+                # Get user's team from Keycloak groups
+                if access_request.access_scope == 'SINGLE_USER':
+                    user_groups = keycloak_admin.get_user_groups(user["id"])
+                    user_team = user_groups[0]["name"] if user_groups else ""
+                else:
+                    user_team = access_request.requester_team_name or ""
+
                 request_details = {
                     "id": str(access_request.id),
                     "user": {
                         "username": user.get("username"),
                         "first_name": user.get('firstName', ''),
                         "last_name": user.get('lastName', ''),
-                        "team": access_request.requester_team_name
+                        "team": user_team
                     },
+                    "purpose": access_request.purpose,
                     "visibility": access_request.access_scope,
-                    "scope": access_request.access_scope
+                    "scope": access_request.access_scope,
+                    "created_at": access_request.created_at.strftime("%Y-%m-%d") if access_request.created_at else None,
                 }
                 result.append(request_details)
             except KeycloakError as e:
@@ -727,8 +676,8 @@ class AccessRequestsDataProducts(APIView):
 
 class AccessRequestHistory(APIView):
 
-    def __init__(self):
-        self.notification_service = NotificationService()
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
 
     @swagger_auto_schema(
         operation_summary="Get access request history for a data product",
@@ -746,13 +695,13 @@ class AccessRequestHistory(APIView):
         '''Get all access requests history for a data product'''
         current_user = get_current_user(request)
         if not user_has_dp_permission(request, dp_id,DataProductScope.OWN):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
+            return JsonResponse({"message": "Unauthorized"}, status=403)
 
         # Only get non-pending requests
         access_requests = AccessRequest.objects.filter(
             resource=dp_id,
             status__in=['APPROVED', 'DENIED', 'REVOKED']
-        ).order_by('-creation_date')
+        ).order_by('-created_at')
 
         keycloak_admin = get_keycloak_admin()
         result = []
@@ -765,7 +714,7 @@ class AccessRequestHistory(APIView):
                     "requester_type": "User" if access_request.access_scope == 'SINGLE_USER' else "Team",
                     "purpose": access_request.purpose,
                     "status": access_request.status,
-                    "created_at": access_request.creation_date.strftime("%Y-%m-%d"),
+                    "created_at": access_request.created_at.strftime("%Y-%m-%d") if access_request.created_at else None,
                     "access_scope": access_request.access_scope
                 }
                 result.append(request_details)
@@ -774,35 +723,66 @@ class AccessRequestHistory(APIView):
 
         return JsonResponse({"history": result}, safe=False)
 
-    swagger_auto_schema(
+class CancelAccessRequest(APIView):
+    """DELETE only — cancel a pending access request"""
+
+    @swagger_auto_schema(
+        operation_summary="Cancel an access request",
+        tags=["Access Requests"],
+        manual_parameters=[
+            openapi.Parameter('request_id', openapi.IN_PATH, type=openapi.TYPE_STRING, required=True)
+        ],
+        responses={200: "Canceled", 403: "Forbidden", 404: "Not found"},
+    )
+    def delete(self, request, request_id):
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+        user_id = current_user["id"]
+
+        try:
+            request_uuid = UUID(str(request_id))
+        except ValueError:
+            return JsonResponse({"message": "Invalid request ID format"}, status=400)
+
+        try:
+            access_request = AccessRequest.objects.get(id=request_uuid)
+        except AccessRequest.DoesNotExist:
+            return JsonResponse({"message": "Request not found"}, status=404)
+
+        can_cancel = (
+            access_request.status == 'PENDING' and (
+                str(access_request.requester) == str(user_id) or
+                ("team_admin" in current_user.get("roles", []) and
+                 str(access_request.requester_team) in [str(team) for team in current_user.get("teams", [])])
+            )
+        )
+
+        if not can_cancel:
+            return JsonResponse({"message": "You cannot cancel this request"}, status=403)
+
+        access_request.delete()
+        return JsonResponse({"message": "Request canceled successfully"}, status=200)
+
+
+class RevokeAccess(APIView):
+    """PATCH only — revoke an approved access request"""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.notification_service = NotificationService()
+
+    @swagger_auto_schema(
         operation_summary="Revoke access for a data product",
         tags=["Access Requests"],
-        operation_description=(
-            "Revokes previously approved access to a data product. "
-            "Only the data product owner can perform this action. "
-            "Triggers email and in-app notifications upon revocation."
-        ),
-        manual_parameters=[
-            openapi.Parameter(
-                'user_language', openapi.IN_BODY,
-                description="Language of the user for the notification content (EN or FR)",
-                type=openapi.TYPE_STRING
-            )
-        ],
-        responses={
-            200: openapi.Response("Access revoked successfully"),
-            400: openapi.Response("Only approved requests can be revoked"),
-            401: openapi.Response("Unauthorized"),
-            404: openapi.Response("Request not found"),
-            500: openapi.Response("Failed to revoke access")
-        }
+        responses={200: "Revoked", 400: "Not approved", 403: "Unauthorized", 404: "Not found"},
     )
     def patch(self, request, dp_id, request_id):
         '''Revoke access for a data product'''
         current_user = get_current_user(request)
 
-        if not user_has_dp_permission(request, dp_id,DataProductScope.OWN):
-            return JsonResponse({"message": "Unauthorized"}, status=401)
+        if not user_has_dp_permission(request, dp_id, DataProductScope.OWN):
+            return JsonResponse({"message": "Unauthorized"}, status=403)
 
         access_request = AccessRequest.objects.filter(id=request_id).first()
         if not access_request:
@@ -815,10 +795,8 @@ class AccessRequestHistory(APIView):
 
         if access_request.access_scope == 'SINGLE_USER':
             result = revoke_consume_permission_from_user(access_request.requester, dp_id)
-            #result = revoke_role_from_user(access_request.requester, f"{dp_id}_consumer")
         else:
             result = revoke_consume_permission_from_team(access_request.requester_team, dp_id)
-            #result = revoke_role_from_team(access_request.requester_team, f"{dp_id}_consumer")
 
         if result is not True:
             logger.error(f"Failed to revoke role for request {request_id}: {str(result)}")
@@ -828,7 +806,6 @@ class AccessRequestHistory(APIView):
         access_request.save()
         logger.info(f"Successfully revoked access for request {request_id}")
 
-        # Log access request revocation event
         log_access_request_revoked(
             access_request_id=access_request.id,
             request=request,
@@ -850,7 +827,6 @@ class AccessRequestHistory(APIView):
                 notification_title = "Accès révoqué"
                 notification_message = f"Votre accès à {resource_name} a été révoqué"
 
-            # Send email notification
             email_sent = False
             try:
                 if language.upper() == ENGLISH:
@@ -862,7 +838,10 @@ class AccessRequestHistory(APIView):
 
                 keycloak_admin = get_keycloak_admin()
                 user = keycloak_admin.get_user(access_request.requester)
-                requester_email, requester_name = user["email"], user["firstName"]
+                requester_email = user.get("email", "")
+                requester_name = user.get("firstName", "")
+                if not requester_email:
+                    raise ValueError("Requester has no email address")
 
                 template_file_name = f"access_revoked_{language.upper()}.jinja.html"
                 with open("email_templates/" + template_file_name) as f:
@@ -873,7 +852,7 @@ class AccessRequestHistory(APIView):
                     )
 
                 sender = os.getenv("MAIL_USER")
-                recipients = [f"{requester_email}"]
+                recipients = [requester_email]
                 password = os.getenv("MAIL_PASSWORD")
 
                 msg = MIMEText(body, 'html')
@@ -893,12 +872,11 @@ class AccessRequestHistory(APIView):
                     exc_info=True,
                     extra={
                         'request_id': request_id,
-                        'recipient': requester_email,
+                        'recipient': locals().get('requester_email', 'unknown'),
                         'resource': resource_name
                     }
                 )
 
-            # Send in-app notification
             try:
                 self.notification_service.notify_user_sync(
                     user_id=access_request.requester,

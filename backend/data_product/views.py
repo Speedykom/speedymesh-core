@@ -89,7 +89,8 @@ class DataProductViewSet(ViewSet):
         "PUT": "data-product:update",
         "DELETE": "data-product:delete",
     }
-    def __init__(self):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
         self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
         self.notification_service = NotificationService()
 
@@ -165,6 +166,8 @@ class DataProductViewSet(ViewSet):
     def list(self, request):
         """List all DataProducts"""
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         page_number = request.GET.get("page", 1)
         listing_filter = request.GET.get("filter", "all")
         tab_filter = request.GET.get("tab", "1")
@@ -253,11 +256,13 @@ class DataProductViewSet(ViewSet):
         """Retrieve a specific DataProduct by ID"""
         try:
             current_user = get_current_user(request)
-            if not user_has_dp_permission(request, pk,DataProductScope.VIEW):
-               return Response(
-                {"message": "Unauthorized"},
-                status=status.HTTP_401_UNAUTHORIZED
-               )
+            if current_user is None:
+                return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+                return Response(
+                    {"message": "Unauthorized"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             # Fetch DataProduct
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -280,9 +285,11 @@ class DataProductViewSet(ViewSet):
     def preview(self, request, pk=None):
         try:
             current_user = get_current_user(request)
+            if current_user is None:
+                return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
             # Must at least be a viewer
             if not user_has_dp_permission(request, pk,DataProductScope.VIEW):
-                return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+                return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
 
             try:
                 data_product = DataProduct.objects.get(id=pk)
@@ -410,6 +417,8 @@ class DataProductViewSet(ViewSet):
         """Create a lightweight data product with minimal required fields"""
         try:
             current_user = get_current_user(request)
+            if current_user is None:
+                return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
             payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data or {})
 
@@ -605,6 +614,8 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def create(self, request):
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
         name = (request.data.get('name') or '').strip()
 
@@ -708,12 +719,14 @@ class DataProductViewSet(ViewSet):
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         dp_permission = get_user_dp_permissions(request, pk)
         bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
         if not dp_permission or len(dp_permission)!=1 or not DataProductScope.EDIT in dp_permission[0].scopes:
             return Response(
                 {"message": "Unauthorized: You do not have permission to edit this DataProduct."},
-                status=status.HTTP_401_UNAUTHORIZED
+                status=status.HTTP_403_FORBIDDEN
             )
 
         try:
@@ -792,6 +805,8 @@ class DataProductViewSet(ViewSet):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
         """Delete related Airflow DAG, Druid Datasource and Superset dataset """
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
         try:
             data_product = DataProduct.objects.get(id=pk)
@@ -889,7 +904,7 @@ class DataProductViewSet(ViewSet):
                             notification_type="team_deletion",
                             metadata={
                                 "i18n_key": "notifications.dataProduct.deletedTeam",
-                                "params": {"name": data_product.name, "username": current_user["username"]},
+                                "params": {"name": data_product.name, "username": current_user.get("username", "unknown")},
                             },
                         )
                 except Exception as e:
@@ -1084,6 +1099,8 @@ class DataProductAccessViewSet(ViewSet):
     def get_authorized_entities(self, request, pk=None):
 
         current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         keycloak_admin = get_keycloak_admin()
 
         data_product = DataProduct.objects.get(id=pk)

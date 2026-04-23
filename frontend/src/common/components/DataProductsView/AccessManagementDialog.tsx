@@ -7,6 +7,8 @@ import { HiUserGroup } from 'react-icons/hi';
 import { Slide, toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { useRequestAccessMutation } from '@/modules/data-product/data-product';
+import { accessRequestApi } from '@/modules/access-request/access-request';
+import { useDispatch } from 'react-redux';
 import { useRouter } from 'next/router';
 import { useGetCurrentUserTeamsQuery } from '@modules/user/user';
 import { motion } from 'framer-motion';
@@ -17,7 +19,7 @@ interface AccessManagementDataProductDialogProps {
     React.SetStateAction<boolean>
   >;
   isTeamAdmin: boolean;
-  requestInfo: { name?: string; team?: any };
+  requestInfo: { name?: string; team?: { name: string } | null };
 }
 
 const PurposesFR: Array<string> = [
@@ -51,6 +53,7 @@ export default function AccessManagementDataProductDialog({
   const [selectedPurpose, setSelectedPurpose] = useState<string>('');
 
   const [requestAccess] = useRequestAccessMutation();
+  const dispatch = useDispatch();
   const router = useRouter();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
   const { id } = router.query;
@@ -92,6 +95,7 @@ export default function AccessManagementDataProductDialog({
           }),
       };
       await requestAccess(requestData).unwrap();
+      dispatch(accessRequestApi.util.invalidateTags(['AccessRequest']));
       showToast('success', t('accessManagement.successNotif'));
       setIsAccessManagementDialogOpen(false);
     } catch (error: any) {

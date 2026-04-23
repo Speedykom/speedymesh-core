@@ -137,7 +137,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                     </Text>
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
-                    {request.status === 'APPROVED' && (
+                    {request.status === 'APPROVED' ? (
                       <Button
                         size="xs"
                         variant="primary"
@@ -147,6 +147,8 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                       >
                         {t('dataProductAccessHistory.revoke')}
                       </Button>
+                    ) : (
+                      <span className="text-gray-400 text-sm">—</span>
                     )}
                   </TableCell>
                 </motion.tr>

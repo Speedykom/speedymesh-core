@@ -44,9 +44,6 @@ urlpatterns = [
     # ---------------------- User Management Endpoints --------------------------
     path("account/user", views.UserListView.as_view()),  # Create User
     path("account/users", views.UserListView.as_view()),  # get users
-    path("account/user/access_requests/", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view
-    path("account/user/access_requests/<str:resource_id>", views.UserAccessRequestsView.as_view()), #access request for a specific user / User access request view
-
     path("account/user/<str:id>/", views.UserDetailView.as_view()),  # get user
     path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # soft delete user
     path("account/user/<str:id>/delete-permanently", views.UserDetailView.as_view()),  # permanent user delete

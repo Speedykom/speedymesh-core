@@ -1,5 +1,5 @@
 from rest_framework.views import APIView
-from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_current_user, get_current_user_profile, grant_consume_permission_to_team, grant_consume_permission_to_user, revoke_consume_permission_from_team, revoke_consume_permission_from_user, revoke_role_from_user, revoke_role_from_team, get_team_admins, user_has_dp_permission
+from utils.keycloak_auth import DataProductScope, get_keycloak_admin, get_current_user, get_current_user_profile, grant_consume_permission_to_team, grant_consume_permission_to_user, revoke_consume_permission_from_team, revoke_consume_permission_from_user, get_team_admins, user_has_dp_permission
 from core.settings import EMAIL_HOST_USER
 from django.http import JsonResponse
 from access_request.models import AccessRequest

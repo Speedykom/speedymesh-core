@@ -476,63 +476,6 @@ def list_users_with_roles_on_data_product(data_product_id):
         })
     return user_roles  
 
-    
-
-def assign_role_to_user(user_id, role_name):
-    '''Assing a role to a user'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        keycloak_admin.assign_realm_roles(user_id, [role])
-    except Exception as e:
-        return e
-
-def revoke_role_from_user(user_id, role_name):
-    '''Revoke a role from a user'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        if not role:
-            return f"Role {role_name} not found"
-
-        user_roles = keycloak_admin.get_realm_roles_of_user(user_id)
-
-        has_role = any(r.get('name') == role_name for r in user_roles)
-        if not has_role:
-            return f"User does not have role {role_name}"
-
-        keycloak_admin.delete_realm_roles_of_user(user_id, [role])
-        return True
-    except Exception as e:
-        return str(e)
-
-def assign_role_to_team(team_id, role_name):
-    '''Assing a role to a team'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        keycloak_admin.assign_group_realm_roles(team_id, [role])
-    except Exception as e:
-        return e
-
-def revoke_role_from_team(team_id, role_name):
-    '''Revoke a role from a team'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        if not role:
-            return f"Role {role_name} not found"
-
-        team_roles = keycloak_admin.get_group_realm_roles(team_id)
-        has_role = any(r['name'] == role_name for r in team_roles)
-        if not has_role:
-            return f"Team does not have role {role_name}"
-
-        keycloak_admin.delete_group_realm_roles(team_id, [role])
-        return True
-    except Exception as e:
-        return str(e)
-
 def get_number_of_logged_in_users():
     """
     Fetches the number of active sessions (logged-in users) for the frontend client in Keycloak.

@@ -152,6 +152,7 @@ export const dataProductApi: any = createApi({
     getDataProductPermissionsById: builder.query<DataProductPermission, string>(
       {
         query: (id) => `/dataproduct/permissions/${id}/`,
+        providesTags: ['DataProduct'],
       }
     ),
     requestAccess: builder.mutation<

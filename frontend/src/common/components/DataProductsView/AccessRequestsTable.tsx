@@ -104,11 +104,10 @@ export default function AccessRequestsTable() {
                 <TableCell className="!py-0 my-0">
                   {e?.user?.team || '-'}
                 </TableCell>
-                <TableCell
-                  className="!py-0 my-0 max-w-[200px] truncate"
-                  title={e?.purpose}
-                >
-                  {e?.purpose || '-'}
+                <TableCell className="!py-2 my-0 max-w-[300px]">
+                  <p className="text-sm text-gray-700 whitespace-normal break-words">
+                    {e?.purpose || '-'}
+                  </p>
                 </TableCell>
                 <TableCell className="!py-0 my-0">{e?.visibility}</TableCell>
                 <TableCell className="text-xs space-x-1">

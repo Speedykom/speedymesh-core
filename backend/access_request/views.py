@@ -784,7 +784,7 @@ class RevokeAccess(APIView):
         if not user_has_dp_permission(request, dp_id, DataProductScope.OWN):
             return JsonResponse({"message": "Unauthorized"}, status=403)
 
-        access_request = AccessRequest.objects.filter(id=request_id).first()
+        access_request = AccessRequest.objects.filter(id=request_id, resource=dp_id).first()
         if not access_request:
             logger.warning(f"Access request not found with ID: {request_id}")
             return JsonResponse({"message": "Request not found"}, status=404)

@@ -203,6 +203,12 @@ class DataProductViewSet(ViewSet):
         elif tab_filter == "3":
             team_ids = [str(t) for t in current_user.get("teams", [])]
             data_products = data_products.filter(team__id__in=team_ids)
+        elif tab_filter == "4":
+            org_names = current_user.get("organization_names", [])
+            if org_names:
+                data_products = data_products.filter(organization__in=org_names)
+            else:
+                data_products = data_products.none()
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)

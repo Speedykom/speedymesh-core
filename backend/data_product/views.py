@@ -224,6 +224,7 @@ class DataProductViewSet(ViewSet):
             "resources": serializer.data,
             "page": paginated_data_products.number,
             "total_pages": paginator.num_pages,
+            "total_count": paginator.count,
             "has_next": paginated_data_products.has_next(),
             "has_previous": paginated_data_products.has_previous(),
         }

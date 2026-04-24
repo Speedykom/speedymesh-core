@@ -755,6 +755,7 @@
       "createDataProductButton": "Créer un produit de données",
       "createdByMe": "Créé par moi",
       "createdByTeam": "Créé par l'équipe",
+      "createdByOrganisation": "Créé par l'organisation",
       "description": "Gérer et explorer votre écosystème de produits de données",
       "errorLoadingData": "Erreur lors du chargement des données.",
       "filterByTagsLabel": "Filtrer par tags",

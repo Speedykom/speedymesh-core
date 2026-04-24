@@ -132,134 +132,134 @@ export const MyPipelines = () => {
     setTemplate(res);
   };
 
-const renderCards = () => {
-  const pipelines = data?.data || [];
+  const renderCards = () => {
+    const pipelines = data?.data || [];
 
-  if (pipelines.length === 0) {
+    if (pipelines.length === 0) {
+      return (
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="text-center py-16">
+            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+              <Plus className="w-12 h-12 text-gray-400" />
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+              {t('dataPipelines.noPipelinesFound')}
+            </h3>
+            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+              {t('dataPipelines.getStartedCreating')}
+            </p>
+
+            {hasPermission('pipeline:add') && (
+              <>
+                <button
+                  onClick={showConfirmModal}
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus size={16} />
+                  {t('dataPipelines.addDataBtn')}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="text-center py-16">
-          <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-            <Plus className="w-12 h-12 text-gray-400" />
-          </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
-            {t('dataPipelines.noPipelinesFound')}
-          </h3>
-          <p className="text-gray-600 mb-6 max-w-md mx-auto">
-            {t('dataPipelines.getStartedCreating')}
-          </p>
-          
-          {hasPermission('pipeline:add') && (
-            <>
-              <button
-            onClick={showConfirmModal}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        <div className="p-6">
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            data-testid="pipelines-grid-container"
           >
-            <Plus size={16} />
-            {t('dataPipelines.addDataBtn')}
-          </button>
-            </>
-          )}
+            {pipelines.map((item, index) => (
+              <Card
+                key={index}
+                className="w-full p-4 space-y-2"
+                data-testid="pipeline-card"
+                data-test-pipeline-name={item.name}
+                data-test-pipeline-id={index}
+              >
+                <div className="flex justify-between items-center">
+                  <h3
+                    className="text-lg font-semibold cursor-pointer"
+                    data-testid="pipeline-name"
+                    onClick={() =>
+                      router.push(`/pipelines/${encodeURIComponent(item.name)}`)
+                    }
+                  >
+                    {item.name}
+                  </h3>
+                  <Image
+                    src="/data-pipeline-icon.png"
+                    width={30}
+                    height={30}
+                    alt="icon"
+                  />
+                </div>
+                {item && item.created && (
+                  <p className="text-sm text-gray-500">
+                    {t('dataContract.creationDate')}: {formatDate(item.created)}
+                  </p>
+                )}
+                {item && item.created && (
+                  <p className="text-sm text-gray-500">
+                    {t('common.at')}: {formatTime(item.created)} UTC
+                  </p>
+                )}
+                <Callout
+                  title={
+                    item.check_text === 'ValidPipeline'
+                      ? t('dataPipelines.validB')
+                      : t('dataPipelines.invalidB')
+                  }
+                  color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
+                  icon={
+                    item.check_text === 'ValidPipeline'
+                      ? IoCheckmarkCircle
+                      : IoIosWarning
+                  }
+                  className="my-2"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="flex-1 min-w-[100px]"
+                    onClick={() => saveAsTemplate(item.name)}
+                    disabled={item.check_status === 'failed'}
+                  >
+                    {t('dataPipelines.saveBtn')}
+                  </Button>
+                  <Button
+                    variant="light"
+                    onClick={() => {
+                      setUploadModal(true);
+                    }}
+                  >
+                    <LuUploadCloud className="text-xl text-primary" />
+                  </Button>
+                  <Button
+                    variant="light"
+                    onClick={() => downloadPipeline(item.name)}
+                  >
+                    <CiSaveDown2 className="text-xl text-primary" />
+                  </Button>
+                  <Button
+                    variant="light"
+                    onClick={() => showPipelineDeleteConfirmModal(item.name)}
+                  >
+                    <RiDeleteBin6Line
+                      className="text-xl text-red-500"
+                      data-testid="delete-button"
+                    />
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
         </div>
       </div>
     );
-  }
-
-  return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div className="p-6">
-        <div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          data-testid="pipelines-grid-container"
-        >
-          {pipelines.map((item, index) => (
-            <Card
-              key={index}
-              className="w-full p-4 space-y-2"
-              data-testid="pipeline-card"
-              data-test-pipeline-name={item.name}
-              data-test-pipeline-id={index}
-            >
-              <div className="flex justify-between items-center">
-                <h3
-                  className="text-lg font-semibold cursor-pointer"
-                  data-testid="pipeline-name"
-                  onClick={() =>
-                    router.push(`/pipelines/${encodeURIComponent(item.name)}`)
-                  }
-                >
-                  {item.name}
-                </h3>
-                <Image
-                  src="/data-pipeline-icon.png"
-                  width={30}
-                  height={30}
-                  alt="icon"
-                />
-              </div>
-              {item && item.created && (
-                <p className="text-sm text-gray-500">
-                  {t('dataContract.creationDate')}: {formatDate(item.created)}
-                </p>
-              )}
-              {item && item.created && (
-                <p className="text-sm text-gray-500">
-                  {t('common.at')}: {formatTime(item.created)} UTC
-                </p>
-              )}
-              <Callout
-                title={
-                  item.check_text === 'ValidPipeline'
-                    ? t('dataPipelines.validB')
-                    : t('dataPipelines.invalidB')
-                }
-                color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
-                icon={
-                  item.check_text === 'ValidPipeline'
-                    ? IoCheckmarkCircle
-                    : IoIosWarning
-                }
-                className="my-2"
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  className="flex-1 min-w-[100px]"
-                  onClick={() => saveAsTemplate(item.name)}
-                  disabled={item.check_status === 'failed'}
-                >
-                  {t('dataPipelines.saveBtn')}
-                </Button>
-                <Button
-                  variant="light"
-                  onClick={() => {
-                    setUploadModal(true);
-                  }}
-                >
-                  <LuUploadCloud className="text-xl text-primary" />
-                </Button>
-                <Button
-                  variant="light"
-                  onClick={() => downloadPipeline(item.name)}
-                >
-                  <CiSaveDown2 className="text-xl text-primary" />
-                </Button>
-                <Button
-                  variant="light"
-                  onClick={() => showPipelineDeleteConfirmModal(item.name)}
-                >
-                  <RiDeleteBin6Line
-                    className="text-xl text-red-500"
-                    data-testid="delete-button"
-                  />
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
+  };
 
   const renderPagination = () => {
     if (!data?.pagination?.total_items) return null;

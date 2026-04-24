@@ -28,16 +28,23 @@ class CurrentUserMiddleware:
                 user_groups = keycloak_admin.get_user_groups(current_user_id)
                 if user_groups:
                     team = [user_group["id"] for user_group in user_groups]
-                    team_org_membership = True 
+                    team_org_membership = True
+                    # Org-level groups have path depth 1 (e.g. "/MyOrg")
+                    organization_names = [
+                        g["name"] for g in user_groups
+                        if g.get("path", "").count("/") == 1
+                    ]
                 else:
-                    team = ""  
+                    team = ""
                     team_org_membership = False
-                    
+                    organization_names = []
+
                 request.current_user = {
                     "id": current_user_id,
                     "roles": roles_names,
                     "teams": team,
-                    "team_org_membership": team_org_membership
+                    "team_org_membership": team_org_membership,
+                    "organization_names": organization_names,
                 }
         except Exception:
             request.current_user = None 

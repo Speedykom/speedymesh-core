@@ -32,6 +32,7 @@ export const UploadPipeline = ({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     maxFiles: 1,
+    accept: { 'application/octet-stream': ['.hpl'] },
     onDrop: (files) => setAcceptedFiles(files),
     onDropRejected: (fileRejections) => {
       const errors = fileRejections.flatMap((fr) => fr.errors);
@@ -189,11 +190,10 @@ export const UploadPipeline = ({
             </label>
             <div
               {...getRootProps()}
-              className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all duration-200 ${
-                isDragActive
+              className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all duration-200 ${isDragActive
                   ? 'border-primary bg-primary/5 scale-[1.02]'
                   : 'border-gray-300 hover:border-primary/50 hover:bg-gray-50'
-              } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
+                } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
             >
               <input {...getInputProps()} />
               <div className="text-center">

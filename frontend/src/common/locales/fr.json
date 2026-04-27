@@ -1423,7 +1423,7 @@
         "releaseToUpload": "Libération pour télécharger",
         "selectedFiles": "Fichiers sélctionnés",
         "success": "Fichier téléchargé avec succès",
-        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
+        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
         "uploadPipelineFile": "Télécharger le fichier ",
         "error": "Échec du téléchargement du fichier"

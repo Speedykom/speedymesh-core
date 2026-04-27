@@ -1421,7 +1421,7 @@
         "releaseToUpload": "Release to upload",
         "selectedFiles": "Selected Files",
         "success": "File uploaded successfully",
-        "supported-formats-hop-files-only": "Supported formats: .hop files only",
+        "supported-formats-hop-files-only": "Supported formats: .hpl files only",
         "upload": "Upload",
         "uploadPipelineFile": "Upload pipeline file",
         "error": "File upload failed"

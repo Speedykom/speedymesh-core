@@ -189,8 +189,9 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               </div>
             </div>
             <ChevronDown
-              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${isDatePickerOpen ? 'rotate-180' : ''
-                }`}
+              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${
+                isDatePickerOpen ? 'rotate-180' : ''
+              }`}
             />
           </button>
           {isDatePickerOpen && (
@@ -311,7 +312,10 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
 
                   <div className="w-full sm:w-1/2 p-4 flex flex-col justify-between">
                     <div className="mb-3">
-                      <h3 className="text-lg font-semibold text-gray-900 truncate" title={item.slice_name}>
+                      <h3
+                        className="text-lg font-semibold text-gray-900 truncate"
+                        title={item.slice_name}
+                      >
                         {item.slice_name}
                       </h3>
                     </div>
@@ -326,7 +330,10 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                           <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
                             {item.viz_type.replace('_', ' ')}
                           </span>
-                          <p className="text-sm text-gray-500 truncate" title={item.datasource_name_text}>
+                          <p
+                            className="text-sm text-gray-500 truncate"
+                            title={item.datasource_name_text}
+                          >
                             {item.datasource_name_text}
                           </p>
                           <p className="text-xs text-gray-400">

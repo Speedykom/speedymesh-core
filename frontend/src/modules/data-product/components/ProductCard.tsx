@@ -71,7 +71,10 @@ export default function ProductCard({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center">
-            <h2 className="text-2xl font-semibold text-black line-clamp-2 break-all">
+            <h2
+              className="text-2xl font-semibold text-black truncate max-w-[180px]"
+              title={disabled ? disabledContent : title}
+            >
               {disabled ? disabledContent : title}
             </h2>
 

@@ -32,7 +32,9 @@ interface AccessRequestHistoryItem {
 
 export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   const { t } = useTranslation();
-  const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId);
+  const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId, {
+    refetchOnMountOrArgChange: true,
+  });
   const [revokeAccess] = useRevokeAccessMutation();
   const [showRevokeConfirmation, setShowRevokeConfirmation] = useState(false);
   const [requestToRevoke, setRequestToRevoke] = useState<string | null>(null);

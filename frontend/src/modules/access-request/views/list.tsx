@@ -27,7 +27,9 @@ export default function AccessRequestList() {
     isLoading,
     error,
     refetch,
-  } = useGetMyAccessRequestsQuery();
+  } = useGetMyAccessRequestsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const requests: AccessRequest[] = responseData?.requests || [];
 

@@ -37,7 +37,7 @@ export default function AccessRequestsTable() {
   const [isUpdating, setIsUpdating] = useState(false);
   const { data, isLoading, error, refetch } = useGetDataProductRequestsQuery(
     { dp_id: router.query.id },
-    { skip: !router.query.id }
+    { skip: !router.query.id, refetchOnMountOrArgChange: true }
   );
   const [updateRequest] = useUpdateAccessRequestMutation();
 

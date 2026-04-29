@@ -105,7 +105,8 @@
     "validation": {
       "invalidEmail": "Please enter a valid email address",
       "invalidRole": "Please select a valid role",
-      "minLength": "Minimum length is {count} characters",
+      "minLength": "Minimum length is {{count}} characters",
+      "passwordMinLength": "Password must be at least {{count}} characters long.",
       "required": "This field is required",
       "invalidUsername": "Property username can only contain letters, numbers, and underscores."
     }

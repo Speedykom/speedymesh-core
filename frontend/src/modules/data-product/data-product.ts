@@ -152,6 +152,7 @@ export const dataProductApi: any = createApi({
     getDataProductPermissionsById: builder.query<DataProductPermission, string>(
       {
         query: (id) => `/dataproduct/permissions/${id}/`,
+        providesTags: (result, error, id) => [{ type: 'DataProduct', id }],
       }
     ),
     requestAccess: builder.mutation<
@@ -203,13 +204,18 @@ export const dataProductApi: any = createApi({
       invalidatesTags: ['DataProduct'],
     }),
     getAccessHistory: builder.query({
-      query: (id) => `access-requests/${id}/history`,
+      query: (id) => `/access-requests/${id}/history`,
     }),
     revokeAccess: builder.mutation({
       query: ({ dpId, requestId }) => ({
-        url: `access-requests/${dpId}/${requestId}/revoke`,
+        url: `/access-requests/${dpId}/${requestId}/revoke`,
         method: 'PATCH',
+        body: {
+          user_language:
+            localStorage.getItem('language')?.toUpperCase() || 'EN',
+        },
       }),
+      invalidatesTags: ['DataProduct'],
     }),
     createTag: builder.mutation<Tag, TagCreateRequest>({
       query: (tag) => ({
@@ -239,6 +245,9 @@ export const dataProductApi: any = createApi({
     }),
     getDataProductUsers: builder.query({
       query: ({ dp_id }) => `/dataproduct/${dp_id}/users-access/`,
+      providesTags: (result, error, { dp_id }) => [
+        { type: 'DataProduct', id: dp_id },
+      ],
     }),
     getDataProductRequests: builder.query<
       DataProductAccessRequest,

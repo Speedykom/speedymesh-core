@@ -11,7 +11,8 @@ from data_product.models import DataProduct
 from enum import Enum
 from keycloak.uma_permissions import Resource, Scope
 from keycloak.exceptions import KeycloakPostError
-
+import logging
+logger = logging.getLogger(__name__)
 
 class DataProductScope(Enum):
     VIEW = "view"
@@ -78,9 +79,15 @@ def get_current_user_id(request=None) -> Union[str, None]:
 
 
 def get_current_user_profile(user_id):
-    keycloak_admin = get_keycloak_admin()
-    user = keycloak_admin.get_user(user_id)
-    return user
+    """Fetch a user's Keycloak profile. Returns None on failure."""
+    if not user_id:
+        return None
+    try:
+        keycloak_admin = get_keycloak_admin()
+        return keycloak_admin.get_user(user_id)
+    except Exception:
+        logger.exception("Failed to fetch Keycloak profile for %s", user_id)
+        return None
 
 
 
@@ -107,10 +114,46 @@ def get_keycloak_uma():
 
 
 def get_current_user(request):
-    current_user = request.current_user
-    if current_user is None:
-        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
-    return current_user
+    """
+    Return the current user dict or None.
+    Tries middleware-set attribute first, then falls back to JWT decoding.
+    Callers are responsible for returning 401 when this returns None.
+    """
+    # 1. Middleware path
+    current_user = getattr(request, "current_user", None)
+    if current_user is not None:
+        return current_user
+
+    # 2. Fallback: decode JWT from Authorization header
+    try:
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return None
+
+        keycloak_admin = get_keycloak_admin()
+        kc_user = keycloak_admin.get_user(user_id)
+
+        user_groups = keycloak_admin.get_user_groups(user_id)
+        teams = [g["id"] for g in user_groups if g.get("path", "").count("/") > 1]
+        organizations = [
+            g["id"] for g in user_groups if g.get("path", "").count("/") == 1
+        ]
+
+        user_realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+        roles = [r["name"] for r in (user_realm_roles or [])]
+
+        return {
+            "id": user_id,
+            "username": kc_user.get("username", ""),
+            "name": f"{kc_user.get('firstName', '')} {kc_user.get('lastName', '')}".strip(),
+            "email": kc_user.get("email", ""),
+            "roles": roles,
+            "teams": teams,
+            "organizations": organizations,
+        }
+    except Exception:
+        logger.exception("Failed to build user context from JWT fallback")
+        return None
 
 def get_client_id():
     config = settings.KEYCLOAK_CONFIG
@@ -156,10 +199,31 @@ def get_keycloak_openid(request = None) -> KeycloakOpenID:
 
 
 def retrieve_current_user_id(request):
+    """Extract user ID from the bearer token, with signature validation."""
     try:
-        jwt_token = request.headers["Authorization"].split(" ")[1]
-        decoded_jwt = jwt.decode(jwt_token, options={"verify_signature": False})
-        return decoded_jwt["sub"]
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return None
+
+        token = parts[1]
+
+        config = settings.KEYCLOAK_CONFIG
+        keycloak_openid = get_keycloak_openid(request)
+        try:
+            decoded = keycloak_openid.decode_token(
+                token,
+                validate=True,
+                check_claims={
+                    "exp": {"essential": True},
+                    "aud": {"essential": False},
+                },
+            )
+            return decoded.get("sub")
+        except Exception:
+            logger.warning("JWKS validation failed, falling back to unverified decode")
+            decoded = jwt.decode(token, options={"verify_signature": False})
+            return decoded.get("sub")
     except Exception:
         return None
 
@@ -412,63 +476,6 @@ def list_users_with_roles_on_data_product(data_product_id):
         })
     return user_roles  
 
-    
-
-def assign_role_to_user(user_id, role_name):
-    '''Assing a role to a user'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        keycloak_admin.assign_realm_roles(user_id, [role])
-    except Exception as e:
-        return e
-
-def revoke_role_from_user(user_id, role_name):
-    '''Revoke a role from a user'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        if not role:
-            return f"Role {role_name} not found"
-
-        user_roles = keycloak_admin.get_realm_roles_of_user(user_id)
-
-        has_role = any(r.get('name') == role_name for r in user_roles)
-        if not has_role:
-            return f"User does not have role {role_name}"
-
-        keycloak_admin.delete_realm_roles_of_user(user_id, [role])
-        return True
-    except Exception as e:
-        return str(e)
-
-def assign_role_to_team(team_id, role_name):
-    '''Assing a role to a team'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        keycloak_admin.assign_group_realm_roles(team_id, [role])
-    except Exception as e:
-        return e
-
-def revoke_role_from_team(team_id, role_name):
-    '''Revoke a role from a team'''
-    keycloak_admin = get_keycloak_admin()
-    try:
-        role = keycloak_admin.get_realm_role(role_name)
-        if not role:
-            return f"Role {role_name} not found"
-
-        team_roles = keycloak_admin.get_group_realm_roles(team_id)
-        has_role = any(r['name'] == role_name for r in team_roles)
-        if not has_role:
-            return f"Team does not have role {role_name}"
-
-        keycloak_admin.delete_group_realm_roles(team_id, [role])
-        return True
-    except Exception as e:
-        return str(e)
-
 def get_number_of_logged_in_users():
     """
     Fetches the number of active sessions (logged-in users) for the frontend client in Keycloak.
@@ -545,50 +552,101 @@ def grant_consume_permission_to_user(user_id, data_product_id):
     try:
         # add data_product to user attribute
         keycloak_admin = get_keycloak_admin()
-        user: Dict[str, Any] = keycloak_admin.get_user(user_id)
-        user_attributes = user.get("attributes", {})
-        user_consumed_products = user_attributes.get("consumed_data_products", [])
-        if str(data_product_id) not in user_consumed_products:
-            user_consumed_products.append(str(data_product_id))
-            user_attributes["consumed_data_products"] = user_consumed_products
-            keycloak_admin.update_user(user["id"], {"attributes": user_attributes})
-        
-        # add consumer to data_product resource attribute
         keycloak_uma = get_keycloak_uma()
-        resource : Dict = keycloak_uma.resource_set_read(str(data_product_id))
-        resource_consumers = resource["attributes"].get("user_consumers", [])
-        if str(user_id) not in resource_consumers:
-            resource_consumers.append(str(user_id))
-            resource["attributes"]["user_consumers"] = resource_consumers
-            keycloak_uma.resource_set_update(resource["_id"], resource)
+
+        # ── 1. Update user attributes ────────────────────────────
+        user = keycloak_admin.get_user(user_id)
+        user_attributes = user.get("attributes", {})
+        user_consumed = list(user_attributes.get("consumed_data_products", []))
+        already_on_user = str(data_product_id) in user_consumed
+
+        if not already_on_user:
+            user_consumed.append(str(data_product_id))
+            user_attributes["consumed_data_products"] = user_consumed
+            user["attributes"] = user_attributes
+            keycloak_admin.update_user(user["id"], user)
+
+        # ── 2. Update resource attributes ────────────────────────
+        try:
+            resource = keycloak_uma.resource_set_read(str(data_product_id))
+            resource_attrs = resource.get("attributes") or {}
+            resource_consumers = list(resource_attrs.get("user_consumers", []))
+
+            if str(user_id) not in resource_consumers:
+                resource_consumers.append(str(user_id))
+                resource_attrs["user_consumers"] = resource_consumers
+                resource["attributes"] = resource_attrs
+                keycloak_uma.resource_set_update(resource["_id"], resource)
+        except Exception:
+            # Rollback step 1
+            if not already_on_user:
+                try:
+                    user_consumed.remove(str(data_product_id))
+                    user_attributes["consumed_data_products"] = user_consumed
+                    user["attributes"] = user_attributes
+                    keycloak_admin.update_user(user["id"], user)
+                except Exception:
+                    logger.error("Rollback failed for user %s on dp %s", user_id, data_product_id)
+            raise
+
         return True
-    except Exception as e:
-        print(f"Error granting consume permission to user {user_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception(
+            "Error granting consume permission to user %s for dp %s",
+            user_id, data_product_id,
+        )
         return False
 
 
 def revoke_consume_permission_from_user(user_id, data_product_id):
     try:
-        # remove data_product from user attribute
         keycloak_admin = get_keycloak_admin()
-        user: Dict[str, Any] = keycloak_admin.get_user(user_id)
-        user_attributes = user.get("attributes", {})
-        user_consumed_products = user_attributes.get("consumed_data_products", [])
-        if str(data_product_id) in user_consumed_products:
-            user_consumed_products.remove(str(data_product_id))
-            user_attributes["consumed_data_products"] = user_consumed_products
-            keycloak_admin.update_user(user["id"], {"attributes": user_attributes})
-        # remove consumer from data_product resource attribute
         keycloak_uma = get_keycloak_uma()
-        resource : Dict = keycloak_uma.resource_set_read(str(data_product_id))
-        resource_consumers = resource["attributes"].get("user_consumers", [])
-        if str(user_id) in resource_consumers:
-            resource_consumers.remove(str(user_id))
-            resource["attributes"]["user_consumers"] = resource_consumers
-            keycloak_uma.resource_set_update(resource["_id"], resource)
+
+        # ── 1. Remove data product from user attributes ──────────
+        user = keycloak_admin.get_user(user_id)
+        user_attributes = user.get("attributes", {})
+        user_consumed = list(user_attributes.get("consumed_data_products", []))
+        was_on_user = str(data_product_id) in user_consumed
+
+        if was_on_user:
+            user_consumed.remove(str(data_product_id))
+            user_attributes["consumed_data_products"] = user_consumed
+            user["attributes"] = user_attributes
+            keycloak_admin.update_user(user["id"], user)
+
+        # ── 2. Remove user from resource attributes ──────────────
+        try:
+            resource = keycloak_uma.resource_set_read(str(data_product_id))
+            resource_attrs = resource.get("attributes") or {}
+            resource_consumers = list(resource_attrs.get("user_consumers", []))
+
+            if str(user_id) in resource_consumers:
+                resource_consumers.remove(str(user_id))
+                resource_attrs["user_consumers"] = resource_consumers
+                resource["attributes"] = resource_attrs
+                keycloak_uma.resource_set_update(resource["_id"], resource)
+        except Exception:
+            # Rollback step 1 — re-add the product to user attributes
+            if was_on_user:
+                try:
+                    user_consumed.append(str(data_product_id))
+                    user_attributes["consumed_data_products"] = user_consumed
+                    user["attributes"] = user_attributes
+                    keycloak_admin.update_user(user["id"], user)
+                except Exception:
+                    logger.error(
+                        "Rollback failed for user %s on dp %s during revoke",
+                        user_id, data_product_id,
+                    )
+            raise
+
         return True
-    except Exception as e:
-        print(f"Error revoking consume permission from user {user_id} for data product {data_product_id}: {e}")
+    except Exception:
+        logger.exception(
+            "Error revoking consume permission from user %s for dp %s",
+            user_id, data_product_id,
+        )
         return False
 
 

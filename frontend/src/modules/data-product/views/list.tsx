@@ -196,8 +196,6 @@ export default function DataProductList() {
   );
 
   const canShowMergeButton = mergeableProducts.length >= 2;
-  // eslint-disable-next-line no-console
-  console.log('mergeableProducts', mergeableProducts);
 
   // Updated filtering logic to use searchQuery from context
   const filteredProducts = sortedProducts

@@ -315,6 +315,12 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         and syncs data-product *consumer* roles from UMA permissions.
         """
         user = super().auth_user_oauth(userinfo)
+        if user is None:
+            logger.warning(
+                "auth_user_oauth: parent returned None (userinfo keys=%s)",
+                list(userinfo.keys()),
+            )
+            return None
         logger.debug("User roles before UMA sync: %s", [r.name for r in user.roles])
 
         access_token = userinfo.get("access_token")

@@ -1426,7 +1426,9 @@
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
         "uploadPipelineFile": "Télécharger le fichier ",
-        "error": "Échec du téléchargement du fichier"
+        "error": "Échec du téléchargement du fichier",
+        "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
+        "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
       "pipelineName": "Nom du pipeline*"
     },

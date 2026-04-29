@@ -1424,7 +1424,9 @@
         "supported-formats-hop-files-only": "Supported formats: .hpl files only",
         "upload": "Upload",
         "uploadPipelineFile": "Upload pipeline file",
-        "error": "File upload failed"
+        "error": "File upload failed",
+        "errorInvalidType": "Only .hpl pipeline files are supported.",
+        "errorTooManyFiles": "Please upload only one file."
       },
       "pipelineName": "Pipeline Name*"
     },

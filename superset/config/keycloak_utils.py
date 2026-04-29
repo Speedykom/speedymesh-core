@@ -1,8 +1,14 @@
-from keycloak import KeycloakOpenID, KeycloakAdmin
+import logging
 import os
+
+from keycloak import KeycloakAdmin, KeycloakOpenID
+
 from .env import *
 
+logger = logging.getLogger(__name__)
+
 JWT_ALGORITHM = "RS256"
+
 
 def kc_tls_verify():
     """
@@ -14,9 +20,16 @@ def kc_tls_verify():
 
     ca_bundle = os.getenv("KC_CA_BUNDLE", "").strip()
     if ca_bundle:
-        return ca_bundle
+        if os.path.isfile(ca_bundle):
+            return ca_bundle
+        logger.warning(
+            "KC_CA_BUNDLE=%s is set but the file does not exist; "
+            "falling back to system CA bundle",
+            ca_bundle,
+        )
 
     return True
+
 
 def fetch_keycloak_openid_internal() -> KeycloakOpenID:
     return KeycloakOpenID(
@@ -27,6 +40,7 @@ def fetch_keycloak_openid_internal() -> KeycloakOpenID:
         verify=kc_tls_verify(),
     )
 
+
 def fetch_keycloak_openid_external() -> KeycloakOpenID:
     return KeycloakOpenID(
         server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,
@@ -36,6 +50,7 @@ def fetch_keycloak_openid_external() -> KeycloakOpenID:
         verify=kc_tls_verify(),
     )
 
+
 def fetch_jwt_public_key() -> str:
     keycloak_openid = fetch_keycloak_openid_internal()
     return (
@@ -43,6 +58,7 @@ def fetch_jwt_public_key() -> str:
         + keycloak_openid.public_key()
         + "\n-----END PUBLIC KEY-----"
     )
+
 
 def fetch_keycloak_admin_internal() -> KeycloakAdmin:
     return KeycloakAdmin(
@@ -53,6 +69,7 @@ def fetch_keycloak_admin_internal() -> KeycloakAdmin:
         user_realm_name="master",
         verify=kc_tls_verify(),
     )
+
 
 def fetch_keycloak_admin_external() -> KeycloakAdmin:
     return KeycloakAdmin(

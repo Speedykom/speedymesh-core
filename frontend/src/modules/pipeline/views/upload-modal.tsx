@@ -74,6 +74,23 @@ export default function UploadFilesModal({
             message: t('hopUploadModal.invalidFilenameMessage'),
           };
         }
+        const allowedExtensions = [
+          '.csv',
+          '.xls',
+          '.xlsx',
+          '.xml',
+          '.json',
+          '.parquet',
+        ];
+        const ext = file.name
+          .slice(file.name.lastIndexOf('.'))
+          .toLowerCase();
+        if (!allowedExtensions.includes(ext)) {
+          return {
+            code: 'file-invalid-type',
+            message: t('hopUploadModal.validationExtenstion'),
+          };
+        }
         return null;
       },
     });
@@ -137,13 +154,12 @@ export default function UploadFilesModal({
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={`text-xs px-2 py-1 rounded-full font-medium ${
-              fileStatuses[file.name] === 'success'
+            className={`text-xs px-2 py-1 rounded-full font-medium ${fileStatuses[file.name] === 'success'
                 ? 'bg-green-100 text-green-700'
                 : fileStatuses[file.name] === 'error'
                   ? 'bg-red-100 text-red-700'
                   : 'bg-gray-100 text-gray-600'
-            }`}
+              }`}
           >
             {fileStatuses[file.name] === 'success'
               ? t('hopUploadModal.uploaded')
@@ -299,11 +315,10 @@ export default function UploadFilesModal({
             <form onSubmit={handleSubmit} className="p-6">
               <div
                 {...getRootProps()}
-                className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all duration-200 ${
-                  isDragActive
+                className={`border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all duration-200 ${isDragActive
                     ? 'border-primary bg-primary/5 scale-[1.02]'
                     : 'border-gray-300 hover:border-primary/50 hover:bg-gray-50'
-                } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
+                  } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
               >
                 <input {...getInputProps()} />
                 <div className="text-center">
@@ -370,11 +385,10 @@ export default function UploadFilesModal({
                 <button
                   type="submit"
                   disabled={isLoading || acceptedFiles.length === 0}
-                  className={`px-6 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 ${
-                    isLoading || acceptedFiles.length === 0
+                  className={`px-6 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 ${isLoading || acceptedFiles.length === 0
                       ? 'bg-gray-400 cursor-not-allowed'
                       : 'bg-primary hover:bg-primary/90 shadow-sm hover:shadow-md'
-                  }`}
+                    }`}
                 >
                   {isLoading ? (
                     <div className="flex items-center gap-2">

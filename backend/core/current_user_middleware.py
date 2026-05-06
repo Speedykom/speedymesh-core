@@ -1,4 +1,4 @@
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_organizations
 
 class CurrentUserMiddleware:
     def __init__(self, get_response):
@@ -29,10 +29,9 @@ class CurrentUserMiddleware:
                 if user_groups:
                     team = [user_group["id"] for user_group in user_groups]
                     team_org_membership = True
-                    # Org-level groups have path depth 1 (e.g. "/MyOrg")
                     organization_names = [
-                        g["name"] for g in user_groups
-                        if g.get("path", "").count("/") == 1
+                        org["name"]
+                        for org in get_current_user_organizations(current_user_id)
                     ]
                 else:
                     team = ""

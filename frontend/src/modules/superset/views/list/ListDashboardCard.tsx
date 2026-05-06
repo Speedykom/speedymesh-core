@@ -90,6 +90,7 @@ const ListDashboardCard = ({
   };
 
   const embedDashboard = (id: number) => {
+    if (!Number.isFinite(id)) return;
     router.push(`/dashboards/${id}`);
   };
 
@@ -259,12 +260,20 @@ const ListDashboardCard = ({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              embedDashboard(Number(data?.id));
+            }}
+            className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/20"
+            aria-label={t('dashboardFeature.viewBtn')}
+          >
             <ArrowUpRight className="h-4 w-4 text-primary" />
             <span className="text-xs font-medium text-primary">
               {t('dashboardFeature.viewBtn')}
             </span>
-          </div>
+          </button>
         </div>
       </div>
     </Card>

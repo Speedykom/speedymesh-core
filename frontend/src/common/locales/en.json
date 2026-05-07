@@ -764,6 +764,7 @@
       "createDataProductButton": "Create Data Product",
       "createdByMe": "Created By Me",
       "createdByTeam": "Created By Team",
+      "createdByOrganisation": "Created By Organisation",
       "description": "Manage and explore your data products ecosystem",
       "errorLoadingData": "Error loading data.",
       "filterByTagsLabel": "Filter by Tags",

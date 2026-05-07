@@ -1,4 +1,4 @@
-from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_organizations
 
 class CurrentUserMiddleware:
     def __init__(self, get_response):
@@ -28,16 +28,22 @@ class CurrentUserMiddleware:
                 user_groups = keycloak_admin.get_user_groups(current_user_id)
                 if user_groups:
                     team = [user_group["id"] for user_group in user_groups]
-                    team_org_membership = True 
+                    team_org_membership = True
+                    organization_names = [
+                        org["name"]
+                        for org in get_current_user_organizations(current_user_id)
+                    ]
                 else:
-                    team = ""  
+                    team = ""
                     team_org_membership = False
-                    
+                    organization_names = []
+
                 request.current_user = {
                     "id": current_user_id,
                     "roles": roles_names,
                     "teams": team,
-                    "team_org_membership": team_org_membership
+                    "team_org_membership": team_org_membership,
+                    "organization_names": organization_names,
                 }
         except Exception:
             request.current_user = None 

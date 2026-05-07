@@ -373,7 +373,7 @@ class TeamMemberManagement(APIView):
             })
             
             if request.data['realm_role'] in realm_roles:
-                admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']], realm_roles["public_dataproducts"]])
+                admin.assign_realm_roles(user_id, [realm_roles[request.data['realm_role']]])
             
             admin.group_user_add(user_id, id)
             

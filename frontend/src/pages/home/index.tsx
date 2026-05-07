@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import GrowthChart from './GrowthChart';
+import { useGetUserRolesQuery } from '@/modules/user/user';
+import { Unauthorized } from '@/common/components/common/unauth';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
   const [value, setValue] = useState(0);
@@ -49,11 +51,32 @@ const activityItem = {
 
 export default function Home() {
   const { t } = useTranslation();
+  const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
 
   const orgCount = useCountUp(8, 900, 220);
   const userCount = useCountUp(24, 900, 310);
   const pendingCount = useCountUp(5, 900, 400);
   const adminCount = useCountUp(8, 900, 490);
+
+  if (rolesLoading) {
+    return (
+      <Layout>
+        <TopBar route="home" />
+        <div className="flex items-center justify-center h-full py-24">
+          <p className="text-gray-500">{t('common.loading')}</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!rolesData?.roles?.includes('super_admin')) {
+    return (
+      <Layout>
+        <TopBar route="home" />
+        <Unauthorized />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

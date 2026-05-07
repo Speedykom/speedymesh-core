@@ -12,12 +12,12 @@ export const accessRequestApi = createApi({
       providesTags: ['AccessRequest'],
     }),
     getMyAccessRequests: builder.query<AccessRequestsResponse, void>({
-      query: () => 'access_requests/my_requests',
+      query: () => '/access_requests/my_requests/',
       providesTags: ['AccessRequest'],
     }),
     cancelAccessRequest: builder.mutation<void, string>({
       query: (requestId) => ({
-        url: `access_requests/${requestId}/cancel`,
+        url: `/access_requests/${requestId}/cancel/`,
         method: 'DELETE',
       }),
       invalidatesTags: ['AccessRequest'],

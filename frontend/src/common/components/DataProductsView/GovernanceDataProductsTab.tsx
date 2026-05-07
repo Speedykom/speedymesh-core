@@ -59,8 +59,7 @@ export default function GovernanceDataProductsTab() {
         (user: { user_id: string; permissions: string[] }) =>
           user.user_id === currentUser.id
       );
-      const hasOwnerPermission =
-        currentUserData?.permissions?.includes('owner');
+      const hasOwnerPermission = currentUserData?.permissions?.includes('own');
       setCanViewAccessRequests(!!hasOwnerPermission);
     } else if (usersError || !usersData) {
       setCanViewAccessRequests(false); // Hide AccessRequestsTable on error or no data

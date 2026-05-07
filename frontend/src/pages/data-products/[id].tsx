@@ -41,6 +41,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
+import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 
 export interface ISelectedTabs {
   tabsListOne: number;
@@ -205,6 +206,12 @@ export default function DataProductDetailsPage() {
   const isEditor = () => hasPermission(DataProductScope.edit);
   const isConsumer = () => hasPermission(DataProductScope.consume);
   const isTeamAdmin = userRoles?.roles?.includes('team_admin');
+  const { data: myRequestsData } = useGetMyAccessRequestsQuery();
+  const existingRequest = myRequestsData?.requests?.find(
+    (r) =>
+      r.resource.id === productId &&
+      (r.status === 'PENDING' || r.status === 'APPROVED')
+  );
 
   const isPublic = dataProduct?.access_type === 'public';
   const isPrivate = dataProduct?.access_type === 'private';
@@ -331,14 +338,24 @@ export default function DataProductDetailsPage() {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.3, delay: 0.3 }}
               >
-                <Button
-                  variant="light"
-                  size="xs"
-                  onClick={() => setIsAccessManagementDialogOpen(true)}
-                  className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
-                >
-                  {t('accessManagement.requestAccessBtn')}
-                </Button>
+                {existingRequest?.status === 'PENDING' ? (
+                  <span className="px-4 py-1.5 text-sm font-medium text-yellow-700 bg-yellow-100 rounded-md sm:ml-4">
+                    {t('accessManagement.requestPending')}
+                  </span>
+                ) : existingRequest?.status === 'APPROVED' ? (
+                  <span className="px-4 py-1.5 text-sm font-medium text-green-700 bg-green-100 rounded-md sm:ml-4">
+                    {t('accessManagement.accessGranted')}
+                  </span>
+                ) : (
+                  <Button
+                    variant="light"
+                    size="xs"
+                    onClick={() => setIsAccessManagementDialogOpen(true)}
+                    className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
+                  >
+                    {t('accessManagement.requestAccessBtn')}
+                  </Button>
+                )}
               </motion.div>
             )}
             {previewAllowed && (

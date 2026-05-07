@@ -16,7 +16,7 @@ export interface AccessRequest {
   resource: AccessRequestResource;
   requester: RequesterInfo;
   created_at: string;
-  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED';
   purpose: string;
   access_scope: 'SINGLE_USER' | 'TEAM';
   can_cancel: boolean;

@@ -87,6 +87,29 @@ export default function DataProductList() {
     tags: selectedTags.join(','),
     search: searchQuery,
   });
+
+  const { data: allTabCount } = useListDataProductsQuery({
+    page: 1,
+    filter,
+    tab: '1',
+    tags: selectedTags.join(','),
+    search: searchQuery,
+  });
+  const { data: myTabCount } = useListDataProductsQuery({
+    page: 1,
+    filter,
+    tab: '2',
+    tags: selectedTags.join(','),
+    search: searchQuery,
+  });
+  const { data: teamTabCount } = useListDataProductsQuery({
+    page: 1,
+    filter,
+    tab: '3',
+    tags: selectedTags.join(','),
+    search: searchQuery,
+  });
+
   const {
     data: permissionsData,
     isLoading: permissionsLoading,
@@ -196,8 +219,6 @@ export default function DataProductList() {
   );
 
   const canShowMergeButton = mergeableProducts.length >= 2;
-  // eslint-disable-next-line no-console
-  console.log('mergeableProducts', mergeableProducts);
 
   // Updated filtering logic to use searchQuery from context
   const filteredProducts = sortedProducts
@@ -577,7 +598,7 @@ export default function DataProductList() {
                 <span className="flex items-center gap-2">
                   {t('dataProduct.list.all')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
-                    {sortedProducts.length}
+                    {(allTabCount as any)?.total_count ?? 0}
                   </span>
                 </span>
               </Tab>
@@ -599,11 +620,7 @@ export default function DataProductList() {
                 <span className="flex items-center gap-2">
                   {t('dataProduct.list.createdByMe')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
-                    {
-                      sortedProducts.filter(
-                        (p) => currentUser?.id === getOwnerId(p)
-                      ).length
-                    }
+                    {(myTabCount as any)?.total_count ?? 0}
                   </span>
                 </span>
               </Tab>
@@ -625,11 +642,7 @@ export default function DataProductList() {
                 <span className="flex items-center gap-2">
                   {t('dataProduct.list.createdByTeam')}
                   <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
-                    {
-                      sortedProducts.filter((p) =>
-                        currentTeams.includes(p.team?.id)
-                      ).length
-                    }
+                    {(teamTabCount as any)?.total_count ?? 0}
                   </span>
                 </span>
               </Tab>

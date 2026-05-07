@@ -32,7 +32,9 @@ interface AccessRequestHistoryItem {
 
 export default function AccessHistoryTable({ dpId }: { dpId: string }) {
   const { t } = useTranslation();
-  const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId);
+  const { data, isLoading, refetch } = useGetAccessHistoryQuery(dpId, {
+    refetchOnMountOrArgChange: true,
+  });
   const [revokeAccess] = useRevokeAccessMutation();
   const [showRevokeConfirmation, setShowRevokeConfirmation] = useState(false);
   const [requestToRevoke, setRequestToRevoke] = useState<string | null>(null);
@@ -137,7 +139,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                     </Text>
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
-                    {request.status === 'APPROVED' && (
+                    {request.status === 'APPROVED' ? (
                       <Button
                         size="xs"
                         variant="primary"
@@ -147,6 +149,8 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                       >
                         {t('dataProductAccessHistory.revoke')}
                       </Button>
+                    ) : (
+                      <span className="text-gray-400 text-sm">—</span>
                     )}
                   </TableCell>
                 </motion.tr>
@@ -194,7 +198,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                className="inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl"
+                className="relative z-10 inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl"
               >
                 <Dialog.Title
                   as="h3"

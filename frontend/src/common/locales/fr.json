@@ -1675,5 +1675,35 @@
       "superAdmin": "Super Administrateur",
       "teamAdmin": "Administrateur d'équipe"
     }
+  },
+  "homeDashboard": {
+    "title": "Tableau de bord",
+    "welcomeBack": "Bienvenue, Super Admin. Voici un aperçu de votre système.",
+    "totalOrganisations": "Total des organisations",
+    "activeUsers": "Utilisateurs actifs",
+    "pendingInvitations": "Invitations en attente",
+    "organisationAdmins": "Administrateurs d'organisation",
+    "chartTitle": "Tendance de croissance de la plateforme",
+    "chartSubtitle": "Organisations, utilisateurs et produits de données au fil du temps",
+    "recentActivity": "Activité récente",
+    "viewAllActivity": "Voir toute l'activité",
+    "userInvited": "Utilisateur invité",
+    "userActivated": "Utilisateur activé",
+    "organisationCreated": "Organisation créée",
+    "event1Desc": "hello@speedykom.de invité dans l'organisation",
+    "event2Desc": "hello@speedykom.de a accepté l'invitation",
+    "event3Desc": "L'organisation Tech Startup Inc. a été créée",
+    "event4Desc": "hello@speedykom.de invité dans Tech Startup Inc.",
+    "twoHoursAgo": "il y a environ 2 heures",
+    "fourHoursAgo": "il y a environ 4 heures",
+    "oneDayAgo": "il y a 1 jour",
+    "twoDaysAgo": "il y a 2 jours",
+    "legendOrganisations": "organisations",
+    "legendUsers": "utilisateurs",
+    "legendProducts": "produits",
+    "monthJan": "Jan",
+    "monthFeb": "Fév",
+    "monthMar": "Mars",
+    "monthApr": "Avr"
   }
 }

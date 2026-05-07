@@ -1672,5 +1672,35 @@
       "superAdmin": "Super Admin",
       "teamAdmin": "Team Admin"
     }
+  },
+  "homeDashboard": {
+    "title": "Dashboard",
+    "welcomeBack": "Welcome back, Super Admin. Here's an overview of your system.",
+    "totalOrganisations": "Total Organisations",
+    "activeUsers": "Active Users",
+    "pendingInvitations": "Pending Invitations",
+    "organisationAdmins": "Organisation Admins",
+    "chartTitle": "Platform Growth Trend",
+    "chartSubtitle": "Organisations, Users, and Data Products over time",
+    "recentActivity": "Recent Activity",
+    "viewAllActivity": "View All Activity",
+    "userInvited": "User Invited",
+    "userActivated": "User Activated",
+    "organisationCreated": "Organisation Created",
+    "event1Desc": "hello@speedykom.de invited to Organization",
+    "event2Desc": "hello@speedykom.de accepted invitation",
+    "event3Desc": "Tech Startup Inc. organisation was created",
+    "event4Desc": "hello@speedykom.de invited to Tech Startup Inc.",
+    "twoHoursAgo": "about 2 hours ago",
+    "fourHoursAgo": "about 4 hours ago",
+    "oneDayAgo": "1 day ago",
+    "twoDaysAgo": "2 days ago",
+    "legendOrganisations": "organisations",
+    "legendUsers": "users",
+    "legendProducts": "products",
+    "monthJan": "Jan",
+    "monthFeb": "Feb",
+    "monthMar": "Mar",
+    "monthApr": "Apr"
   }
 }

@@ -1,15 +1,36 @@
-import React, { useEffect, useState } from 'react';
-import { motion, AnimationControls } from 'framer-motion';
+import React from 'react';
+import type { AnimationControls } from 'framer-motion';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useTranslation } from 'react-i18next';
-import { IoIosArrowDown } from 'react-icons/io';
+import {
+  House,
+  LayoutDashboard,
+  BarChart2,
+  Database,
+  FileText,
+  ChartColumn,
+  Users,
+  Building2,
+  UsersRound,
+  UserCog,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
-import Image from 'next/image';
 import { useSelector } from 'react-redux';
 import { selectMenuVisibility } from './SidebarSlice';
+
+const ICON_MAP: Record<string, LucideIcon> = {
+  '/speedymesh/home.png': House,
+  '/speedymesh/graph.png': LayoutDashboard,
+  '/speedymesh/chart.png': BarChart2,
+  '/speedymesh/mdi.png': Database,
+  '/speedymesh/tasks.png': FileText,
+  '/speedymesh/flow.png': ChartColumn,
+  '/speedymesh/user.png': Users,
+};
 
 interface MenuProps {
   controlstextopacity?: AnimationControls;
@@ -81,6 +102,7 @@ interface IManagementLinks {
   text: string;
   scope: string;
   allowedRole?: string[];
+  icon: LucideIcon;
 }
 
 const ManagementLinks: Array<IManagementLinks> = [
@@ -89,25 +111,27 @@ const ManagementLinks: Array<IManagementLinks> = [
     text: 'managementSidebarMenu.orgBtn',
     scope: 'organization:read',
     allowedRole: ['super_admin'],
+    icon: Building2,
   },
   {
     href: '/organizations/teams',
     text: 'managementSidebarMenu.teamsBtn',
     scope: 'team:read',
     allowedRole: ['organization_admin'],
+    icon: UsersRound,
   },
   {
     href: '/organizations/users',
     text: 'managementSidebarMenu.usersBtn',
     scope: 'users:delete',
     allowedRole: ['team_admin'],
+    icon: UserCog,
   },
 ];
 
-export const SideNavLinks = (prop: MenuProps) => {
+export const SideNavLinks = ({ isOpen }: MenuProps) => {
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
-  const [subMenu, setSubMenu] = useState<boolean>(false);
   const router = useRouter();
 
   const { data: userData } = useMeQuery('');
@@ -124,220 +148,90 @@ export const SideNavLinks = (prop: MenuProps) => {
 
   const showManagementSection = filteredManagementLinks.length > 0;
 
-  // Check if current path is in management links
-  const isManagementActive = filteredManagementLinks.some(
-    (link) =>
-      router.pathname === link.href ||
-      router.pathname.startsWith(`${link.href}/`)
-  );
+  const isLinkActive = (href: string) =>
+    router.pathname === href || router.pathname.startsWith(`${href}/`);
 
-  // Open management submenu if we're on a management page
-  useEffect(() => {
-    if (isManagementActive && !subMenu) {
-      setSubMenu(true);
-    }
-  }, [isManagementActive, subMenu]);
-
-  const isLinkActive = (href: string) => {
-    return router.pathname === href || router.pathname.startsWith(`${href}/`);
-  };
-
-  const itemVariants = {
-    open: {
-      x: 0,
-      opacity: 1,
-      transition: {
-        duration: 0.3,
-      },
-    },
-    closed: {
-      x: -10,
-      opacity: 0,
-      transition: {
-        duration: 0.2,
-      },
-    },
-  };
-
-  // Use Redux selector for menu visibility
   const isMenuVisible = useSelector(selectMenuVisibility);
+  if (!isMenuVisible) return null;
 
-  // If menu is not visible, don't render anything
-  if (!isMenuVisible) {
-    return null;
-  }
+  const itemBase = (active: boolean, open: boolean) =>
+    [
+      'flex items-center rounded-lg text-sm font-medium transition-colors duration-200',
+      open ? 'gap-3 px-3 py-2.5' : 'justify-center py-2.5',
+      active
+        ? 'bg-primary text-white shadow-sm'
+        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
+    ].join(' ');
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto z-[9000]">
-      <div className="space-y-3 px-4 py-6">
-        {MenuData.map((group) => (
-          <div key={group.name} className="space-y-3">
-            {group.items
-              .filter(
-                ({ scope, requiresMembership }) =>
-                  (scope === '' || hasPermission(scope)) &&
-                  (!requiresMembership || isUserInTeamOrOrg)
-              )
-              .map((item) => {
-                const active = isLinkActive(item.href);
-                return (
-                  <Link
-                    key={item.title}
-                    href={item.href}
-                    passHref
-                    legacyBehavior
+    <nav className="px-4 py-4 space-y-1">
+      {MenuData.map((group) => (
+        <div key={group.name} className="space-y-1">
+          {group.items
+            .filter(
+              ({ scope, requiresMembership }) =>
+                (scope === '' || hasPermission(scope)) &&
+                (!requiresMembership || isUserInTeamOrOrg)
+            )
+            .map((item) => {
+              const active = isLinkActive(item.href);
+              const IconComponent = ICON_MAP[item.icon] ?? House;
+              return (
+                <Link key={item.title} href={item.href} passHref legacyBehavior>
+                  <a
+                    className={itemBase(active, isOpen)}
+                    title={isOpen ? undefined : t(`menu.${item.title}`)}
                   >
-                    <a
-                      className={`group relative flex items-center text-sm font-medium rounded-full transition-all duration-200 ${
-                        prop.isOpen ? 'px-4 py-4' : 'px-0 py-4 justify-center'
-                      } ${
-                        active
-                          ? 'bg-primary text-white shadow-sm'
-                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                      }`}
-                      title={prop.isOpen ? '' : t(`menu.${item.title}`)}
-                    >
-                      <motion.div
-                        initial={false}
-                        animate={prop.isOpen ? { scale: 1 } : { scale: 1.1 }}
-                        transition={{ duration: 0.2 }}
-                        className="flex-shrink-0"
-                      >
-                        <Image
-                          src={item.icon}
-                          alt={t(`menu.${item.title}`)}
-                          width={20}
-                          height={20}
-                          className={`${
-                            active
-                              ? 'brightness-0 invert'
-                              : 'opacity-70 group-hover:opacity-100'
-                          }`}
-                        />
-                      </motion.div>
-
-                      {prop.isOpen && (
-                        <motion.span
-                          variants={itemVariants}
-                          initial="closed"
-                          animate="open"
-                          className="ml-3 truncate"
-                        >
-                          {t(`menu.${item.title}`)}
-                        </motion.span>
-                      )}
-                    </a>
-                  </Link>
-                );
-              })}
-          </div>
-        ))}
-
-        {showManagementSection && (
-          <div className="space-y-3 mt-6">
-            <motion.div
-              className={`group relative flex items-center text-sm font-medium rounded-full cursor-pointer transition-all duration-200 ${
-                prop.isOpen ? 'px-4 py-3' : 'px-0 py-3 justify-center'
-              } ${
-                isManagementActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-              }`}
-              onClick={() => setSubMenu(!subMenu)}
-              transition={{ duration: 0.2 }}
-              title={
-                prop.isOpen ? '' : t('managementSidebarMenu.managementBtn')
-              }
-            >
-              <motion.div
-                initial={false}
-                animate={prop.isOpen ? { scale: 1 } : { scale: 1.1 }}
-                transition={{ duration: 0.2 }}
-                className="flex-shrink-0"
-              >
-                <Image
-                  src="/speedymesh/mdi.png"
-                  alt={t('managementSidebarMenu.managementBtn')}
-                  width={20}
-                  height={20}
-                  className={`${
-                    isManagementActive
-                      ? 'brightness-0 invert'
-                      : 'opacity-70 group-hover:opacity-100'
-                  }`}
-                />
-              </motion.div>
-
-              {prop.isOpen && (
-                <motion.div
-                  className="flex items-center justify-between w-full"
-                  variants={itemVariants}
-                  initial="closed"
-                  animate="open"
-                >
-                  <span className="ml-3 truncate">
-                    {t('managementSidebarMenu.managementBtn')}
-                  </span>
-                  <motion.div
-                    animate={{ rotate: subMenu ? 180 : 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="flex-shrink-0 ml-2"
-                  >
-                    <IoIosArrowDown
-                      className={`w-4 h-4 ${
-                        isManagementActive
-                          ? 'text-white'
-                          : 'text-gray-500 group-hover:text-gray-700'
+                    <IconComponent
+                      className={`w-5 h-5 flex-shrink-0 ${
+                        active ? '' : 'opacity-70'
                       }`}
                     />
-                  </motion.div>
-                </motion.div>
-              )}
-            </motion.div>
+                    {isOpen && (
+                      <span className="truncate">
+                        {t(`menu.${item.title}`)}
+                      </span>
+                    )}
+                  </a>
+                </Link>
+              );
+            })}
+        </div>
+      ))}
 
-            {prop.isOpen && (
-              <motion.div
-                className="ml-8 space-y-2 overflow-hidden"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{
-                  height: subMenu ? 'auto' : 0,
-                  opacity: subMenu ? 1 : 0,
-                }}
-                transition={{
-                  duration: 0.3,
-                  ease: 'easeInOut',
-                }}
-              >
-                {filteredManagementLinks.map(
-                  (link: IManagementLinks, i: number) => {
-                    const active = isLinkActive(link.href);
-                    return (
-                      <motion.div
-                        key={i}
-                        initial={{ x: -10, opacity: 0 }}
-                        animate={{ x: 0, opacity: 1 }}
-                        transition={{ delay: i * 0.1, duration: 0.2 }}
-                      >
-                        <Link href={link.href} passHref legacyBehavior>
-                          <a
-                            className={`block px-4 py-2.5 text-sm rounded-full transition-colors duration-200 ${
-                              active
-                                ? 'bg-primary text-white font-medium'
-                                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
-                            }`}
-                          >
-                            {t(link.text)}
-                          </a>
-                        </Link>
-                      </motion.div>
-                    );
-                  }
-                )}
-              </motion.div>
-            )}
+      {showManagementSection && (
+        <div className="pt-1">
+          <div className="mx-1 mt-2 mb-2 border-t border-gray-100" />
+          {isOpen && (
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400 select-none">
+              {t('managementSidebarMenu.managementBtn')}
+            </p>
+          )}
+
+          {/* Management nav items — same style as regular items */}
+          <div className="space-y-1">
+            {filteredManagementLinks.map((link, i) => {
+              const active = isLinkActive(link.href);
+              const LinkIcon = link.icon;
+              return (
+                <Link key={i} href={link.href} passHref legacyBehavior>
+                  <a
+                    className={itemBase(active, isOpen)}
+                    title={isOpen ? undefined : t(link.text)}
+                  >
+                    <LinkIcon
+                      className={`w-5 h-5 flex-shrink-0 ${
+                        active ? '' : 'opacity-70'
+                      }`}
+                    />
+                    {isOpen && <span className="truncate">{t(link.text)}</span>}
+                  </a>
+                </Link>
+              );
+            })}
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </nav>
   );
 };

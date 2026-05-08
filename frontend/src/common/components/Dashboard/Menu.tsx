@@ -89,9 +89,9 @@ export const MenuData = [
     items: [
       {
         title: 'accounts',
-        href: '/users',
+        href: '/accounts',
         icon: '/speedymesh/user.png',
-        scope: 'team:read',
+        scope: '',
       },
     ],
   },

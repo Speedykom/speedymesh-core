@@ -1658,11 +1658,17 @@
       "actions": "Actions",
       "email": "Email",
       "fullName": "Full Name",
+      "role": "Role",
       "status": "Status",
       "username": "Username",
       "Profile": "Profile",
       "userRole": "User Role"
     },
+    "tabs": {
+      "allUsers": "All Users",
+      "pendingInvitations": "Pending Invitations"
+    },
+    "pagination": "Showing {{from}} to {{to}} of {{total}} results",
     "title": "Application Accounts",
     "userTypeLabel": "User Type",
     "userTypes": {

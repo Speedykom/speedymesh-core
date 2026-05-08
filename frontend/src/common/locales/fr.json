@@ -1662,10 +1662,16 @@
       "actions": "Actions",
       "email": "E-mail",
       "fullName": "Nom complet",
+      "role": "Rôle",
       "status": "Statut",
       "username": "Nom d'utilisateur",
       "userRole": "Rôle de l'utilisateur"
     },
+    "tabs": {
+      "allUsers": "Tous les utilisateurs",
+      "pendingInvitations": "Invitations en attente"
+    },
+    "pagination": "Affichage de {{from}} à {{to}} sur {{total}} résultats",
     "title": "Comptes d'application",
     "userTypeLabel": "Type d'utilisateur",
     "userTypes": {

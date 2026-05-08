@@ -1684,6 +1684,40 @@
       "reset": "Reset",
       "apply": "Apply Filters"
     },
+    "inviteModal": {
+      "title": "Invite User",
+      "subtitle": "Send an invitation to a new user to join your Team.",
+      "roleInfo": "Role: Standard user",
+      "roleNote": "Team Admin invitations are for Standard user only",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "hello@speedykom.de",
+      "messageLabel": "Invitation Message",
+      "optional": "(Optional)",
+      "messagePlaceholder": "Add a personal message to the invitation...",
+      "characters": "{{count}}/{{max}} characters",
+      "cancel": "Cancel",
+      "send": "Send Invitation"
+    },
+    "successModal": {
+      "title": "User Invited!",
+      "descriptionStart": "User",
+      "descriptionEnd": "has been successfully created.",
+      "viewUser": "View User"
+    },
+    "disableModal": {
+      "title": "Disable User",
+      "description": "Disabling \"{{name}}\" will prevent them from accessing the platform. You can re-enable them at any time.",
+      "confirming": "Disabling user — you can still cancel...",
+      "cancel": "Cancel",
+      "confirm": "Disable User"
+    },
+    "deleteModal": {
+      "title": "Delete User",
+      "description": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
+      "confirming": "Deleting user — you can still cancel...",
+      "cancel": "Cancel",
+      "confirm": "Delete User"
+    },
     "tabs": {
       "allUsers": "All Users",
       "pendingInvitations": "Pending Invitations"

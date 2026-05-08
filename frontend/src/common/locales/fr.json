@@ -1687,6 +1687,40 @@
       "reset": "Réinitialiser",
       "apply": "Appliquer les filtres"
     },
+    "inviteModal": {
+      "title": "Inviter un utilisateur",
+      "subtitle": "Envoyez une invitation à un nouvel utilisateur pour rejoindre votre équipe.",
+      "roleInfo": "Rôle : Utilisateur standard",
+      "roleNote": "Les invitations des administrateurs d'équipe sont réservées aux utilisateurs standard",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "hello@speedykom.de",
+      "messageLabel": "Message d'invitation",
+      "optional": "(Optionnel)",
+      "messagePlaceholder": "Ajoutez un message personnel à l'invitation...",
+      "characters": "{{count}}/{{max}} caractères",
+      "cancel": "Annuler",
+      "send": "Envoyer l'invitation"
+    },
+    "successModal": {
+      "title": "Utilisateur invité !",
+      "descriptionStart": "L'utilisateur",
+      "descriptionEnd": "a été créé avec succès.",
+      "viewUser": "Voir l'utilisateur"
+    },
+    "disableModal": {
+      "title": "Désactiver l'utilisateur",
+      "description": "Désactiver \"{{name}}\" l'empêchera d'accéder à la plateforme. Vous pourrez le réactiver à tout moment.",
+      "confirming": "Désactivation en cours — vous pouvez encore annuler...",
+      "cancel": "Annuler",
+      "confirm": "Désactiver l'utilisateur"
+    },
+    "deleteModal": {
+      "title": "Supprimer l'utilisateur",
+      "description": "Cela supprimera définitivement \"{{name}}\" ainsi que toutes les données associées. Cette action est irréversible.",
+      "confirming": "Suppression en cours — vous pouvez encore annuler...",
+      "cancel": "Annuler",
+      "confirm": "Supprimer l'utilisateur"
+    },
     "tabs": {
       "allUsers": "Tous les utilisateurs",
       "pendingInvitations": "Invitations en attente"

@@ -1667,6 +1667,26 @@
       "username": "Nom d'utilisateur",
       "userRole": "Rôle de l'utilisateur"
     },
+    "invitations": {
+      "email": "E-mail",
+      "role": "Rôle",
+      "sentDate": "Date d'envoi",
+      "expires": "Expire le",
+      "resend": "Renvoyer",
+      "cancel": "Annuler",
+      "status": {
+        "pending": "En attente",
+        "expired": "Expiré"
+      }
+    },
+    "filters": {
+      "title": "Filtres",
+      "accountStatus": "Statut du compte",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "reset": "Réinitialiser",
+      "apply": "Appliquer les filtres"
+    },
     "tabs": {
       "allUsers": "Tous les utilisateurs",
       "pendingInvitations": "Invitations en attente"

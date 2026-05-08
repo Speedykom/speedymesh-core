@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
@@ -133,16 +133,26 @@ const StatusDot = ({ label }: { label: string }) => (
 const RowActions = ({
   disableLabel,
   deleteLabel,
+  onDisable,
+  onDelete,
 }: {
   disableLabel: string;
   deleteLabel: string;
+  onDisable: () => void;
+  onDelete: () => void;
 }) => (
   <div className="flex items-center gap-4 sm:gap-5">
-    <button className="flex items-center gap-1.5 text-[13.5px] text-gray-500 hover:text-gray-700 transition-colors">
+    <button
+      onClick={onDisable}
+      className="flex items-center gap-1.5 text-[13.5px] text-gray-500 hover:text-gray-700 transition-colors"
+    >
       <BanIcon />
       <span>{disableLabel}</span>
     </button>
-    <button className="flex items-center gap-1.5 text-[13.5px] text-[#ef4444] hover:text-[#dc2626] transition-colors">
+    <button
+      onClick={onDelete}
+      className="flex items-center gap-1.5 text-[13.5px] text-[#ef4444] hover:text-[#dc2626] transition-colors"
+    >
       <TrashIcon />
       <span>{deleteLabel}</span>
     </button>
@@ -183,6 +193,7 @@ function InviteUserModal({
   onClose: () => void;
   onSuccess: (email: string) => void;
 }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const MAX = 300;
@@ -203,10 +214,10 @@ function InviteUserModal({
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">
-                Invite User
+                {t('usersView.inviteModal.title')}
               </h2>
               <p className="text-[13.5px] text-gray-500 mt-1">
-                Send an invitation to a new user to join your Team.
+                {t('usersView.inviteModal.subtitle')}
               </p>
             </div>
             <button
@@ -234,15 +245,16 @@ function InviteUserModal({
         <div className="px-6 py-5 space-y-5">
           <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
             <p className="text-[13.5px] font-semibold text-blue-600">
-              Role: Standard user
+              {t('usersView.inviteModal.roleInfo')}
             </p>
             <p className="text-[13px] text-blue-500 mt-0.5">
-              Team Admin invitations are for Standard user only
+              {t('usersView.inviteModal.roleNote')}
             </p>
           </div>
           <div>
             <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-              Email Address <span className="text-red-500">*</span>
+              {t('usersView.inviteModal.emailLabel')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -263,7 +275,7 @@ function InviteUserModal({
               </div>
               <input
                 type="email"
-                placeholder="user@example.com"
+                placeholder={t('usersView.inviteModal.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
@@ -272,21 +284,24 @@ function InviteUserModal({
           </div>
           <div>
             <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-              Invitation Message{' '}
+              {t('usersView.inviteModal.messageLabel')}{' '}
               <span className="text-[13px] font-normal text-gray-400">
-                (Optional)
+                {t('usersView.inviteModal.optional')}
               </span>
             </label>
             <textarea
               rows={4}
               maxLength={MAX}
-              placeholder="Add a personal message to the invitation..."
+              placeholder={t('usersView.inviteModal.messagePlaceholder')}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm resize-none transition-shadow"
             />
             <p className="text-[12px] text-gray-400 mt-1">
-              {message.length}/{MAX} characters
+              {t('usersView.inviteModal.characters', {
+                count: message.length,
+                max: MAX,
+              })}
             </p>
           </div>
         </div>
@@ -295,7 +310,7 @@ function InviteUserModal({
             onClick={close}
             className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
-            Cancel
+            {t('usersView.inviteModal.cancel')}
           </button>
           <button
             onClick={() => {
@@ -303,7 +318,7 @@ function InviteUserModal({
             }}
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
           >
-            Send Invitation
+            {t('usersView.inviteModal.send')}
           </button>
         </div>
       </div>
@@ -430,6 +445,7 @@ function InviteSuccessModal({
   email: string;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const { visible, close } = useModalFade(onClose);
 
   return (
@@ -459,21 +475,229 @@ function InviteSuccessModal({
           </svg>
         </div>
         <h2 className="text-[20px] font-semibold text-gray-900 mb-2">
-          User Invited!
+          {t('usersView.successModal.title')}
         </h2>
         <p className="text-[14px] text-gray-500 mb-8">
-          User{' '}
+          {t('usersView.successModal.descriptionStart')}{' '}
           <span className="font-medium text-gray-700">
             &ldquo;{email}&rdquo;
           </span>{' '}
-          has been successfully created.
+          {t('usersView.successModal.descriptionEnd')}
         </p>
         <button
           onClick={close}
           className="w-full py-3 rounded-xl bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14.5px] font-medium transition-colors shadow-sm"
         >
-          View User
+          {t('usersView.successModal.viewUser')}
         </button>
+      </div>
+    </div>
+  );
+}
+
+function DisableUserModal({
+  user,
+  onClose,
+}: {
+  user: { name: string; email: string };
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { visible, close } = useModalFade(onClose);
+  const [confirming, setConfirming] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const startAction = () => {
+    setConfirming(true);
+    setProgress(0);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setProgress(100));
+    });
+    timerRef.current = setTimeout(close, 3000);
+  };
+
+  const cancelAction = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setConfirming(false);
+    setProgress(0);
+  };
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+    >
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={confirming ? cancelAction : close}
+      />
+      <div
+        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
+      >
+        <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
+          <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mb-4">
+            <BanIcon />
+          </div>
+          <h2 className="text-[18px] font-semibold text-gray-900 mb-2">
+            {t('usersView.disableModal.title')}
+          </h2>
+          <p className="text-[13.5px] text-gray-500 leading-relaxed mb-1">
+            {t('usersView.disableModal.description', { name: user.name })}
+          </p>
+          <p className="text-[12.5px] text-gray-400 mt-1">{user.email}</p>
+
+          {confirming ? (
+            <div className="w-full mt-7 space-y-3">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[12.5px] text-amber-600 font-medium">
+                  {t('usersView.disableModal.confirming')}
+                </span>
+              </div>
+              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-amber-500 rounded-full"
+                  style={{
+                    width: `${progress}%`,
+                    transition:
+                      progress === 100 ? 'width 3000ms linear' : 'none',
+                  }}
+                />
+              </div>
+              <button
+                onClick={cancelAction}
+                className="w-full mt-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {t('usersView.disableModal.cancel')}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-3 w-full mt-7">
+              <button
+                onClick={close}
+                className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {t('usersView.disableModal.cancel')}
+              </button>
+              <button
+                onClick={startAction}
+                className="flex-1 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[14px] font-medium transition-colors shadow-sm"
+              >
+                {t('usersView.disableModal.confirm')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DeleteUserModal({
+  user,
+  onClose,
+}: {
+  user: { name: string; email: string };
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { visible, close } = useModalFade(onClose);
+  const [confirming, setConfirming] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const startAction = () => {
+    setConfirming(true);
+    setProgress(0);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setProgress(100));
+    });
+    timerRef.current = setTimeout(close, 3000);
+  };
+
+  const cancelAction = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setConfirming(false);
+    setProgress(0);
+  };
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+    >
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={confirming ? cancelAction : close}
+      />
+      <div
+        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
+      >
+        <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
+          <div className="w-14 h-14 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mb-4">
+            <TrashIcon />
+          </div>
+          <h2 className="text-[18px] font-semibold text-gray-900 mb-2">
+            {t('usersView.deleteModal.title')}
+          </h2>
+          <p className="text-[13.5px] text-gray-500 leading-relaxed mb-1">
+            {t('usersView.deleteModal.description', { name: user.name })}
+          </p>
+          <p className="text-[12.5px] text-gray-400 mt-1">{user.email}</p>
+
+          {confirming ? (
+            <div className="w-full mt-7 space-y-3">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[12.5px] text-red-500 font-medium">
+                  {t('usersView.deleteModal.confirming')}
+                </span>
+              </div>
+              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#ef4444] rounded-full"
+                  style={{
+                    width: `${progress}%`,
+                    transition:
+                      progress === 100 ? 'width 3000ms linear' : 'none',
+                  }}
+                />
+              </div>
+              <button
+                onClick={cancelAction}
+                className="w-full mt-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {t('usersView.deleteModal.cancel')}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-3 w-full mt-7">
+              <button
+                onClick={close}
+                className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {t('usersView.deleteModal.cancel')}
+              </button>
+              <button
+                onClick={startAction}
+                className="flex-1 py-2.5 rounded-lg bg-[#ef4444] hover:bg-[#dc2626] text-white text-[14px] font-medium transition-colors shadow-sm"
+              >
+                {t('usersView.deleteModal.confirm')}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -648,6 +872,12 @@ export default function AccountsPage() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
+  const [disableTarget, setDisableTarget] = useState<(typeof users)[0] | null>(
+    null
+  );
+  const [deleteTarget, setDeleteTarget] = useState<(typeof users)[0] | null>(
+    null
+  );
 
   useEffect(() => {
     const id = setTimeout(() => setLoading(false), 1500);
@@ -678,6 +908,18 @@ export default function AccountsPage() {
         <InviteSuccessModal
           email={invitedEmail}
           onClose={() => setInvitedEmail('')}
+        />
+      )}
+      {disableTarget && (
+        <DisableUserModal
+          user={disableTarget}
+          onClose={() => setDisableTarget(null)}
+        />
+      )}
+      {deleteTarget && (
+        <DeleteUserModal
+          user={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
         />
       )}
       {loading && <AccountsPageSkeleton activeTab={activeTab} />}
@@ -1024,6 +1266,8 @@ export default function AccountsPage() {
                         <RowActions
                           disableLabel={disableLabel}
                           deleteLabel={deleteLabel}
+                          onDisable={() => setDisableTarget(user)}
+                          onDelete={() => setDeleteTarget(user)}
                         />
                       </div>
                       <div className="space-y-2 pl-[52px]">
@@ -1107,6 +1351,8 @@ export default function AccountsPage() {
                             <RowActions
                               disableLabel={disableLabel}
                               deleteLabel={deleteLabel}
+                              onDisable={() => setDisableTarget(user)}
+                              onDelete={() => setDeleteTarget(user)}
                             />
                           </td>
                         </tr>

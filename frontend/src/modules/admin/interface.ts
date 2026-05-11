@@ -271,6 +271,8 @@ export interface UserResponse {
       manage: boolean;
     };
     realm_role: string[];
+    organization?: { id: string | null; name: string } | null;
+    team?: { id: string | null; name: string } | null;
   }>;
 }
 export interface UserWithNoTeams {
@@ -287,6 +289,20 @@ export interface UserRealmRoleResponse {
     role: string;
     realm_roles: string[];
   };
+}
+
+export interface InvitationItem {
+  id: string;
+  invited_email: string;
+  invited_role: string;
+  inviter_role: string;
+  status: 'pending' | 'accepted' | 'expired' | 'cancelled';
+  created_at: string;
+  expires_at: string;
+}
+
+export interface InvitationsResponse {
+  invitations: InvitationItem[];
 }
 export interface OrganizationMap {
   organizations: {

@@ -107,7 +107,8 @@
     "validation": {
       "invalidEmail": "Veuillez entrer une adresse email valide",
       "invalidRole": "Veuillez sélectionner un rôle valide",
-      "minLength": "La longueur minimale est de {count} caractères",
+      "minLength": "La longueur minimale est de {{count}} caractères",
+      "passwordMinLength": "Le mot de passe doit comporter au moins {{count}} caractères.",
       "required": "Ce champ est requis",
       "invalidUsername": "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
     },
@@ -1427,10 +1428,12 @@
         "releaseToUpload": "Libération pour télécharger",
         "selectedFiles": "Fichiers sélctionnés",
         "success": "Fichier téléchargé avec succès",
-        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
+        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
         "uploadPipelineFile": "Télécharger le fichier ",
-        "error": "Échec du téléchargement du fichier"
+        "error": "Échec du téléchargement du fichier",
+        "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
+        "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
       "pipelineName": "Nom du pipeline*"
     },

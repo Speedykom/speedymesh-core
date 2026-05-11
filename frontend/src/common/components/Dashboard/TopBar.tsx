@@ -22,6 +22,7 @@ import {
   useLogoutFromHopMutation,
   useLogoutMutation,
 } from '@/modules/auth/auth';
+import { selectSidebarExpanded } from '@/common/components/Dashboard/SidebarSlice';
 import { toast } from 'react-toastify';
 import NotificationPopup from '../NotificationPopup';
 import {
@@ -49,6 +50,8 @@ interface TopBarProps {
 
 export default function TopBar({ route = '' }: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
+  const isSidebarExpanded = useSelector(selectSidebarExpanded);
+  const sidebarPadding = isSidebarExpanded ? 'lg:pl-[260px]' : 'lg:pl-[70px]';
   const {
     data: avatarData,
     isLoading,
@@ -219,7 +222,9 @@ export default function TopBar({ route = '' }: TopBarProps) {
   if (isMinimalView) {
     return (
       <div className="fixed top-0 left-0 right-0 bg-white z-30 h-16 ">
-        <div className="flex justify-end items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
+        <div
+          className={`flex justify-end items-center h-full pl-0 ${sidebarPadding} pr-4 md:pr-8`}
+        >
           <div className="flex items-center space-x-3 lg:space-x-4">
             <Menu as="div" className="relative inline-block text-left">
               <div>
@@ -397,7 +402,9 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
   return (
     <div className="fixed top-0 left-0 right-0 bg-white z-30 h-20 shadow-lg border-b border-gray-100">
-      <div className="flex justify-between items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
+      <div
+        className={`flex justify-between items-center h-full pl-0 ${sidebarPadding} pr-4 md:pr-8`}
+      >
         <div className="flex items-center justify-center px-4 flex-1 md:justify-start">
           <h1 className="ml-6 text-xl lg:text-3xl font-bold text-gray-800 bg-primary bg-clip-text text-transparent">
             {currentConfig.title}

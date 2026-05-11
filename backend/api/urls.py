@@ -185,6 +185,9 @@ urlpatterns = [
     # ---------------------- Audit Log Endpoints --------------------------------
     path("audit-logs/", include("audit_log.urls")),
 
+    # ---------------------- Invitation Endpoints --------------------------------
+    path("invitations/", include("invitations.urls")),
+
 ]
   # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
 for app_name in settings.ENABLED_APPS:

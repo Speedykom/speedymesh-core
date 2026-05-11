@@ -1,66 +1,158 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Building2, Users, User, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
+import {
+  useListAccountsQuery,
+  useGetRealmRoleOfUserQuery,
+  useListInvitationsQuery,
+  useListOrganizationsQuery,
+  useListTeamsQuery,
+  useSendInvitationMutation,
+  useCancelInvitationMutation,
+  useResendInvitationMutation,
+} from '@/modules/admin/admin';
+import {
+  useDisableUserMutation,
+  useDeleteUserPermanentlyMutation,
+} from '@/modules/user/user';
 
-const pendingInvitations = [
-  {
-    email: 'hello@speedykom.de',
-    role: 'standard_user',
-    sentDate: '2026-04-28',
-    expires: '2026-05-28',
-    status: 'pending' as const,
-  },
-  {
-    email: 'hello@speedykom.de',
-    role: 'standard_user',
-    sentDate: '2026-04-27',
-    expires: '2026-05-27',
-    status: 'pending' as const,
-  },
-  {
-    email: 'hello@speedykom.de',
-    role: 'standard_user',
-    sentDate: '2026-04-20',
-    expires: '2026-05-20',
-    status: 'expired' as const,
-  },
-];
+const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
+  super_admin: ['organization_admin', 'team_admin', 'standard_user'],
+  organization_admin: ['team_admin', 'standard_user'],
+  team_admin: ['standard_user'],
+};
 
-const users = [
-  {
-    initial: 'R',
-    name: 'raslen barbouche',
-    username: '@Username',
-    email: 'john.doe@example.com',
-    status: 'Active',
-    role: 'team_admin',
-  },
-  {
-    initial: 'R',
-    name: 'raslen barbouche',
-    username: '@Username',
-    email: 'hello@speedykom.de',
-    status: 'Active',
-    role: 'team_admin',
-  },
-  {
-    initial: 'R',
-    name: 'raslen barbouche',
-    username: '@Username',
-    email: 'hello@speedykom.de',
-    status: 'Active',
-    role: 'team_admin',
-  },
-  {
-    initial: 'R',
-    name: 'raslen barbouche',
-    username: '@Username',
-    email: 'hello@speedykom.de',
-    status: 'Active',
-    role: 'team_admin',
-  },
-];
+type UserTarget = { id: string; name: string; email: string };
+
+type SelectOption = {
+  value: string;
+  label: string;
+  sublabel?: string;
+  icon?: React.ReactNode;
+};
+
+const ROLE_ICONS: Record<string, React.ReactNode> = {
+  organization_admin: <Building2 size={15} />,
+  team_admin: <Users size={15} />,
+  standard_user: <User size={15} />,
+};
+
+function CustomSelect({
+  options,
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  empty,
+}: {
+  options: SelectOption[];
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  empty?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          if (!disabled) setOpen((v) => !v);
+        }}
+        className={`flex w-full items-center justify-between px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-left outline-none shadow-sm transition-all ${
+          disabled
+            ? 'opacity-50 cursor-not-allowed border-gray-200'
+            : 'cursor-pointer'
+        } ${
+          open
+            ? 'border-[#5ca69e] ring-1 ring-[#5ca69e]'
+            : 'border-gray-200 hover:border-[#5ca69e]'
+        }`}
+      >
+        <span
+          className={`flex items-center gap-2 ${selected ? 'text-gray-900' : 'text-gray-400'}`}
+        >
+          {selected?.icon && (
+            <span className="text-gray-500 flex-shrink-0">{selected.icon}</span>
+          )}
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown
+          size={16}
+          className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden max-h-52 overflow-y-auto">
+          {options.length === 0 ? (
+            <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
+              {empty}
+            </div>
+          ) : (
+            options.map((opt) => (
+              <div
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`px-4 py-2.5 cursor-pointer transition-colors ${
+                  opt.value === value
+                    ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
+                    : 'text-gray-700 hover:bg-[#f5fafa]'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-[14px]">
+                  {opt.icon && (
+                    <span
+                      className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                    >
+                      {opt.icon}
+                    </span>
+                  )}
+                  {opt.label}
+                </div>
+                {opt.sublabel && (
+                  <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
+                    {opt.sublabel}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const PAGE_SIZE = 10;
+const INV_PAGE_SIZE = 10;
+
+function useDebounce(value: string, delay: number) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+}
 
 const UserIcon = () => (
   <svg
@@ -123,35 +215,45 @@ const RoleBadge = ({ label }: { label: string }) => (
   </span>
 );
 
-const StatusDot = ({ label }: { label: string }) => (
+const StatusBadge = ({ enabled }: { enabled: boolean }) => (
   <div className="flex items-center gap-2">
-    <div className="w-[7px] h-[7px] rounded-full bg-[#10b981] flex-shrink-0" />
-    <span className="text-[13.5px] font-medium text-[#10b981]">{label}</span>
+    <div
+      className={`w-[7px] h-[7px] rounded-full flex-shrink-0 ${enabled ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`}
+    />
+    <span
+      className={`text-[13.5px] font-medium ${enabled ? 'text-[#10b981]' : 'text-[#ef4444]'}`}
+    >
+      {enabled ? 'Active' : 'Disabled'}
+    </span>
   </div>
 );
 
 const RowActions = ({
   disableLabel,
   deleteLabel,
+  isSuperAdmin,
   onDisable,
   onDelete,
 }: {
   disableLabel: string;
   deleteLabel: string;
+  isSuperAdmin: boolean;
   onDisable: () => void;
   onDelete: () => void;
 }) => (
   <div className="flex items-center gap-4 sm:gap-5">
     <button
       onClick={onDisable}
-      className="flex items-center gap-1.5 text-[13.5px] text-gray-500 hover:text-gray-700 transition-colors"
+      disabled={isSuperAdmin}
+      className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:text-gray-700'}`}
     >
       <BanIcon />
       <span>{disableLabel}</span>
     </button>
     <button
       onClick={onDelete}
-      className="flex items-center gap-1.5 text-[13.5px] text-[#ef4444] hover:text-[#dc2626] transition-colors"
+      disabled={isSuperAdmin}
+      className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:text-[#dc2626]'}`}
     >
       <TrashIcon />
       <span>{deleteLabel}</span>
@@ -161,7 +263,7 @@ const RowActions = ({
 
 const Avatar = ({ initial }: { initial: string }) => (
   <div className="w-10 h-10 rounded-full bg-[#5ca69e] text-white flex-shrink-0 flex items-center justify-center font-medium text-[16px]">
-    {initial}
+    {initial.toUpperCase()}
   </div>
 );
 
@@ -189,15 +291,76 @@ function useModalFade(onClose: () => void) {
 function InviteUserModal({
   onClose,
   onSuccess,
+  allowedRoles,
 }: {
   onClose: () => void;
   onSuccess: (email: string) => void;
+  allowedRoles: string[];
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const MAX = 300;
+  const [role, setRole] = useState(allowedRoles[0] ?? '');
+  const [targetId, setTargetId] = useState('');
+  const [lang, setLang] = useState<'EN' | 'FR'>('EN');
+  const [apiError, setApiError] = useState('');
   const { visible, close, closeWith } = useModalFade(onClose);
+  const [sendInvitation, { isLoading }] = useSendInvitationMutation();
+
+  const { data: orgsRaw } = useListOrganizationsQuery();
+  const { data: teamsRaw } = useListTeamsQuery();
+
+  const orgsWithoutAdmin = useMemo<SelectOption[]>(() => {
+    const all = (orgsRaw as any)?.organizations ?? [];
+    return all
+      .filter((o: any) => o.organization_admin === null)
+      .map((o: any) => ({ value: o.id, label: o.name }));
+  }, [orgsRaw]);
+
+  const teamsWithoutAdmin = useMemo<SelectOption[]>(() => {
+    const all = (teamsRaw as any)?.teams ?? [];
+    return all
+      .filter((t: any) => !t.attributes?.team_admin?.length)
+      .map((t: any) => ({
+        value: t.id,
+        label: t.name,
+        sublabel: t.path?.split('/')?.[1] ?? '',
+      }));
+  }, [teamsRaw]);
+
+  useEffect(() => {
+    setTargetId('');
+  }, [role]);
+
+  const roleOptions = useMemo<SelectOption[]>(
+    () =>
+      allowedRoles.map((r) => ({
+        value: r,
+        label: t(`roleLabels.${r}`, { defaultValue: r }),
+        icon: ROLE_ICONS[r],
+      })),
+    [allowedRoles, t]
+  );
+
+  const requiresTarget = role === 'organization_admin' || role === 'team_admin';
+  const canSubmit = !!email && !!role;
+
+  const handleSend = async () => {
+    if (!canSubmit) return;
+    setApiError('');
+    try {
+      const payload: {
+        email: string;
+        role: string;
+        lang: string;
+        target_id?: string;
+      } = { email, role, lang };
+      if (requiresTarget && targetId) payload.target_id = targetId;
+      await sendInvitation(payload).unwrap();
+      closeWith(() => onSuccess(email));
+    } catch {
+      setApiError(t('usersView.inviteModal.errorSend'));
+    }
+  };
 
   return (
     <div
@@ -243,14 +406,97 @@ function InviteUserModal({
           </div>
         </div>
         <div className="px-6 py-5 space-y-5">
-          <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-            <p className="text-[13.5px] font-semibold text-blue-600">
-              {t('usersView.inviteModal.roleInfo')}
-            </p>
-            <p className="text-[13px] text-blue-500 mt-0.5">
-              {t('usersView.inviteModal.roleNote')}
-            </p>
+          {allowedRoles.length > 1 && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.roleLabel')}{' '}
+                <span className="text-red-500">*</span>
+              </label>
+              <CustomSelect
+                options={roleOptions}
+                value={role}
+                onChange={setRole}
+                placeholder={t('usersView.inviteModal.roleLabel')}
+              />
+            </div>
+          )}
+          {allowedRoles.length === 1 && (
+            <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-3">
+              <span className="text-blue-400 flex-shrink-0">
+                {ROLE_ICONS[allowedRoles[0]]}
+              </span>
+              <div>
+                <p className="text-[13.5px] font-semibold text-blue-600">
+                  {t('usersView.inviteModal.roleInfo')}:{' '}
+                  {t(`roleLabels.${allowedRoles[0]}`, {
+                    defaultValue: allowedRoles[0],
+                  })}
+                </p>
+                <p className="text-[13px] text-blue-500 mt-0.5">
+                  {t('usersView.inviteModal.roleNote')}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {role === 'organization_admin' && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.orgLabel')}{' '}
+                <span className="text-gray-400 text-[12px] font-normal">
+                  (optional)
+                </span>
+              </label>
+              <CustomSelect
+                options={orgsWithoutAdmin}
+                value={targetId}
+                onChange={setTargetId}
+                placeholder={t('usersView.inviteModal.orgPlaceholder')}
+                empty={t('usersView.inviteModal.noOrgsAvailable')}
+              />
+            </div>
+          )}
+
+          {role === 'team_admin' && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.teamLabel')}{' '}
+                <span className="text-gray-400 text-[12px] font-normal">
+                  (optional)
+                </span>
+              </label>
+              <CustomSelect
+                options={teamsWithoutAdmin}
+                value={targetId}
+                onChange={setTargetId}
+                placeholder={t('usersView.inviteModal.teamPlaceholder')}
+                empty={t('usersView.inviteModal.noTeamsAvailable')}
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+              {t('usersView.inviteModal.langLabel')}
+            </label>
+            <div className="flex gap-2">
+              {(['EN', 'FR'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLang(l)}
+                  className={`flex-1 py-2 rounded-lg border text-[13.5px] font-semibold transition-colors ${
+                    lang === l
+                      ? 'border-[#5ca69e] bg-[#5ca69e]/10 text-[#5ca69e]'
+                      : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                  }`}
+                >
+                  {t(`usersView.inviteModal.lang${l}`)}
+                </button>
+              ))}
+            </div>
           </div>
+
           <div>
             <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
               {t('usersView.inviteModal.emailLabel')}{' '}
@@ -277,48 +523,34 @@ function InviteUserModal({
                 type="email"
                 placeholder={t('usersView.inviteModal.emailPlaceholder')}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setApiError('');
+                }}
                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
               />
             </div>
-          </div>
-          <div>
-            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-              {t('usersView.inviteModal.messageLabel')}{' '}
-              <span className="text-[13px] font-normal text-gray-400">
-                {t('usersView.inviteModal.optional')}
-              </span>
-            </label>
-            <textarea
-              rows={4}
-              maxLength={MAX}
-              placeholder={t('usersView.inviteModal.messagePlaceholder')}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm resize-none transition-shadow"
-            />
-            <p className="text-[12px] text-gray-400 mt-1">
-              {t('usersView.inviteModal.characters', {
-                count: message.length,
-                max: MAX,
-              })}
-            </p>
+            {apiError && (
+              <p className="text-[12.5px] text-red-500 mt-1.5">{apiError}</p>
+            )}
           </div>
         </div>
         <div className="px-6 pb-6 flex items-center justify-end gap-3">
           <button
             onClick={close}
-            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            disabled={isLoading}
+            className="px-5 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
             {t('usersView.inviteModal.cancel')}
           </button>
           <button
-            onClick={() => {
-              if (email) closeWith(() => onSuccess(email));
-            }}
-            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
+            onClick={handleSend}
+            disabled={isLoading || !canSubmit}
+            className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {t('usersView.inviteModal.send')}
+            {isLoading
+              ? t('usersView.inviteModal.sending')
+              : t('usersView.inviteModal.send')}
           </button>
         </div>
       </div>
@@ -326,11 +558,51 @@ function InviteUserModal({
   );
 }
 
-function FiltersModal({ onClose }: { onClose: () => void }) {
+function FiltersModal({
+  onClose,
+  onApply,
+  initialActive,
+  initialInactive,
+  initialOrg,
+  initialTeam,
+}: {
+  onClose: () => void;
+  onApply: (
+    active: boolean,
+    inactive: boolean,
+    org: string,
+    team: string
+  ) => void;
+  initialActive: boolean;
+  initialInactive: boolean;
+  initialOrg: string;
+  initialTeam: string;
+}) {
   const { t } = useTranslation();
   const { visible, close } = useModalFade(onClose);
-  const [activeChecked, setActiveChecked] = useState(false);
-  const [inactiveChecked, setInactiveChecked] = useState(false);
+  const [activeChecked, setActiveChecked] = useState(initialActive);
+  const [inactiveChecked, setInactiveChecked] = useState(initialInactive);
+  const [orgFilter, setOrgFilter] = useState(initialOrg);
+  const [teamFilter, setTeamFilter] = useState(initialTeam);
+
+  const { data: orgsRaw } = useListOrganizationsQuery();
+  const { data: teamsRaw } = useListTeamsQuery();
+
+  const allOrgs = useMemo<SelectOption[]>(() => {
+    const list = (orgsRaw as any)?.organizations ?? [];
+    return list.map((o: any) => ({ value: o.name, label: o.name }));
+  }, [orgsRaw]);
+
+  const teamsForOrg = useMemo<SelectOption[]>(() => {
+    const list = (teamsRaw as any)?.teams ?? [];
+    return list
+      .filter((t: any) => !orgFilter || t.path?.split('/')?.[1] === orgFilter)
+      .map((t: any) => ({
+        value: t.name,
+        label: t.name,
+        sublabel: t.path?.split('/')?.[1] ?? '',
+      }));
+  }, [teamsRaw, orgFilter]);
 
   return (
     <div
@@ -368,6 +640,7 @@ function FiltersModal({ onClose }: { onClose: () => void }) {
             </svg>
           </button>
         </div>
+
         <div className="px-6 py-5 border-b border-gray-100">
           <p className="text-[13.5px] font-semibold text-gray-700 mb-4">
             {t('usersView.filters.accountStatus')}
@@ -416,18 +689,53 @@ function FiltersModal({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
+
+        <div className="px-6 py-5 border-b border-gray-100 space-y-4">
+          <div>
+            <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
+              {t('usersView.filters.organization')}
+            </label>
+            <CustomSelect
+              options={allOrgs}
+              value={orgFilter}
+              onChange={(v) => {
+                setOrgFilter(v);
+                setTeamFilter('');
+              }}
+              placeholder={t('usersView.filters.allOrganizations')}
+            />
+          </div>
+          <div>
+            <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
+              {t('usersView.filters.team')}
+            </label>
+            <CustomSelect
+              options={teamsForOrg}
+              value={teamFilter}
+              onChange={setTeamFilter}
+              placeholder={t('usersView.filters.allTeams')}
+              disabled={teamsForOrg.length === 0}
+            />
+          </div>
+        </div>
+
         <div className="px-6 py-4 flex items-center gap-3">
           <button
             onClick={() => {
               setActiveChecked(false);
               setInactiveChecked(false);
+              setOrgFilter('');
+              setTeamFilter('');
             }}
             className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
             {t('usersView.filters.reset')}
           </button>
           <button
-            onClick={close}
+            onClick={() => {
+              onApply(activeChecked, inactiveChecked, orgFilter, teamFilter);
+              close();
+            }}
             className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm"
           >
             {t('usersView.filters.apply')}
@@ -498,15 +806,18 @@ function InviteSuccessModal({
 function DisableUserModal({
   user,
   onClose,
+  onSuccess,
 }: {
-  user: { name: string; email: string };
+  user: UserTarget;
   onClose: () => void;
+  onSuccess: () => void;
 }) {
   const { t } = useTranslation();
   const { visible, close } = useModalFade(onClose);
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [disableUser] = useDisableUserMutation();
 
   const startAction = () => {
     setConfirming(true);
@@ -514,7 +825,13 @@ function DisableUserModal({
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setProgress(100));
     });
-    timerRef.current = setTimeout(close, 3000);
+    timerRef.current = setTimeout(async () => {
+      try {
+        await disableUser(user.id).unwrap();
+        onSuccess();
+      } catch {}
+      close();
+    }, 3000);
   };
 
   const cancelAction = () => {
@@ -602,15 +919,18 @@ function DisableUserModal({
 function DeleteUserModal({
   user,
   onClose,
+  onSuccess,
 }: {
-  user: { name: string; email: string };
+  user: UserTarget;
   onClose: () => void;
+  onSuccess: () => void;
 }) {
   const { t } = useTranslation();
   const { visible, close } = useModalFade(onClose);
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [deleteUserPermanently] = useDeleteUserPermanentlyMutation();
 
   const startAction = () => {
     setConfirming(true);
@@ -618,7 +938,13 @@ function DeleteUserModal({
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setProgress(100));
     });
-    timerRef.current = setTimeout(close, 3000);
+    timerRef.current = setTimeout(async () => {
+      try {
+        await deleteUserPermanently(user.id).unwrap();
+        onSuccess();
+      } catch {}
+      close();
+    }, 3000);
   };
 
   const cancelAction = () => {
@@ -865,29 +1191,108 @@ function AccountsPageSkeleton({
 
 export default function AccountsPage() {
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'allUsers' | 'pendingInvitations'>(
     'allUsers'
   );
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
-  const [disableTarget, setDisableTarget] = useState<(typeof users)[0] | null>(
-    null
+  const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterActive, setFilterActive] = useState(false);
+  const [filterInactive, setFilterInactive] = useState(false);
+  const [filterOrg, setFilterOrg] = useState('');
+  const [filterTeam, setFilterTeam] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [invCurrentPage, setInvCurrentPage] = useState(1);
+
+  const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
+    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+    ...(filterOrg ? { org: filterOrg } : {}),
+    ...(filterTeam ? { team: filterTeam } : {}),
+  });
+
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const currentUserRole = roleData?.user_data?.role ?? '';
+  const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
+
+  const { data: invitationsData, isLoading: invitationsLoading } =
+    useListInvitationsQuery();
+  const [cancelInvitation] = useCancelInvitationMutation();
+  const [resendInvitation] = useResendInvitationMutation();
+  const pendingInvitations = invitationsData?.invitations ?? [];
+  const totalInvPages = Math.ceil(pendingInvitations.length / INV_PAGE_SIZE);
+  const pagedInvitations = pendingInvitations.slice(
+    (invCurrentPage - 1) * INV_PAGE_SIZE,
+    invCurrentPage * INV_PAGE_SIZE
   );
-  const [deleteTarget, setDeleteTarget] = useState<(typeof users)[0] | null>(
-    null
+
+  const filteredUsers = useMemo(() => {
+    const all = data?.users ?? [];
+    if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
+    if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
+    return all;
+  }, [data?.users, filterActive, filterInactive]);
+
+  const totalUsers = filteredUsers.length;
+  const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
+  const pagedUsers = filteredUsers.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
   );
 
   useEffect(() => {
-    const id = setTimeout(() => setLoading(false), 1500);
-    return () => clearTimeout(id);
-  }, []);
+    setCurrentPage(1);
+  }, [debouncedSearch, filterActive, filterInactive, filterOrg, filterTeam]);
+
+  useEffect(() => {
+    setInvCurrentPage(1);
+  }, [activeTab]);
+
+  const handleApplyFilters = (
+    active: boolean,
+    inactive: boolean,
+    org: string,
+    team: string
+  ) => {
+    setFilterActive(active);
+    setFilterInactive(inactive);
+    setFilterOrg(org);
+    setFilterTeam(team);
+  };
 
   const disableLabel = t('usersView.actions.disable');
   const deleteLabel = t('usersView.actions.delete');
-  const activeLabel = t('usersView.statusBadge.active');
-  const roleLabel = t('roleLabels.team_admin');
+
+  const pageButtons = useMemo(() => {
+    if (totalPages <= 7)
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages: (number | '...')[] = [1];
+    if (currentPage > 3) pages.push('...');
+    for (
+      let p = Math.max(2, currentPage - 1);
+      p <= Math.min(totalPages - 1, currentPage + 1);
+      p++
+    ) {
+      pages.push(p);
+    }
+    if (currentPage < totalPages - 2) pages.push('...');
+    pages.push(totalPages);
+    return pages;
+  }, [totalPages, currentPage]);
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <TopBar route="accounts" />
+        <AccountsPageSkeleton activeTab={activeTab} />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -899,10 +1304,18 @@ export default function AccountsPage() {
             setInvitedEmail(email);
             setShowInviteModal(false);
           }}
+          allowedRoles={allowedRoles}
         />
       )}
       {showFiltersModal && (
-        <FiltersModal onClose={() => setShowFiltersModal(false)} />
+        <FiltersModal
+          onClose={() => setShowFiltersModal(false)}
+          onApply={handleApplyFilters}
+          initialActive={filterActive}
+          initialInactive={filterInactive}
+          initialOrg={filterOrg}
+          initialTeam={filterTeam}
+        />
       )}
       {invitedEmail && (
         <InviteSuccessModal
@@ -914,22 +1327,46 @@ export default function AccountsPage() {
         <DisableUserModal
           user={disableTarget}
           onClose={() => setDisableTarget(null)}
+          onSuccess={() => {
+            refetch();
+            setDisableTarget(null);
+          }}
         />
       )}
       {deleteTarget && (
         <DeleteUserModal
           user={deleteTarget}
           onClose={() => setDeleteTarget(null)}
+          onSuccess={() => {
+            refetch();
+            setDeleteTarget(null);
+            if (pagedUsers.length === 1 && currentPage > 1) {
+              setCurrentPage((p) => p - 1);
+            }
+          }}
         />
       )}
-      {loading && <AccountsPageSkeleton activeTab={activeTab} />}
-      <div
-        className={`transition-opacity duration-500 ${loading ? 'opacity-0 absolute' : 'opacity-100'}`}
-      >
-        <div className="max-w-[1200px] mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-            <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+
+      <div className="max-w-[1200px] mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+              {isFetching ? (
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="animate-spin text-[#5ca69e]"
+                >
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                </svg>
+              ) : (
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="18"
@@ -944,227 +1381,190 @@ export default function AccountsPage() {
                   <circle cx="11" cy="11" r="8" />
                   <path d="m21 21-4.3-4.3" />
                 </svg>
-              </div>
-              <input
-                type="text"
-                placeholder={t('usersView.searchPlaceholder')}
-                className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 transition-shadow shadow-sm"
-              />
+              )}
             </div>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setShowInviteModal(true)}
-                className="flex-1 sm:flex-none bg-[#5ca69e] hover:bg-[#4f928a] text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
-              >
-                {t('usersView.newUserButton')}
-              </button>
-              <button
-                onClick={() => setShowFiltersModal(true)}
-                className="flex-1 sm:flex-none bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
-                {t('usersView.filtersButton')}
-              </button>
-            </div>
+            <input
+              type="text"
+              placeholder={t('usersView.searchPlaceholder')}
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 transition-shadow shadow-sm"
+            />
+            {isFetching && (
+              <p className="absolute left-0 -bottom-5 text-[12px] text-[#5ca69e]">
+                {t('usersView.searching')}
+              </p>
+            )}
           </div>
+          <div className="flex items-center gap-3 mt-2 sm:mt-0">
+            <button
+              onClick={() => setShowInviteModal(true)}
+              className="flex-1 sm:flex-none bg-[#5ca69e] hover:bg-[#4f928a] text-white px-4 py-2.5 rounded-lg text-[14px] font-medium transition-colors shadow-sm whitespace-nowrap"
+            >
+              {t('usersView.newUserButton')}
+            </button>
+            <button
+              onClick={() => setShowFiltersModal(true)}
+              className={`flex-1 sm:flex-none border hover:bg-gray-50 px-4 py-2.5 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 transition-colors shadow-sm ${filterActive || filterInactive ? 'bg-[#eef5f4] border-[#5ca69e] text-[#5ca69e]' : 'bg-white border-gray-200 text-gray-700'}`}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              {t('usersView.filtersButton')}
+              {(filterActive || filterInactive) && (
+                <span className="w-2 h-2 rounded-full bg-[#5ca69e] flex-shrink-0" />
+              )}
+            </button>
+          </div>
+        </div>
 
-          <div className="flex gap-5 sm:gap-8 border-b border-gray-200 mb-6 overflow-x-auto scrollbar-none">
-            {(
-              [
-                { key: 'allUsers', count: 12 },
-                { key: 'pendingInvitations', count: pendingInvitations.length },
-              ] as const
-            ).map(({ key, count }) => {
-              const active = activeTab === key;
-              return (
-                <button
-                  key={key}
-                  onClick={() => setActiveTab(key)}
-                  className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${active ? 'border-[#5ca69e] text-[#5ca69e]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+        <div className="flex gap-5 sm:gap-8 border-b border-gray-200 mb-6 overflow-x-auto scrollbar-none">
+          {(
+            [
+              { key: 'allUsers', count: totalUsers },
+              {
+                key: 'pendingInvitations',
+                count: pendingInvitations.filter(
+                  (inv) => inv.status === 'pending'
+                ).length,
+              },
+            ] as const
+          ).map(({ key, count }) => {
+            const active = activeTab === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key)}
+                className={`flex items-center gap-2 sm:gap-2.5 pb-3 sm:pb-3.5 border-b-2 flex-shrink-0 transition-colors ${active ? 'border-[#5ca69e] text-[#5ca69e]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+              >
+                <span className="text-[13.5px] sm:text-[14.5px] font-medium">
+                  {t(`usersView.tabs.${key}`)}
+                </span>
+                <span
+                  className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${active ? 'bg-[#eef5f4] text-[#5ca69e]' : 'bg-gray-100 text-gray-500'}`}
                 >
-                  <span className="text-[13.5px] sm:text-[14.5px] font-medium">
-                    {t(`usersView.tabs.${key}`)}
-                  </span>
-                  <span
-                    className={`py-0.5 px-2 rounded-md text-[11px] sm:text-[12px] font-semibold ${active ? 'bg-[#eef5f4] text-[#5ca69e]' : 'bg-gray-100 text-gray-500'}`}
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+          {activeTab === 'pendingInvitations' && (
+            <>
+              {invitationsLoading ? (
+                <PendingInvitationsSkeleton />
+              ) : pendingInvitations.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="40"
+                    height="40"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mb-3"
                   >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-            {activeTab === 'pendingInvitations' && (
-              <>
-                <div className="md:hidden divide-y divide-gray-100">
-                  {pendingInvitations.map((inv, i) => {
-                    const isPending = inv.status === 'pending';
-                    return (
-                      <div
-                        key={i}
-                        className="p-4 hover:bg-gray-50/50 transition-colors"
-                      >
-                        <div className="flex items-start justify-between gap-3 mb-3">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="15"
-                              height="15"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="text-gray-400 flex-shrink-0"
-                            >
-                              <rect width="20" height="16" x="2" y="4" rx="2" />
-                              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                            </svg>
-                            <span className="text-[13px] text-gray-700 font-medium break-all">
-                              {inv.email}
-                            </span>
-                          </div>
-                          <span
-                            className={`text-[12px] font-semibold px-2.5 py-1 rounded-md flex-shrink-0 ${isPending ? 'bg-yellow-50 text-yellow-600 border border-yellow-200' : 'bg-red-50 text-red-500 border border-red-200'}`}
-                          >
-                            {t(`usersView.invitations.status.${inv.status}`)}
-                          </span>
-                        </div>
-                        <div className="space-y-2 pl-5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[12px] text-gray-400 w-20 flex-shrink-0">
-                              {t('usersView.invitations.role')}
-                            </span>
-                            <RoleBadge label={inv.role} />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[12px] text-gray-400 w-20 flex-shrink-0">
-                              {t('usersView.invitations.sentDate')}
-                            </span>
-                            <span className="text-[13px] text-gray-600">
-                              {inv.sentDate}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[12px] text-gray-400 w-20 flex-shrink-0">
-                              {t('usersView.invitations.expires')}
-                            </span>
-                            <span className="text-[13px] text-gray-600">
-                              {inv.expires}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-4 pt-1">
-                            <button
-                              disabled={!isPending}
-                              className={`flex items-center gap-1.5 text-[13px] transition-colors ${isPending ? 'text-[#5ca69e] hover:text-[#4f928a]' : 'text-gray-300 cursor-not-allowed'}`}
-                            >
+                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                  <p className="text-[14px]">
+                    {t('usersView.invitations.noInvitations')}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="md:hidden divide-y divide-gray-100">
+                    {pagedInvitations.map((inv) => {
+                      const isPending = inv.status === 'pending';
+                      return (
+                        <div
+                          key={inv.id}
+                          className="p-4 hover:bg-gray-50/50 transition-colors"
+                        >
+                          <div className="flex items-start justify-between gap-3 mb-3">
+                            <div className="flex items-center gap-2 min-w-0">
                               <svg
                                 xmlns="http://www.w3.org/2000/svg"
-                                width="14"
-                                height="14"
+                                width="15"
+                                height="15"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
                                 strokeWidth="2"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
+                                className="text-gray-400 flex-shrink-0"
                               >
-                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                <path d="M3 3v5h5" />
+                                <rect
+                                  width="20"
+                                  height="16"
+                                  x="2"
+                                  y="4"
+                                  rx="2"
+                                />
+                                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                               </svg>
-                              {t('usersView.invitations.resend')}
-                            </button>
-                            <button className="flex items-center gap-1.5 text-[13px] text-[#ef4444] hover:text-[#dc2626] transition-colors">
-                              <TrashIcon />
-                              {t('usersView.invitations.cancel')}
-                            </button>
+                              <span className="text-[13px] text-gray-700 font-medium break-all">
+                                {inv.invited_email}
+                              </span>
+                            </div>
+                            <span
+                              className={`text-[12px] font-semibold px-2.5 py-1 rounded-md flex-shrink-0 ${isPending ? 'bg-yellow-50 text-yellow-600 border border-yellow-200' : 'bg-red-50 text-red-500 border border-red-200'}`}
+                            >
+                              {t(`usersView.invitations.status.${inv.status}`)}
+                            </span>
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-[#fafafa] border-b border-gray-200">
-                      <tr>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[26%]">
-                          {t('usersView.invitations.email')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[18%]">
-                          {t('usersView.invitations.role')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
-                          {t('usersView.invitations.sentDate')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
-                          {t('usersView.invitations.expires')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
-                          {t('usersView.table.status')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
-                          {t('usersView.table.actions')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {pendingInvitations.map((inv, i) => {
-                        const isPending = inv.status === 'pending';
-                        return (
-                          <tr
-                            key={i}
-                            className="hover:bg-gray-50/50 transition-colors"
-                          >
-                            <td className="py-4 px-4 lg:px-6 align-middle">
-                              <div className="flex items-center gap-2">
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="15"
-                                  height="15"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  className="text-gray-400 flex-shrink-0"
-                                >
-                                  <rect
-                                    width="20"
-                                    height="16"
-                                    x="2"
-                                    y="4"
-                                    rx="2"
-                                  />
-                                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                                </svg>
-                                <span className="text-[14px] text-gray-700 break-all">
-                                  {inv.email}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-4 px-4 lg:px-6 align-middle">
-                              <RoleBadge label={inv.role} />
-                            </td>
-                            <td className="py-4 px-4 lg:px-6 align-middle">
-                              <div className="flex items-center gap-1.5 text-[13.5px] text-gray-500">
+                          <div className="space-y-2 pl-5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[12px] text-gray-400 w-20 flex-shrink-0">
+                                {t('usersView.invitations.role')}
+                              </span>
+                              <RoleBadge
+                                label={t(`roleLabels.${inv.invited_role}`, {
+                                  defaultValue: inv.invited_role,
+                                })}
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[12px] text-gray-400 w-20 flex-shrink-0">
+                                {t('usersView.invitations.sentDate')}
+                              </span>
+                              <span className="text-[13px] text-gray-600">
+                                {new Date(inv.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[12px] text-gray-400 w-20 flex-shrink-0">
+                                {t('usersView.invitations.expires')}
+                              </span>
+                              <span className="text-[13px] text-gray-600">
+                                {new Date(inv.expires_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-4 pt-1">
+                              <button
+                                disabled={!isPending}
+                                onClick={() => resendInvitation(inv.id)}
+                                className={`flex items-center gap-1.5 text-[13px] transition-colors ${isPending ? 'text-[#5ca69e] hover:text-[#4f928a]' : 'text-gray-300 cursor-not-allowed'}`}
+                              >
                                 <svg
                                   xmlns="http://www.w3.org/2000/svg"
                                   width="14"
@@ -1175,43 +1575,95 @@ export default function AccountsPage() {
                                   strokeWidth="2"
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
-                                  className="text-gray-400 flex-shrink-0"
                                 >
-                                  <rect
-                                    width="18"
-                                    height="18"
-                                    x="3"
-                                    y="4"
-                                    rx="2"
-                                    ry="2"
-                                  />
-                                  <line x1="16" x2="16" y1="2" y2="6" />
-                                  <line x1="8" x2="8" y1="2" y2="6" />
-                                  <line x1="3" x2="21" y1="10" y2="10" />
+                                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                  <path d="M3 3v5h5" />
                                 </svg>
-                                {inv.sentDate}
-                              </div>
-                            </td>
-                            <td className="py-4 px-4 lg:px-6 align-middle">
-                              <span className="text-[13.5px] text-gray-500">
-                                {inv.expires}
-                              </span>
-                            </td>
-                            <td className="py-4 px-4 lg:px-6 align-middle">
-                              <span
-                                className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${isPending ? 'bg-yellow-50 text-yellow-600 border-yellow-200' : 'bg-red-50 text-red-500 border-red-200'}`}
+                                {t('usersView.invitations.resend')}
+                              </button>
+                              <button
+                                onClick={() => cancelInvitation(inv.id)}
+                                className="flex items-center gap-1.5 text-[13px] text-[#ef4444] hover:text-[#dc2626] transition-colors"
                               >
-                                {t(
-                                  `usersView.invitations.status.${inv.status}`
-                                )}
-                              </span>
-                            </td>
-                            <td className="py-4 px-4 lg:px-6 align-middle">
-                              <div className="flex items-center gap-4">
-                                <button
-                                  disabled={!isPending}
-                                  className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isPending ? 'text-[#5ca69e] hover:text-[#4f928a]' : 'text-gray-300 cursor-not-allowed'}`}
-                                >
+                                <TrashIcon />
+                                {t('usersView.invitations.cancel')}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead className="bg-[#fafafa] border-b border-gray-200">
+                        <tr>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[26%]">
+                            {t('usersView.invitations.email')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[18%]">
+                            {t('usersView.invitations.role')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
+                            {t('usersView.invitations.sentDate')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
+                            {t('usersView.invitations.expires')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
+                            {t('usersView.table.status')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
+                            {t('usersView.table.actions')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {pagedInvitations.map((inv) => {
+                          const isPending = inv.status === 'pending';
+                          return (
+                            <tr
+                              key={inv.id}
+                              className="hover:bg-gray-50/50 transition-colors"
+                            >
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <div className="flex items-center gap-2">
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="15"
+                                    height="15"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="text-gray-400 flex-shrink-0"
+                                  >
+                                    <rect
+                                      width="20"
+                                      height="16"
+                                      x="2"
+                                      y="4"
+                                      rx="2"
+                                    />
+                                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                  </svg>
+                                  <span className="text-[14px] text-gray-700 break-all">
+                                    {inv.invited_email}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <RoleBadge
+                                  label={t(`roleLabels.${inv.invited_role}`, {
+                                    defaultValue: inv.invited_role,
+                                  })}
+                                />
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <div className="flex items-center gap-1.5 text-[13.5px] text-gray-500">
                                   <svg
                                     xmlns="http://www.w3.org/2000/svg"
                                     width="14"
@@ -1222,151 +1674,444 @@ export default function AccountsPage() {
                                     strokeWidth="2"
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
+                                    className="text-gray-400 flex-shrink-0"
                                   >
-                                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                    <path d="M3 3v5h5" />
+                                    <rect
+                                      width="18"
+                                      height="18"
+                                      x="3"
+                                      y="4"
+                                      rx="2"
+                                      ry="2"
+                                    />
+                                    <line x1="16" x2="16" y1="2" y2="6" />
+                                    <line x1="8" x2="8" y1="2" y2="6" />
+                                    <line x1="3" x2="21" y1="10" y2="10" />
                                   </svg>
-                                  {t('usersView.invitations.resend')}
-                                </button>
-                                <button className="flex items-center gap-1.5 text-[13.5px] text-[#ef4444] hover:text-[#dc2626] transition-colors">
-                                  <TrashIcon />
-                                  {t('usersView.invitations.cancel')}
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-
-            {activeTab === 'allUsers' && (
-              <>
-                <div className="md:hidden divide-y divide-gray-100">
-                  {users.map((user, i) => (
-                    <div
-                      key={i}
-                      className="p-4 hover:bg-gray-50/50 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Avatar initial={user.initial} />
-                          <div className="min-w-0">
-                            <p className="text-[14px] font-medium text-gray-900 leading-tight truncate">
-                              {user.name}
-                            </p>
-                            <p className="text-[13px] text-gray-400 mt-0.5">
-                              {user.username}
-                            </p>
-                          </div>
-                        </div>
-                        <RowActions
-                          disableLabel={disableLabel}
-                          deleteLabel={deleteLabel}
-                          onDisable={() => setDisableTarget(user)}
-                          onDelete={() => setDeleteTarget(user)}
-                        />
+                                  {new Date(
+                                    inv.created_at
+                                  ).toLocaleDateString()}
+                                </div>
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <span className="text-[13.5px] text-gray-500">
+                                  {new Date(
+                                    inv.expires_at
+                                  ).toLocaleDateString()}
+                                </span>
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <span
+                                  className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${isPending ? 'bg-yellow-50 text-yellow-600 border-yellow-200' : 'bg-red-50 text-red-500 border-red-200'}`}
+                                >
+                                  {t(
+                                    `usersView.invitations.status.${inv.status}`
+                                  )}
+                                </span>
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <div className="flex items-center gap-4">
+                                  <button
+                                    disabled={!isPending}
+                                    onClick={() => resendInvitation(inv.id)}
+                                    className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isPending ? 'text-[#5ca69e] hover:text-[#4f928a]' : 'text-gray-300 cursor-not-allowed'}`}
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="14"
+                                      height="14"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    >
+                                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                      <path d="M3 3v5h5" />
+                                    </svg>
+                                    {t('usersView.invitations.resend')}
+                                  </button>
+                                  <button
+                                    onClick={() => cancelInvitation(inv.id)}
+                                    className="flex items-center gap-1.5 text-[13.5px] text-[#ef4444] hover:text-[#dc2626] transition-colors"
+                                  >
+                                    <TrashIcon />
+                                    {t('usersView.invitations.cancel')}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  {totalInvPages > 1 && (
+                    <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
+                      <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
+                        {t('usersView.pagination', {
+                          from: (invCurrentPage - 1) * INV_PAGE_SIZE + 1,
+                          to: Math.min(
+                            invCurrentPage * INV_PAGE_SIZE,
+                            pendingInvitations.length
+                          ),
+                          total: pendingInvitations.length,
+                        })}
                       </div>
-                      <div className="space-y-2 pl-[52px]">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
-                            {t('usersView.table.email')}
-                          </span>
-                          <span className="text-[13px] text-gray-600 break-all">
-                            {user.email}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
-                            {t('usersView.table.status')}
-                          </span>
-                          <StatusDot label={activeLabel} />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
-                            {t('usersView.table.role')}
-                          </span>
-                          <RoleBadge label={roleLabel} />
-                        </div>
+                      <div className="flex items-center gap-2 order-1 sm:order-2">
+                        <button
+                          onClick={() =>
+                            setInvCurrentPage((p) => Math.max(1, p - 1))
+                          }
+                          disabled={invCurrentPage === 1}
+                          className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m15 18-6-6 6-6" />
+                          </svg>
+                        </button>
+                        {Array.from(
+                          { length: totalInvPages },
+                          (_, i) => i + 1
+                        ).map((p) => (
+                          <button
+                            key={p}
+                            onClick={() => setInvCurrentPage(p)}
+                            className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === invCurrentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                        <button
+                          onClick={() =>
+                            setInvCurrentPage((p) =>
+                              Math.min(totalInvPages, p + 1)
+                            )
+                          }
+                          disabled={invCurrentPage === totalInvPages}
+                          className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m9 18 6-6-6-6" />
+                          </svg>
+                        </button>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
 
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[640px]">
-                    <thead className="bg-[#fafafa] border-b border-gray-200">
-                      <tr>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[25%]">
-                          {t('usersView.table.Profile')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[30%]">
-                          {t('usersView.table.email')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
-                          {t('usersView.table.status')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
-                          {t('usersView.table.userRole')}
-                        </th>
-                        <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
-                          {t('usersView.table.actions')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {users.map((user, i) => (
-                        <tr
-                          key={i}
-                          className="hover:bg-gray-50/50 transition-colors"
+          {activeTab === 'allUsers' && (
+            <>
+              {isFetching ? (
+                <AllUsersSkeleton />
+              ) : pagedUsers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-gray-400">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="40"
+                    height="40"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mb-3"
+                  >
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                  <p className="text-[14px]">
+                    {searchQuery
+                      ? t('usersView.noResults', { query: searchQuery })
+                      : t('usersView.noUsers')}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="md:hidden divide-y divide-gray-100">
+                    {pagedUsers.map((user) => {
+                      const fullName =
+                        `${user.firstName} ${user.lastName}`.trim();
+                      const role = user.realm_role?.[0] ?? '';
+                      return (
+                        <div
+                          key={user.id}
+                          className="p-4 hover:bg-gray-50/50 transition-colors"
                         >
-                          <td className="py-4 px-4 lg:px-6 align-middle">
-                            <div className="flex items-center gap-3">
-                              <Avatar initial={user.initial} />
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[14px] font-medium text-gray-900 leading-tight truncate">
-                                  {user.name}
-                                </span>
-                                <span className="text-[13px] text-gray-400 mt-1">
-                                  {user.username}
-                                </span>
+                          <div className="flex items-start justify-between gap-3 mb-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Avatar initial={user.firstName?.[0] ?? 'U'} />
+                              <div className="min-w-0">
+                                <p className="text-[14px] font-medium text-gray-900 leading-tight truncate">
+                                  {fullName}
+                                </p>
+                                <p className="text-[13px] text-gray-400 mt-0.5">
+                                  @{user.username}
+                                </p>
                               </div>
                             </div>
-                          </td>
-                          <td className="py-4 px-4 lg:px-6 align-middle">
-                            <span className="text-[14px] text-gray-500 break-all">
-                              {user.email}
-                            </span>
-                          </td>
-                          <td className="py-4 px-4 lg:px-6 align-middle">
-                            <StatusDot label={activeLabel} />
-                          </td>
-                          <td className="py-4 px-4 lg:px-6 align-middle">
-                            <RoleBadge label={roleLabel} />
-                          </td>
-                          <td className="py-4 px-4 lg:px-6 align-middle">
                             <RowActions
                               disableLabel={disableLabel}
                               deleteLabel={deleteLabel}
-                              onDisable={() => setDisableTarget(user)}
-                              onDelete={() => setDeleteTarget(user)}
+                              isSuperAdmin={
+                                user.realm_role?.includes('super_admin') ??
+                                false
+                              }
+                              onDisable={() =>
+                                setDisableTarget({
+                                  id: user.id,
+                                  name: fullName,
+                                  email: user.email,
+                                })
+                              }
+                              onDelete={() =>
+                                setDeleteTarget({
+                                  id: user.id,
+                                  name: fullName,
+                                  email: user.email,
+                                })
+                              }
                             />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
-                  <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
-                    {t('usersView.pagination', { from: 1, to: 4, total: 20 })}
+                          </div>
+                          <div className="space-y-2 pl-[52px]">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
+                                {t('usersView.table.email')}
+                              </span>
+                              <span className="text-[13px] text-gray-600 break-all">
+                                {user.email}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
+                                {t('usersView.table.status')}
+                              </span>
+                              <StatusBadge enabled={user.enabled} />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
+                                {t('usersView.table.role')}
+                              </span>
+                              <RoleBadge
+                                label={
+                                  role
+                                    ? t(`roleLabels.${role}`, {
+                                        defaultValue: role,
+                                      })
+                                    : t('roleLabels.unknown')
+                                }
+                              />
+                            </div>
+                            {user.organization && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
+                                  {t('usersView.table.organization')}
+                                </span>
+                                <span className="flex items-center gap-1.5 text-[13px] text-gray-600">
+                                  <Building2
+                                    size={12}
+                                    className="text-gray-400 flex-shrink-0"
+                                  />
+                                  {user.organization.name}
+                                </span>
+                              </div>
+                            )}
+                            {user.team && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
+                                  {t('usersView.table.team')}
+                                </span>
+                                <span className="flex items-center gap-1.5 text-[13px] text-gray-600">
+                                  <Users
+                                    size={12}
+                                    className="text-gray-400 flex-shrink-0"
+                                  />
+                                  {user.team.name}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
+
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse min-w-[800px]">
+                      <thead className="bg-[#fafafa] border-b border-gray-200">
+                        <tr>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[20%]">
+                            {t('usersView.table.Profile')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[22%]">
+                            {t('usersView.table.email')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[10%]">
+                            {t('usersView.table.status')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
+                            {t('usersView.table.userRole')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
+                            {t('usersView.table.organization')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
+                            {t('usersView.table.team')}
+                          </th>
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[7%]">
+                            {t('usersView.table.actions')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {pagedUsers.map((user) => {
+                          const fullName =
+                            `${user.firstName} ${user.lastName}`.trim();
+                          const role = user.realm_role?.[0] ?? '';
+                          return (
+                            <tr
+                              key={user.id}
+                              className="hover:bg-gray-50/50 transition-colors"
+                            >
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <div className="flex items-center gap-3">
+                                  <Avatar
+                                    initial={user.firstName?.[0] ?? 'U'}
+                                  />
+                                  <div className="flex flex-col min-w-0">
+                                    <span className="text-[14px] font-medium text-gray-900 leading-tight truncate">
+                                      {fullName}
+                                    </span>
+                                    <span className="text-[13px] text-gray-400 mt-1">
+                                      @{user.username}
+                                    </span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <span className="text-[14px] text-gray-500 break-all">
+                                  {user.email}
+                                </span>
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <StatusBadge enabled={user.enabled} />
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <RoleBadge
+                                  label={
+                                    role
+                                      ? t(`roleLabels.${role}`, {
+                                          defaultValue: role,
+                                        })
+                                      : t('roleLabels.unknown')
+                                  }
+                                />
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                {user.organization ? (
+                                  <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600">
+                                    <Building2
+                                      size={13}
+                                      className="text-gray-400 flex-shrink-0"
+                                    />
+                                    {user.organization.name}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-300 text-[13px]">
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                {user.team ? (
+                                  <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600">
+                                    <Users
+                                      size={13}
+                                      className="text-gray-400 flex-shrink-0"
+                                    />
+                                    {user.team.name}
+                                  </span>
+                                ) : (
+                                  <span className="text-gray-300 text-[13px]">
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-4 px-4 lg:px-6 align-middle">
+                                <RowActions
+                                  disableLabel={disableLabel}
+                                  deleteLabel={deleteLabel}
+                                  isSuperAdmin={
+                                    user.realm_role?.includes('super_admin') ??
+                                    false
+                                  }
+                                  onDisable={() =>
+                                    setDisableTarget({
+                                      id: user.id,
+                                      name: fullName,
+                                      email: user.email,
+                                    })
+                                  }
+                                  onDelete={() =>
+                                    setDeleteTarget({
+                                      id: user.id,
+                                      name: fullName,
+                                      email: user.email,
+                                    })
+                                  }
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
+                <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
+                  {totalUsers > 0
+                    ? t('usersView.pagination', {
+                        from: (currentPage - 1) * PAGE_SIZE + 1,
+                        to: Math.min(currentPage * PAGE_SIZE, totalUsers),
+                        total: totalUsers,
+                      })
+                    : null}
+                </div>
+                {totalPages > 1 && (
                   <div className="flex items-center gap-2 order-1 sm:order-2">
-                    <button className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm">
+                    <button
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="16"
@@ -1381,13 +2126,31 @@ export default function AccountsPage() {
                         <path d="m15 18-6-6 6-6" />
                       </svg>
                     </button>
-                    <button className="w-[34px] h-[34px] flex items-center justify-center rounded-lg bg-[#5ca69e] text-white text-[14px] font-medium shadow-sm">
-                      1
-                    </button>
-                    <button className="w-[34px] h-[34px] flex items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50 text-[14px] font-medium transition-colors">
-                      2
-                    </button>
-                    <button className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm">
+                    {pageButtons.map((p, i) =>
+                      p === '...' ? (
+                        <span
+                          key={`ellipsis-${i}`}
+                          className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
+                        >
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={p}
+                          onClick={() => setCurrentPage(p)}
+                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                        >
+                          {p}
+                        </button>
+                      )
+                    )}
+                    <button
+                      onClick={() =>
+                        setCurrentPage((p) => Math.min(totalPages, p + 1))
+                      }
+                      disabled={currentPage === totalPages}
+                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="16"
@@ -1403,10 +2166,10 @@ export default function AccountsPage() {
                       </svg>
                     </button>
                   </div>
-                </div>
-              </>
-            )}
-          </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </Layout>

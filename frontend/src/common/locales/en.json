@@ -110,6 +110,9 @@
       "minLength": "Minimum length is {count} characters",
       "required": "This field is required",
       "invalidUsername": "Property username can only contain letters, numbers, and underscores."
+    },
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
     }
   },
   "addOrgSidebar": {
@@ -206,6 +209,7 @@
   },
   "adminModalsSidebars": {
     "btnDel": "Delete",
+    "cancelBtn": "Cancel",
     "confirmDel": "Confirm Deletion",
     "countryLabel": "Country",
     "createBtn": "Create",
@@ -628,7 +632,9 @@
       "deleteDataContractSuccess": "Data contract deleted successfully.",
       "deleteDataContractError": "Error deleting data contract",
       "confirmDel": "Confirm Deletion",
-      "textDel": "Are you sure you want to delete this item? This action cannot be undone."
+      "textDel": "Are you sure you want to delete this item? This action cannot be undone.",
+      "btnDel": "Delete",
+      "cancelBtn": "Cancel"
     },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
@@ -1561,6 +1567,7 @@
     "uploadSuccess": "Profile picture uploaded successfully"
   },
   "user": {
+    "Profile": "Profile",
     "actions": "Actions",
     "active": "Active",
     "basicInformation": "Basic Information",

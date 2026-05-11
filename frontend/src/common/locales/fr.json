@@ -205,6 +205,7 @@
   },
   "adminModalsSidebars": {
     "btnDel": "Supprimer",
+    "cancelBtn": "Annuler",
     "confirmDel": "Confirmer la suppression",
     "countryLabel": "Pays",
     "createBtn": "Créer",
@@ -453,7 +454,8 @@
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
           "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
-          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. "
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. ",
+          "addConstraint": "Après avoir ajouté votre requête (en l'écrivant ou en la sélectionnant parmi les exemples insérables ci-dessous), attachez-y une contrainte (ex. : mustBe: 0) et un seuil"
         },
 
         "insertableExamplesLabel": "Exemples insérables :",
@@ -522,6 +524,7 @@
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
@@ -626,7 +629,9 @@
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
       "confirmDel": "Confirmer la suppression",
-      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
+      "btnDel": "Supprimer",
+      "cancelBtn": "Annuler"
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",

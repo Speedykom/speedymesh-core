@@ -12,8 +12,6 @@ RUN pip install --no-cache-dir \
     "airflow-clickhouse-plugin[common.sql]"
 RUN airflow db upgrade
 
-# COPY --chmod=755 ./entrypoint.sh /entrypoint.sh
-# ENTRYPOINT ["/entrypoint.sh"]
 
 CMD ["webserver"]
 

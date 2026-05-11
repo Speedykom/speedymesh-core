@@ -1,4 +1,42 @@
 {
+  "register": {
+    "badge": "YOU'VE BEEN INVITED",
+    "headline": "Create your account",
+    "subheadline": "Complete the form to activate your access. Your role and permissions have been pre-configured by an administrator.",
+    "invitationDetails": "INVITATION DETAILS",
+    "labelEmail": "EMAIL",
+    "labelRole": "ROLE",
+    "labelOrg": "ORGANIZATION",
+    "labelTeam": "TEAM",
+    "formTitle": "Set up your profile",
+    "formSubtitle": "Fill in the fields below to complete registration",
+    "emailAddressLabel": "EMAIL ADDRESS",
+    "emailNote": "Set by your invitation — cannot be changed",
+    "usernameLabel": "USERNAME",
+    "usernamePlaceholder": "e.g. john.doe",
+    "firstNameLabel": "FIRST NAME",
+    "lastNameLabel": "LAST NAME",
+    "passwordLabel": "PASSWORD",
+    "passwordPlaceholder": "Create a strong password",
+    "confirmPasswordLabel": "CONFIRM PASSWORD",
+    "confirmPasswordPlaceholder": "Re-enter your password",
+    "req8chars": "8+ characters",
+    "reqUppercase": "Uppercase letter",
+    "reqLowercase": "Lowercase letter",
+    "reqNumber": "Number",
+    "infoNote": "Your role and organization are assigned by the administrator and cannot be changed here. Reach out to your admin to request modifications.",
+    "submitButton": "Create Account",
+    "alreadyHaveAccount": "Already have an account?",
+    "signIn": "Sign In",
+    "invalidToken": "This invitation link is invalid.",
+    "expiredToken": "This invitation has expired or been cancelled.",
+    "successTitle": "Account created!",
+    "successMessage": "Your account has been set up. You can now sign in.",
+    "goToLogin": "Go to Sign In",
+    "errorUsernameTaken": "This username is already taken.",
+    "errorGeneric": "Something went wrong. Please try again.",
+    "passwordMismatch": "Passwords do not match."
+  },
   "accessManagement": {
     "alreadyExists": "Access request already exist",
     "applyButton": "Apply For Access",
@@ -1662,7 +1700,9 @@
       "status": "Status",
       "username": "Username",
       "Profile": "Profile",
-      "userRole": "User Role"
+      "userRole": "User Role",
+      "organization": "Organization",
+      "team": "Team"
     },
     "invitations": {
       "email": "Email",
@@ -1671,9 +1711,12 @@
       "expires": "Expires",
       "resend": "Resend",
       "cancel": "Cancel",
+      "noInvitations": "No invitations sent yet.",
       "status": {
         "pending": "Pending",
-        "expired": "Expired"
+        "expired": "Expired",
+        "accepted": "Accepted",
+        "cancelled": "Cancelled"
       }
     },
     "filters": {
@@ -1681,12 +1724,16 @@
       "accountStatus": "Account Status",
       "active": "Active",
       "inactive": "Inactive",
+      "organization": "Organization",
+      "allOrganizations": "All organizations",
+      "team": "Team",
+      "allTeams": "All teams",
       "reset": "Reset",
       "apply": "Apply Filters"
     },
     "inviteModal": {
       "title": "Invite User",
-      "subtitle": "Send an invitation to a new user to join your Team.",
+      "subtitle": "Send an invitation to a new user to join your organization.",
       "roleInfo": "Role: Standard user",
       "roleNote": "Team Admin invitations are for Standard user only",
       "emailLabel": "Email Address",
@@ -1695,8 +1742,20 @@
       "optional": "(Optional)",
       "messagePlaceholder": "Add a personal message to the invitation...",
       "characters": "{{count}}/{{max}} characters",
+      "roleLabel": "Role",
+      "sending": "Sending...",
+      "errorSend": "Failed to send invitation. Please try again.",
+      "orgLabel": "Organization",
+      "orgPlaceholder": "Select an organization...",
+      "noOrgsAvailable": "No organizations without an admin",
+      "teamLabel": "Team",
+      "teamPlaceholder": "Select a team...",
+      "noTeamsAvailable": "No teams without an admin",
       "cancel": "Cancel",
-      "send": "Send Invitation"
+      "send": "Send Invitation",
+      "langLabel": "Email Language",
+      "langEN": "English",
+      "langFR": "French"
     },
     "successModal": {
       "title": "User Invited!",
@@ -1723,6 +1782,9 @@
       "pendingInvitations": "Pending Invitations"
     },
     "pagination": "Showing {{from}} to {{to}} of {{total}} results",
+    "searching": "Searching...",
+    "noUsers": "No users found.",
+    "noResults": "No users match \"{{query}}\".",
     "title": "Application Accounts",
     "userTypeLabel": "User Type",
     "userTypes": {

@@ -318,7 +318,7 @@
     "selectStartDate": "Select start date",
     "startDate": "Start Date",
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
-    "viewDetails": "View Details",
+    "viewDetails": "View Data Contract",
     "visualizationType": "Visualization Type"
   },
   "chatbot": {
@@ -360,7 +360,10 @@
   "contractCard": {
     "consumer": "Consumer",
     "consumers": "Consumers",
-    "noConsumers": "No Consumers"
+    "noConsumers": "No Consumers",
+    "owner": "Owner",
+    "version": "Version",
+    "viewDetails": "View Data Contract"
   },
   "createProduct": {
     "addDataDesc": "To create a Data Product, you need to specify all the characteristics down below",
@@ -428,6 +431,7 @@
   "dataContract": {
     "addDataContract": {
       "addButton": "Create Data Contract",
+      "createContractButton": "Create Data Contract",
       "addConstraintButton": "Add Constraint",
       "addQualityCheckButton": "Add Quality Check",
       "noQualityChecksAdded": "No quality checks added yet.",
@@ -570,8 +574,11 @@
         "propertyName": "Enter property name",
         "purpose": "Describe the purpose...",
         "sampleData": "Enter {{type}} value",
-        "usage": "Describe usage..."
+        "usage": "Describe usage...",
+        "selectStatus": "Select status...",
+        "selectPhysicalType": "Select type..."
       },
+      "qualityCheckSelectLevelLabel": "Select level...",
       "propertiesLabel": "Properties",
       "qualityCheckConstraintsLabel": "Constraints",
       "qualityCheckLevelLabel": "Level",
@@ -604,7 +611,8 @@
       "steps": {
         "basicInfo": "Basic Info",
         "sampleData": "Sample Data",
-        "schema": "Schema"
+        "schema": "Schema",
+        "qualityChecks": "Quality Checks"
       },
       "subtitle": "Define your data structure and governance",
       "successMessage": "Data contract successfully created.",
@@ -628,21 +636,41 @@
     "deleteDataContract": {
       "deleteDataContractSuccess": "Data contract deleted successfully.",
       "deleteDataContractError": "Error deleting data contract",
-      "confirmDel": "Confirm Deletion",
-      "textDel": "Are you sure you want to delete this item? This action cannot be undone."
+      "confirmDel": "Delete Data Contract",
+      "textDel": "This will permanently delete the contract and all its versions.",
+      "cannotUndo": "This action cannot be undone.",
+      "typeToConfirm": "Type",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "Please type 'delete' to confirm.",
+      "cancelButton": "Cancel",
+      "deleteButton": "Delete Contract"
     },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
-    "noContractsFoundMessage": "No contracts found...",
+    "noContractsFoundMessage": "No contracts found",
     "noQualityChecks": "No quality checks",
-    "noSearchResults": "No results found for \"{{searchTerm}}\"",
+    "noSearchResults": "No results found for \"{{searchQuery}}\"",
     "getStartedCreating": "Get started by creating a new data contract.",
+    "tryDifferentSearch": "Try a different search term.",
+    "searchPlaceholder": "Search for data contracts by name",
+    "pageTitle": "Data Contracts",
+    "pageSubtitle": "Manage and explore your data contracts ecosystem.",
+    "noSharedContracts": "No contracts have been shared with you yet.",
+    "tabs": {
+      "mine": "My Contracts",
+      "shared": "Shared with me"
+    },
     "rollback": {
-      "buttonText": "Rollback to this version",
+      "buttonText": "Rollback",
       "cancelButton": "Cancel",
       "confirmButton": "Rollback",
-      "confirmMessage": "Are you sure you want to rollback to this version? This will replace the current version with the selected one.",
-      "confirmTitle": "Confirm Rollback",
+      "confirmMessage": "This will restore",
+      "toVersion": "to version",
+      "warningUndo": "Changes after this version will be lost.",
+      "confirmTitle": "Rollback Contract",
+      "typeToConfirm": "Type",
+      "toConfirmSuffix": "to confirm.",
+      "inputMismatch": "Please type 'rollback' to confirm.",
       "errorMessage": "Failed to rollback contract",
       "successMessage": "Successfully rolled back {{contractName}}"
     }
@@ -693,7 +721,40 @@
     "versionsTab": "Versions",
     "viewDiff": "View Diff",
     "yamlInvalidError": "Invalid YAML format",
-    "yamlRepresentation": "YAML Representation"
+    "yamlRepresentation": "YAML Representation",
+    "activeDataProducts": "Active Data Products",
+    "activeConsumers": "Active Consumers",
+    "contractMetadata": "Contract Metadata",
+    "statusOwnership": "Status & Ownership",
+    "currentVersion": "Current Version",
+    "created": "Created",
+    "lastUpdated": "Last Updated",
+    "contractOwner": "Contract Owner",
+    "purposeLabel": "Purpose",
+    "limitationsLabel": "Limitations",
+    "usageLabel": "Usage",
+    "consumerName": "Consumer Name",
+    "lastAccessed": "Last Accessed",
+    "noActiveConsumers": "No active consumers found.",
+    "noActiveDataProducts": "No data products are linked to this contract.",
+    "activeDataProductsSubtitle": "Data products currently using this contract as their governing schema.",
+    "totalProducts": "Total Products",
+    "running": "Running",
+    "stoppedError": "Stopped / Error",
+    "totalConsumers": "Total Consumers",
+    "dataProduct": "Data Product",
+    "pipeline": "Pipeline",
+    "consumers": "Consumers",
+    "lastRun": "Last Run",
+    "version": "Version",
+    "schemaFields": "Schema Fields",
+    "fieldDescriptions": "Field Descriptions",
+    "logicalType": "Logical Type",
+    "physicalTypeProp": "Physical Type",
+    "nullable": "Nullable",
+    "totalVersions": "Total Versions",
+    "previous": "Previous",
+    "released": "Released"
   },
   "dataContractHistory": {
     "loading": "Loading versions...",
@@ -1318,6 +1379,7 @@
     "of": "of",
     "page": "page",
     "prev": "Prev",
+    "results": "results",
     "showing": "Showing"
   },
   "periods": {

@@ -317,7 +317,7 @@
     "selectStartDate": "Sélectionner la date de début",
     "startDate": "Date de début",
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
-    "viewDetails": "Voir les détails",
+    "viewDetails": "Voir le Contrat",
     "visualizationType": "Type de Visualisation"
   },
   "chatbot": {
@@ -359,7 +359,10 @@
   "contractCard": {
     "consumer": "Consommateur",
     "consumers": "Consommateurs",
-    "noConsumers": "Aucun Consommateur"
+    "noConsumers": "Aucun Consommateur",
+    "owner": "Propriétaire",
+    "version": "Version",
+    "viewDetails": "Voir le Contrat"
   },
   "createProduct": {
     "addDataDesc": "Pour créer un produit de données, vous devez spécifier toutes les caractéristiques",
@@ -427,6 +430,7 @@
   "dataContract": {
     "addDataContract": {
       "addButton": "Créer un Contrat de Données",
+      "createContractButton": "Créer un Contrat de Données",
       "addConstraintButton": "Ajouter une contrainte",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
       "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.",
@@ -568,8 +572,11 @@
         "propertyName": "Saisir le nom de la propriété",
         "purpose": "Décrire l'objectif...",
         "sampleData": "Saisir une valeur {{type}}",
-        "usage": "Décrire l'utilisation..."
+        "usage": "Décrire l'utilisation...",
+        "selectStatus": "Sélectionner le statut...",
+        "selectPhysicalType": "Sélectionner le type..."
       },
+      "qualityCheckSelectLevelLabel": "Sélectionner le niveau...",
       "propertiesLabel": "Propriétés",
       "qualityCheckConstraintsLabel": "Contraintes",
       "qualityCheckLevelLabel": "Niveau",
@@ -602,7 +609,8 @@
       "steps": {
         "basicInfo": "Informations de Base",
         "sampleData": "Données d'Exemple",
-        "schema": "Schéma"
+        "schema": "Schéma",
+        "qualityChecks": "Contrôles Qualité"
       },
       "subtitle": "Définissez votre structure de données et gouvernance",
       "successMessage": "Contrat de données créé avec succès.",
@@ -626,21 +634,41 @@
     "deleteDataContract": {
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
-      "confirmDel": "Confirmer la suppression",
-      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+      "confirmDel": "Supprimer le Contrat",
+      "textDel": "Cette action supprimera définitivement le contrat et toutes ses versions.",
+      "cannotUndo": "Cette action est irréversible.",
+      "typeToConfirm": "Tapez",
+      "toConfirm": "pour confirmer.",
+      "nameMismatch": "Veuillez taper 'delete' pour confirmer.",
+      "cancelButton": "Annuler",
+      "deleteButton": "Supprimer le Contrat"
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
-    "noContractsFoundMessage": "Aucun contrat trouvé...",
+    "noContractsFoundMessage": "Aucun contrat trouvé",
     "noQualityChecks": "Pas de vérifications de qualité définies",
-    "noSearchResults": "Aucun résultat de recherche pour \"{{searchTerm}}\"",
+    "noSearchResults": "Aucun résultat pour \"{{searchQuery}}\"",
     "getStartedCreating": "Commencez par créer un contrat de données",
+    "tryDifferentSearch": "Essayez un autre terme de recherche.",
+    "searchPlaceholder": "Rechercher des contrats de données par nom",
+    "pageTitle": "Contrats de Données",
+    "pageSubtitle": "Gérez et explorez votre écosystème de contrats de données.",
+    "noSharedContracts": "Aucun contrat n'a encore été partagé avec vous.",
+    "tabs": {
+      "mine": "Mes Contrats",
+      "shared": "Partagés avec moi"
+    },
     "rollback": {
-      "buttonText": "Restaurer cette version",
+      "buttonText": "Restaurer",
       "cancelButton": "Annuler",
       "confirmButton": "Restaurer",
-      "confirmMessage": "Êtes-vous sûr de vouloir restaurer cette version ? Cela remplacera la version actuelle par celle sélectionnée.",
-      "confirmTitle": "Confirmer la restauration",
+      "confirmMessage": "Cela va restaurer",
+      "toVersion": "à la version",
+      "warningUndo": "Les modifications après cette version seront perdues.",
+      "confirmTitle": "Restaurer le contrat",
+      "typeToConfirm": "Tapez",
+      "toConfirmSuffix": "pour confirmer.",
+      "inputMismatch": "Veuillez taper 'rollback' pour confirmer.",
       "errorMessage": "Échec de la restauration du contrat",
       "successMessage": "Retourné avec succès {{contractName}}"
     }
@@ -691,7 +719,40 @@
     "versionsTab": "Versions",
     "viewDiff": "Voir les différences",
     "yamlInvalidError": "Format YAML invalide",
-    "yamlRepresentation": "Représentation YAML"
+    "yamlRepresentation": "Représentation YAML",
+    "activeDataProducts": "Produits de données actifs",
+    "activeConsumers": "Consommateurs actifs",
+    "contractMetadata": "Métadonnées du contrat",
+    "statusOwnership": "Statut & Propriété",
+    "currentVersion": "Version actuelle",
+    "created": "Créé",
+    "lastUpdated": "Dernière mise à jour",
+    "contractOwner": "Propriétaire du contrat",
+    "purposeLabel": "Objectif",
+    "limitationsLabel": "Limitations",
+    "usageLabel": "Utilisation",
+    "consumerName": "Nom du consommateur",
+    "lastAccessed": "Dernier accès",
+    "noActiveConsumers": "Aucun consommateur actif trouvé.",
+    "noActiveDataProducts": "Aucun produit de données n'est lié à ce contrat.",
+    "activeDataProductsSubtitle": "Produits de données utilisant actuellement ce contrat comme schéma directeur.",
+    "totalProducts": "Total des produits",
+    "running": "En cours",
+    "stoppedError": "Arrêté / Erreur",
+    "totalConsumers": "Total des consommateurs",
+    "dataProduct": "Produit de données",
+    "pipeline": "Pipeline",
+    "consumers": "Consommateurs",
+    "lastRun": "Dernière exécution",
+    "version": "Version",
+    "schemaFields": "Champs du schéma",
+    "fieldDescriptions": "Descriptions des champs",
+    "logicalType": "Type logique",
+    "physicalTypeProp": "Type physique",
+    "nullable": "Nullable",
+    "totalVersions": "Versions totales",
+    "previous": "Précédent",
+    "released": "Publié"
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
@@ -1320,6 +1381,7 @@
     "of": "sur",
     "page": "page",
     "prev": "Précédent",
+    "results": "résultats",
     "showing": "Montrant"
   },
   "periods": {

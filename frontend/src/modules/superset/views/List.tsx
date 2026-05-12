@@ -6,7 +6,7 @@ import { Button } from '@tremor/react';
 import getConfig from 'next/config';
 import { useSearch } from '@/common/context/SearchContext';
 import { useDebounce } from 'use-debounce';
-import { RiSearchLine } from 'react-icons/ri';
+
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 

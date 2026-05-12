@@ -14,6 +14,8 @@ import os
 from email.mime.text import MIMEText
 from enum import Enum
 from organization.views import UserRole
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 
 # Create your views here.
@@ -25,6 +27,16 @@ class TeamsView(APIView):
         "DELETE": "team:remove"
     }
     
+    @swagger_auto_schema(
+        operation_summary="List teams or get a specific team",
+        operation_description="Returns all teams the current user belongs to, or the subgroups of a specific team by ID.",
+        tags=["Teams"],
+        responses={
+            200: openapi.Response(description="Team or list of teams"),
+            404: "No organization group found",
+            500: "Internal server error",
+        },
+    )
     def get(self, request, id=None):
         def list_subgroups(group_id):
             """recursively list all subgroups of a given group"""
@@ -91,6 +103,25 @@ class TeamsView(APIView):
 
                 
 
+    @swagger_auto_schema(
+        operation_summary="Create a team",
+        operation_description="Creates a new Keycloak group (team) under the specified organization, assigns the given user as team admin.",
+        tags=["Teams"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['team_admin_id', 'team_name', 'organization_name'],
+            properties={
+                'team_admin_id': openapi.Schema(type=openapi.TYPE_STRING),
+                'team_name': openapi.Schema(type=openapi.TYPE_STRING),
+                'organization_name': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: openapi.Response(description="Created team"),
+            400: "Missing or invalid fields",
+            500: "Internal server error",
+        },
+    )
     def post(self, request):
         try:
             if 'team_admin_id' not in request.data and 'team_name' not in request.data and 'organization_name' not in request.data:
@@ -148,6 +179,16 @@ class TeamsView(APIView):
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)
 
+    @swagger_auto_schema(
+        operation_summary="Delete a team",
+        operation_description="Deletes a Keycloak group (team) by ID.",
+        tags=["Teams"],
+        responses={
+            200: "Team deleted successfully",
+            400: "Team ID required",
+            500: "Internal server error",
+        },
+    )
     def delete(self, request, id):
         '''
         endpoint for deleting a team by its ID
@@ -167,6 +208,26 @@ class TeamsView(APIView):
         except Exception as e:
             return JsonResponse({"error": f"internal server error while deleting a team, {e}"}, status=500)
     
+    @swagger_auto_schema(
+        operation_summary="Update a team",
+        operation_description="Updates the team's name and/or admin user in Keycloak.",
+        tags=["Teams"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['new_team_name', 'new_admin_id'],
+            properties={
+                'new_team_name': openapi.Schema(type=openapi.TYPE_STRING),
+                'new_admin_id': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: openapi.Response(description="Updated team"),
+            400: "Invalid input",
+            403: "Forbidden — cannot reassign admin",
+            404: "Team not found",
+            500: "Internal server error",
+        },
+    )
     def put(self, request, id=None):
         """
             update the team using id (team id) as param, new_team_name and new_admin_id in the body
@@ -255,6 +316,15 @@ class TeamMemberManagement(APIView):
         "POST": "user:add",
         "DELETE": "users:delete"
     }
+    @swagger_auto_schema(
+        operation_summary="Get team members",
+        operation_description="Returns all members of a specific team with their roles, or lists all team groups.",
+        tags=["Teams"],
+        responses={
+            200: openapi.Response(description="Team members or team list"),
+            500: "Internal server error",
+        },
+    )
     def get(self, request, id=None):
         try:
             admin = get_keycloak_admin()
@@ -343,6 +413,23 @@ class TeamMemberManagement(APIView):
         except Exception as e:
             return JsonResponse({"error": f"internal server error while retreiving users with realm roles, {e}"}, status=500)
         
+    @swagger_auto_schema(
+        operation_summary="Add a user to a team",
+        operation_description="Adds the specified user to the specified Keycloak group (team).",
+        tags=["Teams"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['user_id'],
+            properties={
+                'user_id': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: "User added to team",
+            400: "User ID required",
+            500: "Internal server error",
+        },
+    )
     def post(self, request, id):
         '''completely create user with roles and realm roles and assign it to the current team (as a member)'''
         try:
@@ -381,6 +468,24 @@ class TeamMemberManagement(APIView):
         except Exception as e:
             return JsonResponse({"error": f"internal server error while creating user, {e}"}, status=500)
 
+    @swagger_auto_schema(
+        operation_summary="Remove a user from a team",
+        operation_description="Removes the specified user from a Keycloak team group. Respects policy team protection rules.",
+        tags=["Teams"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['user_id'],
+            properties={
+                'user_id': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: "User removed from team",
+            400: "User ID required",
+            403: "Removal not allowed",
+            500: "Internal server error",
+        },
+    )
     def delete(self, request, team_id=None):
         try:
             keycloak_admin = get_keycloak_admin()
@@ -409,6 +514,12 @@ class TeamUsers(APIView):
         "GET": "team:read", # get free team admins
     }
     
+    @swagger_auto_schema(
+        operation_summary="List available team admin candidates",
+        operation_description="Returns all users with the `team_admin` role who are not yet assigned to any team.",
+        tags=["Teams"],
+        responses={200: openapi.Response(description="List of eligible team admins")},
+    )
     def get(self, request):
         try:
             admin = get_keycloak_admin()
@@ -426,6 +537,12 @@ class TeamUsers(APIView):
             return JsonResponse({"error": f"error when listing users with organization, super admin and team admin roles/ {e}"}, status=500)
 
 class CurrentUserTeamsView(APIView):
+    @swagger_auto_schema(
+        operation_summary="Get current user's teams",
+        operation_description="Returns all Keycloak groups (teams) the current user is a member of.",
+        tags=["Teams"],
+        responses={200: openapi.Response(description="List of teams")},
+    )
     def get(self, request):
         """
         Retrieve the list of teams that the current user is a part of
@@ -446,6 +563,16 @@ class AddTeamMembers(APIView):
         "PUT": "user:add",
     }
     
+    @swagger_auto_schema(
+        operation_summary="Search users available to add to a team",
+        operation_description="Returns standard users not already in any team. Supports optional `search` query param to filter by username or email.",
+        tags=["Teams"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'search': openapi.Schema(type=openapi.TYPE_STRING, description="Filter by username or email")},
+        ),
+        responses={200: openapi.Response(description="List of available users")},
+    )
     def post(self, request):
         try:
             search_query = request.data.get("search", "").strip().lower()
@@ -480,6 +607,23 @@ class AddTeamMembers(APIView):
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)
     
+    @swagger_auto_schema(
+        operation_summary="Add members to a team",
+        operation_description="Adds a list of users to the specified Keycloak team group.",
+        tags=["Teams"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['user_ids', 'team_id'],
+            properties={
+                'user_ids': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING)),
+                'team_id': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: "Users added to team",
+            500: "Internal server error",
+        },
+    )
     def put(self, request):
         keycloak_admin = get_keycloak_admin()
         try:

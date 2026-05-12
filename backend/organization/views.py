@@ -12,6 +12,8 @@ from enum import Enum
 from data_product.models import DataProduct
 from data_contract.models import DataContract
 from access_request.models import AccessRequest
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -22,6 +24,15 @@ class OrganizationsView(APIView):
         "DELETE": "organization:remove"
     }
     
+    @swagger_auto_schema(
+        operation_summary="List organizations or get a specific organization",
+        operation_description="Without ID: lists all Keycloak groups (organizations) with their first member as admin. With ID: returns the organization's admin, teams, and name.",
+        tags=["Organizations"],
+        responses={
+            200: openapi.Response(description="Organization data"),
+            404: "Organization not found",
+        },
+    )
     def get(self, request, id=None):
         '''Endpoint for listing all the Organizations in Speedymesh'''
         current_user = request.current_user
@@ -65,6 +76,11 @@ class OrganizationsView(APIView):
             
             return Response(data)
 
+    @swagger_auto_schema(
+        operation_summary="Create an organization",
+        tags=["Organizations"],
+        responses={200: "Organization created", 400: "Invalid data"},
+    )
     def post(self, request):
         '''
             Endpoint for creating an organization
@@ -119,6 +135,25 @@ class OrganizationsView(APIView):
 
         return Response({"message": "organization created successfully and user assigned."}, status=201)
     
+    @swagger_auto_schema(
+        operation_summary="Update an organization",
+        operation_description="Updates the organization's name and/or admin user in Keycloak.",
+        tags=["Organizations"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['organization_name', 'organization_admin'],
+            properties={
+                'organization_name': openapi.Schema(type=openapi.TYPE_STRING),
+                'organization_admin': openapi.Schema(type=openapi.TYPE_STRING, description="New admin user ID"),
+            }
+        ),
+        responses={
+            200: openapi.Response(description="Updated organization"),
+            400: "Invalid input",
+            403: "Cannot reassign admin",
+            500: "Update error",
+        },
+    )
     def put(self, request, id):
         try:
             admin = get_keycloak_admin()
@@ -167,6 +202,16 @@ class OrganizationsView(APIView):
             return JsonResponse({"error": "error when updating group"}, status=500)
         return JsonResponse({"message": group})
     
+    @swagger_auto_schema(
+        operation_summary="Delete an organization",
+        operation_description="Deletes a Keycloak group (organization) and revokes the admin's organization_admin role.",
+        tags=["Organizations"],
+        responses={
+            200: "Organization deleted successfully",
+            400: "Organization ID required or unauthorized",
+            404: "Organization not found",
+        },
+    )
     def delete(self, request, id):
         '''
         endpoint for deleting an organization
@@ -207,6 +252,12 @@ class OrganizationUsers(APIView):
         "GET": "organization:read",
     }
     
+    @swagger_auto_schema(
+        operation_summary="List organization admin users",
+        operation_description="Returns all users who have the `organization_admin` realm role.",
+        tags=["Organizations"],
+        responses={200: openapi.Response(description="List of organization admin users")},
+    )
     def get(self, request):
         try:
             admin = get_keycloak_admin()
@@ -227,6 +278,17 @@ class UserRealmRole(APIView):
         "GET": "user:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get current user's realm role",
+        operation_description="Returns the most privileged realm role of the currently authenticated user.",
+        tags=["Organizations"],
+        responses={
+            200: openapi.Response(description="User role data"),
+            400: "User ID missing",
+            404: "No roles found",
+            500: "Internal server error",
+        },
+    )
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
         
@@ -260,6 +322,15 @@ class UserRealmRole(APIView):
 
 
 class OrganizationMap(APIView):
+    @swagger_auto_schema(
+        operation_summary="Get organization data map",
+        operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements.",
+        tags=["Organizations"],
+        responses={
+            200: openapi.Response(description="Organization map with agreements"),
+            404: "No organizations found",
+        },
+    )
     def get(self, request):
         keycloak_admin = get_keycloak_admin()
         groups = keycloak_admin.get_groups()

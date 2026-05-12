@@ -7,14 +7,7 @@ import type { Description, TeamMember } from '../interface';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
-import {
-  FileText,
-  ShieldCheck,
-  Users,
-  AlertCircle,
-  GitBranch,
-  Trash2,
-} from 'lucide-react';
+import { Eye, Trash2, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 
@@ -27,6 +20,12 @@ interface ContractCardProps {
   team: TeamMember[];
 }
 
+const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
+  active:     { bg: '#DCFCE7', text: '#56A09A' },
+  draft:      { bg: '#F3F4F6', text: '#6B7280' },
+  deprecated: { bg: '#FEF3C7', text: '#D97706' },
+};
+
 export default function ContractCard({
   id,
   title,
@@ -37,23 +36,28 @@ export default function ContractCard({
 }: ContractCardProps) {
   const { t } = useTranslation();
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [deleteInput, setDeleteInput] = useState('');
   const [deleteDataContract] = useDeleteDataContractMutation();
   const router = useRouter();
-  const owner = team.find((member: TeamMember) => member.role === 'owner');
+  const owner = team.find((m: TeamMember) => m.role === 'owner');
   const currentUserId = useSelector(selectCurrentUserId);
   const isOwner = owner?.userID === currentUserId;
 
-  const triggerDeleteConfirmation = (
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    e.stopPropagation();
+  const openDelete = () => {
+    setDeleteInput('');
     setShowDeleteConfirmation(true);
   };
 
+  const closeDelete = () => {
+    setDeleteInput('');
+    setShowDeleteConfirmation(false);
+  };
+
   const handleDelete = async () => {
+    if (deleteInput !== title) return;
     try {
       await deleteDataContract(id).unwrap();
-      setShowDeleteConfirmation(false);
+      closeDelete();
       toast.success(
         t('dataContract.deleteDataContract.deleteDataContractSuccess')
       );
@@ -64,19 +68,12 @@ export default function ContractCard({
     }
   };
 
-  const navigateToDetails = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    router.push(`/data-contracts/${id}`);
-  };
-
   const { data: dataProductsResponse } = useListDataProductsQuery({
     page: 1,
     filter: 'All',
     tab: '1',
   });
 
-  // Todo: implementation should be done in the backend
-  // Please use the field data-contract.consumers (still not implemented yes!) instead of iterating over all the data products
   const dataProducts = dataProductsResponse?.resources;
   const consumerCount = dataProducts
     ? dataProducts.filter(
@@ -88,134 +85,178 @@ export default function ContractCard({
       ).length
     : 0;
 
+  const badge = STATUS_BADGE[status] ?? STATUS_BADGE.draft;
+  const canDelete = deleteInput.toLowerCase() === 'delete';
+
   return (
     <div
-      className="relative flex h-full w-full flex-col rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md"
+      className="bg-white rounded-[8px] border border-[#EBE6E8] flex flex-col"
       data-testid="dc-card"
     >
-      <div onClick={navigateToDetails} className="cursor-pointer">
-        <div className="flex items-start justify-between">
-          <h2
-            className="truncate pr-10 text-2xl font-medium text-gray-800"
+      {/* ── Content area ── */}
+      <div className="px-[25px] pt-[25px]">
+        {/* Row 0 · name + status badge */}
+        <div className="flex items-start justify-between gap-3">
+          <h3
+            className="text-[18px] font-bold leading-7 text-[#0B0B0B] min-h-[56px]"
             title={title}
           >
             {title}
-          </h2>
-          {isOwner && (
-            <button
-              onClick={triggerDeleteConfirmation}
-              className="absolute right-6 top-6 rounded-md p-1 text-red-500 outline-none transition-colors duration-200 hover:bg-red-50 hover:text-red-600 focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-              aria-label="Delete contract"
-              data-testid="dc-delete-button"
-            >
-              <Trash2 className="h-6 w-6" />
-            </button>
-          )}
-        </div>
-        <p className="text-sm text-gray-500">{owner?.username}</p>
-
-        <div className="space-y-2 py-4">
-          <div
-            className={`flex w-full items-center justify-center gap-x-2 rounded-md px-3 py-2 text-xs font-medium ${
-              status === 'draft'
-                ? 'bg-gray-100 text-gray-600'
-                : 'bg-primary-100 text-primary-700' // Primary variant for active status
-            }`}
+          </h3>
+          <span
+            className="text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 capitalize"
+            style={{ backgroundColor: badge.bg, color: badge.text }}
           >
-            {status === 'draft' ? (
-              <FileText className="h-4 w-4" />
-            ) : (
-              <ShieldCheck className="h-4 w-4" />
-            )}
-            <span>{status}</span>
-          </div>
+            {status}
+          </span>
+        </div>
 
-          <div className="flex w-full items-center justify-center gap-x-2 rounded-md bg-primary-50 py-2 text-xs font-medium text-primary-600">
-            <Users className="h-4 w-4" />
-            <span>
-              {consumerCount > 0
-                ? consumerCount > 1
-                  ? t('contractCard.consumers')
-                  : t('contractCard.consumer')
-                : t('contractCard.noConsumers')}
-            </span>
-          </div>
-
-          <div className="flex items-center rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-            <AlertCircle className="mr-2 h-5 w-5 text-amber-500" />
-            <span>{description.purpose}</span>
-          </div>
-
-          <div className="flex items-center p-1 text-xs text-gray-600">
-            <GitBranch className="mr-2 h-5 w-5 text-gray-400" />
-            <span>{version}</span>
-          </div>
+        {/* Rows 1-3 · metadata */}
+        <div className="mt-4 space-y-4">
+          <p className="text-[14px] leading-5">
+            <span className="font-bold text-[#0B0B0B]">
+              {t('contractCard.owner')}:
+            </span>{' '}
+            <span className="text-[#717171]">{owner?.username ?? '—'}</span>
+          </p>
+          <p className="text-[14px] leading-5">
+            <span className="font-bold text-[#0B0B0B]">
+              {t('contractCard.consumers')}:
+            </span>{' '}
+            <span className="text-[#717171]">{consumerCount}</span>
+          </p>
+          <p className="text-[14px] leading-5">
+            <span className="font-bold text-[#0B0B0B]">
+              {t('contractCard.version')}:
+            </span>{' '}
+            <span className="text-[#717171]">{version}</span>
+          </p>
         </div>
       </div>
 
+      {/* ── Footer · View button + delete icon (owner only) ── */}
+      <div className="px-[25px] pb-[25px] pt-4 mt-auto flex items-center gap-2">
+        <button
+          onClick={() => router.push(`/data-contracts/${id}`)}
+          className="flex-1 flex items-center justify-center gap-2 h-9 bg-[#56A09A] hover:bg-[#4a908a] text-white text-[14px] font-medium rounded-[6px] transition-colors"
+        >
+          <Eye className="w-4 h-4" />
+          {t('contractCard.viewDetails')}
+        </button>
+
+        {isOwner && (
+          <button
+            onClick={openDelete}
+            className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#EBE6E8] rounded-[6px] text-[#717171] hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
+            aria-label="Delete contract"
+            data-testid="dc-delete-button"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* ── Delete confirmation dialog ── */}
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"
           className="fixed inset-0 z-50 overflow-y-auto"
-          onClose={setShowDeleteConfirmation}
+          onClose={closeDelete}
         >
-          <div className="min-h-screen px-4 text-center">
+          <div className="min-h-screen px-4 flex items-center justify-center">
+            {/* Backdrop */}
             <Transition.Child
               as={Fragment}
-              enter="ease-out duration-300"
+              enter="ease-out duration-200"
               enterFrom="opacity-0"
               enterTo="opacity-100"
-              leave="ease-in duration-200"
+              leave="ease-in duration-150"
               leaveFrom="opacity-100"
               leaveTo="opacity-0"
             >
-              <Dialog.Overlay className="fixed inset-0 bg-black opacity-30" />
+              <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
             </Transition.Child>
 
-            <span
-              className="inline-block h-screen align-middle"
-              aria-hidden="true"
-            >
-              &#8203;
-            </span>
+            {/* Panel */}
             <Transition.Child
               as={Fragment}
-              enter="ease-out duration-300"
+              enter="ease-out duration-200"
               enterFrom="opacity-0 scale-95"
               enterTo="opacity-100 scale-100"
-              leave="ease-in duration-200"
+              leave="ease-in duration-150"
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <div className="my-8 inline-block w-full max-w-md transform overflow-hidden rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
+              <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center">
+
+                {/* Icon */}
+                <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-5">
+                  <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-red-600" />
+                  </div>
+                </div>
+
+                {/* Title */}
                 <Dialog.Title
                   as="h3"
-                  className="text-lg font-medium leading-6 text-gray-900"
+                  className="text-[20px] font-bold text-[#0B0B0B] mb-2"
                 >
                   {t('dataContract.deleteDataContract.confirmDel')}
                 </Dialog.Title>
-                <div className="mt-2">
-                  <p className="text-sm text-gray-500">
-                    {t('dataContract.deleteDataContract.textDel')}
-                  </p>
+
+                {/* Subtitle */}
+                <p className="text-[14px] text-[#717171] leading-6 mb-6">
+                  {t('dataContract.deleteDataContract.textDel')}{' '}
+                  <span className="font-semibold text-[#0B0B0B]">
+                    {t('dataContract.deleteDataContract.cannotUndo')}
+                  </span>
+                </p>
+
+                {/* Type-to-confirm input */}
+                <div className="w-full mb-6 text-left">
+                  <label className="block text-[13px] font-medium text-[#717171] mb-1.5">
+                    {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
+                    <span className="font-bold text-[#0B0B0B]">
+                      &quot;delete&quot;
+                    </span>{' '}
+                    {t('dataContract.deleteDataContract.toConfirm')}
+                  </label>
+                  <input
+                    type="text"
+                    value={deleteInput}
+                    onChange={(e) => setDeleteInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && canDelete && handleDelete()}
+                    placeholder="delete"
+                    autoFocus
+                    className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-colors"
+                    data-testid="dc-delete-input"
+                  />
+                  {deleteInput.length > 0 && !canDelete && (
+                    <p className="mt-1.5 text-[12px] text-red-500">
+                      {t('dataContract.deleteDataContract.nameMismatch')}
+                    </p>
+                  )}
                 </div>
 
-                <div className="mt-4 flex justify-end space-x-2">
+                {/* Action buttons */}
+                <div className="flex w-full gap-3">
                   <button
                     type="button"
-                    className="inline-flex justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-200 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                    onClick={handleDelete}
-                    data-testid="dc-confirm-delete"
+                    onClick={closeDelete}
+                    className="flex-1 h-[42px] border border-[#EBE6E8] rounded-[8px] text-[14px] font-medium text-[#717171] hover:bg-gray-50 transition-colors"
+                    data-testid="dc-cancel-delete"
                   >
-                    Delete
+                    {t('dataContract.deleteDataContract.cancelButton') || 'Cancel'}
                   </button>
                   <button
                     type="button"
-                    className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-                    onClick={() => setShowDeleteConfirmation(false)}
-                    data-testid="dc-cancel-delete"
+                    onClick={handleDelete}
+                    disabled={!canDelete}
+                    className="flex-1 h-[42px] bg-red-600 hover:bg-red-700 disabled:bg-red-200 disabled:cursor-not-allowed text-white rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center gap-2"
+                    data-testid="dc-confirm-delete"
                   >
-                    Cancel
+                    <Trash2 className="w-4 h-4" />
+                    {t('dataContract.deleteDataContract.deleteButton') || 'Delete'}
                   </button>
                 </div>
               </div>

@@ -34,7 +34,7 @@ interface EditDataProductProps {
   isOpen: boolean;
   onClose: () => void;
   formDataInput: Partial<DataProductCreateUpdateRequest>;
-  refetch: () => void;
+  refetch: VoidFunction;
 }
 
 type Tag = {

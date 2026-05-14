@@ -3,7 +3,17 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Check, X, Plus } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  X,
+  Plus,
+  FileText,
+  Database,
+  Table2,
+  ShieldCheck,
+} from 'lucide-react';
 import { useDebounce } from 'use-debounce';
 
 import {
@@ -40,6 +50,30 @@ const STEP_LABELS = [
   'dataContract.addDataContract.steps.sampleData',
   'dataContract.addDataContract.steps.qualityChecks',
 ] as const;
+
+const STEP_META = [
+  {
+    icon: FileText,
+    title: 'Contract Details',
+    subtitle: 'Set the name, status and description of your data contract.',
+  },
+  {
+    icon: Database,
+    title: 'Schema Definition',
+    subtitle: 'Define the data object and its field properties.',
+  },
+  {
+    icon: Table2,
+    title: 'Sample Data',
+    subtitle: 'Add example rows to validate your schema structure.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Quality Checks',
+    subtitle:
+      'Optionally define SQL rules to enforce data quality. You can skip this step.',
+  },
+];
 
 export const AddDataContract = ({
   panelState,
@@ -251,8 +285,7 @@ export const AddDataContract = ({
           ...prev,
           schema: {
             ...prev.schema,
-            quality:
-              prev.schema.quality?.filter((_, i) => i !== qcIndex) || [],
+            quality: prev.schema.quality?.filter((_, i) => i !== qcIndex) || [],
           },
         };
       }
@@ -520,51 +553,66 @@ export const AddDataContract = ({
         </div>
 
         {/* Stepper */}
-        <div className="px-6 py-4 border-b border-gray-100">
-          <div className="flex items-center justify-between max-w-lg mx-auto">
+        <div className="px-8 py-5 border-b border-[#EBE6E8]">
+          <div className="flex items-start justify-between max-w-xl mx-auto">
             {stepLabels.map((label, index) => {
               const isActive = index === currentStep;
               const wasVisited = visitedSteps.has(index);
               const isCompleted =
                 index < currentStep || (wasVisited && isStepValid(index));
+              const isClickable = isCompleted && !isActive;
 
               return (
-                <div key={index} className="flex items-center flex-1">
-                  <div className="flex flex-col items-center">
+                <div key={index} className="flex items-start flex-1">
+                  {/* Step node */}
+                  <button
+                    type="button"
+                    disabled={!isClickable}
+                    onClick={() => isClickable && setCurrentStep(index)}
+                    className="flex flex-col items-center gap-2 group focus:outline-none"
+                  >
+                    {/* Circle */}
                     <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold border-2 transition-all duration-200 ${
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold border-2 transition-all duration-200 ${
                         isCompleted
-                          ? 'bg-primary border-primary text-white'
+                          ? 'bg-[#56A09A] border-[#56A09A] text-white shadow-sm'
                           : isActive
-                            ? 'bg-primary border-primary text-white'
-                            : 'bg-white border-gray-300 text-gray-400'
-                      }`}
+                            ? 'bg-white border-[#56A09A] text-[#56A09A] shadow-sm'
+                            : 'bg-white border-[#EBE6E8] text-[#717171]'
+                      } ${isClickable ? 'cursor-pointer group-hover:shadow-md group-hover:scale-105' : 'cursor-default'}`}
                     >
                       {isCompleted && !isActive ? (
                         <Check className="w-4 h-4" />
                       ) : (
-                        <span>{index + 1}</span>
+                        <span className="text-[14px]">{index + 1}</span>
                       )}
                     </div>
+
+                    {/* Label */}
                     <span
-                      className={`mt-1.5 text-xs font-medium text-center leading-tight whitespace-nowrap ${
+                      className={`text-[12px] font-medium text-center leading-tight whitespace-nowrap transition-colors ${
                         isActive
-                          ? 'text-primary'
+                          ? 'text-[#56A09A]'
                           : isCompleted
-                            ? 'text-gray-700'
-                            : 'text-gray-400'
+                            ? isClickable
+                              ? 'text-[#0B0B0B] group-hover:text-[#56A09A]'
+                              : 'text-[#0B0B0B]'
+                            : 'text-[#717171]'
                       }`}
                     >
                       {label}
                     </span>
-                  </div>
+                  </button>
 
+                  {/* Connector line */}
                   {index < totalSteps - 1 && (
-                    <div
-                      className={`flex-1 h-0.5 mx-2 mb-5 rounded-full transition-all duration-300 ${
-                        index < currentStep ? 'bg-primary' : 'bg-gray-200'
-                      }`}
-                    />
+                    <div className="flex-1 mx-3 mt-5">
+                      <div
+                        className={`h-[2px] rounded-full transition-all duration-300 ${
+                          index < currentStep ? 'bg-[#56A09A]' : 'bg-[#EBE6E8]'
+                        }`}
+                      />
+                    </div>
                   )}
                 </div>
               );
@@ -582,6 +630,26 @@ export const AddDataContract = ({
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.2 }}
             >
+              {/* Step context header */}
+              {(() => {
+                const meta = STEP_META[currentStep];
+                const Icon = meta.icon;
+                return (
+                  <div className="flex items-center gap-3 mb-5 pb-5 border-b border-[#EBE6E8]">
+                    <div className="w-9 h-9 rounded-[8px] bg-[#56A09A]/10 flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-4.5 h-4.5 text-[#56A09A]" />
+                    </div>
+                    <div>
+                      <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
+                        {meta.title}
+                      </p>
+                      <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
+                        {meta.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
               {currentStep === 0 && (
                 <div data-testid="dc-step-basic">
                   <BasicInfoForm
@@ -670,11 +738,11 @@ export const AddDataContract = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-[#EBE6E8] bg-white">
           <button
             onClick={prevStep}
             disabled={currentStep === 0}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-1.5 h-[34px] px-4 border border-[#EBE6E8] hover:bg-gray-50 text-[#717171] disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
             data-testid="dc-prev"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -684,7 +752,7 @@ export const AddDataContract = ({
           <div className="flex items-center gap-3">
             <button
               onClick={handleClosePanel}
-              className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 transition-colors"
+              className="h-[34px] px-4 text-[13px] text-[#717171] hover:text-[#0B0B0B] transition-colors"
               data-testid="dc-cancel"
             >
               {t('dataContract.addDataContract.buttons.cancel')}
@@ -694,7 +762,7 @@ export const AddDataContract = ({
               <button
                 onClick={() => handleSubmit(handleSave)()}
                 disabled={!isFormValid()}
-                className="flex items-center gap-1.5 px-5 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid="dc-create"
               >
                 <Check className="w-4 h-4" />
@@ -704,7 +772,7 @@ export const AddDataContract = ({
               <button
                 onClick={nextStep}
                 disabled={!isStepValid(currentStep)}
-                className="flex items-center gap-1.5 px-5 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="flex items-center gap-1.5 h-[34px] px-5 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
                 data-testid="dc-next"
               >
                 {t('dataContract.addDataContract.buttons.next')}

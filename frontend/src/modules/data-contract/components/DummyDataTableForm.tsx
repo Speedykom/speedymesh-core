@@ -29,13 +29,13 @@ export const DummyDataTableForm = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-gray-700">
+        <p className="text-[13px] font-medium text-[#0B0B0B]">
           {t('dataContract.addDataContract.sections.sampleData')}
         </p>
         <button
           onClick={addDummyRow}
           disabled={dummyRows.length >= 10}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary border border-primary rounded-md hover:bg-primary hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="flex items-center gap-1.5 h-[30px] px-3 border border-[#56A09A] text-[#56A09A] hover:bg-[#56A09A] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
           data-testid="dc-sample-add-row"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -45,35 +45,35 @@ export const DummyDataTableForm = ({
 
       {formData.schema.properties.length > 0 ? (
         <div
-          className="border border-gray-200 rounded-lg overflow-hidden"
+          className="border border-[#EBE6E8] rounded-[8px] overflow-hidden"
           data-testid="dc-sample-table"
         >
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50">
+              <thead className="bg-[#f9fafb]">
                 <tr>
                   {formData.schema.properties.map((prop) => (
                     <th
                       key={prop.name}
-                      className="text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap min-w-[140px]"
+                      className="text-left px-4 py-3 text-[12px] font-medium text-[#717171] whitespace-nowrap min-w-[140px]"
                     >
                       {prop.name}{' '}
-                      <span className="font-normal text-gray-400">
+                      <span className="font-normal text-[#717171]/60">
                         ({prop.logicalType.toUpperCase()})
                       </span>
                     </th>
                   ))}
-                  <th className="px-4 py-3 font-medium text-gray-600 text-center w-16">
+                  <th className="px-4 py-3 text-[12px] font-medium text-[#717171] text-center w-16">
                     {t('dataContract.addDataContract.labels.actions')}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#EBE6E8]">
                 <AnimatePresence>
                   {dummyRows.map((row, rowIndex) => (
                     <motion.tr
                       key={rowIndex}
-                      className="hover:bg-gray-50 transition-colors"
+                      className="hover:bg-[#f9fafb] transition-colors"
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
@@ -95,7 +95,7 @@ export const DummyDataTableForm = ({
                               'dataContract.addDataContract.placeholders.sampleData',
                               { type: prop.logicalType.toLowerCase() }
                             )}
-                            className="w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                            className="w-full h-[34px] px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
                             data-testid={`dc-sample-input-${rowIndex}-${prop.name}`}
                           />
                         </td>
@@ -117,7 +117,7 @@ export const DummyDataTableForm = ({
           </div>
         </div>
       ) : (
-        <div className="border border-dashed border-gray-300 rounded-lg p-6 text-center text-sm text-gray-500">
+        <div className="border border-dashed border-[#EBE6E8] rounded-[8px] p-6 text-center text-[13px] text-[#717171]">
           {t('dataContract.addDataContract.defineProperties')}
         </div>
       )}

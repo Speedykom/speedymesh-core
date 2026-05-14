@@ -59,7 +59,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Object Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
             {t('dataContract.addDataContract.labels.dataObjectName')} *
           </label>
           <input
@@ -71,17 +71,17 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             placeholder={
               t('dataContract.addDataContract.placeholders.objectName') || ''
             }
-            className={`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
+            className={`w-full h-[38px] px-3 border rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white ${
               schema.name &&
               !isValidObjectOrPropertyName(schema.name, t).isValid
-                ? 'border-red-500'
-                : 'border-gray-300'
+                ? 'border-red-400'
+                : 'border-[#EBE6E8]'
             }`}
             data-testid="dc-object-name"
           />
           {schema.name &&
             !isValidObjectOrPropertyName(schema.name, t).isValid && (
-              <p className="mt-1 text-sm text-red-600">
+              <p className="mt-1 text-[12px] text-red-500">
                 {isValidObjectOrPropertyName(schema.name, t).errorMessage}
               </p>
             )}
@@ -89,7 +89,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
 
         {/* Physical Type */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
             {t('dataContract.addDataContract.labels.physicalType')} *
           </label>
           <select
@@ -97,7 +97,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             onChange={(e) =>
               onSchemaChange({ ...schema, physicalType: e.target.value })
             }
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white"
+            className="w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
             data-testid="dc-physical-type-select"
           >
             <option value="">
@@ -121,12 +121,12 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
       {/* Properties section */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-medium text-gray-700">
+          <p className="text-[13px] font-medium text-[#0B0B0B]">
             {t('dataContract.addDataContract.sections.properties')}
           </p>
           <button
             onClick={() => setIsAddingProperty(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary border border-primary rounded-md hover:bg-primary hover:text-white transition-colors"
+            className="flex items-center gap-1.5 h-[30px] px-3 border border-[#56A09A] text-[#56A09A] hover:bg-[#56A09A] hover:text-white rounded-[6px] text-[13px] font-medium transition-colors"
             data-testid="dc-add-property"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -137,27 +137,27 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
         {/* Properties table */}
         {schema.properties.length > 0 ? (
           <div
-            className="border border-gray-200 rounded-lg overflow-hidden"
+            className="border border-[#EBE6E8] rounded-[8px] overflow-hidden"
             data-testid="dc-props-list"
           >
             <table className="w-full text-sm">
-              <thead className="bg-gray-50">
+              <thead className="bg-[#f9fafb]">
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium text-gray-600">
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
                     {t('dataContract.addDataContract.labels.propertyName')}
                   </th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-600">
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
                     {t('dataContract.addDataContract.labels.type')}
                   </th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-600">
+                  <th className="text-left px-4 py-3 text-[12px] font-medium text-[#717171]">
                     {t('dataContract.addDataContract.labels.constraints')}
                   </th>
-                  <th className="px-4 py-3 font-medium text-gray-600 text-center w-20">
+                  <th className="px-4 py-3 text-[12px] font-medium text-[#717171] text-center w-20">
                     {t('dataContract.addDataContract.labels.actions')}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#EBE6E8]">
                 {schema.properties.map((property, index) => {
                   const typeInfo = LOGICAL_TYPES.find(
                     (lt) => lt.value === property.logicalType
@@ -166,9 +166,9 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
                   return (
                     <tr
                       key={`${property.name}-${index}`}
-                      className="hover:bg-gray-50 transition-colors"
+                      className="hover:bg-[#f9fafb] transition-colors"
                     >
-                      <td className="px-4 py-3 font-medium text-gray-900">
+                      <td className="px-4 py-3 text-[13px] font-medium text-[#0B0B0B]">
                         {property.name}
                       </td>
                       <td className="px-4 py-3">
@@ -220,7 +220,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
             </table>
           </div>
         ) : (
-          <div className="border border-dashed border-gray-300 rounded-lg p-6 text-center text-sm text-gray-500">
+          <div className="border border-dashed border-[#EBE6E8] rounded-[8px] p-6 text-center text-[13px] text-[#717171]">
             {t('dataContract.addDataContract.noProperties')}
           </div>
         )}

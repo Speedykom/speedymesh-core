@@ -27,7 +27,9 @@ export default function DataContractsList() {
   }, [localSearch, setSearchQuery]);
 
   // @ts-ignore
-  const { data, isLoading } = useListDataContractsQuery({ searchName: searchQuery });
+  const { data, isLoading } = useListDataContractsQuery({
+    searchName: searchQuery,
+  });
 
   const allContracts: DataContract[] = Array.isArray(data) ? data : [];
 
@@ -36,7 +38,8 @@ export default function DataContractsList() {
     c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
   );
   const sharedContracts = allContracts.filter(
-    (c) => !c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
+    (c) =>
+      !c.team?.some((m) => m.role === 'owner' && m.userID === currentUserId)
   );
   const contracts = activeTab === 'mine' ? myContracts : sharedContracts;
 
@@ -107,7 +110,6 @@ export default function DataContractsList() {
 
   return (
     <div className="min-h-full px-8 py-6">
-
       {/* ── Page title ── */}
       <div className="mb-6">
         <h1 className="text-[28px] font-bold text-[#0B0B0B] leading-tight">

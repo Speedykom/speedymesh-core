@@ -21,8 +21,8 @@ interface ContractCardProps {
 }
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
-  active:     { bg: '#DCFCE7', text: '#56A09A' },
-  draft:      { bg: '#F3F4F6', text: '#6B7280' },
+  active: { bg: '#DCFCE7', text: '#56A09A' },
+  draft: { bg: '#F3F4F6', text: '#6B7280' },
   deprecated: { bg: '#FEF3C7', text: '#D97706' },
 };
 
@@ -30,7 +30,6 @@ export default function ContractCard({
   id,
   title,
   version,
-  description,
   status,
   team,
 }: ContractCardProps) {
@@ -188,7 +187,6 @@ export default function ContractCard({
               leaveTo="opacity-0 scale-95"
             >
               <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center">
-
                 {/* Icon */}
                 <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-5">
                   <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
@@ -225,7 +223,9 @@ export default function ContractCard({
                     type="text"
                     value={deleteInput}
                     onChange={(e) => setDeleteInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && canDelete && handleDelete()}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' && canDelete && handleDelete()
+                    }
                     placeholder="delete"
                     autoFocus
                     className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-colors"
@@ -246,7 +246,8 @@ export default function ContractCard({
                     className="flex-1 h-[42px] border border-[#EBE6E8] rounded-[8px] text-[14px] font-medium text-[#717171] hover:bg-gray-50 transition-colors"
                     data-testid="dc-cancel-delete"
                   >
-                    {t('dataContract.deleteDataContract.cancelButton') || 'Cancel'}
+                    {t('dataContract.deleteDataContract.cancelButton') ||
+                      'Cancel'}
                   </button>
                   <button
                     type="button"
@@ -256,7 +257,8 @@ export default function ContractCard({
                     data-testid="dc-confirm-delete"
                   >
                     <Trash2 className="w-4 h-4" />
-                    {t('dataContract.deleteDataContract.deleteButton') || 'Delete'}
+                    {t('dataContract.deleteDataContract.deleteButton') ||
+                      'Delete'}
                   </button>
                 </div>
               </div>

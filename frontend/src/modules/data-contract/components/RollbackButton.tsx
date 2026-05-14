@@ -27,15 +27,23 @@ export function RollbackButton({
 
   const canRollback = rollbackInput.toLowerCase() === 'rollback';
 
-  const openDialog = () => { setRollbackInput(''); setShowConfirmation(true); };
-  const closeDialog = () => { setRollbackInput(''); setShowConfirmation(false); };
+  const openDialog = () => {
+    setRollbackInput('');
+    setShowConfirmation(true);
+  };
+  const closeDialog = () => {
+    setRollbackInput('');
+    setShowConfirmation(false);
+  };
 
   const handleRollback = async () => {
     if (!canRollback) return;
     try {
       await rollbackContract({ id: contractId, versionId }).unwrap();
       closeDialog();
-      toast.success(t('dataContract.rollback.successMessage', { contractName }));
+      toast.success(
+        t('dataContract.rollback.successMessage', { contractName })
+      );
       onSuccess?.();
     } catch {
       toast.error(t('dataContract.rollback.errorMessage'));
@@ -56,13 +64,21 @@ export function RollbackButton({
 
       {/* Enhanced confirmation dialog */}
       <Transition show={showConfirmation} as={Fragment}>
-        <Dialog as="div" className="fixed inset-0 z-50 overflow-y-auto" onClose={closeDialog}>
+        <Dialog
+          as="div"
+          className="fixed inset-0 z-50 overflow-y-auto"
+          onClose={closeDialog}
+        >
           <div className="min-h-screen px-4 flex items-center justify-center">
             {/* Backdrop */}
             <Transition.Child
               as={Fragment}
-              enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100"
-              leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0"
+              enter="ease-out duration-200"
+              enterFrom="opacity-0"
+              enterTo="opacity-100"
+              leave="ease-in duration-150"
+              leaveFrom="opacity-100"
+              leaveTo="opacity-0"
             >
               <Dialog.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-[2px]" />
             </Transition.Child>
@@ -70,8 +86,12 @@ export function RollbackButton({
             {/* Panel */}
             <Transition.Child
               as={Fragment}
-              enter="ease-out duration-200" enterFrom="opacity-0 scale-95" enterTo="opacity-100 scale-100"
-              leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
+              enter="ease-out duration-200"
+              enterFrom="opacity-0 scale-95"
+              enterTo="opacity-100 scale-100"
+              leave="ease-in duration-150"
+              leaveFrom="opacity-100 scale-100"
+              leaveTo="opacity-0 scale-95"
             >
               <div
                 className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center"
@@ -85,18 +105,28 @@ export function RollbackButton({
                 </div>
 
                 {/* Title */}
-                <Dialog.Title as="h3" className="text-[20px] font-bold text-[#0B0B0B] mb-2">
+                <Dialog.Title
+                  as="h3"
+                  className="text-[20px] font-bold text-[#0B0B0B] mb-2"
+                >
                   {t('dataContract.rollback.confirmTitle')}
                 </Dialog.Title>
 
                 {/* Subtitle */}
                 <p className="text-[14px] text-[#717171] leading-6 mb-6">
-                  {t('dataContract.rollback.confirmMessage') || 'This will restore'}{' '}
-                  <span className="font-semibold text-[#0B0B0B]">{contractName}</span>{' '}
-                  {t('dataContract.rollback.toVersion') || 'to version'}{' '}
-                  <span className="font-semibold text-[#0B0B0B]">{versionLabel}</span>.{' '}
+                  {t('dataContract.rollback.confirmMessage') ||
+                    'This will restore'}{' '}
                   <span className="font-semibold text-[#0B0B0B]">
-                    {t('dataContract.rollback.warningUndo') || 'Changes after this version will be lost.'}
+                    {contractName}
+                  </span>{' '}
+                  {t('dataContract.rollback.toVersion') || 'to version'}{' '}
+                  <span className="font-semibold text-[#0B0B0B]">
+                    {versionLabel}
+                  </span>
+                  .{' '}
+                  <span className="font-semibold text-[#0B0B0B]">
+                    {t('dataContract.rollback.warningUndo') ||
+                      'Changes after this version will be lost.'}
                   </span>
                 </p>
 
@@ -104,14 +134,19 @@ export function RollbackButton({
                 <div className="w-full mb-6 text-left">
                   <label className="block text-[13px] font-medium text-[#717171] mb-1.5">
                     {t('dataContract.rollback.typeToConfirm') || 'Type'}{' '}
-                    <span className="font-bold text-[#0B0B0B]">&quot;rollback&quot;</span>{' '}
-                    {t('dataContract.rollback.toConfirmSuffix') || 'to confirm.'}
+                    <span className="font-bold text-[#0B0B0B]">
+                      &quot;rollback&quot;
+                    </span>{' '}
+                    {t('dataContract.rollback.toConfirmSuffix') ||
+                      'to confirm.'}
                   </label>
                   <input
                     type="text"
                     value={rollbackInput}
                     onChange={(e) => setRollbackInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && canRollback && handleRollback()}
+                    onKeyDown={(e) =>
+                      e.key === 'Enter' && canRollback && handleRollback()
+                    }
                     placeholder="rollback"
                     autoFocus
                     className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:border-amber-400 transition-colors"
@@ -119,7 +154,8 @@ export function RollbackButton({
                   />
                   {rollbackInput.length > 0 && !canRollback && (
                     <p className="mt-1.5 text-[12px] text-amber-600">
-                      {t('dataContract.rollback.inputMismatch') || "Please type 'rollback' to confirm."}
+                      {t('dataContract.rollback.inputMismatch') ||
+                        "Please type 'rollback' to confirm."}
                     </p>
                   )}
                 </div>

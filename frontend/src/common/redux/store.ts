@@ -17,6 +17,7 @@ import { accessRequestApi } from '@/modules/access-request/access-request';
 import { adminApi } from '@/modules/admin/admin';
 import { notificationsApi } from './notificationsApi';
 import { backupApi } from '@/modules/backup/backup';
+import { publicApi } from '@/modules/public/publicApi';
 import { superAdminDashboardApi } from '@/modules/superadmin-dashboard/superadmin-dashboard';
 
 export const store = configureStore({
@@ -38,6 +39,7 @@ export const store = configureStore({
     [accessRequestApi.reducerPath]: accessRequestApi.reducer,
     [notificationsApi.reducerPath]: notificationsApi.reducer,
     [backupApi.reducerPath]: backupApi.reducer,
+    [publicApi.reducerPath]: publicApi.reducer,
     [superAdminDashboardApi.reducerPath]: superAdminDashboardApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
@@ -62,6 +64,7 @@ export const store = configureStore({
       .concat(accessRequestApi.middleware)
       .concat(notificationsApi.middleware)
       .concat(backupApi.middleware)
+      .concat(publicApi.middleware)
       .concat(superAdminDashboardApi.middleware),
 });
 

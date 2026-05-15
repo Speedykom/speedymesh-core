@@ -113,6 +113,11 @@ export default function TopBar({ route = '' }: TopBarProps) {
       hasSearch: true,
       searchPlaceholder: t('topbar.searchCharts'),
     },
+    accounts: {
+      title: t('menu.accounts'),
+      hasSearch: false,
+      searchPlaceholder: '',
+    },
   };
 
   const currentConfig = routeConfig[route as keyof typeof routeConfig];

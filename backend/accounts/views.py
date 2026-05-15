@@ -320,6 +320,8 @@ class UserDetailView(APIView):
             return self.delete_permanently(request, **kwargs)
         elif request.path.endswith('/disable'):
             return self.disable_user(request, **kwargs)
+        elif request.path.endswith('/enable'):
+            return self.enable_user(request, **kwargs)
         else:
             return self.soft_delete(request, **kwargs)
         
@@ -370,13 +372,10 @@ class UserDetailView(APIView):
         except Exception as err:
             return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    def patch(self, request, **kwargs):
+    def enable_user(self, request, **kwargs):
         try:
             keycloak_admin = get_keycloak_admin()
-            user_data = {
-                'enabled': True
-            }
-            keycloak_admin.update_user(kwargs['id'], user_data)
+            keycloak_admin.update_user(kwargs['id'], {'enabled': True})
             return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to enable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

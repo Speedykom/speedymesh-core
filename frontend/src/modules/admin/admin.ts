@@ -220,7 +220,13 @@ export const adminApi = createApi({
     }),
     sendInvitation: builder.mutation<
       InvitationItem,
-      { email: string; role: string; lang?: string; target_id?: string }
+      {
+        email: string;
+        role: string;
+        lang?: string;
+        target_id?: string;
+        message?: string;
+      }
     >({
       query: (body) => ({
         url: '/invitations/',

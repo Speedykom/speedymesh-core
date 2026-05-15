@@ -308,6 +308,9 @@ function InviteUserModal({
   const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
+  const [lang, setLang] = useState<'EN' | 'FR'>(
+    navigator.language.startsWith('fr') ? 'FR' : 'EN'
+  );
   const [apiError, setApiError] = useState('');
   const { visible, close, closeWith } = useModalFade(onClose);
   const [sendInvitation, { isLoading }] = useSendInvitationMutation();
@@ -392,7 +395,7 @@ function InviteUserModal({
       } = {
         email,
         role,
-        lang: navigator.language.startsWith('fr') ? 'FR' : 'EN',
+        lang,
       };
       if (targetId) payload.target_id = targetId;
       if (message.trim()) payload.message = message.trim();
@@ -523,6 +526,30 @@ function InviteUserModal({
                 max: 300,
               })}
             </p>
+          </div>
+
+          <div>
+            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+              {t('usersView.inviteModal.langLabel')}
+            </label>
+            <div className="flex gap-2">
+              {(['EN', 'FR'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setLang(l)}
+                  className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
+                    lang === l
+                      ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
+                      : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
+                  }`}
+                >
+                  {l === 'EN'
+                    ? t('usersView.inviteModal.langEN')
+                    : t('usersView.inviteModal.langFR')}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Organisation selector (super_admin → org_admin) */}

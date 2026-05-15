@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building2, Users, User, ChevronDown } from 'lucide-react';
+import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import {
@@ -16,11 +16,13 @@ import {
 import {
   useDisableUserMutation,
   useDeleteUserPermanentlyMutation,
+  useEnableUserMutation,
+  useGetCurrentUserTeamsQuery,
 } from '@/modules/user/user';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
-  super_admin: ['organization_admin', 'team_admin', 'standard_user'],
-  organization_admin: ['team_admin', 'standard_user'],
+  super_admin: ['organization_admin'],
+  organization_admin: ['team_admin'],
   team_admin: ['standard_user'],
 };
 
@@ -31,12 +33,6 @@ type SelectOption = {
   label: string;
   sublabel?: string;
   icon?: React.ReactNode;
-};
-
-const ROLE_ICONS: Record<string, React.ReactNode> = {
-  organization_admin: <Building2 size={15} />,
-  team_admin: <Users size={15} />,
-  standard_user: <User size={15} />,
 };
 
 function CustomSelect({
@@ -229,26 +225,32 @@ const StatusBadge = ({ enabled }: { enabled: boolean }) => (
 );
 
 const RowActions = ({
+  isEnabled,
+  enableLabel,
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  onEnable,
   onDisable,
   onDelete,
 }: {
+  isEnabled: boolean;
+  enableLabel: string;
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
 }) => (
   <div className="flex items-center gap-4 sm:gap-5">
     <button
-      onClick={onDisable}
+      onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
       className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:text-gray-700'}`}
     >
       <BanIcon />
-      <span>{disableLabel}</span>
+      <span>{isEnabled ? disableLabel : enableLabel}</span>
     </button>
     <button
       onClick={onDelete}
@@ -292,23 +294,29 @@ function InviteUserModal({
   onClose,
   onSuccess,
   allowedRoles,
+  currentUserRole,
+  currentUserId,
 }: {
   onClose: () => void;
   onSuccess: (email: string) => void;
   allowedRoles: string[];
+  currentUserRole: string;
+  currentUserId: string;
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState(allowedRoles[0] ?? '');
+  const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
-  const [lang, setLang] = useState<'EN' | 'FR'>('EN');
+  const [message, setMessage] = useState('');
   const [apiError, setApiError] = useState('');
   const { visible, close, closeWith } = useModalFade(onClose);
   const [sendInvitation, { isLoading }] = useSendInvitationMutation();
 
   const { data: orgsRaw } = useListOrganizationsQuery();
   const { data: teamsRaw } = useListTeamsQuery();
+  const { data: currentUserTeamsRaw } = useGetCurrentUserTeamsQuery();
 
+  // orgs without any admin — used by super_admin inviting org_admin
   const orgsWithoutAdmin = useMemo<SelectOption[]>(() => {
     const all = (orgsRaw as any)?.organizations ?? [];
     return all
@@ -316,7 +324,32 @@ function InviteUserModal({
       .map((o: any) => ({ value: o.id, label: o.name }));
   }, [orgsRaw]);
 
-  const teamsWithoutAdmin = useMemo<SelectOption[]>(() => {
+  // org names owned by the loggedin org_admin
+  const myOrgNames = useMemo<Set<string>>(() => {
+    if (currentUserRole !== 'organization_admin') return new Set();
+    const all = (orgsRaw as any)?.organizations ?? [];
+    const owned = all.filter(
+      (o: any) => o.organization_admin?.id === currentUserId
+    );
+    return new Set(owned.map((o: any) => o.name as string));
+  }, [orgsRaw, currentUserRole, currentUserId]);
+
+  // teams for the invite target — scoped to the inviter's org when org_admin
+  const teamsForInvite = useMemo<SelectOption[]>(() => {
+    if (currentUserRole === 'organization_admin') {
+      const all = (teamsRaw as any)?.teams ?? [];
+      return all
+        .filter(
+          (t: any) =>
+            !t.attributes?.team_admin?.length &&
+            myOrgNames.has(t.path?.split('/')?.[1] ?? '')
+        )
+        .map((t: any) => ({
+          value: t.id,
+          label: t.name,
+          sublabel: t.path?.split('/')?.[1] ?? '',
+        }));
+    }
     const all = (teamsRaw as any)?.teams ?? [];
     return all
       .filter((t: any) => !t.attributes?.team_admin?.length)
@@ -325,42 +358,55 @@ function InviteUserModal({
         label: t.name,
         sublabel: t.path?.split('/')?.[1] ?? '',
       }));
-  }, [teamsRaw]);
+  }, [teamsRaw, currentUserRole, myOrgNames]);
 
-  useEffect(() => {
-    setTargetId('');
-  }, [role]);
+  // team admin's own teams — used when they invite a standard_user
+  const myTeams = useMemo<SelectOption[]>(() => {
+    const all = (currentUserTeamsRaw as any)?.teams ?? [];
+    return all.map((t: any) => ({
+      value: t.id,
+      label: t.name,
+      sublabel: t.organization ?? '',
+    }));
+  }, [currentUserTeamsRaw]);
 
-  const roleOptions = useMemo<SelectOption[]>(
-    () =>
-      allowedRoles.map((r) => ({
-        value: r,
-        label: t(`roleLabels.${r}`, { defaultValue: r }),
-        icon: ROLE_ICONS[r],
-      })),
-    [allowedRoles, t]
-  );
+  const roleLabel = t(`roleLabels.${role}`, { defaultValue: role });
 
-  const requiresTarget = role === 'organization_admin' || role === 'team_admin';
-  const canSubmit = !!email && !!role;
+  const roleNoteMap: Record<string, string> = {
+    super_admin: t('usersView.inviteModal.noteForSuperAdmin'),
+    organization_admin: t('usersView.inviteModal.noteForOrgAdmin'),
+    team_admin: t('usersView.inviteModal.noteForTeamAdmin'),
+  };
+  const roleNote = roleNoteMap[currentUserRole] ?? '';
 
   const handleSend = async () => {
-    if (!canSubmit) return;
+    if (!email || !role) return;
     setApiError('');
     try {
       const payload: {
         email: string;
         role: string;
-        lang: string;
+        lang?: string;
         target_id?: string;
-      } = { email, role, lang };
-      if (requiresTarget && targetId) payload.target_id = targetId;
+        message?: string;
+      } = {
+        email,
+        role,
+        lang: navigator.language.startsWith('fr') ? 'FR' : 'EN',
+      };
+      if (targetId) payload.target_id = targetId;
+      if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
       closeWith(() => onSuccess(email));
     } catch {
       setApiError(t('usersView.inviteModal.errorSend'));
     }
   };
+
+  const showOrgSelector = role === 'organization_admin';
+  const showTeamSelectorForAdmin = role === 'team_admin';
+  const showTeamSelectorForStandard =
+    currentUserRole === 'team_admin' && role === 'standard_user';
 
   return (
     <div
@@ -373,6 +419,7 @@ function InviteUserModal({
       <div
         className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[500px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
       >
+        {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-gray-100">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -405,98 +452,18 @@ function InviteUserModal({
             </button>
           </div>
         </div>
-        <div className="px-6 py-5 space-y-5">
-          {allowedRoles.length > 1 && (
-            <div>
-              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                {t('usersView.inviteModal.roleLabel')}{' '}
-                <span className="text-red-500">*</span>
-              </label>
-              <CustomSelect
-                options={roleOptions}
-                value={role}
-                onChange={setRole}
-                placeholder={t('usersView.inviteModal.roleLabel')}
-              />
-            </div>
-          )}
-          {allowedRoles.length === 1 && (
-            <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex items-center gap-3">
-              <span className="text-blue-400 flex-shrink-0">
-                {ROLE_ICONS[allowedRoles[0]]}
-              </span>
-              <div>
-                <p className="text-[13.5px] font-semibold text-blue-600">
-                  {t('usersView.inviteModal.roleInfo')}:{' '}
-                  {t(`roleLabels.${allowedRoles[0]}`, {
-                    defaultValue: allowedRoles[0],
-                  })}
-                </p>
-                <p className="text-[13px] text-blue-500 mt-0.5">
-                  {t('usersView.inviteModal.roleNote')}
-                </p>
-              </div>
-            </div>
-          )}
 
-          {role === 'organization_admin' && (
-            <div>
-              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                {t('usersView.inviteModal.orgLabel')}{' '}
-                <span className="text-gray-400 text-[12px] font-normal">
-                  (optional)
-                </span>
-              </label>
-              <CustomSelect
-                options={orgsWithoutAdmin}
-                value={targetId}
-                onChange={setTargetId}
-                placeholder={t('usersView.inviteModal.orgPlaceholder')}
-                empty={t('usersView.inviteModal.noOrgsAvailable')}
-              />
-            </div>
-          )}
-
-          {role === 'team_admin' && (
-            <div>
-              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                {t('usersView.inviteModal.teamLabel')}{' '}
-                <span className="text-gray-400 text-[12px] font-normal">
-                  (optional)
-                </span>
-              </label>
-              <CustomSelect
-                options={teamsWithoutAdmin}
-                value={targetId}
-                onChange={setTargetId}
-                placeholder={t('usersView.inviteModal.teamPlaceholder')}
-                empty={t('usersView.inviteModal.noTeamsAvailable')}
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-              {t('usersView.inviteModal.langLabel')}
-            </label>
-            <div className="flex gap-2">
-              {(['EN', 'FR'] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setLang(l)}
-                  className={`flex-1 py-2 rounded-lg border text-[13.5px] font-semibold transition-colors ${
-                    lang === l
-                      ? 'border-[#5ca69e] bg-[#5ca69e]/10 text-[#5ca69e]'
-                      : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
-                  }`}
-                >
-                  {t(`usersView.inviteModal.lang${l}`)}
-                </button>
-              ))}
-            </div>
+        {/* Body */}
+        <div className="px-6 py-5 space-y-4">
+          {/* Role info banner */}
+          <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+            <p className="text-[13.5px] font-semibold text-blue-700">
+              {t('usersView.inviteModal.roleInfo')}: {roleLabel}
+            </p>
+            <p className="text-[13px] text-blue-500 mt-0.5">{roleNote}</p>
           </div>
 
+          {/* Email Address */}
           <div>
             <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
               {t('usersView.inviteModal.emailLabel')}{' '}
@@ -534,8 +501,104 @@ function InviteUserModal({
               <p className="text-[12.5px] text-red-500 mt-1.5">{apiError}</p>
             )}
           </div>
+
+          {/* Invitation Message */}
+          <div>
+            <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+              {t('usersView.inviteModal.messageLabel')}{' '}
+              <span className="text-gray-400 text-[12px] font-normal">
+                {t('usersView.inviteModal.optional')}
+              </span>
+            </label>
+            <textarea
+              placeholder={t('usersView.inviteModal.messagePlaceholder')}
+              value={message}
+              onChange={(e) => setMessage(e.target.value.slice(0, 300))}
+              rows={4}
+              className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
+            />
+            <p className="text-[12px] text-gray-400 mt-1">
+              {t('usersView.inviteModal.characters', {
+                count: message.length,
+                max: 300,
+              })}
+            </p>
+          </div>
+
+          {/* Organisation selector (super_admin → org_admin) */}
+          {showOrgSelector && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.orgLabel')}{' '}
+                <span className="text-gray-400 text-[12px] font-normal">
+                  {t('usersView.inviteModal.optional')}
+                </span>
+              </label>
+              <CustomSelect
+                options={orgsWithoutAdmin}
+                value={targetId}
+                onChange={setTargetId}
+                placeholder={t('usersView.inviteModal.orgPlaceholder')}
+                empty={t('usersView.inviteModal.noOrgsAvailable')}
+              />
+              <button
+                type="button"
+                className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
+              >
+                <span className="text-[18px] leading-none font-light">+</span>
+                {t('usersView.inviteModal.createNewOrg')}
+              </button>
+            </div>
+          )}
+
+          {/* Team selector (org_admin → team_admin) */}
+          {showTeamSelectorForAdmin && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.teamLabel')}{' '}
+                <span className="text-gray-400 text-[12px] font-normal">
+                  {t('usersView.inviteModal.optional')}
+                </span>
+              </label>
+              <CustomSelect
+                options={teamsForInvite}
+                value={targetId}
+                onChange={setTargetId}
+                placeholder={t('usersView.inviteModal.teamPlaceholder')}
+                empty={t('usersView.inviteModal.noTeamsAvailable')}
+              />
+              <button
+                type="button"
+                className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
+              >
+                <span className="text-[18px] leading-none font-light">+</span>
+                {t('usersView.inviteModal.createNewTeam')}
+              </button>
+            </div>
+          )}
+
+          {/* Team selector (team_admin → standard_user) */}
+          {showTeamSelectorForStandard && (
+            <div>
+              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
+                {t('usersView.inviteModal.teamLabel')}{' '}
+                <span className="text-gray-400 text-[12px] font-normal">
+                  {t('usersView.inviteModal.optional')}
+                </span>
+              </label>
+              <CustomSelect
+                options={myTeams}
+                value={targetId}
+                onChange={setTargetId}
+                placeholder={t('usersView.inviteModal.teamPlaceholder')}
+                empty={t('usersView.inviteModal.noTeamsAvailable')}
+              />
+            </div>
+          )}
         </div>
-        <div className="px-6 pb-6 flex items-center justify-end gap-3">
+
+        {/* Footer */}
+        <div className="px-6 pb-6 pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
           <button
             onClick={close}
             disabled={isLoading}
@@ -545,7 +608,7 @@ function InviteUserModal({
           </button>
           <button
             onClick={handleSend}
-            disabled={isLoading || !canSubmit}
+            disabled={isLoading || !email}
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
@@ -916,6 +979,87 @@ function DisableUserModal({
   );
 }
 
+function EnableUserModal({
+  user,
+  onClose,
+  onSuccess,
+}: {
+  user: UserTarget;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const { t } = useTranslation();
+  const { visible, close } = useModalFade(onClose);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [enableUser] = useEnableUserMutation();
+
+  const handleConfirm = async () => {
+    setIsSubmitting(true);
+    try {
+      await enableUser(user.id).unwrap();
+      onSuccess();
+    } catch {}
+    close();
+  };
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center px-4 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+    >
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={close}
+      />
+      <div
+        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
+      >
+        <div className="flex flex-col items-center px-8 pt-8 pb-7 text-center">
+          <div className="w-14 h-14 rounded-full bg-[#eef5f4] border border-[#5ca69e]/30 flex items-center justify-center mb-4">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#5ca69e"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+              <path d="m16 11 2 2 4-4" />
+            </svg>
+          </div>
+          <h2 className="text-[18px] font-semibold text-gray-900 mb-2">
+            {t('usersView.enableModal.title')}
+          </h2>
+          <p className="text-[13.5px] text-gray-500 leading-relaxed mb-1">
+            {t('usersView.enableModal.description', { name: user.name })}
+          </p>
+          <p className="text-[12.5px] text-gray-400 mt-1">{user.email}</p>
+          <div className="flex gap-3 w-full mt-7">
+            <button
+              onClick={close}
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            >
+              {t('usersView.enableModal.cancel')}
+            </button>
+            <button
+              onClick={handleConfirm}
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50"
+            >
+              {t('usersView.enableModal.confirm')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DeleteUserModal({
   user,
   onClose,
@@ -1198,6 +1342,7 @@ export default function AccountsPage() {
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const [invitedEmail, setInvitedEmail] = useState('');
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
+  const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -1265,6 +1410,7 @@ export default function AccountsPage() {
     setFilterTeam(team);
   };
 
+  const enableLabel = t('usersView.actions.enable');
   const disableLabel = t('usersView.actions.disable');
   const deleteLabel = t('usersView.actions.delete');
 
@@ -1305,6 +1451,8 @@ export default function AccountsPage() {
             setShowInviteModal(false);
           }}
           allowedRoles={allowedRoles}
+          currentUserRole={currentUserRole}
+          currentUserId={roleData?.user_data?.user_id ?? ''}
         />
       )}
       {showFiltersModal && (
@@ -1330,6 +1478,16 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setDisableTarget(null);
+          }}
+        />
+      )}
+      {enableTarget && (
+        <EnableUserModal
+          user={enableTarget}
+          onClose={() => setEnableTarget(null)}
+          onSuccess={() => {
+            refetch();
+            setEnableTarget(null);
           }}
         />
       )}
@@ -1876,11 +2034,20 @@ export default function AccountsPage() {
                               </div>
                             </div>
                             <RowActions
+                              isEnabled={user.enabled}
+                              enableLabel={enableLabel}
                               disableLabel={disableLabel}
                               deleteLabel={deleteLabel}
                               isSuperAdmin={
                                 user.realm_role?.includes('super_admin') ??
                                 false
+                              }
+                              onEnable={() =>
+                                setEnableTarget({
+                                  id: user.id,
+                                  name: fullName,
+                                  email: user.email,
+                                })
                               }
                               onDisable={() =>
                                 setDisableTarget({
@@ -2064,11 +2231,20 @@ export default function AccountsPage() {
                               </td>
                               <td className="py-4 px-4 lg:px-6 align-middle">
                                 <RowActions
+                                  isEnabled={user.enabled}
+                                  enableLabel={enableLabel}
                                   disableLabel={disableLabel}
                                   deleteLabel={deleteLabel}
                                   isSuperAdmin={
                                     user.realm_role?.includes('super_admin') ??
                                     false
+                                  }
+                                  onEnable={() =>
+                                    setEnableTarget({
+                                      id: user.id,
+                                      name: fullName,
+                                      email: user.email,
+                                    })
                                   }
                                   onDisable={() =>
                                     setDisableTarget({

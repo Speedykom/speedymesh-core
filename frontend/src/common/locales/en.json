@@ -1759,6 +1759,9 @@
       "teamPlaceholder": "Choose a team...",
       "noTeamsAvailable": "No teams without an admin",
       "createNewTeam": "Create New Team",
+      "langLabel": "Email Language",
+      "langEN": "English",
+      "langFR": "French",
       "cancel": "Cancel",
       "send": "Send Invitation"
     },

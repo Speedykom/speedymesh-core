@@ -1762,6 +1762,9 @@
       "teamPlaceholder": "Choisir une équipe...",
       "noTeamsAvailable": "Aucune équipe sans administrateur",
       "createNewTeam": "Créer une nouvelle équipe",
+      "langLabel": "Langue de l'email",
+      "langEN": "Anglais",
+      "langFR": "Français",
       "cancel": "Annuler",
       "send": "Envoyer l'invitation"
     },

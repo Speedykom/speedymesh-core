@@ -93,7 +93,7 @@ function ErrorState({ message }: { message: string }) {
           alt="SpeedyMesh"
           width={100}
           height={100}
-          className="object-contain mb-8 drop-shadow-md"
+          className="object-contain mb-8 drop-shadow-md rounded-2xl bg-white p-2"
         />
         <p className="text-white/80 text-[15px] text-center">SpeedyMesh</p>
       </div>
@@ -130,7 +130,7 @@ function SuccessState() {
           alt="SpeedyMesh"
           width={100}
           height={100}
-          className="object-contain mb-8 drop-shadow-md"
+          className="object-contain mb-8 drop-shadow-md rounded-2xl bg-white p-2"
         />
         <p className="text-white/80 text-[15px] text-center">SpeedyMesh</p>
       </div>
@@ -276,7 +276,7 @@ export default function RegisterPage() {
             alt="SpeedyMesh"
             width={200}
             height={200}
-            className="object-contain rounded-3xl shadow-xl bg-white/10 p-3"
+            className="object-contain rounded-3xl shadow-xl bg-white p-3"
           />
         </div>
 

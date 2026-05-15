@@ -769,8 +769,15 @@
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
     "validB": "Valid",
-    "noPipelinesFound": "No data pipelines found...",
-    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
+    "noPipelinesFound": "No data pipelines found",
+    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows and streamline your processes.",
+    "pageSubtitle": "Create and manage your data processing workflows",
+    "filters": "Filters",
+    "backToTemplates": "Back to Template Selection",
+    "selectedTemplate": "Selected Template",
+    "pipelineNameNote": "Add a title and description for the data pipeline.",
+    "download": "Download",
+    "delete": "Delete"
   },
   "dataProduct": {
     "add": {

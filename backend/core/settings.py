@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     "shared_datasets",
     "audit_log",
     "invitations",
+    "dashboard",
     *ENABLED_APPS,
 ]
 

@@ -188,6 +188,9 @@ urlpatterns = [
     # ---------------------- Invitation Endpoints --------------------------------
     path("invitations/", include("invitations.urls")),
 
+    # ---------------------- Dashboard Endpoints --------------------------------
+    path("dashboard/", include("dashboard.urls")),
+
 ]
   # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------
 for app_name in settings.ENABLED_APPS:

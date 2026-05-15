@@ -26,6 +26,7 @@ from utils.generators import get_random_secret
 from django.conf import settings
 from django.http import HttpResponseBadRequest, HttpResponseServerError, HttpResponseNotFound
 from utils.keycloak_auth import get_keycloak_admin, is_user_active_admin, get_current_user_id
+from utils.audit_logger import audit_logger
 
 
 def homepage():
@@ -210,6 +211,14 @@ class UserListView(APIView):
                 "role": role,
                 "password": generate_password
             }
+
+            audit_logger.log_event(
+                event_type='USER_INVITED',
+                resource_type='user',
+                resource_id=user_id,
+                request=request,
+                metadata={'email': form_data['email'], 'username': form_data['username']},
+            )
 
             email_sent = self.send_welcome_email(user, current_language)
             

@@ -18,6 +18,7 @@ import { adminApi } from '@/modules/admin/admin';
 import { notificationsApi } from './notificationsApi';
 import { backupApi } from '@/modules/backup/backup';
 import { publicApi } from '@/modules/public/publicApi';
+import { superAdminDashboardApi } from '@/modules/superadmin-dashboard/superadmin-dashboard';
 
 export const store = configureStore({
   reducer: {
@@ -39,6 +40,7 @@ export const store = configureStore({
     [notificationsApi.reducerPath]: notificationsApi.reducer,
     [backupApi.reducerPath]: backupApi.reducer,
     [publicApi.reducerPath]: publicApi.reducer,
+    [superAdminDashboardApi.reducerPath]: superAdminDashboardApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
   },
@@ -62,7 +64,8 @@ export const store = configureStore({
       .concat(accessRequestApi.middleware)
       .concat(notificationsApi.middleware)
       .concat(backupApi.middleware)
-      .concat(publicApi.middleware),
+      .concat(publicApi.middleware)
+      .concat(superAdminDashboardApi.middleware),
 });
 
 // Infer the `RootState` and `AppDispatch` types from the store itself

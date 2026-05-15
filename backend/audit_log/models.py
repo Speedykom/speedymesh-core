@@ -22,6 +22,8 @@ class AuditLog(models.Model):
         ('ACCESS_REQUEST_APPROVED', 'Access Request Approved'),
         ('ACCESS_REQUEST_REVOKED', 'Access Request Revoked'),
         ('COMMENT_ADDED', 'Comment Added'),
+        ('ORGANIZATION_CREATED', 'Organisation Created'),
+        ('USER_INVITED', 'User Invited'),
     ]
     
     RESOURCE_TYPES = [
@@ -30,6 +32,8 @@ class AuditLog(models.Model):
         ('data_product', 'Data Product'),
         ('access_request', 'Access Request'),
         ('comment', 'Comment'),
+        ('organization', 'Organisation'),
+        ('user', 'User'),
     ]
     
     # Primary fields

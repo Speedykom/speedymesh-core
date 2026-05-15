@@ -2,34 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as d3 from 'd3';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr'];
-const MONTH_KEYS = [
-  'homeDashboard.monthJan',
-  'homeDashboard.monthFeb',
-  'homeDashboard.monthMar',
-  'homeDashboard.monthApr',
-] as const;
-
-const SERIES = [
-  {
-    key: 'organisations',
-    labelKey: 'homeDashboard.legendOrganisations',
-    color: '#655dfc',
-    values: [1, 2, 3, 5],
-  },
-  {
-    key: 'users',
-    labelKey: 'homeDashboard.legendUsers',
-    color: '#00426b',
-    values: [5, 12, 22, 32],
-  },
-  {
-    key: 'products',
-    labelKey: 'homeDashboard.legendProducts',
-    color: '#5ca69e',
-    values: [2, 20, 70, 155],
-  },
-];
+export interface ChartSeries {
+  key: string;
+  labelKey: string;
+  color: string;
+  values: number[];
+}
 
 interface TooltipState {
   xPx: number;
@@ -37,24 +15,34 @@ interface TooltipState {
   closestSeries: number;
 }
 
-export default function GrowthChart() {
+interface GrowthChartProps {
+  months: string[];
+  series: ChartSeries[];
+  isLoading?: boolean;
+}
+
+export default function GrowthChart({
+  months,
+  series,
+  isLoading,
+}: GrowthChartProps) {
   const { t, i18n } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
-  // Translations stored in a ref
   const tlRef = useRef({
-    months: MONTHS.slice(),
-    labels: SERIES.map((s) => s.key),
+    months: months.slice(),
+    labels: series.map((s) => s.key),
   });
   tlRef.current = {
-    months: MONTH_KEYS.map((k) => t(k)),
-    labels: SERIES.map((s) => t(s.labelKey)),
+    months: months.slice(),
+    labels: series.map((s) => t(s.labelKey)),
   };
 
   const draw = useCallback(() => {
     if (!svgRef.current || !wrapRef.current) return;
+    if (!months.length || !series.length) return;
 
     const W = wrapRef.current.clientWidth;
     const H = 300;
@@ -72,11 +60,11 @@ export default function GrowthChart() {
 
     const xScale = d3
       .scalePoint<string>()
-      .domain(MONTHS)
+      .domain(months)
       .range([0, iW])
       .padding(0.2);
 
-    const yMax = d3.max(SERIES.flatMap((s) => s.values)) ?? 160;
+    const yMax = d3.max(series.flatMap((s) => s.values)) ?? 10;
     const yScale = d3
       .scaleLinear()
       .domain([0, yMax * 1.12])
@@ -84,7 +72,7 @@ export default function GrowthChart() {
       .nice();
 
     const yTicks = yScale.ticks(5);
-    const monthXPos = MONTHS.map((mo) => xScale(mo)!);
+    const monthXPos = months.map((mo) => xScale(mo)!);
 
     g.selectAll('.hg')
       .data(yTicks)
@@ -99,7 +87,7 @@ export default function GrowthChart() {
       .attr('stroke-dasharray', '4 4');
 
     g.selectAll('.vg')
-      .data(MONTHS.slice(1))
+      .data(months.slice(1))
       .enter()
       .append('line')
       .attr('x1', (d) => xScale(d)!)
@@ -138,7 +126,7 @@ export default function GrowthChart() {
       .attr('font-family', 'sans-serif')
       .text((d) => String(d));
 
-    MONTHS.forEach((mo, i) => {
+    months.forEach((mo, i) => {
       g.append('line')
         .attr('x1', monthXPos[i])
         .attr('x2', monthXPos[i])
@@ -158,19 +146,19 @@ export default function GrowthChart() {
 
     const lineGen = d3
       .line<number>()
-      .x((_, i) => xScale(MONTHS[i])!)
+      .x((_, i) => xScale(months[i])!)
       .y((d) => yScale(d))
       .curve(d3.curveMonotoneX);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const pathEls: d3.Selection<SVGPathElement, any, any, any>[] = [];
 
-    SERIES.forEach((series, si) => {
+    series.forEach((s, si) => {
       const path = g
         .append<SVGPathElement>('path')
-        .datum(series.values)
+        .datum(s.values)
         .attr('fill', 'none')
-        .attr('stroke', series.color)
+        .attr('stroke', s.color)
         .attr('stroke-width', 2)
         .attr('stroke-linecap', 'round')
         .attr('stroke-linejoin', 'round')
@@ -188,13 +176,13 @@ export default function GrowthChart() {
         .ease(d3.easeCubicInOut)
         .attr('stroke-dashoffset', 0);
 
-      series.values.forEach((val, i) => {
+      s.values.forEach((val, i) => {
         g.append('circle')
           .attr('cx', monthXPos[i])
           .attr('cy', yScale(val))
           .attr('r', 3.5)
           .attr('fill', 'white')
-          .attr('stroke', series.color)
+          .attr('stroke', s.color)
           .attr('stroke-width', 2)
           .attr('opacity', 0)
           .transition()
@@ -214,15 +202,15 @@ export default function GrowthChart() {
       .style('opacity', 0)
       .style('pointer-events', 'none');
 
-    const hoverDots = SERIES.map((series) =>
-      MONTHS.map((_, mi) =>
+    const hoverDots = series.map((s) =>
+      months.map((_, mi) =>
         g
           .append('circle')
           .attr('cx', monthXPos[mi])
-          .attr('cy', yScale(series.values[mi]))
+          .attr('cy', yScale(s.values[mi]))
           .attr('r', 0)
           .attr('fill', 'white')
-          .attr('stroke', series.color)
+          .attr('stroke', s.color)
           .attr('stroke-width', 2.5)
           .style('pointer-events', 'none')
       )
@@ -243,16 +231,15 @@ export default function GrowthChart() {
           0
         );
 
-        const closestSeries = SERIES.reduce((best, series, i) => {
-          const dist = Math.abs(yScale(series.values[closestMonth]) - my);
+        const closestSeries = series.reduce((best, s, i) => {
+          const dist = Math.abs(yScale(s.values[closestMonth]) - my);
           const bDist = Math.abs(
-            yScale(SERIES[best].values[closestMonth]) - my
+            yScale(series[best].values[closestMonth]) - my
           );
           return dist < bDist ? i : best;
         }, 0);
 
         const xPos = monthXPos[closestMonth];
-
         crosshair.attr('x1', xPos).attr('x2', xPos).style('opacity', 1);
 
         pathEls.forEach((path, i) => {
@@ -292,7 +279,7 @@ export default function GrowthChart() {
         );
         setTooltip(null);
       });
-  }, []);
+  }, [months, series]);
 
   useEffect(() => {
     draw();
@@ -304,6 +291,12 @@ export default function GrowthChart() {
   useEffect(() => {
     draw();
   }, [draw, i18n.language]);
+
+  if (isLoading) {
+    return (
+      <div className="w-full h-[300px] rounded-lg bg-gray-100 animate-pulse" />
+    );
+  }
 
   return (
     <div>
@@ -325,7 +318,7 @@ export default function GrowthChart() {
               <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5">
                 {tlRef.current.months[tooltip.monthIndex]}
               </div>
-              {SERIES.map((s, i) => {
+              {series.map((s, i) => {
                 const isActive = i === tooltip.closestSeries;
                 return (
                   <div
@@ -353,7 +346,7 @@ export default function GrowthChart() {
       </div>
 
       <div className="flex justify-center items-center space-x-5 mt-4">
-        {SERIES.map((s, i) => (
+        {series.map((s, i) => (
           <div
             key={s.key}
             className="flex items-center"

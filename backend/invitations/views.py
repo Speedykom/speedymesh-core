@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.utils.timezone import now
 
+from django.db.models import Q
 from utils.keycloak_auth import get_keycloak_admin, get_current_user_id
 from .models import UserInvitation
 from .serializers import UserInvitationSerializer
@@ -84,7 +85,40 @@ class InvitationListView(APIView):
         if not user_id:
             return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
 
-        invitations = UserInvitation.objects.filter(inviter_id=user_id)
+        keycloak_admin = get_keycloak_admin()
+        realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+        role_names = [r['name'] for r in realm_roles]
+
+        if 'super_admin' in role_names:
+            invitations = UserInvitation.objects.all()
+
+        elif 'organization_admin' in role_names:
+            user_groups = keycloak_admin.get_user_groups(user_id)
+            org_groups = [g for g in user_groups if g['path'].count('/') == 1]
+            if org_groups:
+                org_id = org_groups[0]['id']
+                org_detail = keycloak_admin.get_group(org_id)
+                team_ids = [sg['id'] for sg in org_detail.get('subGroups', [])]
+                target_ids = [org_id] + team_ids
+                invitations = UserInvitation.objects.filter(
+                    Q(target_id__in=target_ids) | Q(inviter_id=user_id)
+                )
+            else:
+                invitations = UserInvitation.objects.filter(inviter_id=user_id)
+
+        elif 'team_admin' in role_names:
+            user_groups = keycloak_admin.get_user_groups(user_id)
+            team_groups = [g for g in user_groups if g['path'].count('/') > 1]
+            if team_groups:
+                team_id = team_groups[0]['id']
+                invitations = UserInvitation.objects.filter(
+                    Q(target_id=team_id) | Q(inviter_id=user_id)
+                )
+            else:
+                invitations = UserInvitation.objects.filter(inviter_id=user_id)
+
+        else:
+            invitations = UserInvitation.objects.filter(inviter_id=user_id)
 
         to_expire =[i for i in invitations if i.status == UserInvitation.STATUS_PENDING and i.is_expired()]
         if to_expire:

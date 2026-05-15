@@ -767,8 +767,15 @@
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
-    "noPipelinesFound": "Aucun pipeline de données trouvé...",
-    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
+    "noPipelinesFound": "Aucun pipeline de données trouvé",
+    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail et optimiser vos processus.",
+    "pageSubtitle": "Créez et gérez vos flux de traitement de données",
+    "filters": "Filtres",
+    "backToTemplates": "Retour à la sélection du modèle",
+    "selectedTemplate": "Modèle sélectionné",
+    "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
+    "download": "Télécharger",
+    "delete": "Supprimer"
   },
   "dataProduct": {
     "add": {

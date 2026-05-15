@@ -1652,6 +1652,14 @@ export default function AccountsPage() {
                   <div className="md:hidden divide-y divide-gray-100">
                     {pagedInvitations.map((inv) => {
                       const isPending = inv.status === 'pending';
+                      const invStatusClass =
+                        inv.status === 'pending'
+                          ? 'bg-yellow-50 text-yellow-600 border-yellow-200'
+                          : inv.status === 'accepted'
+                            ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                            : inv.status === 'cancelled'
+                              ? 'bg-red-50 text-red-500 border-red-200'
+                              : 'bg-gray-100 text-gray-500 border-gray-200';
                       return (
                         <div
                           key={inv.id}
@@ -1685,7 +1693,7 @@ export default function AccountsPage() {
                               </span>
                             </div>
                             <span
-                              className={`text-[12px] font-semibold px-2.5 py-1 rounded-md flex-shrink-0 ${isPending ? 'bg-yellow-50 text-yellow-600 border border-yellow-200' : 'bg-red-50 text-red-500 border border-red-200'}`}
+                              className={`text-[12px] font-semibold px-2.5 py-1 rounded-md border flex-shrink-0 ${invStatusClass}`}
                             >
                               {t(`usersView.invitations.status.${inv.status}`)}
                             </span>
@@ -1780,6 +1788,14 @@ export default function AccountsPage() {
                       <tbody className="divide-y divide-gray-100">
                         {pagedInvitations.map((inv) => {
                           const isPending = inv.status === 'pending';
+                          const invStatusClass =
+                            inv.status === 'pending'
+                              ? 'bg-yellow-50 text-yellow-600 border-yellow-200'
+                              : inv.status === 'accepted'
+                                ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                                : inv.status === 'cancelled'
+                                  ? 'bg-red-50 text-red-500 border-red-200'
+                                  : 'bg-gray-100 text-gray-500 border-gray-200';
                           return (
                             <tr
                               key={inv.id}
@@ -1860,7 +1876,7 @@ export default function AccountsPage() {
                               </td>
                               <td className="py-4 px-4 lg:px-6 align-middle">
                                 <span
-                                  className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${isPending ? 'bg-yellow-50 text-yellow-600 border-yellow-200' : 'bg-red-50 text-red-500 border-red-200'}`}
+                                  className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${invStatusClass}`}
                                 >
                                   {t(
                                     `usersView.invitations.status.${inv.status}`

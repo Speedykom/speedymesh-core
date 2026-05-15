@@ -250,7 +250,8 @@ class UserRealmRole(APIView):
 
             response_data = {
                 "role": current_role,
-                "realm_roles": role_names
+                "realm_roles": role_names,
+                "user_id": user_id,
             }
             return JsonResponse({"user_data": response_data}, status=200)
         

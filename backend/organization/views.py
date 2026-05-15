@@ -12,6 +12,7 @@ from enum import Enum
 from data_product.models import DataProduct
 from data_contract.models import DataContract
 from access_request.models import AccessRequest
+from utils.audit_logger import audit_logger
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -117,6 +118,13 @@ class OrganizationsView(APIView):
             error_message = f"Failed to assign user to organization, error: {e}"
             return JsonResponse({"error": error_message}, status=500)
 
+        audit_logger.log_event(
+            event_type='ORGANIZATION_CREATED',
+            resource_type='organization',
+            resource_id=group_id,
+            request=request,
+            metadata={'organization_name': org_name},
+        )
         return Response({"message": "organization created successfully and user assigned."}, status=201)
     
     def put(self, request, id):

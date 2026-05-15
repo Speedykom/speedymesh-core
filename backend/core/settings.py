@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "datahub",
     "shared_datasets",
     "audit_log",
+    "dashboard",
     *ENABLED_APPS,
 ]
 

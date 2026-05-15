@@ -74,6 +74,21 @@ export default function UploadFilesModal({
             message: t('hopUploadModal.invalidFilenameMessage'),
           };
         }
+        const allowedExtensions = [
+          '.csv',
+          '.xls',
+          '.xlsx',
+          '.xml',
+          '.json',
+          '.parquet',
+        ];
+        const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+        if (!allowedExtensions.includes(ext)) {
+          return {
+            code: 'file-invalid-type',
+            message: t('hopUploadModal.validationExtenstion'),
+          };
+        }
         return null;
       },
     });

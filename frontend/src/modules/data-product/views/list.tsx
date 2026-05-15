@@ -76,6 +76,8 @@ export default function DataProductList() {
   const [availableProducts, setAvailableProducts] = useState<string[]>([]);
   const { t } = useTranslation();
   const currentUser = useSelector(selectCurrentUser);
+  const isOrgAdmin =
+    currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
   const { data, isLoading } = useGetTagsQuery();
   const tags: { id: string; name: string }[] =
     data && Array.isArray(data.tags) ? data.tags : [];
@@ -106,6 +108,13 @@ export default function DataProductList() {
     page: 1,
     filter,
     tab: '3',
+    tags: selectedTags.join(','),
+    search: searchQuery,
+  });
+  const { data: orgTabCount } = useListDataProductsQuery({
+    page: 1,
+    filter,
+    tab: '4',
     tags: selectedTags.join(','),
     search: searchQuery,
   });
@@ -243,6 +252,7 @@ export default function DataProductList() {
     if (activeTab === '1') return true;
     if (activeTab === '2') return currentUser?.id === ownerId;
     if (activeTab === '3') return currentTeams.includes(product.team?.id);
+    if (activeTab === '4') return true; // server-filtered by organisation
     return true;
   });
 
@@ -624,28 +634,53 @@ export default function DataProductList() {
                   </span>
                 </span>
               </Tab>
-              <Tab
-                value="3"
-                className="px-6 py-4 text-sm font-medium transition-colors hover:text-primary data-[selected]:text-primary data-[selected]:border-primary"
-                onClick={() => {
-                  if (!isCreatingProduct) {
-                    setActiveTab('3');
-                    setCurrentPage(1);
-                  }
-                  if (isMergeMode) {
-                    setIsMergeMode(false);
-                    setSelectedProducts([]);
-                    setAvailableProducts([]);
-                  }
-                }}
-              >
-                <span className="flex items-center gap-2">
-                  {t('dataProduct.list.createdByTeam')}
-                  <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
-                    {(teamTabCount as any)?.total_count ?? 0}
+              {isOrgAdmin ? (
+                <Tab
+                  value="4"
+                  className="px-6 py-4 text-sm font-medium transition-colors hover:text-primary data-[selected]:text-primary data-[selected]:border-primary"
+                  onClick={() => {
+                    if (!isCreatingProduct) {
+                      setActiveTab('4');
+                      setCurrentPage(1);
+                    }
+                    if (isMergeMode) {
+                      setIsMergeMode(false);
+                      setSelectedProducts([]);
+                      setAvailableProducts([]);
+                    }
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    {t('dataProduct.list.createdByOrganisation')}
+                    <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
+                      {(orgTabCount as any)?.total_count ?? 0}
+                    </span>
                   </span>
-                </span>
-              </Tab>
+                </Tab>
+              ) : (
+                <Tab
+                  value="3"
+                  className="px-6 py-4 text-sm font-medium transition-colors hover:text-primary data-[selected]:text-primary data-[selected]:border-primary"
+                  onClick={() => {
+                    if (!isCreatingProduct) {
+                      setActiveTab('3');
+                      setCurrentPage(1);
+                    }
+                    if (isMergeMode) {
+                      setIsMergeMode(false);
+                      setSelectedProducts([]);
+                      setAvailableProducts([]);
+                    }
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    {t('dataProduct.list.createdByTeam')}
+                    <span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-full text-xs font-semibold">
+                      {(teamTabCount as any)?.total_count ?? 0}
+                    </span>
+                  </span>
+                </Tab>
+              )}
             </TabList>
           </TabGroup>
         </div>

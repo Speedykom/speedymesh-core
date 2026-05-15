@@ -1704,6 +1704,23 @@
     "monthJan": "Jan",
     "monthFeb": "Fév",
     "monthMar": "Mars",
-    "monthApr": "Avr"
+    "monthApr": "Avr",
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "activityBy": "par {{name}}",
+    "eventType": {
+      "DATA_PRODUCT_CREATED": "Produit de données publié",
+      "DATA_PRODUCT_DELETED": "Produit de données supprimé",
+      "DATA_PRODUCT_DOWNLOADED": "Produit de données téléchargé",
+      "PIPELINE_CREATED": "Pipeline créé",
+      "PIPELINE_DELETED": "Pipeline supprimé",
+      "DATA_CONTRACT_CREATED": "Contrat de données créé",
+      "DATA_CONTRACT_DELETED": "Contrat de données supprimé",
+      "ACCESS_REQUEST_SUBMITTED": "Accès demandé",
+      "ACCESS_REQUEST_APPROVED": "Accès approuvé",
+      "ACCESS_REQUEST_REVOKED": "Accès révoqué",
+      "COMMENT_ADDED": "Commentaire ajouté",
+      "ORGANIZATION_CREATED": "Organisation créée",
+      "USER_INVITED": "Utilisateur invité"
+    }
   }
 }

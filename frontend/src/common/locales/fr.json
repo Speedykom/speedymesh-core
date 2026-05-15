@@ -1737,8 +1737,10 @@
     "inviteModal": {
       "title": "Inviter un utilisateur",
       "subtitle": "Envoyez une invitation à un nouvel utilisateur pour rejoindre votre organisation.",
-      "roleInfo": "Rôle : Utilisateur standard",
-      "roleNote": "Les invitations des administrateurs d'équipe sont réservées aux utilisateurs standard",
+      "roleInfo": "Rôle",
+      "noteForSuperAdmin": "Les invitations Super Admin sont réservées aux administrateurs d'organisation",
+      "noteForOrgAdmin": "Les invitations d'administrateur d'organisation sont réservées aux administrateurs d'équipe",
+      "noteForTeamAdmin": "Les invitations d'administrateur d'équipe sont réservées aux utilisateurs standard",
       "emailLabel": "Adresse e-mail",
       "emailPlaceholder": "hello@speedykom.de",
       "messageLabel": "Message d'invitation",
@@ -1748,23 +1750,28 @@
       "roleLabel": "Rôle",
       "sending": "Envoi en cours...",
       "errorSend": "Échec de l'envoi de l'invitation. Veuillez réessayer.",
-      "orgLabel": "Organisation",
-      "orgPlaceholder": "Sélectionner une organisation...",
+      "orgLabel": "Sélectionner une organisation",
+      "orgPlaceholder": "Choisir une organisation...",
       "noOrgsAvailable": "Aucune organisation sans administrateur",
-      "teamLabel": "Équipe",
-      "teamPlaceholder": "Sélectionner une équipe...",
+      "createNewOrg": "Créer une nouvelle organisation",
+      "teamLabel": "Sélectionner une équipe",
+      "teamPlaceholder": "Choisir une équipe...",
       "noTeamsAvailable": "Aucune équipe sans administrateur",
+      "createNewTeam": "Créer une nouvelle équipe",
       "cancel": "Annuler",
-      "send": "Envoyer l'invitation",
-      "langLabel": "Langue de l'e-mail",
-      "langEN": "Anglais",
-      "langFR": "Français"
+      "send": "Envoyer l'invitation"
     },
     "successModal": {
       "title": "Utilisateur invité !",
       "descriptionStart": "L'utilisateur",
       "descriptionEnd": "a été créé avec succès.",
       "viewUser": "Voir l'utilisateur"
+    },
+    "enableModal": {
+      "title": "Activer l'utilisateur",
+      "description": "Réactiver \"{{name}}\" lui permettra de retrouver l'accès à la plateforme.",
+      "cancel": "Annuler",
+      "confirm": "Activer l'utilisateur"
     },
     "disableModal": {
       "title": "Désactiver l'utilisateur",

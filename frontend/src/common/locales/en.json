@@ -1733,9 +1733,11 @@
     },
     "inviteModal": {
       "title": "Invite User",
-      "subtitle": "Send an invitation to a new user to join your organization.",
-      "roleInfo": "Role: Standard user",
-      "roleNote": "Team Admin invitations are for Standard user only",
+      "subtitle": "Send an invitation to a new user to join your organisation.",
+      "roleInfo": "Role",
+      "noteForSuperAdmin": "Super Admin invitations are for organisation administrators only",
+      "noteForOrgAdmin": "Organisation Admin invitations are for team administrators only",
+      "noteForTeamAdmin": "Team Admin invitations are for standard users only",
       "emailLabel": "Email Address",
       "emailPlaceholder": "hello@speedykom.de",
       "messageLabel": "Invitation Message",
@@ -1745,23 +1747,28 @@
       "roleLabel": "Role",
       "sending": "Sending...",
       "errorSend": "Failed to send invitation. Please try again.",
-      "orgLabel": "Organization",
-      "orgPlaceholder": "Select an organization...",
-      "noOrgsAvailable": "No organizations without an admin",
-      "teamLabel": "Team",
-      "teamPlaceholder": "Select a team...",
+      "orgLabel": "Select Organisation",
+      "orgPlaceholder": "Choose an organisation...",
+      "noOrgsAvailable": "No organisations without an admin",
+      "createNewOrg": "Create New Organisation",
+      "teamLabel": "Select Team",
+      "teamPlaceholder": "Choose a team...",
       "noTeamsAvailable": "No teams without an admin",
+      "createNewTeam": "Create New Team",
       "cancel": "Cancel",
-      "send": "Send Invitation",
-      "langLabel": "Email Language",
-      "langEN": "English",
-      "langFR": "French"
+      "send": "Send Invitation"
     },
     "successModal": {
       "title": "User Invited!",
       "descriptionStart": "User",
       "descriptionEnd": "has been successfully created.",
       "viewUser": "View User"
+    },
+    "enableModal": {
+      "title": "Enable User",
+      "description": "Re-enabling \"{{name}}\" will restore their access to the platform.",
+      "cancel": "Cancel",
+      "confirm": "Enable User"
     },
     "disableModal": {
       "title": "Disable User",

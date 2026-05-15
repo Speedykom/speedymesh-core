@@ -288,6 +288,7 @@ export interface UserRealmRoleResponse {
   user_data: {
     role: string;
     realm_roles: string[];
+    user_id?: string;
   };
 }
 

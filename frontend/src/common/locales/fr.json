@@ -538,13 +538,13 @@
       "labels": {
         "actions": "Actions",
         "constraints": "Contraintes",
-        "contractStatus": "Statut du Contrat *",
-        "dataContractName": "Nom du Contrat de Données *",
-        "dataObjectName": "Nom de l'Objet de Données *",
+        "contractStatus": "Statut du Contrat ",
+        "dataContractName": "Nom du Contrat de Données ",
+        "dataObjectName": "Nom de l'Objet de Données ",
         "limitations": "Limitations",
-        "logicalType": "Type Logique *",
-        "physicalType": "Type Physique *",
-        "propertyName": "Nom de la Propriété *",
+        "logicalType": "Type Logique ",
+        "physicalType": "Type Physique ",
+        "propertyName": "Nom de la Propriété ",
         "purpose": "Objectif",
         "type": "Type",
         "usage": "Utilisation"
@@ -1509,7 +1509,7 @@
         "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
-      "pipelineName": "Nom du pipeline*",
+      "pipelineName": "Nom du pipeline",
       "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."
     },
     "validate": "Valider le pipeline",
@@ -1672,8 +1672,8 @@
         "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
         "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
       },
-      "givenNames": "Prénom *",
-      "lastName2": "Nom de famille *",
+      "givenNames": "Prénom ",
+      "lastName2": "Nom de famille ",
       "noChangesMade": "Aucun changement apporté au profil.",
       "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
       "profileUpdateSuccess": "Profil mis à jour avec succès.",

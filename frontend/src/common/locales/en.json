@@ -540,13 +540,13 @@
       "labels": {
         "actions": "Actions",
         "constraints": "Constraints",
-        "contractStatus": "Contract Status *",
-        "dataContractName": "Data Contract Name *",
-        "dataObjectName": "Data Object Name *",
+        "contractStatus": "Contract Status",
+        "dataContractName": "Data Contract Name",
+        "dataObjectName": "Data Object Name ",
         "limitations": "Limitations",
-        "logicalType": "Logical Type *",
-        "physicalType": "Physical Type *",
-        "propertyName": "Property Name *",
+        "logicalType": "Logical Type ",
+        "physicalType": "Physical Type ",
+        "propertyName": "Property Name ",
         "purpose": "Purpose",
         "type": "Type",
         "usage": "Usage"
@@ -1507,7 +1507,7 @@
         "errorInvalidType": "Only .hpl pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file."
       },
-      "pipelineName": "Pipeline Name*",
+      "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
     },
     "validate": "Validate Pipeline",
@@ -1669,8 +1669,8 @@
         "passwordChangeSuccess": "Your password has been successfully changed.",
         "passwordsDoNotMatch": "Passwords do not match"
       },
-      "givenNames": "Given Names *",
-      "lastName2": "Last name *",
+      "givenNames": "Given Names ",
+      "lastName2": "Last name ",
       "noChangesMade": "No changes made to the profile.",
       "profileUpdateError": "An error occurred while updating the profile",
       "profileUpdateSuccess": "Profile updated successfully",

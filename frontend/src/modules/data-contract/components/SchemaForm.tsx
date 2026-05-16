@@ -60,7 +60,8 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
         {/* Object Name */}
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.dataObjectName')} *
+            {t('dataContract.addDataContract.labels.dataObjectName')}{' '}
+            <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -90,7 +91,8 @@ export const SchemaForm: React.FC<SchemaFormProps> = ({
         {/* Physical Type */}
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.physicalType')} *
+            {t('dataContract.addDataContract.labels.physicalType')}{' '}
+            <span className="text-red-500">*</span>
           </label>
           <select
             value={schema.physicalType}

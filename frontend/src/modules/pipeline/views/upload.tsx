@@ -107,7 +107,7 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
       <div>
         <label className={labelClass}>
           {t('pipeline.upload.pipelineName')}{' '}
-          <span className="text-[#fb2c36]">*</span>
+          <span className="text-red-500">*</span>
         </label>
         <input
           {...register('name', {
@@ -133,7 +133,7 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
       <div>
         <label className={labelClass}>
           {t('pipeline.upload.description')}{' '}
-          <span className="text-[#fb2c36]">*</span>
+          <span className="text-red-500">*</span>
         </label>
         <textarea
           {...register('description', {
@@ -155,7 +155,7 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
       <div>
         <label className={labelClass}>
           {t('pipeline.upload.fileUpload.pipelineFile')}{' '}
-          <span className="text-[#fb2c36]">*</span>
+          <span className="text-red-500">*</span>
         </label>
         <div
           {...getRootProps()}

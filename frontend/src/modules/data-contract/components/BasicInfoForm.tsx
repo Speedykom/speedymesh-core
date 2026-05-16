@@ -90,7 +90,8 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         {/* Contract Name */}
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.dataContractName')}
+            {t('dataContract.addDataContract.labels.dataContractName')}{' '}
+            <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -125,7 +126,8 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         {/* Status pills */}
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.contractStatus')}
+            {t('dataContract.addDataContract.labels.contractStatus')}{' '}
+            <span className="text-red-500">*</span>
           </label>
           <div className="flex gap-2 h-[38px] items-center">
             {STATUS_PILLS.map((s) => {
@@ -161,7 +163,8 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
       {/* Description */}
       <div className="space-y-4 pt-1">
         <p className="text-[13px] font-medium text-[#0B0B0B]">
-          {t('dataContract.addDataContract.sections.description')} *
+          {t('dataContract.addDataContract.sections.description')}{' '}
+          <span className="text-red-500">*</span>
         </p>
         {DESC_FIELDS.map((field) => (
           <div key={field.key}>

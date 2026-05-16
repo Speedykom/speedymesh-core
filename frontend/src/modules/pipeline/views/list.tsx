@@ -1,9 +1,9 @@
 'use client';
 
 /* eslint-disable */
-import { Button, Card, Callout, Select, SelectItem } from '@tremor/react';
+import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
 import { useRouter } from 'next/router';
@@ -18,34 +18,42 @@ import { UploadPipeline } from './upload';
 import { TemplateModal } from './template-modal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { RiDeleteBin6Line } from 'react-icons/ri';
-import { CiSaveDown2 } from 'react-icons/ci';
-import { IoIosWarning } from 'react-icons/io';
-import { IoCheckmarkCircle } from 'react-icons/io5';
-import { LuUploadCloud } from 'react-icons/lu';
-import Image from 'next/image';
 import UploadFilesModal from './upload-modal';
 import { useDebounce } from 'use-debounce';
-import { Plus } from 'lucide-react';
-import { useSearch } from '@/common/context/SearchContext';
+import {
+  Plus,
+  Upload,
+  Download,
+  Trash2,
+  Search,
+  SlidersHorizontal,
+  CheckCircle2,
+  AlertTriangle,
+  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Workflow,
+} from 'lucide-react';
 
 export const MyPipelines = () => {
   const router = useRouter();
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const [template, setTemplate] = useState<any>();
-  const [drawer, setDrawer] = useState(false);
-  const [uploadDrawer, setUploadDrawer] = useState(false);
   const [uploadModal, setUploadModal] = useState(false);
+  const [openActionMenu, setOpenActionMenu] = useState<string | null>(null);
   const [selectedPipeline, setSelectedPipeline] = useState('');
   const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [localSearch, setLocalSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
 
-  const { searchQuery } = useSearch();
-  const [debouncedSearch] = useDebounce(searchQuery, 500);
+  const [debouncedSearch] = useDebounce(localSearch, 500);
 
   const { data, refetch, isFetching } = useGetAllPipelinesQuery({
     page: currentPage,
@@ -55,20 +63,23 @@ export const MyPipelines = () => {
     filter_value: filterValue,
   });
 
+  const pipelines = data?.data || [];
+  const isEmptyState =
+    data !== undefined &&
+    pipelines.length === 0 &&
+    !filterValue &&
+    !(localSearch && localSearch.length >= 2);
+
   const [savePipelineAsTemplate] = useUploadTemplateMutation();
 
   const { data: downloadData, error: downloadError } = useDownloadPipelineQuery(
     selectedPipeline || skipToken,
-    {
-      refetchOnMountOrArgChange: true,
-    }
+    { refetchOnMountOrArgChange: true }
   );
 
   useEffect(() => {
-    if (searchQuery !== undefined) {
-      setCurrentPage(1);
-    }
-  }, [searchQuery]);
+    setCurrentPage(1);
+  }, [localSearch, filterValue]);
 
   useEffect(() => {
     if (downloadData) {
@@ -90,6 +101,22 @@ export const MyPipelines = () => {
     }
   }, [downloadData, downloadError, selectedPipeline]);
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        filtersRef.current &&
+        !filtersRef.current.contains(e.target as Node)
+      ) {
+        setShowFilters(false);
+      }
+      if (!(e.target as Element).closest('[data-action-menu]')) {
+        setOpenActionMenu(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const formatDate = (timestamp: string) => timestamp.split('T')[0];
   const formatTime = (timestamp: string) =>
     timestamp.split('T')[1]?.split('.')[0];
@@ -100,15 +127,23 @@ export const MyPipelines = () => {
       Component: () => (
         <TemplateModal onSelect={onSelect} hideModal={hideModal} />
       ),
-      props: {
-        width: 'w-[550px]',
-      },
+      props: { width: 'w-[660px]', height: 'h-auto' },
+    });
+
+  const showUploadModal = () =>
+    showModal({
+      title: '',
+      Component: () => (
+        <UploadPipeline hideModal={hideModal} refetch={refetch} />
+      ),
+      props: { width: 'w-[500px]', height: 'h-auto' },
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
-      title: `${t('pipeline.delete.title')} ${name}`,
+      title: '',
       Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
+      props: { width: 'w-[560px]', height: 'h-auto' },
     });
 
   const saveAsTemplate = (name: string) => {
@@ -128,37 +163,75 @@ export const MyPipelines = () => {
   const downloadPipeline = (name: string) => setSelectedPipeline(name);
 
   const onSelect = (res: any) => {
-    if (res) setDrawer(true);
+    if (!res) return;
     setTemplate(res);
+    setTimeout(() => {
+      showModal({
+        title: '',
+        Component: () => (
+          <AddPipeline
+            template={res}
+            hideModal={hideModal}
+            goBack={showConfirmModal}
+            refetch={refetch}
+          />
+        ),
+        props: { width: 'w-[660px]', height: 'h-auto' },
+      });
+    }, 0);
   };
 
-  const renderCards = () => {
-    const pipelines = data?.data || [];
+  const FILTER_OPTIONS = [
+    { value: '', label: t('pipeline.list.all') },
+    { value: 'success', label: t('pipeline.list.valid') },
+    { value: 'failed', label: t('pipeline.list.invalid') },
+  ];
 
+  const renderCards = () => {
     if (pipelines.length === 0) {
+      if (filterValue || (localSearch && localSearch.length >= 2)) {
+        return (
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <p className="text-[15px] text-[#6b7280]">
+              {t('dataPipelines.noPipelinesFound')}
+            </p>
+          </div>
+        );
+      }
+
       return (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="text-center py-16">
-            <div className="w-24 h-24 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-              <Plus className="w-12 h-12 text-gray-400" />
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+          <div className="flex flex-col items-center text-center w-[437px]">
+            <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
+              <Plus className="w-12 h-12 text-[#56a09a]" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            <h3
+              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+              style={{ letterSpacing: '-0.6px' }}
+            >
               {t('dataPipelines.noPipelinesFound')}
             </h3>
-            <p className="text-gray-600 mb-6 max-w-md mx-auto">
+            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
               {t('dataPipelines.getStartedCreating')}
             </p>
-
             {hasPermission('pipeline:add') && (
-              <>
+              <div className="flex items-center gap-3">
                 <button
                   onClick={showConfirmModal}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
+                  data-testid="create-pipeline-button"
                 >
-                  <Plus size={16} />
-                  {t('dataPipelines.addDataBtn')}
+                  <Plus className="w-[18px] h-[18px]" />
+                  {t('pipeline.actions.createPipeline')}
                 </button>
-              </>
+                <button
+                  onClick={() => showUploadModal()}
+                  className="flex items-center gap-2 h-[46px] px-6 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors"
+                >
+                  <Upload className="w-[18px] h-[18px]" />
+                  {t('pipeline.actions.uploadPipeline')}
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -166,98 +239,149 @@ export const MyPipelines = () => {
     }
 
     return (
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-6">
-          <div
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            data-testid="pipelines-grid-container"
-          >
-            {pipelines.map((item, index) => (
-              <Card
-                key={index}
-                className="w-full p-4 space-y-2"
-                data-testid="pipeline-card"
-                data-test-pipeline-name={item.name}
-                data-test-pipeline-id={index}
-              >
-                <div className="flex justify-between items-center gap-2 min-w-0">
+      <div
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        data-testid="pipelines-grid-container"
+      >
+        {pipelines.map((item, index) => {
+          const isValid = item.check_text === 'ValidPipeline';
+          return (
+            <div
+              key={index}
+              className="pipeline-card bg-white border border-[#ebe6e8] rounded-[8px] flex flex-col"
+              data-testid="pipeline-card"
+              data-test-pipeline-name={item.name}
+              data-test-pipeline-id={index}
+            >
+              {/* Card body */}
+              <div className="px-[22px] pt-[22px] flex flex-col gap-3">
+                {/* Type badge */}
+                <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a]">
+                  <Workflow className="w-3 h-3" />
+                  <span className="text-[11px] font-semibold">Pipeline</span>
+                </div>
+
+                <div className="flex items-start justify-between gap-3 min-w-0">
                   <h3
-                    className="text-lg font-semibold cursor-pointer truncate"
+                    className="text-[18px] font-bold leading-7 text-[#0b0b0b] min-h-[28px] truncate"
                     title={item.name}
                     data-testid="pipeline-name"
-                    onClick={() =>
-                      router.push(`/pipelines/${encodeURIComponent(item.name)}`)
-                    }
                   >
                     {item.name}
                   </h3>
-                  <Image
-                    src="/data-pipeline-icon.png"
-                    width={30}
-                    height={30}
-                    alt="icon"
-                  />
-                </div>
-                {item && item.created && (
-                  <p className="text-sm text-gray-500">
-                    {t('dataContract.creationDate')}: {formatDate(item.created)}
-                  </p>
-                )}
-                {item && item.created && (
-                  <p className="text-sm text-gray-500">
-                    {t('common.at')}: {formatTime(item.created)} UTC
-                  </p>
-                )}
-                <Callout
-                  title={
-                    item.check_text === 'ValidPipeline'
+                  <span
+                    className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 ${
+                      isValid
+                        ? 'bg-[#dcfce7] text-[#166534]'
+                        : 'bg-[#fee2e2] text-[#991b1b]'
+                    }`}
+                  >
+                    {isValid
                       ? t('dataPipelines.validB')
-                      : t('dataPipelines.invalidB')
-                  }
-                  color={item.check_text === 'ValidPipeline' ? 'green' : 'red'}
-                  icon={
-                    item.check_text === 'ValidPipeline'
-                      ? IoCheckmarkCircle
-                      : IoIosWarning
-                  }
-                  className="my-2"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    className="flex-1 min-w-[100px]"
-                    onClick={() => saveAsTemplate(item.name)}
-                    disabled={item.check_status === 'failed'}
-                  >
-                    {t('dataPipelines.saveBtn')}
-                  </Button>
-                  <Button
-                    variant="light"
-                    onClick={() => {
-                      setUploadModal(true);
-                    }}
-                  >
-                    <LuUploadCloud className="text-xl text-primary" />
-                  </Button>
-                  <Button
-                    variant="light"
-                    onClick={() => downloadPipeline(item.name)}
-                  >
-                    <CiSaveDown2 className="text-xl text-primary" />
-                  </Button>
-                  <Button
-                    variant="light"
-                    onClick={() => showPipelineDeleteConfirmModal(item.name)}
-                  >
-                    <RiDeleteBin6Line
-                      className="text-xl text-red-500"
-                      data-testid="delete-button"
-                    />
-                  </Button>
+                      : t('dataPipelines.invalidB')}
+                  </span>
                 </div>
-              </Card>
-            ))}
-          </div>
-        </div>
+
+                <div className="space-y-2">
+                  {item.created && (
+                    <p className="text-[14px] leading-5">
+                      <span className="font-bold text-[#0b0b0b]">
+                        {t('dataContract.creationDate')}:
+                      </span>{' '}
+                      <span className="text-[#717171]">
+                        {formatDate(item.created)}
+                      </span>
+                    </p>
+                  )}
+                  {item.created && (
+                    <p className="text-[14px] leading-5">
+                      <span className="font-bold text-[#0b0b0b]">
+                        {t('common.at')}:
+                      </span>{' '}
+                      <span className="text-[#717171]">
+                        {formatTime(item.created)} UTC
+                      </span>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Card footer */}
+              <div className="px-[22px] pb-[22px] pt-4 mt-auto flex items-center gap-2">
+                <button
+                  className="flex-1 flex items-center justify-center gap-2 h-9 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] font-medium rounded-[6px] transition-colors"
+                  onClick={() =>
+                    router.push(`/pipelines/${encodeURIComponent(item.name)}`)
+                  }
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  {t('dataPipelines.openInHop')}
+                </button>
+
+                <div className="relative" data-action-menu>
+                  <button
+                    className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#ebe6e8] rounded-[6px] text-[#717171] hover:text-[#56a09a] hover:border-[#56a09a] hover:bg-[#f0fdfb] transition-colors"
+                    onClick={() =>
+                      setOpenActionMenu(
+                        openActionMenu === item.name ? null : item.name
+                      )
+                    }
+                    title="Actions"
+                  >
+                    <MoreHorizontal className="w-[18px] h-[18px]" />
+                  </button>
+                  {openActionMenu === item.name && (
+                    <div className="absolute right-0 bottom-[42px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1">
+                      <button
+                        onClick={() => {
+                          setUploadModal(true);
+                          setOpenActionMenu(null);
+                        }}
+                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
+                      >
+                        <Upload className="w-4 h-4 text-[#56a09a] shrink-0" />
+                        {t('pipeline.actions.uploadPipeline')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          downloadPipeline(item.name);
+                          setOpenActionMenu(null);
+                        }}
+                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
+                      >
+                        <Download className="w-4 h-4 text-[#56a09a] shrink-0" />
+                        {t('dataPipelines.download')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          saveAsTemplate(item.name);
+                          setOpenActionMenu(null);
+                        }}
+                        disabled={item.check_status === 'failed'}
+                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Plus className="w-4 h-4 text-[#56a09a] shrink-0" />
+                        {t('dataPipelines.saveBtn')}
+                      </button>
+                      <div className="h-px bg-[#e5e7eb] mx-2 my-1" />
+                      <button
+                        onClick={() => {
+                          showPipelineDeleteConfirmModal(item.name);
+                          setOpenActionMenu(null);
+                        }}
+                        className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#ef4444] hover:bg-[#fef2f2] transition-colors whitespace-nowrap"
+                        data-testid="delete-button"
+                      >
+                        <Trash2 className="w-4 h-4 shrink-0" />
+                        {t('dataPipelines.delete')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     );
   };
@@ -268,102 +392,174 @@ export const MyPipelines = () => {
     const start = (page - 1) * page_size + 1;
     const end = Math.min(page * page_size, total_items);
 
+    const getPageNumbers = () => {
+      const pages: (number | '...')[] = [];
+      if (total_pages <= 7) {
+        for (let i = 1; i <= total_pages; i++) pages.push(i);
+      } else {
+        pages.push(1);
+        if (page > 3) pages.push('...');
+        for (
+          let i = Math.max(2, page - 1);
+          i <= Math.min(total_pages - 1, page + 1);
+          i++
+        ) {
+          pages.push(i);
+        }
+        if (page < total_pages - 2) pages.push('...');
+        pages.push(total_pages);
+      }
+      return pages;
+    };
+
+    const btnBase =
+      'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+
     return (
-      <div className="flex flex-col sm:flex-row justify-between items-center mt-4 space-y-2 sm:space-y-0">
-        <div className="text-sm">
-          {start} - {end} {t('pagination.of')} {total_items}
-        </div>
-        <div className="flex gap-2">
-          <Button
-            size="xs"
+      <div className="flex items-center justify-between mt-4">
+        <p className="text-[13px] text-[#6b7280]">
+          {t('pagination.showing')}{' '}
+          <span className="font-medium text-[#1f2937]">
+            {start}–{end}
+          </span>{' '}
+          {t('pagination.of')}{' '}
+          <span className="font-medium text-[#1f2937]">{total_items}</span>{' '}
+          {t('pagination.results')}
+        </p>
+
+        <div className="flex items-center gap-1">
+          <button
+            className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
             disabled={page === 1 || isFetching}
             onClick={() => setCurrentPage((p) => p - 1)}
           >
-            &larr; {t('pagination.prev')}
-          </Button>
-          <span className="mx-2">
-            {t('pagination.page')} {page} {t('pagination.of')} {total_pages}
-          </span>
-          <Button
-            size="xs"
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          {getPageNumbers().map((p, i) =>
+            p === '...' ? (
+              <span
+                key={`ellipsis-${i}`}
+                className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
+              >
+                …
+              </span>
+            ) : (
+              <button
+                key={p}
+                onClick={() => setCurrentPage(p)}
+                disabled={isFetching}
+                className={`${btnBase} ${
+                  p === page
+                    ? 'bg-[#56a09a] text-white border border-[#56a09a]'
+                    : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                }`}
+              >
+                {p}
+              </button>
+            )
+          )}
+
+          <button
+            className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
             disabled={page === total_pages || isFetching}
             onClick={() => setCurrentPage((p) => p + 1)}
           >
-            {t('pagination.next')} &rarr;
-          </Button>
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
     );
   };
 
   return (
-    <div className="h-full flex flex-col overflow-visible">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-1 px-3 flex-none">
-        <div className="flex gap-x-2 ml-auto">
+    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+      <div>
+        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+          {t('topbar.dataPipelines')}
+        </h1>
+        <p className="text-[16px] text-[#6b7280] leading-6">
+          {t('dataPipelines.pageSubtitle')}
+        </p>
+      </div>
+
+      {!isEmptyState && (
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
+            <input
+              type="text"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              placeholder={t('topbar.searchDataPipelines')}
+              className="w-full h-[41px] pl-10 pr-10 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+            />
+            {isFetching && (
+              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#56a09a]" />
+              </div>
+            )}
+          </div>
+
           {hasPermission('pipeline:add') && (
             <>
               {/* Keep this stable element identifier. */}
               <button
                 data-testid="create-pipeline-button"
                 onClick={showConfirmModal}
-                className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200"
+                className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
               >
-                <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
-                  <Plus size={50} className="text-primary" strokeWidth={2.5} />
-                </div>
-                <span className="text-base font-medium text-primary-600">
-                  {t('pipeline.actions.createPipeline')}
-                </span>
+                <Plus className="w-[18px] h-[18px]" />
+                {t('pipeline.actions.createPipeline')}
+              </button>
+              <button
+                onClick={() => showUploadModal()}
+                className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap"
+              >
+                <Upload className="w-[18px] h-[18px]" />
+                {t('pipeline.actions.uploadPipeline')}
               </button>
             </>
           )}
-          {hasPermission('pipeline:add') && (
-            <Button
-              className="bg-primary"
-              onClick={() => setUploadDrawer(true)}
+
+          <div className="relative" ref={filtersRef}>
+            <button
+              onClick={() => setShowFilters((v) => !v)}
+              className={`flex items-center gap-2 h-[41px] px-4 bg-white border rounded-[10px] text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap ${
+                filterValue ? 'border-[#56a09a]' : 'border-[#e5e7eb]'
+              }`}
             >
-              {t('pipeline.actions.uploadPipeline')}
-            </Button>
-          )}
+              <SlidersHorizontal className="w-[18px] h-[18px]" />
+              {t('dataPipelines.filters')}
+              {filterValue && (
+                <span className="w-2 h-2 bg-[#56a09a] rounded-full" />
+              )}
+            </button>
+            {showFilters && (
+              <div className="absolute right-0 top-[46px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1 min-w-[140px]">
+                {FILTER_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => {
+                      setFilterValue(opt.value);
+                      setFilterField(opt.value ? 'check_status' : '');
+                      setCurrentPage(1);
+                      setShowFilters(false);
+                    }}
+                    className={`w-full text-left px-4 py-2 text-[14px] hover:bg-gray-50 transition-colors ${
+                      filterValue === opt.value
+                        ? 'text-[#56a09a] font-medium'
+                        : 'text-[#1f2937]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-
-      <div className="flex flex-col sm:justify-between sm:flex-row gap-2 my-5">
-        <div className="flex items-center gap-2 flex-row">
-          {isFetching && (
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-              <span>{t('pipeline.search.Searching')}</span>
-            </div>
-          )}
-          {searchQuery && searchQuery.length === 1 && (
-            <div className="text-xs text-gray-500">
-              {t('pipeline.search.typeAtLeastTwoChars')}
-            </div>
-          )}
-          {searchQuery && searchQuery.length >= 2 && (
-            <div className="text-sm text-gray-600">
-              {t('pipeline.search.SearchingFor')}: "{searchQuery}"
-            </div>
-          )}
-        </div>
-
-        <Select
-          className="w-40"
-          defaultValue="all"
-          value={filterValue}
-          placeholder={t('createProduct.placeholderSelect')}
-          onValueChange={(value) => {
-            setFilterValue(value);
-            setFilterField(value && value !== 'all' ? 'check_status' : '');
-            setCurrentPage(1); // Reset to first page when filter changes
-          }}
-        >
-          <SelectItem value="all">{t('pipeline.list.all')}</SelectItem>
-          <SelectItem value="success">{t('pipeline.list.valid')}</SelectItem>
-          <SelectItem value="failed">{t('pipeline.list.invalid')}</SelectItem>
-        </Select>
-      </div>
+      )}
 
       {renderCards()}
       {renderPagination()}
@@ -375,18 +571,6 @@ export const MyPipelines = () => {
           toast.success(t('pipeline.upload.fileUpload.success'))
         }
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
-      />
-      <AddPipeline
-        state={drawer}
-        template={template}
-        onClose={() => setDrawer(false)}
-        refetch={refetch}
-      />
-      <UploadPipeline
-        state={uploadDrawer}
-        template={template}
-        onClose={() => setUploadDrawer(false)}
-        refetch={refetch}
       />
     </div>
   );

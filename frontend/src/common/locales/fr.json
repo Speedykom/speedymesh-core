@@ -1509,7 +1509,8 @@
         "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
-      "pipelineName": "Nom du pipeline*"
+      "pipelineName": "Nom du pipeline*",
+      "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."
     },
     "validate": "Valider le pipeline",
     "validation": {

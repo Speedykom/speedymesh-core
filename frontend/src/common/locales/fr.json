@@ -775,7 +775,8 @@
     "selectedTemplate": "Modèle sélectionné",
     "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
     "download": "Télécharger",
-    "delete": "Supprimer"
+    "delete": "Supprimer",
+    "openInHop": "Ouvrir dans Hop"
   },
   "dataProduct": {
     "add": {
@@ -1123,9 +1124,13 @@
   },
   "hop": {
     "closeFullScreen": "Fermer",
+    "connectionError": "Impossible de se connecter à l'instance Hop",
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
-    "instanceNotAvailable": "Chargement d'instance",
+    "instanceNotAvailable": "Instance Hop indisponible",
+    "noContentAvailable": "Instance Hop indisponible",
     "openFullScreen": "Mode plein écran",
+    "pageSubtitle": "Modifiez et gérez votre pipeline de données avec l'éditeur visuel Apache Hop",
+    "pipelineEditor": "Éditeur de pipeline",
     "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop.",
     "waitingInQueueMessageTitle": "Préparation de votre instance Hop..."
   },

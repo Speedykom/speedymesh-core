@@ -1507,7 +1507,8 @@
         "errorInvalidType": "Only .hpl pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file."
       },
-      "pipelineName": "Pipeline Name*"
+      "pipelineName": "Pipeline Name*",
+      "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
     },
     "validate": "Validate Pipeline",
     "validation": {

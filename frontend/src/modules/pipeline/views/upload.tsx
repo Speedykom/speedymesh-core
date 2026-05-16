@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { UploadCloud, CheckCircle2, FileText } from 'lucide-react';
+import { UploadCloud, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
 
 interface UploadPipelineProps {
   hideModal: () => void;
@@ -21,6 +21,7 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
   const [uploadPipeline, { isLoading }] = useUploadPipelineMutation();
   const { t } = useTranslation();
   const [acceptedFiles, setAcceptedFiles] = useState<File[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
@@ -59,9 +60,18 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
     formData.append('description', value.description);
     formData.append('uploadedFile', file, file.name);
 
+    setSubmitError(null);
     uploadPipeline(formData).then((res: any) => {
       if (res.error) {
-        toast.error(res.error.message, { position: 'top-right' });
+        if (res.error.status === 409) {
+          setSubmitError(t('pipeline.upload.alreadyExists'));
+        } else {
+          setSubmitError(
+            res.error.data?.detail ||
+              res.error.data?.message ||
+              t('pipeline.upload.fileUpload.error')
+          );
+        }
         return;
       }
       toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
@@ -75,6 +85,7 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
   const cancel = () => {
     reset();
     setAcceptedFiles([]);
+    setSubmitError(null);
     hideModal();
   };
 
@@ -195,6 +206,14 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
           </div>
         )}
       </div>
+
+      {/* Inline error */}
+      {submitError && (
+        <div className="flex items-start gap-3 px-4 py-3 bg-[#fef2f2] border border-[#fecaca] rounded-[10px]">
+          <AlertCircle className="w-4 h-4 text-[#ef4444] shrink-0 mt-0.5" />
+          <p className="text-[13px] text-[#991b1b] leading-5">{submitError}</p>
+        </div>
+      )}
 
       {/* Footer */}
       <div className="flex items-center gap-3 pt-4 border-t border-[#e5e7eb]">

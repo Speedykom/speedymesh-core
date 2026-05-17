@@ -13,6 +13,7 @@ from django.utils.timezone import now
 
 from django.db.models import Q
 from utils.keycloak_auth import get_keycloak_admin, get_current_user_id
+from utils.audit_logger import audit_logger
 from .models import UserInvitation
 from .serializers import UserInvitationSerializer
 
@@ -181,6 +182,14 @@ class InvitationListView(APIView):
             inviter_role=inviter_role,
             invited_role=invited_role,
             target_id=target_id,
+        )
+
+        audit_logger.log_event(
+            event_type='USER_INVITED',
+            resource_type='user',
+            resource_id=invitation.id,
+            request=request,
+            metadata={'email': invited_email, 'invited_role': invited_role, 'target_id': target_id},
         )
 
         send_invitation_email(invited_email, invited_role, invitation.token, lang=lang)

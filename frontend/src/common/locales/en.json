@@ -1855,5 +1855,21 @@
       "ORGANIZATION_CREATED": "Organisation Created",
       "USER_INVITED": "User Invited"
     }
+  },
+  "orgDashboard": {
+    "title": "Dashboard",
+    "welcomeBack": "Welcome back. Here's an overview of your organisation.",
+    "teamsInOrganisation": "Teams in Organisation",
+    "activeMembers": "Active Members",
+    "pendingInvitations": "Pending Invitations",
+    "teamAdminsAppointed": "Team Admins Appointed",
+    "chartTitle": "Organisation Growth Trend",
+    "chartSubtitle": "Teams, Members, and Pending Invitations over time",
+    "legendTeams": "teams",
+    "legendMembers": "members",
+    "legendInvitations": "invitations",
+    "recentActivity": "Recent Activity",
+    "viewAllActivity": "View All Activity",
+    "noRecentActivity": "No recent activity to display."
   }
 }

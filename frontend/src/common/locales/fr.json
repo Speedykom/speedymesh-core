@@ -1858,5 +1858,21 @@
       "ORGANIZATION_CREATED": "Organisation créée",
       "USER_INVITED": "Utilisateur invité"
     }
+  },
+  "orgDashboard": {
+    "title": "Tableau de bord",
+    "welcomeBack": "Bienvenue. Voici un aperçu de votre organisation.",
+    "teamsInOrganisation": "Équipes dans l'organisation",
+    "activeMembers": "Membres actifs",
+    "pendingInvitations": "Invitations en attente",
+    "teamAdminsAppointed": "Admins d'équipe nommés",
+    "chartTitle": "Tendance de croissance de l'organisation",
+    "chartSubtitle": "Équipes, membres et invitations en attente au fil du temps",
+    "legendTeams": "équipes",
+    "legendMembers": "membres",
+    "legendInvitations": "invitations",
+    "recentActivity": "Activité récente",
+    "viewAllActivity": "Voir toute l'activité",
+    "noRecentActivity": "Aucune activité récente à afficher."
   }
 }

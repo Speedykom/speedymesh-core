@@ -38,13 +38,13 @@ export default function ProductCard({
   const disabledContent = 'XXX';
 
   const statusColorMap: Record<string, { color: string; label: string }> = {
-    success: { color: 'green', label: 'Success' },
-    running: { color: 'yellow', label: 'Running' },
-    queued: { color: 'yellow', label: 'Queued' },
-    pending: { color: 'gray', label: 'Pending' },
-    failed: { color: 'red', label: 'Failed' },
-    error: { color: 'red', label: 'Error' },
-    unknown: { color: 'gray', label: 'Unknown' },
+    success: { color: 'green', label: t('dataProduct.status.success') },
+    running: { color: 'yellow', label: t('dataProduct.status.running') },
+    queued: { color: 'yellow', label: t('dataProduct.status.queued') },
+    pending: { color: 'gray', label: t('dataProduct.status.pending') },
+    failed: { color: 'red', label: t('dataProduct.status.failed') },
+    error: { color: 'red', label: t('dataProduct.status.error') },
+    unknown: { color: 'gray', label: t('dataProduct.status.unknown') },
   };
   const normalized = (dagStatus || '').toLowerCase();
   const statusMeta = statusColorMap[normalized] || statusColorMap['unknown'];

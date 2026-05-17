@@ -717,6 +717,15 @@
     "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
   },
   "dataProduct": {
+    "status": {
+      "success": "Success",
+      "running": "Running",
+      "queued": "Queued",
+      "pending": "Pending",
+      "failed": "Failed",
+      "error": "Error",
+      "unknown": "Unknown"
+    },
     "add": {
       "accessType": "Access Type",
       "addNewTag": "Add New Tag",

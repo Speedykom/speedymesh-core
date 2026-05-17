@@ -714,6 +714,15 @@
     "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
   },
   "dataProduct": {
+    "status": {
+      "success": "Succès",
+      "running": "En cours",
+      "queued": "En file d'attente",
+      "pending": "En attente",
+      "failed": "Échec",
+      "error": "Erreur",
+      "unknown": "Inconnu"
+    },
     "add": {
       "accessType": "Type d'accès",
       "addNewTag": "Ajouter un nouveau Tag",

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import getConfig from 'next/config';
 import { useTranslation } from 'react-i18next';
 import DatePicker from 'react-datepicker';
+import { fr } from 'date-fns/locale';
 import { Calendar, ChevronDown } from 'lucide-react';
 import { Button } from '@tremor/react';
 
@@ -37,7 +38,8 @@ interface ChartListProps {
 }
 
 const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const currentLanguage = i18n.language || 'en';
   const { searchQuery } = useSearch();
   const { data } = useGetChartsQuery(searchQuery);
   const { publicRuntimeConfig } = getConfig();
@@ -189,9 +191,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               </div>
             </div>
             <ChevronDown
-              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${
-                isDatePickerOpen ? 'rotate-180' : ''
-              }`}
+              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${isDatePickerOpen ? 'rotate-180' : ''
+                }`}
             />
           </button>
           {isDatePickerOpen && (
@@ -210,6 +211,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     placeholderText={t('charts.selectStartDate')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
                     dateFormat="dd/MM/yyyy"
+                    locale={currentLanguage === 'fr' ? fr : undefined}
                   />
                 </div>
                 <div>
@@ -226,6 +228,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     placeholderText={t('charts.selectEndDate')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
                     dateFormat="dd/MM/yyyy"
+                    locale={currentLanguage === 'fr' ? fr : undefined}
                   />
                 </div>
                 <div className="flex gap-2 pt-2">

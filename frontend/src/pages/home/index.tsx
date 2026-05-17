@@ -11,6 +11,11 @@ import {
   useGetDashboardMonthlyQuery,
   useGetRecentActivityQuery,
 } from '@/modules/superadmin-dashboard/superadmin-dashboard';
+import {
+  useGetOrgDashboardStatsQuery,
+  useGetOrgDashboardMonthlyQuery,
+  useGetOrgRecentActivityQuery,
+} from '@/modules/org-dashboard/org-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
@@ -34,27 +39,6 @@ function useCountUp(target: number, duration = 900, delay = 0) {
   }, [target, duration, delay]);
   return value;
 }
-
-const CHART_SERIES_META: ChartSeries[] = [
-  {
-    key: 'organisations',
-    labelKey: 'homeDashboard.legendOrganisations',
-    color: '#655dfc',
-    values: [],
-  },
-  {
-    key: 'users',
-    labelKey: 'homeDashboard.legendUsers',
-    color: '#00426b',
-    values: [],
-  },
-  {
-    key: 'products',
-    labelKey: 'homeDashboard.legendProducts',
-    color: '#5ca69e',
-    values: [],
-  },
-];
 
 const EVENT_META: Record<string, { color: string; icon: React.ReactNode }> = {
   DATA_PRODUCT_CREATED: {
@@ -385,9 +369,138 @@ const activityItem = {
   },
 };
 
-export default function Home() {
+function ActivityFeed({
+  activities,
+  isLoading,
+  viewAllLabel,
+  noActivityLabel,
+}: {
+  activities: ActivityItem[];
+  isLoading: boolean;
+  viewAllLabel: string;
+  noActivityLabel: string;
+}) {
   const { t, i18n } = useTranslation();
-  const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
+  return (
+    <>
+      {isLoading ? (
+        <div className="flex flex-col gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="flex gap-4 py-4 animate-pulse">
+              <div className="w-5 h-5 rounded-full bg-gray-200 flex-shrink-0 mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 bg-gray-200 rounded w-1/4" />
+                <div className="h-3 bg-gray-100 rounded w-1/2" />
+                <div className="h-2 bg-gray-100 rounded w-1/6" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : activities.length === 0 ? (
+        <p className="text-[14px] text-gray-400 text-center py-8">
+          {noActivityLabel}
+        </p>
+      ) : (
+        <motion.div
+          className="flex flex-col"
+          variants={activityContainer}
+          initial="hidden"
+          animate="visible"
+        >
+          {activities.map((activity, idx) => {
+            const meta = EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
+            const isLast = idx === activities.length - 1;
+            return (
+              <motion.div
+                key={activity.id}
+                variants={activityItem}
+                className={`flex items-start gap-4 py-5 ${isLast ? 'last:border-0 last:pb-0' : 'border-b border-gray-100'}`}
+              >
+                <div
+                  className="flex-shrink-0 mt-0.5"
+                  style={{ color: meta.color }}
+                >
+                  {meta.icon}
+                </div>
+                <div>
+                  <h3 className="text-[14px] font-medium text-gray-900">
+                    {t(`homeDashboard.eventType.${activity.event_type}`, {
+                      defaultValue: activity.event_type.replace(/_/g, ' '),
+                    })}
+                  </h3>
+                  {(activity.resource_name || activity.user_name) && (
+                    <p className="text-[13px] text-gray-500 mt-1">
+                      {[activity.resource_name, activity.user_name]
+                        .filter(Boolean)
+                        .join(' — ')}
+                    </p>
+                  )}
+                  <p className="text-[12px] text-gray-400 mt-1.5">
+                    {formatRelativeTime(activity.timestamp, i18n.language)}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      )}
+
+      {!isLoading && activities.length > 0 && (
+        <motion.div
+          className="mt-8 text-center pb-2"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.15, duration: 0.4 }}
+        >
+          <a
+            href="#"
+            className="text-[13.5px] font-medium text-[#5ca69e] hover:underline flex items-center justify-center gap-1"
+          >
+            {viewAllLabel}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        </motion.div>
+      )}
+    </>
+  );
+}
+
+const SUPER_ADMIN_CHART_SERIES_META: ChartSeries[] = [
+  {
+    key: 'organisations',
+    labelKey: 'homeDashboard.legendOrganisations',
+    color: '#655dfc',
+    values: [],
+  },
+  {
+    key: 'users',
+    labelKey: 'homeDashboard.legendUsers',
+    color: '#00426b',
+    values: [],
+  },
+  {
+    key: 'products',
+    labelKey: 'homeDashboard.legendProducts',
+    color: '#5ca69e',
+    values: [],
+  },
+];
+
+function SuperAdminDashboard() {
+  const { t, i18n } = useTranslation();
   const { data: stats, isLoading: statsLoading } = useGetDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
     useGetDashboardMonthlyQuery(12);
@@ -399,7 +512,6 @@ export default function Home() {
   const pendingCount = useCountUp(stats?.pending_count ?? 0, 900, 400);
   const adminCount = useCountUp(stats?.admin_count ?? 0, 900, 490);
 
-  // Build chart props from API data
   const chartMonths = useMemo(() => {
     if (!monthly?.months) return [];
     return monthly.months.map((m) => formatMonthLabel(m, i18n.language));
@@ -407,34 +519,14 @@ export default function Home() {
 
   const chartSeries = useMemo((): ChartSeries[] => {
     if (!monthly?.series)
-      return CHART_SERIES_META.map((s) => ({ ...s, values: [] }));
-    return CHART_SERIES_META.map((meta) => ({
+      return SUPER_ADMIN_CHART_SERIES_META.map((s) => ({ ...s, values: [] }));
+    return SUPER_ADMIN_CHART_SERIES_META.map((meta) => ({
       ...meta,
       values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
     }));
   }, [monthly?.series]);
 
   const activities: ActivityItem[] = activityData?.activities ?? [];
-
-  if (rolesLoading) {
-    return (
-      <Layout>
-        <TopBar route="home" />
-        <div className="flex items-center justify-center h-full py-24">
-          <p className="text-gray-500">{t('common.loading')}</p>
-        </div>
-      </Layout>
-    );
-  }
-
-  if (!rolesData?.roles?.includes('super_admin')) {
-    return (
-      <Layout>
-        <TopBar route="home" />
-        <Unauthorized />
-      </Layout>
-    );
-  }
 
   return (
     <Layout>
@@ -636,112 +728,299 @@ export default function Home() {
               <h2 className="text-[17px] font-medium text-gray-900 mb-6">
                 {t('homeDashboard.recentActivity')}
               </h2>
-
-              {activityLoading ? (
-                <div className="flex flex-col gap-4">
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className="flex gap-4 py-4 animate-pulse">
-                      <div className="w-5 h-5 rounded-full bg-gray-200 flex-shrink-0 mt-0.5" />
-                      <div className="flex-1 space-y-2">
-                        <div className="h-3 bg-gray-200 rounded w-1/4" />
-                        <div className="h-3 bg-gray-100 rounded w-1/2" />
-                        <div className="h-2 bg-gray-100 rounded w-1/6" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : activities.length === 0 ? (
-                <p className="text-[14px] text-gray-400 text-center py-8">
-                  {t('homeDashboard.noRecentActivity')}
-                </p>
-              ) : (
-                <motion.div
-                  className="flex flex-col"
-                  variants={activityContainer}
-                  initial="hidden"
-                  animate="visible"
-                >
-                  {activities.map((activity, idx) => {
-                    const meta =
-                      EVENT_META[activity.event_type] ?? DEFAULT_EVENT_META;
-                    const isLast = idx === activities.length - 1;
-                    return (
-                      <motion.div
-                        key={activity.id}
-                        variants={activityItem}
-                        className={`flex items-start gap-4 py-5 ${isLast ? 'last:border-0 last:pb-0' : 'border-b border-gray-100'}`}
-                      >
-                        <div
-                          className="flex-shrink-0 mt-0.5"
-                          style={{ color: meta.color }}
-                        >
-                          {meta.icon}
-                        </div>
-                        <div>
-                          <h3 className="text-[14px] font-medium text-gray-900">
-                            {t(
-                              `homeDashboard.eventType.${activity.event_type}`,
-                              {
-                                defaultValue: activity.event_type.replace(
-                                  /_/g,
-                                  ' '
-                                ),
-                              }
-                            )}
-                          </h3>
-                          {(activity.resource_name || activity.user_name) && (
-                            <p className="text-[13px] text-gray-500 mt-1">
-                              {[activity.resource_name, activity.user_name]
-                                .filter(Boolean)
-                                .join(' — ')}
-                            </p>
-                          )}
-                          <p className="text-[12px] text-gray-400 mt-1.5">
-                            {formatRelativeTime(
-                              activity.timestamp,
-                              i18n.language
-                            )}
-                          </p>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </motion.div>
-              )}
-
-              {!activityLoading && activities.length > 0 && (
-                <motion.div
-                  className="mt-8 text-center pb-2"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 1.15, duration: 0.4 }}
-                >
-                  <a
-                    href="#"
-                    className="text-[13.5px] font-medium text-[#5ca69e] hover:underline flex items-center justify-center gap-1"
-                  >
-                    {t('homeDashboard.viewAllActivity')}
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
-                  </a>
-                </motion.div>
-              )}
+              <ActivityFeed
+                activities={activities}
+                isLoading={activityLoading}
+                viewAllLabel={t('homeDashboard.viewAllActivity')}
+                noActivityLabel={t('homeDashboard.noRecentActivity')}
+              />
             </div>
           </motion.div>
         </div>
       </div>
+    </Layout>
+  );
+}
+
+const ORG_ADMIN_CHART_SERIES_META: ChartSeries[] = [
+  {
+    key: 'teams',
+    labelKey: 'orgDashboard.legendTeams',
+    color: '#655dfc',
+    values: [],
+  },
+  {
+    key: 'members',
+    labelKey: 'orgDashboard.legendMembers',
+    color: '#00426b',
+    values: [],
+  },
+  {
+    key: 'invitations',
+    labelKey: 'orgDashboard.legendInvitations',
+    color: '#f5a200',
+    values: [],
+  },
+];
+
+function OrgAdminDashboard() {
+  const { t, i18n } = useTranslation();
+  const { data: stats, isLoading: statsLoading } =
+    useGetOrgDashboardStatsQuery();
+  const { data: monthly, isLoading: monthlyLoading } =
+    useGetOrgDashboardMonthlyQuery(12);
+  const { data: activityData, isLoading: activityLoading } =
+    useGetOrgRecentActivityQuery(8);
+
+  const teamCount = useCountUp(stats?.team_count ?? 0, 900, 220);
+  const memberCount = useCountUp(stats?.member_count ?? 0, 900, 310);
+  const pendingCount = useCountUp(stats?.pending_count ?? 0, 900, 400);
+  const teamAdminCount = useCountUp(stats?.team_admin_count ?? 0, 900, 490);
+
+  const chartMonths = useMemo(() => {
+    if (!monthly?.months) return [];
+    return monthly.months.map((m) => formatMonthLabel(m, i18n.language));
+  }, [monthly?.months, i18n.language]);
+
+  const chartSeries = useMemo((): ChartSeries[] => {
+    if (!monthly?.series)
+      return ORG_ADMIN_CHART_SERIES_META.map((s) => ({ ...s, values: [] }));
+    return ORG_ADMIN_CHART_SERIES_META.map((meta) => ({
+      ...meta,
+      values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
+    }));
+  }, [monthly?.series]);
+
+  const activities: ActivityItem[] = activityData?.activities ?? [];
+
+  return (
+    <Layout>
+      <TopBar route="home" />
+      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
+        <div className="max-w-[1120px] mx-auto">
+          <motion.header
+            className="mb-8"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+          >
+            <h1 className="text-[32px] font-semibold text-gray-900 leading-tight">
+              {t('orgDashboard.title')}
+            </h1>
+            <p className="text-[15px] text-gray-500 mt-1">
+              {t('orgDashboard.welcomeBack')}
+            </p>
+          </motion.header>
+
+          <motion.div
+            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
+            variants={cardContainer}
+            initial="hidden"
+            animate="visible"
+          >
+            {/* Teams in Organisation */}
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : teamCount}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('orgDashboard.teamsInOrganisation')}
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Active Members */}
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : memberCount}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('orgDashboard.activeMembers')}
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : pendingCount}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('orgDashboard.pendingInvitations')}
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Team Admins Appointed */}
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  <line x1="8" y1="10" x2="16" y2="10" />
+                  <line x1="8" y1="14" x2="12" y2="14" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : teamAdminCount}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('orgDashboard.teamAdminsAppointed')}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+
+          <motion.div
+            className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
+          >
+            <div className="px-6 py-5 border-b border-gray-100">
+              <h2 className="text-[17px] font-medium text-gray-900">
+                {t('orgDashboard.chartTitle')}
+              </h2>
+              <p className="text-[13px] text-gray-500 mt-0.5">
+                {t('orgDashboard.chartSubtitle')}
+              </p>
+            </div>
+            <div className="p-6 pb-8">
+              <GrowthChart
+                months={chartMonths}
+                series={chartSeries}
+                isLoading={monthlyLoading}
+              />
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="bg-white rounded-xl border border-gray-200 shadow-sm"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: 'easeOut', delay: 0.62 }}
+          >
+            <div className="p-6">
+              <h2 className="text-[17px] font-medium text-gray-900 mb-6">
+                {t('orgDashboard.recentActivity')}
+              </h2>
+              <ActivityFeed
+                activities={activities}
+                isLoading={activityLoading}
+                viewAllLabel={t('orgDashboard.viewAllActivity')}
+                noActivityLabel={t('orgDashboard.noRecentActivity')}
+              />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+export default function Home() {
+  const { t } = useTranslation();
+  const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
+
+  if (rolesLoading) {
+    return (
+      <Layout>
+        <TopBar route="home" />
+        <div className="flex items-center justify-center h-full py-24">
+          <p className="text-gray-500">{t('common.loading')}</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  const isSuperAdmin = rolesData?.roles?.includes('super_admin');
+  const isOrgAdmin = rolesData?.roles?.includes('organization_admin');
+
+  if (isSuperAdmin) return <SuperAdminDashboard />;
+  if (isOrgAdmin) return <OrgAdminDashboard />;
+
+  return (
+    <Layout>
+      <TopBar route="home" />
+      <Unauthorized />
     </Layout>
   );
 }

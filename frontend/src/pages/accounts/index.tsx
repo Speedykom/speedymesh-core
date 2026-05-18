@@ -373,6 +373,13 @@ function InviteUserModal({
     }));
   }, [currentUserTeamsRaw]);
 
+  // auto select the team admin's team
+  useEffect(() => {
+    if (currentUserRole === 'team_admin' && myTeams.length > 0) {
+      setTargetId(myTeams[0].value);
+    }
+  }, [currentUserRole, myTeams]);
+
   const roleLabel = t(`roleLabels.${role}`, { defaultValue: role });
 
   const roleNoteMap: Record<string, string> = {
@@ -408,8 +415,6 @@ function InviteUserModal({
 
   const showOrgSelector = role === 'organization_admin';
   const showTeamSelectorForAdmin = role === 'team_admin';
-  const showTeamSelectorForStandard =
-    currentUserRole === 'team_admin' && role === 'standard_user';
 
   return (
     <div
@@ -601,25 +606,6 @@ function InviteUserModal({
                 <span className="text-[18px] leading-none font-light">+</span>
                 {t('usersView.inviteModal.createNewTeam')}
               </button>
-            </div>
-          )}
-
-          {/* Team selector (team_admin → standard_user) */}
-          {showTeamSelectorForStandard && (
-            <div>
-              <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                {t('usersView.inviteModal.teamLabel')}{' '}
-                <span className="text-gray-400 text-[12px] font-normal">
-                  {t('usersView.inviteModal.optional')}
-                </span>
-              </label>
-              <CustomSelect
-                options={myTeams}
-                value={targetId}
-                onChange={setTargetId}
-                placeholder={t('usersView.inviteModal.teamPlaceholder')}
-                empty={t('usersView.inviteModal.noTeamsAvailable')}
-              />
             </div>
           )}
         </div>

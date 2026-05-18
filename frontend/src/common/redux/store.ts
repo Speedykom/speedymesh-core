@@ -20,6 +20,7 @@ import { backupApi } from '@/modules/backup/backup';
 import { publicApi } from '@/modules/public/publicApi';
 import { superAdminDashboardApi } from '@/modules/superadmin-dashboard/superadmin-dashboard';
 import { orgDashboardApi } from '@/modules/org-dashboard/org-dashboard';
+import { teamDashboardApi } from '@/modules/team-dashboard/team-dashboard';
 
 export const store = configureStore({
   reducer: {
@@ -43,6 +44,7 @@ export const store = configureStore({
     [publicApi.reducerPath]: publicApi.reducer,
     [superAdminDashboardApi.reducerPath]: superAdminDashboardApi.reducer,
     [orgDashboardApi.reducerPath]: orgDashboardApi.reducer,
+    [teamDashboardApi.reducerPath]: teamDashboardApi.reducer,
     auth: authReducer,
     sidebar: sidebarSlice,
   },
@@ -68,7 +70,8 @@ export const store = configureStore({
       .concat(backupApi.middleware)
       .concat(publicApi.middleware)
       .concat(superAdminDashboardApi.middleware)
-      .concat(orgDashboardApi.middleware),
+      .concat(orgDashboardApi.middleware)
+      .concat(teamDashboardApi.middleware),
 });
 
 // Infer the `RootState` and `AppDispatch` types from the store itself

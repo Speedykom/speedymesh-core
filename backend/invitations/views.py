@@ -350,6 +350,9 @@ class InvitationAcceptView(APIView):
         if role_obj and user_id:
             keycloak_admin.assign_realm_roles(user_id, roles=[role_obj])
 
+        if invitation.target_id and user_id:
+            keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
+
         invitation.status = UserInvitation.STATUS_ACCEPTED
         invitation.save(update_fields=['status'])
 

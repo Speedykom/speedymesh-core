@@ -80,12 +80,12 @@ export default function ContractCard({
   const dataProducts = dataProductsResponse?.resources;
   const consumerCount = dataProducts
     ? dataProducts.filter(
-      (product: any) =>
-        product.output_ports &&
-        product.output_ports.some(
-          (port: { dataContractId: string }) => port.dataContractId === id
-        )
-    ).length
+        (product: any) =>
+          product.output_ports &&
+          product.output_ports.some(
+            (port: { dataContractId: string }) => port.dataContractId === id
+          )
+      ).length
     : 0;
 
   return (
@@ -113,10 +113,11 @@ export default function ContractCard({
 
         <div className="space-y-2 py-4">
           <div
-            className={`flex w-full items-center justify-center gap-x-2 rounded-md px-3 py-2 text-xs font-medium ${status === 'draft'
+            className={`flex w-full items-center justify-center gap-x-2 rounded-md px-3 py-2 text-xs font-medium ${
+              status === 'draft'
                 ? 'bg-gray-100 text-gray-600'
                 : 'bg-primary-100 text-primary-700' // Primary variant for active status
-              }`}
+            }`}
           >
             {status === 'draft' ? (
               <FileText className="h-4 w-4" />

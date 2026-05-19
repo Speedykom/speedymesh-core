@@ -191,8 +191,9 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               </div>
             </div>
             <ChevronDown
-              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${isDatePickerOpen ? 'rotate-180' : ''
-                }`}
+              className={`w-5 h-5 text-gray-400 ml-2 transition-transform flex-shrink-0 ${
+                isDatePickerOpen ? 'rotate-180' : ''
+              }`}
             />
           </button>
           {isDatePickerOpen && (

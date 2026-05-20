@@ -597,12 +597,12 @@ class DataProductViewSet(ViewSet):
             if current_user is None:
                 return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
 
-            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
                 return Response(
                     {
                         "status": "error",
                         "code": "UNAUTHORIZED",
-                        "message": "You do not have permission to open DataLens for this data product.",
+                        "message": "You do not have permission to analyze this data product in DataLens.",
                     },
                     status=status.HTTP_403_FORBIDDEN,
                 )

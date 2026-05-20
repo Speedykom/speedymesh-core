@@ -34,7 +34,6 @@ interface EditDataProductProps {
   isOpen: boolean;
   onClose: () => void;
   formDataInput: Partial<DataProductCreateUpdateRequest>;
-  refetch: VoidFunction;
 }
 
 type Tag = {
@@ -46,7 +45,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
   isOpen,
   onClose,
   formDataInput,
-  refetch,
 }) => {
   const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
@@ -227,7 +225,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               progress: undefined,
               theme: 'light',
             });
-            refetch();
             handleOnClose();
             dispatch(
               dataProductApi.util.updateQueryData(

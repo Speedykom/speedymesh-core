@@ -408,6 +408,7 @@ export const EditDataContract = ({
       }).unwrap();
 
       toast.success(t('dataContract.editDataContract.successMessage'));
+      refetch();
       closePanel();
     } catch (err) {
       toast.error(t('dataContract.editDataContract.errorMessage'));

@@ -584,29 +584,6 @@ class DataProductViewSet(ViewSet):
     def _parquet_object_key(self, dp: DataProduct) -> str:
         return f"{dp.owner_id}/{dp.name}/{dp.name}.parquet"
 
-    def _get_datalens_contract_context(self, dp: DataProduct) -> dict | None:
-        output_ports = dp.output_ports or []
-        if not isinstance(output_ports, list) or not output_ports:
-            return None
-
-        contract_id = (output_ports[0] or {}).get("dataContractId")
-        if not contract_id:
-            return None
-
-        try:
-            contract = DataContract.objects.get(id=contract_id)
-        except (DataContract.DoesNotExist, ValueError, TypeError):
-            return None
-
-        return {
-            "id": str(contract.id),
-            "name": contract.name,
-            "version": contract.version,
-            "status": contract.status,
-            "description": contract.description,
-            "schema": contract.schema,
-        }
-
     @swagger_auto_schema(
         operation_summary="Create a SpeedyMesh DataLens launch session",
         tags=["Data Products"],
@@ -694,7 +671,6 @@ class DataProductViewSet(ViewSet):
                 )
 
             expires_at = int((timezone.now() + timedelta(minutes=15)).timestamp())
-            contract_context = self._get_datalens_contract_context(dp)
             payload = {
                 "data_product_id": str(dp.id),
                 "data_product_name": dp.name,
@@ -706,7 +682,6 @@ class DataProductViewSet(ViewSet):
                 "last_modified": getattr(stat, "last_modified", None).isoformat()
                 if getattr(stat, "last_modified", None)
                 else None,
-                "data_contract": contract_context,
                 "exp": expires_at,
                 "nonce": secrets.token_urlsafe(16),
             }
@@ -737,7 +712,6 @@ class DataProductViewSet(ViewSet):
                         "name": dp.name,
                         "version": dp.version,
                     },
-                    "data_contract": contract_context,
                 },
                 status=status.HTTP_200_OK,
             )

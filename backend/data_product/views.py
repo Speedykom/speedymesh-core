@@ -77,6 +77,7 @@ from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_d
 
 
 logger = logging.getLogger(__name__)
+DATALENS_HANDOFF_TTL = timedelta(minutes=15)
 
 
 def _b64url_encode(raw: bytes) -> str:
@@ -658,7 +659,7 @@ class DataProductViewSet(ViewSet):
                 )
 
             try:
-                source_url = client.presigned_get_object(bucket_name, object_key, expires=timedelta(minutes=15))
+                source_url = client.presigned_get_object(bucket_name, object_key, expires=DATALENS_HANDOFF_TTL)
             except S3Error:
                 logger.error("Failed to create DataLens presigned URL", exc_info=True)
                 return Response(
@@ -670,7 +671,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
-            expires_at = int((timezone.now() + timedelta(minutes=15)).timestamp())
+            expires_at = int((timezone.now() + DATALENS_HANDOFF_TTL).timestamp())
             payload = {
                 "data_product_id": str(dp.id),
                 "data_product_name": dp.name,

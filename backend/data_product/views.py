@@ -281,16 +281,8 @@ class DataProductViewSet(ViewSet):
             current_user = get_current_user(request)
             if current_user is None:
                 return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
-            can_launch = any(
-                user_has_dp_permission(request, pk, scope)
-                for scope in (
-                    DataProductScope.VIEW,
-                    DataProductScope.CONSUME,
-                    DataProductScope.EDIT,
-                    DataProductScope.OWN,
-                )
-            )
-            if not can_launch:
+            can_view_data_product = user_has_dp_permission(request, pk, DataProductScope.VIEW)
+            if not can_view_data_product:
                 return Response(
                     {"message": "Unauthorized"},
                     status=status.HTTP_403_FORBIDDEN

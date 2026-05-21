@@ -10,6 +10,9 @@ from .views import (
     TeamDashboardMonthlyStatsView,
     TeamDashboardRecentActivityView,
     TeamInboundAccessRequestsView,
+    UserDashboardStatsView,
+    UserDashboardMonthlyStatsView,
+    UserDashboardRecentActivityView,
 )
 
 urlpatterns = [
@@ -23,4 +26,7 @@ urlpatterns = [
     path('team-monthly/', TeamDashboardMonthlyStatsView.as_view(), name='team-dashboard-monthly'),
     path('team-recent-activity/', TeamDashboardRecentActivityView.as_view(), name='team-dashboard-recent-activity'),
     path('team-inbound-requests/', TeamInboundAccessRequestsView.as_view(), name='team-inbound-requests'),
+    path('user-stats/', UserDashboardStatsView.as_view(), name='user-dashboard-stats'),
+    path('user-monthly/', UserDashboardMonthlyStatsView.as_view(), name='user-dashboard-monthly'),
+    path('user-recent-activity/', UserDashboardRecentActivityView.as_view(), name='user-dashboard-recent-activity'),
 ]

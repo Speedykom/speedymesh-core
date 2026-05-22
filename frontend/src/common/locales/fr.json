@@ -1247,7 +1247,11 @@
     "requester": "Demandeur",
     "resource": "Ressource",
     "status": "Statut",
-    "title": "Mes demandes d'accès"
+    "tabs": {
+      "myRequests": "Mes demandes",
+      "incomingRequests": "Demandes reçues"
+    },
+    "title": "Demandes d'accès"
   },
   "notifications": {
     "allCaughtUp": "Vous êtes à jour !",

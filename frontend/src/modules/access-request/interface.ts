@@ -20,10 +20,37 @@ export interface AccessRequest {
   purpose: string;
   access_scope: 'SINGLE_USER' | 'TEAM';
   can_cancel: boolean;
+  owner_name?: string;
+  response_notes?: string;
+  updated_at?: string;
 }
 
 export interface AccessRequestsResponse {
   requests: AccessRequest[];
   error?: string;
   message?: string;
+}
+
+export interface IncomingAccessRequestUser {
+  username: string;
+  first_name: string;
+  last_name: string;
+  team: string;
+}
+
+export interface IncomingAccessRequest {
+  id: string;
+  user: IncomingAccessRequestUser;
+  data_product: string;
+  data_product_id: string;
+  purpose: string;
+  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  access_scope: 'SINGLE_USER' | 'TEAM';
+  created_at: string;
+  response_notes?: string;
+  updated_at?: string;
+}
+
+export interface IncomingAccessRequestsResponse {
+  access_requests: IncomingAccessRequest[];
 }

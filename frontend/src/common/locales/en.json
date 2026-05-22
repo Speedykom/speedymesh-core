@@ -1245,11 +1245,7 @@
     "requester": "Requester",
     "resource": "Resource",
     "status": "Status",
-    "tabs": {
-      "myRequests": "My Requests",
-      "incomingRequests": "Incoming Requests"
-    },
-    "title": "Access Requests"
+    "title": "My Access Requests"
   },
   "notifications": {
     "allCaughtUp": "You're all caught up!",

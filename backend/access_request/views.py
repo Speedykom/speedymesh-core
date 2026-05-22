@@ -59,47 +59,39 @@ class AccessRequests(APIView):
         except ValueError:
             return JsonResponse({"message": "invalid uuid (request access id)"}, status=400)
 
-        access_requests = AccessRequest.objects.filter(
-            resource_team=team_uuid
-        ).exclude(status=AccessRequest.Status.REVOKED).order_by('-created_at')
+        access_requests = AccessRequest.objects.filter(resource_team=team_uuid).all()
 
         result = []
 
-        for access_request in access_requests:
+        for i, access_request in enumerate(access_requests):
             try:
                 user = keycloak_admin.get_user(access_request.requester)
 
-                if access_request.access_scope == AccessRequest.AccessScope.TEAM:
-                    user_team = access_request.requester_team_name or ""
-                else:
-                    user_groups = keycloak_admin.get_user_groups(user["id"])
-                    user_team = user_groups[0]["name"] if user_groups else ""
+                user_groups = keycloak_admin.get_user_groups(user["id"])
+
+                user_team = user_groups[0]["name"] if user_groups else ""
 
                 user_data = {
                     "username": user.get("username"),
                     "first_name": user.get('firstName', ''),
                     "last_name": user.get('lastName', ''),
-                    "team": user_team,
+                    "team": user_team
                 }
 
                 try:
                     data_product = DataProduct.objects.get(id=access_request.resource)
-                    result.append({
-                        "id": str(access_request.id),
+                    e = {
                         "user": user_data,
-                        "data_product": data_product.name,
-                        "data_product_id": str(data_product.id),
-                        "purpose": access_request.purpose,
-                        "status": access_request.status,
-                        "access_scope": access_request.access_scope,
-                        "created_at": access_request.created_at.strftime("%Y-%m-%d") if access_request.created_at else None,
-                        "response_notes": access_request.response_notes or "",
-                        "updated_at": access_request.updated_at.strftime("%Y-%m-%d") if access_request.updated_at else None,
-                    })
+                        "data_product": data_product.name
+                    }
+                    result.append(e)
+
                 except ObjectDoesNotExist:
+                    print(f"data product does not exist")
                     continue
 
-            except KeycloakError:
+            except KeycloakError as e:
+                print(f"keycloak error in access requests get method")
                 continue
 
         return JsonResponse({"access_requests": result}, safe=False)
@@ -335,7 +327,6 @@ class AccessRequests(APIView):
 
         language = request.data.get("user_language", "EN")
         access_request.status = request_decision
-        access_request.response_notes = request.data.get("response_notes", "")
         access_request.save()
 
         # The resource name should be queried from that database
@@ -560,13 +551,6 @@ class UserAccessRequests(APIView):
                             "id": req.requester_team
                         }
 
-                    owner_name = ""
-                    try:
-                        owner_user = keycloak_admin.get_user(str(data_product.owner_id))
-                        owner_name = f"{owner_user.get('firstName', '')} {owner_user.get('lastName', '')}".strip()
-                    except Exception:
-                        pass
-
                     result.append({
                         "id": str(req.id),
                         "resource": {
@@ -584,10 +568,7 @@ class UserAccessRequests(APIView):
                             ("team_admin" in current_user["roles"] and
                             str(req.requester_team) in [str(team) for team in current_user["teams"]]
                             )
-                        ),
-                        "owner_name": owner_name,
-                        "response_notes": req.response_notes or "",
-                        "updated_at": req.updated_at.strftime("%Y-%m-%d") if req.updated_at and req.status != 'PENDING' else None,
+                        )
                     })
 
                 except Exception as e:

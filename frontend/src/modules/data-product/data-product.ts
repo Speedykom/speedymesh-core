@@ -255,13 +255,6 @@ export const dataProductApi: any = createApi({
     >({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
     }),
-    analyzeDataProduct: builder.mutation<any, any>({
-      query: ({ id, question, dataType, suggestion }) => ({
-        url: `/ai_model/${id}/query-model/`,
-        method: 'POST',
-        body: { question, dataType, suggestion },
-      }),
-    }),
     checkDataProductName: builder.query<
       { valid: boolean; exists: boolean; message: string },
       string
@@ -486,7 +479,6 @@ export const {
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,
-  useAnalyzeDataProductMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,

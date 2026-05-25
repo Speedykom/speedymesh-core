@@ -1,12 +1,15 @@
 #!/bin/bash
+set -e
+
+export VIRTUAL_ENV=/app/.venv
+export PATH="/app/.venv/bin:${PATH}"
 
 superset fab create-admin --username speedykom --firstname Superset --lastname Admin --email hello@speedykom.de --password REDACTED
 superset db upgrade
-superset superset init
+superset init
 
 # Initialize Flask-Session with Redis
-python3 - <<EOF
-import redis
+python - <<EOF
 from flask_session import Session
 from superset.app import create_app
 from superset_config import SESSION_TYPE, SESSION_REDIS

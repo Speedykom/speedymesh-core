@@ -321,9 +321,6 @@
     "viewDetails": "View Details",
     "visualizationType": "Visualization Type"
   },
-  "chatbot": {
-    "title": "Chat with My Data Product"
-  },
   "cohisIntegration": {
     "baseUrl": "Base URL",
     "baseUrlHelp": "The base URL of the COHIS API endpoint",

@@ -46,7 +46,17 @@ class CustomAuthOAuthView(AuthOAuthView):
         
     @expose("/login/")
     def login(self) -> WerkzeugResponse:
-        return redirect(url_for(".login_provider", provider="keycloak", **request.args))
+        if session.get("_flashes"):
+            return self.render_template(
+                self.login_template,
+                title=self.appbuilder.app_name,
+                appbuilder=self.appbuilder,
+            )
+
+        base_url = url_for(".login_provider", provider="keycloak")
+        if request.query_string:
+            return redirect(f"{base_url}?{request.query_string.decode('utf-8')}")
+        return redirect(base_url)
     
     @expose("/oauth-authorized/<provider>")
     def oauth_authorized(self, provider: str) -> WerkzeugResponse:

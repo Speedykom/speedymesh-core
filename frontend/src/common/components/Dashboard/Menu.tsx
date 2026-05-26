@@ -81,17 +81,7 @@ export const MenuData = [
         href: '/pipelines',
         icon: '/speedymesh/flow.png',
         scope: 'pipeline:read',
-      },
-    ],
-  },
-  {
-    name: 'settings',
-    items: [
-      {
-        title: 'accounts',
-        href: '/accounts',
-        icon: '/speedymesh/user.png',
-        scope: '',
+        deniedRole: ['super_admin'],
       },
     ],
   },
@@ -106,6 +96,12 @@ interface IManagementLinks {
 }
 
 const ManagementLinks: Array<IManagementLinks> = [
+  {
+    href: '/accounts',
+    text: 'menu.accounts',
+    scope: '',
+    icon: Users,
+  },
   {
     href: '/organizations',
     text: 'managementSidebarMenu.orgBtn',
@@ -142,7 +138,7 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
 
   const filteredManagementLinks = ManagementLinks.filter(
     (link) =>
-      hasPermission(link.scope) &&
+      (link.scope === '' || hasPermission(link.scope)) &&
       (!link.allowedRole || link.allowedRole.includes(userRealmRole || ''))
   );
 
@@ -169,9 +165,10 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
         <div key={group.name} className="space-y-1">
           {group.items
             .filter(
-              ({ scope, requiresMembership }) =>
+              ({ scope, requiresMembership, deniedRole }: any) =>
                 (scope === '' || hasPermission(scope)) &&
-                (!requiresMembership || isUserInTeamOrOrg)
+                (!requiresMembership || isUserInTeamOrOrg) &&
+                (!deniedRole || !deniedRole.includes(userRealmRole || ''))
             )
             .map((item) => {
               const active = isLinkActive(item.href);

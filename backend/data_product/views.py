@@ -594,6 +594,16 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def datalens_launch(self, request, pk=None):
         try:
+            if os.getenv("DATA_LENS_ENABLED", "0").lower() not in ("1", "true", "yes"):
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATALENS_DISABLED",
+                        "message": "SpeedyMesh Data Lens is disabled for this deployment.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
             current_user = get_current_user(request)
             if current_user is None:
                 return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)

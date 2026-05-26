@@ -42,7 +42,9 @@ import TopBar from '@/common/components/Dashboard/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import getConfig from 'next/config';
 
+const { publicRuntimeConfig } = getConfig();
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;

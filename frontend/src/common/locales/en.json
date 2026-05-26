@@ -990,12 +990,17 @@
     "6": "Saturday"
   },
   "differenceViewer": {
+    "addedLines": "{{count}} added",
     "changes": "Changes",
     "diffLabel": "The changes are based on the YAML.",
+    "loadError": "Unable to load the YAML versions for comparison.",
+    "noYamlChanges": "No YAML changes were found between these versions.",
+    "removedLines": "{{count}} removed",
     "source": "Source",
     "sourceLabel": "The previous version",
     "target": "Target",
-    "targetLabel": "The selected version"
+    "targetLabel": "The selected version",
+    "versionNotFound": "The selected version could not be found."
   },
   "editOrgSidebar": {
     "editOrgLabel": "Edit Organization",

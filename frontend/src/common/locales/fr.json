@@ -992,12 +992,17 @@
     "6": "Samedi"
   },
   "differenceViewer": {
+    "addedLines": "{{count}} ajouté(s)",
     "changes": "Changements",
     "diffLabel": "Les modifications sont basées sur le YAML.",
+    "loadError": "Impossible de charger les versions YAML pour la comparaison.",
+    "noYamlChanges": "Aucune modification YAML n'a été trouvée entre ces versions.",
+    "removedLines": "{{count}} supprimé(s)",
     "source": "Source",
     "sourceLabel": "La version précédente",
     "target": "Cible",
-    "targetLabel": "La version sélectionnée"
+    "targetLabel": "La version sélectionnée",
+    "versionNotFound": "La version sélectionnée est introuvable."
   },
   "editOrgSidebar": {
     "editOrgLabel": "Modifier l'organisation",

@@ -6,7 +6,6 @@ import { Button } from '@tremor/react';
 import getConfig from 'next/config';
 import { useSearch } from '@/common/context/SearchContext';
 import { useDebounce } from 'use-debounce';
-import { RiSearchLine } from 'react-icons/ri';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 
@@ -110,34 +109,6 @@ export const DashboardList = () => {
           {showOnlyFavorites && (
             <div className="text-sm text-gray-500 animate-fade-in">
               {t('dashboardFeature.showingFavoriteDashboardsOnly')}
-            </div>
-          )}
-        </div>
-
-        <div className="flex-1 max-w-md">
-          {isFetching && debouncedSearch.length >= 2 ? (
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-              <span>{t('dashboardFeature.searching')}</span>
-            </div>
-          ) : debouncedSearch.length >= 2 ? (
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <RiSearchLine className="h-4 w-4 text-primary" />
-              <span>
-                {t('dashboardFeature.searchingFor')}: "
-                <span className="font-medium text-primary">
-                  {debouncedSearch}
-                </span>
-                "
-              </span>
-            </div>
-          ) : searchQuery && searchQuery.length === 1 ? (
-            <div className="text-xs text-gray-500">
-              {t('dashboardFeature.typeAtLeast2Characters')}
-            </div>
-          ) : (
-            <div className="text-sm text-gray-500">
-              {t('dashboardFeature.searchDashboardMessage')}
             </div>
           )}
         </div>

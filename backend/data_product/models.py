@@ -32,6 +32,7 @@ class DataProduct(models.Model):
     domain = models.ForeignKey(Domain, on_delete=models.SET_NULL, null=True, blank=True, related_name="data_products")
     access_type = models.TextField()
     enable_preview = models.BooleanField(default=False)
+    metadata = JSONField(default=dict)
     tags = models.ManyToManyField(
         Tag, 
         related_name='data_products', 

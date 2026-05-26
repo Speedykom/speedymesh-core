@@ -107,7 +107,8 @@
     "validation": {
       "invalidEmail": "Veuillez entrer une adresse email valide",
       "invalidRole": "Veuillez sélectionner un rôle valide",
-      "minLength": "La longueur minimale est de {count} caractères",
+      "minLength": "La longueur minimale est de {{count}} caractères",
+      "passwordMinLength": "Le mot de passe doit comporter au moins {{count}} caractères.",
       "required": "Ce champ est requis",
       "invalidUsername": "Le nom d'utilisateur ne peut contenir que des lettres, des chiffres et des traits de soulignement."
     },
@@ -522,6 +523,7 @@
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
@@ -762,6 +764,7 @@
       "createDataProductButton": "Créer un produit de données",
       "createdByMe": "Créé par moi",
       "createdByTeam": "Créé par l'équipe",
+      "createdByOrganisation": "Créé par l'organisation",
       "description": "Gérer et explorer votre écosystème de produits de données",
       "errorLoadingData": "Erreur lors du chargement des données.",
       "filterByTagsLabel": "Filtrer par tags",
@@ -1426,10 +1429,12 @@
         "releaseToUpload": "Libération pour télécharger",
         "selectedFiles": "Fichiers sélctionnés",
         "success": "Fichier téléchargé avec succès",
-        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hop",
+        "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
         "uploadPipelineFile": "Télécharger le fichier ",
-        "error": "Échec du téléchargement du fichier"
+        "error": "Échec du téléchargement du fichier",
+        "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
+        "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
       "pipelineName": "Nom du pipeline*"
     },

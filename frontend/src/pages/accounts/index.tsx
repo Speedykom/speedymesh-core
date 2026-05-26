@@ -184,6 +184,23 @@ const BanIcon = () => (
   </svg>
 );
 
+const CircleCheckIcon = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
 const TrashIcon = () => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -247,9 +264,15 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
-      className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-gray-500 hover:text-gray-700'}`}
+      className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${
+        isSuperAdmin
+          ? 'text-gray-300 cursor-not-allowed'
+          : isEnabled
+            ? 'text-gray-500 hover:text-gray-700'
+            : 'text-[#10b981] hover:text-[#059669]'
+      }`}
     >
-      <BanIcon />
+      {isEnabled ? <BanIcon /> : <CircleCheckIcon />}
       <span>{isEnabled ? disableLabel : enableLabel}</span>
     </button>
     <button
@@ -401,8 +424,17 @@ function InviteUserModal({
       if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
       closeWith(() => onSuccess(email));
-    } catch {
-      setApiError(t('usersView.inviteModal.errorSend'));
+    } catch (err: any) {
+      const isEmailExists =
+        err?.status === 409 ||
+        err?.data?.error?.toLowerCase().includes('already exists');
+      setApiError(
+        t(
+          isEmailExists
+            ? 'usersView.inviteModal.errorEmailExists'
+            : 'usersView.inviteModal.errorSend'
+        )
+      );
     }
   };
 
@@ -568,13 +600,6 @@ function InviteUserModal({
                 placeholder={t('usersView.inviteModal.orgPlaceholder')}
                 empty={t('usersView.inviteModal.noOrgsAvailable')}
               />
-              <button
-                type="button"
-                className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
-              >
-                <span className="text-[18px] leading-none font-light">+</span>
-                {t('usersView.inviteModal.createNewOrg')}
-              </button>
             </div>
           )}
 
@@ -655,6 +680,7 @@ function FiltersModal({
   initialInactive,
   initialOrg,
   initialTeam,
+  isSuperAdmin,
 }: {
   onClose: () => void;
   onApply: (
@@ -667,6 +693,7 @@ function FiltersModal({
   initialInactive: boolean;
   initialOrg: string;
   initialTeam: string;
+  isSuperAdmin: boolean;
 }) {
   const { t } = useTranslation();
   const { visible, close } = useModalFade(onClose);
@@ -795,18 +822,20 @@ function FiltersModal({
               placeholder={t('usersView.filters.allOrganizations')}
             />
           </div>
-          <div>
-            <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
-              {t('usersView.filters.team')}
-            </label>
-            <CustomSelect
-              options={teamsForOrg}
-              value={teamFilter}
-              onChange={setTeamFilter}
-              placeholder={t('usersView.filters.allTeams')}
-              disabled={teamsForOrg.length === 0}
-            />
-          </div>
+          {!isSuperAdmin && (
+            <div>
+              <label className="block text-[13.5px] font-semibold text-gray-700 mb-2">
+                {t('usersView.filters.team')}
+              </label>
+              <CustomSelect
+                options={teamsForOrg}
+                value={teamFilter}
+                onChange={setTeamFilter}
+                placeholder={t('usersView.filters.allTeams')}
+                disabled={teamsForOrg.length === 0}
+              />
+            </div>
+          )}
         </div>
 
         <div className="px-6 py-4 flex items-center gap-3">
@@ -879,8 +908,7 @@ function InviteSuccessModal({
           {t('usersView.successModal.descriptionStart')}{' '}
           <span className="font-medium text-gray-700">
             &ldquo;{email}&rdquo;
-          </span>{' '}
-          {t('usersView.successModal.descriptionEnd')}
+          </span>
         </p>
         <button
           onClick={close}
@@ -1390,6 +1418,7 @@ export default function AccountsPage() {
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
+  const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
 
   const { data: invitationsData, isLoading: invitationsLoading } =
@@ -1404,11 +1433,18 @@ export default function AccountsPage() {
   );
 
   const filteredUsers = useMemo(() => {
-    const all = data?.users ?? [];
+    let all = data?.users ?? [];
+    if (isSuperAdmin) {
+      all = all.filter((u) =>
+        u.realm_role?.some((r: string) =>
+          ['super_admin', 'organization_admin'].includes(r)
+        )
+      );
+    }
     if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
     if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive]);
+  }, [data?.users, filterActive, filterInactive, isSuperAdmin]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -1490,6 +1526,7 @@ export default function AccountsPage() {
           initialInactive={filterInactive}
           initialOrg={filterOrg}
           initialTeam={filterTeam}
+          isSuperAdmin={isSuperAdmin}
         />
       )}
       {invitedEmail && (
@@ -1789,25 +1826,25 @@ export default function AccountsPage() {
                   </div>
 
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse table-fixed min-w-[780px]">
                       <thead className="bg-[#fafafa] border-b border-gray-200">
                         <tr>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[26%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[28%]">
                             {t('usersView.invitations.email')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[18%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[17%]">
                             {t('usersView.invitations.role')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
                             {t('usersView.invitations.sentDate')}
                           </th>
                           <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
                             {t('usersView.invitations.expires')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[12%]">
                             {t('usersView.table.status')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
                             {t('usersView.table.actions')}
                           </th>
                         </tr>
@@ -1828,8 +1865,8 @@ export default function AccountsPage() {
                               key={inv.id}
                               className="hover:bg-gray-50/50 transition-colors"
                             >
-                              <td className="py-4 px-4 lg:px-6 align-middle">
-                                <div className="flex items-center gap-2">
+                              <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
+                                <div className="flex items-center gap-2 min-w-0">
                                   <svg
                                     xmlns="http://www.w3.org/2000/svg"
                                     width="15"
@@ -1851,7 +1888,10 @@ export default function AccountsPage() {
                                     />
                                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                                   </svg>
-                                  <span className="text-[14px] text-gray-700 break-all">
+                                  <span
+                                    className="text-[14px] text-gray-700 truncate"
+                                    title={inv.invited_email}
+                                  >
                                     {inv.invited_email}
                                   </span>
                                 </div>
@@ -2151,7 +2191,7 @@ export default function AccountsPage() {
                                 </span>
                               </div>
                             )}
-                            {user.team && (
+                            {user.team && !isSuperAdmin && (
                               <div className="flex items-center gap-2">
                                 <span className="text-[12px] text-gray-400 w-14 flex-shrink-0">
                                   {t('usersView.table.team')}
@@ -2172,28 +2212,30 @@ export default function AccountsPage() {
                   </div>
 
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse min-w-[800px]">
+                    <table className="w-full text-left border-collapse table-fixed min-w-[960px]">
                       <thead className="bg-[#fafafa] border-b border-gray-200">
                         <tr>
                           <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[20%]">
                             {t('usersView.table.Profile')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[22%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[20%]">
                             {t('usersView.table.email')}
                           </th>
                           <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[10%]">
                             {t('usersView.table.status')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
                             {t('usersView.table.userRole')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[15%]">
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
                             {t('usersView.table.organization')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
-                            {t('usersView.table.team')}
-                          </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[7%]">
+                          {!isSuperAdmin && (
+                            <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[11%]">
+                              {t('usersView.table.team')}
+                            </th>
+                          )}
+                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[12%]">
                             {t('usersView.table.actions')}
                           </th>
                         </tr>
@@ -2223,8 +2265,11 @@ export default function AccountsPage() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle">
-                                <span className="text-[14px] text-gray-500 break-all">
+                              <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
+                                <span
+                                  className="text-[14px] text-gray-500 block truncate"
+                                  title={user.email}
+                                >
                                   {user.email}
                                 </span>
                               </td>
@@ -2242,14 +2287,16 @@ export default function AccountsPage() {
                                   }
                                 />
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle">
+                              <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
                                 {user.organization ? (
-                                  <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600">
+                                  <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
                                     <Building2
                                       size={13}
                                       className="text-gray-400 flex-shrink-0"
                                     />
-                                    {user.organization.name}
+                                    <span className="truncate">
+                                      {user.organization.name}
+                                    </span>
                                   </span>
                                 ) : (
                                   <span className="text-gray-300 text-[13px]">
@@ -2257,21 +2304,25 @@ export default function AccountsPage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle">
-                                {user.team ? (
-                                  <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600">
-                                    <Users
-                                      size={13}
-                                      className="text-gray-400 flex-shrink-0"
-                                    />
-                                    {user.team.name}
-                                  </span>
-                                ) : (
-                                  <span className="text-gray-300 text-[13px]">
-                                    —
-                                  </span>
-                                )}
-                              </td>
+                              {!isSuperAdmin && (
+                                <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
+                                  {user.team ? (
+                                    <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
+                                      <Users
+                                        size={13}
+                                        className="text-gray-400 flex-shrink-0"
+                                      />
+                                      <span className="truncate">
+                                        {user.team.name}
+                                      </span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-gray-300 text-[13px]">
+                                      —
+                                    </span>
+                                  )}
+                                </td>
+                              )}
                               <td className="py-4 px-4 lg:px-6 align-middle">
                                 <RowActions
                                   isEnabled={user.enabled}

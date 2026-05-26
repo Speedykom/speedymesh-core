@@ -79,7 +79,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
   const routeConfig = {
     home: {
-      title: 'Speedymesh Data Space Framework',
+      title: t('topbar.homeTitle'),
       hasSearch: false,
       searchPlaceholder: '',
     },
@@ -360,7 +360,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
                   className={`${active ? 'bg-gray-50' : ''} flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition-colors duration-150`}
                 >
                   <Settings className="w-4 h-4 text-gray-600" />
-                  {t('topbar.settings') || 'Settings'}
+                  {t('topbar.settings')}
                 </Link>
               )}
             </Menu.Item>

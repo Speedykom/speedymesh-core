@@ -50,7 +50,7 @@ const CHART_SERIES_META: ChartSeries[] = [
   },
   {
     key: 'products',
-    labelKey: 'homeDashboard.legendProducts',
+    labelKey: 'homeDashboard.legendDataProducts',
     color: '#5ca69e',
     values: [],
   },
@@ -322,6 +322,14 @@ const EVENT_META: Record<string, { color: string; icon: React.ReactNode }> = {
   },
 };
 
+const SUPER_ADMIN_EVENT_TYPES = new Set([
+  'ORGANIZATION_CREATED',
+  'USER_INVITED',
+  'ACCESS_REQUEST_SUBMITTED',
+  'ACCESS_REQUEST_APPROVED',
+  'ACCESS_REQUEST_REVOKED',
+]);
+
 const DEFAULT_EVENT_META = {
   color: '#9ca3af',
   icon: (
@@ -414,7 +422,9 @@ export default function Home() {
     }));
   }, [monthly?.series]);
 
-  const activities: ActivityItem[] = activityData?.activities ?? [];
+  const activities: ActivityItem[] = (activityData?.activities ?? []).filter(
+    (a) => SUPER_ADMIN_EVENT_TYPES.has(a.event_type)
+  );
 
   if (rolesLoading) {
     return (

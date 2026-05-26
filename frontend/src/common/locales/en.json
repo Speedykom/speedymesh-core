@@ -1569,6 +1569,7 @@
     "teamsLabel": "Creation Date"
   },
   "topbar": {
+    "homeTitle": "Speedymesh Data Space Framework",
     "accessRequests": "Access Requests",
     "admin": "Admin",
     "appAccounts": "App Accounts",
@@ -1585,7 +1586,8 @@
     "searchDataProducts": "Search for data products by name",
     "supersetDashboards": "Superset Dashboards",
     "user": "User",
-    "yourProfile": "Your Profile"
+    "yourProfile": "Your Profile",
+    "settings": "Settings"
   },
   "transformModal": {
     "apply": "Apply",
@@ -1751,6 +1753,7 @@
       "roleLabel": "Role",
       "sending": "Sending...",
       "errorSend": "Failed to send invitation. Please try again.",
+      "errorEmailExists": "An account with this email address already exists.",
       "orgLabel": "Select Organisation",
       "orgPlaceholder": "Choose an organisation...",
       "noOrgsAvailable": "No organisations without an admin",
@@ -1766,10 +1769,10 @@
       "send": "Send Invitation"
     },
     "successModal": {
-      "title": "User Invited!",
-      "descriptionStart": "User",
-      "descriptionEnd": "has been successfully created.",
-      "viewUser": "View User"
+      "title": "Invitation Sent Successfully",
+      "descriptionStart": "An invitation has been successfully sent to",
+      "descriptionEnd": "",
+      "viewUser": "View User Invitation"
     },
     "enableModal": {
       "title": "Enable User",
@@ -1834,6 +1837,7 @@
     "legendOrganisations": "organisations",
     "legendUsers": "users",
     "legendProducts": "products",
+    "legendDataProducts": "data products",
     "monthJan": "Jan",
     "monthFeb": "Feb",
     "monthMar": "Mar",

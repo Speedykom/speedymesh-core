@@ -1571,6 +1571,7 @@
     "teamsLabel": "Date de création"
   },
   "topbar": {
+    "homeTitle": "Speedymesh Data Space Framework",
     "accessRequests": "Demandes d'accès",
     "admin": "Admin",
     "appAccounts": "Comptes d’applications",
@@ -1587,7 +1588,8 @@
     "searchDataProducts": "Rechercher des produits de données par nom",
     "supersetDashboards": "Tableaux de bord Superset",
     "user": "Utilisateur",
-    "yourProfile": "Votre Profil"
+    "yourProfile": "Votre Profil",
+    "settings": "Paramètres"
   },
   "transformModal": {
     "apply": "Appliquer",
@@ -1754,6 +1756,7 @@
       "roleLabel": "Rôle",
       "sending": "Envoi en cours...",
       "errorSend": "Échec de l'envoi de l'invitation. Veuillez réessayer.",
+      "errorEmailExists": "Un compte avec cette adresse e-mail existe déjà.",
       "orgLabel": "Sélectionner une organisation",
       "orgPlaceholder": "Choisir une organisation...",
       "noOrgsAvailable": "Aucune organisation sans administrateur",
@@ -1769,10 +1772,10 @@
       "send": "Envoyer l'invitation"
     },
     "successModal": {
-      "title": "Utilisateur invité !",
-      "descriptionStart": "L'utilisateur",
-      "descriptionEnd": "a été créé avec succès.",
-      "viewUser": "Voir l'utilisateur"
+      "title": "Invitation envoyée avec succès",
+      "descriptionStart": "Une invitation a été envoyée avec succès à",
+      "descriptionEnd": "",
+      "viewUser": "Voir l'invitation"
     },
     "enableModal": {
       "title": "Activer l'utilisateur",
@@ -1837,6 +1840,7 @@
     "legendOrganisations": "organisations",
     "legendUsers": "utilisateurs",
     "legendProducts": "produits",
+    "legendDataProducts": "données produits",
     "monthJan": "Jan",
     "monthFeb": "Fév",
     "monthMar": "Mars",

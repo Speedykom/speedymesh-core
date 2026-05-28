@@ -33,6 +33,10 @@ class DataProduct(models.Model):
     access_type = models.TextField()
     enable_preview = models.BooleanField(default=False)
     metadata = JSONField(default=dict)
+    is_published_to_dataspace = models.BooleanField(
+        default=False,
+        help_text="Set to True when the product is published to a Dataspace.",
+    )
     tags = models.ManyToManyField(
         Tag, 
         related_name='data_products', 
@@ -158,3 +162,6 @@ class ExposedDataProduct(models.Model):
     
     def is_accessible(self):
         return self.is_active and not self.is_expired()
+
+
+

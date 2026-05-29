@@ -1,5 +1,6 @@
 import { Unauthorized } from '@/common/components/common/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
+import TopBar from '@/common/components/Dashboard/TopBar';
 import { useMeQuery } from '@/modules/auth/auth';
 import { useTranslation } from 'react-i18next';
 import AccessRequestsList from '@/modules/access-request/views/list';
@@ -13,6 +14,7 @@ export default function AccessRequests() {
   if (isLoading) {
     return (
       <Layout>
+        <TopBar route="access-requests" />
         <div className="flex items-center justify-center min-h-screen px-4">
           <div className="text-center w-full">
             <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
@@ -25,6 +27,7 @@ export default function AccessRequests() {
 
   return (
     <Layout>
+      <TopBar route="access-requests" />
       {isMemberOfTeamOrOrg ? (
         <div className="w-full p-4 md:p-6">
           <AccessRequestsList />

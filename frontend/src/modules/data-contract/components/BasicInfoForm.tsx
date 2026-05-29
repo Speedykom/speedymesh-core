@@ -90,7 +90,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         {/* Contract Name */}
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.dataContractName')} *
+            {t('dataContract.addDataContract.labels.dataContractName')}
           </label>
           <input
             type="text"
@@ -125,7 +125,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
         {/* Status pills */}
         <div>
           <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
-            {t('dataContract.addDataContract.labels.contractStatus')} *
+            {t('dataContract.addDataContract.labels.contractStatus')}
           </label>
           <div className="flex gap-2 h-[38px] items-center">
             {STATUS_PILLS.map((s) => {

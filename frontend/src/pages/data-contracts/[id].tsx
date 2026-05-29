@@ -166,7 +166,7 @@ export default function ContractDetailsPage() {
     {
       id: 4,
       label:
-        t('dataContractDetails.activeDataProducts') || 'Active Data Products',
+        t('dataContractDetails.linkedDataProducts') || 'Linked Data Products',
     },
   ];
 
@@ -468,11 +468,7 @@ export default function ContractDetailsPage() {
                           <tr>
                             {[
                               t('dataContractDetails.columnName'),
-                              t('dataContractDetails.logicalType') ||
-                                'Logical Type',
-                              t('dataContractDetails.physicalTypeProp') ||
-                                'Physical Type',
-                              t('dataContractDetails.nullable') || 'Nullable',
+                              t('dataContractDetails.dataType') || 'Data Type',
                               t('dataContractDetails.constraints'),
                             ].map((h) => (
                               <th
@@ -487,7 +483,6 @@ export default function ContractDetailsPage() {
                         <tbody className="bg-white divide-y divide-[#EBE6E8]">
                           {schemaProperties.map(
                             (field: Record<string, any>, index: number) => {
-                              const isNullable = field.nullable !== false;
                               const constraintList: string[] = Array.isArray(
                                 field.constraints
                               )
@@ -502,6 +497,7 @@ export default function ContractDetailsPage() {
                                           'nullable',
                                           'quality',
                                           'description',
+                                          'constraints',
                                         ].includes(k) && field[k] === true
                                     )
                                     .map((k) =>
@@ -521,7 +517,7 @@ export default function ContractDetailsPage() {
                                       {field.name}
                                     </span>
                                   </td>
-                                  {/* Logical Type */}
+                                  {/* Data Type */}
                                   <td className="px-4 py-3 whitespace-nowrap">
                                     {field.logicalType ? (
                                       <span className="inline-block text-[12px] font-semibold px-2 py-1 rounded-[4px] bg-[#dbeafe] text-[#193cb8] leading-4">
@@ -532,26 +528,6 @@ export default function ContractDetailsPage() {
                                         —
                                       </span>
                                     )}
-                                  </td>
-                                  {/* Physical Type */}
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    {field.physicalType ? (
-                                      <code className="text-[12px] text-[#717171] font-mono">
-                                        {field.physicalType}
-                                      </code>
-                                    ) : (
-                                      <span className="text-[14px] text-[#717171]">
-                                        —
-                                      </span>
-                                    )}
-                                  </td>
-                                  {/* Nullable */}
-                                  <td className="px-4 py-3 whitespace-nowrap">
-                                    <span
-                                      className={`text-[12px] font-semibold leading-4 ${isNullable ? 'text-[#56a09a]' : 'text-[#e7000b]'}`}
-                                    >
-                                      {isNullable ? 'Yes' : 'No'}
-                                    </span>
                                   </td>
                                   {/* Constraints */}
                                   <td className="px-4 py-3">
@@ -589,145 +565,164 @@ export default function ContractDetailsPage() {
                   )}
                 </div>
 
-                {/* Field Descriptions — 2-col grid */}
-                {schemaProperties.length > 0 && (
+                {/* Example Data */}
+                {(contract.schema?.example?.length ?? 0) > 0 && (
                   <div className="flex flex-col gap-4">
                     <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                      {t('dataContractDetails.fieldDescriptions') ||
-                        'Field Descriptions'}
+                      {t('dataContractDetails.exampleData') || 'Example Data'}
                     </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {schemaProperties.map(
-                        (field: Record<string, any>, index: number) => {
-                          const isNullable = field.nullable !== false;
-                          return (
-                            <div
-                              key={index}
-                              className="border border-[#EBE6E8] rounded-[8px] p-[17px] flex flex-col gap-2"
-                            >
-                              <span className="text-[14px] font-semibold leading-5 text-[#0B0B0B]">
-                                {field.name}
-                              </span>
-                              {field.description ? (
-                                <p className="text-[14px] leading-5 text-[#717171]">
-                                  {field.description}
-                                </p>
-                              ) : null}
-                              <div className="flex flex-wrap gap-2 mt-1">
-                                {field.logicalType && (
-                                  <span className="text-[12px] px-2 py-1 rounded-[4px] bg-[#f3f4f6] text-[#0B0B0B] leading-4">
-                                    {field.logicalType}
-                                  </span>
-                                )}
-                                {isNullable && (
-                                  <span className="text-[12px] px-2 py-1 rounded-[4px] bg-[#dcfce7] text-[#56a09a] leading-4">
-                                    Nullable
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        }
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Quality Checks */}
-                {((contract.schema?.quality?.length ?? 0) > 0 ||
-                  schemaProperties.some(
-                    (prop) => (prop.quality?.length ?? 0) > 0
-                  )) && (
-                  <div className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                      <Shield className="w-5 h-5 text-[#56A09A]" />
-                      <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                        {t('dataContract.addDataContract.qualityChecksLabel')}
-                      </h3>
-                    </div>
                     <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
                       <table className="min-w-full divide-y divide-[#EBE6E8]">
                         <thead className="bg-[#f9fafb]">
                           <tr>
-                            {[
-                              'qualityCheckNameLabel',
-                              'qualityCheckTypeLabel',
-                              'qualityCheckQueryLabel',
-                              'qualityCheckConstraintsLabel',
-                            ].map((key) => (
+                            {schemaProperties.map((prop: any) => (
                               <th
-                                key={key}
-                                className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B]"
+                                key={prop.name}
+                                className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B] whitespace-nowrap"
                               >
-                                {t(`dataContract.addDataContract.${key}`)}
+                                {prop.name}
                               </th>
                             ))}
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-[#EBE6E8]">
-                          {contract.schema?.quality?.map((qc, qi) => (
-                            <tr
-                              key={`obj-qc-${qi}`}
-                              className="hover:bg-[#f9fafb] transition-colors"
-                            >
-                              <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                {qc.name}
-                              </td>
-                              <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                {contract.schema.name}
-                              </td>
-                              <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                {qc.query}
-                              </td>
-                              <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                {Object.keys(qc)
-                                  .filter(
-                                    (k) =>
-                                      !['name', 'type', 'query'].includes(k)
-                                  )
-                                  .map(
-                                    (k) =>
-                                      `${k}: ${JSON.stringify((qc as any)[k])}`
-                                  )
-                                  .join(', ') || '—'}
-                              </td>
-                            </tr>
-                          ))}
-                          {schemaProperties.flatMap((prop: any, pi: number) =>
-                            prop.quality?.map((qc: any, qi: number) => (
+                          {contract.schema.example.map(
+                            (row: Record<string, any>, rowIdx: number) => (
                               <tr
-                                key={`prop-${pi}-qc-${qi}`}
+                                key={rowIdx}
                                 className="hover:bg-[#f9fafb] transition-colors"
                               >
-                                <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                  {qc.name}
-                                </td>
-                                <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                  {prop.name}
-                                </td>
-                                <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                  {qc.query}
-                                </td>
-                                <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
-                                  {Object.keys(qc)
-                                    .filter(
-                                      (k) =>
-                                        !['name', 'type', 'query'].includes(k)
-                                    )
-                                    .map(
-                                      (k) =>
-                                        `${k}: ${JSON.stringify((qc as any)[k])}`
-                                    )
-                                    .join(', ') || '—'}
-                                </td>
+                                {schemaProperties.map((prop: any) => (
+                                  <td
+                                    key={prop.name}
+                                    className="px-4 py-3 text-[14px] text-[#0B0B0B] whitespace-nowrap"
+                                  >
+                                    {row[prop.name] ?? '—'}
+                                  </td>
+                                ))}
                               </tr>
-                            ))
+                            )
                           )}
                         </tbody>
                       </table>
                     </div>
                   </div>
                 )}
+
+                {/* Quality Checks */}
+                {(() => {
+                  const hasQualityChecks =
+                    (contract.schema?.quality?.length ?? 0) > 0 ||
+                    schemaProperties.some(
+                      (prop: any) => (prop.quality?.length ?? 0) > 0
+                    );
+                  return (
+                    <div className="flex flex-col gap-4">
+                      <div className="flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-[#56A09A]" />
+                        <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
+                          {t('dataContract.addDataContract.qualityChecksLabel')}
+                        </h3>
+                      </div>
+                      {hasQualityChecks ? (
+                        <div className="border border-[#EBE6E8] rounded-[8px] overflow-hidden">
+                          <table className="min-w-full divide-y divide-[#EBE6E8]">
+                            <thead className="bg-[#f9fafb]">
+                              <tr>
+                                {[
+                                  'qualityCheckNameLabel',
+                                  'qualityCheckTypeLabel',
+                                  'qualityCheckQueryLabel',
+                                  'qualityCheckConstraintsLabel',
+                                ].map((key) => (
+                                  <th
+                                    key={key}
+                                    className="px-4 py-3 text-left text-[14px] font-medium text-[#0B0B0B]"
+                                  >
+                                    {t(`dataContract.addDataContract.${key}`)}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-[#EBE6E8]">
+                              {contract.schema?.quality?.map((qc, qi) => (
+                                <tr
+                                  key={`obj-qc-${qi}`}
+                                  className="hover:bg-[#f9fafb] transition-colors"
+                                >
+                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                    {qc.name}
+                                  </td>
+                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                    {contract.schema.name}
+                                  </td>
+                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                    {qc.query}
+                                  </td>
+                                  <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                    {Object.keys(qc)
+                                      .filter(
+                                        (k) =>
+                                          !['name', 'type', 'query'].includes(k)
+                                      )
+                                      .map(
+                                        (k) =>
+                                          `${k}: ${JSON.stringify((qc as any)[k])}`
+                                      )
+                                      .join(', ') || '—'}
+                                  </td>
+                                </tr>
+                              ))}
+                              {schemaProperties.flatMap(
+                                (prop: any, pi: number) =>
+                                  prop.quality?.map((qc: any, qi: number) => (
+                                    <tr
+                                      key={`prop-${pi}-qc-${qi}`}
+                                      className="hover:bg-[#f9fafb] transition-colors"
+                                    >
+                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                        {qc.name}
+                                      </td>
+                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                        {prop.name}
+                                      </td>
+                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                        {qc.query}
+                                      </td>
+                                      <td className="px-4 py-4 text-[14px] text-[#0B0B0B]">
+                                        {Object.keys(qc)
+                                          .filter(
+                                            (k) =>
+                                              ![
+                                                'name',
+                                                'type',
+                                                'query',
+                                              ].includes(k)
+                                          )
+                                          .map(
+                                            (k) =>
+                                              `${k}: ${JSON.stringify((qc as any)[k])}`
+                                          )
+                                          .join(', ') || '—'}
+                                      </td>
+                                    </tr>
+                                  ))
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="border border-[#EBE6E8] rounded-[8px] py-10 flex flex-col items-center justify-center gap-3">
+                          <Shield className="w-10 h-10 text-gray-300" />
+                          <p className="text-[14px] text-[#717171]">
+                            {t('dataContract.noQualityChecks') ||
+                              'No quality checks'}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -762,110 +757,104 @@ export default function ContractDetailsPage() {
                   <>
                     {/* Version cards — newest first (index 0 = current) */}
                     <div className="flex flex-col gap-4">
-                      {[...versions]
-                        .reverse()
-                        .map((version: Version, revIdx: number) => {
-                          const isCurrent =
-                            version.is_latest === 'true' ||
-                            versions.indexOf(version) === 0;
-                          const versionLabel =
-                            version.version_id ??
-                            `v${versions.indexOf(version) + 1}`;
-                          const isNotCurrent = !isCurrent;
-                          return (
-                            <div
-                              key={version.version_id}
-                              className="rounded-[8px] p-[21px] flex flex-col gap-3"
-                              style={{
-                                background: isCurrent
-                                  ? 'rgba(0,141,93,0.05)'
-                                  : '#ffffff',
-                                border: `1px solid ${isCurrent ? '#56a09a' : '#ebe6e8'}`,
-                                boxShadow: isCurrent
-                                  ? '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)'
-                                  : 'none',
-                              }}
-                            >
-                              {/* Top row: version + badge | size */}
-                              <div className="flex items-start justify-between">
-                                <div className="flex flex-col gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-[16px] font-bold leading-6 text-[#0B0B0B]">
-                                      {versionLabel}
-                                    </span>
-                                    {isCurrent ? (
-                                      <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-[#56a09a]">
-                                        {t('dataContractDetails.current')}
-                                      </span>
-                                    ) : (
-                                      <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#f3f4f6] text-[#1e2939]">
-                                        {t('dataContractDetails.previous') ||
-                                          'Previous'}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className="text-[14px] leading-5 text-[#717171]">
-                                    {t('dataContractDetails.released') ||
-                                      'Released'}
-                                    :{' '}
-                                    {new Date(
-                                      version.last_modified
-                                    ).toLocaleString('en-GB')}
+                      {versions.map((version: Version, revIdx: number) => {
+                        const isCurrent =
+                          version.is_latest === 'true' || revIdx === 0;
+                        const versionLabel =
+                          version.version_id ?? `v${revIdx + 1}`;
+                        const isNotCurrent = !isCurrent;
+                        return (
+                          <div
+                            key={version.version_id}
+                            className="rounded-[8px] p-[21px] flex flex-col gap-3"
+                            style={{
+                              background: isCurrent
+                                ? 'rgba(0,141,93,0.05)'
+                                : '#ffffff',
+                              border: `1px solid ${isCurrent ? '#56a09a' : '#ebe6e8'}`,
+                              boxShadow: isCurrent
+                                ? '0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -2px rgba(0,0,0,0.1)'
+                                : 'none',
+                            }}
+                          >
+                            {/* Top row: version + badge | size */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex flex-col gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[16px] font-bold leading-6 text-[#0B0B0B]">
+                                    {versionLabel}
                                   </span>
-                                </div>
-                                <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
-                                  {version.size != null
-                                    ? `${version.size} bytes`
-                                    : '—'}
-                                </span>
-                              </div>
-
-                              {/* Divider + actions row */}
-                              <div className="border-t border-[#EBE6E8] pt-3 flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  {/* View Diff — available for all but the oldest version */}
-                                  {revIdx < versions.length - 1 && (
-                                    <button
-                                      onClick={() => {
-                                        setSelectedVersionId(
-                                          version.version_id
-                                        );
-                                        setShowDifferenceViewer(true);
-                                      }}
-                                      className="inline-flex items-center gap-1.5 h-8 px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] font-medium text-[#717171] bg-white hover:bg-[#f9fafb] hover:text-[#0B0B0B] transition-colors"
-                                    >
-                                      <Eye className="w-3.5 h-3.5" />
-                                      {t('dataContractDetails.viewDiff')}
-                                    </button>
+                                  {isCurrent ? (
+                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#dcfce7] text-[#56a09a]">
+                                      {t('dataContractDetails.current')}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 bg-[#f3f4f6] text-[#1e2939]">
+                                      {t('dataContractDetails.previous') ||
+                                        'Previous'}
+                                    </span>
                                   )}
                                 </div>
+                                <span className="text-[14px] leading-5 text-[#717171]">
+                                  {t('dataContractDetails.released') ||
+                                    'Released'}
+                                  :{' '}
+                                  {new Date(
+                                    version.last_modified
+                                  ).toLocaleString('en-GB')}
+                                </span>
+                              </div>
+                              <span className="text-[14px] font-medium leading-5 text-[#0B0B0B]">
+                                {version.size != null
+                                  ? `${version.size} bytes`
+                                  : '—'}
+                              </span>
+                            </div>
 
-                                {/* Rollback — only for non-current versions, owner only */}
-                                {isNotCurrent && isOwner && (
-                                  <RollbackButton
-                                    contractId={contract.id}
-                                    versionId={version.version_id}
-                                    contractName={contract.name}
-                                    versionLabel={versionLabel}
-                                  />
+                            {/* Divider + actions row */}
+                            <div className="border-t border-[#EBE6E8] pt-3 flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {/* View Diff — available for all but the oldest version */}
+                                {revIdx < versions.length - 1 && (
+                                  <button
+                                    onClick={() => {
+                                      setSelectedVersionId(version.version_id);
+                                      setShowDifferenceViewer(true);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 h-8 px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] font-medium text-[#717171] bg-white hover:bg-[#f9fafb] hover:text-[#0B0B0B] transition-colors"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    {t('dataContractDetails.viewDiff')}
+                                  </button>
                                 )}
                               </div>
 
-                              {/* Diff viewer inline */}
-                              {yamlVersionData &&
-                                showDifferenceViewer &&
-                                selectedVersionId === version.version_id && (
-                                  <div className="mt-2">
-                                    <DifferenceViewer
-                                      contractId={contract.id}
-                                      objectName={contract.name}
-                                      versionId={selectedVersionId as string}
-                                    />
-                                  </div>
-                                )}
+                              {/* Rollback — only for non-current versions, owner only */}
+                              {isNotCurrent && isOwner && (
+                                <RollbackButton
+                                  contractId={contract.id}
+                                  versionId={version.version_id}
+                                  contractName={contract.name}
+                                  versionLabel={versionLabel}
+                                />
+                              )}
                             </div>
-                          );
-                        })}
+
+                            {/* Diff viewer inline */}
+                            {yamlVersionData &&
+                              showDifferenceViewer &&
+                              selectedVersionId === version.version_id && (
+                                <div className="mt-2">
+                                  <DifferenceViewer
+                                    contractId={contract.id}
+                                    objectName={contract.name}
+                                    versionId={selectedVersionId as string}
+                                  />
+                                </div>
+                              )}
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {/* Footer stats bar */}
@@ -929,7 +918,7 @@ export default function ContractDetailsPage() {
               </div>
             )}
 
-            {/* ── Active Data Products Tab ── */}
+            {/* ── Linked Data Products Tab ── */}
             {selectedTab === 4 &&
               (() => {
                 const running = consumerProducts.filter((p: any) => {
@@ -939,40 +928,28 @@ export default function ContractDetailsPage() {
                 const stoppedOrError = consumerProducts.filter(
                   (p: any) => (p.access_type ?? '').toLowerCase() === 'private'
                 ).length;
-                const totalConsumers = consumerProducts.reduce(
-                  (acc: number, p: any) => {
-                    if (!p.consumers) return acc;
-                    return (
-                      acc +
-                      p.consumers
-                        .split(',')
-                        .filter((c: string) => c.trim().length > 0).length
-                    );
-                  },
-                  0
-                );
 
                 return (
                   <div className="flex flex-col gap-6">
                     {/* Title + subtitle */}
                     <div>
                       <h3 className="text-[18px] font-bold leading-7 text-[#0B0B0B]">
-                        {t('dataContractDetails.activeDataProducts') ||
-                          'Active Data Products'}
+                        {t('dataContractDetails.linkedDataProducts') ||
+                          'Linked Data Products'}
                       </h3>
                       <p className="text-[14px] leading-5 text-[#717171] mt-1">
-                        {t('dataContractDetails.activeDataProductsSubtitle') ||
-                          'Data products currently using this contract as their governing schema.'}
+                        {t('dataContractDetails.linkedDataProductsSubtitle') ||
+                          'Data products linked to this data contract.'}
                       </p>
                     </div>
 
                     {/* Mini-stats row */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
                       {[
                         {
                           label:
-                            t('dataContractDetails.totalProducts') ||
-                            'Total Products',
+                            t('dataContractDetails.totalDataProducts') ||
+                            'Total Data Products',
                           value: consumerProducts.length,
                           color: '#56a09a',
                         },
@@ -987,13 +964,6 @@ export default function ContractDetailsPage() {
                             'Stopped / Error',
                           value: stoppedOrError,
                           color: '#717171',
-                        },
-                        {
-                          label:
-                            t('dataContractDetails.totalConsumers') ||
-                            'Total Consumers',
-                          value: totalConsumers,
-                          color: '#645cf6',
                         },
                       ].map((stat) => (
                         <div
@@ -1025,8 +995,6 @@ export default function ContractDetailsPage() {
                                   'Data Product',
                                 t('dataContractDetails.pipeline') || 'Pipeline',
                                 t('dataContractDetails.status'),
-                                t('dataContractDetails.consumers') ||
-                                  'Consumers',
                                 t('dataContractDetails.lastRun') || 'Last Run',
                                 t('dataContractDetails.version') || 'Version',
                               ].map((h) => (
@@ -1112,13 +1080,6 @@ export default function ContractDetailsPage() {
                                         {statusLabel}
                                       </span>
                                     </td>
-                                    {/* Consumers */}
-                                    <td
-                                      className="px-4 py-3 text-[13px] text-[#0B0B0B]"
-                                      style={{ minWidth: 80 }}
-                                    >
-                                      {product.consumers ?? '—'}
-                                    </td>
                                     {/* Last Run */}
                                     <td
                                       className="px-4 py-3 text-[12px] text-[#717171] whitespace-nowrap"
@@ -1158,8 +1119,8 @@ export default function ContractDetailsPage() {
                       <div className="border border-[#EBE6E8] rounded-[8px] py-16 flex flex-col items-center justify-center gap-3">
                         <Package className="w-10 h-10 text-gray-300" />
                         <p className="text-[14px] text-[#717171]">
-                          {t('dataContractDetails.noActiveDataProducts') ||
-                            'No data products are linked to this contract.'}
+                          {t('dataContractDetails.noLinkedDataProducts') ||
+                            'No data products are linked to this data contract.'}
                         </p>
                       </div>
                     )}

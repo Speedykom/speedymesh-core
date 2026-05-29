@@ -1,4 +1,6 @@
+from django.conf import settings
 from rest_framework import serializers
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.pagination import CursorPagination
 from drf_yasg.utils import swagger_auto_schema
@@ -8,41 +10,41 @@ from .models import DataspacePublication
 
 
 class DataspaceAssetSerializer(serializers.ModelSerializer):
-    asset_id = serializers.UUIDField(read_only=True)
-    asset_name = serializers.CharField(source="data_product.name")
-    asset_description = serializers.JSONField(source="data_product.description")
-    policy = serializers.CharField(source="policy_template_ref")
+    id = serializers.UUIDField(source="asset_id", read_only=True)
+    title = serializers.CharField(source="data_product.name")
+    policy_id = serializers.CharField(source="policy_template_ref")
+    modified = serializers.DateTimeField(source="published_at")
     publisher_did = serializers.SerializerMethodField()
+    participant_did = serializers.SerializerMethodField()
 
     def get_publisher_did(self, obj):
-        return obj.published_by.username if obj.published_by else None
+        # TODO(v1.1): resolve per-publisher DID from tenant config
+        return settings.OPERATOR_DID
+
+    def get_participant_did(self, obj):
+        # TODO(v1.1): resolve per-participant DID; same as publisher in v1.0-draft
+        return settings.OPERATOR_DID
 
     class Meta:
         model = DataspacePublication
-        fields = [
-            "asset_id",
-            "asset_name",
-            "asset_description",
-            "policy",
-            "publisher_did",
-            "visibility",
-            "published_at",
-        ]
+        fields = ["id", "title", "policy_id", "modified", "publisher_did", "participant_did"]
 
 
 class DataspaceAssetCursorPagination(CursorPagination):
     page_size = 50
-    ordering = "published_at"
+    ordering = ("-published_at", "asset_id")
     page_size_query_param = "page_size"
 
 
 class DataspaceAssetsView(APIView):
+    # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
+    permission_classes = [IsAuthenticated]
 
     @swagger_auto_schema(
         operation_summary="List published dataspace assets",
         tags=["Dataspace"],
         operation_description=(
-            "Returns all approved publications as dataspace assets. "
+            "Returns all approved, listed publications as dataspace assets. "
             "Filter by dataspace ID and paginate with cursors."
         ),
         manual_parameters=[
@@ -59,7 +61,10 @@ class DataspaceAssetsView(APIView):
     def get(self, request):
         qs = (
             DataspacePublication.objects
-            .filter(status=DataspacePublication.Status.APPROVED)
+            .filter(
+                status=DataspacePublication.Status.APPROVED,
+                visibility=DataspacePublication.Visibility.LISTED,
+            )
             .select_related("data_product", "published_by")
         )
         dataspace = request.query_params.get("dataspace")

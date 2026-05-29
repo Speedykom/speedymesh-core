@@ -75,7 +75,8 @@ class CustomAuthOAuthView(AuthOAuthView):
                         ]
                     }
                 })
-            logger.debug("Received access token (len=%s)", len(resp.get("access_token","")))
+            token_len = len(resp.get("access_token", "")) if resp else 0
+            logger.debug("Received access token (len=%s)", token_len)
         except Exception as e:
             logger.error("Error authorizing OAuth access token: %s", e)
             flash("The request to sign in was denied.", "error")

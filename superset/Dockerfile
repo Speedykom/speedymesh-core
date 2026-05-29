@@ -2,8 +2,6 @@ FROM apache/superset:6.0.0
 
 USER root
 
-RUN python -m venv /app/.venv || true
-
 # give superset user permission to write inside the venv
 RUN chown -R superset:superset /app/.venv
 

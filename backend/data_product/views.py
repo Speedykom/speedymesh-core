@@ -91,6 +91,63 @@ def _sign_datalens_payload(payload: dict, secret: str) -> str:
     return f"{payload_part}.{_b64url_encode(signature)}"
 
 
+def _compact_datalens_user_context(current_user: dict) -> dict:
+    if not current_user:
+        return {}
+    return {
+        "id": str(current_user.get("id") or ""),
+        "username": current_user.get("username") or current_user.get("preferred_username") or "",
+        "email": current_user.get("email") or "",
+        "name": current_user.get("name") or "",
+    }
+
+
+def _build_datalens_launch_payload(
+    *,
+    data_product: DataProduct,
+    current_user: dict,
+    bucket_name: str,
+    object_key: str,
+    source_url: str,
+    stat: object,
+    expires_at: int,
+) -> dict:
+    user_context = _compact_datalens_user_context(current_user)
+    organization_name = str(data_product.organization or "")
+    last_modified = getattr(stat, "last_modified", None)
+    payload = {
+        "data_product_id": str(data_product.id),
+        "data_product_name": data_product.name,
+        "data_product_organization": organization_name,
+        "table_name": data_product.name,
+        "bucket": bucket_name,
+        "object_key": object_key,
+        "source_object_key": object_key,
+        "source_url": source_url,
+        "size": getattr(stat, "size", None),
+        "last_modified": last_modified.isoformat() if last_modified else None,
+        "user_id": user_context.get("id"),
+        "username": user_context.get("username"),
+        "email": user_context.get("email"),
+        "name": user_context.get("name"),
+        "user": user_context,
+        "organization": {
+            "id": organization_name,
+            "name": organization_name,
+        },
+        "data_product": {
+            "id": str(data_product.id),
+            "name": data_product.name,
+            "organization": organization_name,
+            "object_key": object_key,
+            "source_object_key": object_key,
+        },
+        "exp": expires_at,
+        "nonce": secrets.token_urlsafe(16),
+    }
+    return payload
+
+
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
@@ -682,20 +739,15 @@ class DataProductViewSet(ViewSet):
                 )
 
             expires_at = int((timezone.now() + DATALENS_HANDOFF_TTL).timestamp())
-            payload = {
-                "data_product_id": str(dp.id),
-                "data_product_name": dp.name,
-                "table_name": dp.name,
-                "bucket": bucket_name,
-                "object_key": object_key,
-                "source_url": source_url,
-                "size": stat.size,
-                "last_modified": getattr(stat, "last_modified", None).isoformat()
-                if getattr(stat, "last_modified", None)
-                else None,
-                "exp": expires_at,
-                "nonce": secrets.token_urlsafe(16),
-            }
+            payload = _build_datalens_launch_payload(
+                data_product=dp,
+                current_user=current_user,
+                bucket_name=bucket_name,
+                object_key=object_key,
+                source_url=source_url,
+                stat=stat,
+                expires_at=expires_at,
+            )
 
             secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
             if not secret:

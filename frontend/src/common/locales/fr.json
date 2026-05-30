@@ -1175,6 +1175,7 @@
     "usersBtn": "Mes Membres d'Équipe"
   },
   "menu": {
+    "accessRequests": "Demandes d'accès",
     "accounts": "Comptes",
     "All": "Tout",
     "charts": "Graphiques",

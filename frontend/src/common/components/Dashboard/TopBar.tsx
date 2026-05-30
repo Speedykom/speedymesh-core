@@ -10,7 +10,6 @@ import {
   EnvelopeIcon,
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/solid';
-import { ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -361,19 +360,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
                         >
                           <UserIcon className="h-4 w-4 mr-3" />
                           {t('topbar.yourProfile')}
-                        </Link>
-                      )}
-                    </Menu.Item>
-                    <Menu.Item>
-                      {({ active }) => (
-                        <Link
-                          href="/access-requests"
-                          className={`${
-                            active ? 'bg-blue-50 text-primary' : 'text-gray-700'
-                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
-                        >
-                          <ClipboardDocumentIcon className="h-4 w-4 mr-3" />
-                          {t('topbar.accessRequests')}
                         </Link>
                       )}
                     </Menu.Item>

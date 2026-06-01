@@ -776,7 +776,7 @@
     "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
     "download": "Télécharger",
     "delete": "Supprimer",
-    "openInHop": "Ouvrir dans Hop"
+    "openInHop": "Ouvrir le pipeline"
   },
   "dataProduct": {
     "add": {

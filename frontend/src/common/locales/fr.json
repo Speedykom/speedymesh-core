@@ -1769,7 +1769,10 @@
       "langEN": "Anglais",
       "langFR": "Français",
       "cancel": "Annuler",
-      "send": "Envoyer l'invitation"
+      "send": "Envoyer l'invitation",
+      "creatingOrg": "Création en cours...",
+      "errorOrgExists": "Une organisation portant ce nom existe déjà.",
+      "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer."
     },
     "successModal": {
       "title": "Invitation envoyée avec succès",

@@ -1766,7 +1766,10 @@
       "langEN": "English",
       "langFR": "French",
       "cancel": "Cancel",
-      "send": "Send Invitation"
+      "send": "Send Invitation",
+      "creatingOrg": "Creating...",
+      "errorOrgExists": "An organisation with this name already exists.",
+      "errorOrgCreate": "Failed to create organisation. Please try again."
     },
     "successModal": {
       "title": "Invitation Sent Successfully",

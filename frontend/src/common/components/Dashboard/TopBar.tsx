@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/solid';
 import { ClipboardDocumentIcon } from '@heroicons/react/24/outline';
-import { Bell, ChevronDown, LogOut, Settings, User } from 'lucide-react';
+import { Bell, ChevronDown, LogOut, User } from 'lucide-react';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -353,28 +353,19 @@ export default function TopBar({ route = '' }: TopBarProps) {
                 </Link>
               )}
             </Menu.Item>
-            <Menu.Item>
-              {({ active }) => (
-                <Link
-                  href="/users/myprofile"
-                  className={`${active ? 'bg-gray-50' : ''} flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition-colors duration-150`}
-                >
-                  <Settings className="w-4 h-4 text-gray-600" />
-                  {t('topbar.settings')}
-                </Link>
-              )}
-            </Menu.Item>
-            <Menu.Item>
-              {({ active }) => (
-                <Link
-                  href="/access-requests"
-                  className={`${active ? 'bg-gray-50' : ''} flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition-colors duration-150`}
-                >
-                  <ClipboardDocumentIcon className="w-4 h-4 text-gray-600" />
-                  {t('topbar.accessRequests')}
-                </Link>
-              )}
-            </Menu.Item>
+            {displayRole !== 'super_admin' && (
+              <Menu.Item>
+                {({ active }) => (
+                  <Link
+                    href="/access-requests"
+                    className={`${active ? 'bg-gray-50' : ''} flex items-center gap-3 px-5 py-2.5 text-sm text-gray-700 transition-colors duration-150`}
+                  >
+                    <ClipboardDocumentIcon className="w-4 h-4 text-gray-600" />
+                    {t('topbar.accessRequests')}
+                  </Link>
+                )}
+              </Menu.Item>
+            )}
           </div>
 
           <div className="border-t border-gray-100 py-2">

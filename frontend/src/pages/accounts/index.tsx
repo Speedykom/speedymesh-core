@@ -53,7 +53,13 @@ function CustomSelect({
   empty?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [dropdownPos, setDropdownPos] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -64,15 +70,27 @@ function CustomSelect({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const handleToggle = () => {
+    if (disabled) return;
+    if (!open && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      setDropdownPos({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+      });
+    }
+    setOpen((v) => !v);
+  };
+
   const selected = options.find((o) => o.value === value);
 
   return (
     <div ref={ref} className="relative">
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => {
-          if (!disabled) setOpen((v) => !v);
-        }}
+        onClick={handleToggle}
         className={`flex w-full items-center justify-between px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-left outline-none shadow-sm transition-all ${
           disabled
             ? 'opacity-50 cursor-not-allowed border-gray-200'
@@ -96,8 +114,17 @@ function CustomSelect({
           className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && (
-        <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden max-h-52 overflow-y-auto">
+      {open && dropdownPos && (
+        <div
+          style={{
+            position: 'fixed',
+            top: dropdownPos.top,
+            left: dropdownPos.left,
+            width: dropdownPos.width,
+            zIndex: 9999,
+          }}
+          className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
+        >
           {options.length === 0 ? (
             <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
               {empty}
@@ -223,12 +250,84 @@ const TrashIcon = () => (
   </svg>
 );
 
-const RoleBadge = ({ label }: { label: string }) => (
-  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#a7f3d0] bg-[#ecfdf5] text-[#10b981] text-[13px] font-medium whitespace-nowrap">
-    <UserIcon />
-    {label}
-  </span>
+const ShieldIcon = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+  </svg>
 );
+
+const OrgBuildingIcon = () => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+    <path d="M9 22v-4h6v4" />
+    <path d="M8 6h.01" />
+    <path d="M16 6h.01" />
+    <path d="M12 6h.01" />
+    <path d="M12 10h.01" />
+    <path d="M12 14h.01" />
+    <path d="M16 10h.01" />
+    <path d="M16 14h.01" />
+    <path d="M8 10h.01" />
+    <path d="M8 14h.01" />
+  </svg>
+);
+
+const ROLE_BADGE_CONFIG: Record<
+  string,
+  { containerClass: string; icon: React.ReactNode }
+> = {
+  super_admin: {
+    containerClass: 'border-violet-200 bg-violet-50 text-violet-600',
+    icon: <ShieldIcon />,
+  },
+  organization_admin: {
+    containerClass: 'border-blue-200 bg-blue-50 text-blue-600',
+    icon: <OrgBuildingIcon />,
+  },
+  team_admin: {
+    containerClass: 'border-emerald-200 bg-emerald-50 text-emerald-600',
+    icon: <UserIcon />,
+  },
+  standard_user: {
+    containerClass: 'border-gray-300 bg-gray-50 text-gray-500',
+    icon: <UserIcon />,
+  },
+};
+
+const RoleBadge = ({ role, label }: { role: string; label: string }) => {
+  const cfg = ROLE_BADGE_CONFIG[role] ?? {
+    containerClass: 'border-gray-200 bg-gray-50 text-gray-400',
+    icon: <UserIcon />,
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[13px] font-medium whitespace-nowrap ${cfg.containerClass}`}
+    >
+      {cfg.icon}
+      {label}
+    </span>
+  );
+};
 
 const StatusBadge = ({ enabled }: { enabled: boolean }) => (
   <div className="flex items-center gap-2">
@@ -335,6 +434,7 @@ function InviteUserModal({
   const [message, setMessage] = useState('');
   const [lang, setLang] = useState<'EN' | 'FR'>('EN');
   const [apiError, setApiError] = useState('');
+  const [orgError, setOrgError] = useState('');
   const [showNewOrgForm, setShowNewOrgForm] = useState(false);
   const [newOrgName, setNewOrgName] = useState('');
   const [newOrgNameError, setNewOrgNameError] = useState('');
@@ -446,7 +546,12 @@ function InviteUserModal({
 
   const handleSend = async () => {
     if (!email || !role) return;
+    if (showOrgSelector && !targetId) {
+      setOrgError(t('usersView.inviteModal.orgRequired'));
+      return;
+    }
     setApiError('');
+    setOrgError('');
     try {
       const payload: {
         email: string;
@@ -628,18 +733,22 @@ function InviteUserModal({
             <div>
               <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
                 {t('usersView.inviteModal.orgLabel')}{' '}
-                <span className="text-gray-400 text-[12px] font-normal">
-                  {t('usersView.inviteModal.optional')}
-                </span>
+                <span className="text-red-500">*</span>
               </label>
               <CustomSelect
                 options={orgsWithoutAdmin}
                 value={targetId}
-                onChange={setTargetId}
+                onChange={(val) => {
+                  setTargetId(val);
+                  if (val) setOrgError('');
+                }}
                 placeholder={t('usersView.inviteModal.orgPlaceholder')}
                 empty={t('usersView.inviteModal.noOrgsAvailable')}
                 disabled={showNewOrgForm}
               />
+              {orgError && (
+                <p className="text-[12.5px] text-red-500 mt-1.5">{orgError}</p>
+              )}
               {!showNewOrgForm && (
                 <button
                   type="button"
@@ -759,7 +868,11 @@ function InviteUserModal({
           </button>
           <button
             onClick={handleSend}
-            disabled={isLoading || !email}
+            disabled={
+              isLoading ||
+              !email ||
+              (showOrgSelector && !targetId && !showNewOrgForm)
+            }
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading
@@ -1879,6 +1992,7 @@ export default function AccountsPage() {
                                 {t('usersView.invitations.role')}
                               </span>
                               <RoleBadge
+                                role={inv.invited_role}
                                 label={t(`roleLabels.${inv.invited_role}`, {
                                   defaultValue: inv.invited_role,
                                 })}
@@ -2009,6 +2123,7 @@ export default function AccountsPage() {
                               </td>
                               <td className="py-4 px-4 lg:px-6 align-middle">
                                 <RoleBadge
+                                  role={inv.invited_role}
                                   label={t(`roleLabels.${inv.invited_role}`, {
                                     defaultValue: inv.invited_role,
                                   })}
@@ -2279,6 +2394,7 @@ export default function AccountsPage() {
                                 {t('usersView.table.role')}
                               </span>
                               <RoleBadge
+                                role={role}
                                 label={
                                   role
                                     ? t(`roleLabels.${role}`, {
@@ -2322,8 +2438,17 @@ export default function AccountsPage() {
                     })}
                   </div>
 
-                  <div className="hidden md:block">
-                    <table className="w-full text-left border-collapse table-auto">
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left border-collapse table-fixed">
+                      <colgroup>
+                        <col className="w-[22%]" />
+                        <col className="w-[22%]" />
+                        <col className="w-[10%]" />
+                        <col className="w-[18%]" />
+                        <col className="w-[14%]" />
+                        {!isSuperAdmin && <col className="w-[10%]" />}
+                        <col className="w-[8%]" />
+                      </colgroup>
                       <thead className="bg-[#fafafa] border-b border-gray-200">
                         <tr>
                           <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500">
@@ -2361,8 +2486,8 @@ export default function AccountsPage() {
                               key={user.id}
                               className="hover:bg-gray-50/50 transition-colors"
                             >
-                              <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[22%]">
-                                <div className="flex items-center gap-3">
+                              <td className="py-4 px-3 lg:px-5 align-middle">
+                                <div className="flex items-center gap-3 min-w-0">
                                   <Avatar
                                     initial={user.firstName?.[0] ?? 'U'}
                                   />
@@ -2376,7 +2501,7 @@ export default function AccountsPage() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[22%]">
+                              <td className="py-4 px-3 lg:px-5 align-middle">
                                 <span
                                   className="text-[14px] text-gray-500 block truncate"
                                   title={user.email}
@@ -2387,8 +2512,9 @@ export default function AccountsPage() {
                               <td className="py-4 px-3 lg:px-5 align-middle whitespace-nowrap">
                                 <StatusBadge enabled={user.enabled} />
                               </td>
-                              <td className="py-4 px-3 lg:px-5 align-middle whitespace-nowrap">
+                              <td className="py-4 px-3 lg:px-5 align-middle">
                                 <RoleBadge
+                                  role={role}
                                   label={
                                     role
                                       ? t(`roleLabels.${role}`, {
@@ -2398,7 +2524,7 @@ export default function AccountsPage() {
                                   }
                                 />
                               </td>
-                              <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[14%]">
+                              <td className="py-4 px-3 lg:px-5 align-middle">
                                 {user.organization ? (
                                   <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
                                     <Building2
@@ -2416,7 +2542,7 @@ export default function AccountsPage() {
                                 )}
                               </td>
                               {!isSuperAdmin && (
-                                <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[12%]">
+                                <td className="py-4 px-3 lg:px-5 align-middle">
                                   {user.team ? (
                                     <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
                                       <Users

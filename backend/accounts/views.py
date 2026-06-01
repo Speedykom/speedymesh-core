@@ -364,18 +364,30 @@ class UserDetailView(APIView):
                 }, status=status.HTTP_400_BAD_REQUEST)
             
             keycloak_admin = get_keycloak_admin()
-            user_data = {
-                'enabled': False
-            }
-            keycloak_admin.update_user(user_id, user_data)
+            keycloak_admin.update_user(user_id, {'enabled': False})
+            audit_logger.log_event(
+                event_type='USER_DEACTIVATED',
+                resource_type='user',
+                resource_id=user_id,
+                request=request,
+                metadata={'target_user_id': str(user_id)},
+            )
             return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def enable_user(self, request, **kwargs):
         try:
+            user_id = kwargs['id']
             keycloak_admin = get_keycloak_admin()
-            keycloak_admin.update_user(kwargs['id'], {'enabled': True})
+            keycloak_admin.update_user(user_id, {'enabled': True})
+            audit_logger.log_event(
+                event_type='USER_REACTIVATED',
+                resource_type='user',
+                resource_id=user_id,
+                request=request,
+                metadata={'target_user_id': str(user_id)},
+            )
             return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to enable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

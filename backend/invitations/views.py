@@ -13,6 +13,7 @@ from django.utils.timezone import now
 
 from django.db.models import Q
 from utils.keycloak_auth import get_keycloak_admin, get_current_user_id
+from utils.audit_logger import audit_logger
 from .models import UserInvitation, INVITATION_EXPIRY_DAYS
 from .serializers import UserInvitationSerializer
 
@@ -365,5 +366,15 @@ class InvitationAcceptView(APIView):
 
         invitation.status = UserInvitation.STATUS_ACCEPTED
         invitation.save(update_fields=['status'])
+
+        audit_logger.log_invitation_accepted(
+            invitation_id=invitation.id,
+            user_id=user_id,
+            metadata={
+                'invited_email': invitation.invited_email,
+                'invited_role': invitation.invited_role,
+                'username': username,
+            },
+        )
 
         return Response({'message': 'Account created successfully.'}, status=status.HTTP_201_CREATED)

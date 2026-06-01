@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
+import { Unauthorized } from '@/common/components/common/unauth';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -10,6 +11,7 @@ import {
   useListOrganizationsQuery,
   useListTeamsQuery,
   useSendInvitationMutation,
+  useCreateOrganizationMutation,
   useCancelInvitationMutation,
   useResendInvitationMutation,
 } from '@/modules/admin/admin';
@@ -260,7 +262,7 @@ const RowActions = ({
   onDisable: () => void;
   onDelete: () => void;
 }) => (
-  <div className="flex items-center gap-4 sm:gap-5">
+  <div className="flex items-center gap-3 lg:gap-4">
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
@@ -331,12 +333,15 @@ function InviteUserModal({
   const role = allowedRoles[0] ?? '';
   const [targetId, setTargetId] = useState('');
   const [message, setMessage] = useState('');
-  const [lang, setLang] = useState<'EN' | 'FR'>(
-    navigator.language.startsWith('fr') ? 'FR' : 'EN'
-  );
+  const [lang, setLang] = useState<'EN' | 'FR'>('EN');
   const [apiError, setApiError] = useState('');
+  const [showNewOrgForm, setShowNewOrgForm] = useState(false);
+  const [newOrgName, setNewOrgName] = useState('');
+  const [newOrgNameError, setNewOrgNameError] = useState('');
+  const [isCreatingOrg, setIsCreatingOrg] = useState(false);
   const { visible, close, closeWith } = useModalFade(onClose);
   const [sendInvitation, { isLoading }] = useSendInvitationMutation();
+  const [createOrganization] = useCreateOrganizationMutation();
 
   const { data: orgsRaw } = useListOrganizationsQuery();
   const { data: teamsRaw } = useListTeamsQuery();
@@ -404,6 +409,40 @@ function InviteUserModal({
     team_admin: t('usersView.inviteModal.noteForTeamAdmin'),
   };
   const roleNote = roleNoteMap[currentUserRole] ?? '';
+
+  const handleCreateOrg = async () => {
+    if (!newOrgName.trim()) {
+      setNewOrgNameError(t('addOrgSidebar.orgName'));
+      return;
+    }
+    if (newOrgName.trim().length < 3) {
+      setNewOrgNameError(t('addOrgSidebar.orgNameMinLength'));
+      return;
+    }
+    setNewOrgNameError('');
+    setIsCreatingOrg(true);
+    try {
+      const result = await createOrganization({
+        body: { name: newOrgName.trim() },
+      }).unwrap();
+      setTargetId(result.id);
+      setNewOrgName('');
+      setShowNewOrgForm(false);
+    } catch (err: any) {
+      const isDuplicate = err?.data?.error
+        ?.toLowerCase()
+        .includes('already exists');
+      setNewOrgNameError(
+        t(
+          isDuplicate
+            ? 'usersView.inviteModal.errorOrgExists'
+            : 'usersView.inviteModal.errorOrgCreate'
+        )
+      );
+    } finally {
+      setIsCreatingOrg(false);
+    }
+  };
 
   const handleSend = async () => {
     if (!email || !role) return;
@@ -599,7 +638,67 @@ function InviteUserModal({
                 onChange={setTargetId}
                 placeholder={t('usersView.inviteModal.orgPlaceholder')}
                 empty={t('usersView.inviteModal.noOrgsAvailable')}
+                disabled={showNewOrgForm}
               />
+              {!showNewOrgForm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewOrgForm(true);
+                    setTargetId('');
+                    setNewOrgNameError('');
+                  }}
+                  className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
+                >
+                  <span className="text-[18px] leading-none font-light">+</span>
+                  {t('usersView.inviteModal.createNewOrg')}
+                </button>
+              )}
+              {showNewOrgForm && (
+                <div className="mt-3 p-3 border border-gray-200 rounded-lg bg-gray-50">
+                  <input
+                    type="text"
+                    placeholder={t('addOrgSidebar.orgNamePlaceholder')}
+                    value={newOrgName}
+                    onChange={(e) => {
+                      setNewOrgName(e.target.value);
+                      if (newOrgNameError) setNewOrgNameError('');
+                    }}
+                    className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
+                    autoFocus
+                    disabled={isCreatingOrg}
+                  />
+                  {newOrgNameError && (
+                    <p className="text-[12.5px] text-red-500 mt-1">
+                      {newOrgNameError}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2 mt-2.5">
+                    <button
+                      type="button"
+                      onClick={handleCreateOrg}
+                      disabled={isCreatingOrg || !newOrgName.trim()}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isCreatingOrg
+                        ? t('usersView.inviteModal.creatingOrg')
+                        : t('addOrgSidebar.createBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNewOrgForm(false);
+                        setNewOrgName('');
+                        setNewOrgNameError('');
+                      }}
+                      disabled={isCreatingOrg}
+                      className="px-3.5 py-1.5 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-700 hover:bg-gray-100 transition-colors disabled:opacity-50"
+                    >
+                      {t('usersView.inviteModal.cancel')}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1494,6 +1593,18 @@ export default function AccountsPage() {
     return pages;
   }, [totalPages, currentPage]);
 
+  const canAccessAccounts = ['super_admin', 'organization_admin'].includes(
+    currentUserRole
+  );
+
+  if (roleData && !canAccessAccounts) {
+    return (
+      <Layout>
+        <Unauthorized />
+      </Layout>
+    );
+  }
+
   if (isLoading) {
     return (
       <Layout>
@@ -2211,31 +2322,31 @@ export default function AccountsPage() {
                     })}
                   </div>
 
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse table-fixed min-w-[960px]">
+                  <div className="hidden md:block">
+                    <table className="w-full text-left border-collapse table-auto">
                       <thead className="bg-[#fafafa] border-b border-gray-200">
                         <tr>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[20%]">
+                          <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500">
                             {t('usersView.table.Profile')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[20%]">
+                          <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500">
                             {t('usersView.table.email')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[10%]">
+                          <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500 whitespace-nowrap">
                             {t('usersView.table.status')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[14%]">
+                          <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500 whitespace-nowrap">
                             {t('usersView.table.userRole')}
                           </th>
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[13%]">
+                          <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500">
                             {t('usersView.table.organization')}
                           </th>
                           {!isSuperAdmin && (
-                            <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[11%]">
+                            <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500">
                               {t('usersView.table.team')}
                             </th>
                           )}
-                          <th className="py-4 px-4 lg:px-6 text-[13px] font-medium text-gray-500 w-[12%]">
+                          <th className="py-4 px-3 lg:px-5 text-[13px] font-medium text-gray-500 whitespace-nowrap">
                             {t('usersView.table.actions')}
                           </th>
                         </tr>
@@ -2250,7 +2361,7 @@ export default function AccountsPage() {
                               key={user.id}
                               className="hover:bg-gray-50/50 transition-colors"
                             >
-                              <td className="py-4 px-4 lg:px-6 align-middle">
+                              <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[22%]">
                                 <div className="flex items-center gap-3">
                                   <Avatar
                                     initial={user.firstName?.[0] ?? 'U'}
@@ -2259,13 +2370,13 @@ export default function AccountsPage() {
                                     <span className="text-[14px] font-medium text-gray-900 leading-tight truncate">
                                       {fullName}
                                     </span>
-                                    <span className="text-[13px] text-gray-400 mt-1">
+                                    <span className="text-[13px] text-gray-400 mt-1 truncate">
                                       @{user.username}
                                     </span>
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
+                              <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[22%]">
                                 <span
                                   className="text-[14px] text-gray-500 block truncate"
                                   title={user.email}
@@ -2273,10 +2384,10 @@ export default function AccountsPage() {
                                   {user.email}
                                 </span>
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle">
+                              <td className="py-4 px-3 lg:px-5 align-middle whitespace-nowrap">
                                 <StatusBadge enabled={user.enabled} />
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle">
+                              <td className="py-4 px-3 lg:px-5 align-middle whitespace-nowrap">
                                 <RoleBadge
                                   label={
                                     role
@@ -2287,7 +2398,7 @@ export default function AccountsPage() {
                                   }
                                 />
                               </td>
-                              <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
+                              <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[14%]">
                                 {user.organization ? (
                                   <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
                                     <Building2
@@ -2305,7 +2416,7 @@ export default function AccountsPage() {
                                 )}
                               </td>
                               {!isSuperAdmin && (
-                                <td className="py-4 px-4 lg:px-6 align-middle overflow-hidden">
+                                <td className="py-4 px-3 lg:px-5 align-middle max-w-0 w-[12%]">
                                   {user.team ? (
                                     <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
                                       <Users
@@ -2323,7 +2434,7 @@ export default function AccountsPage() {
                                   )}
                                 </td>
                               )}
-                              <td className="py-4 px-4 lg:px-6 align-middle">
+                              <td className="py-4 px-3 lg:px-5 align-middle whitespace-nowrap">
                                 <RowActions
                                   isEnabled={user.enabled}
                                   enableLabel={enableLabel}

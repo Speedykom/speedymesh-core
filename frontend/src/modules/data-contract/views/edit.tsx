@@ -32,11 +32,13 @@ import { QualityCheckForm } from '../components/QualityCheckForm';
 interface EditDataContractProps {
   panelState: boolean;
   closePanel: () => void;
+  refetch: () => void;
 }
 
 export const EditDataContract = ({
   panelState,
   closePanel,
+  refetch,
 }: EditDataContractProps) => {
   const { handleSubmit } = useForm({ mode: 'onChange' });
   const { t } = useTranslation();
@@ -406,6 +408,7 @@ export const EditDataContract = ({
       }).unwrap();
 
       toast.success(t('dataContract.editDataContract.successMessage'));
+      refetch();
       closePanel();
     } catch (err) {
       toast.error(t('dataContract.editDataContract.errorMessage'));

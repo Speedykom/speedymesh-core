@@ -2,6 +2,7 @@ import logging
 from datetime import date, timedelta
 from calendar import monthrange
 
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -404,7 +405,23 @@ class OrgDashboardRecentActivityView(APIView):
             logger.error(f"OrgDashboardRecentActivityView setup error: {e}")
             return Response({'error': 'Failed to fetch recent activity'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        logs = list(AuditLog.objects.filter(user_id__in=member_ids).order_by('-timestamp')[:limit])
+        team_ids_list = [t['id'] for t in teams]
+
+        logs = list(
+            AuditLog.objects.filter(
+                Q(user_id__in=member_ids)
+                | Q(
+                    event_type='TEAM_CREATED',
+                    metadata__organization_id=str(org_id),
+                )
+                | Q(
+                    event_type__in=['TEAM_ADMIN_INVITED', 'TEAM_ADMIN_ACCOUNT_ACTIVATED'],
+                    metadata__target_id__in=team_ids_list,
+                )
+            )
+            .distinct()
+            .order_by('-timestamp')[:limit]
+        )
 
         user_profiles = {}
         unique_ids = {str(log.user_id) for log in logs}
@@ -430,7 +447,8 @@ class OrgDashboardRecentActivityView(APIView):
             profile = user_profiles.get(uid, {'name': uid, 'email': ''})
             meta = log.metadata or {}
             resource_name = (
-                meta.get('data_product_name')
+                meta.get('team_name')
+                or meta.get('data_product_name')
                 or meta.get('organization_name')
                 or meta.get('pipeline_name')
                 or meta.get('resource_name')

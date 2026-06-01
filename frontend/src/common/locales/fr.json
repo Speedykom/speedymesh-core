@@ -1856,7 +1856,12 @@
       "ACCESS_REQUEST_REVOKED": "Accès révoqué",
       "COMMENT_ADDED": "Commentaire ajouté",
       "ORGANIZATION_CREATED": "Organisation créée",
-      "USER_INVITED": "Utilisateur invité"
+      "USER_INVITED": "Utilisateur invité",
+      "TEAM_CREATED": "Équipe créée",
+      "TEAM_ADMIN_INVITED": "Admin d'équipe invité",
+      "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Compte admin d'équipe activé",
+      "USER_DEACTIVATED": "Utilisateur désactivé",
+      "USER_REACTIVATED": "Utilisateur réactivé"
     }
   },
   "orgDashboard": {

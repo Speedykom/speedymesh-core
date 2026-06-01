@@ -527,6 +527,7 @@
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",

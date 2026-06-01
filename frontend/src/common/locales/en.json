@@ -529,6 +529,7 @@
         "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
         "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
         "nameEmpty": "Name cannot be empty.",
+        "nameTooLong": "The maximum allowed length for the data contract name is {{max}} characters.",
         "nameExists": "Data Contract name is already taken. Please choose a different name.",
         "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
         "primaryKeyMissing": "Field {{fieldName}} is a primary key but missing or empty in row {{rowIndex}}.",

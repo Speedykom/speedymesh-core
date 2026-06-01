@@ -13,7 +13,7 @@ from django.utils.timezone import now
 
 from django.db.models import Q
 from utils.keycloak_auth import get_keycloak_admin, get_current_user_id
-from .models import UserInvitation
+from .models import UserInvitation, INVITATION_EXPIRY_DAYS
 from .serializers import UserInvitationSerializer
 
 logger = logging.getLogger(__name__)
@@ -22,6 +22,23 @@ ROLE_INVITE_PERMISSIONS = {
     'super_admin':['organization_admin', 'team_admin', 'standard_user'],
     'organization_admin':['team_admin', 'standard_user'],
     'team_admin': ['standard_user'],
+}
+
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+ROLE_LABELS = {
+    'EN': {
+        'super_admin': 'Super Admin',
+        'organization_admin': 'Organization Admin',
+        'team_admin': 'Team Admin',
+        'standard_user': 'Standard User',
+    },
+    'FR': {
+        'super_admin': 'Super Administrateur',
+        'organization_admin': "Administrateur d'organisation",
+        'team_admin': "Administrateur d'équipe",
+        'standard_user': 'Utilisateur standard',
+    },
 }
 
 ROLE_PRIORITY =['super_admin', 'organization_admin', 'team_admin', 'standard_user']
@@ -37,26 +54,31 @@ def get_primary_role(realm_roles: list) -> str:
 
 def send_invitation_email(invited_email: str, invited_role: str, token: str, lang: str = 'EN') -> bool:
     try:
+        lang = lang.upper()
         subject = {
             'EN': 'You have been invited to join SpeedyMesh',
             'FR': 'Vous avez été invité à rejoindre SpeedyMesh',
-        }.get(lang.upper(), 'You have been invited to join SpeedyMesh')
+        }.get(lang, 'You have been invited to join SpeedyMesh')
 
-        template_file = f'email_templates/invitation_{lang.upper()}.jinja.html'
+        template_file = os.path.join(_BACKEND_DIR, 'email_templates', f'invitation_{lang}.jinja.html')
         frontend_url = os.getenv('KEYCLOAK_REDIRECT_URI', '')
         invite_link = f'{frontend_url}/register?token={token}'
 
         logo_b64 = ''
-        logo_path = 'email_templates/logo.png'
+        logo_path = os.path.join(_BACKEND_DIR, 'email_templates', 'logo.png')
         if os.path.exists(logo_path):
             with open(logo_path, 'rb') as lf:
                 logo_b64 = base64.b64encode(lf.read()).decode('utf-8')
 
+        role_labels = ROLE_LABELS.get(lang, ROLE_LABELS['EN'])
+        role_label = role_labels.get(invited_role, invited_role.replace('_', ' ').title())
+
         with open(template_file) as f:
             body = Template(f.read()).render(
-                invited_role=invited_role,
+                role_label=role_label,
                 invite_link=invite_link,
                 logo_b64=logo_b64,
+                expires_days=INVITATION_EXPIRY_DAYS,
             )
 
         msg = EmailMessage(

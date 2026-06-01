@@ -100,6 +100,7 @@ const ManagementLinks: Array<IManagementLinks> = [
     href: '/accounts',
     text: 'menu.accounts',
     scope: '',
+    allowedRole: ['super_admin', 'organization_admin'],
     icon: Users,
   },
   {

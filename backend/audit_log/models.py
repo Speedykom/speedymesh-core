@@ -24,6 +24,10 @@ class AuditLog(models.Model):
         ('COMMENT_ADDED', 'Comment Added'),
         ('ORGANIZATION_CREATED', 'Organisation Created'),
         ('USER_INVITED', 'User Invited'),
+        ('USER_DISABLED', 'User Disabled'),
+        ('USER_ENABLED', 'User Re-enabled'),
+        ('USER_DELETED', 'User Deleted'),
+        ('INVITATION_ACCEPTED', 'Invitation Accepted'),
     ]
     
     RESOURCE_TYPES = [

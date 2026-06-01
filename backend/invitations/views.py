@@ -185,11 +185,15 @@ class InvitationListView(APIView):
         )
 
         audit_logger.log_event(
-            event_type='USER_INVITED',
+            event_type='TEAM_ADMIN_INVITED' if invited_role == 'team_admin' else 'USER_INVITED',
             resource_type='user',
             resource_id=invitation.id,
             request=request,
-            metadata={'email': invited_email, 'invited_role': invited_role, 'target_id': target_id},
+            metadata={
+                'email': invited_email,
+                'invited_role': invited_role,
+                'target_id': str(target_id) if target_id else None,
+            },
         )
 
         send_invitation_email(invited_email, invited_role, invitation.token, lang=lang)
@@ -352,5 +356,17 @@ class InvitationAcceptView(APIView):
 
         invitation.status = UserInvitation.STATUS_ACCEPTED
         invitation.save(update_fields=['status'])
+
+        if invitation.invited_role == 'team_admin' and user_id:
+            audit_logger.log_event(
+                event_type='TEAM_ADMIN_ACCOUNT_ACTIVATED',
+                resource_type='user',
+                resource_id=user_id,
+                user_id=user_id,
+                metadata={
+                    'email': invitation.invited_email,
+                    'target_id': str(invitation.target_id) if invitation.target_id else None,
+                },
+            )
 
         return Response({'message': 'Account created successfully.'}, status=status.HTTP_201_CREATED)

@@ -250,31 +250,36 @@ class KeyCloakLoginAPI(APIView):
             except docker.errors.APIError:
                 client.networks.create("backup_network", driver="bridge")
             
+            hop_instance_string = f"hop_instance_of_{username_suffix}"
             hop_instance_used_ports = set()
-            assigned_port = 0            
+            number_of_running_hop_instances = 0
+            existing_container = None
+            assigned_port = 0
             try:
-                containers = client.containers.list(filters={"label": "hop_instance"})
-                
-                current_container_found = False
-                for container in containers:
-                    container_labels = container.labels
-                    
-                    if 'assigned_port' in container_labels:
-                        hop_instance_used_ports.add(container_labels['assigned_port'])
-                    
-                    if container_labels.get('hop_instance') == f"hop_instance_of_{username_suffix}":
-                        current_container_found = True
+                all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
 
-                number_of_running_hop_instances = len(containers)
-                hop_instance_string = f"hop_instance_of_{username_suffix}"
+                for cont in all_containers:
+                    cont_labels = cont.labels
+
+                    # reserve ports from every container (running or stopped) so a stopped
+                    # hop{port} container doesn't get its name reused and trigger a 409 on create
+                    if 'assigned_port' in cont_labels:
+                        hop_instance_used_ports.add(cont_labels['assigned_port'])
+
+                    if cont.status == 'running':
+                        number_of_running_hop_instances += 1
+
+                    if cont_labels.get('hop_instance') == hop_instance_string:
+                        existing_container = cont
+
                 current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
 
                 MAX_RUNNING_INSTANCES = nb_instances
                 is_instance_allowed = True
-                if (hop_instance_string not in current_queue) and ( not current_container_found ) and (number_of_running_hop_instances >= MAX_RUNNING_INSTANCES):
+                if (hop_instance_string not in current_queue) and (existing_container is None) and (number_of_running_hop_instances >= MAX_RUNNING_INSTANCES):
                     redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
                     is_instance_allowed = False
-                    
+
 
                 for i in range(MAX_RUNNING_INSTANCES + 1):
                     potential_port = str(61000 + i)
@@ -283,18 +288,9 @@ class KeyCloakLoginAPI(APIView):
                         break
 
                 if is_instance_allowed:
-                    # check if container already exists (running or stopped) by searching through containers with hop_instance label
                     container = None
                     is_new_container = False
-                    
-                    # find container by hop_instance label value
-                    existing_container = None
-                    all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
-                    for cont in all_containers:
-                        if cont.labels.get('hop_instance') == hop_instance_string:
-                            existing_container = cont
-                            break
-                    
+
                     if existing_container:
                         container = existing_container
                         if container.status != 'running':
@@ -305,10 +301,27 @@ class KeyCloakLoginAPI(APIView):
                         # container doesn't exist => create a new one
                         print(f"Creating new container with hop_instance: {hop_instance_string}")
                         is_new_container = True
+
+                        # final safety net: a container named hop{port} could exist without
+                        # the hop_instance label (manual creation, legacy state), invisible to
+                        # the scan above. Surface a clear error rather than a raw docker 409.
+                        container_name = f"hop{assigned_port}"
+                        try:
+                            stale = client.containers.get(container_name)
+                            return JsonResponse(
+                                {
+                                    "status": "error",
+                                    "message": f"Container name {container_name} is already in use (id={stale.id[:12]}, status={stale.status}) but is not tracked by a hop_instance label. Remove it manually and retry.",
+                                },
+                                status=409,
+                            )
+                        except docker.errors.NotFound:
+                            pass
+
                         container = client.containers.run(
                             base_image_of_hop_instance,
                             tty=True,
-                            name=f"hop{assigned_port}",
+                            name=container_name,
                             detach=True,
                             user="0",
                             mem_limit="3.8g",
@@ -366,14 +379,24 @@ class KeyCloakLoginAPI(APIView):
                         container.restart()
 
             except Exception as e:
-                return JsonResponse({"status": "error", "message": str(e)}, status=500)
+                logger.exception("Hop instance setup failed for user %s", username_suffix)
+                return JsonResponse(
+                    {"status": "error", "message": str(e), "error_type": type(e).__name__},
+                    status=500,
+                )
 
             return Response(credentials, status=status.HTTP_200_OK)
 
         except Exception as e:
-            logger.error(f"Login failed with exception: {str(e)}")
-            print(f"Login failed with exception: {str(e)}")
-            return Response({"result": "authentication failed"}, status=status.HTTP_401_UNAUTHORIZED)
+            logger.exception("Keycloak login failed (%s)", type(e).__name__)
+            return Response(
+                {
+                    "result": "authentication failed",
+                    "error_type": type(e).__name__,
+                    "detail": str(e),
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
 
 

@@ -98,6 +98,11 @@ export default function TopBar({ route = '' }: TopBarProps) {
       hasSearch: true,
       searchPlaceholder: t('topbar.searchDataProducts'),
     },
+    'access-requests': {
+      title: t('topbar.accessRequests'),
+      hasSearch: false,
+      searchPlaceholder: '',
+    },
     'data-contracts': {
       title: t('topbar.dataContracts'),
       hasSearch: true,
@@ -386,6 +391,32 @@ export default function TopBar({ route = '' }: TopBarProps) {
     </Menu>
   );
 
+  // Bell + numeric unread count (count logic carried over from `main`,
+  // restyled in red to match HEAD's minimal look). Shared by both layouts.
+  const NotificationButton = () => (
+    <button
+      ref={notificationButtonRef}
+      onClick={() => setShowNotifications(!showNotifications)}
+      className="relative text-gray-600 hover:text-gray-800 focus:outline-none"
+    >
+      <Bell className="w-6 h-6" />
+      {unreadCountData?.count > 0 && (
+        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-semibold leading-none">
+          {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
+        </span>
+      )}
+    </button>
+  );
+
+  const NotificationPopupContainer = () => (
+    <div className="relative" ref={notificationRef}>
+      <NotificationPopup
+        isOpen={showNotifications}
+        notifications={notifData?.notifications || []}
+      />
+    </div>
+  );
+
   if (isMinimalView) {
     return (
       <motion.div
@@ -400,9 +431,12 @@ export default function TopBar({ route = '' }: TopBarProps) {
         >
           <div className="flex items-center gap-6">
             <LanguageMenu />
+            <NotificationButton />
             <UserMenu />
           </div>
         </motion.div>
+
+        <NotificationPopupContainer />
       </motion.div>
     );
   }
@@ -445,28 +479,12 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
         <div className="flex items-center gap-6">
           <LanguageMenu />
-
-          <button
-            ref={notificationButtonRef}
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative text-gray-600 hover:text-gray-800 focus:outline-none"
-          >
-            <Bell className="w-6 h-6" />
-            {unreadCountData?.count > 0 && (
-              <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full" />
-            )}
-          </button>
-
+          <NotificationButton />
           <UserMenu />
         </div>
       </motion.div>
 
-      <div className="relative" ref={notificationRef}>
-        <NotificationPopup
-          isOpen={showNotifications}
-          notifications={notifData?.notifications || []}
-        />
-      </div>
+      <NotificationPopupContainer />
     </motion.div>
   );
 }

@@ -178,7 +178,7 @@ class UsersView(APIView):
                 if requested_role not in allowed_roles:
                     return JsonResponse({"error": "error when creating with organization admin role"}, status=400)
                 user_id = keycloak_admin.create_user(user_payload)
-                role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
+                role_assignment = [realm_roles[requested_role]]
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
                 keycloak_admin.update_user(user_id=user_id, payload=user_payload)
                 keycloak_admin.group_user_add(user_id=user_id, group_id=group_id)
@@ -186,7 +186,7 @@ class UsersView(APIView):
 
             if super_admin_exists:
                 user_id = keycloak_admin.create_user(user_payload)
-                role_assignment = [realm_roles[requested_role], realm_roles["public_dataproducts"]]
+                role_assignment = [realm_roles[requested_role]]
                 keycloak_admin.assign_realm_roles(user_id, role_assignment)
                 return JsonResponse({"user_id": user_id})
 

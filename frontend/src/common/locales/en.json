@@ -1769,7 +1769,8 @@
       "send": "Send Invitation",
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
-      "errorOrgCreate": "Failed to create organisation. Please try again."
+      "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "orgRequired": "Please select or create an organisation for this Organisation Admin."
     },
     "successModal": {
       "title": "Invitation Sent Successfully",
@@ -1860,7 +1861,11 @@
       "ACCESS_REQUEST_REVOKED": "Access Revoked",
       "COMMENT_ADDED": "Comment Added",
       "ORGANIZATION_CREATED": "Organisation Created",
-      "USER_INVITED": "User Invited"
+      "USER_INVITED": "User Invited",
+      "INVITATION_ACCEPTED": "Invitation Accepted",
+      "USER_DISABLED": "User Disabled",
+      "USER_ENABLED": "User Re-enabled",
+      "USER_DELETED": "User Deleted"
     }
   }
 }

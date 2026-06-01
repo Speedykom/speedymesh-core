@@ -1772,7 +1772,8 @@
       "send": "Envoyer l'invitation",
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
-      "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer."
+      "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
+      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation."
     },
     "successModal": {
       "title": "Invitation envoyée avec succès",
@@ -1863,7 +1864,11 @@
       "ACCESS_REQUEST_REVOKED": "Accès révoqué",
       "COMMENT_ADDED": "Commentaire ajouté",
       "ORGANIZATION_CREATED": "Organisation créée",
-      "USER_INVITED": "Utilisateur invité"
+      "USER_INVITED": "Utilisateur invité",
+      "INVITATION_ACCEPTED": "Invitation acceptée",
+      "USER_DISABLED": "Utilisateur désactivé",
+      "USER_ENABLED": "Utilisateur réactivé",
+      "USER_DELETED": "Utilisateur supprimé"
     }
   }
 }

@@ -16,6 +16,7 @@ class DataspaceAssetSerializer(serializers.ModelSerializer):
     modified = serializers.DateTimeField(source="published_at")
     publisher_did = serializers.SerializerMethodField()
     participant_did = serializers.SerializerMethodField()
+    operator_did = serializers.SerializerMethodField()
 
     def get_publisher_did(self, obj):
         # TODO(v1.1): resolve per-publisher DID from tenant config
@@ -25,9 +26,13 @@ class DataspaceAssetSerializer(serializers.ModelSerializer):
         # TODO(v1.1): resolve per-participant DID; same as publisher in v1.0-draft
         return settings.OPERATOR_DID
 
+    def get_operator_did(self, obj):
+        # TODO(v1.1): resolve per-operator DID; same as publisher in v1.0-draft
+        return settings.OPERATOR_DID
+
     class Meta:
         model = DataspacePublication
-        fields = ["id", "title", "policy_id", "modified", "publisher_did", "participant_did"]
+        fields = ["id", "title", "policy_id", "modified", "publisher_did", "participant_did", "operator_did"]
 
 
 class DataspaceAssetCursorPagination(CursorPagination):

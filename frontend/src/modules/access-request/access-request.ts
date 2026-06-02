@@ -19,7 +19,10 @@ export const accessRequestApi = createApi({
       query: () => '/access_requests/my_requests/',
       providesTags: ['AccessRequest'],
     }),
-    getIncomingAccessRequests: builder.query<IncomingAccessRequestsResponse, void>({
+    getIncomingAccessRequests: builder.query<
+      IncomingAccessRequestsResponse,
+      void
+    >({
       query: () => '/access_requests/',
       providesTags: ['AccessRequest'],
     }),
@@ -32,7 +35,11 @@ export const accessRequestApi = createApi({
     }),
     decideAccessRequest: builder.mutation<
       void,
-      { request_id: string; request_decision: 'APPROVED' | 'DENIED'; response_notes?: string }
+      {
+        request_id: string;
+        request_decision: 'APPROVED' | 'DENIED';
+        response_notes?: string;
+      }
     >({
       query: ({ request_id, request_decision, response_notes }) => ({
         url: '/access_requests/',
@@ -41,9 +48,10 @@ export const accessRequestApi = createApi({
           request_id,
           request_decision,
           response_notes: response_notes || '',
-          user_language: typeof window !== 'undefined'
-            ? localStorage.getItem('language') || 'EN'
-            : 'EN',
+          user_language:
+            typeof window !== 'undefined'
+              ? localStorage.getItem('language') || 'EN'
+              : 'EN',
         },
       }),
       invalidatesTags: ['AccessRequest'],

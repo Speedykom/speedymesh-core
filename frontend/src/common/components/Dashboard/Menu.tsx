@@ -61,7 +61,7 @@ export const MenuData = [
         icon: '/speedymesh/flow.png',
         scope: 'pipeline:read',
       },
-         {
+      {
         title: 'accessRequests',
         href: '/access-requests',
         icon: '/speedymesh/tasks.png',

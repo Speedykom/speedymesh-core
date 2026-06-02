@@ -47,7 +47,11 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
         queryset=Tag.objects.all(),
         required=False,
     )
-
+    schedule_interval = serializers.CharField(
+        required=False,
+        write_only=True,
+        allow_blank=True,
+    )
 
     class Meta:
         model = DataProduct
@@ -68,8 +72,28 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             "consumers",
             "organization",
             "domain",
+            "metadata",
+            "schedule_interval",
         ]
         read_only_fields = ("id", "api_version", "kind", "creation_date")
+        extra_kwargs = {
+            "access_type": {"required": False, "allow_blank": True},
+            "input_ports": {"required": False},
+            "consumers": {"required": False, "allow_blank": True},
+            "organization": {"required": False, "allow_blank": True},
+        }
+
+    def create(self, validated_data):
+        schedule_interval = validated_data.pop("schedule_interval", None)
+        validated_data.setdefault("access_type", "")
+        validated_data.setdefault("input_ports", [])
+        validated_data.setdefault("consumers", "")
+        validated_data.setdefault("organization", "")
+        metadata = {}
+        if schedule_interval:
+            metadata["schedule_interval"] = schedule_interval
+        validated_data["metadata"] = metadata
+        return super().create(validated_data)
 
     
 

@@ -139,10 +139,22 @@ const checkEmptyName = (name: string, t: TFunction) => {
   return { isValid: true, errorMessage: '' };
 };
 
+const MAX_CONTRACT_NAME_LENGTH = 150;
+
 // Validate identifier format (base checks)
 export const isValidIdentifier = (name: string, t: TFunction) => {
   const emptyCheck = checkEmptyName(name, t);
   if (!emptyCheck.isValid) return emptyCheck;
+
+  if (name.length > MAX_CONTRACT_NAME_LENGTH) {
+    return {
+      isValid: false,
+      errorMessage: t(
+        'dataContract.addDataContract.formValidation.nameTooLong',
+        { max: MAX_CONTRACT_NAME_LENGTH }
+      ),
+    };
+  }
 
   // Allows only letters, numbers, underscores, dashes; cannot start with number, No special characters, No spaces
   const isValidFormat = /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name);

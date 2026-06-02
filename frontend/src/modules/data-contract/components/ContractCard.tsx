@@ -95,7 +95,10 @@ export default function ContractCard({
     >
       <div onClick={navigateToDetails} className="cursor-pointer">
         <div className="flex items-start justify-between">
-          <h2 className="break-all pr-10 text-2xl font-medium text-gray-800">
+          <h2
+            className="truncate pr-10 text-2xl font-medium text-gray-800"
+            title={title}
+          >
             {title}
           </h2>
           {isOwner && (

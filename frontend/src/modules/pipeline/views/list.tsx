@@ -180,9 +180,10 @@ export const MyPipelines = () => {
                 data-test-pipeline-name={item.name}
                 data-test-pipeline-id={index}
               >
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2 min-w-0">
                   <h3
-                    className="text-lg font-semibold cursor-pointer"
+                    className="text-lg font-semibold cursor-pointer truncate"
+                    title={item.name}
                     data-testid="pipeline-name"
                     onClick={() =>
                       router.push(`/pipelines/${encodeURIComponent(item.name)}`)

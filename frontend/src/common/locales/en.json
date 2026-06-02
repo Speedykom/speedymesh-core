@@ -107,7 +107,8 @@
     "validation": {
       "invalidEmail": "Please enter a valid email address",
       "invalidRole": "Please select a valid role",
-      "minLength": "Minimum length is {count} characters",
+      "minLength": "Minimum length is {{count}} characters",
+      "passwordMinLength": "Password must be at least {{count}} characters long.",
       "required": "This field is required",
       "invalidUsername": "Property username can only contain letters, numbers, and underscores."
     }
@@ -524,6 +525,7 @@
         "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
         "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
         "nameEmpty": "Name cannot be empty.",
+        "nameTooLong": "The maximum allowed length for the data contract name is {{max}} characters.",
         "nameExists": "Data Contract name is already taken. Please choose a different name.",
         "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
         "primaryKeyMissing": "Field {{fieldName}} is a primary key but missing or empty in row {{rowIndex}}.",
@@ -1425,10 +1427,12 @@
         "releaseToUpload": "Release to upload",
         "selectedFiles": "Selected Files",
         "success": "File uploaded successfully",
-        "supported-formats-hop-files-only": "Supported formats: .hop files only",
+        "supported-formats-hop-files-only": "Supported formats: .hpl files only",
         "upload": "Upload",
         "uploadPipelineFile": "Upload pipeline file",
-        "error": "File upload failed"
+        "error": "File upload failed",
+        "errorInvalidType": "Only .hpl pipeline files are supported.",
+        "errorTooManyFiles": "Please upload only one file."
       },
       "pipelineName": "Pipeline Name*"
     },

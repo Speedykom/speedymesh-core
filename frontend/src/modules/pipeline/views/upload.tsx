@@ -32,15 +32,16 @@ export const UploadPipeline = ({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     maxFiles: 1,
+    accept: { 'application/octet-stream': ['.hpl'] },
     onDrop: (files) => setAcceptedFiles(files),
     onDropRejected: (fileRejections) => {
       const errors = fileRejections.flatMap((fr) => fr.errors);
-      if (errors.some((e) => e.code === 'file-invalid-type')) {
-        toast.error('Please upload a valid pipeline file', {
+      if (errors.some((e) => e.code === 'too-many-files')) {
+        toast.error(t('pipeline.upload.fileUpload.errorTooManyFiles'), {
           position: 'top-right',
         });
-      } else if (errors.some((e) => e.code === 'too-many-files')) {
-        toast.error('Please upload only one file at a time', {
+      } else if (errors.some((e) => e.code === 'file-invalid-type')) {
+        toast.error(t('pipeline.upload.fileUpload.errorInvalidType'), {
           position: 'top-right',
         });
       }

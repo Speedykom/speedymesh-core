@@ -517,9 +517,11 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             
-            # Extract data contract ID and fetch full contract server-side
-            output_ports = payload.get("output_ports") or []
-            data_contract_id = output_ports[0].get('dataContractId', None) if output_ports else None
+            # Extract data contract ID — accept it at the top level or nested in output_ports[0]
+            data_contract_id = payload.get("data_contract_id")
+            if not data_contract_id:
+                output_ports = payload.get("output_ports") or []
+                data_contract_id = output_ports[0].get('dataContractId') if output_ports else None
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -547,7 +549,11 @@ class DataProductViewSet(ViewSet):
             payload["team"] = team
 
             serializer = LightweightDataProductSerializer(data=payload)
-            serializer.is_valid(raise_exception=True)
+            if not serializer.is_valid():
+                return Response(
+                    {"status": "error", "errors": serializer.errors},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             data_product = serializer.save(version="1.0.0")
                 
             # Use the pipeline name provided in the request
@@ -556,7 +562,17 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "data_pipeline is required"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            
+
+            from process.views import ProcessView
+            try:
+                ProcessView().create(request)
+            except Exception as proc_e:
+                logger.warning(
+                    "Lightweight DP created but process creation failed: %s",
+                    proc_e,
+                    exc_info=True,
+                )
+
             try:
                 trigger_keycloak_resource_creation(data_product, current_user["id"])
                 trigger_notify_users_of_data_product_creation(

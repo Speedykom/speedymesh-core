@@ -22,6 +22,7 @@ import {
   useLogoutFromHopMutation,
   useLogoutMutation,
 } from '@/modules/auth/auth';
+import { selectSidebarExpanded } from '@/common/components/Dashboard/SidebarSlice';
 import { toast } from 'react-toastify';
 import NotificationPopup from '../NotificationPopup';
 import {
@@ -49,6 +50,8 @@ interface TopBarProps {
 
 export default function TopBar({ route = '' }: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
+  const isSidebarExpanded = useSelector(selectSidebarExpanded);
+  const sidebarPadding = isSidebarExpanded ? 'lg:pl-[260px]' : 'lg:pl-[70px]';
   const {
     data: avatarData,
     isLoading,
@@ -106,6 +109,11 @@ export default function TopBar({ route = '' }: TopBarProps) {
       title: t('topbar.dataProducts'),
       hasSearch: true,
       searchPlaceholder: t('topbar.searchDataProducts'),
+    },
+    'access-requests': {
+      title: t('topbar.accessRequests'),
+      hasSearch: false,
+      searchPlaceholder: '',
     },
     'data-contracts': {
       title: t('topbar.dataContracts'),
@@ -216,10 +224,44 @@ export default function TopBar({ route = '' }: TopBarProps) {
   const displayRole =
     roles?.roles.find((r: string) => validRoles.includes(r)) ?? 'unknown';
 
+  const renderNotificationControl = () => (
+    <div className="relative">
+      <button
+        ref={notificationButtonRef}
+        onClick={() => setShowNotifications(!showNotifications)}
+        className="p-2 lg:p-3 hover:bg-gray-50 rounded-xl relative transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+      >
+        <Image
+          src="/speedymesh/notification.png"
+          width={24}
+          height={24}
+          alt="Notifications"
+          className="h-6 w-6 lg:h-7 lg:w-7"
+        />
+        {unreadCountData?.count > 0 && (
+          <span className="absolute -top-1 -right-1 bg-primary text-white rounded-full text-xs w-5 h-5 lg:w-6 lg:h-6 flex items-center justify-center font-semibold shadow-lg animate-pulse">
+            {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+
+  const renderNotificationPopup = () => (
+    <div className="relative" ref={notificationRef}>
+      <NotificationPopup
+        isOpen={showNotifications}
+        notifications={notifData?.notifications || []}
+      />
+    </div>
+  );
+
   if (isMinimalView) {
     return (
       <div className="fixed top-0 left-0 right-0 bg-white z-30 h-16 ">
-        <div className="flex justify-end items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
+        <div
+          className={`flex justify-end items-center h-full pl-0 ${sidebarPadding} pr-4 md:pr-8`}
+        >
           <div className="flex items-center space-x-3 lg:space-x-4">
             <Menu as="div" className="relative inline-block text-left">
               <div>
@@ -269,6 +311,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
                 </Menu.Items>
               </Transition>
             </Menu>
+
+            {renderNotificationControl()}
 
             <Menu as="div" className="relative inline-block text-left">
               <div>
@@ -389,6 +433,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
                 </Menu.Items>
               </Transition>
             </Menu>
+
+            {renderNotificationPopup()}
           </div>
         </div>
       </div>
@@ -397,7 +443,9 @@ export default function TopBar({ route = '' }: TopBarProps) {
 
   return (
     <div className="fixed top-0 left-0 right-0 bg-white z-30 h-20 shadow-lg border-b border-gray-100">
-      <div className="flex justify-between items-center h-full pl-0 lg:pl-64 pr-4 md:pr-8">
+      <div
+        className={`flex justify-between items-center h-full pl-0 ${sidebarPadding} pr-4 md:pr-8`}
+      >
         <div className="flex items-center justify-center px-4 flex-1 md:justify-start">
           <h1 className="ml-6 text-xl lg:text-3xl font-bold text-gray-800 bg-primary bg-clip-text text-transparent">
             {currentConfig.title}
@@ -471,26 +519,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
             </Transition>
           </Menu>
 
-          <div className="relative">
-            <button
-              ref={notificationButtonRef}
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="p-2 lg:p-3 hover:bg-gray-50 rounded-xl relative transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
-            >
-              <Image
-                src="/speedymesh/notification.png"
-                width={24}
-                height={24}
-                alt="Notifications"
-                className="h-6 w-6 lg:h-7 lg:w-7"
-              />
-              {unreadCountData?.count > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary text-white rounded-full text-xs w-5 h-5 lg:w-6 lg:h-6 flex items-center justify-center font-semibold shadow-lg animate-pulse">
-                  {unreadCountData.count > 99 ? '99+' : unreadCountData.count}
-                </span>
-              )}
-            </button>
-          </div>
+          {renderNotificationControl()}
 
           <Menu as="div" className="relative inline-block text-left">
             <div>
@@ -612,12 +641,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
             </Transition>
           </Menu>
 
-          <div className="relative" ref={notificationRef}>
-            <NotificationPopup
-              isOpen={showNotifications}
-              notifications={notifData?.notifications || []}
-            />
-          </div>
+          {renderNotificationPopup()}
         </div>
       </div>
     </div>

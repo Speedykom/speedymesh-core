@@ -81,15 +81,6 @@
         "attributes": {}
       },
       {
-        "id": "d93b503b-f115-4810-b08c-4bbdf6357612",
-        "name": "public_dataproducts",
-        "description": "This role will be composed of the public dataproducts the user have",
-        "composite": true,
-        "clientRole": false,
-        "containerId": "c89b3c58-aefb-4429-972b-feccb6a77750",
-        "attributes": {}
-      },
-      {
         "id": "06480100-3286-4bad-8f05-1b54bd74bfc2",
         "name": "organization_admin",
         "description": "",

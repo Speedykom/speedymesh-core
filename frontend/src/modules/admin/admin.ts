@@ -130,7 +130,7 @@ export const adminApi = createApi({
       invalidatesTags: ['admin'],
     }),
     createOrganization: builder.mutation<
-      { id: string; message: string },
+      { id: string; message: string; validation?: string; error?: string },
       { body: { name: string; admin_id?: string } }
     >({
       query: (body) => ({

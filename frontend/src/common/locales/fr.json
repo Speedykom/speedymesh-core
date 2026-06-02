@@ -206,6 +206,7 @@
   },
   "adminModalsSidebars": {
     "btnDel": "Supprimer",
+    "cancelBtn": "Annuler",
     "confirmDel": "Confirmer la suppression",
     "countryLabel": "Pays",
     "createBtn": "Créer",
@@ -454,7 +455,8 @@
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
           "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
-          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. "
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. ",
+          "addConstraint": "Après avoir ajouté votre requête (en l'écrivant ou en la sélectionnant parmi les exemples insérables ci-dessous), attachez-y une contrainte (ex. : mustBe: 0) et un seuil"
         },
 
         "insertableExamplesLabel": "Exemples insérables :",
@@ -628,7 +630,9 @@
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
       "confirmDel": "Confirmer la suppression",
-      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
+      "btnDel": "Supprimer",
+      "cancelBtn": "Annuler"
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
@@ -711,6 +715,15 @@
     "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
   },
   "dataProduct": {
+    "status": {
+      "success": "Succès",
+      "running": "En cours",
+      "queued": "En file d'attente",
+      "pending": "En attente",
+      "failed": "Échec",
+      "error": "Erreur",
+      "unknown": "Inconnu"
+    },
     "add": {
       "accessType": "Type d'accès",
       "addNewTag": "Ajouter un nouveau Tag",
@@ -770,7 +783,7 @@
       "filterByTagsLabel": "Filtrer par tags",
       "getStartedCreating": "Commencez par créer votre premier produit de données pour organiser et gérer vos actifs de données.",
       "lastUpdate": "Dernière Mise à Jour :",
-      "lightweightButton": "Créer un produit léger",
+      "lightweightButton": "Créer un produit de données léger",
       "loading": "Chargement...",
       "mergeButton": "Fusionner",
       "mergeModeActive": "Mode Fusion Actif",

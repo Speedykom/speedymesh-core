@@ -207,7 +207,7 @@ export default function ContractCard({
                     onClick={handleDelete}
                     data-testid="dc-confirm-delete"
                   >
-                    Delete
+                    {t('dataContract.deleteDataContract.btnDel')}
                   </button>
                   <button
                     type="button"
@@ -215,7 +215,7 @@ export default function ContractCard({
                     onClick={() => setShowDeleteConfirmation(false)}
                     data-testid="dc-cancel-delete"
                   >
-                    Cancel
+                    {t('dataContract.deleteDataContract.cancelBtn')}
                   </button>
                 </div>
               </div>

@@ -27,7 +27,7 @@ import redis
 import socket
 from utils.keycloak_auth import get_user_by_id, get_user_id_by_username
 import json
-from .activity import refresh_activity, start_inactivity_cleanup
+from .activity import start_inactivity_cleanup, _strip_hop_instance_prefix
 
 # setup Redis client to cache waiting users
 redis_client_for_hop = redis.Redis(
@@ -318,7 +318,6 @@ class HopProxyAPIView(APIView):
                 print(f"container with hop_instance {hop_instance_string} is {user_container.status} on assigned port {assigned_port}")
                 
                 if user_container.status == "running" and assigned_port:
-                    refresh_activity(redis_client_for_hop, hop_instance_string)
                     container_info = {
                         "name": user_container.name,
                         "status": user_container.status,
@@ -403,7 +402,6 @@ class HopInstancesCheckout(APIView):
                     print(f"container restarted with hop_instance: {queued_item}")
                 else:
                     print(f"container already running with hop_instance: {queued_item}")
-                refresh_activity(redis_client_for_hop, queued_item)
             else:
                 assigned_port = 0
                 hop_instance_used_ports = set()
@@ -423,8 +421,7 @@ class HopInstancesCheckout(APIView):
                         break
                 
                 if queued_item:
-                    # extract username from queued_item (e.g., "hop_instance_of_dhia" -> "dhia")
-                    username = queued_item.split('_')[-1]
+                    username = _strip_hop_instance_prefix(queued_item)
                     # get the user id from the username (where the user is outside the Speedymesh system "logged out user")
                     user_id = get_user_id_by_username(username)
                     
@@ -495,7 +492,6 @@ class HopInstancesCheckout(APIView):
                     else:
                         print("external files downloaded successfully from FTP")
                     container.restart()
-                    refresh_activity(redis_client_for_hop, queued_item)
 
                     print(f"container started with name: {container.name}, hop_instance: {queued_item}")
         except Exception as e:

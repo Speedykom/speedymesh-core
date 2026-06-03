@@ -44,6 +44,11 @@ urlpatterns = [
         'get': 'preview'
     }), name='data-product-preview'),
 
+    # Create a fresh SpeedyMesh DataLens launch session
+    path("/<str:pk>/datalens-launch/", DataProductViewSet.as_view({
+        'post': 'datalens_launch'
+    }), name='data-product-datalens-launch'),
+
     # List versions of a specific Data Product YAML metadata representation
     path("/<str:pk>/<str:object_name>/versions/", DataProductViewSet.as_view({
         'get': 'list_object_versions'

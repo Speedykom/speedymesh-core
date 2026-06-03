@@ -197,10 +197,10 @@ export function CreateUserSidebar({
             name="password"
             control={control}
             rules={{
-              required: t('adminModalsSidebars.password'),
+              required: t('addMemberSidebar.validation.required'),
               minLength: {
                 value: 8,
-                message: t('adminModalsSidebars.password', {
+                message: t('addMemberSidebar.validation.passwordMinLength', {
                   count: 8,
                 }),
               },

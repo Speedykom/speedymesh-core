@@ -14,6 +14,7 @@ from data_contract.models import DataContract
 from access_request.models import AccessRequest
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from utils.audit_logger import audit_logger
 
 # Create your views here.
 class OrganizationsView(APIView):
@@ -98,21 +99,14 @@ class OrganizationsView(APIView):
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON data"}, status=400)
 
-        user_groups = keycloak_admin.get_user_groups(admin_id)
+        if not org_name:
+            return JsonResponse({"error": "Missing Parameter: 'name' is required."}, status=400)
 
-        # Count top-level groups but exclude the "Governance Group" 
-        # as it's not a real organization
-        # number_of_owned_orgs = sum(1 for e in user_groups 
-        #                          if e["path"].count("/") == 1 and 
-        #                          e.get("name") != "Governance Group")
-        
-        number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
-        
-        if number_of_owned_orgs >= 1:
-            return JsonResponse({"validation": "user already owns an organization"})
-        
-        if org_name is None or admin_id is None:
-            return JsonResponse({"error": "Missing Parameters: 'org_name' and 'admin_id' are required."}, status=400)
+        if admin_id:
+            user_groups = keycloak_admin.get_user_groups(admin_id)
+            number_of_owned_orgs = sum(1 for e in user_groups if e["path"].count("/") == 1)
+            if number_of_owned_orgs >= 1:
+                return JsonResponse({"validation": "user already owns an organization"})
 
         group_payload = {"name": org_name}
         try:
@@ -123,17 +117,21 @@ class OrganizationsView(APIView):
                 return JsonResponse({"error": error_message})
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
-        try:
-            keycloak_admin.group_user_add(user_id=admin_id, group_id=group_id)
-            
-            # Auto-assign organization admin to policy team
-            # add_user_to_policy_team(admin_id)
-            
-        except KeycloakPostError as e:
-            error_message = f"Failed to assign user to organization, error: {e}"
-            return JsonResponse({"error": error_message}, status=500)
+        if admin_id:
+            try:
+                keycloak_admin.group_user_add(user_id=admin_id, group_id=group_id)
+            except KeycloakPostError as e:
+                error_message = f"Failed to assign user to organization, error: {e}"
+                return JsonResponse({"error": error_message}, status=500)
 
-        return Response({"message": "organization created successfully and user assigned."}, status=201)
+        audit_logger.log_event(
+            event_type='ORGANIZATION_CREATED',
+            resource_type='organization',
+            resource_id=group_id,
+            request=request,
+            metadata={'organization_name': org_name},
+        )
+        return Response({"id": group_id, "message": "organization created successfully."}, status=201)
     
     @swagger_auto_schema(
         operation_summary="Update an organization",
@@ -312,7 +310,8 @@ class UserRealmRole(APIView):
 
             response_data = {
                 "role": current_role,
-                "realm_roles": role_names
+                "realm_roles": role_names,
+                "user_id": user_id,
             }
             return JsonResponse({"user_data": response_data}, status=200)
         

@@ -26,6 +26,7 @@ from utils.generators import get_random_secret
 from django.conf import settings
 from django.http import HttpResponseBadRequest, HttpResponseServerError, HttpResponseNotFound
 from utils.keycloak_auth import get_keycloak_admin, is_user_active_admin, get_current_user_id
+from utils.audit_logger import audit_logger
 
 
 def homepage():
@@ -225,6 +226,14 @@ class UserListView(APIView):
                 "password": generate_password
             }
 
+            audit_logger.log_event(
+                event_type='USER_INVITED',
+                resource_type='user',
+                resource_id=user_id,
+                request=request,
+                metadata={'email': form_data['email'], 'username': form_data['username']},
+            )
+
             email_sent = self.send_welcome_email(user, current_language)
             
             response_message = 'user created successfully'
@@ -348,6 +357,8 @@ class UserDetailView(APIView):
             return self.delete_permanently(request, **kwargs)
         elif request.path.endswith('/disable'):
             return self.disable_user(request, **kwargs)
+        elif request.path.endswith('/enable'):
+            return self.enable_user(request, **kwargs)
         else:
             return self.soft_delete(request, **kwargs)
         
@@ -372,6 +383,11 @@ class UserDetailView(APIView):
                 'enabled': False
             }
             keycloak_admin.update_user(user_id, user_data)
+            audit_logger.log_user_deleted(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id, 'action': 'soft_delete'},
+            )
             return Response({'message': 'User archived successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to archive the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -394,6 +410,11 @@ class UserDetailView(APIView):
                 'enabled': False
             }
             keycloak_admin.update_user(user_id, user_data)
+            audit_logger.log_user_disabled(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id},
+            )
             return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -407,13 +428,16 @@ class UserDetailView(APIView):
             500: "Unable to enable user",
         }
     )
-    def patch(self, request, **kwargs):
+    def enable_user(self, request, **kwargs):
         try:
+            user_id = kwargs['id']
             keycloak_admin = get_keycloak_admin()
-            user_data = {
-                'enabled': True
-            }
-            keycloak_admin.update_user(kwargs['id'], user_data)
+            keycloak_admin.update_user(user_id, {'enabled': True})
+            audit_logger.log_user_enabled(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id},
+            )
             return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to enable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -432,18 +456,22 @@ class UserDetailView(APIView):
                 }, status=status.HTTP_400_BAD_REQUEST)
             
             keycloak_admin = get_keycloak_admin()
-            
+
             keycloak_admin.delete_user(user_id)
-            
+            audit_logger.log_user_deleted(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id, 'action': 'permanent_delete'},
+            )
             return Response(
-                {'message': 'User permanently deleted successfully'}, 
+                {'message': 'User permanently deleted successfully'},
                 status=status.HTTP_200_OK
             )
         except Exception as err:
             return Response(
-                {'errorMessage': 'Unable to permanently delete the user. Error: {}'.format(str(err))}, 
+                {'errorMessage': 'Unable to permanently delete the user. Error: {}'.format(str(err))},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )       
+            )
 
 class UserRolesView(APIView):
     """

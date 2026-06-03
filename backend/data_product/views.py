@@ -1,4 +1,7 @@
 import io
+import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -74,6 +77,77 @@ from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_d
 
 
 logger = logging.getLogger(__name__)
+DATALENS_HANDOFF_TTL = timedelta(minutes=15)
+
+
+def _b64url_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _sign_datalens_payload(payload: dict, secret: str) -> str:
+    payload_json = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    payload_part = _b64url_encode(payload_json)
+    signature = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
+    return f"{payload_part}.{_b64url_encode(signature)}"
+
+
+def _compact_datalens_user_context(current_user: dict) -> dict:
+    if not current_user:
+        return {}
+    return {
+        "id": str(current_user.get("id") or ""),
+        "username": current_user.get("username") or current_user.get("preferred_username") or "",
+        "email": current_user.get("email") or "",
+        "name": current_user.get("name") or "",
+    }
+
+
+def _build_datalens_launch_payload(
+    *,
+    data_product: DataProduct,
+    current_user: dict,
+    bucket_name: str,
+    object_key: str,
+    source_url: str,
+    stat: object,
+    expires_at: int,
+) -> dict:
+    user_context = _compact_datalens_user_context(current_user)
+    organization_name = str(data_product.organization or "")
+    last_modified = getattr(stat, "last_modified", None)
+    payload = {
+        "data_product_id": str(data_product.id),
+        "data_product_name": data_product.name,
+        "data_product_organization": organization_name,
+        "table_name": data_product.name,
+        "bucket": bucket_name,
+        "object_key": object_key,
+        "source_object_key": object_key,
+        "source_url": source_url,
+        "size": getattr(stat, "size", None),
+        "last_modified": last_modified.isoformat() if last_modified else None,
+        "user_id": user_context.get("id"),
+        "username": user_context.get("username"),
+        "email": user_context.get("email"),
+        "name": user_context.get("name"),
+        "user": user_context,
+        "organization": {
+            "id": organization_name,
+            "name": organization_name,
+        },
+        "data_product": {
+            "id": str(data_product.id),
+            "name": data_product.name,
+            "organization": organization_name,
+            "object_key": object_key,
+            "source_object_key": object_key,
+        },
+        "exp": expires_at,
+        "nonce": secrets.token_urlsafe(16),
+    }
+    return payload
+
+
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
@@ -206,6 +280,12 @@ class DataProductViewSet(ViewSet):
         elif tab_filter == "3":
             team_ids = [str(t) for t in current_user.get("teams", [])]
             data_products = data_products.filter(team__id__in=team_ids)
+        elif tab_filter == "4":
+            org_names = current_user.get("organization_names", [])
+            if org_names:
+                data_products = data_products.filter(organization__in=org_names)
+            else:
+                data_products = data_products.none()
 
         if search_query:
             data_products = data_products.filter(name__icontains=search_query)
@@ -259,7 +339,8 @@ class DataProductViewSet(ViewSet):
             current_user = get_current_user(request)
             if current_user is None:
                 return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
-            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            can_view_data_product = user_has_dp_permission(request, pk, DataProductScope.VIEW)
+            if not can_view_data_product:
                 return Response(
                     {"message": "Unauthorized"},
                     status=status.HTTP_403_FORBIDDEN
@@ -452,9 +533,11 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             
-            # Extract data contract ID and fetch full contract server-side
-            output_ports = payload.get("output_ports") or []
-            data_contract_id = output_ports[0].get('dataContractId', None) if output_ports else None
+            # Extract data contract ID — accept it at the top level or nested in output_ports[0]
+            data_contract_id = payload.get("data_contract_id")
+            if not data_contract_id:
+                output_ports = payload.get("output_ports") or []
+                data_contract_id = output_ports[0].get('dataContractId') if output_ports else None
             if not data_contract_id:
                 return Response(
                     {"status": "error", "message": "data_contract_id is required"},
@@ -482,7 +565,11 @@ class DataProductViewSet(ViewSet):
             payload["team"] = team
 
             serializer = LightweightDataProductSerializer(data=payload)
-            serializer.is_valid(raise_exception=True)
+            if not serializer.is_valid():
+                return Response(
+                    {"status": "error", "errors": serializer.errors},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             data_product = serializer.save(version="1.0.0")
                 
             # Use the pipeline name provided in the request
@@ -491,7 +578,17 @@ class DataProductViewSet(ViewSet):
                     {"status": "error", "message": "data_pipeline is required"},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            
+
+            from process.views import ProcessView
+            try:
+                ProcessView().create(request)
+            except Exception as proc_e:
+                logger.warning(
+                    "Lightweight DP created but process creation failed: %s",
+                    proc_e,
+                    exc_info=True,
+                )
+
             try:
                 trigger_keycloak_resource_creation(data_product, current_user["id"])
                 trigger_notify_users_of_data_product_creation(
@@ -592,6 +689,153 @@ class DataProductViewSet(ViewSet):
     
     def _parquet_object_key(self, dp: DataProduct) -> str:
         return f"{dp.owner_id}/{dp.name}/{dp.name}.parquet"
+
+    @swagger_auto_schema(
+        operation_summary="Create a SpeedyMesh DataLens launch session",
+        tags=["Data Products"],
+        responses={200: "Launch payload returned", 403: "Unauthorized", 404: "No data"},
+        security=[{"Bearer": []}],
+    )
+    @team_org_membership_required
+    def datalens_launch(self, request, pk=None):
+        try:
+            if os.getenv("DATA_LENS_ENABLED", "0").lower() not in ("1", "true", "yes"):
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATALENS_DISABLED",
+                        "message": "SpeedyMesh Data Lens is disabled for this deployment.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            current_user = get_current_user(request)
+            if current_user is None:
+                return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
+            if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "UNAUTHORIZED",
+                        "message": "You do not have permission to analyze this data product in DataLens.",
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            try:
+                dp = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATA_PRODUCT_NOT_FOUND",
+                        "message": "Data product not found.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            object_key = self._parquet_object_key(dp)
+
+            try:
+                stat = client.stat_object(bucket_name, object_key)
+            except S3Error as e:
+                code = getattr(e, "code", "") or ""
+                if code in ("NoSuchKey", "NoSuchObject", "NotFound"):
+                    return Response(
+                        {
+                            "status": "error",
+                            "code": "NO_DATA",
+                            "message": "No available data was found for this data product.",
+                            "object_key": object_key,
+                        },
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+                logger.error("MinIO error during DataLens launch: %s", str(e), exc_info=True)
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "STORAGE_ERROR",
+                        "message": "DataLens could not access the data product storage.",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            if not stat.size or stat.size <= 0:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "NO_DATA",
+                        "message": "The data product output is empty, so DataLens cannot be opened for it yet.",
+                        "object_key": object_key,
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            try:
+                source_url = client.presigned_get_object(bucket_name, object_key, expires=DATALENS_HANDOFF_TTL)
+            except S3Error:
+                logger.error("Failed to create DataLens presigned URL", exc_info=True)
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "PRESIGN_FAILED",
+                        "message": "DataLens could not prepare a secure data handoff URL.",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            expires_at = int((timezone.now() + DATALENS_HANDOFF_TTL).timestamp())
+            payload = _build_datalens_launch_payload(
+                data_product=dp,
+                current_user=current_user,
+                bucket_name=bucket_name,
+                object_key=object_key,
+                source_url=source_url,
+                stat=stat,
+                expires_at=expires_at,
+            )
+
+            secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
+            if not secret:
+                secret = "REDACTED"
+
+            launch_token = _sign_datalens_payload(payload, secret)
+            data_lens_base_url = (
+                os.getenv("DATA_LENS_PUBLIC_URL")
+                or os.getenv("FRONTEND_NEXT_PUBLIC_DATA_LENS_URL")
+                or ""
+            ).strip()
+            launch_url = ""
+            if data_lens_base_url:
+                separator = "&" if "?" in data_lens_base_url else "?"
+                launch_url = f"{data_lens_base_url}{separator}speedymesh_launch={launch_token}"
+
+            return Response(
+                {
+                    "status": "success",
+                    "launch_token": launch_token,
+                    "launch_url": launch_url,
+                    "expires_at": expires_at,
+                    "data_product": {
+                        "id": str(dp.id),
+                        "name": dp.name,
+                        "version": dp.version,
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            logger.error("Unexpected DataLens launch error: %s", str(e), exc_info=True)
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_LAUNCH_FAILED",
+                    "message": "DataLens launch failed unexpectedly.",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         
     @swagger_auto_schema(
         operation_summary="Check if the data product has a non-empty Parquet file",

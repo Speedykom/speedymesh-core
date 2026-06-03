@@ -5,6 +5,7 @@ import Link from 'next/link';
 import getConfig from 'next/config';
 import { useTranslation } from 'react-i18next';
 import DatePicker from 'react-datepicker';
+import { fr } from 'date-fns/locale';
 import { Calendar, ChevronDown } from 'lucide-react';
 import { Button } from '@tremor/react';
 
@@ -37,7 +38,8 @@ interface ChartListProps {
 }
 
 const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const currentLanguage = i18n.language || 'en';
   const { searchQuery } = useSearch();
   const { data } = useGetChartsQuery(searchQuery);
   const { publicRuntimeConfig } = getConfig();
@@ -210,6 +212,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     placeholderText={t('charts.selectStartDate')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
                     dateFormat="dd/MM/yyyy"
+                    locale={currentLanguage === 'fr' ? fr : undefined}
                   />
                 </div>
                 <div>
@@ -226,6 +229,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                     placeholderText={t('charts.selectEndDate')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500"
                     dateFormat="dd/MM/yyyy"
+                    locale={currentLanguage === 'fr' ? fr : undefined}
                   />
                 </div>
                 <div className="flex gap-2 pt-2">
@@ -285,8 +289,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                 key={item.id}
                 className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md"
               >
-                <div className="flex flex-col sm:flex-row h-auto sm:h-48">
-                  <div className="w-full sm:w-1/2 p-4 flex items-center justify-center h-48 sm:h-auto relative">
+                <div className="flex flex-col sm:flex-row">
+                  <div className="w-full sm:w-1/2 p-4 flex items-center justify-center min-h-[12rem] relative">
                     {item.thumbnail_url ? (
                       <>
                         <img
@@ -312,7 +316,10 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
 
                   <div className="w-full sm:w-1/2 p-4 flex flex-col justify-between">
                     <div className="mb-3">
-                      <h3 className="text-lg font-semibold text-gray-900 line-clamp-2">
+                      <h3
+                        className="text-lg font-semibold text-gray-900 truncate"
+                        title={item.slice_name}
+                      >
                         {item.slice_name}
                       </h3>
                     </div>
@@ -327,7 +334,10 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                           <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">
                             {item.viz_type.replace('_', ' ')}
                           </span>
-                          <p className="text-sm text-gray-500">
+                          <p
+                            className="text-sm text-gray-500 truncate"
+                            title={item.datasource_name_text}
+                          >
                             {item.datasource_name_text}
                           </p>
                           <p className="text-xs text-gray-400">

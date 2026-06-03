@@ -3,6 +3,7 @@ import { createSlice } from '@reduxjs/toolkit';
 const initialState = {
   isOpen: true,
   isVisibleInFullscreen: true,
+  isSidebarExpanded: true,
 };
 
 const sidebarSlice = createSlice({
@@ -18,15 +19,23 @@ const sidebarSlice = createSlice({
     setMenuVisibility: (state, action) => {
       state.isVisibleInFullscreen = action.payload;
     },
+    setSidebarExpanded: (state, action: { payload: boolean }) => {
+      state.isSidebarExpanded = action.payload;
+    },
   },
 });
 
-export const { openSidebar, closeSidebar, setMenuVisibility } =
-  sidebarSlice.actions;
+export const {
+  openSidebar,
+  closeSidebar,
+  setMenuVisibility,
+  setSidebarExpanded,
+} = sidebarSlice.actions;
 
 export default sidebarSlice.reducer;
 
-// Selector to get the effective visibility state
-export const selectMenuVisibility = (state: any) => {
-  return state.sidebar.isOpen && state.sidebar.isVisibleInFullscreen;
-};
+export const selectMenuVisibility = (state: any) =>
+  state.sidebar.isOpen && state.sidebar.isVisibleInFullscreen;
+
+export const selectSidebarExpanded = (state: any) =>
+  state.sidebar.isSidebarExpanded as boolean;

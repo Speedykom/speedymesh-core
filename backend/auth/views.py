@@ -337,6 +337,8 @@ class KeyCloakLoginAPI(APIView):
                             labels={
                                 "hop_instance": hop_instance_string,
                                 "assigned_port": assigned_port,
+                                "username": username_suffix,
+                                "user_id": user_id,
                             }
                         )
 

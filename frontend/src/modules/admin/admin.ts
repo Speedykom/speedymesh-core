@@ -17,6 +17,8 @@ import {
   UserWithNoTeams,
   UserRealmRoleResponse,
   OrganizationMap,
+  InvitationItem,
+  InvitationsResponse,
 } from './interface';
 
 export const adminApi = createApi({
@@ -127,7 +129,10 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
-    createOrganization: builder.mutation<any, any>({
+    createOrganization: builder.mutation<
+      { id: string; message: string; validation?: string; error?: string },
+      { body: { name: string; admin_id?: string } }
+    >({
       query: (body) => ({
         url: `/organizations/`,
         method: 'POST',
@@ -169,13 +174,14 @@ export const adminApi = createApi({
     }),
     listAccounts: builder.query<
       UserResponse,
-      { search?: string; role?: string }
+      { search?: string; role?: string; org?: string; team?: string }
     >({
-      query: ({ search, role } = {}) => {
+      query: ({ search, role, org, team } = {}) => {
         const params = new URLSearchParams();
         if (search) params.append('search', search);
         if (role) params.append('role', role);
-
+        if (org) params.append('org', org);
+        if (team) params.append('team', team);
         return `/users/?${params.toString()}`;
       },
       providesTags: ['admin'],
@@ -211,6 +217,41 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
+    listInvitations: builder.query<InvitationsResponse, void>({
+      query: () => '/invitations/',
+      providesTags: ['admin'],
+    }),
+    sendInvitation: builder.mutation<
+      InvitationItem,
+      {
+        email: string;
+        role: string;
+        lang?: string;
+        target_id?: string;
+        message?: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/invitations/',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['admin'],
+    }),
+    cancelInvitation: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/invitations/${id}/`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['admin'],
+    }),
+    resendInvitation: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/invitations/${id}/resend/`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['admin'],
+    }),
   }),
 });
 
@@ -243,4 +284,8 @@ export const {
   useGetUsersWithNoTeamsMutation,
   useAddUsersToTeamMutation,
   useGetOrganizationsMapQuery,
+  useListInvitationsQuery,
+  useSendInvitationMutation,
+  useCancelInvitationMutation,
+  useResendInvitationMutation,
 } = adminApi;

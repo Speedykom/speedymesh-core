@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vous avez été invité sur SpeedyMesh</title>
+</head>
+
+<body style="margin:0;padding:0;background-color:#f0f4f3;font-family:'Segoe UI',Arial,sans-serif;">
+
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f0f4f3;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;">
+
+          <tr>
+            <td
+              style="background:linear-gradient(135deg,#5ca69e 0%,#3a7a72 100%);border-radius:16px 16px 0 0;padding:36px 40px 32px;text-align:center;">
+              <img src="data:image/png;base64,{{ logo_b64 }}" alt="SpeedyMesh" width="160" height="160"
+                style="display:block;margin:0 auto;border-radius:24px;background:rgba(255,255,255,0.15);padding:12px;object-fit:contain;" />
+            </td>
+          </tr>
+
+          <tr>
+            <td style="background:#ffffff;padding:40px 40px 32px;">
+
+              <div
+                style="display:inline-block;background:#eef8f7;border:1px solid #c2e0dc;border-radius:20px;padding:5px 14px;margin-bottom:24px;">
+                <span
+                  style="font-size:11px;font-weight:700;color:#5ca69e;letter-spacing:1px;text-transform:uppercase;">VOUS
+                  AVEZ ÉTÉ INVITÉ</span>
+              </div>
+
+              <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#1a2b2a;line-height:1.3;">
+                Vous êtes invité à rejoindre SpeedyMesh
+              </h2>
+              <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6;">
+                Un administrateur vous a invité à accéder à la plateforme SpeedyMesh.
+                Votre rôle et vos permissions ont été préconfigurés — il vous suffit de compléter votre profil pour
+                commencer.
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#f8fffe;border:1px solid #d1ede9;border-radius:12px;margin-bottom:32px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <p
+                      style="margin:0 0 4px;font-size:11px;font-weight:600;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;">
+                      RÔLE ATTRIBUÉ</p>
+                    <p style="margin:0;font-size:16px;font-weight:700;color:#3a7a72;">
+                      {{ role_label }}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+                <tr>
+                  <td align="center">
+                    <a href="{{ invite_link }}"
+                      style="display:inline-block;background:linear-gradient(135deg,#5ca69e,#3a7a72);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 40px;border-radius:10px;letter-spacing:0.2px;">
+                      Accepter l'invitation &rarr;
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 28px;font-size:13px;color:#94a3b8;text-align:center;line-height:1.5;">
+                Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur&nbsp;:<br />
+                <a href="{{ invite_link }}" style="color:#5ca69e;word-break:break-all;">{{ invite_link }}</a>
+              </p>
+
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;">
+                <tr>
+                  <td style="padding:14px 18px;">
+                    <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">
+                      &#9200; &nbsp;Ce lien d'invitation expirera dans <strong>{{ expires_days }} jours</strong>.
+                      Si vous n'attendiez pas cette invitation, vous pouvez ignorer cet e-mail.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+          <tr>
+            <td
+              style="background:#f8fffe;border-top:1px solid #e2f0ee;border-radius:0 0 16px 16px;padding:24px 40px;text-align:center;">
+              <p style="margin:0 0 6px;font-size:13px;color:#5ca69e;font-weight:600;">L'équipe SpeedyMesh</p>
+              <p style="margin:0;font-size:12px;color:#94a3b8;">
+                Ceci est un message automatique. Merci de ne pas répondre à cet e-mail.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+
+</html>

@@ -131,6 +131,7 @@ export default function ContractDetailsPage() {
     setDeleteInput('');
     setShowDeleteConfirmation(false);
   };
+  const closeEditForm = () => setShowEditForm(false);
 
   const closeEditForm = () => {
     setShowEditForm(false);

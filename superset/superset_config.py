@@ -23,5 +23,6 @@ def FLASK_APP_MUTATOR(app: Flask):
 DEBUG = False
 
 JWT_PUBLIC_KEY = fetch_jwt_public_key()
+JWT_ALGORITHM = "RS256"
 
 CUSTOM_SECURITY_MANAGER = CustomSupersetSecurityManager

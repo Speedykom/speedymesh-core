@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models import JSONField
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from domain.models import Domain
 import uuid
 
@@ -158,3 +159,43 @@ class ExposedDataProduct(models.Model):
     
     def is_accessible(self):
         return self.is_active and not self.is_expired()
+
+
+class DataspacePublication(models.Model):
+    class Status(models.TextChoices):
+        PENDING_APPROVAL = "pending_approval", "Pending Approval"
+        APPROVED = "approved", "Approved"
+        REVOKED = "revoked", "Revoked"
+
+    class Visibility(models.TextChoices):
+        LISTED = "listed", "Listed"
+        UNLISTED = "unlisted", "Unlisted"
+
+    data_product = models.ForeignKey(
+        DataProduct, on_delete=models.CASCADE, related_name="publications"
+    )
+    dataspace_id = models.CharField(max_length=255)
+    published_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
+    )
+    published_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING_APPROVAL
+    )
+    policy_template_ref = models.CharField(max_length=255, blank=True, default="")
+    visibility = models.CharField(
+        max_length=10, choices=Visibility.choices, default=Visibility.LISTED
+    )
+
+    class Meta:
+        db_table = "dataproduct_dataspacepublication"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["data_product", "dataspace_id"],
+                condition=models.Q(status="approved"),
+                name="unique_approved_publication_per_dataspace",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.data_product} -> {self.dataspace_id} ({self.status})"

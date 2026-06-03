@@ -10,7 +10,7 @@ import {
   TableBody,
   TableCell,
 } from '@tremor/react';
-import { ArrowLeft, Share2 } from 'lucide-react';
+import { ArrowLeft, BarChart3, Share2 } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
@@ -42,7 +42,9 @@ import TopBar from '@/common/components/Dashboard/TopBar';
 import ShareDataProductModal from '@/modules/data-product/components/ShareDataProduct';
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
+import getConfig from 'next/config';
 
+const { publicRuntimeConfig } = getConfig();
 export interface ISelectedTabs {
   tabsListOne: number;
   tabsListTwo: number;
@@ -379,11 +381,12 @@ export default function DataProductDetailsPage() {
             )}
           </div>
           <motion.div
-            className="flex items-center space-x-2 relative"
+            className="flex items-center space-x-2 relative flex-wrap justify-end"
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, delay: 0.4 }}
           >
+
             {(isOwner() || isEditor()) && (
               <motion.button
                 ref={shareButtonRef}
@@ -442,6 +445,8 @@ export default function DataProductDetailsPage() {
             )}
           </motion.div>
         </div>
+        <AnimatePresence>
+        </AnimatePresence>
         <nav className="mb-6">
           <div className="mx-auto space-y-4">
             <TabGroup

@@ -1,6 +1,15 @@
 import { Fragment, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
-import { Eye, X, Check, Inbox, Send, Clock, ChevronRight, AlertTriangle } from 'lucide-react';
+import {
+  Eye,
+  X,
+  Check,
+  Inbox,
+  Send,
+  Clock,
+  ChevronRight,
+  AlertTriangle,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
@@ -13,11 +22,6 @@ import {
   useDecideAccessRequestMutation,
 } from '../access-request';
 
-// ── Helpers ────────────────────────────────────────────────────
-function initials(first: string, last: string) {
-  return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
-}
-
 function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
   const colors = [
     'bg-violet-100 text-violet-700',
@@ -29,7 +33,9 @@ function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
   const color = colors[name.charCodeAt(0) % colors.length];
   const sz = size === 'md' ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs';
   return (
-    <div className={`${sz} ${color} rounded-full flex items-center justify-center font-semibold flex-shrink-0`}>
+    <div
+      className={`${sz} ${color} rounded-full flex items-center justify-center font-semibold flex-shrink-0`}
+    >
       {name.slice(0, 2).toUpperCase()}
     </div>
   );
@@ -37,14 +43,34 @@ function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
 
 // ── Status pill ────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
-  const map: Record<string, { dot: string; bg: string; text: string; label: string }> = {
-    APPROVED: { dot: 'bg-emerald-500', bg: 'bg-emerald-50', text: 'text-emerald-700', label: 'Approved' },
-    DENIED:   { dot: 'bg-red-500',     bg: 'bg-red-50',     text: 'text-red-700',     label: 'Declined' },
-    PENDING:  { dot: 'bg-amber-400',   bg: 'bg-amber-50',   text: 'text-amber-700',   label: 'Pending'  },
+  const map: Record<
+    string,
+    { dot: string; bg: string; text: string; label: string }
+  > = {
+    APPROVED: {
+      dot: 'bg-emerald-500',
+      bg: 'bg-emerald-50',
+      text: 'text-emerald-700',
+      label: 'Approved',
+    },
+    DENIED: {
+      dot: 'bg-red-500',
+      bg: 'bg-red-50',
+      text: 'text-red-700',
+      label: 'Declined',
+    },
+    PENDING: {
+      dot: 'bg-amber-400',
+      bg: 'bg-amber-50',
+      text: 'text-amber-700',
+      label: 'Pending',
+    },
   };
   const s = map[status] ?? map.PENDING;
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${s.bg} ${s.text}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${s.bg} ${s.text}`}
+    >
       <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
       {s.label}
     </span>
@@ -52,12 +78,22 @@ function StatusPill({ status }: { status: string }) {
 }
 
 // ── Stat card ──────────────────────────────────────────────────
-function StatCard({ label, value, icon: Icon, accent }: {
-  label: string; value: number; icon: React.ElementType; accent: string;
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  accent,
+}: {
+  label: string;
+  value: number;
+  icon: React.ElementType;
+  accent: string;
 }) {
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-5 py-4 flex items-center gap-4">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent}`}>
+      <div
+        className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent}`}
+      >
         <Icon className="w-5 h-5" />
       </div>
       <div>
@@ -79,7 +115,7 @@ function TableWrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Th({ children }: { children: React.ReactNode }) {
+function Th({ children }: { children?: React.ReactNode }) {
   return (
     <th className="bg-gray-50 px-5 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-100 whitespace-nowrap">
       {children}
@@ -87,9 +123,17 @@ function Th({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Td({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
+function Td({
+  children,
+  muted,
+}: {
+  children: React.ReactNode;
+  muted?: boolean;
+}) {
   return (
-    <td className={`px-5 py-4 text-sm ${muted ? 'text-gray-400' : 'text-gray-800'} border-b border-gray-50`}>
+    <td
+      className={`px-5 py-4 text-sm ${muted ? 'text-gray-400' : 'text-gray-800'} border-b border-gray-50`}
+    >
       {children}
     </td>
   );
@@ -99,10 +143,14 @@ function Td({ children, muted }: { children: React.ReactNode; muted?: boolean })
 function EmptyState({ tab }: { tab: 'received' | 'sent' }) {
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-6 py-16 flex flex-col items-center gap-3 text-center">
-      {tab === 'received'
-        ? <Inbox className="w-10 h-10 text-gray-300" />
-        : <Send className="w-10 h-10 text-gray-300" />}
-      <p className="text-gray-800 font-medium">No {tab === 'received' ? 'received' : 'sent'} requests</p>
+      {tab === 'received' ? (
+        <Inbox className="w-10 h-10 text-gray-300" />
+      ) : (
+        <Send className="w-10 h-10 text-gray-300" />
+      )}
+      <p className="text-gray-800 font-medium">
+        No {tab === 'received' ? 'received' : 'sent'} requests
+      </p>
       <p className="text-gray-400 text-xs max-w-[260px]">
         {tab === 'received'
           ? 'Access requests to your data products will appear here.'
@@ -126,10 +174,18 @@ function ViewDetailsButton({ onClick }: { onClick: () => void }) {
 }
 
 // ── Modal field ────────────────────────────────────────────────
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{label}</p>
+      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+        {label}
+      </p>
       {children}
     </div>
   );
@@ -139,51 +195,84 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 interface ModalProps {
   request: IncomingAccessRequest | null;
   onClose: () => void;
-  onDecide: (id: string, decision: 'APPROVED' | 'DENIED', notes: string) => Promise<void>;
+  onDecide: (
+    id: string,
+    decision: 'APPROVED' | 'DENIED',
+    notes: string
+  ) => Promise<void>;
   isDeciding: boolean;
 }
 
-function RequestDetailModal({ request, onClose, onDecide, isDeciding }: ModalProps) {
+function RequestDetailModal({
+  request,
+  onClose,
+  onDecide,
+  isDeciding,
+}: ModalProps) {
   const [notes, setNotes] = useState('');
 
   return (
     <Transition show={!!request} as={Fragment}>
-      <Dialog as="div" className="fixed inset-0 z-[600] flex items-center justify-center p-4" onClose={onClose}>
+      <Dialog
+        as="div"
+        className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+        onClose={onClose}
+      >
         <Transition.Child
           as={Fragment}
-          enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100"
-          leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0"
+          enter="ease-out duration-200"
+          enterFrom="opacity-0"
+          enterTo="opacity-100"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100"
+          leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" />
         </Transition.Child>
 
         <Transition.Child
           as={Fragment}
-          enter="ease-out duration-200" enterFrom="opacity-0 scale-95 translate-y-2" enterTo="opacity-100 scale-100 translate-y-0"
-          leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
+          enter="ease-out duration-200"
+          enterFrom="opacity-0 scale-95 translate-y-2"
+          enterTo="opacity-100 scale-100 translate-y-0"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100 scale-100"
+          leaveTo="opacity-0 scale-95"
         >
           <div className="relative z-50 w-full max-w-md bg-white rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
             {/* Coloured top strip based on status */}
             {request && (
-              <div className={`h-1 w-full ${request.status === 'APPROVED' ? 'bg-emerald-400' : request.status === 'DENIED' ? 'bg-red-400' : 'bg-primary'}`} />
+              <div
+                className={`h-1 w-full ${request.status === 'APPROVED' ? 'bg-emerald-400' : request.status === 'DENIED' ? 'bg-red-400' : 'bg-primary'}`}
+              />
             )}
 
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <div className="flex items-center gap-3">
                 {request && (
-                  <Avatar name={`${request.user.first_name}${request.user.last_name}`} size="md" />
+                  <Avatar
+                    name={`${request.user.first_name}${request.user.last_name}`}
+                    size="md"
+                  />
                 )}
                 <div>
-                  <h2 className="text-sm font-bold text-gray-900">Request Details</h2>
+                  <h2 className="text-sm font-bold text-gray-900">
+                    Request Details
+                  </h2>
                   {request && (
-                    <p className="text-xs text-gray-400">{request.user.first_name} {request.user.last_name}</p>
+                    <p className="text-xs text-gray-400">
+                      {request.user.first_name} {request.user.last_name}
+                    </p>
                   )}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {request && <StatusPill status={request.status} />}
-                <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+                <button
+                  onClick={onClose}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -194,30 +283,47 @@ function RequestDetailModal({ request, onClose, onDecide, isDeciding }: ModalPro
                 {/* Info grid */}
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="Requester">
-                    <p className="text-sm font-semibold text-gray-900">{request.user.first_name} {request.user.last_name}</p>
-                    {request.user.username && <p className="text-xs text-gray-400">@{request.user.username}</p>}
+                    <p className="text-sm font-semibold text-gray-900">
+                      {request.user.first_name} {request.user.last_name}
+                    </p>
+                    {request.user.username && (
+                      <p className="text-xs text-gray-400">
+                        @{request.user.username}
+                      </p>
+                    )}
                   </Field>
                   <Field label="Project / Team">
-                    <p className="text-sm text-gray-700">{request.user.team || '—'}</p>
+                    <p className="text-sm text-gray-700">
+                      {request.user.team || '—'}
+                    </p>
                   </Field>
                   <Field label="Data Product">
-                    <Link href={`/data-products/${request.data_product_id}`} className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1">
+                    <Link
+                      href={`/data-products/${request.data_product_id}`}
+                      className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                    >
                       {request.data_product}
                       <ChevronRight className="w-3 h-3" />
                     </Link>
                   </Field>
                   <Field label="Request Date">
-                    <p className="text-sm text-gray-700">{request.created_at}</p>
+                    <p className="text-sm text-gray-700">
+                      {request.created_at}
+                    </p>
                   </Field>
                   <Field label="Access Scope">
-                    <p className="text-sm text-gray-700">{request.access_scope === 'TEAM' ? 'Team' : 'Individual'}</p>
+                    <p className="text-sm text-gray-700">
+                      {request.access_scope === 'TEAM' ? 'Team' : 'Individual'}
+                    </p>
                   </Field>
                 </div>
 
                 {/* Reason */}
                 <Field label="Reason">
                   <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                    <p className="text-sm text-gray-700 leading-relaxed">{request.purpose}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed">
+                      {request.purpose}
+                    </p>
                   </div>
                 </Field>
 
@@ -255,16 +361,23 @@ function RequestDetailModal({ request, onClose, onDecide, isDeciding }: ModalPro
                     {request.response_notes && (
                       <Field label="Response Notes">
                         <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                          <p className="text-sm text-gray-700 leading-relaxed">{request.response_notes}</p>
+                          <p className="text-sm text-gray-700 leading-relaxed">
+                            {request.response_notes}
+                          </p>
                         </div>
                       </Field>
                     )}
                     {request.updated_at && (
                       <Field label="Response Date">
-                        <p className="text-sm text-gray-700">{request.updated_at}</p>
+                        <p className="text-sm text-gray-700">
+                          {request.updated_at}
+                        </p>
                       </Field>
                     )}
-                    <button onClick={onClose} className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors mt-1">
+                    <button
+                      onClick={onClose}
+                      className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors mt-1"
+                    >
                       Close
                     </button>
                   </div>
@@ -285,7 +398,11 @@ interface SentModalProps {
   onCancel: (id: string) => void;
 }
 
-function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) {
+function SentRequestDetailModal({
+  request,
+  onClose,
+  onCancel,
+}: SentModalProps) {
   const [confirming, setConfirming] = useState(false);
   const [confirmText, setConfirmText] = useState('');
 
@@ -305,27 +422,43 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
 
   return (
     <Transition show={!!request} as={Fragment}>
-      <Dialog as="div" className="fixed inset-0 z-[600] flex items-center justify-center p-4" onClose={handleClose}>
+      <Dialog
+        as="div"
+        className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+        onClose={handleClose}
+      >
         <Transition.Child
           as={Fragment}
-          enter="ease-out duration-200" enterFrom="opacity-0" enterTo="opacity-100"
-          leave="ease-in duration-150" leaveFrom="opacity-100" leaveTo="opacity-0"
+          enter="ease-out duration-200"
+          enterFrom="opacity-0"
+          enterTo="opacity-100"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100"
+          leaveTo="opacity-0"
         >
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" />
         </Transition.Child>
 
         <Transition.Child
           as={Fragment}
-          enter="ease-out duration-200" enterFrom="opacity-0 scale-95 translate-y-2" enterTo="opacity-100 scale-100 translate-y-0"
-          leave="ease-in duration-150" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
+          enter="ease-out duration-200"
+          enterFrom="opacity-0 scale-95 translate-y-2"
+          enterTo="opacity-100 scale-100 translate-y-0"
+          leave="ease-in duration-150"
+          leaveFrom="opacity-100 scale-100"
+          leaveTo="opacity-0 scale-95"
         >
           <div className="relative z-50 w-full max-w-md bg-white rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
             {request && (
-              <div className={`h-1 w-full ${request.status === 'APPROVED' ? 'bg-emerald-400' : request.status === 'DENIED' ? 'bg-red-400' : 'bg-primary'}`} />
+              <div
+                className={`h-1 w-full ${request.status === 'APPROVED' ? 'bg-emerald-400' : request.status === 'DENIED' ? 'bg-red-400' : 'bg-primary'}`}
+              />
             )}
 
             {/* Header */}
-            <div className={`flex items-center justify-between px-6 py-4 border-b transition-colors duration-200 ${confirming ? 'bg-red-50 border-red-100' : 'border-gray-100'}`}>
+            <div
+              className={`flex items-center justify-between px-6 py-4 border-b transition-colors duration-200 ${confirming ? 'bg-red-50 border-red-100' : 'border-gray-100'}`}
+            >
               <div className="flex items-center gap-3">
                 {confirming && (
                   <div className="w-8 h-8 rounded-full bg-red-100 border border-red-200 flex items-center justify-center">
@@ -337,13 +470,20 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
                     {confirming ? 'Cancel Request' : 'Request Details'}
                   </h2>
                   {confirming && (
-                    <p className="text-[10px] font-bold text-red-600 uppercase tracking-widest mt-0.5">Destructive action</p>
+                    <p className="text-[10px] font-bold text-red-600 uppercase tracking-widest mt-0.5">
+                      Destructive action
+                    </p>
                   )}
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {request && !confirming && <StatusPill status={request.status} />}
-                <button onClick={handleClose} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+                {request && !confirming && (
+                  <StatusPill status={request.status} />
+                )}
+                <button
+                  onClick={handleClose}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -355,36 +495,50 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
                   <>
                     <div className="grid grid-cols-2 gap-4">
                       <Field label="Data Product">
-                        <Link href={`/data-products/${request.resource.id}`} className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1">
+                        <Link
+                          href={`/data-products/${request.resource.id}`}
+                          className="text-sm font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                        >
                           {request.resource.name}
                           <ChevronRight className="w-3 h-3" />
                         </Link>
                       </Field>
                       <Field label="Owner">
-                        <p className="text-sm text-gray-700">{request.owner_name || '—'}</p>
+                        <p className="text-sm text-gray-700">
+                          {request.owner_name || '—'}
+                        </p>
                       </Field>
                       <Field label="Request Date">
-                        <p className="text-sm text-gray-700">{request.created_at}</p>
+                        <p className="text-sm text-gray-700">
+                          {request.created_at}
+                        </p>
                       </Field>
                     </div>
 
                     <Field label="Reason">
                       <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                        <p className="text-sm text-gray-700 leading-relaxed">{request.purpose}</p>
+                        <p className="text-sm text-gray-700 leading-relaxed">
+                          {request.purpose}
+                        </p>
                       </div>
                     </Field>
 
                     <div className="flex flex-col gap-2.5 pt-1 border-t border-gray-100">
-                      {request.status !== 'PENDING' && request.response_notes && (
-                        <Field label="Response Notes">
-                          <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                            <p className="text-sm text-gray-700 leading-relaxed">{request.response_notes}</p>
-                          </div>
-                        </Field>
-                      )}
+                      {request.status !== 'PENDING' &&
+                        request.response_notes && (
+                          <Field label="Response Notes">
+                            <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
+                              <p className="text-sm text-gray-700 leading-relaxed">
+                                {request.response_notes}
+                              </p>
+                            </div>
+                          </Field>
+                        )}
                       {request.status !== 'PENDING' && request.updated_at && (
                         <Field label="Response Date">
-                          <p className="text-sm text-gray-700">{request.updated_at}</p>
+                          <p className="text-sm text-gray-700">
+                            {request.updated_at}
+                          </p>
                         </Field>
                       )}
                       {request.status === 'PENDING' && request.can_cancel && (
@@ -395,7 +549,10 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
                           <X className="w-4 h-4" /> Cancel Request
                         </button>
                       )}
-                      <button onClick={handleClose} className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors">
+                      <button
+                        onClick={handleClose}
+                        className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors"
+                      >
                         Close
                       </button>
                     </div>
@@ -406,19 +563,25 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
                   <>
                     <p className="text-sm text-gray-500 leading-relaxed">
                       You are about to cancel your access request for{' '}
-                      <span className="font-semibold text-gray-900">{request.resource.name}</span>.
+                      <span className="font-semibold text-gray-900">
+                        {request.resource.name}
+                      </span>
+                      .
                     </p>
 
                     <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
                       <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-amber-800 leading-relaxed">
-                        This cannot be undone. You will need to submit a new request if you change your mind.
+                        This cannot be undone. You will need to submit a new
+                        request if you change your mind.
                       </p>
                     </div>
 
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                        Type <span className="font-mono text-red-600">CANCEL</span> to confirm
+                        Type{' '}
+                        <span className="font-mono text-red-600">CANCEL</span>{' '}
+                        to confirm
                       </label>
                       <input
                         type="text"
@@ -437,7 +600,10 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
 
                     <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <button
-                        onClick={() => { setConfirming(false); setConfirmText(''); }}
+                        onClick={() => {
+                          setConfirming(false);
+                          setConfirmText('');
+                        }}
                         className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
                       >
                         Go Back
@@ -465,26 +631,44 @@ function SentRequestDetailModal({ request, onClose, onCancel }: SentModalProps) 
 export default function AccessRequestList() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
-  const [selectedRequest, setSelectedRequest] = useState<IncomingAccessRequest | null>(null);
-  const [selectedSentRequest, setSelectedSentRequest] = useState<AccessRequest | null>(null);
+  const [selectedRequest, setSelectedRequest] =
+    useState<IncomingAccessRequest | null>(null);
+  const [selectedSentRequest, setSelectedSentRequest] =
+    useState<AccessRequest | null>(null);
 
   const {
     data: incomingData,
     isLoading: incomingLoading,
     refetch: refetchIncoming,
-  } = useGetIncomingAccessRequestsQuery(undefined, { refetchOnMountOrArgChange: true });
+  } = useGetIncomingAccessRequestsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
-  const incomingRequests: IncomingAccessRequest[] = incomingData?.access_requests || [];
-  const pendingCount = incomingRequests.filter((r) => r.status === 'PENDING').length;
+  const incomingRequests: IncomingAccessRequest[] =
+    incomingData?.access_requests || [];
+  const pendingCount = incomingRequests.filter(
+    (r) => r.status === 'PENDING'
+  ).length;
 
-  const [decideRequest, { isLoading: isDeciding }] = useDecideAccessRequestMutation();
+  const [decideRequest, { isLoading: isDeciding }] =
+    useDecideAccessRequestMutation();
 
-  const handleDecide = async (id: string, decision: 'APPROVED' | 'DENIED', notes: string) => {
+  const handleDecide = async (
+    id: string,
+    decision: 'APPROVED' | 'DENIED',
+    notes: string
+  ) => {
     try {
-      await decideRequest({ request_id: id, request_decision: decision, response_notes: notes }).unwrap();
+      await decideRequest({
+        request_id: id,
+        request_decision: decision,
+        response_notes: notes,
+      }).unwrap();
       await refetchIncoming();
       setSelectedRequest(null);
-      toast.success(t(`dataProductsGovernance.${decision.toLowerCase()}Success`));
+      toast.success(
+        t(`dataProductsGovernance.${decision.toLowerCase()}Success`)
+      );
     } catch {
       toast.error(t('dataProductsGovernance.updateError'));
     }
@@ -494,10 +678,14 @@ export default function AccessRequestList() {
     data: myData,
     isLoading: myLoading,
     refetch: refetchMy,
-  } = useGetMyAccessRequestsQuery(undefined, { refetchOnMountOrArgChange: true });
+  } = useGetMyAccessRequestsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
 
   const myRequests: AccessRequest[] = myData?.requests || [];
-  const myPendingCount = myRequests.filter((r) => r.status === 'PENDING').length;
+  const myPendingCount = myRequests.filter(
+    (r) => r.status === 'PENDING'
+  ).length;
 
   const [cancelRequest] = useCancelAccessRequestMutation();
 
@@ -515,19 +703,42 @@ export default function AccessRequestList() {
       {/* Page heading */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Access Requests</h1>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+            Access Requests
+          </h1>
           <p className="text-gray-500 text-sm mt-1 max-w-xl">
-            Manage incoming access requests to your data products and track requests you've sent.
+            Manage incoming access requests to your data products and track
+            requests you've sent.
           </p>
         </div>
       </div>
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatCard label="Received" value={incomingRequests.length} icon={Inbox} accent="bg-primary/10 text-primary" />
-        <StatCard label="Pending Review" value={pendingCount} icon={Clock} accent="bg-amber-50 text-amber-600" />
-        <StatCard label="Sent" value={myRequests.length} icon={Send} accent="bg-primary/10 text-primary" />
-        <StatCard label="Awaiting Response" value={myPendingCount} icon={Clock} accent="bg-amber-50 text-amber-600" />
+        <StatCard
+          label="Received"
+          value={incomingRequests.length}
+          icon={Inbox}
+          accent="bg-primary/10 text-primary"
+        />
+        <StatCard
+          label="Pending Review"
+          value={pendingCount}
+          icon={Clock}
+          accent="bg-amber-50 text-amber-600"
+        />
+        <StatCard
+          label="Sent"
+          value={myRequests.length}
+          icon={Send}
+          accent="bg-primary/10 text-primary"
+        />
+        <StatCard
+          label="Awaiting Response"
+          value={myPendingCount}
+          icon={Clock}
+          accent="bg-amber-50 text-amber-600"
+        />
       </div>
 
       {/* Tabs */}
@@ -542,11 +753,19 @@ export default function AccessRequestList() {
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            {tab === 'received' ? <Inbox className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+            {tab === 'received' ? (
+              <Inbox className="w-4 h-4" />
+            ) : (
+              <Send className="w-4 h-4" />
+            )}
             {tab === 'received' ? 'Received' : 'Sent'}
-            <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
-              activeTab === tab ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-400'
-            }`}>
+            <span
+              className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
+                activeTab === tab
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-gray-100 text-gray-400'
+              }`}
+            >
               {tab === 'received' ? incomingRequests.length : myRequests.length}
             </span>
           </button>
@@ -591,23 +810,38 @@ export default function AccessRequestList() {
                     >
                       <Td>
                         <div className="flex items-center gap-3">
-                          <Avatar name={`${req.user.first_name}${req.user.last_name}`} />
+                          <Avatar
+                            name={`${req.user.first_name}${req.user.last_name}`}
+                          />
                           <div>
-                            <p className="font-semibold text-gray-900 text-sm">{req.user.first_name} {req.user.last_name}</p>
-                            {req.user.username && <p className="text-xs text-gray-400">@{req.user.username}</p>}
+                            <p className="font-semibold text-gray-900 text-sm">
+                              {req.user.first_name} {req.user.last_name}
+                            </p>
+                            {req.user.username && (
+                              <p className="text-xs text-gray-400">
+                                @{req.user.username}
+                              </p>
+                            )}
                           </div>
                         </div>
                       </Td>
                       <Td>
-                        <Link href={`/data-products/${req.data_product_id}`} className="font-medium text-[#56a09a] hover:underline inline-flex items-center gap-1">
+                        <Link
+                          href={`/data-products/${req.data_product_id}`}
+                          className="font-medium text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                        >
                           {req.data_product}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </Link>
                       </Td>
                       <Td muted>{req.created_at}</Td>
-                      <Td><StatusPill status={req.status} /></Td>
+                      <Td>
+                        <StatusPill status={req.status} />
+                      </Td>
                       <td className="px-5 py-4 border-b border-gray-50 text-right">
-                        <ViewDetailsButton onClick={() => setSelectedRequest(req)} />
+                        <ViewDetailsButton
+                          onClick={() => setSelectedRequest(req)}
+                        />
                       </td>
                     </motion.tr>
                   ))}
@@ -652,16 +886,23 @@ export default function AccessRequestList() {
                       className="hover:bg-gray-50/70 transition-colors group"
                     >
                       <Td>
-                        <Link href={`/data-products/${req.resource.id}`} className="font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1">
+                        <Link
+                          href={`/data-products/${req.resource.id}`}
+                          className="font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                        >
                           {req.resource.name}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </Link>
                       </Td>
                       <Td>{req.owner_name || '—'}</Td>
                       <Td muted>{req.created_at}</Td>
-                      <Td><StatusPill status={req.status} /></Td>
+                      <Td>
+                        <StatusPill status={req.status} />
+                      </Td>
                       <td className="px-5 py-4 border-b border-gray-50 text-right">
-                        <ViewDetailsButton onClick={() => setSelectedSentRequest(req)} />
+                        <ViewDetailsButton
+                          onClick={() => setSelectedSentRequest(req)}
+                        />
                       </td>
                     </motion.tr>
                   ))}

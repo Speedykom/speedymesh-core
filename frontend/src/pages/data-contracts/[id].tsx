@@ -137,6 +137,10 @@ export default function ContractDetailsPage() {
   };
   const closeEditForm = () => setShowEditForm(false);
 
+  const closeEditForm = () => {
+    setShowEditForm(false);
+  };
+
   const handleDelete = async () => {
     if (!canDelete || !contractId) return;
     try {

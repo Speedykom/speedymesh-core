@@ -266,6 +266,7 @@ export default function ContractCard({
                     className="h-[38px] px-5 rounded-[10px] bg-[#ef4444] hover:bg-[#dc2626] text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     data-testid="dc-confirm-delete"
                   >
+                    <Trash2 className="w-4 h-4" />
                     {t('dataContract.deleteDataContract.deleteButton') ||
                       'Delete'}
                   </button>

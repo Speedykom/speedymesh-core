@@ -221,7 +221,10 @@ export const MyPipelines = () => {
                       : IoIosWarning
                   }
                   className="my-2"
-                />
+                >
+                  {item.check_text !== 'ValidPipeline' &&
+                    t(`dataPipelines.checkText.${item.check_text}`, item.check_text)}
+                </Callout>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     className="flex-1 min-w-[100px]"

@@ -754,7 +754,18 @@
     "searchForTemplate": "Search for template...",
     "validB": "Valid",
     "noPipelinesFound": "No data pipelines found...",
-    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
+    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows.",
+    "checkText": {
+      "ValidationFailed": "Validation failed",
+      "MissingParquetTransform": "Missing Parquet output transform",
+      "InvalidFilenameBase": "Invalid or missing output filename",
+      "InvalidFilenameExtension": "Output filename must use .parquet extension",
+      "InvalidFilenameIncludeCopy": "Include copy in filename must be disabled",
+      "InvalidFilenameIncludeDate": "Include date in filename must be disabled",
+      "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
+      "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
+      "InvalidFilenameIncludeTime": "Include time in filename must be disabled"
+    }
   },
   "dataProduct": {
     "status": {

@@ -1,4 +1,42 @@
 {
+  "register": {
+    "badge": "VOUS AVEZ ÉTÉ INVITÉ",
+    "headline": "Créez votre compte",
+    "subheadline": "Remplissez le formulaire pour activer votre accès. Votre rôle et vos permissions ont été préconfigurés par un administrateur.",
+    "invitationDetails": "DÉTAILS DE L'INVITATION",
+    "labelEmail": "E-MAIL",
+    "labelRole": "RÔLE",
+    "labelOrg": "ORGANISATION",
+    "labelTeam": "ÉQUIPE",
+    "formTitle": "Configurez votre profil",
+    "formSubtitle": "Remplissez les champs ci-dessous pour finaliser votre inscription",
+    "emailAddressLabel": "ADRESSE E-MAIL",
+    "emailNote": "Défini par votre invitation — ne peut pas être modifié",
+    "usernameLabel": "NOM D'UTILISATEUR",
+    "usernamePlaceholder": "ex. jean.dupont",
+    "firstNameLabel": "PRÉNOM",
+    "lastNameLabel": "NOM DE FAMILLE",
+    "passwordLabel": "MOT DE PASSE",
+    "passwordPlaceholder": "Créez un mot de passe fort",
+    "confirmPasswordLabel": "CONFIRMER LE MOT DE PASSE",
+    "confirmPasswordPlaceholder": "Ressaisissez votre mot de passe",
+    "req8chars": "8+ caractères",
+    "reqUppercase": "Lettre majuscule",
+    "reqLowercase": "Lettre minuscule",
+    "reqNumber": "Chiffre",
+    "infoNote": "Votre rôle et votre organisation sont assignés par l'administrateur et ne peuvent pas être modifiés ici. Contactez votre administrateur pour demander des modifications.",
+    "submitButton": "Créer le compte",
+    "alreadyHaveAccount": "Vous avez déjà un compte ?",
+    "signIn": "Se connecter",
+    "invalidToken": "Ce lien d'invitation est invalide.",
+    "expiredToken": "Cette invitation a expiré ou a été annulée.",
+    "successTitle": "Compte créé !",
+    "successMessage": "Votre compte a été configuré. Vous pouvez maintenant vous connecter.",
+    "goToLogin": "Aller à la connexion",
+    "errorUsernameTaken": "Ce nom d'utilisateur est déjà pris.",
+    "errorGeneric": "Une erreur est survenue. Veuillez réessayer.",
+    "passwordMismatch": "Les mots de passe ne correspondent pas."
+  },
   "accessManagement": {
     "alreadyExists": "La demande d'accès existe déjà",
     "applyButton": "Faire une demande d'accès",
@@ -206,6 +244,7 @@
   },
   "adminModalsSidebars": {
     "btnDel": "Supprimer",
+    "cancelBtn": "Annuler",
     "confirmDel": "Confirmer la suppression",
     "countryLabel": "Pays",
     "createBtn": "Créer",
@@ -458,7 +497,8 @@
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
           "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
-          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. "
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. ",
+          "addConstraint": "Après avoir ajouté votre requête (en l'écrivant ou en la sélectionnant parmi les exemples insérables ci-dessous), attachez-y une contrainte (ex. : mustBe: 0) et un seuil"
         },
 
         "insertableExamplesLabel": "Exemples insérables :",
@@ -527,6 +567,7 @@
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
@@ -770,6 +811,15 @@
     "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
   },
   "dataProduct": {
+    "status": {
+      "success": "Succès",
+      "running": "En cours",
+      "queued": "En file d'attente",
+      "pending": "En attente",
+      "failed": "Échec",
+      "error": "Erreur",
+      "unknown": "Inconnu"
+    },
     "add": {
       "accessType": "Type d'accès",
       "addNewTag": "Ajouter un nouveau Tag",
@@ -829,7 +879,7 @@
       "filterByTagsLabel": "Filtrer par tags",
       "getStartedCreating": "Commencez par créer votre premier produit de données pour organiser et gérer vos actifs de données.",
       "lastUpdate": "Dernière Mise à Jour :",
-      "lightweightButton": "Créer un produit léger",
+      "lightweightButton": "Créer un produit de données léger",
       "loading": "Chargement...",
       "mergeButton": "Fusionner",
       "mergeModeActive": "Mode Fusion Actif",
@@ -1051,12 +1101,17 @@
     "6": "Samedi"
   },
   "differenceViewer": {
+    "addedLines": "{{count}} ajouté(s)",
     "changes": "Changements",
     "diffLabel": "Les modifications sont basées sur le YAML.",
+    "loadError": "Impossible de charger les versions YAML pour la comparaison.",
+    "noYamlChanges": "Aucune modification YAML n'a été trouvée entre ces versions.",
+    "removedLines": "{{count}} supprimé(s)",
     "source": "Source",
     "sourceLabel": "La version précédente",
     "target": "Cible",
-    "targetLabel": "La version sélectionnée"
+    "targetLabel": "La version sélectionnée",
+    "versionNotFound": "La version sélectionnée est introuvable."
   },
   "editOrgSidebar": {
     "editOrgLabel": "Modifier l'organisation",
@@ -1594,6 +1649,7 @@
     "teamsLabel": "Date de création"
   },
   "topbar": {
+    "homeTitle": "Speedymesh Data Space Framework",
     "accessRequests": "Demandes d'accès",
     "admin": "Admin",
     "appAccounts": "Comptes d’applications",
@@ -1610,7 +1666,8 @@
     "searchDataProducts": "Rechercher des produits de données par nom",
     "supersetDashboards": "Tableaux de bord Superset",
     "user": "Utilisateur",
-    "yourProfile": "Votre Profil"
+    "yourProfile": "Votre Profil",
+    "settings": "Paramètres"
   },
   "transformModal": {
     "apply": "Appliquer",
@@ -1727,10 +1784,109 @@
       "actions": "Actions",
       "email": "E-mail",
       "fullName": "Nom complet",
+      "role": "Rôle",
       "status": "Statut",
       "username": "Nom d'utilisateur",
+      "organization": "Organisation",
+      "team": "Équipe",
       "userRole": "Rôle de l'utilisateur"
     },
+    "invitations": {
+      "email": "E-mail",
+      "role": "Rôle",
+      "sentDate": "Date d'envoi",
+      "expires": "Expire le",
+      "resend": "Renvoyer",
+      "cancel": "Annuler",
+      "noInvitations": "Aucune invitation envoyée pour l'instant.",
+      "status": {
+        "pending": "En attente",
+        "expired": "Expiré",
+        "accepted": "Accepté",
+        "cancelled": "Annulé"
+      }
+    },
+    "filters": {
+      "title": "Filtres",
+      "accountStatus": "Statut du compte",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "organization": "Organisation",
+      "allOrganizations": "Toutes les organisations",
+      "team": "Équipe",
+      "allTeams": "Toutes les équipes",
+      "reset": "Réinitialiser",
+      "apply": "Appliquer les filtres"
+    },
+    "inviteModal": {
+      "title": "Inviter un utilisateur",
+      "subtitle": "Envoyez une invitation à un nouvel utilisateur pour rejoindre votre organisation.",
+      "roleInfo": "Rôle",
+      "noteForSuperAdmin": "Les invitations Super Admin sont réservées aux administrateurs d'organisation",
+      "noteForOrgAdmin": "Les invitations d'administrateur d'organisation sont réservées aux administrateurs d'équipe",
+      "noteForTeamAdmin": "Les invitations d'administrateur d'équipe sont réservées aux utilisateurs standard",
+      "emailLabel": "Adresse e-mail",
+      "emailPlaceholder": "hello@speedykom.de",
+      "messageLabel": "Message d'invitation",
+      "optional": "(Optionnel)",
+      "messagePlaceholder": "Ajoutez un message personnel à l'invitation...",
+      "characters": "{{count}}/{{max}} caractères",
+      "roleLabel": "Rôle",
+      "sending": "Envoi en cours...",
+      "errorSend": "Échec de l'envoi de l'invitation. Veuillez réessayer.",
+      "errorEmailExists": "Un compte avec cette adresse e-mail existe déjà.",
+      "orgLabel": "Sélectionner une organisation",
+      "orgPlaceholder": "Choisir une organisation...",
+      "noOrgsAvailable": "Aucune organisation sans administrateur",
+      "createNewOrg": "Créer une nouvelle organisation",
+      "teamLabel": "Sélectionner une équipe",
+      "teamPlaceholder": "Choisir une équipe...",
+      "noTeamsAvailable": "Aucune équipe sans administrateur",
+      "createNewTeam": "Créer une nouvelle équipe",
+      "langLabel": "Langue de l'email",
+      "langEN": "Anglais",
+      "langFR": "Français",
+      "cancel": "Annuler",
+      "send": "Envoyer l'invitation",
+      "creatingOrg": "Création en cours...",
+      "errorOrgExists": "Une organisation portant ce nom existe déjà.",
+      "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
+      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation."
+    },
+    "successModal": {
+      "title": "Invitation envoyée avec succès",
+      "descriptionStart": "Une invitation a été envoyée avec succès à",
+      "descriptionEnd": "",
+      "viewUser": "Voir l'invitation"
+    },
+    "enableModal": {
+      "title": "Activer l'utilisateur",
+      "description": "Réactiver \"{{name}}\" lui permettra de retrouver l'accès à la plateforme.",
+      "cancel": "Annuler",
+      "confirm": "Activer l'utilisateur"
+    },
+    "disableModal": {
+      "title": "Désactiver l'utilisateur",
+      "description": "Désactiver \"{{name}}\" l'empêchera d'accéder à la plateforme. Vous pourrez le réactiver à tout moment.",
+      "confirming": "Désactivation en cours — vous pouvez encore annuler...",
+      "cancel": "Annuler",
+      "confirm": "Désactiver l'utilisateur"
+    },
+    "deleteModal": {
+      "title": "Supprimer l'utilisateur",
+      "description": "Cela supprimera définitivement \"{{name}}\" ainsi que toutes les données associées. Cette action est irréversible.",
+      "confirming": "Suppression en cours — vous pouvez encore annuler...",
+      "cancel": "Annuler",
+      "confirm": "Supprimer l'utilisateur"
+    },
+    "tabs": {
+      "allUsers": "Tous les utilisateurs",
+      "pendingInvitations": "Invitations en attente"
+    },
+    "pagination": "Affichage de {{from}} à {{to}} sur {{total}} résultats",
+    "searching": "Recherche en cours...",
+    "noUsers": "Aucun utilisateur trouvé.",
+    "noResults": "Aucun utilisateur ne correspond à \"{{query}}\".",
     "title": "Comptes d'application",
     "userTypeLabel": "Type d'utilisateur",
     "userTypes": {
@@ -1739,6 +1895,58 @@
       "standardUser": "Utilisateur standard",
       "superAdmin": "Super Administrateur",
       "teamAdmin": "Administrateur d'équipe"
+    }
+  },
+  "homeDashboard": {
+    "title": "Tableau de bord",
+    "welcomeBack": "Bienvenue, Super Admin. Voici un aperçu de votre système.",
+    "totalOrganisations": "Total des organisations",
+    "activeUsers": "Utilisateurs actifs",
+    "pendingInvitations": "Invitations en attente",
+    "organisationAdmins": "Administrateurs d'organisation",
+    "chartTitle": "Tendance de croissance de la plateforme",
+    "chartSubtitle": "Organisations, utilisateurs et produits de données au fil du temps",
+    "recentActivity": "Activité récente",
+    "viewAllActivity": "Voir toute l'activité",
+    "userInvited": "Utilisateur invité",
+    "userActivated": "Utilisateur activé",
+    "organisationCreated": "Organisation créée",
+    "event1Desc": "hello@speedykom.de invité dans l'organisation",
+    "event2Desc": "hello@speedykom.de a accepté l'invitation",
+    "event3Desc": "L'organisation Tech Startup Inc. a été créée",
+    "event4Desc": "hello@speedykom.de invité dans Tech Startup Inc.",
+    "twoHoursAgo": "il y a environ 2 heures",
+    "fourHoursAgo": "il y a environ 4 heures",
+    "oneDayAgo": "il y a 1 jour",
+    "twoDaysAgo": "il y a 2 jours",
+    "legendOrganisations": "organisations",
+    "legendUsers": "utilisateurs",
+    "legendProducts": "produits",
+    "legendDataProducts": "données produits",
+    "monthJan": "Jan",
+    "monthFeb": "Fév",
+    "monthMar": "Mars",
+    "monthApr": "Avr",
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "activityBy": "par {{name}}",
+    "eventType": {
+      "DATA_PRODUCT_CREATED": "Produit de données publié",
+      "DATA_PRODUCT_DELETED": "Produit de données supprimé",
+      "DATA_PRODUCT_DOWNLOADED": "Produit de données téléchargé",
+      "PIPELINE_CREATED": "Pipeline créé",
+      "PIPELINE_DELETED": "Pipeline supprimé",
+      "DATA_CONTRACT_CREATED": "Contrat de données créé",
+      "DATA_CONTRACT_DELETED": "Contrat de données supprimé",
+      "ACCESS_REQUEST_SUBMITTED": "Accès demandé",
+      "ACCESS_REQUEST_APPROVED": "Accès approuvé",
+      "ACCESS_REQUEST_REVOKED": "Accès révoqué",
+      "COMMENT_ADDED": "Commentaire ajouté",
+      "ORGANIZATION_CREATED": "Organisation créée",
+      "USER_INVITED": "Utilisateur invité",
+      "INVITATION_ACCEPTED": "Invitation acceptée",
+      "USER_DISABLED": "Utilisateur désactivé",
+      "USER_ENABLED": "Utilisateur réactivé",
+      "USER_DELETED": "Utilisateur supprimé"
     }
   }
 }

@@ -771,3 +771,189 @@ class TeamInboundAccessRequestsView(APIView):
         except Exception as e:
             logger.error(f"TeamInboundAccessRequestsView error: {e}")
             return Response({'error': 'Failed to fetch inbound access requests'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class IsAuthenticatedUser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        try:
+            user = get_current_user(request)
+            return bool(user)
+        except Exception:
+            return False
+
+
+class UserDashboardStatsView(APIView):
+    permission_classes = [IsAuthenticatedUser]
+
+    def get(self, request):
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            user_uuid = UUID(user_id)
+            user_id_str = str(user_id)
+
+            created_dp_ids = set(AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_CREATED', user_id=user_uuid
+            ).values_list('resource_id', flat=True))
+            deleted_dp_ids = set(AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_DELETED', user_id=user_uuid
+            ).values_list('resource_id', flat=True))
+            my_data_products = len(created_dp_ids - deleted_dp_ids)
+
+            active_pipelines = Pipeline.objects.filter(owner_id=user_uuid).count()
+            pending_requests = AccessRequest.objects.filter(requester=user_id_str, status='PENDING').count()
+            access_granted = AccessRequest.objects.filter(requester=user_id_str, status='APPROVED').count()
+            requests_declined = AccessRequest.objects.filter(requester=user_id_str, status='DENIED').count()
+            products_in_hub = DataProduct.objects.count()
+
+            return Response({
+                'my_data_products': my_data_products,
+                'products_can_access': access_granted,
+                'pending_access_requests': pending_requests,
+                'active_pipelines': active_pipelines,
+                'access_granted': access_granted,
+                'requests_declined': requests_declined,
+                'products_in_hub': products_in_hub,
+            })
+        except Exception as e:
+            logger.error(f"UserDashboardStatsView error: {e}")
+            return Response({'error': 'Failed to fetch user dashboard stats'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class UserDashboardMonthlyStatsView(APIView):
+    permission_classes = [IsAuthenticatedUser]
+
+    def get(self, request):
+        try:
+            months_count = min(int(request.query_params.get('months', 12)), 24)
+        except (ValueError, TypeError):
+            months_count = 12
+
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            user_uuid = UUID(user_id)
+            user_id_str = str(user_id)
+        except Exception as e:
+            logger.error(f"UserDashboardMonthlyStatsView UUID error: {e}")
+            return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        today = date.today()
+        month_keys = []
+        y, m = today.year, today.month
+        for _ in range(months_count):
+            month_keys.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        month_keys.reverse()
+
+        product_values = []
+        pipeline_values = []
+        request_values = []
+        month_labels = []
+
+        for (yr, mo) in month_keys:
+            month_labels.append(f"{yr}-{mo:02d}")
+            end_of_month = date(yr, mo, monthrange(yr, mo)[1])
+            end_dt = timezone.make_aware(
+                timezone.datetime(end_of_month.year, end_of_month.month, end_of_month.day, 23, 59, 59)
+            )
+
+            dp_created = AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_CREATED',
+                user_id=user_uuid,
+                timestamp__lte=end_dt,
+            ).count()
+            dp_deleted = AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_DELETED',
+                user_id=user_uuid,
+                timestamp__lte=end_dt,
+            ).count()
+            product_values.append(max(0, dp_created - dp_deleted))
+
+            pipeline_count = Pipeline.objects.filter(
+                owner_id=user_uuid,
+                created__lte=end_dt,
+            ).count()
+            pipeline_values.append(pipeline_count)
+
+            requests_count = AccessRequest.objects.filter(
+                requester=user_id_str,
+                created_at__lte=end_dt,
+            ).count()
+            request_values.append(requests_count)
+
+        return Response({
+            'months': month_labels,
+            'series': {
+                'my_products': product_values,
+                'pipeline_runs': pipeline_values,
+                'requests_sent': request_values,
+            },
+        })
+
+
+class UserDashboardRecentActivityView(APIView):
+    permission_classes = [IsAuthenticatedUser]
+
+    def get(self, request):
+        try:
+            limit = min(int(request.query_params.get('limit', 8)), 50)
+        except (ValueError, TypeError):
+            limit = 8
+
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            user_uuid = UUID(user_id)
+        except Exception as e:
+            logger.error(f"UserDashboardRecentActivityView UUID error: {e}")
+            return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        logs = list(AuditLog.objects.filter(user_id=user_uuid).order_by('-timestamp')[:limit])
+
+        user_profile = {'name': str(user_id), 'email': ''}
+        if logs:
+            try:
+                keycloak_admin = get_keycloak_admin()
+                profile = keycloak_admin.get_user(str(user_id))
+                first = profile.get('firstName', '')
+                last = profile.get('lastName', '')
+                user_profile = {
+                    'name': f"{first} {last}".strip() or profile.get('username', str(user_id)),
+                    'email': profile.get('email', ''),
+                }
+            except Exception:
+                pass
+
+        activities = []
+        for log in logs:
+            meta = log.metadata or {}
+            resource_name = (
+                meta.get('data_product_name')
+                or meta.get('organization_name')
+                or meta.get('pipeline_name')
+                or meta.get('resource_name')
+                or meta.get('email')
+                or ''
+            )
+            activities.append({
+                'id': str(log.id),
+                'event_type': log.event_type,
+                'user_name': user_profile['name'],
+                'user_email': user_profile['email'],
+                'resource_type': log.resource_type,
+                'resource_name': resource_name,
+                'timestamp': log.timestamp.isoformat(),
+                'metadata': meta,
+            })
+
+        return Response({'activities': activities})

@@ -22,8 +22,15 @@ import {
   useGetTeamRecentActivityQuery,
   useGetTeamInboundRequestsQuery,
 } from '@/modules/team-dashboard/team-dashboard';
+import {
+  useGetUserDashboardStatsQuery,
+  useGetUserDashboardMonthlyQuery,
+  useGetUserRecentActivityQuery,
+} from '@/modules/user-dashboard/user-dashboard';
+import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useUpdateAccessRequestMutation } from '@/modules/data-product/data-product';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
+import { inter } from '@/lib/typography';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
   const [value, setValue] = useState(0);
@@ -538,7 +545,9 @@ function SuperAdminDashboard() {
   return (
     <Layout>
       <TopBar route="home" />
-      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
+      <div
+        className={`-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 text-[#1f2937] antialiased ${inter.className}`}
+      >
         <div className="max-w-[1120px] mx-auto">
           <motion.header
             className="mb-8"
@@ -1024,6 +1033,27 @@ const TEAM_ADMIN_CHART_SERIES_META: ChartSeries[] = [
   },
 ];
 
+const USER_CHART_SERIES_META: ChartSeries[] = [
+  {
+    key: 'my_products',
+    labelKey: 'userDashboard.legendMyProducts',
+    color: '#5ca69e',
+    values: [],
+  },
+  {
+    key: 'pipeline_runs',
+    labelKey: 'userDashboard.legendPipelineRuns',
+    color: '#00426b',
+    values: [],
+  },
+  {
+    key: 'requests_sent',
+    labelKey: 'userDashboard.legendRequestsSent',
+    color: '#655dfc',
+    values: [],
+  },
+];
+
 function TeamAdminDashboard() {
   const { t, i18n } = useTranslation();
   const { data: stats, isLoading: statsLoading } =
@@ -1500,6 +1530,530 @@ function TeamAdminDashboard() {
   );
 }
 
+function StandardUserDashboard() {
+  const { t, i18n } = useTranslation();
+  const { data: stats, isLoading: statsLoading } =
+    useGetUserDashboardStatsQuery();
+  const { data: monthly, isLoading: monthlyLoading } =
+    useGetUserDashboardMonthlyQuery(12);
+  useGetUserRecentActivityQuery(8);
+  const { data: myRequestsData, isLoading: requestsLoading } =
+    useGetMyAccessRequestsQuery();
+
+  const myDataProducts = useCountUp(stats?.my_data_products ?? 0, 900, 130);
+  const productsCanAccess = useCountUp(
+    stats?.products_can_access ?? 0,
+    900,
+    220
+  );
+  const pendingCount = useCountUp(
+    stats?.pending_access_requests ?? 0,
+    900,
+    310
+  );
+  const activeCount = useCountUp(stats?.active_pipelines ?? 0, 900, 400);
+
+  const chartMonths = useMemo(() => {
+    if (!monthly?.months) return [];
+    return monthly.months.map((m) => formatMonthLabel(m, i18n.language));
+  }, [monthly?.months, i18n.language]);
+
+  const chartSeries = useMemo((): ChartSeries[] => {
+    if (!monthly?.series)
+      return USER_CHART_SERIES_META.map((s) => ({ ...s, values: [] }));
+    return USER_CHART_SERIES_META.map((meta) => ({
+      ...meta,
+      values: monthly.series[meta.key as keyof typeof monthly.series] ?? [],
+    }));
+  }, [monthly?.series]);
+
+  const sentRequests = (myRequestsData?.requests ?? []).slice(0, 3);
+
+  const accessOverviewRows = [
+    {
+      label: t('userDashboard.awaitingApproval'),
+      value: stats?.pending_access_requests ?? 0,
+      borderColor: '#f5a200',
+    },
+    {
+      label: t('userDashboard.accessGranted'),
+      value: stats?.access_granted ?? 0,
+      borderColor: '#22c55e',
+    },
+    {
+      label: t('userDashboard.requestsDeclined'),
+      value: stats?.requests_declined ?? 0,
+      borderColor: '#ef4444',
+    },
+    {
+      label: t('userDashboard.productsInHub'),
+      value: stats?.products_in_hub ?? 0,
+      borderColor: '#3b82f6',
+    },
+    {
+      label: t('userDashboard.myActivePipelines'),
+      value: stats?.active_pipelines ?? 0,
+      borderColor: '#655dfc',
+    },
+  ];
+
+  const dataHubProducts = [
+    {
+      domain: t('userDashboard.domainEnergy'),
+      domainClass: 'bg-[#dcfce7] text-[#166534]',
+      isOpen: true,
+      name: t('userDashboard.dataHubProduct1'),
+      owner: t('userDashboard.ownerGreenGrid'),
+    },
+    {
+      domain: t('userDashboard.domainFinance'),
+      domainClass: 'bg-[#fef9c3] text-[#854d0e]',
+      isOpen: false,
+      name: t('userDashboard.dataHubProduct2'),
+      owner: t('userDashboard.ownerRetailBase'),
+    },
+    {
+      domain: t('userDashboard.domainTransport'),
+      domainClass: 'bg-[#ffedd5] text-[#9a3412]',
+      isOpen: false,
+      name: t('userDashboard.dataHubProduct3'),
+      owner: t('userDashboard.ownerTransCo'),
+    },
+    {
+      domain: t('userDashboard.domainAnalytics'),
+      domainClass: 'bg-[#f3e8ff] text-[#6b21a8]',
+      isOpen: false,
+      name: t('userDashboard.dataHubProduct4'),
+      owner: t('userDashboard.ownerDataCo'),
+    },
+  ];
+
+  return (
+    <Layout>
+      <TopBar route="home" />
+      <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
+        <div className="max-w-[1120px] mx-auto">
+          <motion.header
+            className="mb-8"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+          >
+            <h1 className="text-[32px] font-semibold text-gray-900 leading-tight">
+              {t('userDashboard.title')}
+            </h1>
+            <p className="text-[15px] text-gray-500 mt-1">
+              {t('userDashboard.welcomeBack', { name: '' }).replace(', .', '.')}
+            </p>
+          </motion.header>
+
+          {/* KPI Cards */}
+          <motion.div
+            className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6"
+            variants={cardContainer}
+            initial="hidden"
+            animate="visible"
+          >
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#5ca69e] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : myDataProducts}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('userDashboard.myDataProducts')}
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#00426b] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : productsCanAccess}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('userDashboard.productsICanAccess')}
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#f5a200] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : pendingCount}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('userDashboard.pendingAccessRequests')}
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              variants={cardItem}
+              whileHover={{ y: -3, transition: { duration: 0.2 } }}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm cursor-default"
+            >
+              <div className="h-[52px] bg-[#655dfc] flex items-center px-5 text-white">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 20V10" />
+                  <path d="M18 20V4" />
+                  <path d="M6 20v-4" />
+                </svg>
+              </div>
+              <div className="p-6 pt-5">
+                <div className="text-[32px] font-normal text-gray-900 leading-none mb-2">
+                  {statsLoading ? '—' : activeCount}
+                </div>
+                <div className="text-[13px] text-gray-500">
+                  {t('userDashboard.myActivePipelines')}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+
+          {/* Chart + Access Overview */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
+            <motion.div
+              className="lg:col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.5 }}
+            >
+              <div className="px-6 py-5 border-b border-gray-100">
+                <h2 className="text-[17px] font-medium text-gray-900">
+                  {t('userDashboard.chartTitle')}
+                </h2>
+                <p className="text-[13px] text-gray-500 mt-0.5">
+                  {t('userDashboard.chartSubtitle')}
+                </p>
+              </div>
+              <div className="p-4 sm:p-6 pb-8">
+                <GrowthChart
+                  months={chartMonths}
+                  series={chartSeries}
+                  isLoading={monthlyLoading}
+                />
+              </div>
+            </motion.div>
+
+            <motion.div
+              className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.58 }}
+            >
+              <div className="px-6 py-5 border-b border-gray-100">
+                <h2 className="text-[17px] font-medium text-gray-900">
+                  {t('userDashboard.accessOverviewTitle')}
+                </h2>
+              </div>
+              <div className="p-4 flex flex-col gap-2">
+                {accessOverviewRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-center justify-between p-3 rounded-lg border border-gray-100"
+                    style={{
+                      borderLeftWidth: '4px',
+                      borderLeftColor: row.borderColor,
+                    }}
+                  >
+                    <span className="text-[13px] text-gray-500">
+                      {row.label}
+                    </span>
+                    <span className="text-[22px] font-normal text-gray-900 leading-none">
+                      {statsLoading ? '—' : row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Sent Access Requests + DataHub */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <motion.div
+              className="bg-white rounded-xl border border-gray-200 shadow-sm"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.66 }}
+            >
+              <div className="px-6 py-5 border-b border-gray-100">
+                <h2 className="text-[17px] font-medium text-gray-900">
+                  {t('userDashboard.sentRequestsTitle')}
+                </h2>
+                <p className="text-[13px] text-gray-500 mt-0.5">
+                  {t('userDashboard.sentRequestsSubtitle')}
+                </p>
+              </div>
+              <div className="p-4">
+                {requestsLoading ? (
+                  <div className="flex flex-col gap-3">
+                    {[...Array(3)].map((_, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center gap-3 p-3 animate-pulse"
+                      >
+                        <div className="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-3 bg-gray-200 rounded w-1/2" />
+                          <div className="h-3 bg-gray-100 rounded w-1/3" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : sentRequests.length === 0 ? (
+                  <p className="text-[14px] text-gray-400 text-center py-8">
+                    {t('userDashboard.noSentRequests')}
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    {sentRequests.map((req) => {
+                      const initials = (req.resource?.name ||
+                        '?')[0].toUpperCase();
+                      const statusColor =
+                        req.status === 'APPROVED'
+                          ? 'text-green-600 bg-green-50'
+                          : req.status === 'DENIED'
+                            ? 'text-red-600 bg-red-50'
+                            : 'text-amber-600 bg-amber-50';
+                      const statusLabel =
+                        req.status === 'APPROVED'
+                          ? t('userDashboard.statusApproved')
+                          : req.status === 'DENIED'
+                            ? t('userDashboard.statusDenied')
+                            : t('userDashboard.statusPending');
+                      const ownerName =
+                        req.requester?.type === 'team'
+                          ? req.requester.name
+                          : (req.requester?.name ?? '');
+                      return (
+                        <div
+                          key={req.id}
+                          className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                        >
+                          <div className="w-9 h-9 rounded-full bg-[#f5a200] flex items-center justify-center text-white text-[13px] font-medium flex-shrink-0">
+                            {initials}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[13px] font-medium text-gray-900 truncate">
+                              {req.resource?.name ?? ''}
+                            </p>
+                            {ownerName && (
+                              <p className="text-[12px] text-gray-500 truncate">
+                                Owner: {ownerName}
+                              </p>
+                            )}
+                            <span
+                              className={`inline-block text-[11px] font-medium px-1.5 py-0.5 rounded mt-0.5 ${statusColor}`}
+                            >
+                              {statusLabel}
+                            </span>
+                          </div>
+                          {req.status === 'APPROVED' && (
+                            <button className="flex-shrink-0 px-3 py-1.5 text-[12px] font-medium text-white bg-[#5ca69e] rounded-md hover:bg-[#4d9590] transition-colors">
+                              {t('userDashboard.viewProduct')}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {!requestsLoading &&
+                  (myRequestsData?.requests ?? []).length > 0 && (
+                    <div className="mt-4 text-center">
+                      <a
+                        href="#"
+                        className="text-[13.5px] font-medium text-[#5ca69e] hover:underline"
+                      >
+                        {t('userDashboard.viewAllRequests')}
+                      </a>
+                    </div>
+                  )}
+              </div>
+            </motion.div>
+
+            {/* DataHub — Static */}
+            <motion.div
+              className="bg-white rounded-xl border border-gray-200 shadow-sm min-w-0 overflow-hidden"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: 'easeOut', delay: 0.72 }}
+            >
+              <div className="px-6 py-5 border-b border-gray-100">
+                <h2 className="text-[17px] font-medium text-gray-900">
+                  {t('userDashboard.dataHubTitle')}
+                </h2>
+                <p className="text-[13px] text-gray-500 mt-0.5">
+                  {t('userDashboard.dataHubSubtitle')}
+                </p>
+              </div>
+              <div className="divide-y divide-gray-100">
+                {dataHubProducts.map((product) => (
+                  <div key={product.name} className="px-5 py-4">
+                    {/* Tags row */}
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                      <span
+                        className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${product.domainClass}`}
+                      >
+                        {product.domain}
+                      </span>
+                      {product.isOpen ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#166534]">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="10"
+                            height="10"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                          {t('userDashboard.statusOpen')}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#9a3412]">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="10"
+                            height="10"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect
+                              x="3"
+                              y="11"
+                              width="18"
+                              height="11"
+                              rx="2"
+                              ry="2"
+                            />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                          {t('userDashboard.statusLocked')}
+                        </span>
+                      )}
+                    </div>
+                    {/* Name + owner + action row */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <p className="text-[13px] font-semibold text-gray-900 flex-1 min-w-0 truncate mr-1">
+                        {product.name}
+                      </p>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-[12px] text-gray-400 hidden sm:inline">
+                          {product.owner}
+                        </span>
+                        {product.isOpen ? (
+                          <button className="px-3 py-1.5 text-[12px] font-medium text-[#0f7b6c] border border-[#0f7b6c] rounded-md hover:bg-[#f0fdf9] transition-colors whitespace-nowrap">
+                            {t('userDashboard.dataHubViewBtn')}
+                          </button>
+                        ) : (
+                          <button className="px-3 py-1.5 text-[12px] font-medium text-white bg-[#0f7b6c] rounded-md hover:bg-[#0d6b5e] transition-colors whitespace-nowrap">
+                            {t('userDashboard.dataHubRequestBtn')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {/* Owner visible only on mobile, below name */}
+                    <p className="sm:hidden text-[11px] text-gray-400 mt-1">
+                      {product.owner}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="px-6 py-4 text-center border-t border-gray-100">
+                <a
+                  href="#"
+                  className="text-[13.5px] font-medium text-[#5ca69e] hover:underline"
+                >
+                  {t('userDashboard.dataHubExplore')}
+                </a>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
 export default function Home() {
   const { t } = useTranslation();
   const { data: rolesData, isLoading: rolesLoading } = useGetUserRolesQuery();
@@ -1518,10 +2072,12 @@ export default function Home() {
   const isSuperAdmin = rolesData?.roles?.includes('super_admin');
   const isOrgAdmin = rolesData?.roles?.includes('organization_admin');
   const isTeamAdmin = rolesData?.roles?.includes('team_admin');
+  const isStandardUser = rolesData?.roles?.includes('standard_user');
 
   if (isSuperAdmin) return <SuperAdminDashboard />;
   if (isOrgAdmin) return <OrgAdminDashboard />;
   if (isTeamAdmin) return <TeamAdminDashboard />;
+  if (isStandardUser) return <StandardUserDashboard />;
 
   return (
     <Layout>

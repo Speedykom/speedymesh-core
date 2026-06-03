@@ -13,6 +13,8 @@ from utils.keycloak_auth import get_current_user_teams, get_keycloak_admin, get_
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
 from utils.decorators import team_org_membership_required
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 import logging
 import os
 import json
@@ -86,6 +88,16 @@ class DataContractViewSet(ViewSet):
     
     serializer_class = DataContractSerializer
     
+    @swagger_auto_schema(
+        operation_summary="List data contracts",
+        operation_description="Returns all data contracts. Supports optional `search_name` and `active` query params.",
+        tags=["Data Contracts"],
+        manual_parameters=[
+            openapi.Parameter('search_name', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Filter by name (case-insensitive)"),
+            openapi.Parameter('active', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="If set, returns only active contracts (latest 5)"),
+        ],
+        responses={200: DataContractSerializer(many=True)},
+    )
     @team_org_membership_required 
     def list(self, request):
         # Should be uncommented when filtering by team and data product is implemented
@@ -121,6 +133,15 @@ class DataContractViewSet(ViewSet):
         serializer = DataContractSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
+    @swagger_auto_schema(
+        operation_summary="Retrieve a data contract",
+        operation_description="Returns a specific data contract by ID, including the owner's email from Keycloak.",
+        tags=["Data Contracts"],
+        responses={
+            200: DataContractSerializer(),
+            404: "Data contract not found",
+        },
+    )
     @team_org_membership_required 
     def retrieve(self, request, pk=None):
         """Retrieve a specific DataContract by ID and fetch the owner's email from Keycloak"""
@@ -153,6 +174,23 @@ class DataContractViewSet(ViewSet):
         except DataContractModel.DoesNotExist:
             return Response({"error": "DataContract not found"}, status=status.HTTP_404_NOT_FOUND)
     
+    @swagger_auto_schema(
+        operation_summary="Check data contract name availability",
+        operation_description="Returns whether the given name is available (not already used by another data contract).",
+        tags=["Data Contracts"],
+        manual_parameters=[
+            openapi.Parameter('name', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True, description="Data contract name to check"),
+        ],
+        responses={
+            200: openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'valid': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                    'exists': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                }
+            ),
+        },
+    )
     @team_org_membership_required
     def check_name(self, request):
         """
@@ -168,6 +206,19 @@ class DataContractViewSet(ViewSet):
         exists = DataContractModel.objects.filter(name__iexact=name).exists()
         return Response({"valid": not exists, "exists": exists}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Update a data contract",
+        operation_description="Updates an existing data contract. Only the owner can update. Bumps the patch version and uploads a new YAML to MinIO.",
+        tags=["Data Contracts"],
+        request_body=DataContractSerializer,
+        responses={
+            200: openapi.Response(description="Data contract updated successfully"),
+            400: "Validation error",
+            401: "Unauthorized",
+            404: "Data contract not found",
+            500: "MinIO error",
+        },
+    )
     @team_org_membership_required 
     def update(self, request, pk=None):
         """Update an existing DataContract and update its YAML file in MinIO."""
@@ -245,6 +296,17 @@ class DataContractViewSet(ViewSet):
             logging.error(f"Failed to upload updated YAML to MinIO: {str(e)}")
             return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Delete a data contract",
+        operation_description="Deletes a data contract and all its YAML versions from MinIO. Only the owner can delete.",
+        tags=["Data Contracts"],
+        responses={
+            204: "Deleted successfully",
+            401: "Unauthorized",
+            404: "Data contract not found",
+            500: "Unexpected error",
+        },
+    )
     @team_org_membership_required 
     def destroy(self, request, pk=None):
         """Delete a DataContract and all its versions from MinIO"""
@@ -329,6 +391,19 @@ class DataContractViewSet(ViewSet):
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Create a data contract",
+        operation_description="Creates a new ODCS-compliant data contract in PostgreSQL and uploads its YAML to MinIO.",
+        tags=["Data Contracts"],
+        request_body=DataContractSerializer,
+        responses={
+            201: openapi.Response(description="Data contract created successfully"),
+            400: "Validation error",
+            401: "Authentication failed",
+            409: "Data contract name already exists",
+            500: "MinIO error",
+        },
+    )
     @team_org_membership_required 
     def create(self, request):
         """
@@ -460,6 +535,15 @@ class DataContractViewSet(ViewSet):
             return Response({"error": f"Failed to upload YAML to MinIO: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         
+    @swagger_auto_schema(
+        operation_summary="List YAML versions of a data contract",
+        operation_description="Lists all stored versions of the data contract's YAML file in MinIO.",
+        tags=["Data Contracts"],
+        responses={
+            200: openapi.Response(description="List of versions"),
+            500: "MinIO error",
+        },
+    )
     def list_versions(self, request, object_name):
         """
         List all versions of a specific DataContract YAML file in the MinIO bucket.
@@ -496,6 +580,17 @@ class DataContractViewSet(ViewSet):
                 {"status": "error", "message": f"Unable to fetch versions for {object_name}: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+    @swagger_auto_schema(
+        operation_summary="Get a specific YAML version",
+        operation_description="Fetches and validates the YAML content of a specific MinIO version of the data contract.",
+        tags=["Data Contracts"],
+        responses={
+            200: openapi.Response(description="YAML content for the version"),
+            400: "Version ID missing or invalid YAML",
+            404: "Data contract not found",
+            500: "MinIO error",
+        },
+    )
     def get_object_version(self, request, object_name, version_id, pk=None):
         """
         Get the content of a specific version of a DataContract YAML metadata file in MinIO.
@@ -568,6 +663,24 @@ class DataContractViewSet(ViewSet):
         except (ValueError, AttributeError):
             return (1, 0, 0) 
 
+    @swagger_auto_schema(
+        operation_summary="Roll back a data contract to a previous version",
+        operation_description="Restores the data contract to a specific MinIO version and updates the database accordingly.",
+        tags=["Data Contracts"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['version_id'],
+            properties={
+                'version_id': openapi.Schema(type=openapi.TYPE_STRING, description="MinIO version ID to roll back to"),
+            }
+        ),
+        responses={
+            200: "Rolled back successfully",
+            400: "Version ID missing or validation error",
+            404: "Data contract or version not found",
+            500: "MinIO or unexpected error",
+        },
+    )
     @team_org_membership_required
     def rollback(self, request, pk=None):
         """Roll back to a previous version of a DataContract"""
@@ -634,6 +747,21 @@ class DataContractViewSet(ViewSet):
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class MinioWebhookView(APIView):
+    @swagger_auto_schema(
+        operation_summary="MinIO webhook — trigger data contract validation",
+        operation_description="Receives MinIO bucket notifications. Triggers validation when a parquet or YAML file is uploaded.",
+        tags=["Data Contracts"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            description="MinIO S3 event notification payload"
+        ),
+        responses={
+            200: "Validation triggered",
+            400: "Invalid payload",
+            404: "Data product or contract not found",
+            500: "Unexpected error",
+        },
+    )
     def post(self, request):
         channel_layer = get_channel_layer()
         if not request.body:

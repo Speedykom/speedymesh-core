@@ -6,6 +6,8 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny
 from utils.keycloak_auth import get_keycloak_admin
 from django.conf import settings
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 #Api to create and list all roles
 class RoleApiView(APIView):
@@ -13,6 +15,12 @@ class RoleApiView(APIView):
     
     """_api view to get client roles_
     """
+    @swagger_auto_schema(
+        operation_summary="List realm roles",
+        operation_description="Returns all Keycloak realm roles.",
+        tags=["Roles"],
+        responses={200: openapi.Response(description="List of realm roles")},
+    )
     def get(self, request, *args, **kwargs):
         """
         Endpoint for listing to keycloak client role 
@@ -27,6 +35,22 @@ class RoleApiView(APIView):
     """
     API view to update Keycloak client role
     """
+    @swagger_auto_schema(
+        operation_summary="Update a realm role",
+        operation_description="Updates the name and/or description of the specified Keycloak client role.",
+        tags=["Roles"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'name': openapi.Schema(type=openapi.TYPE_STRING),
+                'description': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: "Role updated",
+            500: "Unable to update role",
+        },
+    )
     def put(self, request, *args, **kwargs):
         """
         Endpoint for updating keycloak client role 

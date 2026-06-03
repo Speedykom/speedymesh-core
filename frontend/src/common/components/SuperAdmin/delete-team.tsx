@@ -88,7 +88,7 @@ export default function DeleteTeamModal({
                   onClick={() => setIsOpen(false)}
                   className="px-6 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
                 >
-                  Cancel
+                  {t('adminModalsSidebars.cancelBtn')}
                 </button>
                 <button
                   onClick={() => {

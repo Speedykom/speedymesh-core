@@ -696,7 +696,7 @@ export const ProfileSettings = () => {
                           onClick={() => setChangePassword(false)}
                           className="bg-gray-200 hover:bg-gray-300 text-gray-700 border-0"
                         >
-                          Cancel
+                          {t('buttons.cancel')}
                         </Button>
                         <Button
                           type="submit"

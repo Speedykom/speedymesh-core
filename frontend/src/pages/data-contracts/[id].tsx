@@ -63,7 +63,10 @@ export default function ContractDetailsPage() {
     data: contract,
     error,
     isLoading,
-  } = useGetDataContractQuery(contractId || '', { skip: !contractId });
+    refetch,
+  } = useGetDataContractQuery(contractId || '', {
+    skip: !contractId,
+  });
 
   const owner = contract?.team.find(
     (member: TeamMember) => member.role === 'owner'
@@ -124,6 +127,10 @@ export default function ContractDetailsPage() {
     setDeleteInput('');
     setShowDeleteConfirmation(true);
   };
+  const closeEditForm = () => {
+    setShowEditForm(false);
+  };
+
   const closeDelete = () => {
     setDeleteInput('');
     setShowDeleteConfirmation(false);
@@ -221,7 +228,8 @@ export default function ContractDetailsPage() {
       {showEditForm ? (
         <EditDataContract
           panelState={showEditForm}
-          closePanel={() => setShowEditForm(false)}
+          closePanel={closeEditForm}
+          refetch={refetch}
         />
       ) : (
         <div className="min-h-full px-8 py-6 flex flex-col gap-6">

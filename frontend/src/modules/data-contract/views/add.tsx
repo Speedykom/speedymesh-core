@@ -54,7 +54,7 @@ const STEP_LABELS = [
 const STEP_META = [
   {
     icon: FileText,
-    title: 'Contract Details',
+    title: 'Data Contract Details',
     subtitle: 'Set the name, status and description of your data contract.',
   },
   {

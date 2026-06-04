@@ -26,6 +26,7 @@ from utils.generators import get_random_secret
 from django.conf import settings
 from django.http import HttpResponseBadRequest, HttpResponseServerError, HttpResponseNotFound
 from utils.keycloak_auth import get_keycloak_admin, is_user_active_admin, get_current_user_id
+from utils.audit_logger import audit_logger
 
 
 def homepage():
@@ -58,6 +59,15 @@ class UserListView(APIView):
         'POST': 'users:add'
     }
 
+    @swagger_auto_schema(
+        operation_summary="List all users",
+        operation_description="Returns all users from Keycloak. Requires admin role.",
+        tags=["Users"],
+        responses={
+            200: openapi.Response(description="List of users"),
+            403: "Forbidden — admin role required",
+        }
+    )
     def get(self, request, *args, **kwargs):
         """
         Endpoint for listing all users 
@@ -107,30 +117,35 @@ class UserListView(APIView):
             logging.error(f"failed to send welcome email: {str(e)}")
             return False
 
-    @swagger_auto_schema(request_body=openapi.Schema(
-        type=openapi.TYPE_OBJECT,
-        properties={
-            'firstName': openapi.Schema(type=openapi.TYPE_STRING),
-            'lastName': openapi.Schema(type=openapi.TYPE_STRING),
-            'username': openapi.Schema(type=openapi.TYPE_STRING),
-            'email': openapi.Schema(type=openapi.TYPE_STRING),
-            'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-            'emailVerified': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-            'currentLanguage': openapi.Schema(type=openapi.TYPE_STRING),
-            'code': openapi.Schema(type=openapi.TYPE_STRING),
-            'phone': openapi.Schema(type=openapi.TYPE_STRING),
-            'gender': openapi.Schema(type=openapi.TYPE_STRING),
-            'country': openapi.Schema(type=openapi.TYPE_STRING),
-            'role': openapi.Schema(
-                type=openapi.TYPE_OBJECT,
-                properties={
-                    'id': openapi.Schema(type=openapi.TYPE_STRING),
-                    'name': openapi.Schema(type=openapi.TYPE_STRING),
-                }
-            )
-        }
-    ))
-    
+    @swagger_auto_schema(
+        operation_summary="Create a new user",
+        operation_description="Creates a new user account in Keycloak.",
+        tags=["Users"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'firstName': openapi.Schema(type=openapi.TYPE_STRING),
+                'lastName': openapi.Schema(type=openapi.TYPE_STRING),
+                'username': openapi.Schema(type=openapi.TYPE_STRING),
+                'email': openapi.Schema(type=openapi.TYPE_STRING),
+                'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                'emailVerified': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                'currentLanguage': openapi.Schema(type=openapi.TYPE_STRING),
+                'code': openapi.Schema(type=openapi.TYPE_STRING),
+                'phone': openapi.Schema(type=openapi.TYPE_STRING),
+                'gender': openapi.Schema(type=openapi.TYPE_STRING),
+                'country': openapi.Schema(type=openapi.TYPE_STRING),
+                'role': openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'id': openapi.Schema(type=openapi.TYPE_STRING),
+                        'name': openapi.Schema(type=openapi.TYPE_STRING),
+                    }
+                )
+            }
+        ),
+        responses={201: "User created", 400: "Missing required fields"},
+    )
     def post(self, request, *args, **kwargs):
         """
         Endpoint for creating a new user 
@@ -211,6 +226,14 @@ class UserListView(APIView):
                 "password": generate_password
             }
 
+            audit_logger.log_event(
+                event_type='USER_INVITED',
+                resource_type='user',
+                resource_id=user_id,
+                request=request,
+                metadata={'email': form_data['email'], 'username': form_data['username']},
+            )
+
             email_sent = self.send_welcome_email(user, current_language)
             
             response_message = 'user created successfully'
@@ -245,6 +268,15 @@ class UserDetailView(APIView):
         'DELETE': 'users:delete'
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get a user",
+        operation_description="Returns details and roles for a specific Keycloak user by ID.",
+        tags=["Users"],
+        responses={
+            200: openapi.Response(description="User details"),
+            500: "Unable to retrieve user",
+        }
+    )
     def get(self, request, **kwargs):
         """
         Endpoint for getting information about a user 
@@ -259,21 +291,25 @@ class UserDetailView(APIView):
         except Exception as err:
             return Response({'errorMessage': 'Unable to retrieve the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    @swagger_auto_schema(request_body=openapi.Schema(
-        type=openapi.TYPE_OBJECT,
-        properties={
-            'firstName': openapi.Schema(type=openapi.TYPE_STRING),
-            'lastName': openapi.Schema(type=openapi.TYPE_STRING),
-            'email': openapi.Schema(type=openapi.TYPE_STRING),
-            'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
-            'code': openapi.Schema(type=openapi.TYPE_STRING),
-            "phone": openapi.Schema(type=openapi.TYPE_STRING),
-            "gender": openapi.Schema(type=openapi.TYPE_STRING),
-            "country": openapi.Schema(type=openapi.TYPE_STRING)
-        }
-    ))
-
-
+    @swagger_auto_schema(
+        operation_summary="Update a user",
+        operation_description="Updates user details or enables a user. If `enabled` is provided, only the enabled state is toggled.",
+        tags=["Users"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'firstName': openapi.Schema(type=openapi.TYPE_STRING),
+                'lastName': openapi.Schema(type=openapi.TYPE_STRING),
+                'email': openapi.Schema(type=openapi.TYPE_STRING),
+                'enabled': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                'code': openapi.Schema(type=openapi.TYPE_STRING),
+                'phone': openapi.Schema(type=openapi.TYPE_STRING),
+                'gender': openapi.Schema(type=openapi.TYPE_STRING),
+                'country': openapi.Schema(type=openapi.TYPE_STRING)
+            }
+        ),
+        responses={200: "User updated", 403: "Permission denied"},
+    )
     def put(self, request, *args, **kwargs):
         """
         Endpoint for updating a user 
@@ -303,6 +339,16 @@ class UserDetailView(APIView):
         except Exception as err:
             return Response({'errorMessage': 'Unable to update the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+    @swagger_auto_schema(
+        operation_summary="Archive, disable, or permanently delete a user",
+        operation_description="Routes to soft-delete (archive), disable, or permanent delete based on the URL suffix (`/delete-permanently` or `/disable`).",
+        tags=["Users"],
+        responses={
+            200: "Operation successful",
+            400: "User is an active admin and cannot be deleted",
+            500: "Internal server error",
+        }
+    )
     def delete(self, request, **kwargs):
         """
         Handle both soft delete and permanent delete based on URL
@@ -311,6 +357,8 @@ class UserDetailView(APIView):
             return self.delete_permanently(request, **kwargs)
         elif request.path.endswith('/disable'):
             return self.disable_user(request, **kwargs)
+        elif request.path.endswith('/enable'):
+            return self.enable_user(request, **kwargs)
         else:
             return self.soft_delete(request, **kwargs)
         
@@ -335,6 +383,11 @@ class UserDetailView(APIView):
                 'enabled': False
             }
             keycloak_admin.update_user(user_id, user_data)
+            audit_logger.log_user_deleted(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id, 'action': 'soft_delete'},
+            )
             return Response({'message': 'User archived successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to archive the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -357,17 +410,34 @@ class UserDetailView(APIView):
                 'enabled': False
             }
             keycloak_admin.update_user(user_id, user_data)
+            audit_logger.log_user_disabled(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id},
+            )
             return Response({'message': 'User disabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to disable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    def patch(self, request, **kwargs):
+    @swagger_auto_schema(
+        operation_summary="Enable a user",
+        operation_description="Re-enables a previously disabled Keycloak user.",
+        tags=["Users"],
+        responses={
+            200: "User enabled successfully",
+            500: "Unable to enable user",
+        }
+    )
+    def enable_user(self, request, **kwargs):
         try:
+            user_id = kwargs['id']
             keycloak_admin = get_keycloak_admin()
-            user_data = {
-                'enabled': True
-            }
-            keycloak_admin.update_user(kwargs['id'], user_data)
+            keycloak_admin.update_user(user_id, {'enabled': True})
+            audit_logger.log_user_enabled(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id},
+            )
             return Response({'message': 'User enabled successfully'}, status=status.HTTP_200_OK)
         except Exception as err:
             return Response({'errorMessage': 'Unable to enable the user. Error: {}'.format(str(err))}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -386,18 +456,22 @@ class UserDetailView(APIView):
                 }, status=status.HTTP_400_BAD_REQUEST)
             
             keycloak_admin = get_keycloak_admin()
-            
+
             keycloak_admin.delete_user(user_id)
-            
+            audit_logger.log_user_deleted(
+                target_user_id=user_id,
+                request=request,
+                metadata={'target_user_id': user_id, 'action': 'permanent_delete'},
+            )
             return Response(
-                {'message': 'User permanently deleted successfully'}, 
+                {'message': 'User permanently deleted successfully'},
                 status=status.HTTP_200_OK
             )
         except Exception as err:
             return Response(
-                {'errorMessage': 'Unable to permanently delete the user. Error: {}'.format(str(err))}, 
+                {'errorMessage': 'Unable to permanently delete the user. Error: {}'.format(str(err))},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )       
+            )
 
 class UserRolesView(APIView):
     """
@@ -413,12 +487,18 @@ class UserRolesView(APIView):
         'name': str
     }
 
-    @swagger_auto_schema(request_body=openapi.Schema(
-        type=openapi.TYPE_OBJECT,
-        properties={
-            'roles': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Items(openapi.TYPE_OBJECT))
-        }
-    ))
+    @swagger_auto_schema(
+        operation_summary="Update user client roles",
+        operation_description="Assigns Keycloak client roles to a specific user.",
+        tags=["Users"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'roles': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Items(openapi.TYPE_OBJECT))
+            }
+        ),
+        responses={200: "Roles assigned", 500: "Assignment failed"},
+    )
     def put(self, request, **kwargs):
         """
         Endpoint for updating the role of a user
@@ -432,6 +512,15 @@ class UserRolesView(APIView):
         except Exception as err:
             return Response({'errorMessage': 'Unable to assign roles to the user'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Get user roles",
+        operation_description="Returns the Keycloak client roles assigned to a specific user.",
+        tags=["Users"],
+        responses={
+            200: openapi.Response(description="List of roles"),
+            500: "Unable to retrieve roles",
+        }
+    )
     def get(self, request, **kwargs):
         """
         Endpoint for listing the roles of a user 
@@ -455,6 +544,16 @@ class UserAvatarView(APIView):
     }
     parser_classes = (MultiPartParser,)
 
+    @swagger_auto_schema(
+        operation_summary="Get user avatar",
+        operation_description="Returns the avatar image for a specific user from MinIO.",
+        tags=["Users"],
+        responses={
+            200: openapi.Response(description="Avatar image (binary)"),
+            404: "Avatar not found",
+            500: "Internal server error",
+        }
+    )
     def get(self, request, *args, **kwargs):
         """
         Endpoint for getting user avatar 
@@ -491,6 +590,16 @@ class UserAvatarView(APIView):
 
 
 
+    @swagger_auto_schema(
+        operation_summary="Upload user avatar",
+        operation_description="Uploads a new avatar image for a specific user to MinIO. Runs a virus scan before storing.",
+        tags=["Users"],
+        responses={
+            200: "Avatar uploaded successfully",
+            400: "Bad request or malicious file detected",
+            500: "Upload failed",
+        }
+    )
     def post(self, request, **kwargs):
         """
         Endpoint for uploading a user avatar

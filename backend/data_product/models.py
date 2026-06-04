@@ -183,7 +183,7 @@ class DataspacePublication(models.Model):
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.PENDING_APPROVAL
     )
-    policy_template_ref = models.CharField(max_length=255)
+    policy_template_ref = models.CharField(max_length=255, blank=True, default="")
     visibility = models.CharField(
         max_length=10, choices=Visibility.choices, default=Visibility.LISTED
     )
@@ -197,3 +197,6 @@ class DataspacePublication(models.Model):
                 name="unique_approved_publication_per_dataspace",
             )
         ]
+
+    def __str__(self):
+        return f"{self.data_product} -> {self.dataspace_id} ({self.status})"

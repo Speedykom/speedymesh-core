@@ -12,6 +12,8 @@ from django.http import JsonResponse
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from utils.policy_team_manager import PolicyTeamManager, auto_assign_existing_admins
 import logging
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +27,17 @@ class PolicyTeamView(APIView):
         "POST": "user:update"
     }
     
+    @swagger_auto_schema(
+        operation_summary="Get policy team information",
+        operation_description="Returns the policy team group and all its members with their roles. Requires super_admin.",
+        tags=["Policy Team"],
+        responses={
+            200: openapi.Response(description="Policy team and members"),
+            401: "Not authenticated",
+            403: "Forbidden — super admin only",
+            500: "Internal server error",
+        },
+    )
     def get(self, request):
         """
         Get policy team information and members
@@ -100,6 +113,17 @@ class PolicyTeamMigrationView(APIView):
         "POST": "user:update"
     }
     
+    @swagger_auto_schema(
+        operation_summary="Migrate existing admins to policy team",
+        operation_description="Adds all existing super admins and organization admins to the policy team group. Requires super_admin.",
+        tags=["Policy Team"],
+        responses={
+            200: openapi.Response(description="Migration results"),
+            401: "Not authenticated",
+            403: "Forbidden — super admin only",
+            500: "Migration failed",
+        },
+    )
     def post(self, request):
         """
         Migrate all existing super admins and organization admins to policy team
@@ -138,6 +162,18 @@ class PolicyTeamMemberView(APIView):
         "DELETE": "user:update"
     }
     
+    @swagger_auto_schema(
+        operation_summary="Remove a user from the policy team",
+        operation_description="Removes a user from the policy team group. The user must no longer hold admin privileges. Requires super_admin.",
+        tags=["Policy Team"],
+        responses={
+            200: "User removed from policy team",
+            400: "User still has admin privileges",
+            401: "Not authenticated",
+            403: "Forbidden",
+            500: "Internal server error",
+        },
+    )
     def delete(self, request, user_id):
         """
         Remove a user from policy team (protected operation)

@@ -1,5 +1,4 @@
 import Layout from '@/common/components/Dashboard/Layout';
-import 'diff2html/bundles/css/diff2html.min.css';
 import DifferenceViewer from '@/common/components/DataProductsView/DifferenceViewer';
 //import Link from 'next/link';
 import { useRouter } from 'next/router';

@@ -59,12 +59,8 @@ export const userApi = createApi({
     }),
     enableUser: builder.mutation<EnableResponse, string>({
       query: (id) => ({
-        url: `account/user/${id}/update`,
-        method: 'PUT',
-        body: { enabled: true },
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        url: `account/user/${id}/enable`,
+        method: 'DELETE',
       }),
       invalidatesTags: (result, error, id) => [{ type: 'User', id }],
     }),

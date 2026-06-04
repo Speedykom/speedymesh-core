@@ -99,17 +99,26 @@ class AccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="Request access to a data product",
         tags=["Access Requests"],
-        operation_description="Submit a request for access to a specific data product, either for the current user or their team.",
+        operation_description="Submit a request for access to a specific data product, either for the current user or their team. The access_scope field is always required, if you select 'TEAM', you must also provide selected_team and selected_team_name.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['dataproduct_id', 'access_scope', 'purpose'],
+            required=["dataproduct_id", "access_scope", "purpose"],
             properties={
-                'dataproduct_id': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
-                'access_scope': openapi.Schema(type=openapi.TYPE_STRING, enum=['SINGLE_USER', 'TEAM']),
-                'purpose': openapi.Schema(type=openapi.TYPE_STRING),
-                'selected_team': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
-                'selected_team_name': openapi.Schema(type=openapi.TYPE_STRING)
+                "dataproduct_id": openapi.Schema(type=openapi.TYPE_STRING, format="uuid", description="ID of the data product to request access for."),
+                "access_scope": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    enum=["SINGLE_USER", "TEAM"],
+                    description="Choose 'SINGLE_USER' to request access for yourself, or 'TEAM' to request for your team. This will appear as a dropdown."
+                ),
+                "purpose": openapi.Schema(type=openapi.TYPE_STRING, description="Purpose of the access request."),
+                "selected_team": openapi.Schema(type=openapi.TYPE_STRING, format="uuid", description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'."),
+                "selected_team_name": openapi.Schema(type=openapi.TYPE_STRING, description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'."),
             },
+            example={
+                "dataproduct_id": "123e4567-e89b-12d3-a456-426614174000",
+                "access_scope": "SINGLE_USER",
+                "purpose": "For analytics project"
+            }
         ),
         responses={
             200: "Access request sent successfully",

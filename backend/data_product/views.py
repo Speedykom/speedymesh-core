@@ -1,4 +1,7 @@
 import io
+import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -74,6 +77,77 @@ from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_d
 
 
 logger = logging.getLogger(__name__)
+DATALENS_HANDOFF_TTL = timedelta(minutes=15)
+
+
+def _b64url_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _sign_datalens_payload(payload: dict, secret: str) -> str:
+    payload_json = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    payload_part = _b64url_encode(payload_json)
+    signature = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
+    return f"{payload_part}.{_b64url_encode(signature)}"
+
+
+def _compact_datalens_user_context(current_user: dict) -> dict:
+    if not current_user:
+        return {}
+    return {
+        "id": str(current_user.get("id") or ""),
+        "username": current_user.get("username") or current_user.get("preferred_username") or "",
+        "email": current_user.get("email") or "",
+        "name": current_user.get("name") or "",
+    }
+
+
+def _build_datalens_launch_payload(
+    *,
+    data_product: DataProduct,
+    current_user: dict,
+    bucket_name: str,
+    object_key: str,
+    source_url: str,
+    stat: object,
+    expires_at: int,
+) -> dict:
+    user_context = _compact_datalens_user_context(current_user)
+    organization_name = str(data_product.organization or "")
+    last_modified = getattr(stat, "last_modified", None)
+    payload = {
+        "data_product_id": str(data_product.id),
+        "data_product_name": data_product.name,
+        "data_product_organization": organization_name,
+        "table_name": data_product.name,
+        "bucket": bucket_name,
+        "object_key": object_key,
+        "source_object_key": object_key,
+        "source_url": source_url,
+        "size": getattr(stat, "size", None),
+        "last_modified": last_modified.isoformat() if last_modified else None,
+        "user_id": user_context.get("id"),
+        "username": user_context.get("username"),
+        "email": user_context.get("email"),
+        "name": user_context.get("name"),
+        "user": user_context,
+        "organization": {
+            "id": organization_name,
+            "name": organization_name,
+        },
+        "data_product": {
+            "id": str(data_product.id),
+            "name": data_product.name,
+            "organization": organization_name,
+            "object_key": object_key,
+            "source_object_key": object_key,
+        },
+        "exp": expires_at,
+        "nonce": secrets.token_urlsafe(16),
+    }
+    return payload
+
+
 class AirflowInstance:
     url = os.getenv("AIRFLOW_API")
     username = os.getenv("AIRFLOW_USER")
@@ -265,7 +339,8 @@ class DataProductViewSet(ViewSet):
             current_user = get_current_user(request)
             if current_user is None:
                 return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
-            if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            can_view_data_product = user_has_dp_permission(request, pk, DataProductScope.VIEW)
+            if not can_view_data_product:
                 return Response(
                     {"message": "Unauthorized"},
                     status=status.HTTP_403_FORBIDDEN
@@ -379,6 +454,22 @@ class DataProductViewSet(ViewSet):
             logger.exception("Unexpected error in preview endpoint")
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Check data product name availability",
+        operation_description="Returns whether the given name is valid and available.",
+        tags=["Data Products"],
+        manual_parameters=[
+            openapi.Parameter('name', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True, description="Name to check"),
+        ],
+        responses={200: openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'valid': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                'exists': openapi.Schema(type=openapi.TYPE_BOOLEAN),
+                'message': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        )},
+    )
     @team_org_membership_required
     def check_name(self, request):
         """
@@ -527,6 +618,22 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    @swagger_auto_schema(
+        operation_summary="Batch fetch DAG run status",
+        operation_description="Returns the latest Airflow DAG run state for each named data product.",
+        tags=["Data Products"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['names'],
+            properties={
+                'names': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING), description="List of data product names (DAG IDs)"),
+            }
+        ),
+        responses={200: openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'statuses': openapi.Schema(type=openapi.TYPE_OBJECT)}
+        )},
+    )
     @action(detail=False, methods=["post"], url_path="batch-dag-status")
     @team_org_membership_required
     def batch_dag_status(self, request):
@@ -582,6 +689,153 @@ class DataProductViewSet(ViewSet):
     
     def _parquet_object_key(self, dp: DataProduct) -> str:
         return f"{dp.owner_id}/{dp.name}/{dp.name}.parquet"
+
+    @swagger_auto_schema(
+        operation_summary="Create a SpeedyMesh DataLens launch session",
+        tags=["Data Products"],
+        responses={200: "Launch payload returned", 403: "Unauthorized", 404: "No data"},
+        security=[{"Bearer": []}],
+    )
+    @team_org_membership_required
+    def datalens_launch(self, request, pk=None):
+        try:
+            if os.getenv("DATA_LENS_ENABLED", "0").lower() not in ("1", "true", "yes"):
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATALENS_DISABLED",
+                        "message": "SpeedyMesh Data Lens is disabled for this deployment.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            current_user = get_current_user(request)
+            if current_user is None:
+                return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
+            if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "UNAUTHORIZED",
+                        "message": "You do not have permission to analyze this data product in DataLens.",
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            try:
+                dp = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATA_PRODUCT_NOT_FOUND",
+                        "message": "Data product not found.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
+            object_key = self._parquet_object_key(dp)
+
+            try:
+                stat = client.stat_object(bucket_name, object_key)
+            except S3Error as e:
+                code = getattr(e, "code", "") or ""
+                if code in ("NoSuchKey", "NoSuchObject", "NotFound"):
+                    return Response(
+                        {
+                            "status": "error",
+                            "code": "NO_DATA",
+                            "message": "No available data was found for this data product.",
+                            "object_key": object_key,
+                        },
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+                logger.error("MinIO error during DataLens launch: %s", str(e), exc_info=True)
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "STORAGE_ERROR",
+                        "message": "DataLens could not access the data product storage.",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            if not stat.size or stat.size <= 0:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "NO_DATA",
+                        "message": "The data product output is empty, so DataLens cannot be opened for it yet.",
+                        "object_key": object_key,
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            try:
+                source_url = client.presigned_get_object(bucket_name, object_key, expires=DATALENS_HANDOFF_TTL)
+            except S3Error:
+                logger.error("Failed to create DataLens presigned URL", exc_info=True)
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "PRESIGN_FAILED",
+                        "message": "DataLens could not prepare a secure data handoff URL.",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            expires_at = int((timezone.now() + DATALENS_HANDOFF_TTL).timestamp())
+            payload = _build_datalens_launch_payload(
+                data_product=dp,
+                current_user=current_user,
+                bucket_name=bucket_name,
+                object_key=object_key,
+                source_url=source_url,
+                stat=stat,
+                expires_at=expires_at,
+            )
+
+            secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
+            if not secret:
+                secret = "REDACTED"
+
+            launch_token = _sign_datalens_payload(payload, secret)
+            data_lens_base_url = (
+                os.getenv("DATA_LENS_PUBLIC_URL")
+                or os.getenv("FRONTEND_NEXT_PUBLIC_DATA_LENS_URL")
+                or ""
+            ).strip()
+            launch_url = ""
+            if data_lens_base_url:
+                separator = "&" if "?" in data_lens_base_url else "?"
+                launch_url = f"{data_lens_base_url}{separator}speedymesh_launch={launch_token}"
+
+            return Response(
+                {
+                    "status": "success",
+                    "launch_token": launch_token,
+                    "launch_url": launch_url,
+                    "expires_at": expires_at,
+                    "data_product": {
+                        "id": str(dp.id),
+                        "name": dp.name,
+                        "version": dp.version,
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+        except Exception as e:
+            logger.error("Unexpected DataLens launch error: %s", str(e), exc_info=True)
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_LAUNCH_FAILED",
+                    "message": "DataLens launch failed unexpectedly.",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         
     @swagger_auto_schema(
         operation_summary="Check if the data product has a non-empty Parquet file",
@@ -634,6 +888,18 @@ class DataProductViewSet(ViewSet):
             logger.error(f"Unexpected error in has-data: {str(e)}", exc_info=True)
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
+    @swagger_auto_schema(
+        operation_summary="Create a data product",
+        operation_description="Creates a new data product, uploads a YAML to MinIO, and provisions Keycloak resources.",
+        tags=["Data Products"],
+        request_body=DataProductSerializer,
+        responses={
+            201: DataProductSerializer(),
+            400: "Validation error or name already exists",
+            401: "Not authenticated",
+            500: "MinIO error",
+        },
+    )
     @team_org_membership_required
     def create(self, request):
         current_user = get_current_user(request)
@@ -738,6 +1004,20 @@ class DataProductViewSet(ViewSet):
         trigger_notify_users_of_data_product_creation(data_product, current_user, self.notification_service)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @swagger_auto_schema(
+        operation_summary="Update a data product",
+        operation_description="Updates an existing data product. Bumps the patch version and re-uploads the YAML to MinIO.",
+        tags=["Data Products"],
+        request_body=DataProductSerializer,
+        responses={
+            200: DataProductSerializer(),
+            400: "Invalid access type transition",
+            401: "Not authenticated",
+            403: "Insufficient permissions",
+            404: "Data product not found",
+            500: "Unexpected error",
+        },
+    )
     @team_org_membership_required
     def update(self, request, pk=None):
         """Update an existing DataProduct"""
@@ -823,6 +1103,18 @@ class DataProductViewSet(ViewSet):
 
         return Response(DataProductSerializer(updated_product).data, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Delete a data product",
+        operation_description="Deletes a data product and cleans up Airflow, Druid, Superset, and MinIO resources. Only private or team-only products can be deleted.",
+        tags=["Data Products"],
+        responses={
+            204: "Deleted successfully",
+            401: "Not authenticated",
+            403: "Forbidden",
+            404: "Data product not found",
+            500: "Deletion failed",
+        },
+    )
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
@@ -939,6 +1231,16 @@ class DataProductViewSet(ViewSet):
             logger.error(f"Deletion process failed: {str(e)}", exc_info=True)
             return Response({"error": f"Deletion failed: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="List YAML versions of a data product",
+        operation_description="Lists all MinIO versions of the data product's YAML metadata file.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="List of YAML versions"),
+            400: "Invalid object name",
+            500: "MinIO error",
+        },
+    )
     def list_object_versions(self, request, object_name, pk=None):
         """
         List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.
@@ -1029,6 +1331,16 @@ class DataProductViewSet(ViewSet):
             except Exception as e:
                 return {"error": f"Validation failed: {str(e)}"}
 
+    @swagger_auto_schema(
+        operation_summary="Get a specific YAML version of a data product",
+        operation_description="Fetches and validates the YAML content of a specific MinIO version of the data product metadata.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="YAML content"),
+            404: "Data product not found",
+            500: "MinIO error",
+        },
+    )
     def get_object_version(self, request, object_name, version_id, pk=None):
         """
         Get the content of a specific version of a Data Product YAML metadata representation.
@@ -1083,6 +1395,12 @@ class DataProductViewSet(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    @swagger_auto_schema(
+        operation_summary="Get all data product permissions for current user",
+        operation_description="Returns the list of data products and their permission scopes for the currently authenticated user.",
+        tags=["Data Products"],
+        responses={200: openapi.Response(description="List of permission objects")},
+    )
     def get_user_data_products_permissions(self, request):
         """
         Get the list of data products the user has access to
@@ -1090,6 +1408,15 @@ class DataProductViewSet(ViewSet):
         dps = [dp.to_dict() for dp in get_user_dp_permissions(request)]
         return Response(dps, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Get current user's permissions on a specific data product",
+        operation_description="Returns the permission scopes the current user has on the specified data product.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="Permission object"),
+            404: "No access to this data product",
+        },
+    )
     def get_data_product_permissions(self, request, pk=None):
         """
         Get the list of data products the user has access to
@@ -1100,6 +1427,7 @@ class DataProductViewSet(ViewSet):
         dp = dps[0].to_dict()
         return Response(dp, status=status.HTTP_200_OK)
 
+    
 # Endpoint for listing data products that the user have access_to
 # This endpoint will be used at a later stage
 # def list(self, request):
@@ -1119,6 +1447,16 @@ class DataProductAccessViewSet(ViewSet):
     ViewSet for managing DataProduct objects in DB.
     """
 
+    @swagger_auto_schema(
+        operation_summary="Get authorized entities for a data product",
+        operation_description="Returns all users and groups that have viewer or editor access to the specified data product.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="Authorized users and groups"),
+            400: "Data product not found",
+            401: "Not authenticated",
+        },
+    )
     def get_authorized_entities(self, request, pk=None):
 
         current_user = get_current_user(request)
@@ -1163,6 +1501,15 @@ def lists_merge(view, edit):
     return final_list
 
 class UsersAccessOnDataProductView(APIView):
+    @swagger_auto_schema(
+        operation_summary="List users with access to a data product",
+        operation_description="Returns all users and their assigned roles on a specific data product.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="List of users with roles"),
+            500: "Internal server error",
+        },
+    )
     def get(self, request, pk=None):
         """
         Retrieve the list of users with acess rights on a specific DataProduct
@@ -1178,6 +1525,19 @@ class UsersAccessOnDataProductView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class ValidationResultsView(APIView):
+    @swagger_auto_schema(
+        operation_summary="Get validation results for a data product",
+        operation_description="Returns the latest validation result(s) for a data product. Pass `history=true` to get multiple results (up to `limit`).",
+        tags=["Data Products"],
+        manual_parameters=[
+            openapi.Parameter('history', openapi.IN_QUERY, type=openapi.TYPE_BOOLEAN, description="Return multiple results"),
+            openapi.Parameter('limit', openapi.IN_QUERY, type=openapi.TYPE_INTEGER, description="Max results to return (1-50, default 10)"),
+        ],
+        responses={
+            200: ValidationResultSerializer(many=True),
+            400: "Invalid parameters",
+        },
+    )
     def get(self, request, pk):
         if not pk:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
@@ -1227,6 +1587,22 @@ class DataProductTokenViewSet(ViewSet):
             return None
 
 
+    @swagger_auto_schema(
+        operation_summary="Create an access token for a data product",
+        operation_description="Creates a time-limited download token (24 h) for a specific data product's Parquet file.",
+        tags=["Data Products"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'token_name': openapi.Schema(type=openapi.TYPE_STRING, description="Label for the token"),
+            }
+        ),
+        responses={
+            201: AccessTokenSerializer(),
+            403: "Invalid API key",
+            404: "Data product or file not found",
+        },
+    )
     def create(self, request, *args, **kwargs):
         "create an access token to share a data product with one click"
         api_key = request.query_params.get("key")
@@ -1272,6 +1648,12 @@ class DataProductTokenViewSet(ViewSet):
         serializer = AccessTokenSerializer(access_token)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @swagger_auto_schema(
+        operation_summary="List access tokens for a data product",
+        operation_description="Returns all access tokens created for a specific data product.",
+        tags=["Data Products"],
+        responses={200: AccessTokenSerializer(many=True)},
+    )
     def list(self, request, *args, **kwargs):
         "list access tokens for shared products by product ID"
         data_product_id = kwargs.get('data_product_id')
@@ -1287,6 +1669,17 @@ class DataProductTokenViewSet(ViewSet):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
+    @swagger_auto_schema(
+        operation_summary="Download data product via token (public)",
+        operation_description="Public endpoint to download a data product's Parquet file using a valid, non-expired token.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="File download (binary)"),
+            401: "Token expired",
+            404: "Token or file not found",
+            500: "Download failed",
+        },
+    )
     @action(detail=False, methods=['get'], url_path='download/(?P<token>[^/.]+)')
     @permission_classes([AllowAny])
     def download(self, request, token=None):
@@ -1358,6 +1751,23 @@ class DataProductTokenViewSet(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+    @swagger_auto_schema(
+        operation_summary="Generate a shareable download link",
+        operation_description="Returns a full download URL for an existing access token, along with its expiry and name.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'download_link': openapi.Schema(type=openapi.TYPE_STRING),
+                    'expires_at': openapi.Schema(type=openapi.TYPE_STRING, format='date-time'),
+                    'token_name': openapi.Schema(type=openapi.TYPE_STRING),
+                }
+            ),
+            401: "Token expired",
+            404: "Token not found",
+        },
+    )
     @action(detail=False, methods=['get'], url_path='generate-link/(?P<token_id>[^/.]+)')
     def generate_download_link(self, request, token_id=None):
         """
@@ -1414,6 +1824,18 @@ class DataProductExposureViewSet(ViewSet):
         except S3Error:
             return None
 
+    @swagger_auto_schema(
+        operation_summary="Expose a data product publicly",
+        operation_description="Creates a public access link for the data product's Parquet file. Existing active exposures are deactivated.",
+        tags=["Data Products"],
+        request_body=ExposedDataProductSerializer,
+        responses={
+            201: ExposedDataProductSerializer(),
+            403: "Invalid API key",
+            404: "Data product or file not found",
+            409: "Already exposed",
+        },
+    )
     def create(self, request, data_product_id=None):
         api_key = request.query_params.get("key")
         if api_key != "test123":
@@ -1456,6 +1878,12 @@ class DataProductExposureViewSet(ViewSet):
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @swagger_auto_schema(
+        operation_summary="List exposures for a data product",
+        operation_description="Returns all public exposures (active and inactive) for a specific data product.",
+        tags=["Data Products"],
+        responses={200: ExposedDataProductSerializer(many=True)},
+    )
     def list(self, request, data_product_id=None):
         if not data_product_id:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
@@ -1464,6 +1892,15 @@ class DataProductExposureViewSet(ViewSet):
         serializer = ExposedDataProductSerializer(exposures, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Revoke a public data product exposure",
+        operation_description="Revokes and deletes a specific public exposure token, immediately cutting off access.",
+        tags=["Data Products"],
+        responses={
+            200: "Access revoked successfully",
+            404: "Token not found",
+        },
+    )
     def revoke_access(self, request, token=None):
         try:
             exposure = ExposedDataProduct.objects.get(token_value=token)
@@ -1516,6 +1953,16 @@ class PublicDataProductViewSet(ViewSet):
         else:
             raise ValueError(f"Unsupported format: {output_format}")
 
+    @swagger_auto_schema(
+        operation_summary="Retrieve public data product metadata",
+        operation_description="Public endpoint. Returns metadata and download URLs for a data product exposed via a token.",
+        tags=["Data Products"],
+        responses={
+            200: openapi.Response(description="File metadata and download links"),
+            403: "Access expired or revoked",
+            404: "Invalid token",
+        },
+    )
     def retrieve(self, request, token=None):
         try:
             exposure = ExposedDataProduct.objects.get(token_value=token)

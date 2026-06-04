@@ -10,6 +10,8 @@ from rest_framework.permissions import AllowAny
 from keycloak import KeycloakPostError
 from core.keycloak_impersonation import get_auth_token
 from utils.decorators import team_org_membership_required
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 log = logging.getLogger("SupersetAPI")
 
 class SupersetAPI(APIView):
@@ -28,6 +30,12 @@ class ListDashboardsAPI(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="List Superset dashboards",
+        operation_description="Returns all Superset dashboards. Supports optional `query` path param to filter by title.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="List of dashboards")},
+    )
     @team_org_membership_required
     def get(self, request, query=None):
         """
@@ -68,6 +76,12 @@ class ListChartsAPI(SupersetAPI):
         "GET": "chart:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="List Superset charts",
+        operation_description="Returns all Superset charts. Supports optional `query` path param to filter by slice name.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="List of charts")},
+    )
     @team_org_membership_required
     def get(self, request, query=None):
         """
@@ -104,6 +118,16 @@ class EnableEmbed(SupersetAPI):
         "POST": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Enable Superset dashboard embed",
+        operation_description="Enables embedding for a Superset dashboard by UID. Sets the allowed domains from the environment config.",
+        tags=["Superset"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'uid': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard UID")},
+        ),
+        responses={200: openapi.Response(description="Embed config")},
+    )
     @team_org_membership_required
     def post(self, request):
         """
@@ -140,6 +164,12 @@ class GetEmbeddable(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get embeddable Superset dashboard",
+        operation_description="Returns the embed configuration for a specific Superset dashboard by ID.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="Embed config")},
+    )
     @team_org_membership_required
     def get(self, request, *args, **kwargs):
         """
@@ -158,6 +188,17 @@ class GetThumbnail(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get dashboard thumbnail",
+        operation_description="Returns the thumbnail image for a Superset dashboard. Triggers generation if none exists.",
+        tags=["Superset"],
+        responses={
+            200: openapi.Response(description="Thumbnail image (streaming)"),
+            202: "Thumbnail generation in progress",
+            204: "Dashboard has no charts",
+            500: "Internal server error",
+        },
+    )
     @team_org_membership_required
     def get(self, request, *args, **kwargs):
         """
@@ -241,6 +282,12 @@ class GetFavoriteStatus(SupersetAPI):
         "GET": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get dashboard favorite status",
+        operation_description="Returns the favorite status for a list of dashboard IDs for the current user.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="Favorite status results"), 400: "No dashboards provided"},
+    )
     @team_org_membership_required
     def get(self, request, query=None):
         """
@@ -264,6 +311,16 @@ class AddFavorite(SupersetAPI):
         "POST": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Add dashboard to favorites",
+        operation_description="Adds a Superset dashboard to the current user's favorites.",
+        tags=["Superset"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'id': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+        ),
+        responses={200: openapi.Response(description="Favorite added")},
+    )
     @team_org_membership_required
     def post(self, request):
         """
@@ -298,6 +355,16 @@ class RemoveFavorite(SupersetAPI):
         "DELETE": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Remove dashboard from favorites",
+        operation_description="Removes a Superset dashboard from the current user's favorites.",
+        tags=["Superset"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'id': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+        ),
+        responses={200: openapi.Response(description="Favorite removed")},
+    )
     @team_org_membership_required
     def delete(self, request):
         """
@@ -331,6 +398,16 @@ class GuestTokenApi(SupersetAPI):
         "POST": "dashboard:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get Superset guest token",
+        operation_description="Returns a Superset guest token for embedding a dashboard (uses configured guest user credentials).",
+        tags=["Superset"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'id': openapi.Schema(type=openapi.TYPE_STRING, description="Dashboard ID")},
+        ),
+        responses={200: openapi.Response(description="Guest token")},
+    )
     @team_org_membership_required
     def post(self, request):
         """
@@ -370,6 +447,12 @@ class CsrfTokenApi(SupersetAPI):
         AllowAny,
     ]
 
+    @swagger_auto_schema(
+        operation_summary="Get Superset CSRF token",
+        operation_description="Returns a Superset CSRF token for making authenticated requests from the frontend.",
+        tags=["Superset"],
+        responses={200: openapi.Response(description="CSRF token")},
+    )
     @team_org_membership_required
     def get(self, request):
         """

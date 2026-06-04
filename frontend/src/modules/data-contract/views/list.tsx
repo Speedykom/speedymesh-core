@@ -87,7 +87,7 @@ export default function DataContractsList() {
         </h3>
         <p className="text-gray-600 mb-6 max-w-md mx-auto">
           {searchQuery
-            ? t('dataContract.noSearchResults', { searchQuery })
+            ? t('dataContract.noSearchResults', { searchTerm: searchQuery })
             : t('dataContract.getStartedCreating')}
         </p>
         {!searchQuery && (

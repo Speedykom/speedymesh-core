@@ -149,6 +149,9 @@
       "passwordMinLength": "Password must be at least {{count}} characters long.",
       "required": "This field is required",
       "invalidUsername": "Property username can only contain letters, numbers, and underscores."
+    },
+    "edit": {
+      "teamOnlyToPrivateNotAllowed": "You cannot change a Team Only data product to Private. Only change to Public is allowed."
     }
   },
   "addOrgSidebar": {
@@ -245,6 +248,7 @@
   },
   "adminModalsSidebars": {
     "btnDel": "Delete",
+    "cancelBtn": "Cancel",
     "confirmDel": "Confirm Deletion",
     "countryLabel": "Country",
     "createBtn": "Create",
@@ -563,6 +567,7 @@
         "invalidObjectOrPropertyName": "Name must start with a letter or underscore and contain only alphanumeric characters or underscores.",
         "invalidString": "Field {{fieldName}} must be a string in row {{rowIndex}}.",
         "nameEmpty": "Name cannot be empty.",
+        "nameTooLong": "The maximum allowed length for the data contract name is {{max}} characters.",
         "nameExists": "Data Contract name is already taken. Please choose a different name.",
         "primaryKeyConstraintViolation": "Field {{fieldName}} must be a unique primary key but has duplicate value \"{{value}}\" in rows {{rows}}.",
         "primaryKeyMissing": "Field {{fieldName}} is a primary key but missing or empty in row {{rowIndex}}.",
@@ -667,7 +672,9 @@
       "deleteDataContractSuccess": "Data contract deleted successfully.",
       "deleteDataContractError": "Error deleting data contract",
       "confirmDel": "Confirm Deletion",
-      "textDel": "Are you sure you want to delete this item? This action cannot be undone."
+      "textDel": "Are you sure you want to delete this item? This action cannot be undone.",
+      "btnDel": "Delete",
+      "cancelBtn": "Cancel"
     },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
@@ -750,6 +757,15 @@
     "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
   },
   "dataProduct": {
+    "status": {
+      "success": "Success",
+      "running": "Running",
+      "queued": "Queued",
+      "pending": "Pending",
+      "failed": "Failed",
+      "error": "Error",
+      "unknown": "Unknown"
+    },
     "add": {
       "accessType": "Access Type",
       "addNewTag": "Add New Tag",
@@ -1027,12 +1043,17 @@
     "6": "Saturday"
   },
   "differenceViewer": {
+    "addedLines": "{{count}} added",
     "changes": "Changes",
     "diffLabel": "The changes are based on the YAML.",
+    "loadError": "Unable to load the YAML versions for comparison.",
+    "noYamlChanges": "No YAML changes were found between these versions.",
+    "removedLines": "{{count}} removed",
     "source": "Source",
     "sourceLabel": "The previous version",
     "target": "Target",
-    "targetLabel": "The selected version"
+    "targetLabel": "The selected version",
+    "versionNotFound": "The selected version could not be found."
   },
   "editOrgSidebar": {
     "editOrgLabel": "Edit Organization",
@@ -1569,6 +1590,7 @@
     "teamsLabel": "Creation Date"
   },
   "topbar": {
+    "homeTitle": "Speedymesh Data Space Framework",
     "accessRequests": "Access Requests",
     "admin": "Admin",
     "appAccounts": "App Accounts",
@@ -1585,7 +1607,8 @@
     "searchDataProducts": "Search for data products by name",
     "supersetDashboards": "Superset Dashboards",
     "user": "User",
-    "yourProfile": "Your Profile"
+    "yourProfile": "Your Profile",
+    "settings": "Settings"
   },
   "transformModal": {
     "apply": "Apply",
@@ -1603,6 +1626,7 @@
     "uploadSuccess": "Profile picture uploaded successfully"
   },
   "user": {
+    "Profile": "Profile",
     "actions": "Actions",
     "active": "Active",
     "basicInformation": "Basic Information",
@@ -1751,6 +1775,7 @@
       "roleLabel": "Role",
       "sending": "Sending...",
       "errorSend": "Failed to send invitation. Please try again.",
+      "errorEmailExists": "An account with this email address already exists.",
       "orgLabel": "Select Organisation",
       "orgPlaceholder": "Choose an organisation...",
       "noOrgsAvailable": "No organisations without an admin",
@@ -1763,13 +1788,17 @@
       "langEN": "English",
       "langFR": "French",
       "cancel": "Cancel",
-      "send": "Send Invitation"
+      "send": "Send Invitation",
+      "creatingOrg": "Creating...",
+      "errorOrgExists": "An organisation with this name already exists.",
+      "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "orgRequired": "Please select or create an organisation for this Organisation Admin."
     },
     "successModal": {
-      "title": "User Invited!",
-      "descriptionStart": "User",
-      "descriptionEnd": "has been successfully created.",
-      "viewUser": "View User"
+      "title": "Invitation Sent Successfully",
+      "descriptionStart": "An invitation has been successfully sent to",
+      "descriptionEnd": "",
+      "viewUser": "View User Invitation"
     },
     "enableModal": {
       "title": "Enable User",
@@ -1834,6 +1863,7 @@
     "legendOrganisations": "organisations",
     "legendUsers": "users",
     "legendProducts": "products",
+    "legendDataProducts": "data products",
     "monthJan": "Jan",
     "monthFeb": "Feb",
     "monthMar": "Mar",
@@ -1858,7 +1888,11 @@
       "TEAM_ADMIN_INVITED": "Team Admin Invited",
       "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Team Admin Account Activated",
       "USER_DEACTIVATED": "User Deactivated",
-      "USER_REACTIVATED": "User Re-enabled"
+      "USER_REACTIVATED": "User Re-enabled",
+      "INVITATION_ACCEPTED": "Invitation Accepted",
+      "USER_DISABLED": "User Disabled",
+      "USER_ENABLED": "User Re-enabled",
+      "USER_DELETED": "User Deleted"
     }
   },
   "orgDashboard": {

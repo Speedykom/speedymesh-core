@@ -7,9 +7,6 @@ from .env import *
 
 logger = logging.getLogger(__name__)
 
-JWT_ALGORITHM = "RS256"
-
-
 def kc_tls_verify():
     """
     Determine TLS verification settings for Keycloak connections.

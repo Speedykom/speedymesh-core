@@ -4,6 +4,8 @@ from django.db import models
 from django.utils.timezone import now
 from datetime import timedelta
 
+INVITATION_EXPIRY_DAYS = 30
+
 
 class UserInvitation(models.Model):
     STATUS_PENDING = 'pending'
@@ -42,7 +44,7 @@ class UserInvitation(models.Model):
         if not self.token:
             self.token = secrets.token_urlsafe(32)
         if not self.expires_at:
-            self.expires_at = now() + timedelta(days=30)
+            self.expires_at = now() + timedelta(days=INVITATION_EXPIRY_DAYS)
         super().save(*args, **kwargs)
 
     def is_expired(self):

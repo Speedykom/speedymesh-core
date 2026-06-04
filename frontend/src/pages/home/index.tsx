@@ -304,6 +304,26 @@ const EVENT_META: Record<string, { color: string; icon: React.ReactNode }> = {
       </svg>
     ),
   },
+  INVITATION_ACCEPTED: {
+    color: '#10b981',
+    icon: (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <polyline points="16 11 18 13 22 9" />
+      </svg>
+    ),
+  },
   TEAM_CREATED: {
     color: '#5ca69e',
     icon: (
@@ -367,6 +387,44 @@ const EVENT_META: Record<string, { color: string; icon: React.ReactNode }> = {
       </svg>
     ),
   },
+  USER_DISABLED: {
+    color: '#f59e0b',
+    icon: (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="m4.9 4.9 14.2 14.2" />
+      </svg>
+    ),
+  },
+  USER_ENABLED: {
+    color: '#10b981',
+    icon: (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    ),
+  },
   USER_DEACTIVATED: {
     color: '#ef4444',
     icon: (
@@ -407,7 +465,36 @@ const EVENT_META: Record<string, { color: string; icon: React.ReactNode }> = {
       </svg>
     ),
   },
+  USER_DELETED: {
+    color: '#ef4444',
+    icon: (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M3 6h18" />
+        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      </svg>
+    ),
+  },
 };
+
+const SUPER_ADMIN_EVENT_TYPES = new Set([
+  'ORGANIZATION_CREATED',
+  'USER_INVITED',
+  'INVITATION_ACCEPTED',
+  'USER_DISABLED',
+  'USER_ENABLED',
+  'USER_DELETED',
+]);
 
 const DEFAULT_EVENT_META = {
   color: '#9ca3af',
@@ -629,7 +716,9 @@ function SuperAdminDashboard() {
     }));
   }, [monthly?.series]);
 
-  const activities: ActivityItem[] = activityData?.activities ?? [];
+  const activities: ActivityItem[] = (activityData?.activities ?? []).filter(
+    (a) => SUPER_ADMIN_EVENT_TYPES.has(a.event_type)
+  );
 
   return (
     <Layout>
@@ -987,6 +1076,7 @@ function OrgAdminDashboard() {
               </div>
             </motion.div>
 
+            {/* Pending Invitations */}
             <motion.div
               variants={cardItem}
               whileHover={{ y: -3, transition: { duration: 0.2 } }}
@@ -1127,3 +1217,4 @@ export default function Home() {
     </Layout>
   );
 }
+

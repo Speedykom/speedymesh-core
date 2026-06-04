@@ -690,7 +690,7 @@
     },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
-    "noContractsFoundMessage": "No contracts found",
+    "noContractsFoundMessage": "No data contracts found",
     "noQualityChecks": "No quality checks",
     "noSearchResults": "No results found for \"{{searchQuery}}\"",
     "getStartedCreating": "Get started by creating a new data contract.",

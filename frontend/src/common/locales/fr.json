@@ -686,7 +686,7 @@
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
-    "noContractsFoundMessage": "Aucun contrat trouvé",
+    "noContractsFoundMessage": "Aucun contrat de données trouvé",
     "noQualityChecks": "Pas de vérifications de qualité définies",
     "noSearchResults": "Aucun résultat pour \"{{searchQuery}}\"",
     "getStartedCreating": "Commencez par créer un contrat de données",

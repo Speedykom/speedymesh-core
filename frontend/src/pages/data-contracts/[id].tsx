@@ -60,6 +60,7 @@ export default function ContractDetailsPage() {
     data: contract,
     error,
     isLoading,
+    refetch,
   } = useGetDataContractQuery(contractId || '', {
     skip: !contractId,
   });
@@ -205,6 +206,7 @@ export default function ContractDetailsPage() {
         <EditDataContract
           panelState={showEditForm}
           closePanel={closeEditForm}
+          refetch={refetch}
         />
       ) : (
         <div className="max-w-7xl mx-auto p-6">

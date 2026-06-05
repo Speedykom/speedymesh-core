@@ -31,11 +31,6 @@ urlpatterns = [
         'get': 'get_object_version'
     }), name='data-contract-get-version'),
 
-    # Validate a DataContract
-    path("<str:pk>/trigger-validation/", DataContractViewSet.as_view({
-        'post': 'trigger_validation'
-    }), name='data-contract-validation'),
-
     #Trigger validation on MinIO event
     path("webhooks/minio/", MinioWebhookView.as_view(), name='minio-webhook'),
     

@@ -21,6 +21,7 @@ export const dataContractApi = createApi({
     // Fetch a single data contract by ID
     getDataContract: builder.query<DataContract, string>({
       query: (id) => `/datacontract/${id}/`,
+      providesTags: (result, error, id) => [{ type: 'DataContract', id }],
     }),
 
     // Create a new data contract
@@ -57,7 +58,10 @@ export const dataContractApi = createApi({
         method: 'PUT',
         body,
       }),
-      invalidatesTags: ['DataContract'],
+      invalidatesTags: (result, error, { id }) => [
+        { type: 'DataContract', id },
+        'DataContract',
+      ],
     }),
 
     // Delete a data contract by ID

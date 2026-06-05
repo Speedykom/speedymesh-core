@@ -8,6 +8,8 @@ import type {
   DataProductCreateUpdateRequest,
   DataProductToken,
   DataProductVersion,
+  DataProductVersionsResponse,
+  DataProductYamlVersionResponse,
   GenerateDownloadLinkResponse,
   Tag,
   Domain,
@@ -230,14 +232,14 @@ export const dataProductApi: any = createApi({
       providesTags: ['Tag'],
     }),
     listDataProductYAMLVersions: builder.query<
-      void,
+      DataProductVersionsResponse,
       { id: string; objectName: string }
     >({
       query: ({ id, objectName }) =>
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/`,
     }),
     getDataProductYAMLVersion: builder.query<
-      string,
+      DataProductYamlVersionResponse,
       { id: string; objectName: string; versionId: string }
     >({
       query: ({ id, objectName, versionId }) =>

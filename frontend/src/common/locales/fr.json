@@ -244,6 +244,7 @@
   },
   "adminModalsSidebars": {
     "btnDel": "Supprimer",
+    "cancelBtn": "Annuler",
     "confirmDel": "Confirmer la suppression",
     "countryLabel": "Pays",
     "createBtn": "Créer",
@@ -492,7 +493,8 @@
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
           "placeholdersAutoTip": "Astuce : si vous saisissez les noms réels de la table/colonne, l’éditeur les remplacera automatiquement par ces espaces réservés.",
-          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. "
+          "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. ",
+          "addConstraint": "Après avoir ajouté votre requête (en l'écrivant ou en la sélectionnant parmi les exemples insérables ci-dessous), attachez-y une contrainte (ex. : mustBe: 0) et un seuil"
         },
 
         "insertableExamplesLabel": "Exemples insérables :",
@@ -561,6 +563,7 @@
         "invalidObjectOrPropertyName": "Le nom doit commencer par une lettre ou un trait de soulignement et ne contenir que des caractères alphanumériques ou des traits de soulignement.",
         "invalidString": "Le champ {{fieldName}} doit être une chaîne de caractères dans la ligne {{rowIndex}}.",
         "nameEmpty": "Le nom ne peut pas être vide.",
+        "nameTooLong": "La longueur maximale autorisée pour le nom du contrat de données est de {{max}} caractères.",
         "nameExists": "Le nom du Contrat de Données est déjà utilisé. Veuillez choisir un nom différent.",
         "primaryKeyConstraintViolation": "Le champ {{fieldName}} doit être une clé primaire unique mais a une valeur en double \"{{value}}\" dans les lignes {{rows}}.",
         "primaryKeyMissing": "Le champ {{fieldName}} est une clé primaire mais manquant ou vide dans la ligne {{rowIndex}}.",
@@ -665,7 +668,9 @@
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
       "confirmDel": "Confirmer la suppression",
-      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible."
+      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
+      "btnDel": "Supprimer",
+      "cancelBtn": "Annuler"
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
@@ -748,6 +753,15 @@
     "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
   },
   "dataProduct": {
+    "status": {
+      "success": "Succès",
+      "running": "En cours",
+      "queued": "En file d'attente",
+      "pending": "En attente",
+      "failed": "Échec",
+      "error": "Erreur",
+      "unknown": "Inconnu"
+    },
     "add": {
       "accessType": "Type d'accès",
       "addNewTag": "Ajouter un nouveau Tag",
@@ -807,7 +821,7 @@
       "filterByTagsLabel": "Filtrer par tags",
       "getStartedCreating": "Commencez par créer votre premier produit de données pour organiser et gérer vos actifs de données.",
       "lastUpdate": "Dernière Mise à Jour :",
-      "lightweightButton": "Créer un produit léger",
+      "lightweightButton": "Créer un produit de données léger",
       "loading": "Chargement...",
       "mergeButton": "Fusionner",
       "mergeModeActive": "Mode Fusion Actif",
@@ -1029,12 +1043,17 @@
     "6": "Samedi"
   },
   "differenceViewer": {
+    "addedLines": "{{count}} ajouté(s)",
     "changes": "Changements",
     "diffLabel": "Les modifications sont basées sur le YAML.",
+    "loadError": "Impossible de charger les versions YAML pour la comparaison.",
+    "noYamlChanges": "Aucune modification YAML n'a été trouvée entre ces versions.",
+    "removedLines": "{{count}} supprimé(s)",
     "source": "Source",
     "sourceLabel": "La version précédente",
     "target": "Cible",
-    "targetLabel": "La version sélectionnée"
+    "targetLabel": "La version sélectionnée",
+    "versionNotFound": "La version sélectionnée est introuvable."
   },
   "editOrgSidebar": {
     "editOrgLabel": "Modifier l'organisation",
@@ -1571,6 +1590,7 @@
     "teamsLabel": "Date de création"
   },
   "topbar": {
+    "homeTitle": "Speedymesh Data Space Framework",
     "accessRequests": "Demandes d'accès",
     "admin": "Admin",
     "appAccounts": "Comptes d’applications",
@@ -1587,7 +1607,8 @@
     "searchDataProducts": "Rechercher des produits de données par nom",
     "supersetDashboards": "Tableaux de bord Superset",
     "user": "Utilisateur",
-    "yourProfile": "Votre Profil"
+    "yourProfile": "Votre Profil",
+    "settings": "Paramètres"
   },
   "transformModal": {
     "apply": "Appliquer",
@@ -1754,6 +1775,7 @@
       "roleLabel": "Rôle",
       "sending": "Envoi en cours...",
       "errorSend": "Échec de l'envoi de l'invitation. Veuillez réessayer.",
+      "errorEmailExists": "Un compte avec cette adresse e-mail existe déjà.",
       "orgLabel": "Sélectionner une organisation",
       "orgPlaceholder": "Choisir une organisation...",
       "noOrgsAvailable": "Aucune organisation sans administrateur",
@@ -1766,13 +1788,17 @@
       "langEN": "Anglais",
       "langFR": "Français",
       "cancel": "Annuler",
-      "send": "Envoyer l'invitation"
+      "send": "Envoyer l'invitation",
+      "creatingOrg": "Création en cours...",
+      "errorOrgExists": "Une organisation portant ce nom existe déjà.",
+      "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
+      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation."
     },
     "successModal": {
-      "title": "Utilisateur invité !",
-      "descriptionStart": "L'utilisateur",
-      "descriptionEnd": "a été créé avec succès.",
-      "viewUser": "Voir l'utilisateur"
+      "title": "Invitation envoyée avec succès",
+      "descriptionStart": "Une invitation a été envoyée avec succès à",
+      "descriptionEnd": "",
+      "viewUser": "Voir l'invitation"
     },
     "enableModal": {
       "title": "Activer l'utilisateur",
@@ -1837,6 +1863,7 @@
     "legendOrganisations": "organisations",
     "legendUsers": "utilisateurs",
     "legendProducts": "produits",
+    "legendDataProducts": "données produits",
     "monthJan": "Jan",
     "monthFeb": "Fév",
     "monthMar": "Mars",
@@ -1856,7 +1883,16 @@
       "ACCESS_REQUEST_REVOKED": "Accès révoqué",
       "COMMENT_ADDED": "Commentaire ajouté",
       "ORGANIZATION_CREATED": "Organisation créée",
-      "USER_INVITED": "Utilisateur invité"
+      "USER_INVITED": "Utilisateur invité",
+      "TEAM_CREATED": "Équipe créée",
+      "TEAM_ADMIN_INVITED": "Admin d'équipe invité",
+      "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Compte admin d'équipe activé",
+      "USER_DEACTIVATED": "Utilisateur désactivé",
+      "USER_REACTIVATED": "Utilisateur réactivé",
+      "INVITATION_ACCEPTED": "Invitation acceptée",
+      "USER_DISABLED": "Utilisateur désactivé",
+      "USER_ENABLED": "Utilisateur réactivé",
+      "USER_DELETED": "Utilisateur supprimé"
     }
   },
   "orgDashboard": {

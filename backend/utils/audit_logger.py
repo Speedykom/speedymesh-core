@@ -251,7 +251,75 @@ class AuditLogger:
             user_id=user_id,
             metadata=metadata
         )
-    
+
+    def log_user_disabled(
+        self,
+        target_user_id: Union[str, UUID],
+        request=None,
+        user_id: Optional[Union[str, UUID]] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """Log user disable event (actor = Super Admin, resource = target user)"""
+        return self.log_event(
+            event_type='USER_DISABLED',
+            resource_type='user',
+            resource_id=target_user_id,
+            request=request,
+            user_id=user_id,
+            metadata=metadata
+        )
+
+    def log_user_enabled(
+        self,
+        target_user_id: Union[str, UUID],
+        request=None,
+        user_id: Optional[Union[str, UUID]] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """Log user re-enable event"""
+        return self.log_event(
+            event_type='USER_ENABLED',
+            resource_type='user',
+            resource_id=target_user_id,
+            request=request,
+            user_id=user_id,
+            metadata=metadata
+        )
+
+    def log_user_deleted(
+        self,
+        target_user_id: Union[str, UUID],
+        request=None,
+        user_id: Optional[Union[str, UUID]] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """Log user deletion event (soft or permanent)"""
+        return self.log_event(
+            event_type='USER_DELETED',
+            resource_type='user',
+            resource_id=target_user_id,
+            request=request,
+            user_id=user_id,
+            metadata=metadata
+        )
+
+    def log_invitation_accepted(
+        self,
+        invitation_id: Union[str, UUID],
+        request=None,
+        user_id: Optional[Union[str, UUID]] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """Log invitation acceptance (public endpoint — pass user_id explicitly)"""
+        return self.log_event(
+            event_type='INVITATION_ACCEPTED',
+            resource_type='user',
+            resource_id=invitation_id,
+            request=request,
+            user_id=user_id,
+            metadata=metadata
+        )
+
     def _resolve_user_id(self, request=None, user_id=None) -> Optional[str]:
         """
         Resolve user ID from various sources with fallback logic.
@@ -333,3 +401,23 @@ def log_access_request_approved(access_request_id, request=None, user_id=None, m
 def log_access_request_revoked(access_request_id, request=None, user_id=None, metadata=None):
     """Convenience function for logging access request revocation"""
     return audit_logger.log_access_request_revoked(access_request_id, request, user_id, metadata)
+
+
+def log_user_disabled(target_user_id, request=None, user_id=None, metadata=None):
+    """Convenience function for logging user disable"""
+    return audit_logger.log_user_disabled(target_user_id, request, user_id, metadata)
+
+
+def log_user_enabled(target_user_id, request=None, user_id=None, metadata=None):
+    """Convenience function for logging user re-enable"""
+    return audit_logger.log_user_enabled(target_user_id, request, user_id, metadata)
+
+
+def log_user_deleted(target_user_id, request=None, user_id=None, metadata=None):
+    """Convenience function for logging user deletion"""
+    return audit_logger.log_user_deleted(target_user_id, request, user_id, metadata)
+
+
+def log_invitation_accepted(invitation_id, request=None, user_id=None, metadata=None):
+    """Convenience function for logging invitation acceptance"""
+    return audit_logger.log_invitation_accepted(invitation_id, request, user_id, metadata)

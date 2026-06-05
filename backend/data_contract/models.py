@@ -8,7 +8,7 @@ class DataContract(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     api_version = models.CharField(max_length=10, default="v3.0.1")
     kind = models.CharField(max_length=20, default="DataContract")
-    name = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=150, unique=True)
     version = models.CharField(max_length=20)  # Format: major.minor.patch
     description = models.JSONField(default=dict)  # purpose/limitations/usage
     status = models.CharField(max_length=20, choices=[

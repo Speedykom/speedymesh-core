@@ -9,6 +9,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from typing import Tuple, Union
 from utils.keycloak_auth import get_current_user, get_keycloak_admin, get_current_user_profile
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 
 class AirflowInstance:
@@ -136,6 +138,15 @@ class ProcessTaskView(ViewSet):
         "GET": "process:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Get pipeline tasks for a process",
+        operation_description="Returns the Hop pipeline operator task ID associated with the given Airflow DAG.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Schema(type=openapi.TYPE_OBJECT, properties={'pipeline': openapi.Schema(type=openapi.TYPE_STRING)}),
+            500: "Failed",
+        },
+    )
     def retrieve_tasks(self, request, dag_id=None):
         """Get process pipeline"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/tasks"
@@ -180,6 +191,19 @@ class ProcessView(ViewSet):
     def __init__(self):
         self.permitted_characters_regex = re.compile(r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$')
 
+    @swagger_auto_schema(
+        operation_summary="List process chains",
+        operation_description="Returns all Airflow DAGs owned by the current user, enriched with latest run status and dataset info. Supports optional `query` and `taskId` filters.",
+        tags=["Processes"],
+        manual_parameters=[
+            openapi.Parameter('query', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Filter by DAG ID pattern"),
+            openapi.Parameter('taskId', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Only return DAGs that include this task"),
+        ],
+        responses={
+            200: openapi.Response(description="List of DAGs"),
+            500: "Internal server error",
+        },
+    )
     def list(self, request):
         """List process chains"""
         try:
@@ -245,6 +269,24 @@ class ProcessView(ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    @swagger_auto_schema(
+        operation_summary="Create a process chain",
+        operation_description="Creates a new Airflow DAG from user input via the Airflow factory API.",
+        tags=["Processes"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'dag_id': openapi.Schema(type=openapi.TYPE_STRING),
+                'pipeline': openapi.Schema(type=openapi.TYPE_STRING),
+                'description': openapi.Schema(type=openapi.TYPE_STRING),
+                'schedule_interval': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            201: "Process chain created",
+            500: "Internal server error",
+        },
+    )
     def create(self, request):
         """Create a process chain"""
         try:
@@ -345,6 +387,15 @@ class ProcessView(ViewSet):
     # Dag Pipeline
     
 
+    @swagger_auto_schema(
+        operation_summary="Get process chain details",
+        operation_description="Returns details of a specific Airflow DAG.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Response(description="DAG details"),
+            500: "Failed",
+        },
+    )
     def retrieve(self, request, dag_id=None):
         """Get a dag"""
         route = f"{AirflowInstance.url}/dags/{dag_id}"
@@ -361,6 +412,23 @@ class ProcessView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Update process chain pipeline",
+        operation_description="Updates the pipeline associated with a process chain DAG via the Airflow factory API.",
+        tags=["Processes"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['old_pipeline', 'new_pipeline'],
+            properties={
+                'old_pipeline': openapi.Schema(type=openapi.TYPE_STRING),
+                'new_pipeline': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            201: "Updated successfully",
+            500: "Failed",
+        },
+    )
     def update(self, request, dag_id=None):
         """update process chain pipeline"""
         old_pipeline = request.data["old_pipeline"]
@@ -382,6 +450,15 @@ class ProcessView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Enable or disable a process chain",
+        operation_description="Toggles the paused state of the specified Airflow DAG.",
+        tags=["Processes"],
+        responses={
+            200: "Status toggled",
+            500: "Failed",
+        },
+    )
     def partial_update(self, request, dag_id=None):
         """
         Endpoint to enable, disable process chain
@@ -485,6 +562,21 @@ class ProcessView(ViewSet):
             ]
         ]
 
+    @swagger_auto_schema(
+        operation_summary="Get dataset info for a process chain",
+        operation_description="Returns the Superset dataset ID and URL produced by the latest successful DAG run.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'status': openapi.Schema(type=openapi.TYPE_STRING),
+                    'dataset': openapi.Schema(type=openapi.TYPE_OBJECT),
+                }
+            ),
+            500: "Failed",
+        },
+    )
     def get_dataset_info(self, request, dag_id) -> Response:
         success, dataset = self._get_dataset_info_internal(dag_id)
         if not success:
@@ -494,6 +586,17 @@ class ProcessView(ViewSet):
             "dataset": None if dataset == None else { "id": dataset[0], "url": dataset[1] }
         }, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Get Druid datasource info",
+        operation_description="Returns metadata and segment details for the specified Druid datasource.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Response(description="Druid datasource metadata"),
+            400: "Datasource ID required",
+            503: "Could not connect to Druid",
+            500: "Unexpected error",
+        },
+    )
     def get_datasource_info(self, request, datasource_id=None):
         """Get data source information """
         if datasource_id is None:
@@ -587,6 +690,15 @@ class ProcessRunView(ViewSet):
         "POST": "process:run",
     }
 
+    @swagger_auto_schema(
+        operation_summary="List DAG runs for a process chain",
+        operation_description="Returns the last 5 DAG runs for the specified process chain.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Response(description="List of DAG runs"),
+            500: "Failed",
+        },
+    )
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
@@ -612,6 +724,15 @@ class ProcessRunView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Trigger a process chain DAG run",
+        operation_description="Creates a new DAG run (triggers execution) for the specified process chain.",
+        tags=["Processes"],
+        responses={
+            201: "DAG run triggered",
+            500: "Failed",
+        },
+    )
     def create(self, request, dag_id=None):
         """Endpoint to create a dag-run: run the dag"""
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
@@ -626,6 +747,15 @@ class ProcessRunView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Get task instances for a DAG run",
+        operation_description="Returns all task instances and their states for a specific DAG run.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Response(description="List of task instances"),
+            500: "Failed",
+        },
+    )
     def retrieve(self, request, dag_id=None, dag_run_id=None):
         route = (
             f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
@@ -651,6 +781,15 @@ class ProcessRunView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Get task log for a process chain run",
+        operation_description="Returns the log output of a specific task within a DAG run.",
+        tags=["Processes"],
+        responses={
+            200: openapi.Schema(type=openapi.TYPE_OBJECT, properties={'log': openapi.Schema(type=openapi.TYPE_STRING)}),
+            500: "Failed",
+        },
+    )
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a process chain"""
         try:

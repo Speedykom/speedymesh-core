@@ -340,7 +340,7 @@ export const MyPipelines = () => {
                         className="flex items-center gap-2.5 w-full px-4 py-2 text-[13px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap"
                       >
                         <Upload className="w-4 h-4 text-[#56a09a] shrink-0" />
-                        {t('pipeline.actions.uploadPipeline')}
+                        {t('pipeline.actions.uploadExternalFiles')}
                       </button>
                       <button
                         onClick={() => {

@@ -496,6 +496,16 @@ const SUPER_ADMIN_EVENT_TYPES = new Set([
   'USER_DELETED',
 ]);
 
+const DATA_SCOPE_EVENT_TYPES = new Set([
+  'DATA_PRODUCT_CREATED',
+  'DATA_PRODUCT_DELETED',
+  'DATA_PRODUCT_DOWNLOADED',
+  'PIPELINE_CREATED',
+  'PIPELINE_DELETED',
+  'DATA_CONTRACT_CREATED',
+  'DATA_CONTRACT_DELETED',
+]);
+
 const DEFAULT_EVENT_META = {
   color: '#9ca3af',
   icon: (
@@ -983,7 +993,9 @@ function OrgAdminDashboard() {
     }));
   }, [monthly?.series]);
 
-  const activities: ActivityItem[] = activityData?.activities ?? [];
+  const activities: ActivityItem[] = (activityData?.activities ?? []).filter(
+    (a) => !DATA_SCOPE_EVENT_TYPES.has(a.event_type)
+  );
 
   return (
     <Layout>

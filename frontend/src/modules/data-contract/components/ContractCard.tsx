@@ -53,7 +53,7 @@ export default function ContractCard({
   };
 
   const handleDelete = async () => {
-    if (deleteInput !== title) return;
+    if (deleteInput.toLowerCase() !== t('dataContract.deleteDataContract.confirmWord').toLowerCase()) return;
     try {
       await deleteDataContract(id).unwrap();
       closeDelete();

@@ -750,7 +750,18 @@
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
     "noPipelinesFound": "Aucun pipeline de données trouvé...",
-    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
+    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données.",
+    "checkText": {
+      "ValidationFailed": "Échec de la validation",
+      "MissingParquetTransform": "Transformation de sortie Parquet manquante",
+      "InvalidFilenameBase": "Nom de fichier de sortie invalide ou manquant",
+      "InvalidFilenameExtension": "Le nom du fichier de sortie doit utiliser l'extension .parquet",
+      "InvalidFilenameIncludeCopy": "L'inclusion de la copie dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeDate": "L'inclusion de la date dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeDatetime": "L'inclusion de la date et heure dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeSplit": "L'inclusion du fractionnement dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeTime": "L'inclusion de l'heure dans le nom de fichier doit être désactivée"
+    }
   },
   "dataProduct": {
     "status": {

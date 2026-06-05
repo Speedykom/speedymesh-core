@@ -85,7 +85,7 @@ export default function ContractCard({
     : 0;
 
   const badge = STATUS_BADGE[status] ?? STATUS_BADGE.draft;
-  const canDelete = deleteInput.toLowerCase() === 'delete';
+  const canDelete = deleteInput.toLowerCase() === t('dataContract.deleteDataContract.confirmWord').toLowerCase();
 
   return (
     <div
@@ -97,7 +97,7 @@ export default function ContractCard({
         {/* Type badge */}
         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a] mb-3">
           <ScrollText className="w-3 h-3" />
-          <span className="text-[11px] font-semibold">Contract</span>
+          <span className="text-[11px] font-semibold">{t('contractCard.typeBadge')}</span>
         </div>
 
         {/* Row 0 · name + status badge */}
@@ -225,7 +225,7 @@ export default function ContractCard({
                   <p className="text-[13px] text-[#6b7280] leading-5 mb-2">
                     {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
                     <span className="font-semibold text-[#1f2937]">
-                      &quot;delete&quot;
+                      &quot;{t('dataContract.deleteDataContract.confirmWord')}&quot;
                     </span>{' '}
                     {t('dataContract.deleteDataContract.toConfirm')}
                   </p>
@@ -236,7 +236,7 @@ export default function ContractCard({
                     onKeyDown={(e) =>
                       e.key === 'Enter' && canDelete && handleDelete()
                     }
-                    placeholder="delete"
+                    placeholder={t('dataContract.deleteDataContract.confirmWord')}
                     autoFocus
                     className="w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#ef4444]/20 focus:border-[#ef4444] transition-colors"
                     data-testid="dc-delete-input"

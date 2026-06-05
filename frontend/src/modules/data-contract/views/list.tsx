@@ -214,7 +214,7 @@ export default function DataContractsList() {
           </div>
 
           {/* ── Pagination ── */}
-          {contracts.length > PAGE_SIZE &&
+          {contracts.length > 0 &&
             (() => {
               const getPageNumbers = () => {
                 const pages: (number | '...')[] = [];

@@ -85,7 +85,7 @@ export default function Stepper({
           <React.Fragment key={step.title}>
             <div className="flex items-center">
               <div
-                className="flex flex-col items-center justify-center text-center focus:outline-none cursor-pointer"
+                className="flex flex-col items-center justify-center text-center focus:outline-none cursor-pointer w-[100px]"
                 onClick={() => handleStepClick(index)}
               >
                 {/* Outer circle: bg-primary when active, otherwise no background */}
@@ -104,7 +104,7 @@ export default function Stepper({
                   </div>
                 </div>
                 {/* Step title: text-black */}
-                <span className="text-black mt-2 text-sm">{step.title}</span>
+                <span className="text-black mt-2 text-xs leading-tight">{step.title}</span>
               </div>
               {index < steps.length - 1 && (
                 <div className="w-24 h-1 bg-primary mx-2"></div> // Connector line

@@ -1528,11 +1528,11 @@ function TeamAdminDashboard() {
                   {t('teamDashboard.quickStats')}
                 </h2>
               </div>
-              <div className="p-4 flex flex-col gap-2">
+              <div className="p-4 flex flex-col gap-3">
                 {quickStatRows.map((row) => (
                   <div
                     key={row.label}
-                    className="flex items-center justify-between p-3 rounded-lg border border-gray-100"
+                    className="flex items-center justify-between p-4 rounded-lg border border-gray-100"
                     style={{
                       borderLeftWidth: '4px',
                       borderLeftColor: row.borderColor,

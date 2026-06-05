@@ -15,7 +15,6 @@ import Layout from '@/common/components/Dashboard/Layout';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
-import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
@@ -220,10 +219,10 @@ export default function DataProductDetailsPage() {
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
   const previewAllowed = Boolean(
     dataProduct?.enable_preview &&
-      isPublic &&
-      !isOwner() &&
-      !isEditor() &&
-      !isConsumer()
+    isPublic &&
+    !isOwner() &&
+    !isEditor() &&
+    !isConsumer()
   );
 
   const handleShareExternally = () => {
@@ -594,14 +593,6 @@ export default function DataProductDetailsPage() {
 
         <TabGroup defaultIndex={selectedTabs.tabsListTwo} className="mt-6">
           <TabList className="flex items-stretch w-max border-b border-gray-200">
-            <Tab
-              onClick={() =>
-                setSelectedTabs({ ...selectedTabs, tabsListTwo: 0 })
-              }
-              className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-            >
-              {t('dataProductDetails.secondTabMap')}
-            </Tab>
             {(isOwner() || isEditor() || isConsumer()) && (
               <Tab
                 onClick={() =>
@@ -651,12 +642,6 @@ export default function DataProductDetailsPage() {
             transition={{ duration: 0.2 }}
             className="mt-4"
           >
-            {selectedTabs.tabsListTwo === 0 && (
-              <MapDataProductsTab
-                dataProduct={dataProduct}
-                setSelectedTabs={setSelectedTabs}
-              />
-            )}
             {selectedTabs.tabsListTwo === 1 &&
               (isOwner() || isEditor() || isConsumer()) && (
                 <ExecutionSummary processId={dataProduct.name} />

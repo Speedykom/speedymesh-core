@@ -400,6 +400,7 @@
     "notSet": "Not Set"
   },
   "contractCard": {
+    "typeBadge": "Data Contract",
     "consumer": "Consumer",
     "consumers": "Consumers",
     "noConsumers": "No Consumers",
@@ -683,6 +684,7 @@
       "textDel": "This will permanently delete the data contract and all its versions.",
       "cannotUndo": "This action cannot be undone.",
       "typeToConfirm": "Type",
+      "confirmWord": "delete",
       "toConfirm": "to confirm.",
       "nameMismatch": "Please type 'delete' to confirm.",
       "cancelButton": "Cancel",
@@ -1480,7 +1482,8 @@
     "actions": {
       "addPipeline": "Add Pipeline",
       "createPipeline": "Create Pipeline",
-      "uploadPipeline": "Upload Pipeline"
+      "uploadPipeline": "Upload Pipeline",
+      "uploadExternalFiles": "Upload External Files"
     },
     "add": {
       "connection": {

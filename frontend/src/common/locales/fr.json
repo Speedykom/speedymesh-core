@@ -396,6 +396,7 @@
     "notSet": "Non défini"
   },
   "contractCard": {
+    "typeBadge": "Contrat de données",
     "consumer": "Consommateur",
     "consumers": "Consommateurs",
     "noConsumers": "Aucun Consommateur",
@@ -679,8 +680,9 @@
       "textDel": "Cette action supprimera définitivement le contrat de données et toutes ses versions.",
       "cannotUndo": "Cette action est irréversible.",
       "typeToConfirm": "Tapez",
+      "confirmWord": "supprimer",
       "toConfirm": "pour confirmer.",
-      "nameMismatch": "Veuillez taper 'delete' pour confirmer.",
+      "nameMismatch": "Veuillez taper 'supprimer' pour confirmer.",
       "cancelButton": "Annuler",
       "deleteButton": "Supprimer le contrat de données"
     },
@@ -1480,7 +1482,8 @@
     "actions": {
       "addPipeline": "Ajouter un Pipeline",
       "createPipeline": "Créer un pipeline",
-      "uploadPipeline": "Charger un pipeline"
+      "uploadPipeline": "Charger un pipeline",
+      "uploadExternalFiles": "Téléverser des fichiers externes"
     },
     "add": {
       "connection": {

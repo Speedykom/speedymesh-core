@@ -647,6 +647,24 @@
         "deprecated": "Déprécié",
         "draft": "Brouillon"
       },
+      "stepMeta": {
+        "contractDetails": {
+          "title": "Détails du contrat de données",
+          "subtitle": "Définissez le nom, le statut et la description de votre contrat de données."
+        },
+        "schemaDefinition": {
+          "title": "Définition du schéma",
+          "subtitle": "Définissez l'objet de données et ses propriétés de champs."
+        },
+        "sampleData": {
+          "title": "Données d'exemple",
+          "subtitle": "Ajoutez des exemples de lignes pour valider la structure de votre schéma."
+        },
+        "qualityChecks": {
+          "title": "Contrôles de qualité",
+          "subtitle": "Définissez optionnellement des règles SQL pour garantir la qualité des données. Vous pouvez ignorer cette étape."
+        }
+      },
       "steps": {
         "basicInfo": "Informations de Base",
         "sampleData": "Données d'Exemple",

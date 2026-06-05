@@ -651,6 +651,24 @@
         "deprecated": "Deprecated",
         "draft": "Draft"
       },
+      "stepMeta": {
+        "contractDetails": {
+          "title": "Data Contract Details",
+          "subtitle": "Set the name, status and description of your data contract."
+        },
+        "schemaDefinition": {
+          "title": "Schema Definition",
+          "subtitle": "Define the data object and its field properties."
+        },
+        "sampleData": {
+          "title": "Sample Data",
+          "subtitle": "Add example rows to validate your schema structure."
+        },
+        "qualityChecks": {
+          "title": "Quality Checks",
+          "subtitle": "Optionally define SQL rules to enforce data quality. You can skip this step."
+        }
+      },
       "steps": {
         "basicInfo": "Basic Info",
         "sampleData": "Sample Data",

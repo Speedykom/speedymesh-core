@@ -54,24 +54,23 @@ const STEP_LABELS = [
 const STEP_META = [
   {
     icon: FileText,
-    title: 'Data Contract Details',
-    subtitle: 'Set the name, status and description of your data contract.',
+    titleKey: 'dataContract.addDataContract.stepMeta.contractDetails.title',
+    subtitleKey: 'dataContract.addDataContract.stepMeta.contractDetails.subtitle',
   },
   {
     icon: Database,
-    title: 'Schema Definition',
-    subtitle: 'Define the data object and its field properties.',
+    titleKey: 'dataContract.addDataContract.stepMeta.schemaDefinition.title',
+    subtitleKey: 'dataContract.addDataContract.stepMeta.schemaDefinition.subtitle',
   },
   {
     icon: Table2,
-    title: 'Sample Data',
-    subtitle: 'Add example rows to validate your schema structure.',
+    titleKey: 'dataContract.addDataContract.stepMeta.sampleData.title',
+    subtitleKey: 'dataContract.addDataContract.stepMeta.sampleData.subtitle',
   },
   {
     icon: ShieldCheck,
-    title: 'Quality Checks',
-    subtitle:
-      'Optionally define SQL rules to enforce data quality. You can skip this step.',
+    titleKey: 'dataContract.addDataContract.stepMeta.qualityChecks.title',
+    subtitleKey: 'dataContract.addDataContract.stepMeta.qualityChecks.subtitle',
   },
 ];
 
@@ -569,7 +568,7 @@ export const AddDataContract = ({
                     type="button"
                     disabled={!isClickable}
                     onClick={() => isClickable && setCurrentStep(index)}
-                    className="flex flex-col items-center gap-2 group focus:outline-none"
+                    className="flex flex-col items-center gap-2 group focus:outline-none w-[80px]"
                   >
                     {/* Circle */}
                     <div
@@ -590,7 +589,7 @@ export const AddDataContract = ({
 
                     {/* Label */}
                     <span
-                      className={`text-[12px] font-medium text-center leading-tight whitespace-nowrap transition-colors ${
+                      className={`text-[12px] font-medium text-center leading-tight transition-colors ${
                         isActive
                           ? 'text-[#56A09A]'
                           : isCompleted
@@ -641,10 +640,10 @@ export const AddDataContract = ({
                     </div>
                     <div>
                       <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
-                        {meta.title}
+                        {t(meta.titleKey)}
                       </p>
                       <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
-                        {meta.subtitle}
+                        {t(meta.subtitleKey)}
                       </p>
                     </div>
                   </div>

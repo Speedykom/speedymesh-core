@@ -9,6 +9,7 @@ from rest_framework.pagination import CursorPagination
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 import uuid
+from urllib.parse import parse_qs, urlparse
 
 from audit_log.models import AuditLog
 from .models import DataspacePublication
@@ -172,7 +173,18 @@ class DataspaceAssetSerializer(serializers.ModelSerializer):
 class DataspaceAssetCursorPagination(CursorPagination):
     page_size = 50
     ordering = ("-published_at", "asset_id")
-    page_size_query_param = "page_size"
+    page_size_query_param = "limit"
+    max_page_size = 500
+
+    def get_paginated_response(self, data):
+        next_link = self.get_next_link()
+        next_cursor = None
+        if next_link:
+            next_cursor = parse_qs(urlparse(next_link).query).get(self.cursor_query_param, [None])[0]
+        return Response({
+            "items": data,
+            "next_cursor": next_cursor,
+        })
 
 
 class DataspaceAssetsView(APIView):
@@ -193,6 +205,13 @@ class DataspaceAssetsView(APIView):
                 type=openapi.TYPE_STRING,
                 required=False,
                 description="Filter by dataspace ID",
+            ),
+            openapi.Parameter(
+                "limit",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_INTEGER,
+                required=False,
+                description="Maximum number of assets to return",
             ),
         ],
         responses={200: openapi.Response("Paginated list of dataspace assets")},

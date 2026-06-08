@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
@@ -54,8 +53,7 @@ class DataspaceAssetCursorPagination(CursorPagination):
 
 
 class DataspaceAssetsView(APIView):
-    # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
-    permission_classes = [IsAuthenticated]
+    keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(
         operation_summary="List published dataspace assets",
@@ -140,8 +138,7 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
 
 
 class DataspaceAssetDetailView(APIView):
-    # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
-    permission_classes = [IsAuthenticated]
+    keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(
         operation_summary="Get dataspace asset self-description",

@@ -28,6 +28,7 @@ from utils.audit_logger import (
     log_access_request_approved,
     log_access_request_revoked
 )
+from access_request.notification_metadata import build_access_request_notification_metadata
 
 
 logger = logging.getLogger(__name__)
@@ -209,6 +210,10 @@ class AccessRequests(APIView):
                 )
 
             access_request = self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
+            notification_metadata = build_access_request_notification_metadata(
+                access_request,
+                data_product.id,
+            )
             try:
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
             except Exception as email_err:
@@ -247,7 +252,8 @@ class AccessRequests(APIView):
                     user_id=data_product.owner_id,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO'
+                    notification_type='INFO',
+                    metadata=notification_metadata
                 )
                 logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
             except Exception as e:
@@ -283,7 +289,8 @@ class AccessRequests(APIView):
                                 user_id=admin['id'],
                                 message=team_message,
                                 title=team_title,
-                                notification_type='INFO'
+                                notification_type='INFO',
+                                metadata=notification_metadata
                             )
                             logger.info(f"Notified team admin {admin['id']} about access request.")
                         except Exception as e:
@@ -435,7 +442,8 @@ class AccessRequests(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
+                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING',
+                    metadata=build_access_request_notification_metadata(access_request)
                 )
                 logger.info(f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}")
             except Exception as notification_error:

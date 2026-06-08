@@ -7,7 +7,7 @@ import type { Description, TeamMember } from '../interface';
 import { useSelector } from 'react-redux';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
-import { Eye, Trash2, AlertTriangle } from 'lucide-react';
+import { Eye, Trash2, AlertTriangle, ScrollText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 
@@ -53,7 +53,7 @@ export default function ContractCard({
   };
 
   const handleDelete = async () => {
-    if (deleteInput !== title) return;
+    if (deleteInput.toLowerCase() !== t('dataContract.deleteDataContract.confirmWord').toLowerCase()) return;
     try {
       await deleteDataContract(id).unwrap();
       closeDelete();
@@ -85,15 +85,21 @@ export default function ContractCard({
     : 0;
 
   const badge = STATUS_BADGE[status] ?? STATUS_BADGE.draft;
-  const canDelete = deleteInput.toLowerCase() === 'delete';
+  const canDelete = deleteInput.toLowerCase() === t('dataContract.deleteDataContract.confirmWord').toLowerCase();
 
   return (
     <div
-      className="bg-white rounded-[8px] border border-[#EBE6E8] flex flex-col"
+      className="pipeline-card bg-white rounded-[8px] border border-[#EBE6E8] flex flex-col"
       data-testid="dc-card"
     >
       {/* ── Content area ── */}
       <div className="px-[25px] pt-[25px]">
+        {/* Type badge */}
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a] mb-3">
+          <ScrollText className="w-3 h-3" />
+          <span className="text-[11px] font-semibold">{t('contractCard.typeBadge')}</span>
+        </div>
+
         {/* Row 0 · name + status badge */}
         <div className="flex items-start justify-between gap-3">
           <h3
@@ -186,39 +192,43 @@ export default function ContractCard({
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center text-center">
-                {/* Icon */}
-                <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mb-5">
-                  <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5 text-red-600" />
+              <div className="relative w-full max-w-[560px] bg-white rounded-[16px] shadow-2xl p-6 flex flex-col gap-4">
+                {/* Header */}
+                <div className="flex flex-col gap-1 pb-4 border-b border-[#e5e7eb]">
+                  <div className="flex items-center gap-2">
+                    <div className="w-9 h-9 bg-[#fef2f2] rounded-[10px] flex items-center justify-center shrink-0">
+                      <Trash2 className="w-5 h-5 text-[#ef4444]" />
+                    </div>
+                    <div>
+                      <Dialog.Title
+                        as="h2"
+                        className="text-[18px] font-semibold text-[#1f2937] leading-6"
+                      >
+                        {t('dataContract.deleteDataContract.confirmDel')}
+                      </Dialog.Title>
+                      <p className="text-[12px] text-[#6b7280]">{title}</p>
+                    </div>
                   </div>
                 </div>
 
-                {/* Title */}
-                <Dialog.Title
-                  as="h3"
-                  className="text-[20px] font-bold text-[#0B0B0B] mb-2"
-                >
-                  {t('dataContract.deleteDataContract.confirmDel')}
-                </Dialog.Title>
-
-                {/* Subtitle */}
-                <p className="text-[14px] text-[#717171] leading-6 mb-6">
-                  {t('dataContract.deleteDataContract.textDel')}{' '}
-                  <span className="font-semibold text-[#0B0B0B]">
+                {/* Warning bar */}
+                <div className="flex items-start gap-3 px-4 py-3 bg-[#fff7ed] border border-[#fed7aa] rounded-[10px]">
+                  <AlertTriangle className="w-4 h-4 text-[#f97316] shrink-0 mt-0.5" />
+                  <p className="text-[13px] text-[#9a3412] leading-5">
+                    {t('dataContract.deleteDataContract.textDel')}{' '}
                     {t('dataContract.deleteDataContract.cannotUndo')}
-                  </span>
-                </p>
+                  </p>
+                </div>
 
-                {/* Type-to-confirm input */}
-                <div className="w-full mb-6 text-left">
-                  <label className="block text-[13px] font-medium text-[#717171] mb-1.5">
+                {/* Confirmation input */}
+                <div>
+                  <p className="text-[13px] text-[#6b7280] leading-5 mb-2">
                     {t('dataContract.deleteDataContract.typeToConfirm')}{' '}
-                    <span className="font-bold text-[#0B0B0B]">
-                      &quot;delete&quot;
+                    <span className="font-semibold text-[#1f2937]">
+                      &quot;{t('dataContract.deleteDataContract.confirmWord')}&quot;
                     </span>{' '}
                     {t('dataContract.deleteDataContract.toConfirm')}
-                  </label>
+                  </p>
                   <input
                     type="text"
                     value={deleteInput}
@@ -226,9 +236,9 @@ export default function ContractCard({
                     onKeyDown={(e) =>
                       e.key === 'Enter' && canDelete && handleDelete()
                     }
-                    placeholder="delete"
+                    placeholder={t('dataContract.deleteDataContract.confirmWord')}
                     autoFocus
-                    className="w-full h-[42px] px-3 border border-[#EBE6E8] rounded-[8px] text-[14px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-colors"
+                    className="w-full h-[42px] px-3 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#ef4444]/20 focus:border-[#ef4444] transition-colors"
                     data-testid="dc-delete-input"
                   />
                   {deleteInput.length > 0 && !canDelete && (
@@ -238,12 +248,12 @@ export default function ContractCard({
                   )}
                 </div>
 
-                {/* Action buttons */}
-                <div className="flex w-full gap-3">
+                {/* Footer */}
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#e5e7eb]">
                   <button
                     type="button"
                     onClick={closeDelete}
-                    className="flex-1 h-[42px] border border-[#EBE6E8] rounded-[8px] text-[14px] font-medium text-[#717171] hover:bg-gray-50 transition-colors"
+                    className="h-[38px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#6b7280] hover:bg-gray-50 hover:text-[#1f2937] transition-colors"
                     data-testid="dc-cancel-delete"
                   >
                     {t('dataContract.deleteDataContract.cancelButton') ||
@@ -253,7 +263,7 @@ export default function ContractCard({
                     type="button"
                     onClick={handleDelete}
                     disabled={!canDelete}
-                    className="flex-1 h-[42px] bg-red-600 hover:bg-red-700 disabled:bg-red-200 disabled:cursor-not-allowed text-white rounded-[8px] text-[14px] font-medium transition-colors flex items-center justify-center gap-2"
+                    className="h-[38px] px-5 rounded-[10px] bg-[#ef4444] hover:bg-[#dc2626] text-[14px] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     data-testid="dc-confirm-delete"
                   >
                     <Trash2 className="w-4 h-4" />

@@ -400,6 +400,7 @@
     "notSet": "Not Set"
   },
   "contractCard": {
+    "typeBadge": "Data Contract",
     "consumer": "Consumer",
     "consumers": "Consumers",
     "noConsumers": "No Consumers",
@@ -583,13 +584,13 @@
       "labels": {
         "actions": "Actions",
         "constraints": "Constraints",
-        "contractStatus": "Contract Status *",
-        "dataContractName": "Data Contract Name *",
-        "dataObjectName": "Data Object Name *",
+        "contractStatus": "Contract Status",
+        "dataContractName": "Data Contract Name",
+        "dataObjectName": "Data Object Name ",
         "limitations": "Limitations",
-        "logicalType": "Logical Type *",
-        "physicalType": "Physical Type *",
-        "propertyName": "Property Name *",
+        "logicalType": "Logical Type ",
+        "physicalType": "Physical Type ",
+        "propertyName": "Property Name ",
         "purpose": "Purpose",
         "type": "Type",
         "usage": "Usage"
@@ -701,6 +702,7 @@
       "textDel": "This will permanently delete the data contract and all its versions.",
       "cannotUndo": "This action cannot be undone.",
       "typeToConfirm": "Type",
+      "confirmWord": "delete",
       "toConfirm": "to confirm.",
       "nameMismatch": "Please type 'delete' to confirm.",
       "cancelButton": "Cancel",
@@ -829,8 +831,16 @@
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
     "validB": "Valid",
-    "noPipelinesFound": "No data pipelines found...",
-    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows."
+    "noPipelinesFound": "No data pipelines found",
+    "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows and streamline your processes.",
+    "pageSubtitle": "Create and manage your data processing workflows",
+    "filters": "Filters",
+    "backToTemplates": "Back to Template Selection",
+    "selectedTemplate": "Selected Template",
+    "pipelineNameNote": "Add a title and description for the data pipeline.",
+    "download": "Download",
+    "delete": "Delete",
+    "openInHop": "Open Pipeline"
   },
   "dataProduct": {
     "status": {
@@ -1188,9 +1198,13 @@
   },
   "hop": {
     "closeFullScreen": "close",
+    "connectionError": "Unable to connect to the Hop instance",
     "firstMessage": "Please make sure you validate the changes.",
     "instanceNotAvailable": "Instance loading...",
+    "noContentAvailable": "Hop instance unavailable",
     "openFullScreen": "Full Screen Mode",
+    "pageSubtitle": "Edit and manage your data pipeline using the Apache Hop visual editor",
+    "pipelineEditor": "Pipeline Editor",
     "waitingInQueueMessageDescription": "Please wait while we prepare your Hop instance.",
     "waitingInQueueMessageTitle": "Preparing your Hop instance..."
   },
@@ -1486,7 +1500,8 @@
     "actions": {
       "addPipeline": "Add Pipeline",
       "createPipeline": "Create Pipeline",
-      "uploadPipeline": "Upload Pipeline"
+      "uploadPipeline": "Upload Pipeline",
+      "uploadExternalFiles": "Upload External Files"
     },
     "add": {
       "connection": {
@@ -1569,7 +1584,8 @@
         "errorInvalidType": "Only .hpl pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file."
       },
-      "pipelineName": "Pipeline Name*"
+      "pipelineName": "Pipeline Name",
+      "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
     },
     "validate": "Validate Pipeline",
     "validation": {
@@ -1733,8 +1749,8 @@
         "passwordChangeSuccess": "Your password has been successfully changed.",
         "passwordsDoNotMatch": "Passwords do not match"
       },
-      "givenNames": "Given Names *",
-      "lastName2": "Last name *",
+      "givenNames": "Given Names ",
+      "lastName2": "Last name ",
       "noChangesMade": "No changes made to the profile.",
       "profileUpdateError": "An error occurred while updating the profile",
       "profileUpdateSuccess": "Profile updated successfully",

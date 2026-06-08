@@ -112,10 +112,10 @@ export default function DataContractsList() {
     <div className="min-h-full px-8 py-6">
       {/* ── Page title ── */}
       <div className="mb-6">
-        <h1 className="text-[28px] font-bold text-[#0B0B0B] leading-tight">
+        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
           {t('dataContract.pageTitle') || 'Data Contracts'}
         </h1>
-        <p className="text-[14px] text-[#717171] mt-1">
+        <p className="text-[16px] text-[#6b7280] leading-6">
           {t('dataContract.pageSubtitle') ||
             'Manage and explore your data contracts ecosystem.'}
         </p>
@@ -124,10 +124,7 @@ export default function DataContractsList() {
       {/* ── Search bar + Create button (same row) ── */}
       <div className="flex items-center gap-3 mb-5">
         <div className="relative flex-1">
-          <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 pointer-events-none"
-            style={{ color: 'rgba(11,11,11,0.5)' }}
-          />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
           <input
             type="text"
             value={localSearch}
@@ -136,13 +133,13 @@ export default function DataContractsList() {
               t('dataContract.searchPlaceholder') ||
               'Search for data contracts by name'
             }
-            className="w-full h-[42px] pl-[49px] pr-4 border border-[#EBE6E8] rounded-[8px] text-[16px] text-[#0B0B0B] bg-white placeholder:text-[#0B0B0B]/50 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/30 focus:border-[#56A09A] transition-colors"
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
           />
         </div>
 
         <button
           onClick={() => setAddComponent(true)}
-          className="flex items-center gap-2 h-[42px] px-4 bg-[#56A09A] hover:bg-[#4a908a] text-white text-[14px] font-medium rounded-[8px] transition-colors whitespace-nowrap flex-shrink-0"
+          className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
           data-testid="dc-add-button"
         >
           <Plus className="w-4 h-4" />
@@ -217,38 +214,90 @@ export default function DataContractsList() {
           </div>
 
           {/* ── Pagination ── */}
-          {contracts.length > PAGE_SIZE && (
-            <div className="flex items-center justify-between mt-8">
-              <p className="text-[14px] text-[#717171]">
-                {t('pagination.showing')} {startItem} – {endItem}{' '}
-                {t('pagination.of')} {contracts.length}{' '}
-                {t('pagination.results') || 'results'}
-              </p>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="flex items-center gap-1.5 h-9 px-[17px] bg-[#FCFBFC] border border-[#EBE6E8] rounded-[6px] text-[14px] font-medium text-[#0B0B0B] shadow-[0_1px_1px_rgba(0,0,0,0.05)] hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  data-testid="dc-prev"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  {t('pagination.prev')}
-                </button>
-                <button
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+          {contracts.length > 0 &&
+            (() => {
+              const getPageNumbers = () => {
+                const pages: (number | '...')[] = [];
+                if (totalPages <= 7) {
+                  for (let i = 1; i <= totalPages; i++) pages.push(i);
+                } else {
+                  pages.push(1);
+                  if (currentPage > 3) pages.push('...');
+                  for (
+                    let i = Math.max(2, currentPage - 1);
+                    i <= Math.min(totalPages - 1, currentPage + 1);
+                    i++
+                  ) {
+                    pages.push(i);
                   }
-                  disabled={currentPage === totalPages}
-                  className="flex items-center gap-1.5 h-9 px-[17px] bg-[#FCFBFC] border border-[#EBE6E8] rounded-[6px] text-[14px] font-medium text-[#0B0B0B] shadow-[0_1px_1px_rgba(0,0,0,0.05)] hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  data-testid="dc-next"
-                >
-                  {t('pagination.next')}
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
+                  if (currentPage < totalPages - 2) pages.push('...');
+                  pages.push(totalPages);
+                }
+                return pages;
+              };
+
+              const btnBase =
+                'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+
+              return (
+                <div className="flex items-center justify-between mt-6">
+                  <p className="text-[13px] text-[#6b7280]">
+                    {t('pagination.showing')}{' '}
+                    <span className="font-medium text-[#1f2937]">
+                      {startItem}–{endItem}
+                    </span>{' '}
+                    {t('pagination.of')}{' '}
+                    <span className="font-medium text-[#1f2937]">
+                      {contracts.length}
+                    </span>{' '}
+                    {t('pagination.results')}
+                  </p>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => p - 1)}
+                      data-testid="dc-prev"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    {getPageNumbers().map((p, i) =>
+                      p === '...' ? (
+                        <span
+                          key={`ellipsis-${i}`}
+                          className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
+                        >
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={p}
+                          onClick={() => setCurrentPage(p)}
+                          className={`${btnBase} ${
+                            p === currentPage
+                              ? 'bg-[#56a09a] text-white border border-[#56a09a]'
+                              : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      )
+                    )}
+
+                    <button
+                      className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                      data-testid="dc-next"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
         </>
       )}
 

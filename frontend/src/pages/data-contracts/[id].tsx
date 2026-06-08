@@ -127,6 +127,7 @@ export default function ContractDetailsPage() {
     setDeleteInput('');
     setShowDeleteConfirmation(true);
   };
+
   const closeDelete = () => {
     setDeleteInput('');
     setShowDeleteConfirmation(false);

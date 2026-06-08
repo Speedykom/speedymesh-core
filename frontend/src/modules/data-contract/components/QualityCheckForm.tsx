@@ -270,7 +270,8 @@ export const QualityCheckForm = ({
           {/* Check Name */}
           <div>
             <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
-              {t('dataContract.addDataContract.qualityCheckNameLabel')} *
+              {t('dataContract.addDataContract.qualityCheckNameLabel')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -290,7 +291,7 @@ export const QualityCheckForm = ({
             <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
               {t('dataContract.addDataContract.qualityCheckDescriptionLabel') ||
                 'Description'}{' '}
-              *
+              <span className="text-red-500">*</span>
             </label>
             <textarea
               value={newQualityCheck.description}
@@ -315,7 +316,8 @@ export const QualityCheckForm = ({
             {/* Level */}
             <div>
               <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
-                {t('dataContract.addDataContract.qualityCheckLevelLabel')} *
+                {t('dataContract.addDataContract.qualityCheckLevelLabel')}{' '}
+                <span className="text-red-500">*</span>
               </label>
               <select
                 value={newQualityCheck.level}
@@ -349,7 +351,7 @@ export const QualityCheckForm = ({
               <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
                 {t('dataContract.addDataContract.qualityCheckTypeLabel') ||
                   'Type'}{' '}
-                *
+                <span className="text-red-500">*</span>
               </label>
               <select
                 value={newQualityCheck.type}
@@ -374,7 +376,8 @@ export const QualityCheckForm = ({
           {newQualityCheck.level === 'Property' && (
             <div>
               <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
-                {t('dataContract.addDataContract.qualityCheckPropertyLabel')} *
+                {t('dataContract.addDataContract.qualityCheckPropertyLabel')}{' '}
+                <span className="text-red-500">*</span>
               </label>
               <select
                 value={newQualityCheck.property || ''}
@@ -403,7 +406,8 @@ export const QualityCheckForm = ({
           {/* SQL Query */}
           <div>
             <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1">
-              {t('dataContract.addDataContract.qualityCheckQueryLabel')} *
+              {t('dataContract.addDataContract.qualityCheckQueryLabel')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <SqlEditor
               value={newQualityCheck.query}

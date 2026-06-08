@@ -396,6 +396,7 @@
     "notSet": "Non défini"
   },
   "contractCard": {
+    "typeBadge": "Contrat de données",
     "consumer": "Consommateur",
     "consumers": "Consommateurs",
     "noConsumers": "Aucun Consommateur",
@@ -579,13 +580,13 @@
       "labels": {
         "actions": "Actions",
         "constraints": "Contraintes",
-        "contractStatus": "Statut du contrat de données *",
-        "dataContractName": "Nom du Contrat de Données *",
-        "dataObjectName": "Nom de l'Objet de Données *",
+        "contractStatus": "Statut du Contrat ",
+        "dataContractName": "Nom du Contrat de Données ",
+        "dataObjectName": "Nom de l'Objet de Données ",
         "limitations": "Limitations",
-        "logicalType": "Type Logique *",
-        "physicalType": "Type Physique *",
-        "propertyName": "Nom de la Propriété *",
+        "logicalType": "Type Logique ",
+        "physicalType": "Type Physique ",
+        "propertyName": "Nom de la Propriété ",
         "purpose": "Objectif",
         "type": "Type",
         "usage": "Utilisation"
@@ -697,8 +698,9 @@
       "textDel": "Cette action supprimera définitivement le contrat de données et toutes ses versions.",
       "cannotUndo": "Cette action est irréversible.",
       "typeToConfirm": "Tapez",
+      "confirmWord": "supprimer",
       "toConfirm": "pour confirmer.",
-      "nameMismatch": "Veuillez taper 'delete' pour confirmer.",
+      "nameMismatch": "Veuillez taper 'supprimer' pour confirmer.",
       "cancelButton": "Annuler",
       "deleteButton": "Supprimer le contrat de données"
     },
@@ -825,8 +827,16 @@
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
-    "noPipelinesFound": "Aucun pipeline de données trouvé...",
-    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
+    "noPipelinesFound": "Aucun pipeline de données trouvé",
+    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail et optimiser vos processus.",
+    "pageSubtitle": "Créez et gérez vos flux de traitement de données",
+    "filters": "Filtres",
+    "backToTemplates": "Retour à la sélection du modèle",
+    "selectedTemplate": "Modèle sélectionné",
+    "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
+    "download": "Télécharger",
+    "delete": "Supprimer",
+    "openInHop": "Ouvrir le pipeline"
   },
   "dataProduct": {
     "status": {
@@ -1188,9 +1198,13 @@
   },
   "hop": {
     "closeFullScreen": "Fermer",
+    "connectionError": "Impossible de se connecter à l'instance Hop",
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
-    "instanceNotAvailable": "Chargement d'instance",
+    "instanceNotAvailable": "Instance Hop indisponible",
+    "noContentAvailable": "Instance Hop indisponible",
     "openFullScreen": "Mode plein écran",
+    "pageSubtitle": "Modifiez et gérez votre pipeline de données avec l'éditeur visuel Apache Hop",
+    "pipelineEditor": "Éditeur de pipeline",
     "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop.",
     "waitingInQueueMessageTitle": "Préparation de votre instance Hop..."
   },
@@ -1486,7 +1500,8 @@
     "actions": {
       "addPipeline": "Ajouter un Pipeline",
       "createPipeline": "Créer un pipeline",
-      "uploadPipeline": "Charger un pipeline"
+      "uploadPipeline": "Charger un pipeline",
+      "uploadExternalFiles": "Téléverser des fichiers externes"
     },
     "add": {
       "connection": {
@@ -1569,7 +1584,8 @@
         "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
-      "pipelineName": "Nom du pipeline*"
+      "pipelineName": "Nom du pipeline",
+      "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."
     },
     "validate": "Valider le pipeline",
     "validation": {
@@ -1733,8 +1749,8 @@
         "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
         "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
       },
-      "givenNames": "Prénom *",
-      "lastName2": "Nom de famille *",
+      "givenNames": "Prénom ",
+      "lastName2": "Nom de famille ",
       "noChangesMade": "Aucun changement apporté au profil.",
       "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
       "profileUpdateSuccess": "Profil mis à jour avec succès.",

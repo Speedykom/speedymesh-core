@@ -359,9 +359,6 @@
     "viewDetails": "Voir les détails",
     "visualizationType": "Type de Visualisation"
   },
-  "chatbot": {
-    "title": "Discuter avec mon produit de données"
-  },
   "cohisIntegration": {
     "baseUrl": "URL de base",
     "baseUrlHelp": "L'URL de base du point de terminaison de l'API COHIS",

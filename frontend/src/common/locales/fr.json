@@ -389,6 +389,8 @@
     "published": "Publié",
     "save": "Enregistrer",
     "saving": "enregistrement",
+    "validate": "Valider",
+    "validating": "validation...",
     "checking": "vérification...",
     "notSet": "Non défini"
   },
@@ -1569,10 +1571,10 @@
     },
     "simplePipeline": "Pipeline par défaut",
     "toast": {
-      "noPipelineData": "Aucune donnée de pipeline à sauvegarder",
-      "pipelineSaved": "Pipeline enregistré avec succès",
-      "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline",
-      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline"
+      "noPipelineData": "Aucune donnée de pipeline à valider",
+      "pipelineValidated": "Pipeline validé avec succès",
+      "pipelineValidateError": "Erreur lors de la validation du pipeline",
+      "pipelineValidateFailed": "Échec de la validation du pipeline"
     },
     "upload": {
       "description": "Description",

@@ -5,7 +5,7 @@ import {
   RefreshCw,
   Maximize2,
   Minimize2,
-  Save,
+  CheckCircle2,
   AlertCircle,
   FileCode2,
 } from 'lucide-react';
@@ -39,7 +39,7 @@ export const HopUI = ({ name }: HopUIProps) => {
   } = useGetHopAvailabilityQuery();
 
   const [updatePipeline] = useUpdatePipelineMutation();
-  const [isSaving, setIsSaving] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
 
   const iframeUrl = hopData?.hop_web_ui_url || '';
 
@@ -98,7 +98,7 @@ export const HopUI = ({ name }: HopUIProps) => {
     }, 3000);
   };
 
-  const handleSave = async () => {
+  const handleValidate = async () => {
     if (!data) {
       toast.error(t('pipeline.toast.noPipelineData'), {
         position: 'top-right',
@@ -106,7 +106,7 @@ export const HopUI = ({ name }: HopUIProps) => {
       return;
     }
 
-    setIsSaving(true);
+    setIsValidating(true);
     try {
       const response = await updatePipeline({
         name: data.name ?? 'Pipeline Name',
@@ -115,20 +115,20 @@ export const HopUI = ({ name }: HopUIProps) => {
       });
 
       if ('data' in response && response.data.status === 'success') {
-        toast.success(t('pipeline.toast.pipelineSaved'), {
+        toast.success(t('pipeline.toast.pipelineValidated'), {
           position: 'top-right',
         });
       } else {
-        toast.error(t('pipeline.toast.pipelineSaveFailed'), {
+        toast.error(t('pipeline.toast.pipelineValidateFailed'), {
           position: 'top-right',
         });
       }
     } catch {
-      toast.error(t('pipeline.toast.pipelineSaveError'), {
+      toast.error(t('pipeline.toast.pipelineValidateError'), {
         position: 'top-right',
       });
     } finally {
-      setIsSaving(false);
+      setIsValidating(false);
     }
   };
 
@@ -152,12 +152,12 @@ export const HopUI = ({ name }: HopUIProps) => {
       {/* Action buttons */}
       <div className="flex items-center gap-2 mt-3">
         <button
-          onClick={handleSave}
-          disabled={pipelineLoading || isSaving || !data}
+          onClick={handleValidate}
+          disabled={pipelineLoading || isValidating || !data}
           className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          <Save className="w-4 h-4" />
-          {isSaving ? t('common.saving') : t('common.save')}
+          <CheckCircle2 className="w-4 h-4" />
+          {isValidating ? t('common.validating') : t('common.validate')}
         </button>
 
         <button
@@ -335,12 +335,12 @@ export const HopUI = ({ name }: HopUIProps) => {
       {isFullscreen && (
         <div className="absolute bottom-6 left-6 flex flex-wrap items-center gap-2 z-[10000]">
           <button
-            onClick={handleSave}
-            disabled={pipelineLoading || isSaving || !data}
+            onClick={handleValidate}
+            disabled={pipelineLoading || isValidating || !data}
             className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Save className="w-4 h-4" />
-            {isSaving ? t('common.saving') : t('common.save')}
+            <CheckCircle2 className="w-4 h-4" />
+            {isValidating ? t('common.validating') : t('common.validate')}
           </button>
 
           <button

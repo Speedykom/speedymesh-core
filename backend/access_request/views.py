@@ -498,6 +498,7 @@ class AccessRequests(APIView):
                 status="PENDING",
                 resource_name=data_product.name,
                 purpose=purpose,
+                response_notes="",
                 requester_team=selected_team or "",
                 requester_team_name=selected_team_name or "",
                 access_scope=access_scope

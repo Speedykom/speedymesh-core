@@ -363,9 +363,6 @@
     "viewDetails": "View Data Contract",
     "visualizationType": "Visualization Type"
   },
-  "chatbot": {
-    "title": "Chat with My Data Product"
-  },
   "cohisIntegration": {
     "baseUrl": "Base URL",
     "baseUrlHelp": "The base URL of the COHIS API endpoint",
@@ -831,7 +828,7 @@
     "saveBtn": "Save as Template",
     "searchForTemplate": "Search for template...",
     "validB": "Valid",
-    "noPipelinesFound": "No data pipelines found",
+    "noPipelinesFound": "No data pipelines found...",
     "getStartedCreating": "Get started by creating your first data pipeline to automate data workflows and streamline your processes.",
     "pageSubtitle": "Create and manage your data processing workflows",
     "filters": "Filters",
@@ -840,7 +837,18 @@
     "pipelineNameNote": "Add a title and description for the data pipeline.",
     "download": "Download",
     "delete": "Delete",
-    "openInHop": "Open Pipeline"
+    "openInHop": "Open Pipeline",
+    "checkText": {
+      "ValidationFailed": "Validation failed",
+      "MissingParquetTransform": "Missing Parquet output transform",
+      "InvalidFilenameBase": "Invalid or missing output filename",
+      "InvalidFilenameExtension": "Output filename must use .parquet extension",
+      "InvalidFilenameIncludeCopy": "Include copy in filename must be disabled",
+      "InvalidFilenameIncludeDate": "Include date in filename must be disabled",
+      "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
+      "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
+      "InvalidFilenameIncludeTime": "Include time in filename must be disabled"
+    }
   },
   "dataProduct": {
     "status": {

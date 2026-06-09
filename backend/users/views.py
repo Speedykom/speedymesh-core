@@ -3,6 +3,8 @@ from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id
 from utils.policy_team_manager import add_user_to_policy_team
 from django.http import JsonResponse
 from team.views import UserRole
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 
 def _build_user_org_team_map(keycloak_admin):
@@ -26,6 +28,17 @@ class UsersView(APIView):
     keycloak_scopes = {
         "GET": "team:read", "POST": "team:add",
     }
+    
+    @swagger_auto_schema(
+        operation_summary="List users",
+        operation_description="Returns users visible to the current user. Super admins see all; organization admins see their org members. Supports `search` and `role` query params.",
+        tags=["Users"],
+        manual_parameters=[
+            openapi.Parameter('search', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Filter by username, email, or full name"),
+            openapi.Parameter('role', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Filter by realm role"),
+        ],
+        responses={200: openapi.Response(description="List of users")},
+    )
 
     def get(self, request):
         search = request.GET.get("search")
@@ -142,6 +155,29 @@ class UsersView(APIView):
 
         except Exception as e:
             return JsonResponse({"error": f"{e}"}, status=500)
+    @swagger_auto_schema(
+        operation_summary="Create a user",
+        operation_description="Creates a new Keycloak user and assigns a realm role. Super admins can create any role; organization admins can only create team admins and standard users within their organization.",
+        tags=["Users"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['username', 'firstName', 'lastName', 'email', 'password', 'realm_role'],
+            properties={
+                'username': openapi.Schema(type=openapi.TYPE_STRING),
+                'firstName': openapi.Schema(type=openapi.TYPE_STRING),
+                'lastName': openapi.Schema(type=openapi.TYPE_STRING),
+                'email': openapi.Schema(type=openapi.TYPE_STRING, format='email'),
+                'password': openapi.Schema(type=openapi.TYPE_STRING, format='password'),
+                'realm_role': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            200: openapi.Response(description="Created user ID"),
+            400: "Missing or invalid fields",
+            403: "Insufficient privileges",
+            500: "Internal server error",
+        },
+    )
 
     def post(self, request):
         keycloak_admin = get_keycloak_admin()

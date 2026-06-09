@@ -258,7 +258,9 @@ export const MyPipelines = () => {
                 {/* Type badge */}
                 <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a]">
                   <Workflow className="w-3 h-3" />
-                  <span className="text-[11px] font-semibold">Pipeline</span>
+                  <span className="text-[11px] font-semibold">
+                    {t('topbar.dataPipelines')}
+                  </span>
                 </div>
 
                 <div className="flex items-start justify-between gap-3 min-w-0">
@@ -281,6 +283,16 @@ export const MyPipelines = () => {
                       : t('dataPipelines.invalidB')}
                   </span>
                 </div>
+
+                {/* Validation error details */}
+                {!isValid && item.check_text && (
+                  <p className="text-[13px] text-[#991b1b] bg-[#fef2f2] rounded-[6px] px-3 py-2 leading-5">
+                    {t(
+                      `dataPipelines.checkText.${item.check_text}`,
+                      item.check_text
+                    )}
+                  </p>
+                )}
 
                 <div className="space-y-2">
                   {item.created && (

@@ -1,4 +1,4 @@
-import { Open_Sans, Poppins } from 'next/font/google';
+import { Poppins } from 'next/font/google';
 
 // for system
 const inter = Poppins({
@@ -7,11 +7,4 @@ const inter = Poppins({
   style: 'normal',
 });
 
-// for chatbot
-const fira = Open_Sans({
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
-  style: 'normal',
-});
-
-export { inter, fira };
+export { inter };

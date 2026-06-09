@@ -106,7 +106,7 @@ class ValidationResultSerializer(serializers.ModelSerializer):
 class AccessTokenSerializer(serializers.ModelSerializer):
     class Meta:
         model = AccessToken
-        fields = ['id', 'owner_id', 'data_product_id', 'data_product_name', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
+        fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
         read_only_fields = ['id', 'token_value', 'download_url', 'created_at', 'expires_at']
 
     def validate(self, data):

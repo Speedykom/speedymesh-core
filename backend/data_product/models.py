@@ -175,6 +175,7 @@ class DataspacePublication(models.Model):
         DataProduct, on_delete=models.CASCADE, related_name="publications"
     )
     dataspace_id = models.CharField(max_length=255)
+    asset_id = models.UUIDField(default=uuid.uuid4, unique=True)
     published_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
     )

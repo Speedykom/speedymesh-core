@@ -476,6 +476,26 @@ def list_users_with_roles_on_data_product(data_product_id):
         })
     return user_roles  
 
+def get_active_session_user_ids():
+    """
+    Fetches the set of user ids that currently have an active session for the
+    frontend client in Keycloak.
+
+    Returns:
+        set[str]: user ids with an active session.
+        None: if the Keycloak query failed. Callers MUST treat None as "unknown"
+              and fail safe (None is NOT the same as "nobody is logged in").
+    """
+    keycloak_admin = get_keycloak_admin()
+    client_id = get_client_id()
+    try:
+        sessions = keycloak_admin.get_client_all_sessions(client_id)
+        return {session['userId'] for session in sessions}
+    except Exception as e:
+        print(f"Error fetching sessions from Keycloak: {e}")
+        return None
+
+
 def get_number_of_logged_in_users():
     """
     Fetches the number of active sessions (logged-in users) for the frontend client in Keycloak.
@@ -483,15 +503,8 @@ def get_number_of_logged_in_users():
     Returns:
         number: A number of active sessions for the frontend client.
     """
-    keycloak_admin = get_keycloak_admin()
-    client_id = get_client_id()
-    try:
-        sessions = keycloak_admin.get_client_all_sessions(client_id)
-        unique_user_ids = {session['userId'] for session in sessions}
-        return len(unique_user_ids)
-    except Exception as e:
-        print(f"Error fetching sessions from Keycloak: {e}")
-        return 0
+    user_ids = get_active_session_user_ids()
+    return 0 if user_ids is None else len(user_ids)
 
 
 def get_user_by_id(user_id):

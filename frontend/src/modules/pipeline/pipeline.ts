@@ -24,11 +24,12 @@ export const pipelineApi = createApi({
       PaginationParams
     >({
       query: (params) => ({
-        url: `pipeline/list/${params.search || ''}`,
+        url: `pipeline/`,
         method: 'GET',
         params: {
           page: params.page,
           page_size: params.pageSize,
+          search: params.search || undefined,
           filter_field: params.filter_field,
           filter_value: params.filter_value,
         },

@@ -1,13 +1,45 @@
+import uuid
+
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from django.shortcuts import get_object_or_404
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.views import APIView
 from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
-from .models import DataspacePublication
+from .models import DataspacePublication, DataspaceTransfer
+
+_DSPACE_CONTEXT = "https://w3id.org/dspace/2024/1/context.json"
+_TERMINAL_STATES = frozenset({DataspaceTransfer.State.COMPLETED, DataspaceTransfer.State.TERMINATED})
+_validate_url = URLValidator()
+
+
+def _transfer_process_body(transfer):
+    return {
+        "@context": _DSPACE_CONTEXT,
+        "@type": "dspace:TransferProcess",
+        "@id": f"urn:uuid:{transfer.provider_pid}",
+        "dspace:providerPid": f"urn:uuid:{transfer.provider_pid}",
+        "dspace:consumerPid": f"urn:uuid:{transfer.consumer_pid}",
+        "dspace:state": f"dspace:{transfer.state}",
+    }
+
+
+def _transfer_error_body(consumer_pid, code, reasons):
+    body = {
+        "@context": _DSPACE_CONTEXT,
+        "@type": "dspace:TransferError",
+        "dspace:code": code,
+        "dspace:reasons": [{"@language": "en", "@value": r} for r in reasons],
+    }
+    if consumer_pid:
+        body["dspace:consumerPid"] = f"urn:uuid:{consumer_pid}"
+    return body
+
 
 _DCAT_CONTEXT = {
     "dcat": "https://www.w3.org/ns/dcat#",
@@ -163,3 +195,139 @@ class DataspaceAssetDetailView(APIView):
         )
         serializer = DataspaceAssetSelfDescriptionSerializer(pub)
         return Response(serializer.data, content_type="application/ld+json")
+
+
+class DataspaceTransferRequestView(APIView):
+    keycloak_scopes = {"POST": "data-product:read"}
+
+    @swagger_auto_schema(
+        operation_summary="Initiate a dataspace transfer",
+        tags=["Dataspace"],
+        operation_description=(
+            "Consumer-side Connector sends a TransferRequestMessage to begin a transfer "
+            "under an existing agreement. Returns a TransferProcess in REQUESTED state. "
+            "Idempotent: repeated calls with the same consumerPid return the existing transfer."
+        ),
+        responses={
+            201: openapi.Response("TransferProcess JSON-LD (state: REQUESTED)"),
+            400: openapi.Response("TransferError JSON-LD (INVALID_REQUEST / AGREEMENT_NOT_FOUND)"),
+        },
+    )
+    def post(self, request):
+        data = request.data
+
+        consumer_pid_raw = data.get("dspace:consumerPid")
+        agreement_id = data.get("dspace:agreementId")
+        fmt = data.get("dct:format")
+        callback_address = data.get("dspace:callbackAddress")
+
+        missing = [
+            f for f, v in [
+                ("dspace:consumerPid", consumer_pid_raw),
+                ("dspace:agreementId", agreement_id),
+                ("dct:format", fmt),
+                ("dspace:callbackAddress", callback_address),
+            ] if not v
+        ]
+        if missing:
+            return Response(
+                _transfer_error_body(None, "INVALID_REQUEST", [f"Missing required field(s): {', '.join(missing)}"]),
+                status=status.HTTP_400_BAD_REQUEST,
+                content_type="application/ld+json",
+            )
+
+        consumer_pid_str = str(consumer_pid_raw).removeprefix("urn:uuid:")
+        try:
+            consumer_pid = uuid.UUID(consumer_pid_str)
+        except ValueError:
+            return Response(
+                _transfer_error_body(None, "INVALID_REQUEST", ["dspace:consumerPid is not a valid UUID"]),
+                status=status.HTTP_400_BAD_REQUEST,
+                content_type="application/ld+json",
+            )
+
+        try:
+            _validate_url(callback_address)
+        except DjangoValidationError:
+            return Response(
+                _transfer_error_body(consumer_pid, "INVALID_CALLBACK", ["dspace:callbackAddress is not a valid URL"]),
+                status=status.HTTP_400_BAD_REQUEST,
+                content_type="application/ld+json",
+            )
+
+        existing = (
+            DataspaceTransfer.objects
+            .filter(consumer_pid=consumer_pid)
+            .exclude(state__in=_TERMINAL_STATES)
+            .first()
+        )
+        if existing:
+            return Response(
+                _transfer_process_body(existing),
+                status=status.HTTP_201_CREATED,
+                content_type="application/ld+json",
+            )
+
+        pub = (
+            DataspacePublication.objects
+            .select_related("data_product")
+            .filter(
+                policy_template_ref=agreement_id,
+                status=DataspacePublication.Status.APPROVED,
+                visibility=DataspacePublication.Visibility.LISTED,
+            )
+            .first()
+        )
+        if pub is None:
+            return Response(
+                _transfer_error_body(
+                    consumer_pid, "AGREEMENT_NOT_FOUND",
+                    [f"No approved publication found for agreement '{agreement_id}'"],
+                ),
+                status=status.HTTP_400_BAD_REQUEST,
+                content_type="application/ld+json",
+            )
+
+        applied_rules = {
+            "policy": pub.policy_template_ref,
+            "data_contract_ids": [
+                port["dataContractId"]
+                for port in (pub.data_product.output_ports or [])
+                if port.get("dataContractId")
+            ],
+            "requested_format": fmt,
+        }
+
+        transfer = DataspaceTransfer.objects.create(
+            consumer_pid=consumer_pid,
+            agreement_id=agreement_id,
+            publication=pub,
+            format=fmt,
+            callback_address=callback_address,
+            applied_rules=applied_rules,
+        )
+
+        return Response(
+            _transfer_process_body(transfer),
+            status=status.HTTP_201_CREATED,
+            content_type="application/ld+json",
+        )
+
+
+class DataspaceTransferDetailView(APIView):
+    keycloak_scopes = {"GET": "data-product:read"}
+
+    @swagger_auto_schema(
+        operation_summary="Get transfer process status",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the current state of a transfer process identified by providerPid."
+        ),
+        responses={
+            200: openapi.Response("TransferProcess JSON-LD"),
+            404: openapi.Response("Transfer not found"),
+        },
+    )
+    def get(self, request, provider_pid):
+        transfer = get_object_or_404(DataspaceTransfer, provider_pid=provider_pid)
+        return Response(_transfer_process_body(transfer), content_type="application/ld+json")

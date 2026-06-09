@@ -816,6 +816,7 @@
     "noVersions": "Aucune version précédente disponible"
   },
   "dataPipelines": {
+    "typeBadge": "Pipeline de Données",
     "addDataBtn": "Ajouter un Pipeline de Données",
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",

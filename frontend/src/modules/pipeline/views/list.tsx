@@ -259,7 +259,7 @@ export const MyPipelines = () => {
                 <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a]">
                   <Workflow className="w-3 h-3" />
                   <span className="text-[11px] font-semibold">
-                    {t('topbar.dataPipelines')}
+                    {t('dataPipelines.typeBadge')}
                   </span>
                 </div>
 

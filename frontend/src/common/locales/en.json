@@ -820,6 +820,7 @@
     "noVersions": "No previous versions available"
   },
   "dataPipelines": {
+    "typeBadge": "Data Pipeline",
     "addDataBtn": "Add Data Pipeline",
     "addPipelineNote": "Note: select a template and press continue",
     "invalidB": "Invalid",

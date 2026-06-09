@@ -107,7 +107,7 @@
     "pollingStarted": "Starting pipeline and polling status...",
     "publish": "Publish",
     "step1Title": "Data Pipeline",
-    "step2Title": "Contract",
+    "step2Title": "Data Contract",
     "step3Title": "Data Product",
     "step4Title": "Confirmation",
     "success": "Lightweight data product created successfully!",

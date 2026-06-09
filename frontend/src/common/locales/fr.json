@@ -106,9 +106,9 @@
     "openInSupersetButton": "Ouvrir dans Superset",
     "pollingStarted": "Démarrage du pipeline et vérification du statut...",
     "publish": "Publier",
-    "step1Title": "Pipeline",
-    "step2Title": "Contrat",
-    "step3Title": "Produit",
+    "step1Title": "Pipeline de données",
+    "step2Title": "Contrat de données",
+    "step3Title": "Produit de données",
     "step4Title": "Confirmation",
     "success": "Produit de données léger créé avec succès !",
     "timeout": "Délai d'attente dépassé. Veuillez réessayer plus tard.",
@@ -180,7 +180,7 @@
     "latestDagRunStatus": "Etat d'exécution",
     "name": "Nom",
     "note": "Remarque: La date de début est le jour où les chaînes de processus de planification commencent. Il n'est pas possible d'exécuter manuellement une chaîne de processus dont la date de début est proche.",
-    "pipelineTemplateLabel": "Modèle de pipeline",
+    "pipelineTemplateLabel": "Modèle de Pipeline de Données",
     "processChainLabel": "Chaîne de processus",
     "run": "Exécuter",
     "running": "En cours",
@@ -745,7 +745,7 @@
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",
     "largerPipelineNote": "Vous pouvez ajouter un pipeline de données localement ou à partir d'une source externe.Vous pouvez également réutiliser vos modèles Hop enregistrés.",
-    "pipelineDownloadFailed": "Échec du téléchargement du pipeline",
+    "pipelineDownloadFailed": "Échec du téléchargement du pipeline de données",
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
@@ -998,15 +998,15 @@
   },
   "dataProductMerge": {
     "errors": {
-      "invalidCharacters": "Le nom du pipeline contient des caractères invalides",
-      "mergeFailed": "Échec de la création du pipeline de fusion",
-      "alreadyExists": "Un pipeline portant le même nom existe déjà.",
-      "pipelineRequired": "Le nom du pipeline est requis",
+      "invalidCharacters": "Le nom du pipeline de données contient des caractères invalides",
+      "mergeFailed": "Échec de la création du pipeline de données de fusion",
+      "alreadyExists": "Un pipeline de données portant le même nom existe déjà.",
+      "pipelineRequired": "Le nom du pipeline de données est requis",
       "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner",
       "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
-      "pipelineCreated": "pipeline de fusion cree avec succes!"
+      "pipelineCreated": "pipeline de fusion créé avec succès!"
     }
   },
   "dataProductsGovernance": {
@@ -1029,8 +1029,8 @@
     "usersTeamsFeature": "Équipes"
   },
   "dataSourceSelection": {
-    "pipelineUsed": "Pipeline utilisé",
-    "piplineTemplate": "Modèle de pipeline",
+    "pipelineUsed": "Pipeline de données utilisé",
+    "piplineTemplate": "Modèle de pipeline de données",
     "save": "Enregistrer"
   },
   "days": {
@@ -1172,29 +1172,29 @@
       "version": "Version"
     },
     "pipelineStep": {
-      "createNewPipeline": "Créer un Nouveau Pipeline",
-      "description": "Sélectionnez un pipeline existant ou créez-en un nouveau pour votre produit de données léger.",
+      "createNewPipeline": "Créer un Nouveau Pipeline de Données",
+      "description": "Sélectionnez un pipeline de données existant ou créez-en un nouveau pour votre produit de données léger.",
       "editLabel": "Modifier",
       "embeddedEditor": "Éditeur de Pipeline",
-      "embeddedEditorNote": "Enregistrez votre pipeline avant de passer à l'étape suivante",
-      "embeddedEditorPlaceholder": "L'éditeur de pipeline sera intégré ici",
-      "emptyMessage": "Entrez un nom de pipeline pour commencer",
-      "nameLabel": "Nom du Pipeline",
-      "namePlaceholder": "Entrez le nom du pipeline...",
-      "newPipelineName": "Nouveau Nom de Pipeline",
+      "embeddedEditorNote": "Enregistrez votre pipeline de données avant de passer à l'étape suivante",
+      "embeddedEditorPlaceholder": "L'éditeur de pipeline de données sera intégré ici",
+      "emptyMessage": "Entrez un nom de pipeline de données pour commencer",
+      "nameLabel": "Nom du Pipeline de Données",
+      "namePlaceholder": "Entrez le nom du pipeline de données...",
+      "newPipelineName": "Nouveau Nom de Pipeline de Données",
       "previewLabel": "Aperçu",
-      "readyMessage": "Confirmez le nom de votre pipeline avant de continuer",
-      "readyTitle": "Pipeline Prêt",
+      "readyMessage": "Confirmez le nom de votre pipeline de données avant de continuer",
+      "readyTitle": "Pipeline de Données Prêt",
       "savedBadge": "Enregistré",
-      "savedHint": "Pipeline enregistré ! Vous pouvez maintenant passer à l’étape suivante.",
-      "saveHint": "Veuillez enregistrer votre pipeline avant de passer à l’étape suivante.",
-      "savePipelineButton": "Enregistrer le Nom du Pipeline",
+      "savedHint": "Pipeline de données enregistré ! Vous pouvez maintenant passer à l’étape suivante.",
+      "saveHint": "Veuillez enregistrer votre pipeline de données avant de passer à l’étape suivante.",
+      "savePipelineButton": "Enregistrer le Nom du Pipeline de Données",
       "saving": "Enregistrement...",
-      "selectPipeline": "Sélectionner un Pipeline",
-      "selectPlaceholder": "Choisissez un pipeline...",
-      "tipDescription": "Choisissez un pipeline qui traite efficacement vos données. Le bon pipeline garantit que vos données sont correctement transformées pour l'analyse.",
+      "selectPipeline": "Sélectionner un Pipeline de Données",
+      "selectPlaceholder": "Choisissez un pipeline de données...",
+      "tipDescription": "Choisissez un pipeline de données qui traite efficacement vos données. Le bon pipeline garantit que vos données sont correctement transformées pour l'analyse.",
       "tipTitle": "Conseil Rapide",
-      "title": "Configuration du Pipeline",
+      "title": "Configuration du Pipeline de Données",
       "useExistingPipeline": "Utiliser un Existant"
     },
     "productStep": {
@@ -1407,9 +1407,9 @@
   },
   "pipeline": {
     "actions": {
-      "addPipeline": "Ajouter un Pipeline",
-      "createPipeline": "Créer un pipeline",
-      "uploadPipeline": "Charger un pipeline"
+      "addPipeline": "Ajouter un Pipeline de Données",
+      "createPipeline": "Créer un Pipeline de Données",
+      "uploadPipeline": "Charger un Pipeline de Données"
     },
     "add": {
       "connection": {
@@ -1420,35 +1420,35 @@
       "dataElements": "Éléments de données",
       "descPlaceholder": "Entrer la description",
       "description": "Description",
-      "enterName": "Entrer le nom",
+      "enterName": "Entrer le nom du Pipeline de Données",
       "enterURL": "Entrez le nom de domaine DHIS2",
       "name": "Nom",
       "orgUnitLevel": "Niveau de l'unité organisationnelle",
       "period": "Période",
-      "pipelineCreatedSuccessfully": "Pipeline créé avec succès",
+      "pipelineCreatedSuccessfully": "Pipeline de Données créé avec succès",
       "selectDataElements": "Sélectionnez les éléments de données",
       "selectOrgUnit": "Sélectionnez une unité organisationnelle",
       "selectPeriod": "Sélectionnez une période",
       "template": "Modèle",
       "urlName": "Nom de domaine DHIS2"
     },
-    "advancedPipeline": "Pipeline personnalisée",
-    "backToPipelines": "Retour aux pipelines",
+    "advancedPipeline": "Pipeline de Données Personnalisé",
+    "backToPipelines": "Retour aux Pipelines de Données",
     "delete": {
       "active": "actif",
       "cancelButton": "Annuler",
-      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline:",
+      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline de données:",
       "confirmationPlaceholder": "Tapez...",
       "deleteButton": "Supprimer",
       "deleteCommand": "SUPPRIMER",
-      "deletionErrorMessage": "Impossible de supprimer le pipeline",
+      "deletionErrorMessage": "Impossible de supprimer le pipeline de données",
       "inactive": "inactif",
       "processName": "Nom",
       "processScheduleIntervalLabel": "Intervalle de planification",
       "processStatus": "Statut",
-      "successMessage": "Le pipeline a été supprimé avec succès.",
-      "title": "Supprimer le pipeline: ",
-      "warningMessage": "Attention! Après la suppression du pipeline, les chaînes de processus suivantes seront désactivées :"
+      "successMessage": "Le pipeline de données a été supprimé avec succès.",
+      "title": "Supprimer le Pipeline de Données: ",
+      "warningMessage": "Attention! Après la suppression du pipeline de données, les chaînes de processus suivantes seront désactivées :"
     },
     "list": {
       "all": "Tous",
@@ -1457,8 +1457,8 @@
     },
     "refresh": "Rafraîchir",
     "saveAsTemplate": {
-      "errorMessage": "Impossible de sauvegarder le pipeline en tant que modèle",
-      "successMessage": "Pipeline enregistré avec succès en tant que modèle"
+      "errorMessage": "Impossible de sauvegarder le pipeline de données en tant que modèle",
+      "successMessage": "Pipeline de données enregistré avec succès en tant que modèle"
     },
     "saving": "En cours d'enregistrement",
     "search": {
@@ -1466,46 +1466,46 @@
       "SearchingFor": "Recherche de",
       "typeAtLeastTwoChars": "Tapez au moins 2 caractères"
     },
-    "simplePipeline": "Pipeline par défaut",
+    "simplePipeline": "Pipeline de Données par Défaut",
     "toast": {
-      "noPipelineData": "Aucune donnée de pipeline à sauvegarder",
-      "pipelineSaved": "Pipeline enregistré avec succès",
-      "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline",
-      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline"
+      "noPipelineData": "Aucune donnée de pipeline de données à sauvegarder",
+      "pipelineSaved": "Pipeline de données enregistré avec succès",
+      "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline de données",
+      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline de données"
     },
     "upload": {
       "description": "Description",
-      "enterDesc": "Saisir la description",
-      "enterPipelineName": "Saisir le nom du pipeline",
+      "enterDesc": "Saisir la description du pipeline de données",
+      "enterPipelineName": "Saisir le nom du pipeline de données",
       "fileUpload": {
         "chooseFile": "Choisir un fichier",
-        "dropPipelineFileHere": "Déposez le fichier de pipeline ici",
-        "fileUploadDesc": "Faites glisser et déposez le fichier de pipeline .hpl ici, ou cliquez pour sélectionner un fichier",
-        "pipelineFile": "Fichier de pipeline",
-        "releaseToUpload": "Libération pour télécharger",
-        "selectedFiles": "Fichiers sélctionnés",
+        "dropPipelineFileHere": "Déposez le fichier du pipeline de données ici",
+        "fileUploadDesc": "Faites glisser et déposez le fichier .hpl du pipeline de données ici, ou cliquez pour sélectionner un fichier",
+        "pipelineFile": "Fichier du Pipeline de Données",
+        "releaseToUpload": "Relâchez pour télécharger",
+        "selectedFiles": "Fichiers sélectionnés",
         "success": "Fichier téléchargé avec succès",
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
-        "uploadPipelineFile": "Télécharger le fichier ",
+        "uploadPipelineFile": "Télécharger le fichier du pipeline de données",
         "error": "Échec du téléchargement du fichier",
-        "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
+        "errorInvalidType": "Seuls les fichiers .hpl de pipeline de données sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
-      "pipelineName": "Nom du pipeline*"
+      "pipelineName": "Nom du Pipeline de Données*"
     },
-    "validate": "Valider le pipeline",
+    "validate": "Valider le Pipeline de Données",
     "validation": {
       "dataElementsRequired": "Des éléments de données sont requis",
-      "descRequired": "La description est requise",
+      "descRequired": "La description du Pipeline de Données est requise",
       "descriptionRequired": "Description est requise",
       "InvalidPassword": "Mot de passe non valide",
       "invalidUserName": "Nom d'utilisateur non valide",
       "orgUnitLevelRequired": "Le niveau d'unité organisationnel est requis",
       "passwordRequired": "Le mot de passe est requis",
       "periodRequired": "Une période est requise",
-      "pipelineInvalidName": "Caractères invalides. \nLe nom du pipeline doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
-      "pipelineNameRequired": "Le nom du pipeline est requis",
+      "pipelineInvalidName": "Caractères invalides. \nLe nom du Pipeline de Données doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
+      "pipelineNameRequired": "Le nom du pipeline de données est requis",
       "urlRequired": "Le nom de domaine DHIS2 est requis",
       "usernameRequired": "Le nom d'utilisateur est requis"
     }
@@ -1874,8 +1874,8 @@
       "DATA_PRODUCT_CREATED": "Produit de données publié",
       "DATA_PRODUCT_DELETED": "Produit de données supprimé",
       "DATA_PRODUCT_DOWNLOADED": "Produit de données téléchargé",
-      "PIPELINE_CREATED": "Pipeline créé",
-      "PIPELINE_DELETED": "Pipeline supprimé",
+      "PIPELINE_CREATED": "Pipeline de données créé",
+      "PIPELINE_DELETED": "Pipeline de données supprimé",
       "DATA_CONTRACT_CREATED": "Contrat de données créé",
       "DATA_CONTRACT_DELETED": "Contrat de données supprimé",
       "ACCESS_REQUEST_SUBMITTED": "Accès demandé",

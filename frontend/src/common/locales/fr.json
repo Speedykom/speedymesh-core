@@ -356,11 +356,8 @@
     "selectStartDate": "Sélectionner la date de début",
     "startDate": "Date de début",
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
-    "viewDetails": "Voir les détails",
+    "viewDetails": "Voir le Contrat",
     "visualizationType": "Type de Visualisation"
-  },
-  "chatbot": {
-    "title": "Discuter avec mon produit de données"
   },
   "cohisIntegration": {
     "baseUrl": "URL de base",
@@ -392,13 +389,19 @@
     "published": "Publié",
     "save": "Enregistrer",
     "saving": "enregistrement",
+    "validate": "Valider",
+    "validating": "validation...",
     "checking": "vérification...",
     "notSet": "Non défini"
   },
   "contractCard": {
+    "typeBadge": "Contrat de données",
     "consumer": "Consommateur",
     "consumers": "Consommateurs",
-    "noConsumers": "Aucun Consommateur"
+    "noConsumers": "Aucun Consommateur",
+    "owner": "Propriétaire",
+    "version": "Version",
+    "viewDetails": "Voir le Contrat"
   },
   "createProduct": {
     "addDataDesc": "Pour créer un produit de données, vous devez spécifier toutes les caractéristiques",
@@ -466,6 +469,7 @@
   "dataContract": {
     "addDataContract": {
       "addButton": "Créer un Contrat de Données",
+      "createContractButton": "Créer un Contrat de Données",
       "addConstraintButton": "Ajouter une contrainte",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
       "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.",
@@ -575,13 +579,13 @@
       "labels": {
         "actions": "Actions",
         "constraints": "Contraintes",
-        "contractStatus": "Statut du Contrat *",
-        "dataContractName": "Nom du Contrat de Données *",
-        "dataObjectName": "Nom de l'Objet de Données *",
+        "contractStatus": "Statut du Contrat ",
+        "dataContractName": "Nom du Contrat de Données ",
+        "dataObjectName": "Nom de l'Objet de Données ",
         "limitations": "Limitations",
-        "logicalType": "Type Logique *",
-        "physicalType": "Type Physique *",
-        "propertyName": "Nom de la Propriété *",
+        "logicalType": "Type Logique ",
+        "physicalType": "Type Physique ",
+        "propertyName": "Nom de la Propriété ",
         "purpose": "Objectif",
         "type": "Type",
         "usage": "Utilisation"
@@ -609,8 +613,11 @@
         "propertyName": "Saisir le nom de la propriété",
         "purpose": "Décrire l'objectif...",
         "sampleData": "Saisir une valeur {{type}}",
-        "usage": "Décrire l'utilisation..."
+        "usage": "Décrire l'utilisation...",
+        "selectStatus": "Sélectionner le statut...",
+        "selectPhysicalType": "Sélectionner le type..."
       },
+      "qualityCheckSelectLevelLabel": "Sélectionner le niveau...",
       "propertiesLabel": "Propriétés",
       "qualityCheckConstraintsLabel": "Contraintes",
       "qualityCheckLevelLabel": "Niveau",
@@ -640,10 +647,29 @@
         "deprecated": "Déprécié",
         "draft": "Brouillon"
       },
+      "stepMeta": {
+        "contractDetails": {
+          "title": "Détails du contrat de données",
+          "subtitle": "Définissez le nom, le statut et la description de votre contrat de données."
+        },
+        "schemaDefinition": {
+          "title": "Définition du schéma",
+          "subtitle": "Définissez l'objet de données et ses propriétés de champs."
+        },
+        "sampleData": {
+          "title": "Données d'exemple",
+          "subtitle": "Ajoutez des exemples de lignes pour valider la structure de votre schéma."
+        },
+        "qualityChecks": {
+          "title": "Contrôles de qualité",
+          "subtitle": "Définissez optionnellement des règles SQL pour garantir la qualité des données. Vous pouvez ignorer cette étape."
+        }
+      },
       "steps": {
         "basicInfo": "Informations de Base",
         "sampleData": "Données d'Exemple",
-        "schema": "Schéma"
+        "schema": "Schéma",
+        "qualityChecks": "Contrôles Qualité"
       },
       "subtitle": "Définissez votre structure de données et gouvernance",
       "successMessage": "Contrat de données créé avec succès.",
@@ -667,23 +693,42 @@
     "deleteDataContract": {
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
-      "confirmDel": "Confirmer la suppression",
-      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
-      "btnDel": "Supprimer",
-      "cancelBtn": "Annuler"
+      "confirmDel": "Supprimer le Contrat",
+      "textDel": "Cette action supprimera définitivement le contrat de données et toutes ses versions.",
+      "cannotUndo": "Cette action est irréversible.",
+      "typeToConfirm": "Tapez",
+      "confirmWord": "supprimer",
+      "toConfirm": "pour confirmer.",
+      "nameMismatch": "Veuillez taper 'supprimer' pour confirmer.",
+      "cancelButton": "Annuler",
+      "deleteButton": "Supprimer le contrat de données"
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
-    "noContractsFoundMessage": "Aucun contrat trouvé...",
+    "noContractsFoundMessage": "Aucun contrat de données trouvé",
     "noQualityChecks": "Pas de vérifications de qualité définies",
-    "noSearchResults": "Aucun résultat de recherche pour \"{{searchTerm}}\"",
+    "noSearchResults": "Aucun résultat pour \"{{searchQuery}}\"",
     "getStartedCreating": "Commencez par créer un contrat de données",
+    "tryDifferentSearch": "Essayez un autre terme de recherche.",
+    "searchPlaceholder": "Rechercher des contrats de données par nom",
+    "pageTitle": "Contrats de Données",
+    "pageSubtitle": "Gérez et explorez votre écosystème de contrats de données.",
+    "noSharedContracts": "Aucun contrat de données n'a encore été partagé par votre équipe.",
+    "tabs": {
+      "mine": "Mes contrats de données",
+      "shared": "Partagés par l'équipe"
+    },
     "rollback": {
-      "buttonText": "Restaurer cette version",
+      "buttonText": "Restaurer",
       "cancelButton": "Annuler",
       "confirmButton": "Restaurer",
-      "confirmMessage": "Êtes-vous sûr de vouloir restaurer cette version ? Cela remplacera la version actuelle par celle sélectionnée.",
-      "confirmTitle": "Confirmer la restauration",
+      "confirmMessage": "Cela va restaurer",
+      "toVersion": "à la version",
+      "warningUndo": "Les modifications après cette version seront perdues.",
+      "confirmTitle": "Restaurer le contrat",
+      "typeToConfirm": "Tapez",
+      "toConfirmSuffix": "pour confirmer.",
+      "inputMismatch": "Veuillez taper 'rollback' pour confirmer.",
       "errorMessage": "Échec de la restauration du contrat",
       "successMessage": "Retourné avec succès {{contractName}}"
     }
@@ -734,13 +779,46 @@
     "versionsTab": "Versions",
     "viewDiff": "Voir les différences",
     "yamlInvalidError": "Format YAML invalide",
-    "yamlRepresentation": "Représentation YAML"
+    "yamlRepresentation": "Représentation YAML",
+    "activeDataProducts": "Produits de données actifs",
+    "linkedDataProducts": "Produits de données liés",
+    "linkedDataProductsSubtitle": "Produits de données liés à ce contrat de données.",
+    "activeConsumers": "Consommateurs actifs",
+    "contractMetadata": "Métadonnées du contrat de données",
+    "statusOwnership": "Statut & Propriété",
+    "currentVersion": "Version actuelle",
+    "created": "Créé",
+    "lastUpdated": "Dernière mise à jour",
+    "contractOwner": "Propriétaire du contrat de données",
+    "purposeLabel": "Objectif",
+    "limitationsLabel": "Limitations",
+    "usageLabel": "Utilisation",
+    "noLinkedDataProducts": "Aucun produit de données n'est lié à ce contrat de données.",
+    "noActiveDataProducts": "Aucun produit de données n'est lié à ce contrat de données.",
+    "activeDataProductsSubtitle": "Produits de données liés à ce contrat de données.",
+    "totalDataProducts": "Total des produits de données",
+    "totalProducts": "Total des produits de données",
+    "running": "En cours",
+    "stoppedError": "Arrêté / Erreur",
+    "dataProduct": "Produit de données",
+    "pipeline": "Pipeline",
+    "lastRun": "Dernière exécution",
+    "version": "Version",
+    "schemaFields": "Champs du schéma",
+    "fieldDescriptions": "Descriptions des champs",
+    "logicalType": "Type logique",
+    "physicalTypeProp": "Type physique",
+    "nullable": "Nullable",
+    "totalVersions": "Versions totales",
+    "previous": "Précédent",
+    "released": "Publié"
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
     "noVersions": "Aucune version précédente disponible"
   },
   "dataPipelines": {
+    "typeBadge": "Pipeline de Données",
     "addDataBtn": "Ajouter un Pipeline de Données",
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",
@@ -750,7 +828,26 @@
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
     "noPipelinesFound": "Aucun pipeline de données trouvé...",
-    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données."
+    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail et optimiser vos processus.",
+    "pageSubtitle": "Créez et gérez vos flux de traitement de données",
+    "filters": "Filtres",
+    "backToTemplates": "Retour à la sélection du modèle",
+    "selectedTemplate": "Modèle sélectionné",
+    "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
+    "download": "Télécharger",
+    "delete": "Supprimer",
+    "openInHop": "Ouvrir le pipeline",
+    "checkText": {
+      "ValidationFailed": "Échec de la validation",
+      "MissingParquetTransform": "Transformation de sortie Parquet manquante",
+      "InvalidFilenameBase": "Nom de fichier de sortie invalide ou manquant",
+      "InvalidFilenameExtension": "Le nom du fichier de sortie doit utiliser l'extension .parquet",
+      "InvalidFilenameIncludeCopy": "L'inclusion de la copie dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeDate": "L'inclusion de la date dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeDatetime": "L'inclusion de la date et heure dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeSplit": "L'inclusion du fractionnement dans le nom de fichier doit être désactivée",
+      "InvalidFilenameIncludeTime": "L'inclusion de l'heure dans le nom de fichier doit être désactivée"
+    }
   },
   "dataProduct": {
     "status": {
@@ -1112,9 +1209,13 @@
   },
   "hop": {
     "closeFullScreen": "Fermer",
+    "connectionError": "Impossible de se connecter à l'instance Hop",
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
-    "instanceNotAvailable": "Chargement d'instance",
+    "instanceNotAvailable": "Instance Hop indisponible",
+    "noContentAvailable": "Instance Hop indisponible",
     "openFullScreen": "Mode plein écran",
+    "pageSubtitle": "Modifiez et gérez votre pipeline de données avec l'éditeur visuel Apache Hop",
+    "pipelineEditor": "Éditeur de pipeline",
     "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop.",
     "waitingInQueueMessageTitle": "Préparation de votre instance Hop..."
   },
@@ -1377,6 +1478,7 @@
     "of": "sur",
     "page": "page",
     "prev": "Précédent",
+    "results": "résultats",
     "showing": "Montrant"
   },
   "periods": {
@@ -1492,7 +1594,8 @@
         "errorInvalidType": "Seuls les fichiers .hpl de pipeline de données sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
-      "pipelineName": "Nom du Pipeline de Données*"
+      "pipelineName": "Nom du Pipeline de Données",
+      "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."
     },
     "validate": "Valider le Pipeline de Données",
     "validation": {
@@ -1656,8 +1759,8 @@
         "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
         "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
       },
-      "givenNames": "Prénom *",
-      "lastName2": "Nom de famille *",
+      "givenNames": "Prénom ",
+      "lastName2": "Nom de famille ",
       "noChangesMade": "Aucun changement apporté au profil.",
       "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
       "profileUpdateSuccess": "Profil mis à jour avec succès.",

@@ -1,12 +1,22 @@
 #!/bin/bash
+set -e
 
-superset fab create-admin --username speedykom --firstname Superset --lastname Admin --email hello@speedykom.de --password REDACTED
+export VIRTUAL_ENV=/app/.venv
+export PATH="/app/.venv/bin:${PATH}"
+
+# Create superset admin user if it doesn't exist
+superset fab create-admin \
+  --username "${SUPERSET_ADMIN_USERNAME:-speedykom}" \
+  --firstname "${SUPERSET_ADMIN_FIRSTNAME:-Superset}" \
+  --lastname "${SUPERSET_ADMIN_LASTNAME:-Admin}" \
+  --email "${SUPERSET_ADMIN_EMAIL:-hello@speedykom.de}" \
+  --password "${SUPERSET_ADMIN_PASSWORD:-speedykom}" || true
+
 superset db upgrade
-superset superset init
+superset init
 
 # Initialize Flask-Session with Redis
-python3 - <<EOF
-import redis
+python - <<EOF
 from flask_session import Session
 from superset.app import create_app
 from superset_config import SESSION_TYPE, SESSION_REDIS

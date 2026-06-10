@@ -81,7 +81,7 @@ const ModalProvider: FC<{
       <Transition appear show={isVisible} as={Fragment}>
         <Dialog
           as="div"
-          className="relative z-[500]"
+          className="relative z-[10000]"
           open={isVisible}
           onClose={hideModal}
         >

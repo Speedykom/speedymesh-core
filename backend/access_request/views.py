@@ -28,7 +28,10 @@ from utils.audit_logger import (
     log_access_request_approved,
     log_access_request_revoked
 )
-from access_request.notification_metadata import build_access_request_notification_metadata
+from access_request.notification_metadata import (
+    build_access_request_list_notification_metadata,
+    build_access_request_notification_metadata,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -900,7 +903,10 @@ class RevokeAccess(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='WARNING'
+                    notification_type='WARNING',
+                    metadata=build_access_request_list_notification_metadata(
+                        access_request
+                    )
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
             except Exception as notification_error:

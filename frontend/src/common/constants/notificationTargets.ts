@@ -1,5 +1,6 @@
 export const NOTIFICATION_TARGET_TYPES = {
   dataProductGovernance: 'data_product_governance',
+  accessRequests: 'access_requests',
 } as const;
 
 export const DATA_PRODUCT_TAB_QUERY_VALUES = {
@@ -21,6 +22,9 @@ export type NotificationMetadata = Record<string, unknown> | null | undefined;
 const isSupportedDataProductPath = (targetUrl: string) =>
   /^\/data-products\/[^/?#]+(\?[^#]*)?(#.*)?$/.test(targetUrl);
 
+const isSupportedAccessRequestsPath = (targetUrl: string) =>
+  targetUrl === '/access-requests';
+
 export const getNotificationTargetHref = (
   metadata: NotificationMetadata
 ): string | null => {
@@ -29,7 +33,11 @@ export const getNotificationTargetHref = (
   }
 
   const targetUrl = metadata.target_url;
-  if (typeof targetUrl === 'string' && isSupportedDataProductPath(targetUrl)) {
+  if (
+    typeof targetUrl === 'string' &&
+    (isSupportedDataProductPath(targetUrl) ||
+      isSupportedAccessRequestsPath(targetUrl))
+  ) {
     return targetUrl;
   }
 
@@ -39,6 +47,10 @@ export const getNotificationTargetHref = (
     metadata.data_product_id
   ) {
     return `/data-products/${metadata.data_product_id}?tab=${DATA_PRODUCT_TAB_QUERY_VALUES.governance}`;
+  }
+
+  if (metadata.target_type === NOTIFICATION_TARGET_TYPES.accessRequests) {
+    return '/access-requests';
   }
 
   return null;

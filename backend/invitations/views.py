@@ -11,10 +11,10 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.utils.timezone import now
 
+from django.db import transaction
 from django.db.models import Q
 from utils.keycloak_auth import get_keycloak_admin, get_current_user_id
 from utils.audit_logger import audit_logger
-from .models import UserInvitation
 from .models import UserInvitation, INVITATION_EXPIRY_DAYS
 from .serializers import UserInvitationSerializer
 
@@ -183,6 +183,24 @@ class InvitationListView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        # ensure the target group belongs to the inviter's own org/team subtree
+        if target_id and inviter_role != 'super_admin':
+            user_groups = keycloak_admin.get_user_groups(user_id)
+            allowed_target_ids = set()
+            for g in user_groups:
+                if inviter_role == 'organization_admin' and g['path'].count('/') == 1:
+                    allowed_target_ids.add(g['id'])
+                    org_detail = keycloak_admin.get_group(g['id'])
+                    allowed_target_ids.update(sg['id'] for sg in org_detail.get('subGroups', []))
+                elif inviter_role == 'team_admin' and g['path'].count('/') > 1:
+                    allowed_target_ids.add(g['id'])
+
+            if target_id not in allowed_target_ids:
+                return Response(
+                    {'error': 'You are not allowed to invite users to this group'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         existing = keycloak_admin.get_users({'email': invited_email})
         if existing:
             return Response(
@@ -331,16 +349,6 @@ class InvitationAcceptView(APIView):
         except UserInvitation.DoesNotExist:
             return Response({'error': 'Invalid invitation link.'}, status=status.HTTP_404_NOT_FOUND)
 
-        if invitation.status == UserInvitation.STATUS_PENDING and invitation.is_expired():
-            invitation.status = UserInvitation.STATUS_EXPIRED
-            invitation.save(update_fields=['status'])
-
-        if invitation.status != UserInvitation.STATUS_PENDING:
-            return Response(
-                {'error': f'This invitation is {invitation.status}.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         username = request.data.get('username', '').strip()
         first_name = request.data.get('firstName', '').strip()
         last_name = request.data.get('lastName', '').strip()
@@ -360,28 +368,58 @@ class InvitationAcceptView(APIView):
         if keycloak_admin.get_users({'username': username}):
             return Response({'error': 'Username is already taken.'}, status=status.HTTP_409_CONFLICT)
 
-        keycloak_admin.create_user({
-            'username': username,
-            'firstName': first_name,
-            'lastName': last_name,
-            'email': invitation.invited_email,
-            'enabled': True,
-            'emailVerified': True,
-            'credentials':[{'type': 'password', 'value': password, 'temporary': False}],
-        })
+        # atomically claim the invitation
+        with transaction.atomic():
+            invitation = UserInvitation.objects.select_for_update().get(pk=invitation.pk)
 
-        user_id = keycloak_admin.get_user_id(username)
+            if invitation.status == UserInvitation.STATUS_PENDING and invitation.is_expired():
+                invitation.status = UserInvitation.STATUS_EXPIRED
+                invitation.save(update_fields=['status'])
 
-        realm_roles = keycloak_admin.get_realm_roles()
-        role_obj = next((r for r in realm_roles if r['name'] == invitation.invited_role), None)
-        if role_obj and user_id:
-            keycloak_admin.assign_realm_roles(user_id, roles=[role_obj])
+            if invitation.status != UserInvitation.STATUS_PENDING:
+                return Response(
+                    {'error': f'This invitation is {invitation.status}.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        if invitation.target_id and user_id:
-            keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
+            invitation.status = UserInvitation.STATUS_ACCEPTED
+            invitation.save(update_fields=['status'])
 
-        invitation.status = UserInvitation.STATUS_ACCEPTED
-        invitation.save(update_fields=['status'])
+        # provision in Keycloak
+        user_id = None
+        try:
+            keycloak_admin.create_user({
+                'username': username,
+                'firstName': first_name,
+                'lastName': last_name,
+                'email': invitation.invited_email,
+                'enabled': True,
+                'emailVerified': True,
+                'credentials':[{'type': 'password', 'value': password, 'temporary': False}],
+            })
+
+            user_id = keycloak_admin.get_user_id(username)
+
+            realm_roles = keycloak_admin.get_realm_roles()
+            role_obj = next((r for r in realm_roles if r['name'] == invitation.invited_role), None)
+            if role_obj and user_id:
+                keycloak_admin.assign_realm_roles(user_id, roles=[role_obj])
+
+            if invitation.target_id and user_id:
+                keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
+        except Exception:
+            logger.exception('Failed to provision user for invitation %s', invitation.id)
+            cleanup_id = user_id or keycloak_admin.get_user_id(username)
+            if cleanup_id:
+                try:
+                    keycloak_admin.delete_user(cleanup_id)
+                except Exception:
+                    logger.exception('Failed to clean up partially created user %s', cleanup_id)
+            UserInvitation.objects.filter(pk=invitation.pk).update(status=UserInvitation.STATUS_PENDING)
+            return Response(
+                {'error': 'Failed to create account. Please try again.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
         if invitation.invited_role == 'team_admin' and user_id:
             audit_logger.log_event(

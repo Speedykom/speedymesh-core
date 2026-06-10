@@ -1286,7 +1286,8 @@
     "accessStatus": {
       "approved": "Approuvée",
       "denied": "Refusée",
-      "pending": "En attente"
+      "pending": "En attente",
+      "revoked": "Révoquée"
     },
     "actions": "Actions",
     "cancel": "Annuler",
@@ -1302,7 +1303,8 @@
       "all": "Tout",
       "approved": "Approuvées",
       "denied": "Refusées",
-      "pending": "En Attente"
+      "pending": "En Attente",
+      "revoked": "Révoquées"
     },
     "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !",
     "loading": "Chargement",

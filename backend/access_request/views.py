@@ -513,7 +513,7 @@ class UserAccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="List my access requests",
         tags=["Access Requests"],
-        operation_description="Returns non-revoked access requests submitted by the current user or their teams (if the user is a team admin).",
+        operation_description="Returns access requests submitted by the current user or their teams (if the user is a team admin).",
         responses={200: openapi.Response("List of access requests")},
     )
     def get(self, request, **kwargs):
@@ -524,18 +524,18 @@ class UserAccessRequests(APIView):
         result = []
 
         try:
-            # Get non-revoked requests where user is the direct requester
+            # Get requests where user is the direct requester
             user_requests = AccessRequest.objects.filter(
                 requester=user_id
-            ).exclude(status='REVOKED').order_by('-created_at')
-            # Get non-revoked requests where user is a team admin requesting for their team
+            ).order_by('-created_at')
+            # Get requests where user is a team admin requesting for their team
             team_requests = []
             if "team_admin" in current_user["roles"]:
                 user_teams = current_user.get("teams", [])
                 if user_teams:
                     team_requests = AccessRequest.objects.filter(
                         requester_team__in=user_teams
-                    ).exclude(status='REVOKED').order_by('-created_at')
+                    ).order_by('-created_at')
 
             all_requests = list(user_requests) + list(team_requests)
             unique_requests = {req.id: req for req in all_requests}.values()

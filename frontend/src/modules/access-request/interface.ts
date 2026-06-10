@@ -44,7 +44,7 @@ export interface IncomingAccessRequest {
   data_product: string;
   data_product_id: string;
   purpose: string;
-  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED';
   access_scope: 'SINGLE_USER' | 'TEAM';
   created_at: string;
   response_notes?: string;

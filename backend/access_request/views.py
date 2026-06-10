@@ -61,7 +61,7 @@ class AccessRequests(APIView):
 
         access_requests = AccessRequest.objects.filter(
             resource_team=team_uuid
-        ).exclude(status=AccessRequest.Status.REVOKED).order_by('-created_at')
+        ).order_by('-created_at')
 
         result = []
 

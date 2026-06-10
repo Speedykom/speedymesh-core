@@ -33,6 +33,22 @@ export const accessRequestApi = createApi({
       }),
       invalidatesTags: ['AccessRequest'],
     }),
+    revokeAccessRequest: builder.mutation<
+      void,
+      { dp_id: string; request_id: string }
+    >({
+      query: ({ dp_id, request_id }) => ({
+        url: `/access-requests/${dp_id}/${request_id}/revoke`,
+        method: 'PATCH',
+        body: {
+          user_language:
+            typeof window !== 'undefined'
+              ? localStorage.getItem('language') || 'EN'
+              : 'EN',
+        },
+      }),
+      invalidatesTags: ['AccessRequest'],
+    }),
     decideAccessRequest: builder.mutation<
       void,
       {
@@ -65,4 +81,5 @@ export const {
   useGetIncomingAccessRequestsQuery,
   useCancelAccessRequestMutation,
   useDecideAccessRequestMutation,
+  useRevokeAccessRequestMutation,
 } = accessRequestApi;

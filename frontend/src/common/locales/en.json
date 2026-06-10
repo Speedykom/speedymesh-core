@@ -1017,6 +1017,7 @@
     "approvedSuccess": "Request approved successfully",
     "audits": "Audits",
     "deniedSuccess": "Request denied successfully",
+    "revokedSuccess": "Access revoked successfully",
     "denyBtn": "Deny",
     "rules": "Rules",
     "teamName": "Team",
@@ -1274,6 +1275,70 @@
     "9": "October",
     "10": "November",
     "11": "December"
+  },
+  "accessRequestList": {
+    "title": "Access Requests",
+    "subtitle": "Manage incoming access requests to your data products and track requests you've sent.",
+    "statCards": {
+      "received": "Received",
+      "pendingReview": "Pending Review",
+      "sent": "Sent",
+      "awaitingResponse": "Awaiting Response"
+    },
+    "tabs": {
+      "received": "Received",
+      "sent": "Sent"
+    },
+    "table": {
+      "requester": "Requester",
+      "dataProduct": "Data Product",
+      "date": "Date",
+      "status": "Status",
+      "owner": "Owner"
+    },
+    "emptyState": {
+      "noReceivedRequests": "No received requests",
+      "noSentRequests": "No sent requests",
+      "receivedDescription": "Access requests to your data products will appear here.",
+      "sentDescription": "Requests you've sent to other data product owners will appear here."
+    },
+    "details": "Details",
+    "statusPill": {
+      "approved": "Approved",
+      "declined": "Declined",
+      "pending": "Pending",
+      "revoked": "Revoked"
+    },
+    "modal": {
+      "requestDetails": "Request Details",
+      "requester": "Requester",
+      "team": "Team",
+      "dataProduct": "Data Product",
+      "requestDate": "Request Date",
+      "accessScope": "Access Scope",
+      "accessScopeTeam": "Team",
+      "accessScopeIndividual": "Individual",
+      "reason": "Reason",
+      "responseNotesOptional": "Response Notes (optional)",
+      "responseNotes": "Response Notes",
+      "responseDate": "Response Date",
+      "decline": "Decline",
+      "approve": "Approve",
+      "close": "Close",
+      "owner": "Owner",
+      "cancelRequest": "Cancel Request",
+      "destructiveAction": "Destructive action",
+      "cancelConfirmPrefix": "You are about to cancel your access request for",
+      "cancelWarning": "This cannot be undone. You will need to submit a new request if you change your mind.",
+      "typeConfirmType": "Type",
+      "typeConfirmSuffix": "to confirm",
+      "goBack": "Go Back",
+      "yesCancelIt": "Yes, Cancel It",
+      "revokeAccess": "Revoke Access",
+      "revokeConfirmPrefix": "You are about to revoke access for",
+      "revokeWarning": "This will immediately remove their access. They will need to submit a new request if access is needed again.",
+      "yesRevokeIt": "Yes, Revoke It"
+    }
   },
   "myAccessRequests": {
     "accessStatus": {

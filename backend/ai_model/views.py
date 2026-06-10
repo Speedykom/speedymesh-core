@@ -12,12 +12,31 @@ from rest_framework.decorators import action
 from django.http import JsonResponse
 from django.core.exceptions import ObjectDoesNotExist
 from data_product.models import DataProduct
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 class DataProductAssistantView(ViewSet):
     keycloak_scopes = {
         "POST": "data-product:add",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Analyse a data product with AI",
+        operation_description="Reads the data product's Parquet and YAML files from MinIO, then forwards them along with a user question to the AI model service for analysis.",
+        tags=["AI Model"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['question'],
+            properties={
+                'question': openapi.Schema(type=openapi.TYPE_STRING, description="Question to ask about the data product"),
+            }
+        ),
+        responses={
+            200: openapi.Response(description="AI model analysis result"),
+            404: "Data product not found",
+            500: "Failed to read data or AI model error",
+        },
+    )
     @action(detail=True, methods=['post'], url_path='query-model')
     def analyse_data(self, request, pk=None):
         try:

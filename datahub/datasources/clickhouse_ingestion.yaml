@@ -1,0 +1,18 @@
+source:
+  type: clickhouse
+  config:
+    host_port: "${CLICKHOUSE_HOST}:${CLICKHOUSE_HTTP_PORT}"
+    username: "${CLICKHOUSE_USER}"
+    password: "${CLICKHOUSE_PASSWORD}"
+    database: "${CLICKHOUSE_DATABASE}"
+    include_views: true
+    include_tables: true
+    platform_instance: dev_clickhouse
+
+sink:
+  type: datahub-rest
+  config:
+    server: "http://datahub-gms:8080"
+    token: "${DATAHUB_TOKEN_GMS}"
+
+pipeline_name: "clickhouse_ingestion_pipeline"

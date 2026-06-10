@@ -116,6 +116,9 @@ class CustomSupersetSecurityManager(SupersetSecurityManager):
         else:
             return {}
 
+    def oauth_user_info(self, provider, resp):
+        return self.get_oauth_user_info(provider, resp)
+    
     def request_loader(self, request: Request) -> Optional[User]:
         """Runs for every request to superset and returns the superset User making the request if possible"""
         keycloak_openid = KeycloakOpenID(server_url=SUPERSET_KEYCLOAK_EXTERNAL_URL,

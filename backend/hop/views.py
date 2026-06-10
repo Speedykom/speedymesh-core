@@ -2,6 +2,8 @@ import os
 import re
 import time
 from typing import List
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 from utils.keycloak_auth import retrieve_current_user_id
 from utils.docker_container_manager import start_docker_container, stop_docker_container
 from rest_framework.views import APIView
@@ -27,6 +29,7 @@ import redis
 import socket
 from utils.keycloak_auth import get_user_by_id, get_user_id_by_username
 import json
+from .activity import start_inactivity_cleanup, _strip_hop_instance_prefix
 
 # setup Redis client to cache waiting users
 redis_client_for_hop = redis.Redis(
@@ -38,6 +41,8 @@ redis_client_for_hop = redis.Redis(
     socket_timeout=5,
     retry_on_timeout=True
 )
+
+start_inactivity_cleanup(redis_client_for_hop)
 
 
 def get_file_by_name(filename: str)-> any:
@@ -61,6 +66,12 @@ class GetSingleHopAPIView(APIView):
     """
     permission_classes = [AllowAny]
 
+    @swagger_auto_schema(
+        operation_summary="Get a HOP pipeline file",
+        operation_description="Returns the XML info block of a single HOP pipeline file by filename.",
+        tags=["HOP"],
+        responses={200: openapi.Response(description="XML content"), 404: "File not found"},
+    )
     def get(self, request, filename: str):
       """Returns a single file"""
       result = get_file_by_name(filename)
@@ -71,6 +82,12 @@ class GetSingleHopAPIView(APIView):
       else:
         return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
 
+    @swagger_auto_schema(
+        operation_summary="Add a tag to a HOP pipeline file",
+        operation_description="Adds a new XML tag to the info block of a HOP pipeline file.",
+        tags=["HOP"],
+        responses={200: openapi.Response(description="Updated XML content"), 404: "File not found"},
+    )
     def post(self, request, filename):
       """Receive a request and add a new tag"""
       result = get_file_by_name(filename)
@@ -91,6 +108,12 @@ class GetSingleHopAPIView(APIView):
       else:
         return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
     
+    @swagger_auto_schema(
+        operation_summary="Update a tag in a HOP pipeline file",
+        operation_description="Updates an existing XML tag in a HOP pipeline file.",
+        tags=["HOP"],
+        responses={200: openapi.Response(description="Updated XML content"), 404: "File not found"},
+    )
     def patch(self, request, filename):
       """Receive a request and update the file based on the request given"""
       result = get_file_by_name(filename)
@@ -113,6 +136,16 @@ class GetSingleHopAPIView(APIView):
       else:
         return Response({'status': 'error', "message": "No match found! No filename match: {}".format(filename)}, status=404)
       
+    @swagger_auto_schema(
+        operation_summary="Delete tags from a HOP pipeline file",
+        operation_description="Removes specified XML tags from a HOP pipeline file.",
+        tags=["HOP"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={"tags": openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING))},
+        ),
+        responses={200: openapi.Response(description="Updated XML content"), 404: "File not found"},
+    )
     def delete(self, request, filename):
       """Receive a request and delete a tag (s) based on the request given"""
       result = get_file_by_name(filename)
@@ -135,12 +168,19 @@ class NewHopAPIView(APIView):
   permission_classes = [AllowAny]
 
   def validate_file_extension(self, value):
+
     """Receives a file and validate it extension"""
     ext = os.path.splitext(value.name)[1]
     valid_extensions = ['.hpl']
     if not ext in valid_extensions:
       return 'File type not supported! Please upload a .hpl file.'
 
+  @swagger_auto_schema(
+      operation_summary="Upload a new HOP pipeline file",
+      operation_description="Uploads a .hpl HOP pipeline file to the server.",
+      tags=["HOP"],
+      responses={200: "File uploaded successfully", 409: "File already exists", 500: "Invalid file type or missing file"},
+  )
   def post(self, request):
     """Receives a request to upload a file and sends it to filesystem for now. Later the file will be uploaded to minio server."""
     try:
@@ -294,6 +334,12 @@ class HopProxyAPIView(APIView):
     """
     returns the info (including the UI of instance) of the HOP container for the current user if it is running
     """
+    @swagger_auto_schema(
+        operation_summary="Get HOP container info for the current user",
+        operation_description="Returns the running HOP container details and web UI URL for the authenticated user.",
+        tags=["HOP"],
+        responses={200: openapi.Response(description="Container info"), 500: "Error"},
+    )
     def get(self, request):
         try:
             user_id = retrieve_current_user_id(request)
@@ -344,6 +390,12 @@ class HopInstancesCheckout(APIView):
   """
   all the logic behind the organized queue, polling, and hop instance lifetime is represented in this view
   """
+  @swagger_auto_schema(
+      operation_summary="Poll HOP instance queue and start next container",
+      operation_description="Checks the Redis queue and starts the next HOP container instance if capacity is available.",
+      tags=["HOP"],
+      responses={200: "Polling activated or queue empty", 500: "Error"},
+  )
   def get(self, request):
     nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
     base_image_of_hop_instance = "speedykom/speedy-hop-custom:2.0"
@@ -418,8 +470,7 @@ class HopInstancesCheckout(APIView):
                         break
                 
                 if queued_item:
-                    # extract username from queued_item (e.g., "hop_instance_of_dhia" -> "dhia")
-                    username = queued_item.split('_')[-1]
+                    username = _strip_hop_instance_prefix(queued_item)
                     # get the user id from the username (where the user is outside the Speedymesh system "logged out user")
                     user_id = get_user_id_by_username(username)
                     
@@ -490,7 +541,7 @@ class HopInstancesCheckout(APIView):
                     else:
                         print("external files downloaded successfully from FTP")
                     container.restart()
-                    
+
                     print(f"container started with name: {container.name}, hop_instance: {queued_item}")
         except Exception as e:
             return JsonResponse({"status": "error", "message": str(e)}, status=500)

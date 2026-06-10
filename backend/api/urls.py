@@ -48,6 +48,7 @@ urlpatterns = [
     path("account/user/<str:id>/delete", views.UserDetailView.as_view()),  # soft delete user
     path("account/user/<str:id>/delete-permanently", views.UserDetailView.as_view()),  # permanent user delete
     path("account/user/<str:id>/disable", views.UserDetailView.as_view()),  # disable user
+    path("account/user/<str:id>/enable", views.UserDetailView.as_view()),   # enable user
     path("account/user/<str:id>/update", views.UserDetailView.as_view()),  # update user
     path("account/user/<str:id>/roles", views.UserRolesView.as_view()),  # assign user
     path("account/user/<str:id>/avatar", views.UserAvatarView.as_view()),  # get or update avatar
@@ -99,6 +100,7 @@ urlpatterns = [
 
     # ---------------------- Data Product Endpoints ---------------------------------
     path("dataproduct", include("data_product.urls")),
+    path("dataspace/", include("data_product.dataspace_urls")),
     path(
         "external/v1/dataproduct/<uuid:data_product_id>/", 
         DataProductTokenViewSet.as_view({
@@ -184,6 +186,12 @@ urlpatterns = [
     
     # ---------------------- Audit Log Endpoints --------------------------------
     path("audit-logs/", include("audit_log.urls")),
+
+    # ---------------------- Invitation Endpoints --------------------------------
+    path("invitations/", include("invitations.urls")),
+
+    # ---------------------- Dashboard Endpoints --------------------------------
+    path("dashboard/", include("dashboard.urls")),
 
 ]
   # ---------------------- Controlled Apps Endpoints (AI MODEL) -----------------

@@ -66,6 +66,16 @@ class BackupView(ViewSet):
             Method: GET
             *** This method returns details of a specific dag ***
     """
+    @swagger_auto_schema(
+        operation_summary="List backup DAGs",
+        operation_description="Returns all backup DAGs from Airflow. Only accessible to super_admins.",
+        tags=["Backups"],
+        responses={
+            200: openapi.Response(description="List of backup DAGs"),
+            403: openapi.Response(description="Forbidden"),
+            500: openapi.Response(description="Internal server error"),
+        },
+    )
     def list(self, request):
         """List all backup DAGs (only accessible to super_admins)"""
         try:
@@ -117,6 +127,15 @@ class BackupView(ViewSet):
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Enable or disable a backup DAG",
+        operation_description="Toggles the paused state of a backup DAG in Airflow.",
+        tags=["Backups"],
+        responses={
+            200: openapi.Response(description="Status toggled successfully"),
+            400: openapi.Response(description="Failed to toggle status"),
+        },
+    )
     def partial_update(self, request, dag_id=None):
         """
         Endpoint to enable, disable backup
@@ -206,6 +225,15 @@ class BackupRunView(ViewSet):
             Method: POST
             *** This method creates a dag-run: run the dag ***
     """
+    @swagger_auto_schema(
+        operation_summary="List backup DAG runs",
+        operation_description="Returns the last 5 DAG runs for a given backup DAG.",
+        tags=["Backups"],
+        responses={
+            200: openapi.Response(description="List of DAG runs"),
+            400: openapi.Response(description="Failed to retrieve DAG runs"),
+        },
+    )
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
@@ -231,6 +259,22 @@ class BackupRunView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Trigger a backup or restore DAG run",
+        operation_description="Creates a new DAG run (triggers the backup or restore). Only super_admins can trigger restores. Accepts an optional `backup_date` (YYYY-MM-DD) for restore DAGs.",
+        tags=["Backups"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'backup_date': openapi.Schema(type=openapi.TYPE_STRING, description='Date of the backup to restore (YYYY-MM-DD). Only valid for restore DAGs.'),
+            }
+        ),
+        responses={
+            201: openapi.Response(description="DAG run triggered successfully"),
+            400: openapi.Response(description="Invalid request"),
+            403: openapi.Response(description="Forbidden"),
+        },
+    )
     def create(self, request, dag_id=None):
         """Endpoint to create a dag-run: run the dag.
         Accepts optional backup_date in the request body to restore a specific backup.
@@ -303,6 +347,15 @@ class BackupRunView(ViewSet):
         except Exception as e:
             return Response({"status": "failed", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+    @swagger_auto_schema(
+        operation_summary="Get task instances for a backup DAG run",
+        operation_description="Returns all task instances and their states for a specific backup DAG run.",
+        tags=["Backups"],
+        responses={
+            200: openapi.Response(description="List of task instances"),
+            400: openapi.Response(description="Failed to retrieve task instances"),
+        },
+    )
     def retrieve(self, request, dag_id=None, dag_run_id=None):
         route = (
             f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances"
@@ -328,6 +381,15 @@ class BackupRunView(ViewSet):
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 
+    @swagger_auto_schema(
+        operation_summary="Get task log for a backup DAG run",
+        operation_description="Returns the log output of a specific task within a backup DAG run.",
+        tags=["Backups"],
+        responses={
+            200: openapi.Response(description="Task log text"),
+            400: openapi.Response(description="Failed to fetch task log"),
+        },
+    )
     def get_task_log(self, request, dag_id=None, task_id=None, dag_run_id=None):
         """Fetch the log of a specific task in a backup"""
         try:

@@ -28,6 +28,8 @@ from .models import Pipeline
 from django.core.paginator import Paginator
 from utils.keycloak_auth import get_user_by_id
 import magic
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +97,19 @@ class PipelineListView(APIView):
             r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$'
         )
 
+    @swagger_auto_schema(
+        operation_summary="List pipelines",
+        operation_description="Returns paginated pipelines for the current user. Supports `search`, `filter_field`, `filter_value`, `page`, and `page_size` (-1 returns all) query params.",
+        tags=["Pipelines"],
+        manual_parameters=[
+            openapi.Parameter('page', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
+            openapi.Parameter('page_size', openapi.IN_QUERY, type=openapi.TYPE_STRING, description="Items per page, or -1 for all"),
+            openapi.Parameter('search', openapi.IN_QUERY, type=openapi.TYPE_STRING),
+            openapi.Parameter('filter_field', openapi.IN_QUERY, type=openapi.TYPE_STRING),
+            openapi.Parameter('filter_value', openapi.IN_QUERY, type=openapi.TYPE_STRING),
+        ],
+        responses={200: openapi.Response(description="Paginated pipeline list")},
+    )
     def get(self, request, query=None):
         """Get pipelines with pagination and search"""
         user_id = get_current_user_id(request)
@@ -169,6 +184,27 @@ class PipelineListView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+    @swagger_auto_schema(
+        operation_summary="Create a pipeline from a template",
+        operation_description="Creates a new pipeline in MinIO from a selected template. Supports COHIS and DHIS2 integration params.",
+        tags=["Pipelines"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['name', 'template'],
+            properties={
+                'name': openapi.Schema(type=openapi.TYPE_STRING),
+                'description': openapi.Schema(type=openapi.TYPE_STRING),
+                'template': openapi.Schema(type=openapi.TYPE_STRING),
+                'password': openapi.Schema(type=openapi.TYPE_STRING),
+            }
+        ),
+        responses={
+            201: openapi.Response(description="Pipeline created"),
+            400: "Validation error",
+            409: "Pipeline already exists",
+            500: "Internal server error",
+        },
+    )
     def post(self, request):
         """Create a pipeline from a chosen template for a specific user"""
         user_id = retrieve_current_user_id(request)
@@ -358,6 +394,25 @@ class PipelineListView(APIView):
             )
             
 class MergePipelineCreateView(APIView):
+    @swagger_auto_schema(
+        operation_summary="Create a merge pipeline",
+        operation_description="Creates a new merge pipeline combining two or more data products into one Hop pipeline.",
+        tags=["Pipelines"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['name', 'dataProducts'],
+            properties={
+                'name': openapi.Schema(type=openapi.TYPE_STRING),
+                'dataProducts': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_OBJECT)),
+            }
+        ),
+        responses={
+            201: openapi.Response(description="Merge pipeline created"),
+            400: "Fewer than two data products selected",
+            409: "Pipeline already exists",
+            500: "Internal server error",
+        },
+    )
     def post(self, request):
         """Endpoint for creating a merge pipeline based on user input."""
         user_id = retrieve_current_user_id(request)
@@ -520,6 +575,16 @@ class PipelineDetailView(APIView):
             print(f"FTP connection to {minio_host} failed: {e}")
             return False
 
+    @swagger_auto_schema(
+        operation_summary="Get pipeline details",
+        operation_description="Returns details for a specific pipeline and opens it in the Hop Web UI editor.",
+        tags=["Pipelines"],
+        responses={
+            200: openapi.Response(description="Pipeline details"),
+            404: "Pipeline not found",
+            500: "Internal server error",
+        },
+    )
     def get(self, request, name=None):
         """Endpoint for getting details of pipeline"""
         try:
@@ -611,6 +676,23 @@ class PipelineDetailView(APIView):
                 {"status": "error", "message": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+    @swagger_auto_schema(
+        operation_summary="Update a pipeline",
+        operation_description="Updates pipeline metadata and re-validates the pipeline file.",
+        tags=["Pipelines"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'description': openapi.Schema(type=openapi.TYPE_STRING),
+                'created': openapi.Schema(type=openapi.TYPE_STRING, format='date-time'),
+            }
+        ),
+        responses={
+            200: "Updated successfully",
+            404: "Pipeline not found",
+            500: "Internal server error",
+        },
+    )
     def put(self, request, name=None):
         user_id = retrieve_current_user_id(request)
         try:
@@ -638,6 +720,17 @@ class PipelineDetailView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+    @swagger_auto_schema(
+        operation_summary="Delete pipeline local file",
+        operation_description="Deletes the local HOP pipeline file from the server filesystem.",
+        tags=["Pipelines"],
+        responses={
+            200: "Deleted successfully",
+            400: "Name is required",
+            404: "File not found",
+            500: "Deletion error",
+        },
+    )
     def delete(self, request, name=None):
         """
         Endpoint for deleting a pipeline from local file system after downloading it from Minio
@@ -677,6 +770,15 @@ class PipelineDownloadView(APIView):
         "GET": "pipeline:read",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Download a pipeline",
+        operation_description="Downloads the .hpl pipeline file from MinIO for the current user.",
+        tags=["Pipelines"],
+        responses={
+            200: openapi.Response(description="Pipeline .hpl file (binary)"),
+            500: "Download failed",
+        },
+    )
     def get(self, request, name=None):
         """Download a specific pipeline."""
         user_id = retrieve_current_user_id(request)
@@ -718,6 +820,17 @@ class PipelineUploadView(APIView):
             r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$'
         )
 
+    @swagger_auto_schema(
+        operation_summary="Upload a pipeline file",
+        operation_description="Uploads a user-provided .hpl pipeline file to MinIO and validates it.",
+        tags=["Pipelines"],
+        responses={
+            200: "Upload successful",
+            400: "Validation error or malicious file",
+            409: "Pipeline already exists",
+            500: "Internal server error",
+        },
+    )
     def post(self, request, format=None):
         """Endpoint for uploading a pipeline"""
         user_id = retrieve_current_user_id(request)
@@ -816,6 +929,18 @@ class PipelineUploadExternalFilesView(APIView):
             r'^[^\s!@#$%^&*()+=[\]{}\\|;:\'",<>/?]*$'
         )
 
+    @swagger_auto_schema(
+        operation_summary="Upload an external file for a pipeline",
+        operation_description="Uploads a data file (.csv, .xlsx, .parquet, etc.) to a pipeline's external files folder in MinIO and syncs it to the Hop container.",
+        tags=["Pipelines"],
+        responses={
+            200: "File uploaded successfully",
+            400: "Validation error or malicious file",
+            404: "Hop instance not found",
+            503: "Hop instance not running",
+            500: "Internal server error",
+        },
+    )
     def post(self, request, format=None):
         """Endpoint for uploading an external file to an existing pipeline"""
         
@@ -935,6 +1060,22 @@ class PipelineDeleteView(APIView):
         "DELETE": "pipeline:delete",
     }
 
+    @swagger_auto_schema(
+        operation_summary="Delete a pipeline",
+        operation_description="Deletes a pipeline from PostgreSQL and MinIO. First deactivates all related Airflow DAGs.",
+        tags=["Pipelines"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'dags': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING), description="List of DAG IDs to deactivate before deletion"),
+            }
+        ),
+        responses={
+            200: "Deleted successfully",
+            404: "Pipeline not found",
+            500: "Deletion failed",
+        },
+    )
     def delete(self, request, name=None):
         """
         Endpoint for deleting a pipeline with atomic operations between PostgreSQL and Minio
@@ -1118,6 +1259,12 @@ class TemplateView(APIView):
         "POST": "pipeline:add",
     }
 
+    @swagger_auto_schema(
+        operation_summary="List pipeline templates",
+        operation_description="Returns available .hpl pipeline templates from MinIO (global and user-specific). Supports optional `query` search.",
+        tags=["Pipelines"],
+        responses={200: openapi.Response(description="List of templates")},
+    )
     def get(self, request, query: str = None):
         """Return hop templates from minio bucket"""
         user_id = retrieve_current_user_id(request)
@@ -1149,6 +1296,20 @@ class TemplateView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
+    @swagger_auto_schema(
+        operation_summary="Save a pipeline as a template",
+        operation_description="Copies an existing pipeline to the templates folder in MinIO.",
+        tags=["Pipelines"],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={'name': openapi.Schema(type=openapi.TYPE_STRING)},
+        ),
+        responses={
+            200: "Saved as template",
+            404: "Pipeline not found",
+            500: "Internal server error",
+        },
+    )
     def post(self, request):
         user_id = retrieve_current_user_id(request)
         name = request.data.get("name", None)
@@ -1197,6 +1358,20 @@ class DHIS2View(APIView):
         endpoint = "api/organisationUnitLevels?paging=false"
         return self._make_request(base_url, endpoint, username, password)
 
+    @swagger_auto_schema(
+        operation_summary="Query DHIS2 resources",
+        operation_description="Proxies requests to a DHIS2 instance. Supports `resource` path param: `resources`, `dataElements`, `organisationUnitLevels`.",
+        tags=["Pipelines"],
+        manual_parameters=[
+            openapi.Parameter('base_url', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
+            openapi.Parameter('username', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
+            openapi.Parameter('password', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
+        ],
+        responses={
+            200: openapi.Response(description="DHIS2 resource data"),
+            400: "Missing or invalid params",
+        },
+    )
     def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
         base_url = request.query_params.get("base_url")
         username = request.query_params.get("username")

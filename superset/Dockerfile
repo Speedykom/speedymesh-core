@@ -1,31 +1,38 @@
-FROM apache/superset:4.1.1
-
-RUN pip install --upgrade pip
-RUN pip install clickhouse-connect
-
-RUN pip --no-cache-dir install \
-    Authlib==1.2.1 \
-    python-keycloak==3.12.0 \
-    python-jose==3.3.0 \
-    'apache-superset[druid]' \
-    'apache-superset[excel]' \
-    'apache-superset[postgres]' \
-    'apache-superset[prophet]' \
-    'apache-superset[thumbnails]'
-
-RUN pip install flask-session redis
+FROM apache/superset:6.0.0
 
 USER root
 
+RUN python -m venv /app/.venv || true
+
+# give superset user permission to write inside the venv
+RUN chown -R superset:superset /app/.venv
+
+# System deps for thumbnails/reports
 RUN apt-get update \
     && apt-get install -y chromium-driver chromium-l10n \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-COPY . /app/pythonpath/
+
+# Copy config + startup
+COPY superset_config.py /app/pythonpath/
+COPY config/ /app/pythonpath/config/
+COPY import/ /app/import/
+
 COPY speedymesh-superset-startup.sh /usr/bin/speedymesh-superset-startup.sh
 RUN chmod +x /usr/bin/speedymesh-superset-startup.sh
 
 USER superset
+
+# Install into the SAME interpreter that runs Superset (the /app/.venv one)
+RUN /app/.venv/bin/python -m pip install --no-cache-dir --upgrade pip \
+ && /app/.venv/bin/python -m pip install --no-cache-dir \
+    python-keycloak==3.12.0 \
+    Authlib==1.2.1 \
+    python-jose==3.3.0 \
+    clickhouse-connect \
+    flask-session redis flask-cors \
+    psycopg2-binary==2.9.9 \
+    pydruid==0.6.9
 
 VOLUME ["/app/import"]
 

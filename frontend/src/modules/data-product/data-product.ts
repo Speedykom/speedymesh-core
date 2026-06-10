@@ -8,6 +8,8 @@ import type {
   DataProductCreateUpdateRequest,
   DataProductToken,
   DataProductVersion,
+  DataProductVersionsResponse,
+  DataProductYamlVersionResponse,
   GenerateDownloadLinkResponse,
   Tag,
   Domain,
@@ -230,14 +232,14 @@ export const dataProductApi: any = createApi({
       providesTags: ['Tag'],
     }),
     listDataProductYAMLVersions: builder.query<
-      void,
+      DataProductVersionsResponse,
       { id: string; objectName: string }
     >({
       query: ({ id, objectName }) =>
         `/dataproduct/${id}/${encodeURIComponent(objectName)}/versions/`,
     }),
     getDataProductYAMLVersion: builder.query<
-      string,
+      DataProductYamlVersionResponse,
       { id: string; objectName: string; versionId: string }
     >({
       query: ({ id, objectName, versionId }) =>
@@ -254,13 +256,6 @@ export const dataProductApi: any = createApi({
       { dp_id: string }
     >({
       query: ({ dp_id }) => `/access_requests_dp/?dp_id=${dp_id}`,
-    }),
-    analyzeDataProduct: builder.mutation<any, any>({
-      query: ({ id, question, dataType, suggestion }) => ({
-        url: `/ai_model/${id}/query-model/`,
-        method: 'POST',
-        body: { question, dataType, suggestion },
-      }),
     }),
     checkDataProductName: builder.query<
       { valid: boolean; exists: boolean; message: string },
@@ -486,7 +481,6 @@ export const {
   useListObjectVersionsQuery,
   useGetTagsQuery,
   useCreateTagMutation,
-  useAnalyzeDataProductMutation,
   useListDataProductYAMLVersionsQuery,
   useGetDataProductYAMLVersionQuery,
   useGetDataProductRequestsQuery,

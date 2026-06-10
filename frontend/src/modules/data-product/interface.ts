@@ -79,6 +79,20 @@ export interface DataProductVersion {
   etag: string;
 }
 
+export interface DataProductVersionsResponse {
+  status: string;
+  versions: DataProductVersion[];
+  message?: string;
+}
+
+export interface DataProductYamlVersionResponse {
+  status: string;
+  yaml_content: string;
+  parsed_yaml?: unknown;
+  message?: string;
+  details?: string;
+}
+
 export interface DataProductCreateUpdateRequest {
   id?: string;
   name: string;

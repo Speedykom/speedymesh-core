@@ -26,6 +26,8 @@ COPY_HOP_FILES_DIR = os.path.abspath(
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
+
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
@@ -79,6 +81,8 @@ INSTALLED_APPS = [
     "datahub",
     "shared_datasets",
     "audit_log",
+    "invitations",
+    "dashboard",
     *ENABLED_APPS,
 ]
 
@@ -229,6 +233,13 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     "admin",
     "accounts",
     "api/external/v1/exposed",
+    "api/auth/token",
+    "api/auth/login",
+    "api/auth/key-auth",
+    "api/auth/request-verify",
+    "swagger",
+    "api/invitations/validate",
+    "api/invitations/accept",
 ]
 CONFIG_DIR = os.path.join(os.path.dirname(__file__), os.pardir)
 KEYCLOAK_CONFIG = {
@@ -262,12 +273,12 @@ DATA_PRODUCTS_BUCKET_NAME = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
 # EMAIL TRASMISSION SETTINGS
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = os.getenv("MAIL_HOST")
-EMAIL_PORT = 587
-EMAIL_HOST_USER = os.getenv("MAIL_USER")
-EMAIL_HOST_PASSWORD = os.getenv("MAIL_PASSWORD")
-EMAIL_USE_TLS = True
-EMAIL_USE_SSL = False
+EMAIL_HOST = os.getenv("MAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = int(os.getenv("MAIL_PORT", 587))
+EMAIL_USE_TLS = os.getenv("MAIL_ENCRYPTION", "tls").lower() == "tls"
+EMAIL_HOST_USER = os.getenv("MAIL_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("MAIL_PASSWORD", "")
+DEFAULT_FROM_EMAIL = f"{os.getenv('MAIL_FROM_NAME', 'Speedymesh')} <{os.getenv('MAIL_USER', '')}>"
 
 AWS_ACCESS_KEY_ID = MINIO_ACCESS_KEY
 AWS_SECRET_ACCESS_KEY = MINIO_SECRET_KEY

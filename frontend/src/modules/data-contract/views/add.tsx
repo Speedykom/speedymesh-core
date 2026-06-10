@@ -55,12 +55,14 @@ const STEP_META = [
   {
     icon: FileText,
     titleKey: 'dataContract.addDataContract.stepMeta.contractDetails.title',
-    subtitleKey: 'dataContract.addDataContract.stepMeta.contractDetails.subtitle',
+    subtitleKey:
+      'dataContract.addDataContract.stepMeta.contractDetails.subtitle',
   },
   {
     icon: Database,
     titleKey: 'dataContract.addDataContract.stepMeta.schemaDefinition.title',
-    subtitleKey: 'dataContract.addDataContract.stepMeta.schemaDefinition.subtitle',
+    subtitleKey:
+      'dataContract.addDataContract.stepMeta.schemaDefinition.subtitle',
   },
   {
     icon: Table2,

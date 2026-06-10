@@ -104,7 +104,9 @@ export default function Stepper({
                   </div>
                 </div>
                 {/* Step title: text-black */}
-                <span className="text-black mt-2 text-xs leading-tight">{step.title}</span>
+                <span className="text-black mt-2 text-xs leading-tight">
+                  {step.title}
+                </span>
               </div>
               {index < steps.length - 1 && (
                 <div className="w-24 h-1 bg-primary mx-2"></div> // Connector line

@@ -1511,7 +1511,7 @@
     "actions": {
       "addPipeline": "Add Data Pipeline",
       "createPipeline": "Create Data Pipeline",
-      "uploadPipeline": "Upload Data Pipeline"
+      "uploadPipeline": "Upload Data Pipeline",
       "addPipeline": "Add Pipeline",
       "createPipeline": "Create Pipeline",
       "uploadPipeline": "Upload Pipeline",
@@ -1598,7 +1598,7 @@
         "errorInvalidType": "Only .hpl data pipeline files are supported.",
         "errorTooManyFiles": "Please upload only one file."
       },
-      "pipelineName": "Data Pipeline Name*"
+      "pipelineName": "Data Pipeline Name*",
       "pipelineName": "Pipeline Name",
       "alreadyExists": "A pipeline with this name already exists. Please choose a different name."
     },

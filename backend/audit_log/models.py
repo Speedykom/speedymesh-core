@@ -24,6 +24,11 @@ class AuditLog(models.Model):
         ('COMMENT_ADDED', 'Comment Added'),
         ('ORGANIZATION_CREATED', 'Organisation Created'),
         ('USER_INVITED', 'User Invited'),
+        ('TEAM_CREATED', 'Team Created'),
+        ('TEAM_ADMIN_INVITED', 'Team Admin Invited'),
+        ('TEAM_ADMIN_ACCOUNT_ACTIVATED', 'Team Admin Account Activated'),
+        ('USER_DEACTIVATED', 'User Deactivated'),
+        ('USER_REACTIVATED', 'User Reactivated'),
         ('USER_DISABLED', 'User Disabled'),
         ('USER_ENABLED', 'User Re-enabled'),
         ('USER_DELETED', 'User Deleted'),
@@ -38,6 +43,7 @@ class AuditLog(models.Model):
         ('comment', 'Comment'),
         ('organization', 'Organisation'),
         ('user', 'User'),
+        ('team', 'Team'),
     ]
     
     # Primary fields

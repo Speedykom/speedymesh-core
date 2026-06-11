@@ -26,7 +26,7 @@ def _build_user_org_team_map(keycloak_admin):
 
 class UsersView(APIView):
     keycloak_scopes = {
-        "GET": "team:read", "POST": "team:add",
+        "GET": "user:read", "POST": "team:add",
     }
     
     @swagger_auto_schema(

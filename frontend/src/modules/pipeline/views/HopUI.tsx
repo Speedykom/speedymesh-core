@@ -1,16 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
-  ArrowsPointingOutIcon,
-  ArrowsPointingInIcon,
-  InformationCircleIcon,
-  ArrowPathIcon,
-  ExclamationCircleIcon,
-  DocumentTextIcon,
-  ArrowLeftIcon,
-  CheckCircleIcon,
-} from '@heroicons/react/24/outline';
-import { Button } from '@tremor/react';
+  ArrowLeft,
+  RefreshCw,
+  Maximize2,
+  Minimize2,
+  CheckCircle2,
+  AlertCircle,
+  FileCode2,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useGetHopAvailabilityQuery } from '../hop';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
@@ -41,7 +39,7 @@ export const HopUI = ({ name }: HopUIProps) => {
   } = useGetHopAvailabilityQuery();
 
   const [updatePipeline] = useUpdatePipelineMutation();
-  const [isSaving, setIsSaving] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
 
   const iframeUrl = hopData?.hop_web_ui_url || '';
 
@@ -100,7 +98,7 @@ export const HopUI = ({ name }: HopUIProps) => {
     }, 3000);
   };
 
-  const handleSave = async () => {
+  const handleValidate = async () => {
     if (!data) {
       toast.error(t('pipeline.toast.noPipelineData'), {
         position: 'top-right',
@@ -108,7 +106,7 @@ export const HopUI = ({ name }: HopUIProps) => {
       return;
     }
 
-    setIsSaving(true);
+    setIsValidating(true);
     try {
       const response = await updatePipeline({
         name: data.name ?? 'Pipeline Name',
@@ -117,31 +115,79 @@ export const HopUI = ({ name }: HopUIProps) => {
       });
 
       if ('data' in response && response.data.status === 'success') {
-        toast.success(t('pipeline.toast.pipelineSaved'), {
+        toast.success(t('pipeline.toast.pipelineValidated'), {
           position: 'top-right',
         });
       } else {
-        toast.error(t('pipeline.toast.pipelineSaveFailed'), {
+        toast.error(t('pipeline.toast.pipelineValidateFailed'), {
           position: 'top-right',
         });
       }
-    } catch (e) {
-      toast.error(t('pipeline.toast.pipelineSaveError'), {
+    } catch {
+      toast.error(t('pipeline.toast.pipelineValidateError'), {
         position: 'top-right',
       });
     } finally {
-      setIsSaving(false);
+      setIsValidating(false);
     }
   };
 
+  /* ── Shared page header ── */
+  const PageHeader = () => (
+    <div className="flex items-start justify-between">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 bg-[#e0f2f1] rounded-[12px] flex items-center justify-center shrink-0">
+          <FileCode2 className="w-6 h-6 text-[#56a09a]" />
+        </div>
+        <div>
+          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {name}
+          </h1>
+          <p className="text-[16px] text-[#6b7280] leading-6">
+            {data?.description || t('hop.pageSubtitle')}
+          </p>
+        </div>
+      </div>
+
+      {/* Action buttons */}
+      <div className="flex items-center gap-2 mt-3">
+        <button
+          onClick={handleValidate}
+          disabled={pipelineLoading || isValidating || !data}
+          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          {isValidating ? t('common.validating') : t('common.validate')}
+        </button>
+
+        <button
+          onClick={handleRefresh}
+          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors whitespace-nowrap"
+        >
+          <RefreshCw className="w-4 h-4" />
+          {t('pipeline.refresh')}
+        </button>
+
+        <button
+          onClick={() => setIsFullscreen(true)}
+          disabled={!iframeUrl}
+          className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          <Maximize2 className="w-4 h-4" />
+          {t('hop.openFullScreen')}
+        </button>
+      </div>
+    </div>
+  );
+
   if (hopLoading || pipelineLoading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-white">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4" />
-          <p className="text-gray-600 text-lg font-medium">
-            {t('common.loading')}
-          </p>
+      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+        <div className="flex items-center justify-center flex-1 h-[60vh]">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+            <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
+          </div>
         </div>
       </div>
     );
@@ -149,43 +195,47 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-center bg-red-50 border border-red-200 rounded-lg p-6 max-w-md shadow-sm">
-          <div className="text-red-500 mb-4">
-            <svg
-              className="w-12 h-12 mx-auto"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
+      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+        {/* Breadcrumb */}
+        <button
+          onClick={navigateToPipelines}
+          className="flex items-center gap-1.5 text-[13px] text-[#56a09a] hover:text-[#4a908a] transition-colors w-fit"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          {t('pipeline.backToPipelines')}
+        </button>
+
+        <PageHeader />
+
+        {/* Error card */}
+        <div className="flex items-start gap-3 p-4 bg-[#fef2f2] border border-[#fecaca] rounded-[12px]">
+          <AlertCircle className="w-5 h-5 text-[#ef4444] shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-[14px] font-medium text-[#991b1b] mb-1">
+              {t('hop.connectionError')}
+            </p>
+            <p className="text-[13px] text-[#b91c1c]">
+              {t('addProcess.errorMessage')}
+            </p>
           </div>
-          <p className="text-red-600 mb-4 text-lg font-medium">
-            {t('addProcess.errorMessage')}
-          </p>
-          <div className="flex gap-2 justify-center">
-            <Button
-              icon={ArrowPathIcon}
-              onClick={handleRefresh}
-              className="bg-blue-500 hover:bg-blue-600 text-white border-0"
-              disabled={iframeLoading}
-            >
-              {t('pipeline.refresh')}
-            </Button>
-            <Button
-              icon={ArrowLeftIcon}
-              onClick={navigateToPipelines}
-              className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700"
-            >
-              {t('pipeline.backToPipelines')}
-            </Button>
-          </div>
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={handleRefresh}
+            disabled={iframeLoading}
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className="w-4 h-4" />
+            {t('pipeline.refresh')}
+          </button>
+          <button
+            onClick={navigateToPipelines}
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {t('pipeline.backToPipelines')}
+          </button>
         </div>
       </div>
     );
@@ -195,155 +245,127 @@ export const HopUI = ({ name }: HopUIProps) => {
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 top-0 left-0 z-[9999] bg-white w-screen h-screen overflow-hidden'
-          : ''
+          ? 'fixed inset-0 z-[9999] bg-white w-screen h-screen overflow-hidden flex flex-col'
+          : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'
       }
     >
       {!isFullscreen && (
-        <nav className="mb-5 flex justify-between items-center px-4 md:px-8">
-          <div className="flex items-start gap-4">
-            <div className="flex items-center gap-2">
-              <DocumentTextIcon className="w-7 h-7 text-blue-500" />
-              <div>
-                <h2 className="text-3xl font-semibold leading-tight">
-                  Pipeline : {name}
-                </h2>
-                <div className="mt-1 flex items-center gap-2">
-                  <InformationCircleIcon className="w-4 h-4 text-gray-400" />
-                  <p className="text-gray-600 text-sm">{data?.description}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+        <>
+          {/* Breadcrumb */}
+          <button
+            onClick={navigateToPipelines}
+            className="flex items-center gap-1.5 text-[13px] text-[#56a09a] hover:text-[#4a908a] transition-colors w-fit"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {t('pipeline.backToPipelines')}
+          </button>
 
-          <div className="flex items-center">
-            <Button
-              icon={CheckCircleIcon}
-              onClick={handleSave}
-              disabled={pipelineLoading || isSaving || !data}
-              className="bg-green-500 hover:bg-green-600 text-white border-0 mr-2"
-            >
-              {isSaving ? t('common.saving') : t('common.save')}
-            </Button>
-
-            <Button
-              icon={ArrowPathIcon}
-              onClick={handleRefresh}
-              className="bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 mr-2"
-              title={t('pipeline.refresh')}
-              aria-label={t('pipeline.refresh')}
-            >
-              {t('pipeline.refresh')}
-            </Button>
-
-            <Button
-              icon={ArrowLeftIcon}
-              onClick={navigateToPipelines}
-              className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700 mx-1"
-              title={t('pipeline.backToPipelines')}
-              aria-label={t('pipeline.backToPipelines')}
-            >
-              {t('pipeline.backToPipelines')}
-            </Button>
-
-            <Button
-              icon={ArrowsPointingOutIcon}
-              onClick={() => setIsFullscreen(true)}
-              className={`bg-blue-500 hover:bg-blue-600 text-white border-0 ml-3 ${!iframeUrl ? 'opacity-60 cursor-not-allowed' : ''}`}
-              disabled={!iframeUrl}
-              title={t('hop.openFullScreen')}
-              aria-label={t('hop.openFullScreen')}
-            >
-              {t('hop.openFullScreen')}
-            </Button>
-          </div>
-        </nav>
+          {/* Title + action buttons */}
+          <PageHeader />
+        </>
       )}
 
-      <div className={isFullscreen ? 'w-full h-full' : 'relative'}>
+      {/* iframe area */}
+      <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
         {iframeUrl ? (
-          <iframe
-            ref={iframeRef}
-            src={iframeUrl}
-            className={
-              isFullscreen
-                ? 'w-full h-full border-none'
-                : 'w-full rounded-md shadow-inner border border-gray-100 transition-all duration-200'
-            }
-            style={isFullscreen ? undefined : { height: 'calc(100vh - 120px)' }}
-            onLoad={() => setIframeLoading(false)}
-            title={name}
-          />
+          <>
+            {iframeLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-8 h-8 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+                  <p className="text-[13px] text-[#6b7280]">
+                    {t('common.loading')}
+                  </p>
+                </div>
+              </div>
+            )}
+            <iframe
+              ref={iframeRef}
+              src={iframeUrl}
+              className={
+                isFullscreen
+                  ? 'w-full h-full border-none'
+                  : 'w-full rounded-[14px] border border-[#e5e7eb]'
+              }
+              style={
+                isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }
+              }
+              onLoad={() => setIframeLoading(false)}
+              title={name}
+            />
+          </>
         ) : (
           <div
             className={
               isFullscreen
-                ? 'flex items-center justify-center w-full h-full bg-gray-50'
-                : 'flex items-center justify-center w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg'
+                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb]'
+                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
             }
-            style={isFullscreen ? undefined : { height: 'calc(100vh - 120px)' }}
+            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
           >
-            <ExclamationCircleIcon className="w-12 h-12 mx-auto text-red-500 mb-3" />
-            {isFullscreen ? (
-              <p className="text-gray-700 font-medium mb-3">
-                {t('hop.noContentAvailable')}
-              </p>
-            ) : (
-              <div className="flex justify-center gap-2">
-                <Button
-                  icon={ArrowPathIcon}
+            <div className="w-12 h-12 bg-[#fee2e2] rounded-full flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-[#ef4444]" />
+            </div>
+            <p className="text-[14px] font-medium text-[#374151]">
+              {t('hop.noContentAvailable')}
+            </p>
+            {!isFullscreen && (
+              <div className="flex gap-3">
+                <button
                   onClick={handleRefresh}
-                  className="bg-blue-500 hover:bg-blue-600 text-white border-0"
+                  className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors"
                 >
+                  <RefreshCw className="w-4 h-4" />
                   {t('pipeline.refresh')}
-                </Button>
-                <Button
-                  icon={ArrowLeftIcon}
+                </button>
+                <button
                   onClick={navigateToPipelines}
-                  className="bg-blue-100 hover:bg-blue-200 border border-blue-300 text-blue-700"
+                  className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors"
                 >
+                  <ArrowLeft className="w-4 h-4" />
                   {t('pipeline.backToPipelines')}
-                </Button>
+                </button>
               </div>
             )}
           </div>
         )}
       </div>
 
+      {/* Fullscreen floating toolbar */}
       {isFullscreen && (
-        <div className="absolute bottom-6 left-6 flex flex-wrap items-center gap-3 z-[10000]">
-          <Button
-            icon={CheckCircleIcon}
-            onClick={handleSave}
-            disabled={pipelineLoading || isSaving || !data}
-            className="bg-green-500 hover:bg-green-600 text-white border-0 shadow-md"
+        <div className="absolute bottom-6 left-6 flex flex-wrap items-center gap-2 z-[10000]">
+          <button
+            onClick={handleValidate}
+            disabled={pipelineLoading || isValidating || !data}
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSaving ? t('common.saving') : t('common.save')}
-          </Button>
+            <CheckCircle2 className="w-4 h-4" />
+            {isValidating ? t('common.validating') : t('common.validate')}
+          </button>
 
-          <Button
-            icon={ArrowPathIcon}
+          <button
             onClick={handleRefresh}
-            className="bg-white/90 hover:bg-white border border-gray-300 text-gray-700 shadow-md backdrop-blur-sm"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-white/90 hover:bg-white border border-[#e5e7eb] text-[14px] text-[#374151] shadow-md backdrop-blur-sm transition-colors"
           >
+            <RefreshCw className="w-4 h-4" />
             {t('pipeline.refresh')}
-          </Button>
+          </button>
 
-          <Button
-            icon={ArrowLeftIcon}
+          <button
             onClick={navigateToPipelines}
-            className="bg-blue-100/90 hover:bg-blue-200 border border-blue-300 text-blue-700 shadow-md backdrop-blur-sm"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-white/90 hover:bg-white border border-[#e5e7eb] text-[14px] text-[#374151] shadow-md backdrop-blur-sm transition-colors"
           >
+            <ArrowLeft className="w-4 h-4" />
             {t('pipeline.backToPipelines')}
-          </Button>
+          </button>
 
-          <Button
-            icon={ArrowsPointingInIcon}
+          <button
             onClick={() => setIsFullscreen(false)}
-            className="bg-gray-900/90 hover:bg-gray-800 text-white border-0 shadow-md backdrop-blur-sm"
+            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#1f2937]/90 hover:bg-[#1f2937] text-[14px] text-white shadow-md backdrop-blur-sm transition-colors"
           >
+            <Minimize2 className="w-4 h-4" />
             {t('hop.closeFullScreen')}
-          </Button>
+          </button>
         </div>
       )}
     </div>

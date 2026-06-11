@@ -1,6 +1,6 @@
 import { Button, Card, Select, SelectItem } from '@tremor/react';
 import type React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from 'react-modal';
 import { FaUserCircle } from 'react-icons/fa';
 import { HiUserGroup } from 'react-icons/hi';
@@ -116,6 +116,12 @@ export default function AccessManagementDataProductDialog({
     isTeamAdmin ? 2 : 3
   );
 
+  useEffect(() => {
+    if (isTeamAdmin && consumerChoice === 2 && teamsList?.teams?.length) {
+      setSelectedTeam(teamsList.teams[0].id);
+    }
+  }, [isTeamAdmin, consumerChoice, teamsList]);
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
       <Modal
@@ -229,18 +235,24 @@ export default function AccessManagementDataProductDialog({
                   </p>
                 </div>
                 <div>
-                  <Select
-                    defaultValue=""
-                    placeholder={t('accessManagement.teamPlaceholder')}
-                    onValueChange={(value) => setSelectedTeam(value)}
-                    className="border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                  >
-                    {teamsList?.teams.map((e, k) => (
-                      <SelectItem value={e?.id} key={k}>
-                        {e?.name}
-                      </SelectItem>
-                    ))}
-                  </Select>
+                  {isTeamAdmin ? (
+                    <p className="text-gray-500 text-xs py-1">
+                      {teamsList?.teams[0]?.name}
+                    </p>
+                  ) : (
+                    <Select
+                      defaultValue=""
+                      placeholder={t('accessManagement.teamPlaceholder')}
+                      onValueChange={(value) => setSelectedTeam(value)}
+                    >
+                      {teamsList?.teams.map((e, k) => (
+                        <SelectItem value={e?.id} key={k}>
+                          {e?.name}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                  )}
+
                   <p className="text-gray-500 text-xs py-1">
                     {t('accessManagement.teamHit')}
                   </p>

@@ -4,7 +4,7 @@ import uuid as uuid_module
 from django.conf import settings
 from django.http import HttpResponse
 from rest_framework import serializers
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from rest_framework.pagination import CursorPagination
 from drf_yasg.utils import swagger_auto_schema
@@ -68,7 +68,7 @@ class DataspaceAssetCursorPagination(CursorPagination):
 
 class DataspaceAssetsView(APIView):
     # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     @swagger_auto_schema(
         operation_summary="List published dataspace assets",
@@ -109,7 +109,7 @@ class DataspaceAssetsView(APIView):
 
 
 class AssetPolicyView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     @swagger_auto_schema(
         operation_summary="ODRL policy bound to a published asset",

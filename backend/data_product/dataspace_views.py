@@ -208,6 +208,32 @@ class DataspaceTransferRequestView(APIView):
             "under an existing agreement. Returns a TransferProcess in REQUESTED state. "
             "Idempotent: repeated calls with the same consumerPid return the existing transfer."
         ),
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["dspace:consumerPid", "dspace:agreementId", "dct:format", "dspace:callbackAddress"],
+            properties={
+                "dspace:consumerPid": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Consumer-side process identifier (urn:uuid:<uuid>)",
+                    example="urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+                ),
+                "dspace:agreementId": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Agreement ID referencing a published dataspace asset",
+                    example="urn:policy:test-001",
+                ),
+                "dct:format": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Data format IRI",
+                    example="https://www.iana.org/assignments/media-types/application/vnd.apache.parquet",
+                ),
+                "dspace:callbackAddress": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    description="Consumer callback URL for transfer status updates",
+                    example="https://consumer.example/callback",
+                ),
+            },
+        ),
         responses={
             201: openapi.Response("TransferProcess JSON-LD (state: REQUESTED)"),
             400: openapi.Response("TransferError JSON-LD (INVALID_REQUEST / AGREEMENT_NOT_FOUND)"),

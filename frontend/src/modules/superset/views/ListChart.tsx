@@ -338,7 +338,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                             className="text-sm text-gray-500 truncate"
                             title={item.datasource_name_text}
                           >
-                            {item.datasource_name_text.split('druid.')[1] || item.datasource_name_text}
+                            {(item.datasource_name_text || '').replace(/^druid\./, '')}
                           </p>
 
                           <p className="text-xs text-gray-400">

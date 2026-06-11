@@ -54,7 +54,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     let charts: ChartItem[] = data.result as unknown as ChartItem[];
 
     if (filterByDagId) {
-      charts = charts.filter((element: any) => {
+      charts = charts.filter((element: ChartItem) => {
         const datasource = element.datasource_name_text || '';
         const [, extractedDagId] = datasource.split('druid.') || [];
         return extractedDagId === filterByDagId;
@@ -338,8 +338,9 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                             className="text-sm text-gray-500 truncate"
                             title={item.datasource_name_text}
                           >
-                            {item.datasource_name_text}
+                            {item.datasource_name_text.split('druid.')[1] || item.datasource_name_text}
                           </p>
+
                           <p className="text-xs text-gray-400">
                             {item.created_by?.first_name}{' '}
                             {item.created_by?.last_name} •{' '}

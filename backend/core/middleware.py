@@ -25,6 +25,7 @@ from rest_framework.exceptions import PermissionDenied, AuthenticationFailed, No
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid
 import time
 import os
+import jwt as pyjwt
 from collections import deque
 import asyncio
 from django.utils.decorators import sync_and_async_middleware
@@ -128,9 +129,13 @@ class KeycloakMiddleware(MiddlewareMixin):
             # Add to userinfo to the view
             try:
                 request.userinfo = keycloak.userinfo(token)
-            except Exception as e:
-                return JsonResponse({"detail": AuthenticationFailed.default_detail},
-                                    status=AuthenticationFailed.status_code)
+            except Exception:
+                # fallback: userinfo requires openid scope which may be absent
+                try:
+                    request.userinfo = pyjwt.decode(token, options={"verify_signature": False})
+                except Exception:
+                    return JsonResponse({"detail": AuthenticationFailed.default_detail},
+                                        status=AuthenticationFailed.status_code)
         else:
             # User Permission Denied
             return JsonResponse({"detail": PermissionDenied.default_detail},

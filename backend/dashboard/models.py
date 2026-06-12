@@ -19,3 +19,20 @@ class MonthlyPlatformSnapshot(models.Model):
 
     def __str__(self):
         return f"{self.year}-{self.month:02d}: orgs={self.org_count}, users={self.user_count}"
+
+
+class MonthlyOrgSnapshot(models.Model):
+    org_id = models.CharField(max_length=255)
+    year = models.PositiveSmallIntegerField()
+    month = models.PositiveSmallIntegerField()
+    team_count = models.PositiveIntegerField(default=0)
+    member_count = models.PositiveIntegerField(default=0)
+    invitation_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = 'monthly_org_snapshot'
+        unique_together = ('org_id', 'year', 'month')
+        ordering = ['org_id', 'year', 'month']
+
+    def __str__(self):
+        return f"{self.org_id} {self.year}-{self.month:02d}: teams={self.team_count}, members={self.member_count}"

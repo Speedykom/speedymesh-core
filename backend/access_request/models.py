@@ -83,6 +83,11 @@ class AccessRequest(models.Model):
         default=Status.PENDING,
         db_index=True,
     )
+    response_notes = models.TextField(
+        blank=True,
+        default="",
+        help_text="Optional reviewer notes captured when an access request is decided.",
+    )
 
     # ── Timestamps ────────────────────────────────────────────────
     created_at = models.DateTimeField(auto_now_add=True)

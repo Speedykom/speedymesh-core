@@ -37,7 +37,7 @@ export default function AccessRequestList() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [requestToCancel, setRequestToCancel] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<
-    'ALL' | 'PENDING' | 'APPROVED' | 'DENIED'
+    'ALL' | 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED'
   >('ALL');
 
   const handleCancelClick = (requestId: string) => {
@@ -102,6 +102,9 @@ export default function AccessRequestList() {
             {t('myAccessRequests.filters.approved')}
           </option>
           <option value="DENIED">{t('myAccessRequests.filters.denied')}</option>
+          <option value="REVOKED">
+            {t('myAccessRequests.filters.revoked')}
+          </option>
         </select>
       </div>
 
@@ -154,7 +157,9 @@ export default function AccessRequestList() {
                           ? 'green'
                           : request.status === 'DENIED'
                             ? 'red'
-                            : 'yellow'
+                            : request.status === 'REVOKED'
+                              ? 'gray'
+                              : 'yellow'
                       }
                     >
                       {t(

@@ -1379,7 +1379,8 @@
     "accessStatus": {
       "approved": "Approved",
       "denied": "Denied",
-      "pending": "Pending"
+      "pending": "Pending",
+      "revoked": "Revoked"
     },
     "actions": "Actions",
     "cancel": "Cancel",
@@ -1395,7 +1396,8 @@
       "all": "All",
       "approved": "Approved",
       "denied": "Denied",
-      "pending": "Pending"
+      "pending": "Pending",
+      "revoked": "Revoked"
     },
     "limitedAccessWarning": "Some elements may not be visible due to limited access. You are not assigned to any organization or team!",
     "loading": "Loading",

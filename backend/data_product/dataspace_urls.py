@@ -4,6 +4,7 @@ from .dataspace_views import (
     DataspaceAssetDetailView,
     DataspaceTransferRequestView,
     DataspaceTransferDetailView,
+    DataspaceAuditView,
 )
 
 urlpatterns = [
@@ -11,4 +12,5 @@ urlpatterns = [
     path("assets/<uuid:asset_id>", DataspaceAssetDetailView.as_view(), name="dataspace-asset-detail"),
     path("transfers/request", DataspaceTransferRequestView.as_view(), name="dataspace-transfer-request"),
     path("transfers/<uuid:provider_pid>", DataspaceTransferDetailView.as_view(), name="dataspace-transfer-detail"),
+    path("audit", DataspaceAuditView.as_view(), name="dataspace-audit"),
 ]

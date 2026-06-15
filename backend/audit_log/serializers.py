@@ -15,6 +15,7 @@ class AuditLogSerializer(serializers.ModelSerializer):
             'resource_type',
             'resource_id',
             'metadata',
+            'source_event_id',
             'created_at'
         ]
         read_only_fields = fields  # All fields are read-only for audit logs
@@ -31,7 +32,8 @@ class AuditLogListSerializer(serializers.ModelSerializer):
             'user_id',
             'timestamp',
             'resource_type',
-            'resource_id'
+            'resource_id',
+            'source_event_id'
         ]
         read_only_fields = fields
 
@@ -55,6 +57,7 @@ class AuditLogExportSerializer(serializers.ModelSerializer):
             'resource_type',
             'resource_type_display',
             'resource_id',
+            'source_event_id',
             'metadata'
         ]
         read_only_fields = fields

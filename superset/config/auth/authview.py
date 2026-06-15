@@ -15,13 +15,16 @@ logger = logging.getLogger(__name__)
 
 
 class CustomAuthOAuthView(AuthOAuthView):
-    @expose("/login/")
-    def login(self) -> WerkzeugResponse:
-        provider="keycloak"
+    @expose("/login/<provider>")
+    def login_provider(self, provider: str) -> WerkzeugResponse:
         logger.debug("Provider: %s", provider)
         if g.user is not None and g.user.is_authenticated:
             logger.debug("Already authenticated %s", g.user)
             return redirect(self.appbuilder.get_url_for_index)
+        
+        if provider not in self.appbuilder.sm.oauth_remotes:
+            flash("Provider not supported.", "warning")
+            return redirect(self.appbuilder.get_url_for_login)
 
         logger.debug("Going to call authorize for: %s", provider)
         random_state = generate_random_string()
@@ -40,6 +43,21 @@ class CustomAuthOAuthView(AuthOAuthView):
             logger.error("Error on OAuth authorize: %s", e)
             flash(as_unicode(self.invalid_login_message), "warning")
             return redirect(self.appbuilder.get_url_for_index)
+        
+    @expose("/login/")
+    def login(self) -> WerkzeugResponse:
+        if session.get("_flashes"):
+            return self.render_template(
+                self.login_template,
+                title=self.appbuilder.app_name,
+                appbuilder=self.appbuilder,
+            )
+
+        base_url = url_for(".login_provider", provider="keycloak")
+        if request.query_string:
+            return redirect(f"{base_url}?{request.query_string.decode('utf-8')}")
+        return redirect(base_url)
+    
     @expose("/oauth-authorized/<provider>")
     def oauth_authorized(self, provider: str) -> WerkzeugResponse:
         logger.debug("Authorized init")
@@ -57,9 +75,10 @@ class CustomAuthOAuthView(AuthOAuthView):
                         ]
                     }
                 })
-            logger.debug("Received access token (len=%s)", len(resp.get("access_token","")))
+            token_len = len(resp.get("access_token", "")) if resp else 0
+            logger.debug("Received access token (len=%s)", token_len)
         except Exception as e:
-            logger.error("Error authorizing OAuth access token: {0}".format(e))
+            logger.error("Error authorizing OAuth access token: %s", e)
             flash("The request to sign in was denied.", "error")
             return redirect(self.appbuilder.get_url_for_login)
         if resp is None:
@@ -69,7 +88,7 @@ class CustomAuthOAuthView(AuthOAuthView):
             self.appbuilder.sm.set_oauth_session(provider, resp)
             userinfo = self.appbuilder.sm.oauth_user_info(provider, resp)
         except Exception as e:
-            logger.error("Error returning OAuth user info: {0}".format(e))
+            logger.error("Error returning OAuth user info: %s", e)
             user = None
         else:
             if provider in self.appbuilder.sm.oauth_whitelists:

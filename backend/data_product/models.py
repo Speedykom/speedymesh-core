@@ -230,3 +230,10 @@ class DataspaceTransfer(models.Model):
 
     class Meta:
         db_table = "dataproduct_dataspacetransfer"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["consumer_pid"],
+                condition=~models.Q(state__in=["COMPLETED", "TERMINATED"]),
+                name="unique_active_consumer_pid",
+            )
+        ]

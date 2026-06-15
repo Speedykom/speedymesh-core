@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError
 from django.core.validators import URLValidator
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
@@ -237,6 +238,7 @@ class DataspaceTransferRequestView(APIView):
         responses={
             201: openapi.Response("TransferProcess JSON-LD (state: REQUESTED)"),
             400: openapi.Response("TransferError JSON-LD (INVALID_REQUEST / AGREEMENT_NOT_FOUND)"),
+            409: openapi.Response("TransferError JSON-LD (INVALID_REQUEST — consumerPid bound to different agreement or format)"),
         },
     )
     def post(self, request):
@@ -288,12 +290,22 @@ class DataspaceTransferRequestView(APIView):
             .first()
         )
         if existing:
+            if existing.agreement_id != agreement_id or existing.format != fmt:
+                return Response(
+                    _transfer_error_body(
+                        consumer_pid, "INVALID_REQUEST",
+                        ["consumerPid already bound to a different agreement or format"],
+                    ),
+                    status=status.HTTP_409_CONFLICT,
+                    content_type="application/ld+json",
+                )
             return Response(
                 _transfer_process_body(existing),
                 status=status.HTTP_201_CREATED,
                 content_type="application/ld+json",
             )
 
+        # TODO(SPEED-468): agreementId is matched against policy_template_ref (a shared template string),
         pub = (
             DataspacePublication.objects
             .select_related("data_product")
@@ -324,14 +336,33 @@ class DataspaceTransferRequestView(APIView):
             "requested_format": fmt,
         }
 
-        transfer = DataspaceTransfer.objects.create(
-            consumer_pid=consumer_pid,
-            agreement_id=agreement_id,
-            publication=pub,
-            format=fmt,
-            callback_address=callback_address,
-            applied_rules=applied_rules,
-        )
+        try:
+            transfer = DataspaceTransfer.objects.create(
+                consumer_pid=consumer_pid,
+                agreement_id=agreement_id,
+                publication=pub,
+                format=fmt,
+                callback_address=callback_address,
+                applied_rules=applied_rules,
+            )
+        except IntegrityError:
+            existing = (
+                DataspaceTransfer.objects
+                .filter(consumer_pid=consumer_pid)
+                .exclude(state__in=_TERMINAL_STATES)
+                .first()
+            )
+            if existing is None:
+                return Response(
+                    _transfer_error_body(consumer_pid, "INVALID_REQUEST", ["Concurrent request conflict; please retry"]),
+                    status=status.HTTP_409_CONFLICT,
+                    content_type="application/ld+json",
+                )
+            return Response(
+                _transfer_process_body(existing),
+                status=status.HTTP_201_CREATED,
+                content_type="application/ld+json",
+            )
 
         return Response(
             _transfer_process_body(transfer),

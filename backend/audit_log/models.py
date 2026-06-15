@@ -24,10 +24,25 @@ class AuditLog(models.Model):
         ('COMMENT_ADDED', 'Comment Added'),
         ('ORGANIZATION_CREATED', 'Organisation Created'),
         ('USER_INVITED', 'User Invited'),
+        ('TEAM_CREATED', 'Team Created'),
+        ('TEAM_ADMIN_INVITED', 'Team Admin Invited'),
+        ('TEAM_ADMIN_ACCOUNT_ACTIVATED', 'Team Admin Account Activated'),
+        ('USER_DEACTIVATED', 'User Deactivated'),
+        ('USER_REACTIVATED', 'User Reactivated'),
         ('USER_DISABLED', 'User Disabled'),
         ('USER_ENABLED', 'User Re-enabled'),
         ('USER_DELETED', 'User Deleted'),
         ('INVITATION_ACCEPTED', 'Invitation Accepted'),
+        ('CATALOG_VIEWED', 'Dataspace Catalog Viewed'),
+        ('NEGOTIATION_REQUESTED', 'Dataspace Negotiation Requested'),
+        ('NEGOTIATION_AGREED', 'Dataspace Negotiation Agreed'),
+        ('NEGOTIATION_DECLINED', 'Dataspace Negotiation Declined'),
+        ('TRANSFER_STARTED', 'Dataspace Transfer Started'),
+        ('TRANSFER_COMPLETED', 'Dataspace Transfer Completed'),
+        ('TRANSFER_FAILED', 'Dataspace Transfer Failed'),
+        ('POLICY_VIOLATION_OBSERVED', 'Dataspace Policy Violation Observed'),
+        ('ASSET_CATALOGUE_REGISTERED', 'Dataspace Asset Catalogue Registered'),
+        ('ASSET_CATALOGUE_WITHDRAWN', 'Dataspace Asset Catalogue Withdrawn'),
     ]
     
     RESOURCE_TYPES = [
@@ -38,6 +53,8 @@ class AuditLog(models.Model):
         ('comment', 'Comment'),
         ('organization', 'Organisation'),
         ('user', 'User'),
+        ('dataspace', 'Dataspace'),
+        ('team', 'Team'),
     ]
     
     # Primary fields
@@ -55,6 +72,13 @@ class AuditLog(models.Model):
         default=dict, 
         blank=True,
         help_text="Additional context like file format, row count, etc."
+    )
+    source_event_id = models.CharField(
+        max_length=128,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text="External event identifier used to deduplicate imported audit events.",
     )
     
     # Audit trail fields

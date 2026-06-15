@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, X, Bell } from 'lucide-react';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import {
   useMarkReadMutation,
   useMarkAllReadMutation,
   useClearMutation,
 } from '../redux/notificationsApi';
+import { getNotificationTargetHref } from '../constants/notificationTargets';
 
 interface Notification {
   id: string;
@@ -28,6 +30,7 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
   notifications,
 }) => {
   const { t } = useTranslation();
+  const router = useRouter();
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
   const [clear] = useClearMutation();
@@ -58,6 +61,24 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
       // eslint-disable-next-line no-console
       console.error(error);
     }
+  };
+
+  const handleNotificationClick = async (notification: Notification) => {
+    const href = getNotificationTargetHref(notification.metadata);
+    if (!href) {
+      return;
+    }
+
+    if (!notification.read) {
+      try {
+        await markRead(notification.id).unwrap();
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error(error);
+      }
+    }
+
+    router.push(href);
   };
 
   const formatDate = (dateString: string) => {
@@ -93,6 +114,12 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
 
   const toggleExpand = (id: string) =>
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const stopInteractiveClick = (
+    event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>
+  ) => {
+    event.stopPropagation();
+  };
 
   return (
     <AnimatePresence>
@@ -162,94 +189,123 @@ const NotificationPopup: React.FC<NotificationPopupProps> = ({
                 </motion.div>
               ) : (
                 <div className="divide-y divide-gray-100/50">
-                  {notifications.map((notification, index) => (
-                    <motion.div
-                      key={notification.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.05 }}
-                      className={`group relative p-4 md:p-5 hover:bg-gray-50/50 transition-all duration-200 ${
-                        !notification.read
-                          ? 'bg-primary/5 border-l-4 border-primary'
-                          : ''
-                      }`}
-                    >
-                      <div className="flex gap-3">
-                        {!notification.read && (
-                          <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0" />
-                        )}
-
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-gray-900 truncate pr-2">
-                            {notification.title}
-                          </h4>
-                          {(() => {
-                            const msg = getTranslatedMessage(notification);
-                            const expandedState = !!expanded[notification.id];
-                            const long = isLong(msg);
-                            return (
-                              <div className="mt-1">
-                                <p
-                                  className={`text-sm text-gray-700 whitespace-pre-wrap ${
-                                    expandedState
-                                      ? ''
-                                      : long
-                                        ? 'line-clamp-2'
-                                        : ''
-                                  }`}
-                                >
-                                  {msg}
-                                </p>
-                                {long && (
-                                  <button
-                                    type="button"
-                                    className="mt-1 text-xs font-medium text-primary hover:text-primary/80"
-                                    onClick={() =>
-                                      toggleExpand(notification.id)
-                                    }
-                                  >
-                                    {expandedState
-                                      ? t('notifications.showLess', 'Show less')
-                                      : t(
-                                          'notifications.showMore',
-                                          'Show more'
-                                        )}
-                                  </button>
-                                )}
-                              </div>
-                            );
-                          })()}
-                          <span className="text-xs text-gray-400 mt-2 block">
-                            {formatDate(notification.created_at)}
-                          </span>
-                        </div>
-
-                        <div className="flex items-start gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  {notifications.map((notification, index) => {
+                    const targetHref = getNotificationTargetHref(
+                      notification.metadata
+                    );
+                    return (
+                      <motion.div
+                        key={notification.id}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        role={targetHref ? 'button' : undefined}
+                        tabIndex={targetHref ? 0 : undefined}
+                        onClick={() => handleNotificationClick(notification)}
+                        onKeyDown={(event) => {
+                          if (
+                            targetHref &&
+                            (event.key === 'Enter' || event.key === ' ')
+                          ) {
+                            event.preventDefault();
+                            handleNotificationClick(notification);
+                          }
+                        }}
+                        className={`group relative p-4 md:p-5 hover:bg-gray-50/50 transition-all duration-200 ${
+                          targetHref ? 'cursor-pointer' : ''
+                        } ${
+                          !notification.read
+                            ? 'bg-primary/5 border-l-4 border-primary'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex gap-3">
                           {!notification.read && (
+                            <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0" />
+                          )}
+
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-semibold text-gray-900 truncate pr-2">
+                              {notification.title}
+                            </h4>
+                            {(() => {
+                              const msg = getTranslatedMessage(notification);
+                              const expandedState = !!expanded[notification.id];
+                              const long = isLong(msg);
+                              return (
+                                <div className="mt-1">
+                                  <p
+                                    className={`text-sm text-gray-700 whitespace-pre-wrap ${
+                                      expandedState
+                                        ? ''
+                                        : long
+                                          ? 'line-clamp-2'
+                                          : ''
+                                    }`}
+                                  >
+                                    {msg}
+                                  </p>
+                                  {long && (
+                                    <button
+                                      type="button"
+                                      className="mt-1 text-xs font-medium text-primary hover:text-primary/80"
+                                      onClick={(event) => {
+                                        stopInteractiveClick(event);
+                                        toggleExpand(notification.id);
+                                      }}
+                                    >
+                                      {expandedState
+                                        ? t(
+                                            'notifications.showLess',
+                                            'Show less'
+                                          )
+                                        : t(
+                                            'notifications.showMore',
+                                            'Show more'
+                                          )}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                            <span className="text-xs text-gray-400 mt-2 block">
+                              {formatDate(notification.created_at)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-start gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                            {!notification.read && (
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.9 }}
+                                className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-all duration-200"
+                                onClick={(event) => {
+                                  stopInteractiveClick(event);
+                                  handleMarkAsRead(notification.id);
+                                }}
+                                title={t('notifications.markAsRead')}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </motion.button>
+                            )}
+
                             <motion.button
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
-                              className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-all duration-200"
-                              onClick={() => handleMarkAsRead(notification.id)}
-                              title={t('notifications.markAsRead')}
+                              className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200"
+                              onClick={(event) => {
+                                stopInteractiveClick(event);
+                                handleClear(notification.id);
+                              }}
+                              title={t('notifications.removeNotification')}
                             >
-                              <Eye className="w-4 h-4" />
+                              <X className="w-4 h-4" />
                             </motion.button>
-                          )}
-
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all duration-200"
-                            onClick={() => handleClear(notification.id)}
-                            title={t('notifications.removeNotification')}
-                          >
-                            <X className="w-4 h-4" />
-                          </motion.button>
+                          </div>
                         </div>
-                      </div>
-                    </motion.div>
-                  ))}
+                      </motion.div>
+                    );
+                  })}
                 </div>
               )}
             </div>

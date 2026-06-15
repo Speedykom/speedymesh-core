@@ -106,9 +106,9 @@
     "openInSupersetButton": "Ouvrir dans Superset",
     "pollingStarted": "Démarrage du pipeline et vérification du statut...",
     "publish": "Publier",
-    "step1Title": "Pipeline",
-    "step2Title": "Contrat",
-    "step3Title": "Produit",
+    "step1Title": "Pipeline de données",
+    "step2Title": "Contrat de données",
+    "step3Title": "Produit de données",
     "step4Title": "Confirmation",
     "success": "Produit de données léger créé avec succès !",
     "timeout": "Délai d'attente dépassé. Veuillez réessayer plus tard.",
@@ -180,7 +180,7 @@
     "latestDagRunStatus": "Etat d'exécution",
     "name": "Nom",
     "note": "Remarque: La date de début est le jour où les chaînes de processus de planification commencent. Il n'est pas possible d'exécuter manuellement une chaîne de processus dont la date de début est proche.",
-    "pipelineTemplateLabel": "Modèle de pipeline",
+    "pipelineTemplateLabel": "Modèle de Pipeline de Données",
     "processChainLabel": "Chaîne de processus",
     "run": "Exécuter",
     "running": "En cours",
@@ -356,11 +356,8 @@
     "selectStartDate": "Sélectionner la date de début",
     "startDate": "Date de début",
     "tryAdjustingDateRange": "Essayez d'ajuster votre plage de dates ou effacez le filtre",
-    "viewDetails": "Voir les détails",
+    "viewDetails": "Voir le Contrat",
     "visualizationType": "Type de Visualisation"
-  },
-  "chatbot": {
-    "title": "Discuter avec mon produit de données"
   },
   "cohisIntegration": {
     "baseUrl": "URL de base",
@@ -392,13 +389,19 @@
     "published": "Publié",
     "save": "Enregistrer",
     "saving": "enregistrement",
+    "validate": "Valider",
+    "validating": "validation...",
     "checking": "vérification...",
     "notSet": "Non défini"
   },
   "contractCard": {
+    "typeBadge": "Contrat de données",
     "consumer": "Consommateur",
     "consumers": "Consommateurs",
-    "noConsumers": "Aucun Consommateur"
+    "noConsumers": "Aucun Consommateur",
+    "owner": "Propriétaire",
+    "version": "Version",
+    "viewDetails": "Voir le Contrat"
   },
   "createProduct": {
     "addDataDesc": "Pour créer un produit de données, vous devez spécifier toutes les caractéristiques",
@@ -466,6 +469,7 @@
   "dataContract": {
     "addDataContract": {
       "addButton": "Créer un Contrat de Données",
+      "createContractButton": "Créer un Contrat de Données",
       "addConstraintButton": "Ajouter une contrainte",
       "addQualityCheckButton": "Ajouter une vérification de qualité",
       "noQualityChecksAdded": "Aucun contrôle de qualité ajouté.",
@@ -575,13 +579,13 @@
       "labels": {
         "actions": "Actions",
         "constraints": "Contraintes",
-        "contractStatus": "Statut du Contrat *",
-        "dataContractName": "Nom du Contrat de Données *",
-        "dataObjectName": "Nom de l'Objet de Données *",
+        "contractStatus": "Statut du Contrat ",
+        "dataContractName": "Nom du Contrat de Données ",
+        "dataObjectName": "Nom de l'Objet de Données ",
         "limitations": "Limitations",
-        "logicalType": "Type Logique *",
-        "physicalType": "Type Physique *",
-        "propertyName": "Nom de la Propriété *",
+        "logicalType": "Type Logique ",
+        "physicalType": "Type Physique ",
+        "propertyName": "Nom de la Propriété ",
         "purpose": "Objectif",
         "type": "Type",
         "usage": "Utilisation"
@@ -609,8 +613,11 @@
         "propertyName": "Saisir le nom de la propriété",
         "purpose": "Décrire l'objectif...",
         "sampleData": "Saisir une valeur {{type}}",
-        "usage": "Décrire l'utilisation..."
+        "usage": "Décrire l'utilisation...",
+        "selectStatus": "Sélectionner le statut...",
+        "selectPhysicalType": "Sélectionner le type..."
       },
+      "qualityCheckSelectLevelLabel": "Sélectionner le niveau...",
       "propertiesLabel": "Propriétés",
       "qualityCheckConstraintsLabel": "Contraintes",
       "qualityCheckLevelLabel": "Niveau",
@@ -640,10 +647,29 @@
         "deprecated": "Déprécié",
         "draft": "Brouillon"
       },
+      "stepMeta": {
+        "contractDetails": {
+          "title": "Détails du contrat de données",
+          "subtitle": "Définissez le nom, le statut et la description de votre contrat de données."
+        },
+        "schemaDefinition": {
+          "title": "Définition du schéma",
+          "subtitle": "Définissez l'objet de données et ses propriétés de champs."
+        },
+        "sampleData": {
+          "title": "Données d'exemple",
+          "subtitle": "Ajoutez des exemples de lignes pour valider la structure de votre schéma."
+        },
+        "qualityChecks": {
+          "title": "Contrôles de qualité",
+          "subtitle": "Définissez optionnellement des règles SQL pour garantir la qualité des données. Vous pouvez ignorer cette étape."
+        }
+      },
       "steps": {
         "basicInfo": "Informations de Base",
         "sampleData": "Données d'Exemple",
-        "schema": "Schéma"
+        "schema": "Schéma",
+        "qualityChecks": "Contrôles Qualité"
       },
       "subtitle": "Définissez votre structure de données et gouvernance",
       "successMessage": "Contrat de données créé avec succès.",
@@ -667,23 +693,42 @@
     "deleteDataContract": {
       "deleteDataContractSuccess": "Contrat de données supprimé avec succès",
       "deleteDataContractError": "Échec de la suppression du contrat de données",
-      "confirmDel": "Confirmer la suppression",
-      "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
-      "btnDel": "Supprimer",
-      "cancelBtn": "Annuler"
+      "confirmDel": "Supprimer le Contrat",
+      "textDel": "Cette action supprimera définitivement le contrat de données et toutes ses versions.",
+      "cannotUndo": "Cette action est irréversible.",
+      "typeToConfirm": "Tapez",
+      "confirmWord": "supprimer",
+      "toConfirm": "pour confirmer.",
+      "nameMismatch": "Veuillez taper 'supprimer' pour confirmer.",
+      "cancelButton": "Annuler",
+      "deleteButton": "Supprimer le contrat de données"
     },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
-    "noContractsFoundMessage": "Aucun contrat trouvé...",
+    "noContractsFoundMessage": "Aucun contrat de données trouvé",
     "noQualityChecks": "Pas de vérifications de qualité définies",
-    "noSearchResults": "Aucun résultat de recherche pour \"{{searchTerm}}\"",
+    "noSearchResults": "Aucun résultat pour \"{{searchQuery}}\"",
     "getStartedCreating": "Commencez par créer un contrat de données",
+    "tryDifferentSearch": "Essayez un autre terme de recherche.",
+    "searchPlaceholder": "Rechercher des contrats de données par nom",
+    "pageTitle": "Contrats de Données",
+    "pageSubtitle": "Gérez et explorez votre écosystème de contrats de données.",
+    "noSharedContracts": "Aucun contrat de données n'a encore été partagé par votre équipe.",
+    "tabs": {
+      "mine": "Mes contrats de données",
+      "shared": "Partagés par l'équipe"
+    },
     "rollback": {
-      "buttonText": "Restaurer cette version",
+      "buttonText": "Restaurer",
       "cancelButton": "Annuler",
       "confirmButton": "Restaurer",
-      "confirmMessage": "Êtes-vous sûr de vouloir restaurer cette version ? Cela remplacera la version actuelle par celle sélectionnée.",
-      "confirmTitle": "Confirmer la restauration",
+      "confirmMessage": "Cela va restaurer",
+      "toVersion": "à la version",
+      "warningUndo": "Les modifications après cette version seront perdues.",
+      "confirmTitle": "Restaurer le contrat",
+      "typeToConfirm": "Tapez",
+      "toConfirmSuffix": "pour confirmer.",
+      "inputMismatch": "Veuillez taper 'rollback' pour confirmer.",
       "errorMessage": "Échec de la restauration du contrat",
       "successMessage": "Retourné avec succès {{contractName}}"
     }
@@ -734,23 +779,64 @@
     "versionsTab": "Versions",
     "viewDiff": "Voir les différences",
     "yamlInvalidError": "Format YAML invalide",
-    "yamlRepresentation": "Représentation YAML"
+    "yamlRepresentation": "Représentation YAML",
+    "activeDataProducts": "Produits de données actifs",
+    "linkedDataProducts": "Produits de données liés",
+    "linkedDataProductsSubtitle": "Produits de données liés à ce contrat de données.",
+    "activeConsumers": "Consommateurs actifs",
+    "contractMetadata": "Métadonnées du contrat de données",
+    "statusOwnership": "Statut & Propriété",
+    "currentVersion": "Version actuelle",
+    "created": "Créé",
+    "lastUpdated": "Dernière mise à jour",
+    "contractOwner": "Propriétaire du contrat de données",
+    "purposeLabel": "Objectif",
+    "limitationsLabel": "Limitations",
+    "usageLabel": "Utilisation",
+    "noLinkedDataProducts": "Aucun produit de données n'est lié à ce contrat de données.",
+    "noActiveDataProducts": "Aucun produit de données n'est lié à ce contrat de données.",
+    "activeDataProductsSubtitle": "Produits de données liés à ce contrat de données.",
+    "totalDataProducts": "Total des produits de données",
+    "totalProducts": "Total des produits de données",
+    "running": "En cours",
+    "stoppedError": "Arrêté / Erreur",
+    "dataProduct": "Produit de données",
+    "pipeline": "Pipeline",
+    "lastRun": "Dernière exécution",
+    "version": "Version",
+    "schemaFields": "Champs du schéma",
+    "fieldDescriptions": "Descriptions des champs",
+    "logicalType": "Type logique",
+    "physicalTypeProp": "Type physique",
+    "nullable": "Nullable",
+    "totalVersions": "Versions totales",
+    "previous": "Précédent",
+    "released": "Publié"
   },
   "dataContractHistory": {
     "loading": "Chargement des versions...",
     "noVersions": "Aucune version précédente disponible"
   },
   "dataPipelines": {
+    "typeBadge": "Pipeline de Données",
     "addDataBtn": "Ajouter un Pipeline de Données",
     "addPipelineNote": "Remarque : sélectionnez un modèle et appuyez sur Continuer",
     "invalidB": "Non Valide",
     "largerPipelineNote": "Vous pouvez ajouter un pipeline de données localement ou à partir d'une source externe.Vous pouvez également réutiliser vos modèles Hop enregistrés.",
-    "pipelineDownloadFailed": "Échec du téléchargement du pipeline",
+    "pipelineDownloadFailed": "Échec du téléchargement du pipeline de données",
     "saveBtn": "Enregistrer comme Modèle",
     "searchForTemplate": "Rechercher un modèle...",
     "validB": "Valide",
     "noPipelinesFound": "Aucun pipeline de données trouvé...",
-    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail de données.",
+    "getStartedCreating": "Commencez par créer votre premier pipeline de données pour automatiser vos flux de travail et optimiser vos processus.",
+    "pageSubtitle": "Créez et gérez vos flux de traitement de données",
+    "filters": "Filtres",
+    "backToTemplates": "Retour à la sélection du modèle",
+    "selectedTemplate": "Modèle sélectionné",
+    "pipelineNameNote": "Ajoutez un titre et une description pour le pipeline de données.",
+    "download": "Télécharger",
+    "delete": "Supprimer",
+    "openInHop": "Ouvrir le pipeline",
     "checkText": {
       "ValidationFailed": "Échec de la validation",
       "MissingParquetTransform": "Transformation de sortie Parquet manquante",
@@ -1009,15 +1095,15 @@
   },
   "dataProductMerge": {
     "errors": {
-      "invalidCharacters": "Le nom du pipeline contient des caractères invalides",
-      "mergeFailed": "Échec de la création du pipeline de fusion",
-      "alreadyExists": "Un pipeline portant le même nom existe déjà.",
-      "pipelineRequired": "Le nom du pipeline est requis",
+      "invalidCharacters": "Le nom du pipeline de données contient des caractères invalides",
+      "mergeFailed": "Échec de la création du pipeline de données de fusion",
+      "alreadyExists": "Un pipeline de données portant le même nom existe déjà.",
+      "pipelineRequired": "Le nom du pipeline de données est requis",
       "selectAtLeastTwo": "Veuillez sélectionner au moins deux produits de données à fusionner",
       "selectionInfo": "Only data products that contain data and are either created by you or ones you have requested access to can be selected for merging."
     },
     "success": {
-      "pipelineCreated": "pipeline de fusion cree avec succes!"
+      "pipelineCreated": "pipeline de fusion créé avec succès!"
     }
   },
   "dataProductsGovernance": {
@@ -1040,8 +1126,8 @@
     "usersTeamsFeature": "Équipes"
   },
   "dataSourceSelection": {
-    "pipelineUsed": "Pipeline utilisé",
-    "piplineTemplate": "Modèle de pipeline",
+    "pipelineUsed": "Pipeline de données utilisé",
+    "piplineTemplate": "Modèle de pipeline de données",
     "save": "Enregistrer"
   },
   "days": {
@@ -1123,9 +1209,13 @@
   },
   "hop": {
     "closeFullScreen": "Fermer",
+    "connectionError": "Impossible de se connecter à l'instance Hop",
     "firstMessage": "Veuillez vous assurer de valider les modifications.",
-    "instanceNotAvailable": "Chargement d'instance",
+    "instanceNotAvailable": "Instance Hop indisponible",
+    "noContentAvailable": "Instance Hop indisponible",
     "openFullScreen": "Mode plein écran",
+    "pageSubtitle": "Modifiez et gérez votre pipeline de données avec l'éditeur visuel Apache Hop",
+    "pipelineEditor": "Éditeur de pipeline",
     "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop.",
     "waitingInQueueMessageTitle": "Préparation de votre instance Hop..."
   },
@@ -1183,29 +1273,29 @@
       "version": "Version"
     },
     "pipelineStep": {
-      "createNewPipeline": "Créer un Nouveau Pipeline",
-      "description": "Sélectionnez un pipeline existant ou créez-en un nouveau pour votre produit de données léger.",
+      "createNewPipeline": "Créer un Nouveau Pipeline de Données",
+      "description": "Sélectionnez un pipeline de données existant ou créez-en un nouveau pour votre produit de données léger.",
       "editLabel": "Modifier",
       "embeddedEditor": "Éditeur de Pipeline",
-      "embeddedEditorNote": "Enregistrez votre pipeline avant de passer à l'étape suivante",
-      "embeddedEditorPlaceholder": "L'éditeur de pipeline sera intégré ici",
-      "emptyMessage": "Entrez un nom de pipeline pour commencer",
-      "nameLabel": "Nom du Pipeline",
-      "namePlaceholder": "Entrez le nom du pipeline...",
-      "newPipelineName": "Nouveau Nom de Pipeline",
+      "embeddedEditorNote": "Enregistrez votre pipeline de données avant de passer à l'étape suivante",
+      "embeddedEditorPlaceholder": "L'éditeur de pipeline de données sera intégré ici",
+      "emptyMessage": "Entrez un nom de pipeline de données pour commencer",
+      "nameLabel": "Nom du Pipeline de Données",
+      "namePlaceholder": "Entrez le nom du pipeline de données...",
+      "newPipelineName": "Nouveau Nom de Pipeline de Données",
       "previewLabel": "Aperçu",
-      "readyMessage": "Confirmez le nom de votre pipeline avant de continuer",
-      "readyTitle": "Pipeline Prêt",
+      "readyMessage": "Confirmez le nom de votre pipeline de données avant de continuer",
+      "readyTitle": "Pipeline de Données Prêt",
       "savedBadge": "Enregistré",
-      "savedHint": "Pipeline enregistré ! Vous pouvez maintenant passer à l’étape suivante.",
-      "saveHint": "Veuillez enregistrer votre pipeline avant de passer à l’étape suivante.",
-      "savePipelineButton": "Enregistrer le Nom du Pipeline",
+      "savedHint": "Pipeline de données enregistré ! Vous pouvez maintenant passer à l’étape suivante.",
+      "saveHint": "Veuillez enregistrer votre pipeline de données avant de passer à l’étape suivante.",
+      "savePipelineButton": "Enregistrer le Nom du Pipeline de Données",
       "saving": "Enregistrement...",
-      "selectPipeline": "Sélectionner un Pipeline",
-      "selectPlaceholder": "Choisissez un pipeline...",
-      "tipDescription": "Choisissez un pipeline qui traite efficacement vos données. Le bon pipeline garantit que vos données sont correctement transformées pour l'analyse.",
+      "selectPipeline": "Sélectionner un Pipeline de Données",
+      "selectPlaceholder": "Choisissez un pipeline de données...",
+      "tipDescription": "Choisissez un pipeline de données qui traite efficacement vos données. Le bon pipeline garantit que vos données sont correctement transformées pour l'analyse.",
       "tipTitle": "Conseil Rapide",
-      "title": "Configuration du Pipeline",
+      "title": "Configuration du Pipeline de Données",
       "useExistingPipeline": "Utiliser un Existant"
     },
     "productStep": {
@@ -1239,7 +1329,7 @@
     "managementBtn": "Gestion",
     "orgBtn": "Organisations",
     "teamsBtn": "Mes Équipes",
-    "usersBtn": "Mes Membres d'Équipe"
+    "usersBtn": "Mon Équipe"
   },
   "menu": {
     "accounts": "Comptes",
@@ -1289,7 +1379,8 @@
     "accessStatus": {
       "approved": "Approuvée",
       "denied": "Refusée",
-      "pending": "En attente"
+      "pending": "En attente",
+      "revoked": "Révoquée"
     },
     "actions": "Actions",
     "cancel": "Annuler",
@@ -1305,7 +1396,8 @@
       "all": "Tout",
       "approved": "Approuvées",
       "denied": "Refusées",
-      "pending": "En Attente"
+      "pending": "En Attente",
+      "revoked": "Révoquées"
     },
     "limitedAccessWarning": "Certains éléments peuvent ne pas être visibles en raison d'un accès limité. Vous n'êtes pas assigné à une organisation ou une équipe !",
     "loading": "Chargement",
@@ -1388,6 +1480,7 @@
     "of": "sur",
     "page": "page",
     "prev": "Précédent",
+    "results": "résultats",
     "showing": "Montrant"
   },
   "periods": {
@@ -1418,9 +1511,9 @@
   },
   "pipeline": {
     "actions": {
-      "addPipeline": "Ajouter un Pipeline",
-      "createPipeline": "Créer un pipeline",
-      "uploadPipeline": "Charger un pipeline"
+      "addPipeline": "Ajouter un Pipeline de Données",
+      "createPipeline": "Créer un Pipeline de Données",
+      "uploadPipeline": "Charger un Pipeline de Données"
     },
     "add": {
       "connection": {
@@ -1431,35 +1524,35 @@
       "dataElements": "Éléments de données",
       "descPlaceholder": "Entrer la description",
       "description": "Description",
-      "enterName": "Entrer le nom",
+      "enterName": "Entrer le nom du Pipeline de Données",
       "enterURL": "Entrez le nom de domaine DHIS2",
       "name": "Nom",
       "orgUnitLevel": "Niveau de l'unité organisationnelle",
       "period": "Période",
-      "pipelineCreatedSuccessfully": "Pipeline créé avec succès",
+      "pipelineCreatedSuccessfully": "Pipeline de Données créé avec succès",
       "selectDataElements": "Sélectionnez les éléments de données",
       "selectOrgUnit": "Sélectionnez une unité organisationnelle",
       "selectPeriod": "Sélectionnez une période",
       "template": "Modèle",
       "urlName": "Nom de domaine DHIS2"
     },
-    "advancedPipeline": "Pipeline personnalisée",
-    "backToPipelines": "Retour aux pipelines",
+    "advancedPipeline": "Pipeline de Données Personnalisé",
+    "backToPipelines": "Retour aux Pipelines de Données",
     "delete": {
       "active": "actif",
       "cancelButton": "Annuler",
-      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline:",
+      "confirmationMessage": "Veuillez taper \"SUPPRIMER\" pour confirmer la suppression du pipeline de données:",
       "confirmationPlaceholder": "Tapez...",
       "deleteButton": "Supprimer",
       "deleteCommand": "SUPPRIMER",
-      "deletionErrorMessage": "Impossible de supprimer le pipeline",
+      "deletionErrorMessage": "Impossible de supprimer le pipeline de données",
       "inactive": "inactif",
       "processName": "Nom",
       "processScheduleIntervalLabel": "Intervalle de planification",
       "processStatus": "Statut",
-      "successMessage": "Le pipeline a été supprimé avec succès.",
-      "title": "Supprimer le pipeline: ",
-      "warningMessage": "Attention! Après la suppression du pipeline, les chaînes de processus suivantes seront désactivées :"
+      "successMessage": "Le pipeline de données a été supprimé avec succès.",
+      "title": "Supprimer le Pipeline de Données: ",
+      "warningMessage": "Attention! Après la suppression du pipeline de données, les chaînes de processus suivantes seront désactivées :"
     },
     "list": {
       "all": "Tous",
@@ -1468,8 +1561,8 @@
     },
     "refresh": "Rafraîchir",
     "saveAsTemplate": {
-      "errorMessage": "Impossible de sauvegarder le pipeline en tant que modèle",
-      "successMessage": "Pipeline enregistré avec succès en tant que modèle"
+      "errorMessage": "Impossible de sauvegarder le pipeline de données en tant que modèle",
+      "successMessage": "Pipeline de données enregistré avec succès en tant que modèle"
     },
     "saving": "En cours d'enregistrement",
     "search": {
@@ -1477,46 +1570,47 @@
       "SearchingFor": "Recherche de",
       "typeAtLeastTwoChars": "Tapez au moins 2 caractères"
     },
-    "simplePipeline": "Pipeline par défaut",
+    "simplePipeline": "Pipeline de Données par Défaut",
     "toast": {
-      "noPipelineData": "Aucune donnée de pipeline à sauvegarder",
-      "pipelineSaved": "Pipeline enregistré avec succès",
-      "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline",
-      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline"
+      "noPipelineData": "Aucune donnée de pipeline de données à sauvegarder",
+      "pipelineSaved": "Pipeline de données enregistré avec succès",
+      "pipelineSaveError": "Erreur lors de l'enregistrement du pipeline de données",
+      "pipelineSaveFailed": "Échec de l'enregistrement du pipeline de données"
     },
     "upload": {
       "description": "Description",
-      "enterDesc": "Saisir la description",
-      "enterPipelineName": "Saisir le nom du pipeline",
+      "enterDesc": "Saisir la description du pipeline de données",
+      "enterPipelineName": "Saisir le nom du pipeline de données",
       "fileUpload": {
         "chooseFile": "Choisir un fichier",
-        "dropPipelineFileHere": "Déposez le fichier de pipeline ici",
-        "fileUploadDesc": "Faites glisser et déposez le fichier de pipeline .hpl ici, ou cliquez pour sélectionner un fichier",
-        "pipelineFile": "Fichier de pipeline",
-        "releaseToUpload": "Libération pour télécharger",
-        "selectedFiles": "Fichiers sélctionnés",
+        "dropPipelineFileHere": "Déposez le fichier du pipeline de données ici",
+        "fileUploadDesc": "Faites glisser et déposez le fichier .hpl du pipeline de données ici, ou cliquez pour sélectionner un fichier",
+        "pipelineFile": "Fichier du Pipeline de Données",
+        "releaseToUpload": "Relâchez pour télécharger",
+        "selectedFiles": "Fichiers sélectionnés",
         "success": "Fichier téléchargé avec succès",
         "supported-formats-hop-files-only": "Formats pris en charge: seulement les fichiers .hpl",
         "upload": "Charger",
-        "uploadPipelineFile": "Télécharger le fichier ",
+        "uploadPipelineFile": "Télécharger le fichier du pipeline de données",
         "error": "Échec du téléchargement du fichier",
-        "errorInvalidType": "Seuls les fichiers de pipeline .hpl sont pris en charge.",
+        "errorInvalidType": "Seuls les fichiers .hpl de pipeline de données sont pris en charge.",
         "errorTooManyFiles": "Veuillez télécharger un seul fichier."
       },
-      "pipelineName": "Nom du pipeline*"
+      "pipelineName": "Nom du Pipeline de Données",
+      "alreadyExists": "Un pipeline avec ce nom existe déjà. Veuillez choisir un nom différent."
     },
-    "validate": "Valider le pipeline",
+    "validate": "Valider le Pipeline de Données",
     "validation": {
       "dataElementsRequired": "Des éléments de données sont requis",
-      "descRequired": "La description est requise",
+      "descRequired": "La description du Pipeline de Données est requise",
       "descriptionRequired": "Description est requise",
       "InvalidPassword": "Mot de passe non valide",
       "invalidUserName": "Nom d'utilisateur non valide",
       "orgUnitLevelRequired": "Le niveau d'unité organisationnel est requis",
       "passwordRequired": "Le mot de passe est requis",
       "periodRequired": "Une période est requise",
-      "pipelineInvalidName": "Caractères invalides. \nLe nom du pipeline doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
-      "pipelineNameRequired": "Le nom du pipeline est requis",
+      "pipelineInvalidName": "Caractères invalides. \nLe nom du Pipeline de Données doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
+      "pipelineNameRequired": "Le nom du pipeline de données est requis",
       "urlRequired": "Le nom de domaine DHIS2 est requis",
       "usernameRequired": "Le nom d'utilisateur est requis"
     }
@@ -1667,8 +1761,8 @@
         "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
         "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
       },
-      "givenNames": "Prénom *",
-      "lastName2": "Nom de famille *",
+      "givenNames": "Prénom ",
+      "lastName2": "Nom de famille ",
       "noChangesMade": "Aucun changement apporté au profil.",
       "profileUpdateError": "Une erreur s'est produite lors de la mise à jour du profil.",
       "profileUpdateSuccess": "Profil mis à jour avec succès.",
@@ -1885,8 +1979,8 @@
       "DATA_PRODUCT_CREATED": "Produit de données publié",
       "DATA_PRODUCT_DELETED": "Produit de données supprimé",
       "DATA_PRODUCT_DOWNLOADED": "Produit de données téléchargé",
-      "PIPELINE_CREATED": "Pipeline créé",
-      "PIPELINE_DELETED": "Pipeline supprimé",
+      "PIPELINE_CREATED": "Pipeline de données créé",
+      "PIPELINE_DELETED": "Pipeline de données supprimé",
       "DATA_CONTRACT_CREATED": "Contrat de données créé",
       "DATA_CONTRACT_DELETED": "Contrat de données supprimé",
       "ACCESS_REQUEST_SUBMITTED": "Accès demandé",
@@ -1895,10 +1989,107 @@
       "COMMENT_ADDED": "Commentaire ajouté",
       "ORGANIZATION_CREATED": "Organisation créée",
       "USER_INVITED": "Utilisateur invité",
+      "TEAM_CREATED": "Équipe créée",
+      "TEAM_ADMIN_INVITED": "Admin d'équipe invité",
+      "TEAM_ADMIN_ACCOUNT_ACTIVATED": "Compte admin d'équipe activé",
+      "USER_DEACTIVATED": "Utilisateur désactivé",
+      "USER_REACTIVATED": "Utilisateur réactivé",
       "INVITATION_ACCEPTED": "Invitation acceptée",
       "USER_DISABLED": "Utilisateur désactivé",
       "USER_ENABLED": "Utilisateur réactivé",
       "USER_DELETED": "Utilisateur supprimé"
     }
+  },
+  "orgDashboard": {
+    "title": "Tableau de bord",
+    "welcomeBack": "Bienvenue. Voici un aperçu de votre organisation.",
+    "teamsInOrganisation": "Équipes dans l'organisation",
+    "activeMembers": "Membres actifs",
+    "pendingInvitations": "Invitations en attente",
+    "teamAdminsAppointed": "Admins d'équipe nommés",
+    "chartTitle": "Tendance de croissance de l'organisation",
+    "chartSubtitle": "Équipes, membres et invitations en attente au fil du temps",
+    "legendTeams": "équipes",
+    "legendMembers": "membres",
+    "legendInvitations": "invitations",
+    "recentActivity": "Activité récente",
+    "viewAllActivity": "Voir toute l'activité",
+    "noRecentActivity": "Aucune activité récente à afficher."
+  },
+  "teamDashboard": {
+    "title": "Tableau de bord",
+    "welcomeBack": "Voici un aperçu des opérations de données de votre équipe.",
+    "activePipelines": "Pipelines actifs",
+    "dataProducts": "Produits de données",
+    "dataContracts": "Contrats de données",
+    "pendingAccessRequests": "Demandes d'accès en attente",
+    "chartTitle": "Activité de données de l'équipe",
+    "chartSubtitle": "Exécutions de pipelines, produits de données mis à jour et contrats au fil du temps",
+    "legendPipelines": "exécutions de pipelines",
+    "legendProducts": "produits",
+    "legendContracts": "contrats",
+    "quickStats": "Statistiques rapides",
+    "pipelineFailures7d": "Échecs de pipeline (7j)",
+    "productsWithErrors": "Produits avec erreurs",
+    "inboundRequests": "Demandes d'accès entrantes",
+    "outboundRequests": "Demandes envoyées",
+    "teamMembers": "Membres de l'équipe",
+    "inboundTitle": "Demandes d'accès entrantes",
+    "inboundSubtitle": "Demandes pour vos produits de données",
+    "approveBtn": "Approuver",
+    "declineBtn": "Refuser",
+    "viewAllRequests": "Voir toutes les demandes →",
+    "recentActivity": "Activité récente",
+    "recentActivitySubtitle": "Les dernières actions de votre équipe",
+    "viewAllActivity": "Voir toute l'activité →",
+    "noRecentActivity": "Aucune activité récente à afficher.",
+    "pending": "En attente",
+    "approved": "Approuvé",
+    "denied": "Refusé"
+  },
+  "userDashboard": {
+    "title": "Tableau de bord",
+    "welcomeBack": "Bienvenue, {{name}}. Voici un aperçu de votre espace de données personnel.",
+    "myDataProducts": "Mes produits de données",
+    "productsICanAccess": "Produits auxquels j'ai accès",
+    "pendingAccessRequests": "Demandes d'accès en attente",
+    "myActivePipelines": "Mes pipelines actifs",
+    "chartTitle": "Mon activité de données personnelle",
+    "chartSubtitle": "Mes produits, exécutions de pipelines et demandes d'accès envoyées au fil du temps",
+    "legendMyProducts": "mes produits",
+    "legendPipelineRuns": "exécutions de pipelines",
+    "legendRequestsSent": "demandes envoyées",
+    "accessOverviewTitle": "Mon aperçu des accès",
+    "awaitingApproval": "Demandes en attente d'approbation",
+    "accessGranted": "Accès aux produits accordés",
+    "requestsDeclined": "Demandes refusées",
+    "productsInHub": "Produits dans le hub de données",
+    "sentRequestsTitle": "Mes demandes d'accès envoyées",
+    "sentRequestsSubtitle": "Suivez les demandes envoyées aux produits verrouillés d'autres équipes",
+    "viewAllRequests": "Voir toutes mes demandes →",
+    "viewProduct": "Voir le produit",
+    "noSentRequests": "Aucune demande d'accès envoyée pour l'instant.",
+    "statusPending": "En attente",
+    "statusApproved": "Approuvé",
+    "statusDenied": "Refusé",
+    "dataHubTitle": "Hub de données — Découvrir les produits",
+    "dataHubSubtitle": "Produits du hub auxquels vous n'avez pas encore accès",
+    "dataHubViewBtn": "Voir",
+    "dataHubRequestBtn": "Demander l'accès",
+    "dataHubExplore": "Explorer le hub de données →",
+    "dataHubProduct1": "Rapport sur la consommation d'énergie",
+    "dataHubProduct2": "Segmentation client v2",
+    "dataHubProduct3": "Flux de télémétrie de flotte",
+    "dataHubProduct4": "Index des signaux de marché",
+    "domainEnergy": "Énergie",
+    "domainFinance": "Finance",
+    "domainTransport": "Transport",
+    "domainAnalytics": "Analytique",
+    "statusOpen": "Ouvert",
+    "statusLocked": "Verrouillé",
+    "ownerGreenGrid": "GreenGrid",
+    "ownerRetailBase": "RetailBase",
+    "ownerTransCo": "TransCo",
+    "ownerDataCo": "DataCo"
   }
 }

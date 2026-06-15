@@ -28,6 +28,10 @@ from utils.audit_logger import (
     log_access_request_approved,
     log_access_request_revoked
 )
+from access_request.notification_metadata import (
+    build_access_request_list_notification_metadata,
+    build_access_request_notification_metadata,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -209,6 +213,10 @@ class AccessRequests(APIView):
                 )
 
             access_request = self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
+            notification_metadata = build_access_request_notification_metadata(
+                access_request,
+                data_product.id,
+            )
             try:
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
             except Exception as email_err:
@@ -247,7 +255,8 @@ class AccessRequests(APIView):
                     user_id=data_product.owner_id,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO'
+                    notification_type='INFO',
+                    metadata=notification_metadata
                 )
                 logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
             except Exception as e:
@@ -283,7 +292,8 @@ class AccessRequests(APIView):
                                 user_id=admin['id'],
                                 message=team_message,
                                 title=team_title,
-                                notification_type='INFO'
+                                notification_type='INFO',
+                                metadata=notification_metadata
                             )
                             logger.info(f"Notified team admin {admin['id']} about access request.")
                         except Exception as e:
@@ -435,7 +445,8 @@ class AccessRequests(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
+                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING',
+                    metadata=build_access_request_notification_metadata(access_request)
                 )
                 logger.info(f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}")
             except Exception as notification_error:
@@ -490,6 +501,7 @@ class AccessRequests(APIView):
                 status="PENDING",
                 resource_name=data_product.name,
                 purpose=purpose,
+                response_notes="",
                 requester_team=selected_team or "",
                 requester_team_name=selected_team_name or "",
                 access_scope=access_scope
@@ -501,7 +513,7 @@ class UserAccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="List my access requests",
         tags=["Access Requests"],
-        operation_description="Returns non-revoked access requests submitted by the current user or their teams (if the user is a team admin).",
+        operation_description="Returns access requests submitted by the current user or their teams (if the user is a team admin).",
         responses={200: openapi.Response("List of access requests")},
     )
     def get(self, request, **kwargs):
@@ -512,18 +524,18 @@ class UserAccessRequests(APIView):
         result = []
 
         try:
-            # Get non-revoked requests where user is the direct requester
+            # Get requests where user is the direct requester
             user_requests = AccessRequest.objects.filter(
                 requester=user_id
-            ).exclude(status='REVOKED').order_by('-created_at')
-            # Get non-revoked requests where user is a team admin requesting for their team
+            ).order_by('-created_at')
+            # Get requests where user is a team admin requesting for their team
             team_requests = []
             if "team_admin" in current_user["roles"]:
                 user_teams = current_user.get("teams", [])
                 if user_teams:
                     team_requests = AccessRequest.objects.filter(
                         requester_team__in=user_teams
-                    ).exclude(status='REVOKED').order_by('-created_at')
+                    ).order_by('-created_at')
 
             all_requests = list(user_requests) + list(team_requests)
             unique_requests = {req.id: req for req in all_requests}.values()
@@ -891,7 +903,10 @@ class RevokeAccess(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='WARNING'
+                    notification_type='WARNING',
+                    metadata=build_access_request_list_notification_metadata(
+                        access_request
+                    )
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
             except Exception as notification_error:

@@ -34,6 +34,10 @@ class DataProduct(models.Model):
     access_type = models.TextField()
     enable_preview = models.BooleanField(default=False)
     metadata = JSONField(default=dict)
+    is_published_to_dataspace = models.BooleanField(
+        default=False,
+        help_text="Set to True when the product is published to a Dataspace.",
+    )
     tags = models.ManyToManyField(
         Tag, 
         related_name='data_products', 
@@ -175,6 +179,7 @@ class DataspacePublication(models.Model):
         DataProduct, on_delete=models.CASCADE, related_name="publications"
     )
     dataspace_id = models.CharField(max_length=255)
+    asset_id = models.UUIDField(default=uuid.uuid4, unique=True)
     published_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
     )

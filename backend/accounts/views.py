@@ -398,13 +398,13 @@ class UserDetailView(APIView):
         """
         try:
             user_id = kwargs['id']
-            
+
             # Check if user is currently an active admin
             if is_user_active_admin(user_id):
                 return Response({
                     'errorMessage': 'This user cannot be disabled because they are currently assigned as a Team or Organization Admin. Please unassign and replace them before proceeding.'
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             keycloak_admin = get_keycloak_admin()
             user_data = {
                 'enabled': False
@@ -433,6 +433,13 @@ class UserDetailView(APIView):
             user_id = kwargs['id']
             keycloak_admin = get_keycloak_admin()
             keycloak_admin.update_user(user_id, {'enabled': True})
+            audit_logger.log_event(
+                event_type='USER_REACTIVATED',
+                resource_type='user',
+                resource_id=user_id,
+                request=request,
+                metadata={'target_user_id': str(user_id)},
+            )
             audit_logger.log_user_enabled(
                 target_user_id=user_id,
                 request=request,
@@ -655,5 +662,3 @@ class UserAvatarView(APIView):
         except Exception as err:
             logging.error(f"Unable to update the user avatar: {str(err)}")
             return Response({'errorMessage': f'Unable to update the user avatar: {str(err)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-

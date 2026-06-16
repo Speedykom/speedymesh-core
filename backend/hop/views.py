@@ -29,6 +29,7 @@ import redis
 import socket
 from utils.keycloak_auth import get_user_by_id, get_user_id_by_username
 import json
+from .activity import start_inactivity_cleanup, _strip_hop_instance_prefix
 
 # setup Redis client to cache waiting users
 redis_client_for_hop = redis.Redis(
@@ -40,6 +41,8 @@ redis_client_for_hop = redis.Redis(
     socket_timeout=5,
     retry_on_timeout=True
 )
+
+start_inactivity_cleanup(redis_client_for_hop)
 
 
 def get_file_by_name(filename: str)-> any:
@@ -467,8 +470,7 @@ class HopInstancesCheckout(APIView):
                         break
                 
                 if queued_item:
-                    # extract username from queued_item (e.g., "hop_instance_of_dhia" -> "dhia")
-                    username = queued_item.split('_')[-1]
+                    username = _strip_hop_instance_prefix(queued_item)
                     # get the user id from the username (where the user is outside the Speedymesh system "logged out user")
                     user_id = get_user_id_by_username(username)
                     
@@ -539,7 +541,7 @@ class HopInstancesCheckout(APIView):
                     else:
                         print("external files downloaded successfully from FTP")
                     container.restart()
-                    
+
                     print(f"container started with name: {container.name}, hop_instance: {queued_item}")
         except Exception as e:
             return JsonResponse({"status": "error", "message": str(e)}, status=500)

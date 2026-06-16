@@ -1,14 +1,6 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Plus,
-  Trash2,
-  Database,
-  TableIcon,
-  Hash,
-  AlertCircle,
-} from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Plus, X, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { LOGICAL_TYPES } from '../utils/constants';
 import type { Property } from '../interface';
 
 interface DummyDataTableProps {
@@ -35,127 +27,88 @@ export const DummyDataTableForm = ({
   const { t } = useTranslation();
 
   return (
-    <motion.div
-      className="bg-gradient-to-br from-white to-green-50 border border-green-200 rounded-xl p-4 sm:p-5 shadow-sm"
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 0.1 }}
-    >
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-green-100 rounded-lg">
-            <TableIcon className="w-4 h-4 text-green-600" />
-          </div>
-          <h3 className="text-base sm:text-lg font-semibold text-gray-900">
-            {t('dataContract.addDataContract.sections.sampleData')}
-          </h3>
-        </div>
-
-        <motion.button
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-medium text-[#0B0B0B]">
+          {t('dataContract.addDataContract.sections.sampleData')}
+        </p>
+        <button
           onClick={addDummyRow}
           disabled={dummyRows.length >= 10}
-          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto justify-center"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          className="flex items-center gap-1.5 h-[30px] px-3 border border-[#56A09A] text-[#56A09A] hover:bg-[#56A09A] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed rounded-[6px] text-[13px] font-medium transition-colors"
           data-testid="dc-sample-add-row"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           {t('dataContract.addDataContract.buttons.addRow')}
-        </motion.button>
+        </button>
       </div>
 
       {formData.schema.properties.length > 0 ? (
-        <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-3 sm:p-4">
+        <div
+          className="border border-[#EBE6E8] rounded-[8px] overflow-hidden"
+          data-testid="dc-sample-table"
+        >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-full" data-testid="dc-sample-table">
-              <thead>
-                <tr className="border-b-2 border-primary/20">
-                  {formData.schema.properties.map((prop, index) => {
-                    const typeInfo = LOGICAL_TYPES.find(
-                      (t) => t.value === prop.logicalType
-                    );
-                    const TypeIcon = typeInfo?.icon || Hash;
-
-                    return (
-                      <motion.th
-                        key={prop.name}
-                        className="text-left p-2 sm:p-3 font-semibold text-gray-900 min-w-[120px]"
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.1 }}
-                      >
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`p-1 rounded ${typeInfo?.color || 'bg-gray-500'} text-white`}
-                          >
-                            <TypeIcon className="w-3 h-3" />
-                          </div>
-                          <div>
-                            <div className="font-semibold text-sm sm:text-base">
-                              {prop.name}
-                            </div>
-                            <div className="text-xs text-gray-500 font-normal">
-                              {prop.logicalType.toUpperCase()}
-                            </div>
-                          </div>
-                        </div>
-                      </motion.th>
-                    );
-                  })}
-                  {dummyRows.length > 1 && (
-                    <th className="text-center p-2 sm:p-3 font-semibold text-gray-900 min-w-[80px]">
-                      {t('dataContract.addDataContract.labels.actions')}
+            <table className="w-full text-sm">
+              <thead className="bg-[#f9fafb]">
+                <tr>
+                  {formData.schema.properties.map((prop) => (
+                    <th
+                      key={prop.name}
+                      className="text-left px-4 py-3 text-[12px] font-medium text-[#717171] whitespace-nowrap min-w-[140px]"
+                    >
+                      {prop.name}{' '}
+                      <span className="font-normal text-[#717171]/60">
+                        ({prop.logicalType.toUpperCase()})
+                      </span>
                     </th>
-                  )}
+                  ))}
+                  <th className="px-4 py-3 text-[12px] font-medium text-[#717171] text-center w-16">
+                    {t('dataContract.addDataContract.labels.actions')}
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#EBE6E8]">
                 <AnimatePresence>
                   {dummyRows.map((row, rowIndex) => (
                     <motion.tr
                       key={rowIndex}
-                      className="border-b border-gray-100 hover:bg-white/70 transition-colors"
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      transition={{ delay: rowIndex * 0.05 }}
+                      className="hover:bg-[#f9fafb] transition-colors"
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 8 }}
+                      transition={{ duration: 0.15 }}
                     >
                       {formData.schema.properties.map((prop) => (
-                        <td key={prop.name} className="p-2">
+                        <td key={prop.name} className="px-4 py-2">
                           <input
                             type="text"
                             value={row[prop.name] || ''}
-                            onChange={(e) => {
+                            onChange={(e) =>
                               handleDummyDataChange(
                                 rowIndex,
                                 prop.name,
                                 e.target.value
-                              );
-                            }}
+                              )
+                            }
                             placeholder={t(
                               'dataContract.addDataContract.placeholders.sampleData',
-                              {
-                                type: prop.logicalType.toLowerCase(),
-                              }
+                              { type: prop.logicalType.toLowerCase() }
                             )}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white text-sm"
+                            className="w-full h-[34px] px-3 border border-[#EBE6E8] rounded-[6px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
                             data-testid={`dc-sample-input-${rowIndex}-${prop.name}`}
                           />
                         </td>
                       ))}
-                      {dummyRows.length > 1 && (
-                        <td className="text-center p-2">
-                          <motion.button
-                            onClick={() => removeDummyRow(rowIndex)}
-                            className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            data-testid={`dc-sample-del-row-${rowIndex}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </motion.button>
-                        </td>
-                      )}
+                      <td className="px-4 py-2 text-center">
+                        <button
+                          onClick={() => removeDummyRow(rowIndex)}
+                          className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                          data-testid={`dc-sample-del-row-${rowIndex}`}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </td>
                     </motion.tr>
                   ))}
                 </AnimatePresence>
@@ -164,37 +117,26 @@ export const DummyDataTableForm = ({
           </div>
         </div>
       ) : (
-        <div className="text-center py-12 text-gray-500">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-          >
-            <Database className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 opacity-50" />
-            <p className="text-base sm:text-lg font-medium">
-              {t('dataContract.addDataContract.noProperties')}
-            </p>
-            <p className="text-sm">
-              {t('dataContract.addDataContract.defineProperties')}
-            </p>
-          </motion.div>
+        <div className="border border-dashed border-[#EBE6E8] rounded-[8px] p-6 text-center text-[13px] text-[#717171]">
+          {t('dataContract.addDataContract.defineProperties')}
         </div>
       )}
+
       {dummyDataErrors.length > 0 && (
         <div
-          className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg"
+          className="p-3 bg-red-50 border border-red-200 rounded-lg"
           data-testid="dc-sample-errors"
         >
-          <div className="text-sm text-red-600">
+          <div className="text-sm text-red-600 space-y-1">
             {dummyDataErrors.map((error, idx) => (
               <p key={idx} className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4" />
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 {error}
               </p>
             ))}
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };

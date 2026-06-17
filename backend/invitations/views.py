@@ -64,12 +64,18 @@ def get_viewable_invitations(user_id: str, user_role: str, keycloak_admin) -> 'Q
 
     elif user_role == 'organization_admin':
         user_groups = keycloak_admin.get_user_groups(user_id)
-        org_groups = [g for g in user_groups if g['path'].count('/') == 1]
+        if not user_groups:
+            return UserInvitation.objects.none()
+        org_groups = [g for g in user_groups if g.get('path', '').count('/') == 1]
         if not org_groups:
             return UserInvitation.objects.none()
-        org_id = org_groups[0]['id']
+        org_id = org_groups[0].get('id')
+        if not org_id:
+            return UserInvitation.objects.none()
         org_detail = keycloak_admin.get_group(org_id)
-        team_ids = [sg['id'] for sg in org_detail.get('subGroups', [])]
+        if not org_detail:
+            return UserInvitation.objects.none()
+        team_ids = [sg.get('id') for sg in org_detail.get('subGroups', []) if sg.get('id')]
         target_ids = [org_id] + team_ids
         return UserInvitation.objects.filter(
             target_id__in=target_ids,
@@ -78,12 +84,14 @@ def get_viewable_invitations(user_id: str, user_role: str, keycloak_admin) -> 'Q
 
     elif user_role == 'team_admin':
         user_groups = keycloak_admin.get_user_groups(user_id)
-        team_groups = [g for g in user_groups if g['path'].count('/') > 1]
+        if not user_groups:
+            return UserInvitation.objects.none()
+        team_groups = [g for g in user_groups if g.get('path', '').count('/') > 1]
         if not team_groups:
             return UserInvitation.objects.none()
-        team_id = team_groups[0]['id']
+        team_ids = [g.get('id') for g in team_groups if g.get('id')]
         return UserInvitation.objects.filter(
-            target_id=team_id,
+            target_id__in=team_ids,
             invited_role='standard_user',
         )
 

@@ -235,23 +235,9 @@ export default function AccessManagementDataProductDialog({
                   </p>
                 </div>
                 <div>
-                  {isTeamAdmin ? (
-                    <p className="text-gray-500 text-xs py-1">
-                      {teamsList?.teams[0]?.name}
-                    </p>
-                  ) : (
-                    <Select
-                      defaultValue=""
-                      placeholder={t('accessManagement.teamPlaceholder')}
-                      onValueChange={(value) => setSelectedTeam(value)}
-                    >
-                      {teamsList?.teams.map((e, k) => (
-                        <SelectItem value={e?.id} key={k}>
-                          {e?.name}
-                        </SelectItem>
-                      ))}
-                    </Select>
-                  )}
+                  <p className="text-gray-500 text-xs py-1">
+                    {teamsList?.teams?.[0]?.name}
+                  </p>
 
                   <p className="text-gray-500 text-xs py-1">
                     {t('accessManagement.teamHit')}

@@ -54,6 +54,43 @@ def get_primary_role(realm_roles: list) -> str:
     return ''
 
 
+def get_viewable_invitations(user_id: str, user_role: str, keycloak_admin) -> 'QuerySet':
+    """
+    Returns a QuerySet of invitations visible to the user based on their role.
+    Implements role-based scoping: users can only see invitations for roles one level below theirs.
+    """
+    if user_role == 'super_admin':
+        return UserInvitation.objects.filter(invited_role='organization_admin')
+
+    elif user_role == 'organization_admin':
+        user_groups = keycloak_admin.get_user_groups(user_id)
+        org_groups = [g for g in user_groups if g['path'].count('/') == 1]
+        if not org_groups:
+            return UserInvitation.objects.none()
+        org_id = org_groups[0]['id']
+        org_detail = keycloak_admin.get_group(org_id)
+        team_ids = [sg['id'] for sg in org_detail.get('subGroups', [])]
+        target_ids = [org_id] + team_ids
+        return UserInvitation.objects.filter(
+            target_id__in=target_ids,
+            invited_role='team_admin',
+        )
+
+    elif user_role == 'team_admin':
+        user_groups = keycloak_admin.get_user_groups(user_id)
+        team_groups = [g for g in user_groups if g['path'].count('/') > 1]
+        if not team_groups:
+            return UserInvitation.objects.none()
+        team_id = team_groups[0]['id']
+        return UserInvitation.objects.filter(
+            target_id=team_id,
+            invited_role='standard_user',
+        )
+
+    else:
+        return UserInvitation.objects.none()
+
+
 def send_invitation_email(invited_email: str, invited_role: str, token: str, lang: str = 'EN') -> bool:
     try:
         lang = lang.upper()
@@ -111,38 +148,9 @@ class InvitationListView(APIView):
 
         keycloak_admin = get_keycloak_admin()
         realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
-        role_names = [r['name'] for r in realm_roles]
+        inviter_role = get_primary_role(realm_roles)
 
-        if 'super_admin' in role_names:
-            invitations = UserInvitation.objects.all()
-
-        elif 'organization_admin' in role_names:
-            user_groups = keycloak_admin.get_user_groups(user_id)
-            org_groups = [g for g in user_groups if g['path'].count('/') == 1]
-            if org_groups:
-                org_id = org_groups[0]['id']
-                org_detail = keycloak_admin.get_group(org_id)
-                team_ids = [sg['id'] for sg in org_detail.get('subGroups', [])]
-                target_ids = [org_id] + team_ids
-                invitations = UserInvitation.objects.filter(
-                    Q(target_id__in=target_ids) | Q(inviter_id=user_id)
-                )
-            else:
-                invitations = UserInvitation.objects.filter(inviter_id=user_id)
-
-        elif 'team_admin' in role_names:
-            user_groups = keycloak_admin.get_user_groups(user_id)
-            team_groups = [g for g in user_groups if g['path'].count('/') > 1]
-            if team_groups:
-                team_id = team_groups[0]['id']
-                invitations = UserInvitation.objects.filter(
-                    Q(target_id=team_id) | Q(inviter_id=user_id)
-                )
-            else:
-                invitations = UserInvitation.objects.filter(inviter_id=user_id)
-
-        else:
-            invitations = UserInvitation.objects.filter(inviter_id=user_id)
+        invitations = get_viewable_invitations(user_id, inviter_role, keycloak_admin)
 
         to_expire =[i for i in invitations if i.status == UserInvitation.STATUS_PENDING and i.is_expired()]
         if to_expire:
@@ -259,11 +267,16 @@ class InvitationDetailView(APIView):
         except UserInvitation.DoesNotExist:
             return Response({'error': 'Invitation not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        # Only the inviter (or a super_admin) may cancel
         keycloak_admin = get_keycloak_admin()
         realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
         inviter_role = get_primary_role(realm_roles)
 
+        # Check if user can SEE this invitation (scoping)
+        viewable = get_viewable_invitations(user_id, inviter_role, keycloak_admin)
+        if not viewable.filter(pk=pk).exists():
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Check if user can MODIFY it (must be inviter)
         if invitation.inviter_id != user_id and inviter_role != 'super_admin':
             return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
 
@@ -289,6 +302,16 @@ class InvitationResendView(APIView):
         except UserInvitation.DoesNotExist:
             return Response({'error': 'Invitation not found'}, status=status.HTTP_404_NOT_FOUND)
 
+        keycloak_admin = get_keycloak_admin()
+        realm_roles = keycloak_admin.get_realm_roles_of_user(user_id)
+        inviter_role = get_primary_role(realm_roles)
+
+        # Check if user can SEE this invitation (scoping)
+        viewable = get_viewable_invitations(user_id, inviter_role, keycloak_admin)
+        if not viewable.filter(pk=pk).exists():
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Check if user can MODIFY it (must be inviter)
         if invitation.inviter_id != user_id:
             return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
 

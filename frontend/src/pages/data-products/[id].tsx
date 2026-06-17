@@ -227,10 +227,10 @@ export default function DataProductDetailsPage() {
   );
   const previewAllowed = Boolean(
     dataProduct?.enable_preview &&
-    isPublic &&
-    !isOwner() &&
-    !isEditor() &&
-    !isConsumer()
+      isPublic &&
+      !isOwner() &&
+      !isEditor() &&
+      !isConsumer()
   );
 
   const handleShareExternally = () => {

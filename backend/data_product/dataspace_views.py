@@ -280,7 +280,7 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
         dp = pub.data_product
         desc = dp.description
         if isinstance(desc, dict):
-            desc = desc.get("text", "")
+            desc = desc.get("purpose", desc.get("text", ""))
 
         distributions = []
         for port in (dp.output_ports or []):
@@ -292,6 +292,8 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
                     "dcat:accessService": {"@id": f"urn:uuid:{contract_id}"},
                 })
 
+        keywords = [t.name for t in dp.tags.all()]
+
         doc = {
             "@context": _DCAT_CONTEXT,
             "@type": "dcat:Dataset",
@@ -301,8 +303,6 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
             "dct:issued": dp.creation_date.isoformat() if dp.creation_date else None,
             "dct:modified": dp.last_update.isoformat() if dp.last_update else None,
             "dcat:version": dp.version,
-            "dcat:keyword": [t.name for t in dp.tags.all()],
-            "dcat:theme": dp.domain.name if dp.domain_id else None,
             "dct:publisher": {
                 "@type": "foaf:Agent",
                 "@id": settings.OPERATOR_DID,
@@ -310,6 +310,10 @@ class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
             "dcat:distribution": distributions,
         }
 
+        if keywords:
+            doc["dcat:keyword"] = keywords
+        if dp.domain_id:
+            doc["dcat:theme"] = dp.domain.name
         if pub.policy_template_ref:
             doc["odrl:hasPolicy"] = {"@id": pub.policy_template_ref}
 

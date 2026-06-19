@@ -3,14 +3,14 @@ import uuid as uuid_module
 
 from django.conf import settings
 from django.http import HttpResponse
-from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.pagination import CursorPagination
+from rest_framework.response import Response
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 import uuid
@@ -39,6 +39,16 @@ def _problem_response(status: int, problem_type: str, title: str, detail: str, r
     resp = HttpResponse(body, status=status, content_type=_PROBLEM_JSON)
     resp["X-Request-Id"] = request_id
     return resp
+
+_DCAT_CONTEXT = {
+    "dcat": "https://www.w3.org/ns/dcat#",
+    "dct": "http://purl.org/dc/terms/",
+    "odrl": "http://www.w3.org/ns/odrl/2/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "foaf": "http://xmlns.com/foaf/0.1/",
+}
+
+_PARQUET_FORMAT_IRI = "https://www.iana.org/assignments/media-types/application/vnd.apache.parquet"
 
 
 MAX_AUDIT_BATCH_SIZE = 500
@@ -216,6 +226,7 @@ class DataspaceAssetCursorPagination(CursorPagination):
 class DataspaceAssetsView(APIView):
     # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
     permission_classes = [AllowAny]
+    keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(
         operation_summary="List published dataspace assets",
@@ -320,6 +331,83 @@ class AssetPolicyView(APIView):
         resp["ETag"] = etag
         resp["X-Request-Id"] = req_id
         return resp
+class DataspaceAssetSelfDescriptionSerializer(serializers.ModelSerializer):
+    def to_representation(self, pub):
+        dp = pub.data_product
+        desc = dp.description
+        if isinstance(desc, dict):
+            desc = desc.get("purpose", desc.get("text", ""))
+
+        distributions = []
+        for port in (dp.output_ports or []):
+            contract_id = port.get("dataContractId")
+            if contract_id:
+                distributions.append({
+                    "@type": "dcat:Distribution",
+                    "dct:format": {"@id": _PARQUET_FORMAT_IRI},
+                    "dcat:accessService": {"@id": f"urn:uuid:{contract_id}"},
+                })
+
+        keywords = [t.name for t in dp.tags.all()]
+
+        doc = {
+            "@context": _DCAT_CONTEXT,
+            "@type": "dcat:Dataset",
+            "@id": f"urn:uuid:{pub.asset_id}",
+            "dct:title": dp.name,
+            "dct:description": desc,
+            "dct:issued": dp.creation_date.isoformat() if dp.creation_date else None,
+            "dct:modified": dp.last_update.isoformat() if dp.last_update else None,
+            "dcat:version": dp.version,
+            "dct:publisher": {
+                "@type": "foaf:Agent",
+                "@id": settings.OPERATOR_DID,
+            },
+            "dcat:distribution": distributions,
+        }
+
+        if keywords:
+            doc["dcat:keyword"] = keywords
+        if dp.domain_id:
+            doc["dcat:theme"] = dp.domain.name
+        if pub.policy_template_ref:
+            doc["odrl:hasPolicy"] = {"@id": pub.policy_template_ref}
+
+        return doc
+
+    class Meta:
+        model = DataspacePublication
+        fields = []
+
+
+class DataspaceAssetDetailView(APIView):
+    keycloak_scopes = {"GET": "data-product:read"}
+
+    @swagger_auto_schema(
+        operation_summary="Get dataspace asset self-description",
+        tags=["Dataspace"],
+        operation_description=(
+            "Returns the full DCAT v3 self-description of a published dataspace asset as JSON-LD. "
+            "Returns 404 if the asset does not exist or is not approved and listed."
+        ),
+        responses={
+            200: openapi.Response("DCAT v3 JSON-LD self-description"),
+            404: openapi.Response("Asset not found or not published"),
+        },
+    )
+    def get(self, request, asset_id):
+        pub = get_object_or_404(
+            DataspacePublication.objects
+                .select_related("data_product", "data_product__domain", "published_by")
+                .prefetch_related("data_product__tags"),
+            asset_id=asset_id,
+            status=DataspacePublication.Status.APPROVED,
+            visibility=DataspacePublication.Visibility.LISTED,
+        )
+        serializer = DataspaceAssetSelfDescriptionSerializer(pub)
+        return Response(serializer.data, content_type="application/ld+json")
+
+
 class DataspaceAuditView(APIView):
     # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
     permission_classes = [IsAuthenticated]

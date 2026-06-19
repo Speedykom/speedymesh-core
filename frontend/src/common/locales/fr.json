@@ -2184,6 +2184,8 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
+      "newOrg": "Nouvelle",
+      "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "newTeam": "Nouveau",
       "teamNameAvailable": "Nom disponible",

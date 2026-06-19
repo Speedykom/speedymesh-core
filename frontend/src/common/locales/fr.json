@@ -57,7 +57,7 @@
     "successNotif": "Demande envoyée avec succès",
     "team": "Équipe",
     "teamDesc": "Demander l'accès pour tout le monde dans votre équipe de domaine",
-    "teamHit": "Sélectionnez votre équipe qui a besoin d'accéder aux données.",
+    "teamHit": "Votre équipe sera chargée de demander l'accès aux données.",
     "teamPlaceholder": "Sélectionnez votre équipe",
     "user": "Utilisateur"
   },

@@ -50,7 +50,10 @@ class DashboardStatsView(APIView):
             except Exception:
                 admin_count = 0
 
-            pending_count = AccessRequest.objects.filter(status='PENDING').count()
+            pending_count = UserInvitation.objects.filter(
+                invited_role='organization_admin',
+                status=UserInvitation.STATUS_PENDING,
+            ).count()
 
             return Response({
                 'org_count': org_count,
@@ -288,6 +291,7 @@ class OrgDashboardStatsView(APIView):
             target_ids = [org_id] + team_ids
             pending_count = UserInvitation.objects.filter(
                 target_id__in=target_ids,
+                invited_role='team_admin',
                 status=UserInvitation.STATUS_PENDING,
             ).count()
 
@@ -554,6 +558,12 @@ class TeamDashboardStatsView(APIView):
                 resource_team=team_id, status='PENDING'
             ).count()
 
+            pending_invitations = UserInvitation.objects.filter(
+                target_id=team_id,
+                invited_role='standard_user',
+                status=UserInvitation.STATUS_PENDING,
+            ).count()
+
             try:
                 seven_days_ago = timezone.now() - timedelta(days=7)
                 pipeline_failures = Pipeline.objects.filter(
@@ -584,6 +594,7 @@ class TeamDashboardStatsView(APIView):
                 'data_product_count': data_product_count,
                 'data_contract_count': data_contract_count,
                 'pending_access_requests': pending_access_requests,
+                'pending_invitations': pending_invitations,
                 'pipeline_failures': pipeline_failures,
                 'products_with_errors': products_with_errors,
                 'inbound_requests': inbound_requests,

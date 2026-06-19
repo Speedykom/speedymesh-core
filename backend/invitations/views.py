@@ -579,8 +579,14 @@ class InvitationAcceptView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            invitation.status = UserInvitation.STATUS_ACCEPTED
-            invitation.save(update_fields=['status'])
+        if invitation.target_id and user_id:
+            try:
+                keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
+            except Exception:
+                pass
+
+        invitation.status = UserInvitation.STATUS_ACCEPTED
+        invitation.save(update_fields=['status'])
 
         # provision in Keycloak
         user_id = None

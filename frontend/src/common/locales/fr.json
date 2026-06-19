@@ -1686,7 +1686,12 @@
     "organizationsCount": "{{count}} organisation",
     "searchPlaceholder": "Rechercher des organisations et plus",
     "title": "Carte Organisationnelle Globale",
-    "uniqueIdentifier": "Identifiant Unique de l'Organisation"
+    "uniqueIdentifier": "Identifiant Unique de l'Organisation",
+    "noOrganizations": "Aucune organisation pour l'instant.",
+    "noOrganizationsDescription": "Aucune organisation n'a encore été créée. Créez une organisation pour commencer.",
+    "noResults": "Aucune organisation ne correspond à votre recherche.",
+    "noResultsDescription": "Essayez de modifier votre terme de recherche.",
+    "clearSearch": "Effacer la recherche"
   },
   "orgUnits": {
     "level1": "National",

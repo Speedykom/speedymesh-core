@@ -1751,7 +1751,12 @@
     "organizationsCount": "{{count}} organization",
     "searchPlaceholder": "Search organizations and more",
     "title": "Global Organizational Map",
-    "uniqueIdentifier": "Unique Identifier of Organization"
+    "uniqueIdentifier": "Unique Identifier of Organization",
+    "noOrganizations": "No organizations yet.",
+    "noOrganizationsDescription": "No organizations have been created yet. Create an organization to get started.",
+    "noResults": "No organizations match your search.",
+    "noResultsDescription": "Try adjusting your search term.",
+    "clearSearch": "Clear Search"
   },
   "orgUnits": {
     "level1": "National",

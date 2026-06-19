@@ -204,3 +204,40 @@ class DataspacePublication(models.Model):
 
     def __str__(self):
         return f"{self.data_product} -> {self.dataspace_id} ({self.status})"
+
+
+class DataspaceTransfer(models.Model):
+    class State(models.TextChoices):
+        REQUESTED  = "REQUESTED"
+        STARTED    = "STARTED"
+        SUSPENDED  = "SUSPENDED"
+        COMPLETED  = "COMPLETED"
+        TERMINATED = "TERMINATED"
+
+    provider_pid     = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    consumer_pid     = models.UUIDField(db_index=True)
+    agreement_id     = models.CharField(max_length=255, db_index=True)
+    publication      = models.ForeignKey(
+        DataspacePublication, on_delete=models.PROTECT,
+        null=True, blank=True, related_name="transfers",
+    )
+    format           = models.CharField(max_length=512)
+    callback_address = models.URLField(max_length=2048)
+    state            = models.CharField(
+        max_length=20, choices=State.choices, default=State.REQUESTED,
+    )
+    applied_rules    = models.JSONField(default=dict)
+    error_code       = models.CharField(max_length=100, blank=True, default="")
+    error_reasons    = models.JSONField(default=list)
+    created_at       = models.DateTimeField(auto_now_add=True)
+    updated_at       = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "dataproduct_dataspacetransfer"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["consumer_pid"],
+                condition=~models.Q(state__in=["COMPLETED", "TERMINATED"]),
+                name="unique_active_consumer_pid",
+            )
+        ]

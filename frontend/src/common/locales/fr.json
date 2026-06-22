@@ -1401,7 +1401,8 @@
       "noReceivedRequests": "Aucune demande reçue",
       "noSentRequests": "Aucune demande envoyée",
       "receivedDescription": "Les demandes d'accès à vos produits de données apparaîtront ici.",
-      "sentDescription": "Les demandes que vous avez envoyées aux propriétaires d'autres produits de données apparaîtront ici."
+      "sentDescription": "Les demandes que vous avez envoyées aux propriétaires d'autres produits de données apparaîtront ici.",
+      "browseDataProducts": "Parcourir les produits de données"
     },
     "details": "Détails",
     "statusPill": {

@@ -45,42 +45,47 @@ function Avatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'md' }) {
 // ── Status pill ────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
   const { t } = useTranslation();
-  const map: Record<
-    string,
-    { dot: string; bg: string; text: string; label: string }
-  > = {
-    APPROVED: {
-      dot: 'bg-emerald-500',
-      bg: 'bg-emerald-50',
-      text: 'text-emerald-700',
-      label: t('accessRequestList.statusPill.approved'),
-    },
-    DENIED: {
-      dot: 'bg-red-500',
-      bg: 'bg-red-50',
-      text: 'text-red-700',
-      label: t('accessRequestList.statusPill.declined'),
-    },
-    PENDING: {
-      dot: 'bg-amber-400',
-      bg: 'bg-amber-50',
-      text: 'text-amber-700',
-      label: t('accessRequestList.statusPill.pending'),
-    },
-    REVOKED: {
-      dot: 'bg-gray-400',
-      bg: 'bg-gray-100',
-      text: 'text-gray-600',
-      label: t('accessRequestList.statusPill.revoked'),
-    },
-  };
-  const s = map[status] ?? map.PENDING;
+
+  if (status === 'APPROVED') {
+    return (
+      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
+          <circle cx="6" cy="6" r="6" fill="#d1fae5" />
+          <path d="M3.5 6l1.8 1.8L8.5 4.5" stroke="#059669" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {t('accessRequestList.statusPill.approved')}
+      </span>
+    );
+  }
+  if (status === 'DENIED') {
+    return (
+      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-red-50 text-red-700 border border-red-200">
+        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
+          <circle cx="6" cy="6" r="6" fill="#fee2e2" />
+          <path d="M4 4l4 4M8 4l-4 4" stroke="#dc2626" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+        {t('accessRequestList.statusPill.declined')}
+      </span>
+    );
+  }
+  if (status === 'REVOKED') {
+    return (
+      <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-gray-100 text-gray-500 border border-gray-200">
+        <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
+          <circle cx="6" cy="6" r="6" fill="#e5e7eb" />
+          <path d="M3.5 6h5" stroke="#9ca3af" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+        {t('accessRequestList.statusPill.revoked')}
+      </span>
+    );
+  }
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${s.bg} ${s.text}`}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-      {s.label}
+    <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+      <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
+        <circle cx="6" cy="6" r="6" fill="#fef3c7" />
+        <path d="M6 3.5v3l1.5 1.5" stroke="#d97706" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {t('accessRequestList.statusPill.pending')}
     </span>
   );
 }
@@ -115,9 +120,9 @@ function StatCard({
 // ── Table primitives ───────────────────────────────────────────
 function TableWrapper({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">{children}</table>
+    <div className="bg-white border border-[#e5e7eb] rounded-[14px]">
+      <div className="overflow-x-auto rounded-b-[14px]">
+        <table className="w-full">{children}</table>
       </div>
     </div>
   );
@@ -125,7 +130,7 @@ function TableWrapper({ children }: { children: React.ReactNode }) {
 
 function Th({ children }: { children?: React.ReactNode }) {
   return (
-    <th className="bg-gray-50 px-5 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider border-b border-gray-100 whitespace-nowrap">
+    <th className="bg-[#f9fafb] text-left px-6 py-4 text-[14px] font-medium text-[#6b7280] border-b border-[#e5e7eb] whitespace-nowrap">
       {children}
     </th>
   );
@@ -139,9 +144,7 @@ function Td({
   muted?: boolean;
 }) {
   return (
-    <td
-      className={`px-5 py-4 text-sm ${muted ? 'text-gray-400' : 'text-gray-800'} border-b border-gray-50`}
-    >
+    <td className={`px-6 py-4 text-[15px] ${muted ? 'text-[#6b7280]' : 'text-[#111827]'}`}>
       {children}
     </td>
   );
@@ -151,22 +154,38 @@ function Td({
 function EmptyState({ tab }: { tab: 'received' | 'sent' }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-6 py-16 flex flex-col items-center gap-3 text-center">
-      {tab === 'received' ? (
-        <Inbox className="w-10 h-10 text-gray-300" />
-      ) : (
-        <Send className="w-10 h-10 text-gray-300" />
-      )}
-      <p className="text-gray-800 font-medium">
-        {tab === 'received'
-          ? t('accessRequestList.emptyState.noReceivedRequests')
-          : t('accessRequestList.emptyState.noSentRequests')}
-      </p>
-      <p className="text-gray-400 text-xs max-w-[260px]">
-        {tab === 'received'
-          ? t('accessRequestList.emptyState.receivedDescription')
-          : t('accessRequestList.emptyState.sentDescription')}
-      </p>
+    <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+      <div className="flex flex-col items-center text-center w-[437px] px-4">
+        <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+          {tab === 'received' ? (
+            <Inbox className="w-12 h-12 text-teal-600" />
+          ) : (
+            <Send className="w-12 h-12 text-teal-600" />
+          )}
+        </div>
+        <h3
+          className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+          style={{ letterSpacing: '-0.6px' }}
+        >
+          {tab === 'received'
+            ? t('accessRequestList.emptyState.noReceivedRequests')
+            : t('accessRequestList.emptyState.noSentRequests')}
+        </h3>
+        <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
+          {tab === 'received'
+            ? t('accessRequestList.emptyState.receivedDescription')
+            : t('accessRequestList.emptyState.sentDescription')}
+        </p>
+        {tab === 'sent' && (
+          <Link
+            href="/data-products"
+            className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+            {t('accessRequestList.emptyState.browseDataProducts')}
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
@@ -177,9 +196,9 @@ function ViewDetailsButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#56a09a]/10 text-[#56a09a] text-xs font-semibold hover:bg-[#56a09a]/20 transition-colors"
+      className="flex items-center gap-[6px] text-[14px] text-[#6a7282] hover:text-[#374151] transition-colors"
     >
-      <Eye className="w-3.5 h-3.5" />
+      <Eye size={15} />
       {t('accessRequestList.details')}
     </button>
   );
@@ -929,7 +948,8 @@ export default function AccessRequestList() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: k * 0.04 }}
-                      className="hover:bg-gray-50/70 transition-colors group"
+                      className="border-b border-[#e5e7eb] last:border-b-0 hover:bg-[#f9fafb] transition-colors group"
+                      style={{ height: '76px' }}
                     >
                       <Td>
                         <div className="flex items-center gap-3">
@@ -937,11 +957,11 @@ export default function AccessRequestList() {
                             name={`${req.user.first_name}${req.user.last_name}`}
                           />
                           <div>
-                            <p className="font-semibold text-gray-900 text-sm">
+                            <p className="text-[14px] font-semibold text-[#111827]">
                               {req.user.first_name} {req.user.last_name}
                             </p>
                             {req.user.username && (
-                              <p className="text-xs text-gray-400">
+                              <p className="text-[13px] text-[#6b7280]">
                                 @{req.user.username}
                               </p>
                             )}
@@ -951,7 +971,7 @@ export default function AccessRequestList() {
                       <Td>
                         <Link
                           href={`/data-products/${req.data_product_id}`}
-                          className="font-medium text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-[15px] font-medium text-[#56a09a] hover:underline inline-flex items-center gap-1"
                         >
                           {req.data_product}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -961,7 +981,7 @@ export default function AccessRequestList() {
                       <Td>
                         <StatusPill status={req.status} />
                       </Td>
-                      <td className="px-5 py-4 border-b border-gray-50 text-right">
+                      <td className="px-6 py-4">
                         <ViewDetailsButton
                           onClick={() => setSelectedRequest(req)}
                         />
@@ -1006,12 +1026,13 @@ export default function AccessRequestList() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       transition={{ delay: k * 0.04 }}
-                      className="hover:bg-gray-50/70 transition-colors group"
+                      className="border-b border-[#e5e7eb] last:border-b-0 hover:bg-[#f9fafb] transition-colors group"
+                      style={{ height: '76px' }}
                     >
                       <Td>
                         <Link
                           href={`/data-products/${req.resource.id}`}
-                          className="font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
+                          className="text-[15px] font-semibold text-[#56a09a] hover:underline inline-flex items-center gap-1"
                         >
                           {req.resource.name}
                           <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1022,7 +1043,7 @@ export default function AccessRequestList() {
                       <Td>
                         <StatusPill status={req.status} />
                       </Td>
-                      <td className="px-5 py-4 border-b border-gray-50 text-right">
+                      <td className="px-6 py-4">
                         <ViewDetailsButton
                           onClick={() => setSelectedSentRequest(req)}
                         />

@@ -1401,7 +1401,8 @@
       "noReceivedRequests": "No received requests",
       "noSentRequests": "No sent requests",
       "receivedDescription": "Access requests to your data products will appear here.",
-      "sentDescription": "Requests you've sent to other data product owners will appear here."
+      "sentDescription": "Requests you've sent to other data product owners will appear here.",
+      "browseDataProducts": "Browse Data Products"
     },
     "details": "Details",
     "statusPill": {

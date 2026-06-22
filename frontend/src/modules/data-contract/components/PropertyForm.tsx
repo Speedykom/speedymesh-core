@@ -14,6 +14,9 @@ interface PropertyFormProps {
   editingProperty: number | null;
 }
 
+const INPUT_CLS =
+  'w-full h-[38px] px-3 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white';
+
 export const PropertyForm = ({
   newProperty,
   setNewProperty,
@@ -33,181 +36,167 @@ export const PropertyForm = ({
     });
   };
 
-  const isPropertyValid = (): boolean => {
-    return (
-      isValidObjectOrPropertyName(newProperty.name, t).isValid &&
-      newProperty.logicalType !== ''
-    );
+  const isPropertyValid = (): boolean =>
+    isValidObjectOrPropertyName(newProperty.name, t).isValid &&
+    newProperty.logicalType !== '';
+
+  const cancel = () => {
+    setIsAddingProperty(false);
+    setEditingProperty(null);
+    setNewProperty({ name: '', logicalType: '', constraints: [] });
   };
 
   return (
     <motion.div
-      className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-lg p-4 sm:p-5 border-2 border-dashed border-primary/30"
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: 'auto' }}
-      exit={{ opacity: 0, height: 0 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      className="mt-4 border border-[#EBE6E8] rounded-[8px] bg-white p-5 space-y-5"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.15 }}
     >
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="font-semibold text-gray-900 flex items-center gap-2">
-          <Plus className="w-4 h-4 text-primary" />
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-semibold text-[#0B0B0B] flex items-center gap-1.5">
+          <Plus className="w-3.5 h-3.5 text-[#56A09A]" />
           {editingProperty !== null
             ? t('dataContract.addDataContract.sections.editProperty')
             : t('dataContract.addDataContract.sections.addNewProperty')}
-        </h4>
+        </p>
         <button
-          onClick={() => {
-            setIsAddingProperty(false);
-            setEditingProperty(null);
-            setNewProperty({ name: '', logicalType: '', constraints: [] });
-          }}
-          className="p-1 hover:bg-gray-200 rounded"
+          onClick={cancel}
+          className="p-1 rounded hover:bg-gray-100 text-[#717171] transition-colors"
           data-testid="dc-prop-close"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('dataContract.addDataContract.labels.propertyName')}
-          </label>
-          <input
-            type="text"
-            value={newProperty.name}
-            onChange={(e) =>
-              setNewProperty({ ...newProperty, name: e.target.value })
-            }
-            placeholder={t(
-              'dataContract.addDataContract.placeholders.propertyName'
-            )}
-            className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-all ${
-              newProperty.name &&
-              !isValidObjectOrPropertyName(newProperty.name, t).isValid
-                ? 'border-red-500'
-                : 'border-gray-300'
-            }`}
-            data-testid="dc-prop-name"
-          />
-          {newProperty.name &&
-            !isValidObjectOrPropertyName(newProperty.name, t).isValid && (
-              <p className="mt-1 text-sm text-red-600">
-                {isValidObjectOrPropertyName(newProperty.name, t).errorMessage}
-              </p>
-            )}
-        </div>
+      {/* Property Name */}
+      <div>
+        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
+          {t('dataContract.addDataContract.labels.propertyName')}
+        </label>
+        <input
+          type="text"
+          value={newProperty.name}
+          onChange={(e) =>
+            setNewProperty({ ...newProperty, name: e.target.value })
+          }
+          placeholder={
+            t('dataContract.addDataContract.placeholders.propertyName') || ''
+          }
+          className={`${INPUT_CLS} ${
+            newProperty.name &&
+            !isValidObjectOrPropertyName(newProperty.name, t).isValid
+              ? 'border-red-400'
+              : ''
+          }`}
+          data-testid="dc-prop-name"
+        />
+        {newProperty.name &&
+          !isValidObjectOrPropertyName(newProperty.name, t).isValid && (
+            <p className="mt-1 text-[12px] text-red-500">
+              {isValidObjectOrPropertyName(newProperty.name, t).errorMessage}
+            </p>
+          )}
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('dataContract.addDataContract.labels.logicalType')}
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-            {LOGICAL_TYPES.map((type) => {
-              const TypeIcon = type.icon;
-              return (
-                <motion.button
-                  key={type.value}
-                  onClick={() =>
-                    setNewProperty({ ...newProperty, logicalType: type.value })
-                  }
-                  className={`flex flex-col sm:flex-row items-center gap-2 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                    newProperty.logicalType === type.value
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
-                  }`}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  data-testid={`dc-prop-type-${type.value}`}
+      {/* Logical Type */}
+      <div>
+        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-2">
+          {t('dataContract.addDataContract.labels.logicalType')}
+        </label>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          {LOGICAL_TYPES.map((type) => {
+            const TypeIcon = type.icon;
+            const isSelected = newProperty.logicalType === type.value;
+            return (
+              <button
+                key={type.value}
+                type="button"
+                onClick={() =>
+                  setNewProperty({ ...newProperty, logicalType: type.value })
+                }
+                className={`flex items-center gap-1.5 px-2.5 py-2 rounded-[6px] border text-[12px] font-medium transition-colors ${
+                  isSelected
+                    ? 'border-[#56A09A] bg-[#56A09A]/8 text-[#56A09A]'
+                    : 'border-[#EBE6E8] text-[#717171] hover:border-[#56A09A] hover:text-[#56A09A]'
+                }`}
+                data-testid={`dc-prop-type-${type.value}`}
+              >
+                <div
+                  className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 ${type.color}`}
                 >
-                  <div className={`p-1 rounded ${type.color} text-white`}>
-                    <TypeIcon className="w-3 h-3" />
-                  </div>
-                  <span className="text-xs sm:text-sm font-medium text-center">
-                    {t(
-                      `dataContract.addDataContract.logicalTypes.${type.value}`
-                    )}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </div>
+                  <TypeIcon className="w-2.5 h-2.5 text-white" />
+                </div>
+                {t(`dataContract.addDataContract.logicalTypes.${type.value}`)}
+                {isSelected && (
+                  <Check className="w-3 h-3 ml-auto flex-shrink-0" />
+                )}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            {t('dataContract.addDataContract.labels.constraints')}
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
-            {AVAILABLE_CONSTRAINTS.map((constraint) => {
-              const ConstraintIcon = constraint.icon;
-              const isSelected = newProperty.constraints?.includes(
-                constraint.value
-              );
-
-              return (
-                <motion.button
-                  key={constraint.value}
-                  onClick={() => toggleConstraint(constraint.value)}
-                  className={`flex items-center gap-2 sm:gap-3 p-2 sm:p-3 rounded-lg border-2 transition-all ${
-                    isSelected
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
-                  }`}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  data-testid={`dc-prop-constraint-${constraint.value}`}
+      {/* Constraints */}
+      <div>
+        <label className="block text-[13px] font-medium text-[#0B0B0B] mb-2">
+          {t('dataContract.addDataContract.labels.constraints')}
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {AVAILABLE_CONSTRAINTS.map((constraint) => {
+            const ConstraintIcon = constraint.icon;
+            const isSelected = newProperty.constraints?.includes(
+              constraint.value
+            );
+            return (
+              <button
+                key={constraint.value}
+                type="button"
+                onClick={() => toggleConstraint(constraint.value)}
+                className={`flex items-center gap-1.5 px-3 h-[32px] rounded-[6px] border text-[12px] font-medium transition-colors ${
+                  isSelected
+                    ? 'border-[#56A09A] bg-[#56A09A]/8 text-[#56A09A]'
+                    : 'border-[#EBE6E8] text-[#717171] hover:border-[#56A09A] hover:text-[#56A09A]'
+                }`}
+                data-testid={`dc-prop-constraint-${constraint.value}`}
+              >
+                <div
+                  className={`w-4 h-4 rounded flex items-center justify-center flex-shrink-0 ${constraint.color}`}
                 >
-                  <div className={`p-1 rounded ${constraint.color} text-white`}>
-                    <ConstraintIcon className="w-3 h-3" />
-                  </div>
-                  <span className="text-sm font-medium">
-                    {t(
-                      `dataContract.addDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
-                    )}
-                  </span>
-                  {isSelected && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="ml-auto"
-                    >
-                      <Check className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
-                    </motion.div>
-                  )}
-                </motion.button>
-              );
-            })}
-          </div>
+                  <ConstraintIcon className="w-2.5 h-2.5 text-white" />
+                </div>
+                {t(
+                  `dataContract.addDataContract.constraints.${constraint.value.toLowerCase().replace(/\s+/g, '')}`
+                )}
+                {isSelected && <Check className="w-3 h-3" />}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          <motion.button
-            onClick={handleAddProperty}
-            disabled={!isPropertyValid()}
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            data-testid="dc-prop-save"
-          >
-            <Save className="w-4 h-4" />
-            {editingProperty !== null
-              ? t('dataContract.addDataContract.buttons.update')
-              : t('dataContract.addDataContract.buttons.add')}
-          </motion.button>
-
-          <button
-            onClick={() => {
-              setIsAddingProperty(false);
-              setEditingProperty(null);
-              setNewProperty({ name: '', logicalType: '', constraints: [] });
-            }}
-            className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-            data-testid="dc-prop-cancel"
-          >
-            {t('dataContract.addDataContract.buttons.cancel')}
-          </button>
-        </div>
+      {/* Actions */}
+      <div className="flex gap-2 pt-1">
+        <button
+          onClick={handleAddProperty}
+          disabled={!isPropertyValid()}
+          className="flex items-center justify-center gap-1.5 h-[34px] px-4 bg-[#56A09A] hover:bg-[#4a908a] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-[6px] text-[13px] font-medium transition-colors"
+          data-testid="dc-prop-save"
+        >
+          <Save className="w-3.5 h-3.5" />
+          {editingProperty !== null
+            ? t('dataContract.addDataContract.buttons.update')
+            : t('dataContract.addDataContract.buttons.add')}
+        </button>
+        <button
+          onClick={cancel}
+          className="flex items-center justify-center gap-1.5 h-[34px] px-4 border border-[#EBE6E8] hover:bg-gray-50 text-[#717171] rounded-[6px] text-[13px] font-medium transition-colors"
+          data-testid="dc-prop-cancel"
+        >
+          {t('dataContract.addDataContract.buttons.cancel')}
+        </button>
       </div>
     </motion.div>
   );

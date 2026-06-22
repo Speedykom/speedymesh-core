@@ -3,9 +3,17 @@ from rest_framework.response import Response
 from rest_framework import status
 from .models import Tag
 from .serializers import TagSerializer
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 class TagViewSet(viewsets.ViewSet):
 
+    @swagger_auto_schema(
+        operation_summary="List all tags",
+        operation_description="Returns all tags from the database including their IDs and names.",
+        tags=["Tags"],
+        responses={200: openapi.Response(description="List of tags")},
+    )
     def list_tags(self, request):
         """
         Fetch all tags from the database, including both their names and IDs.
@@ -13,6 +21,16 @@ class TagViewSet(viewsets.ViewSet):
         tags = Tag.objects.all().values("id", "name")
         return Response({"tags": list(tags)}, status=status.HTTP_200_OK)
 
+    @swagger_auto_schema(
+        operation_summary="Create a tag",
+        operation_description="Creates a new tag. Tag names must be unique.",
+        tags=["Tags"],
+        request_body=TagSerializer,
+        responses={
+            201: TagSerializer(),
+            400: "Validation error",
+        },
+    )
     def create(self, request):
         """
         Allow creating new tags dynamically.

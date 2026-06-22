@@ -28,6 +28,10 @@ from utils.audit_logger import (
     log_access_request_approved,
     log_access_request_revoked
 )
+from access_request.notification_metadata import (
+    build_access_request_list_notification_metadata,
+    build_access_request_notification_metadata,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -107,17 +111,26 @@ class AccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="Request access to a data product",
         tags=["Access Requests"],
-        operation_description="Submit a request for access to a specific data product, either for the current user or their team.",
+        operation_description="Submit a request for access to a specific data product, either for the current user or their team. The access_scope field is always required, if you select 'TEAM', you must also provide selected_team and selected_team_name.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['dataproduct_id', 'access_scope', 'purpose'],
+            required=["dataproduct_id", "access_scope", "purpose"],
             properties={
-                'dataproduct_id': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
-                'access_scope': openapi.Schema(type=openapi.TYPE_STRING, enum=['SINGLE_USER', 'TEAM']),
-                'purpose': openapi.Schema(type=openapi.TYPE_STRING),
-                'selected_team': openapi.Schema(type=openapi.TYPE_STRING, format='uuid'),
-                'selected_team_name': openapi.Schema(type=openapi.TYPE_STRING)
+                "dataproduct_id": openapi.Schema(type=openapi.TYPE_STRING, format="uuid", description="ID of the data product to request access for."),
+                "access_scope": openapi.Schema(
+                    type=openapi.TYPE_STRING,
+                    enum=["SINGLE_USER", "TEAM"],
+                    description="Choose 'SINGLE_USER' to request access for yourself, or 'TEAM' to request for your team. This will appear as a dropdown."
+                ),
+                "purpose": openapi.Schema(type=openapi.TYPE_STRING, description="Purpose of the access request."),
+                "selected_team": openapi.Schema(type=openapi.TYPE_STRING, format="uuid", description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'."),
+                "selected_team_name": openapi.Schema(type=openapi.TYPE_STRING, description="Required only if access_scope is 'TEAM'. Leave blank for 'SINGLE_USER'."),
             },
+            example={
+                "dataproduct_id": "123e4567-e89b-12d3-a456-426614174000",
+                "access_scope": "SINGLE_USER",
+                "purpose": "For analytics project"
+            }
         ),
         responses={
             200: "Access request sent successfully",
@@ -208,6 +221,10 @@ class AccessRequests(APIView):
                 )
 
             access_request = self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
+            notification_metadata = build_access_request_notification_metadata(
+                access_request,
+                data_product.id,
+            )
             try:
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
             except Exception as email_err:
@@ -246,7 +263,8 @@ class AccessRequests(APIView):
                     user_id=data_product.owner_id,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO'
+                    notification_type='INFO',
+                    metadata=notification_metadata
                 )
                 logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
             except Exception as e:
@@ -282,7 +300,8 @@ class AccessRequests(APIView):
                                 user_id=admin['id'],
                                 message=team_message,
                                 title=team_title,
-                                notification_type='INFO'
+                                notification_type='INFO',
+                                metadata=notification_metadata
                             )
                             logger.info(f"Notified team admin {admin['id']} about access request.")
                         except Exception as e:
@@ -435,7 +454,8 @@ class AccessRequests(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
+                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING',
+                    metadata=build_access_request_notification_metadata(access_request)
                 )
                 logger.info(f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}")
             except Exception as notification_error:
@@ -490,6 +510,7 @@ class AccessRequests(APIView):
                 status="PENDING",
                 resource_name=data_product.name,
                 purpose=purpose,
+                response_notes="",
                 requester_team=selected_team or "",
                 requester_team_name=selected_team_name or "",
                 access_scope=access_scope
@@ -501,7 +522,7 @@ class UserAccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="List my access requests",
         tags=["Access Requests"],
-        operation_description="Returns non-revoked access requests submitted by the current user or their teams (if the user is a team admin).",
+        operation_description="Returns access requests submitted by the current user or their teams (if the user is a team admin).",
         responses={200: openapi.Response("List of access requests")},
     )
     def get(self, request, **kwargs):
@@ -901,7 +922,10 @@ class RevokeAccess(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='WARNING'
+                    notification_type='WARNING',
+                    metadata=build_access_request_list_notification_metadata(
+                        access_request
+                    )
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
             except Exception as notification_error:

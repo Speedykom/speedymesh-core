@@ -26,6 +26,8 @@ COPY_HOP_FILES_DIR = os.path.abspath(
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
+
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
@@ -231,6 +233,11 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     "admin",
     "accounts",
     "api/external/v1/exposed",
+    "api/auth/token",
+    "api/auth/login",
+    "api/auth/key-auth",
+    "api/auth/request-verify",
+    "swagger",
     "api/invitations/validate",
     "api/invitations/accept",
 ]

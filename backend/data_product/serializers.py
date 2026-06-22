@@ -22,6 +22,7 @@ class DataProductSerializer(serializers.ModelSerializer):
             "api_version",
             "kind",
             "creation_date",
+            "is_published_to_dataspace",
         )
         extra_kwargs = {
         }
@@ -65,6 +66,7 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             "data_pipeline",
             "access_type",
             "enable_preview",
+            "is_published_to_dataspace",
             "creation_date",
             "last_update",
             "output_ports",
@@ -75,7 +77,7 @@ class LightweightDataProductSerializer(serializers.ModelSerializer):
             "metadata",
             "schedule_interval",
         ]
-        read_only_fields = ("id", "api_version", "kind", "creation_date")
+        read_only_fields = ("id", "api_version", "kind", "creation_date", "is_published_to_dataspace")
         extra_kwargs = {
             "access_type": {"required": False, "allow_blank": True},
             "input_ports": {"required": False},
@@ -106,7 +108,7 @@ class ValidationResultSerializer(serializers.ModelSerializer):
 class AccessTokenSerializer(serializers.ModelSerializer):
     class Meta:
         model = AccessToken
-        fields = ['id', 'owner_id', 'data_product_id', 'data_product_name', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
+        fields = ['id', 'owner_id', 'data_product_id', 'token_name', 'token_value', 'download_url', 'created_at', 'expires_at']
         read_only_fields = ['id', 'token_value', 'download_url', 'created_at', 'expires_at']
 
     def validate(self, data):

@@ -70,14 +70,15 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
       <div className="fixed inset-0 z-[10000] flex items-center justify-center">
         <div className="absolute inset-0 bg-black/40" onClick={() => { onClose(); window.location.reload(); }} />
         <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 px-8 py-10 flex flex-col items-center text-center">
-          <div className="w-[72px] h-[72px] bg-green-600 rounded-full flex items-center justify-center mb-5">
+          <div className="w-[72px] h-[72px] bg-primary rounded-full flex items-center justify-center mb-5">
             <Check className="w-9 h-9 text-white" strokeWidth={2} />
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">
             {t('addMemberSidebar.successInviteTitle')}
           </h2>
           <p className="text-sm text-gray-500 mb-7">
-            {t('addMemberSidebar.successInviteDesc', { email: inviteEmail })}
+            {t('addMemberSidebar.successInviteDesc')}<br />
+            <span className="font-semibold text-gray-700">&quot;{inviteEmail}&quot;</span>
           </p>
           <button
             onClick={() => { onClose(); window.location.reload(); }}

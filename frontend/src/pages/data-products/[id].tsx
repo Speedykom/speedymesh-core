@@ -248,7 +248,8 @@ export default function DataProductDetailsPage() {
 
   const { data: myRequestsData, refetch: refetchMyAccessRequests } =
     useGetMyAccessRequestsQuery();
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
   const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
@@ -310,6 +311,8 @@ export default function DataProductDetailsPage() {
       setActiveTab('governance');
     }
   }, [router.query.tab, permissionData]);
+
+  if (roleLoading) return null;
 
   if (isSuperAdmin) {
     return (

@@ -112,7 +112,8 @@ export default function ContractDetailsPage() {
     filter: 'All',
     tab: '1',
   });
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
   const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const dataProducts = dataProductsResponse?.resources ?? [];
   const consumerProducts = dataProducts.filter((p: any) =>
@@ -179,6 +180,8 @@ export default function ContractDetailsPage() {
         t('dataContractDetails.linkedDataProducts') || 'Linked Data Products',
     },
   ];
+
+  if (roleLoading) return null;
 
   if (isSuperAdmin) {
     return (

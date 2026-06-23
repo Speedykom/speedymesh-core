@@ -1705,7 +1705,7 @@ function buildUserColumns(
     columns.push({
       key: 'organization',
       header: t('usersView.table.organization'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[15%]',
       render: (user) =>
         user.organization ? (
           <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
@@ -1720,7 +1720,7 @@ function buildUserColumns(
     columns.push({
       key: 'team',
       header: t('usersView.table.team'),
-      widthClass: 'w-[14%]',
+      widthClass: 'w-[15%]',
       render: (user) =>
         user.team ? (
           <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
@@ -1736,7 +1736,7 @@ function buildUserColumns(
   columns.push({
     key: 'actions',
     header: t('usersView.table.actions'),
-    widthClass: 'w-[11%]',
+    widthClass: 'w-[10%]',
     mobilePrimary: true,
     mobileHideLabel: true,
     render: (user) => (
@@ -1800,7 +1800,7 @@ function buildInvitationColumns(
     {
       key: 'email',
       header: t('usersView.invitations.email'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[26%]',
       mobilePrimary: true,
       render: (inv) => (
         <div className="flex items-center gap-2 min-w-0">
@@ -1863,7 +1863,7 @@ function buildInvitationColumns(
     {
       key: 'actions',
       header: t('usersView.table.actions'),
-      widthClass: 'w-[12%]',
+      widthClass: 'w-[10%]',
       mobilePrimary: true,
       mobileHideLabel: true,
       render: (inv) => {

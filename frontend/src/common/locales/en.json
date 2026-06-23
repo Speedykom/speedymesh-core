@@ -953,6 +953,7 @@
       "lightweightButton": "Create Lightweight Data Product",
       "loading": "Loading...",
       "mergeButton": "Merge",
+      "viewDataProduct": "View Data Product",
       "mergeModeActive": "Merge Mode Active",
       "mergeSelectedButton": "Merge Selected ({{count}})",
       "noDataProductsFound": "No data products found",

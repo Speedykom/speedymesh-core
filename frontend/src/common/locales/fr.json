@@ -949,6 +949,7 @@
       "lightweightButton": "Créer un produit de données léger",
       "loading": "Chargement...",
       "mergeButton": "Fusionner",
+      "viewDataProduct": "Voir le produit de données",
       "mergeModeActive": "Mode Fusion Actif",
       "mergeSelectedButton": "Fusionner la sélection ({{count}})",
       "noDataProductsFound": "Aucun produit de données trouvé",

@@ -1142,6 +1142,7 @@
     "approvedSuccess": "Demander avec succès approuvé",
     "audits": "Audits",
     "deniedSuccess": "Demande refusée avec succès",
+    "revokedSuccess": "Accès révoqué avec succès",
     "denyBtn": "Refuser",
     "rules": "Règles",
     "teamName": "Équipe",
@@ -1360,6 +1361,7 @@
     "usersBtn": "Mon Équipe"
   },
   "menu": {
+    "accessRequests": "Demandes d'accès",
     "accounts": "Comptes",
     "All": "Tout",
     "charts": "Graphiques",
@@ -1403,6 +1405,71 @@
     "10": "novembre",
     "11": "décembre"
   },
+  "accessRequestList": {
+    "title": "Demandes d'accès",
+    "subtitle": "Gérez les demandes d'accès entrantes à vos produits de données et suivez les demandes que vous avez envoyées.",
+    "statCards": {
+      "received": "Reçues",
+      "pendingReview": "En attente de traitement",
+      "sent": "Envoyées",
+      "awaitingResponse": "En attente de réponse"
+    },
+    "tabs": {
+      "received": "Reçues",
+      "sent": "Envoyées"
+    },
+    "table": {
+      "requester": "Demandeur",
+      "dataProduct": "Produit de données",
+      "date": "Date",
+      "status": "Statut",
+      "owner": "Propriétaire"
+    },
+    "emptyState": {
+      "noReceivedRequests": "Aucune demande reçue",
+      "noSentRequests": "Aucune demande envoyée",
+      "receivedDescription": "Les demandes d'accès à vos produits de données apparaîtront ici.",
+      "sentDescription": "Les demandes que vous avez envoyées aux propriétaires d'autres produits de données apparaîtront ici.",
+      "browseDataProducts": "Parcourir les produits de données"
+    },
+    "details": "Détails",
+    "statusPill": {
+      "approved": "Approuvée",
+      "declined": "Refusée",
+      "pending": "En attente",
+      "revoked": "Révoquée"
+    },
+    "modal": {
+      "requestDetails": "Détails de la demande",
+      "requester": "Demandeur",
+      "team": "Équipe",
+      "dataProduct": "Produit de données",
+      "requestDate": "Date de la demande",
+      "accessScope": "Portée de l'accès",
+      "accessScopeTeam": "Équipe",
+      "accessScopeIndividual": "Individuel",
+      "reason": "Motif",
+      "responseNotesOptional": "Notes de réponse (optionnel)",
+      "responseNotes": "Notes de réponse",
+      "responseDate": "Date de réponse",
+      "decline": "Refuser",
+      "approve": "Approuver",
+      "close": "Fermer",
+      "owner": "Propriétaire",
+      "cancelRequest": "Annuler la demande",
+      "destructiveAction": "Action destructive",
+      "cancelConfirmPrefix": "Vous êtes sur le point d'annuler votre demande d'accès pour",
+      "cancelWarning": "Cette action est irréversible. Vous devrez soumettre une nouvelle demande si vous changez d'avis.",
+      "typeConfirmType": "Tapez",
+      "typeConfirmSuffix": "pour confirmer",
+      "goBack": "Retour",
+      "yesCancelIt": "Oui, annuler",
+      "revokeAccess": "Révoquer l'accès",
+      "revokeConfirmPrefix": "Vous êtes sur le point de révoquer l'accès pour",
+      "revokeWarning": "Cela supprimera immédiatement leur accès. Ils devront soumettre une nouvelle demande si l'accès est à nouveau nécessaire.",
+      "yesRevokeIt": "Oui, révoquer"
+    }
+  },
   "myAccessRequests": {
     "accessStatus": {
       "approved": "Approuvée",
@@ -1434,7 +1501,11 @@
     "requester": "Demandeur",
     "resource": "Ressource",
     "status": "Statut",
-    "title": "Mes demandes d'accès"
+    "tabs": {
+      "myRequests": "Mes demandes",
+      "incomingRequests": "Demandes reçues"
+    },
+    "title": "Demandes d'accès"
   },
   "notifications": {
     "allCaughtUp": "Vous êtes à jour !",

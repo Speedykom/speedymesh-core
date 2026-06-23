@@ -83,6 +83,13 @@ export const MenuData = [
         scope: 'pipeline:read',
         deniedRole: ['super_admin'],
       },
+      {
+        title: 'accessRequests',
+        href: '/access-requests',
+        icon: '/speedymesh/tasks.png',
+        scope: '',
+        requiresMembership: true,
+      },
     ],
   },
 ];

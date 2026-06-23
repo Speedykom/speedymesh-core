@@ -33,7 +33,7 @@ from data_product.models import DataProduct as DataProductModel
 from data_product.models import ValidationResult
 from data_product.serializers import ValidationResultSerializer
 from utils.audit_logger import log_data_contract_created, log_data_contract_deleted
-from utils.decorators import team_org_membership_required
+from utils.decorators import DenySuperAdmin, team_org_membership_required
 from utils.keycloak_auth import (
     get_current_user_teams,
     get_keycloak_admin,
@@ -81,13 +81,14 @@ class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
+    permission_classes = [DenySuperAdmin]
 
-    keycloak_scopes = {
+    """keycloak_scopes = {
         "GET": "data-contract:read",
         "PUT": "data-contract:update",
         "DELETE": "data-contract:delete",
         "POST": "data-contract:add",
-    }
+    }"""
 
     def __init__(self):
         self.notification_service = NotificationService()

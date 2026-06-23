@@ -9,9 +9,12 @@ import { useRouter } from 'next/router';
 export default function Pipeline() {
   const router = useRouter();
   const { hasPermission } = usePermission();
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
   const isSuperAdmin = roleData?.user_data.role === 'super_admin';
   const { name } = router.query as { name: string };
+
+  if (roleLoading) return null;
 
   return (
     <Layout>

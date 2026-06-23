@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from invitations.models import UserInvitation
 from utils.audit_logger import audit_logger
+from utils.decorators import DenySuperAdmin
 from utils.keycloak_auth import (
     get_all_teams_admins,
     get_current_user_teams,
@@ -20,7 +21,9 @@ from utils.policy_team_manager import can_remove_from_group
 
 # Create your views here.
 class TeamsView(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "team:read", "POST": "team:add", "PUT": "team:add", "DELETE": "team:remove"}
+
 
     @swagger_auto_schema(
         operation_summary="List teams or get a specific team",
@@ -374,6 +377,7 @@ class UserRole(Enum):
 
 
 class TeamMemberManagement(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "user:read", "POST": "user:add", "DELETE": "users:delete"}
 
     @swagger_auto_schema(
@@ -561,6 +565,7 @@ class TeamMemberManagement(APIView):
 
 
 class TeamUsers(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "team:read",  # get free team admins
     }
@@ -592,6 +597,7 @@ class TeamUsers(APIView):
 
 
 class CurrentUserTeamsView(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "team:read",
     }
@@ -617,6 +623,7 @@ class CurrentUserTeamsView(APIView):
 
 
 class AddTeamMembers(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "POST": "user:read",
         "PUT": "user:add",

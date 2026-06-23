@@ -407,6 +407,17 @@ class InvitationAcceptView(APIView):
 
             if invitation.target_id and user_id:
                 keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
+                if invitation.invited_role == 'team_admin':
+                    group_details = keycloak_admin.get_group(str(invitation.target_id))
+                    if 'attributes' not in group_details:
+                        group_details['attributes'] = {}
+                    group_details['attributes']['team_admin'] = [
+                        f"{first_name} {last_name}",
+                        username,
+                        invitation.invited_email,
+                        user_id,
+                    ]
+                    keycloak_admin.update_group(group_id=str(invitation.target_id), payload=group_details)
         except Exception:
             logger.exception('Failed to provision user for invitation %s', invitation.id)
             cleanup_id = user_id or keycloak_admin.get_user_id(username)

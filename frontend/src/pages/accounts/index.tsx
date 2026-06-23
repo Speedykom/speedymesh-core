@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
@@ -12,6 +13,7 @@ import {
   useListTeamsQuery,
   useSendInvitationMutation,
   useCreateOrganizationMutation,
+  useCreateTeamMutation,
   useCancelInvitationMutation,
   useResendInvitationMutation,
 } from '@/modules/admin/admin';
@@ -60,10 +62,16 @@ function CustomSelect({
   } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node))
+      const target = e.target as Node;
+      if (
+        ref.current &&
+        !ref.current.contains(target) &&
+        !(menuRef.current && menuRef.current.contains(target))
+      )
         setOpen(false);
     };
     document.addEventListener('mousedown', handler);
@@ -114,8 +122,9 @@ function CustomSelect({
           className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && dropdownPos && (
+      {open && dropdownPos && createPortal(
         <div
+          ref={menuRef}
           style={{
             position: 'fixed',
             top: dropdownPos.top,
@@ -161,7 +170,8 @@ function CustomSelect({
               </div>
             ))
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
@@ -419,13 +429,11 @@ function InviteUserModal({
   onSuccess,
   allowedRoles,
   currentUserRole,
-  currentUserId,
 }: {
   onClose: () => void;
   onSuccess: (email: string) => void;
   allowedRoles: string[];
   currentUserRole: string;
-  currentUserId: string;
 }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
@@ -439,9 +447,16 @@ function InviteUserModal({
   const [newOrgName, setNewOrgName] = useState('');
   const [newOrgNameError, setNewOrgNameError] = useState('');
   const [isCreatingOrg, setIsCreatingOrg] = useState(false);
+  const [showNewTeamForm, setShowNewTeamForm] = useState(false);
+  const [newTeamName, setNewTeamName] = useState('');
+  const [pendingTeamName, setPendingTeamName] = useState('');
+  const [pendingTeamOrg, setPendingTeamOrg] = useState('');
+  const [isCreatingTeam, setIsCreatingTeam] = useState(false);
+  const [teamError, setTeamError] = useState('');
   const { visible, close, closeWith } = useModalFade(onClose);
   const [sendInvitation, { isLoading }] = useSendInvitationMutation();
   const [createOrganization] = useCreateOrganizationMutation();
+  const [createTeam] = useCreateTeamMutation();
 
   const { data: orgsRaw } = useListOrganizationsQuery();
   const { data: teamsRaw } = useListTeamsQuery();
@@ -455,32 +470,8 @@ function InviteUserModal({
       .map((o: any) => ({ value: o.id, label: o.name }));
   }, [orgsRaw]);
 
-  // org names owned by the loggedin org_admin
-  const myOrgNames = useMemo<Set<string>>(() => {
-    if (currentUserRole !== 'organization_admin') return new Set();
-    const all = (orgsRaw as any)?.organizations ?? [];
-    const owned = all.filter(
-      (o: any) => o.organization_admin?.id === currentUserId
-    );
-    return new Set(owned.map((o: any) => o.name as string));
-  }, [orgsRaw, currentUserRole, currentUserId]);
-
-  // teams for the invite target — scoped to the inviter's org when org_admin
+  // teams for the invite target — /teams/ is already scoped to the current user's org
   const teamsForInvite = useMemo<SelectOption[]>(() => {
-    if (currentUserRole === 'organization_admin') {
-      const all = (teamsRaw as any)?.teams ?? [];
-      return all
-        .filter(
-          (t: any) =>
-            !t.attributes?.team_admin?.length &&
-            myOrgNames.has(t.path?.split('/')?.[1] ?? '')
-        )
-        .map((t: any) => ({
-          value: t.id,
-          label: t.name,
-          sublabel: t.path?.split('/')?.[1] ?? '',
-        }));
-    }
     const all = (teamsRaw as any)?.teams ?? [];
     return all
       .filter((t: any) => !t.attributes?.team_admin?.length)
@@ -489,7 +480,14 @@ function InviteUserModal({
         label: t.name,
         sublabel: t.path?.split('/')?.[1] ?? '',
       }));
-  }, [teamsRaw, currentUserRole, myOrgNames]);
+  }, [teamsRaw]);
+
+  const teamNameTaken = useMemo(() => {
+    const trimmed = newTeamName.trim().toLowerCase();
+    if (!trimmed) return false;
+    const all = (teamsRaw as any)?.teams ?? [];
+    return all.some((t: any) => t.name?.toLowerCase() === trimmed);
+  }, [newTeamName, teamsRaw]);
 
   // team admin's own teams — used when they invite a standard_user
   const myTeams = useMemo<SelectOption[]>(() => {
@@ -551,6 +549,16 @@ function InviteUserModal({
     }
   };
 
+  const handleCreateTeam = () => {
+    if (teamNameTaken || newTeamName.trim().length < 3) return;
+    const orgName = (teamsRaw as any)?.organization_name ?? '';
+    setPendingTeamName(newTeamName.trim());
+    setPendingTeamOrg(orgName);
+    setTargetId('__new_team__');
+    setNewTeamName('');
+    setShowNewTeamForm(false);
+  };
+
   const handleSend = async () => {
     if (!email || !role) return;
     if (showOrgSelector && !targetId) {
@@ -559,6 +567,26 @@ function InviteUserModal({
     }
     setApiError('');
     setOrgError('');
+    setTeamError('');
+
+    let resolvedTargetId = targetId;
+
+    if (targetId === '__new_team__') {
+      setIsCreatingTeam(true);
+      try {
+        const result = await createTeam({
+          team_name: pendingTeamName,
+          organization_name: pendingTeamOrg,
+        } as any).unwrap();
+        resolvedTargetId = result?.id ?? result?.created_group?.id ?? '';
+      } catch (err: any) {
+        setTeamError(t('usersView.inviteModal.errorTeamCreate'));
+        setIsCreatingTeam(false);
+        return;
+      }
+      setIsCreatingTeam(false);
+    }
+
     try {
       const payload: {
         email: string;
@@ -571,7 +599,8 @@ function InviteUserModal({
         role,
         lang,
       };
-      if (targetId) payload.target_id = targetId;
+      if (resolvedTargetId && resolvedTargetId !== '__new_team__')
+        payload.target_id = resolvedTargetId;
       if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
       closeWith(() => onSuccess(email));
@@ -601,10 +630,10 @@ function InviteUserModal({
         onClick={close}
       />
       <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[500px] overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
+        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[500px] max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
       >
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-gray-100">
+        <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-[18px] font-semibold text-gray-900 leading-tight">
@@ -638,7 +667,7 @@ function InviteUserModal({
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1 min-h-0">
           {/* Role info banner */}
           <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
             <p className="text-[13.5px] font-semibold text-blue-700">
@@ -825,26 +854,109 @@ function InviteUserModal({
                   {t('usersView.inviteModal.optional')}
                 </span>
               </label>
-              <CustomSelect
-                options={teamsForInvite}
-                value={targetId}
-                onChange={setTargetId}
-                placeholder={t('usersView.inviteModal.teamPlaceholder')}
-                empty={t('usersView.inviteModal.noTeamsAvailable')}
-              />
-              <button
-                type="button"
-                className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
-              >
-                <span className="text-[18px] leading-none font-light">+</span>
-                {t('usersView.inviteModal.createNewTeam')}
-              </button>
+
+              {/* State 1: team name staged — show chip */}
+              {targetId === '__new_team__' ? (
+                <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
+                  <span className="text-[14px] text-gray-900">{pendingTeamName}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
+                      {t('usersView.inviteModal.newTeam')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { setPendingTeamName(''); setPendingTeamOrg(''); setTargetId(''); }}
+                      className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+
+              ) : showNewTeamForm ? (
+                /* State 2: creating new team — show input form */
+                <div className="rounded-xl border border-[#5ca69e]/30 overflow-hidden">
+                  <div className="flex items-center gap-2 px-4 py-2.5 bg-[#5ca69e]/8 border-b border-[#5ca69e]/20">
+                    <Users size={13} className="text-[#5ca69e]" />
+                    <span className="text-[12px] font-semibold text-[#5ca69e] uppercase tracking-wide">
+                      {t('usersView.inviteModal.createNewTeam')}
+                    </span>
+                  </div>
+                  <div className="px-4 py-3 bg-gray-50/60">
+                    <input
+                      type="text"
+                      placeholder={t('usersView.inviteModal.teamNamePlaceholder')}
+                      value={newTeamName}
+                      onChange={(e) => setNewTeamName(e.target.value)}
+                      className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-all ${
+                        teamNameTaken
+                          ? 'border-red-400 ring-1 ring-red-300'
+                          : newTeamName.trim().length >= 3
+                          ? 'border-green-400 ring-1 ring-green-300'
+                          : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                      }`}
+                      autoFocus
+                    />
+                    {newTeamName.trim().length > 0 && (
+                      <p className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${teamNameTaken ? 'text-red-500' : newTeamName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}>
+                        <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${teamNameTaken ? 'bg-red-500' : newTeamName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`} />
+                        {teamNameTaken
+                          ? t('usersView.inviteModal.errorTeamExists')
+                          : newTeamName.trim().length < 3
+                          ? t('addTeamSidebar.teamNameMinLength')
+                          : t('usersView.inviteModal.teamNameAvailable')}
+                      </p>
+                    )}
+                    <div className="flex gap-2 mt-3">
+                      <button
+                        type="button"
+                        onClick={() => { setShowNewTeamForm(false); setNewTeamName(''); }}
+                        className="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
+                      >
+                        {t('usersView.inviteModal.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCreateTeam}
+                        disabled={!newTeamName.trim() || teamNameTaken || newTeamName.trim().length < 3}
+                        className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-semibold transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {t('usersView.inviteModal.createTeamBtn')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+              ) : (
+                /* State 3: default — show dropdown + create link */
+                <>
+                  <CustomSelect
+                    options={teamsForInvite}
+                    value={targetId}
+                    onChange={setTargetId}
+                    placeholder={t('usersView.inviteModal.teamPlaceholder')}
+                    empty={t('usersView.inviteModal.noTeamsAvailable')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => { setShowNewTeamForm(true); setTargetId(''); }}
+                    className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
+                  >
+                    <span className="text-[18px] leading-none font-light">+</span>
+                    {t('usersView.inviteModal.createNewTeam')}
+                  </button>
+                </>
+              )}
+
+              {teamError && (
+                <p className="text-[12.5px] text-red-500 mt-1.5">{teamError}</p>
+              )}
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 pb-6 pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+        <div className="px-6 pb-6 pt-4 border-t border-gray-100 flex items-center justify-end gap-3 flex-shrink-0">
           <button
             onClick={close}
             disabled={isLoading}
@@ -856,12 +968,13 @@ function InviteUserModal({
             onClick={handleSend}
             disabled={
               isLoading ||
+              isCreatingTeam ||
               !email ||
               (showOrgSelector && !targetId && !showNewOrgForm)
             }
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading
+            {isLoading || isCreatingTeam
               ? t('usersView.inviteModal.sending')
               : t('usersView.inviteModal.send')}
           </button>
@@ -1725,7 +1838,6 @@ export default function AccountsPage() {
           }}
           allowedRoles={allowedRoles}
           currentUserRole={currentUserRole}
-          currentUserId={roleData?.user_data?.user_id ?? ''}
         />
       )}
       {showFiltersModal && (

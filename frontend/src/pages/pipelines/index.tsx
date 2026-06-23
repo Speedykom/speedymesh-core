@@ -7,8 +7,11 @@ import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 
 export default function Hops() {
   const { hasPermission } = usePermission();
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
   const isSuperAdmin = roleData?.user_data.role === 'super_admin';
+
+  if (roleLoading) return null;
 
   return (
     <Layout>

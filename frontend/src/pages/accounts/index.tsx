@@ -324,10 +324,11 @@ const RoleBadge = ({ role, label }: { role: string; label: string }) => {
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[13px] font-medium whitespace-nowrap ${cfg.containerClass}`}
+      title={label}
+      className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full border text-[13px] font-medium ${cfg.containerClass}`}
     >
-      {cfg.icon}
-      {label}
+      <span className="flex-shrink-0">{cfg.icon}</span>
+      <span className="truncate">{label}</span>
     </span>
   );
 };
@@ -364,28 +365,30 @@ const RowActions = ({
   onDisable: () => void;
   onDelete: () => void;
 }) => (
-  <div className="flex items-center gap-3 lg:gap-4">
+  <div className="flex items-center gap-2">
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
-      className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${
+      title={isEnabled ? disableLabel : enableLabel}
+      aria-label={isEnabled ? disableLabel : enableLabel}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
         isSuperAdmin
           ? 'text-gray-300 cursor-not-allowed'
           : isEnabled
-            ? 'text-gray-500 hover:text-gray-700'
-            : 'text-[#10b981] hover:text-[#059669]'
+            ? 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+            : 'text-[#10b981] hover:bg-emerald-50 hover:text-[#059669]'
       }`}
     >
       {isEnabled ? <BanIcon /> : <CircleCheckIcon />}
-      <span>{isEnabled ? disableLabel : enableLabel}</span>
     </button>
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
-      className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:text-[#dc2626]'}`}
+      title={deleteLabel}
+      aria-label={deleteLabel}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
     >
       <TrashIcon />
-      <span>{deleteLabel}</span>
     </button>
   </div>
 );
@@ -395,6 +398,20 @@ const Avatar = ({ initial }: { initial: string }) => (
     {initial.toUpperCase()}
   </div>
 );
+
+function TruncatedText({
+  text,
+  className = '',
+}: {
+  text: string;
+  className?: string;
+}) {
+  return (
+    <span title={text} className={`truncate block cursor-help ${className}`}>
+      {text}
+    </span>
+  );
+}
 
 function useModalFade(onClose: () => void) {
   const [visible, setVisible] = useState(false);
@@ -1625,7 +1642,7 @@ function buildUserColumns(
     {
       key: 'profile',
       header: t('usersView.table.Profile'),
-      widthClass: 'w-[26%]',
+      widthClass: 'w-[24%]',
       mobilePrimary: true,
       render: (user) => {
         const fullName =
@@ -1634,12 +1651,14 @@ function buildUserColumns(
           <div className="flex items-center gap-3 min-w-0">
             <Avatar initial={user.firstName?.[0] ?? 'U'} />
             <div className="flex flex-col min-w-0">
-              <span className="text-[14px] font-medium text-gray-900 leading-tight truncate">
-                {fullName}
-              </span>
-              <span className="text-[13px] text-gray-400 mt-0.5 truncate">
-                @{user.username}
-              </span>
+              <TruncatedText
+                text={fullName}
+                className="text-[14px] font-medium text-gray-900 leading-tight"
+              />
+              <TruncatedText
+                text={`@${user.username ?? ''}`}
+                className="text-[13px] text-gray-400 mt-0.5"
+              />
             </div>
           </div>
         );
@@ -1648,26 +1667,24 @@ function buildUserColumns(
     {
       key: 'email',
       header: t('usersView.table.email'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[20%]',
       render: (user) => (
-        <span
-          className="text-[14px] text-gray-500 block truncate"
-          title={user.email}
-        >
-          {user.email}
-        </span>
+        <TruncatedText
+          text={user.email}
+          className="text-[14px] text-gray-500"
+        />
       ),
     },
     {
       key: 'status',
       header: t('usersView.table.status'),
-      widthClass: 'w-[12%]',
+      widthClass: 'w-[11%]',
       render: (user) => <StatusBadge enabled={user.enabled} />,
     },
     {
       key: 'role',
       header: t('usersView.table.userRole'),
-      widthClass: 'w-[16%]',
+      widthClass: 'w-[20%]',
       render: (user) => {
         const role = user.realm_role?.[0] ?? '';
         return (
@@ -1693,7 +1710,7 @@ function buildUserColumns(
         user.organization ? (
           <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
             <Building2 size={13} className="text-gray-400 flex-shrink-0" />
-            <span className="truncate">{user.organization.name}</span>
+            <TruncatedText text={user.organization.name} />
           </span>
         ) : (
           <span className="text-gray-300 text-[13px]">—</span>
@@ -1708,7 +1725,7 @@ function buildUserColumns(
         user.team ? (
           <span className="flex items-center gap-1.5 text-[13.5px] text-gray-600 min-w-0">
             <Users size={13} className="text-gray-400 flex-shrink-0" />
-            <span className="truncate">{user.team.name}</span>
+            <TruncatedText text={user.team.name} />
           </span>
         ) : (
           <span className="text-gray-300 text-[13px]">—</span>
@@ -1719,7 +1736,7 @@ function buildUserColumns(
   columns.push({
     key: 'actions',
     header: t('usersView.table.actions'),
-    widthClass: 'w-[14%]',
+    widthClass: 'w-[11%]',
     mobilePrimary: true,
     mobileHideLabel: true,
     render: (user) => (
@@ -1783,24 +1800,22 @@ function buildInvitationColumns(
     {
       key: 'email',
       header: t('usersView.invitations.email'),
-      widthClass: 'w-[30%]',
+      widthClass: 'w-[24%]',
       mobilePrimary: true,
       render: (inv) => (
         <div className="flex items-center gap-2 min-w-0">
           {MailIcon}
-          <span
-            className="text-[14px] text-gray-700 truncate"
-            title={inv.invited_email}
-          >
-            {inv.invited_email}
-          </span>
+          <TruncatedText
+            text={inv.invited_email}
+            className="text-[14px] text-gray-700"
+          />
         </div>
       ),
     },
     {
       key: 'role',
       header: t('usersView.invitations.role'),
-      widthClass: 'w-[16%]',
+      widthClass: 'w-[24%]',
       render: (inv) => (
         <RoleBadge
           role={inv.invited_role}
@@ -1833,7 +1848,7 @@ function buildInvitationColumns(
     {
       key: 'status',
       header: t('usersView.table.status'),
-      widthClass: 'w-[12%]',
+      widthClass: 'w-[14%]',
       render: (inv) => (
         <span
           className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${
@@ -1848,19 +1863,24 @@ function buildInvitationColumns(
     {
       key: 'actions',
       header: t('usersView.table.actions'),
-      widthClass: 'w-[16%]',
+      widthClass: 'w-[12%]',
       mobilePrimary: true,
       mobileHideLabel: true,
       render: (inv) => {
         const isPending = inv.status === 'pending';
+        const resendLabel = t('usersView.invitations.resend');
+        const cancelLabel = t('usersView.invitations.cancel');
+
         return (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <button
               disabled={!isPending}
               onClick={() => onAction.resend(inv.id)}
-              className={`flex items-center gap-1.5 text-[13.5px] transition-colors ${
+              title={resendLabel}
+              aria-label={resendLabel}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                 isPending
-                  ? 'text-[#5ca69e] hover:text-[#4f928a]'
+                  ? 'text-[#5ca69e] hover:bg-[#eef5f4] hover:text-[#4f928a]'
                   : 'text-gray-300 cursor-not-allowed'
               }`}
             >
@@ -1878,14 +1898,15 @@ function buildInvitationColumns(
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                 <path d="M3 3v5h5" />
               </svg>
-              {t('usersView.invitations.resend')}
             </button>
+
             <button
               onClick={() => onAction.cancel(inv.id)}
-              className="flex items-center gap-1.5 text-[13.5px] text-[#ef4444] hover:text-[#dc2626] transition-colors"
+              title={cancelLabel}
+              aria-label={cancelLabel}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626] transition-colors"
             >
               <TrashIcon />
-              {t('usersView.invitations.cancel')}
             </button>
           </div>
         );
@@ -1926,6 +1947,7 @@ export default function AccountsPage() {
   const currentUserRole = roleData?.user_data?.role ?? '';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
+  const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
 
   const { data: invitationsData, isLoading: invitationsLoading } =
     useListInvitationsQuery();
@@ -2245,7 +2267,7 @@ export default function AccountsPage() {
                 rowKey={(inv) => inv.id}
                 isLoading={invitationsLoading}
                 loadingState={<PendingInvitationsSkeleton />}
-                minWidthClass="min-w-[640px]"
+                minWidthClass="min-w-[900px]"
                 emptyState={
                   <div className="flex flex-col items-center justify-center py-16 text-gray-400">
                     <svg
@@ -2356,7 +2378,9 @@ export default function AccountsPage() {
                 rowKey={(u) => u.id}
                 isLoading={isFetching}
                 loadingState={<AllUsersSkeleton />}
-                minWidthClass="min-w-[640px]"
+                minWidthClass={
+                  hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
+                }
                 emptyState={
                   <div className="flex flex-col items-center justify-center py-16 text-gray-400">
                     <svg

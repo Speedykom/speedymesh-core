@@ -64,7 +64,7 @@ export default function EntityTable<T>({
   loadingState,
   isLoading,
   footer,
-  minWidthClass = 'min-w-[640px]',
+  minWidthClass = 'min-w-[820px]',
   bare = false,
 }: EntityTableProps<T>) {
   const primaryCols = columns.filter((c) => c.mobilePrimary);
@@ -142,7 +142,7 @@ export default function EntityTable<T>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className="py-4 px-3 lg:px-5 align-middle"
+                      className="py-4 px-3 lg:px-5 align-middle min-w-0 overflow-hidden"
                     >
                       {col.render(row)}
                     </td>

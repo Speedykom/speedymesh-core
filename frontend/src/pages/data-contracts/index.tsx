@@ -12,12 +12,13 @@ export default function DataContracts() {
   const { t } = useTranslation();
   const { hasPermission } = usePermission();
   const { data: userData, isLoading } = useMeQuery('');
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: roleLoading } =
+    useGetRealmRoleOfUserQuery();
   const isSuperAdmin = roleData?.user_data.role === 'super_admin';
 
   // Check team or organization membership
   const isMemberOfTeamOrOrg = userData?.team_org_membership;
-  if (isLoading) return <p>{t('common.loading')}</p>;
+  if (isLoading || roleLoading) return <p>{t('common.loading')}</p>;
 
   return (
     <SearchProvider>

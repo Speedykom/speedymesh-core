@@ -1,9 +1,43 @@
 from functools import wraps
 
+import jwt
 from rest_framework import status
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
 from utils.keycloak_auth import get_current_user_id, get_current_user_organizations, get_current_user_teams
+
+SUPER_ADMIN_ROLE = "super_admin"
+
+
+def _is_super_admin(request) -> bool:
+    """
+    return True if the authenticated user has the super_admin realm role.
+    """
+    current_user = getattr(request, "current_user", None)
+    if current_user is not None:
+        return SUPER_ADMIN_ROLE in current_user.get("roles", [])
+
+    try:
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        parts = auth_header.split()
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return False
+        decoded = jwt.decode(parts[1], options={"verify_signature": False})
+        realm_roles = decoded.get("realm_access", {}).get("roles", [])
+        return SUPER_ADMIN_ROLE in realm_roles
+    except Exception:
+        return False
+
+
+class DenySuperAdmin(BasePermission):
+    """
+    denies access to users with the super_admin realm role.
+    """
+    message = "Super admin users are not authorized to access this resource."
+
+    def has_permission(self, request, view):
+        return not _is_super_admin(request)
 
 
 def team_org_membership_required(func):

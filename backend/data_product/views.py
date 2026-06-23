@@ -31,7 +31,7 @@ from data_contract.models import DataContract
 from tag.models import Tag
 from utils.audit_logger import log_data_product_created, log_data_product_deleted, log_data_product_downloaded
 from utils.dag_cleanup import delete_superset_dataset
-from utils.decorators import team_org_membership_required
+from utils.decorators import DenySuperAdmin, team_org_membership_required
 from utils.keycloak_auth import (
     DataProductScope,
     get_current_user,
@@ -217,6 +217,7 @@ class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+    permission_classes = [DenySuperAdmin]
 
     keycloak_scopes = {
         "GET": "data-product:read",
@@ -1672,6 +1673,7 @@ class DataProductAccessViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
+    permission_classes = [DenySuperAdmin]
 
     keycloak_scopes = {
         "GET": "data-product:read",
@@ -1728,6 +1730,7 @@ def lists_merge(view, edit):
 
 
 class UsersAccessOnDataProductView(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1756,6 +1759,7 @@ class UsersAccessOnDataProductView(APIView):
 
 
 class ValidationResultsView(APIView):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
     }
@@ -1806,6 +1810,11 @@ class DataProductTokenViewSet(ViewSet):
         "GET": "data-product:read",
         "POST": "data-product:add",
     }
+
+    def get_permissions(self):
+        if self.action == "download":
+            return [AllowAny()]
+        return [DenySuperAdmin()]
 
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"
@@ -2006,6 +2015,7 @@ class DataProductTokenViewSet(ViewSet):
 
 
 class DataProductExposureViewSet(ViewSet):
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:update",

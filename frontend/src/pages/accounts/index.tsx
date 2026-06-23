@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
@@ -56,17 +56,16 @@ function CustomSelect({
   empty?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
         ref.current &&
-        !ref.current.contains(target) &&
-        !(menuRef.current && menuRef.current.contains(target))
+        !ref.current.contains(target)
       )
         setOpen(false);
     };
@@ -74,16 +73,76 @@ function CustomSelect({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleToggle = () => {
+  const handleToggle = useCallback(() => {
     if (disabled) return;
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const dropdownHeight = 210;
+      const openUpward = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+      setDropdownStyle({
+        position: 'fixed',
+        left: rect.left,
+        width: rect.width,
+        zIndex: 9999,
+        ...(openUpward
+          ? { bottom: window.innerHeight - rect.top + 4 }
+          : { top: rect.bottom + 4 }),
+      });
+    }
     setOpen((v) => !v);
-  };
+  }, [disabled, open]);
 
   const selected = options.find((o) => o.value === value);
+
+  const dropdown = open ? (
+    <div
+      style={dropdownStyle}
+      className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
+    >
+      {options.length === 0 ? (
+        <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
+          {empty}
+        </div>
+      ) : (
+        options.map((opt) => (
+          <div
+            key={opt.value}
+            onClick={() => {
+              onChange(opt.value);
+              setOpen(false);
+            }}
+            className={`px-4 py-2.5 cursor-pointer transition-colors ${
+              opt.value === value
+                ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
+                : 'text-gray-700 hover:bg-[#f5fafa]'
+            }`}
+          >
+            <div className="flex items-center gap-2 text-[14px]">
+              {opt.icon && (
+                <span
+                  className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                >
+                  {opt.icon}
+                </span>
+              )}
+              {opt.label}
+            </div>
+            {opt.sublabel && (
+              <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
+                {opt.sublabel}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  ) : null;
 
   return (
     <div ref={ref} className="relative">
       <button
+        ref={btnRef}
         type="button"
         onClick={handleToggle}
         className={`flex w-full items-center justify-between px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-left outline-none shadow-sm transition-all ${
@@ -109,59 +168,9 @@ function CustomSelect({
           className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open &&
-        dropdownPos &&
-        createPortal(
-          <div
-            ref={menuRef}
-            style={{
-              position: 'fixed',
-              top: dropdownPos.top,
-              left: dropdownPos.left,
-              width: dropdownPos.width,
-              zIndex: 9999,
-            }}
-            className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
-          >
-            {options.length === 0 ? (
-              <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
-                {empty}
-              </div>
-            ) : (
-              options.map((opt) => (
-                <div
-                  key={opt.value}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`px-4 py-2.5 cursor-pointer transition-colors ${
-                    opt.value === value
-                      ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
-                      : 'text-gray-700 hover:bg-[#f5fafa]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-[14px]">
-                    {opt.icon && (
-                      <span
-                        className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
-                      >
-                        {opt.icon}
-                      </span>
-                    )}
-                    {opt.label}
-                  </div>
-                  {opt.sublabel && (
-                    <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
-                      {opt.sublabel}
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>,
-          document.body
-        )}
+      {typeof window !== 'undefined' && dropdown
+        ? createPortal(dropdown, document.body)
+        : null}
     </div>
   );
 }
@@ -858,7 +867,7 @@ function InviteUserModal({
                         type="button"
                         onClick={handleCreateOrg}
                         disabled={!newOrgName.trim() || orgNameTaken || newOrgName.trim().length < 3}
-                        className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-semibold transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-medium transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {t('addOrgSidebar.createBtn')}
                       </button>

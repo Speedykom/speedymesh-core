@@ -345,6 +345,14 @@ class KeyCloakLoginAPI(APIView):
             username_suffix = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("preferred_username")
             user_id = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("sub")
 
+            decoded_access = jwt.decode(credentials['access_token'], options={"verify_signature": False})
+            user_realm_roles = set(decoded_access.get("realm_access", {}).get("roles", []))
+            NON_DATA_ROLES = {"super_admin", "organization_admin"}
+            needs_hop_instance = not user_realm_roles.intersection(NON_DATA_ROLES)
+
+            if not needs_hop_instance:
+                return Response(credentials, status=status.HTTP_200_OK)
+
             minio_access_key = os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key = os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")

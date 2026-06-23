@@ -5,6 +5,7 @@ from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams, get_all_teams_admins
 from utils.policy_team_manager import can_remove_from_group
+from utils.audit_logger import audit_logger
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -173,6 +174,17 @@ class TeamsView(APIView):
             admin.update_group(group_id=new_group_id, payload=new_group_details)
 
             updated_group_details = admin.get_group(new_group_id)
+
+            audit_logger.log_event(
+                event_type='TEAM_CREATED',
+                resource_type='team',
+                resource_id=new_group_id,
+                request=request,
+                metadata={
+                    'team_name': team_name,
+                    'organization_id': str(organization['id']),
+                },
+            )
 
             return JsonResponse({"created_group": updated_group_details}, status=200)
         

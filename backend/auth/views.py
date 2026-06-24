@@ -565,6 +565,7 @@ class PasswordAPI(APIView):
     keycloak_scopes = {
         'PUT': 'user:update'
     }
+    permission_classes = [AllowAny]
 
     """
     API view to create, update Keycloak user password after reset request
@@ -589,8 +590,6 @@ class PasswordAPI(APIView):
             500: "Unable to create user password",
         }
     )
-    permission_classes = [AllowAny]
-
     def post(self, request, *args, **kwargs):
         """
         Endpoint for changing password

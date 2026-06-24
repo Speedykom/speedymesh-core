@@ -28,6 +28,12 @@ const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   team_admin: ['standard_user'],
 };
 
+const ROLE_SCOPE_MAP: Record<string, string> = {
+  super_admin: 'organization_admin',
+  organization_admin: 'team_admin',
+  team_admin: 'standard_user',
+};
+
 type UserTarget = { id: string; name: string; email: string };
 
 type SelectOption = {
@@ -1608,16 +1614,22 @@ export default function AccountsPage() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(filterOrg ? { org: filterOrg } : {}),
-    ...(filterTeam ? { team: filterTeam } : {}),
-  });
-
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
+
+  const { data, isLoading, isFetching, refetch } = useListAccountsQuery(
+    {
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+      ...(ROLE_SCOPE_MAP[currentUserRole]
+        ? { role: ROLE_SCOPE_MAP[currentUserRole] }
+        : {}),
+      ...(filterOrg ? { org: filterOrg } : {}),
+      ...(filterTeam ? { team: filterTeam } : {}),
+    },
+    { skip: !currentUserRole }
+  );
 
   const { data: invitationsData, isLoading: invitationsLoading } =
     useListInvitationsQuery();

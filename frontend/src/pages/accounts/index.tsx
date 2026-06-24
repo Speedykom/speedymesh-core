@@ -59,15 +59,16 @@ function CustomSelect({
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
       if (
-        ref.current &&
-        !ref.current.contains(target)
-      )
+        ref.current && !ref.current.contains(e.target as Node) &&
+        dropdownRef.current && !dropdownRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
+      }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -97,6 +98,7 @@ function CustomSelect({
 
   const dropdown = open ? (
     <div
+      ref={dropdownRef}
       style={dropdownStyle}
       className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
     >

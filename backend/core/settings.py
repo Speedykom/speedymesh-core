@@ -237,7 +237,6 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     "api/auth/login",
     "api/auth/key-auth",
     "api/auth/request-verify",
-    "api/auth/password",
     "swagger",
     "api/invitations/validate",
     "api/invitations/accept",

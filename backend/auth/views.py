@@ -562,10 +562,12 @@ class KeyCloakLoginAPI(APIView):
 
         
 class PasswordAPI(APIView):
-    keycloak_scopes = {
-        'PUT': 'user:update'
-    }
-    permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [AllowAny()]
+        from rest_framework.permissions import IsAuthenticated
+        return [IsAuthenticated()]
 
     """
     API view to create, update Keycloak user password after reset request
@@ -602,13 +604,16 @@ class PasswordAPI(APIView):
             return Response({'errorMessage': 'Invalid password'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
+            if not token or not isinstance(token, str):
+                raise jwt.InvalidTokenError
             decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            user_id = decode.get('id')
+            if not user_id:
+                raise jwt.InvalidTokenError
         except jwt.ExpiredSignatureError:
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:
             return Response({'errorMessage': 'Invalid reset password token'}, status=status.HTTP_401_UNAUTHORIZED)
-
-        user_id = decode['id']
 
         try:
             keycloak_admin = get_keycloak_admin()
@@ -754,13 +759,11 @@ class ResetPasswordAPI(APIView):
         """
         Endpoint for reset password token verification
         """
-        form_data = {
-            "token": request.data.get("token", None),
-        }
-
         try:
-            jwt.decode(
-                form_data["token"], APP_SECRET_KEY, algorithms=['HS256'])
+            token = request.data.get("token")
+            if not token or not isinstance(token, str):
+                raise jwt.InvalidTokenError
+            jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
             return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)

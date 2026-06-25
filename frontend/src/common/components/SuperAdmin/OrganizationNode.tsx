@@ -1,4 +1,5 @@
 import { Handle, Position } from '@xyflow/react';
+import { useTranslation } from 'react-i18next';
 
 type OrganizationProps = {
   data: {
@@ -12,6 +13,7 @@ type OrganizationProps = {
 };
 
 export default function OrganizationNode({ data, selected }: OrganizationProps) {
+  const { t } = useTranslation();
   const handleClick = () => {
     if (data.onNodeClick) {
       data.onNodeClick(data.orgData);
@@ -61,7 +63,7 @@ export default function OrganizationNode({ data, selected }: OrganizationProps) 
           </span>
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] text-gray-400 uppercase tracking-wide">Organization</p>
+          <p className="text-[10px] text-gray-400 uppercase tracking-wide">{t('OrgMap.organizationLabel')}</p>
           <p className="text-sm font-semibold text-gray-800 truncate">{data.organization}</p>
         </div>
       </div>
@@ -69,7 +71,7 @@ export default function OrganizationNode({ data, selected }: OrganizationProps) 
       {count > 0 && (
         <div className="border-t border-gray-100 mt-2 pt-2 px-3 pb-2">
           <p className="text-[10px] text-primary font-semibold">
-            {count} agreement{count > 1 ? 's' : ''}
+            {t('OrgMap.agreementCount', { count })}
           </p>
         </div>
       )}

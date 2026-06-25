@@ -191,7 +191,7 @@ export default function OrganizationsMap() {
             isSample: true,
             agreements: [
               {
-                resource_name: 'Sample Agreement',
+                resource_name: t('OrgMap.sampleAgreementName'),
                 direction: `${filteredOrganizations[0].name} → ${filteredOrganizations[1].name}`,
                 status: 'SAMPLE',
               },
@@ -259,7 +259,7 @@ export default function OrganizationsMap() {
     return (
       <div className="flex flex-col items-center justify-center h-[500px] bg-[#f9fafb] rounded-[14px] gap-3">
         <div className="inline-block animate-spin h-8 w-8 border-4 border-[#56a09a]/20 border-t-[#56a09a] rounded-full" />
-        <p className="text-[14px] text-[#6b7280]">Loading network map…</p>
+        <p className="text-[14px] text-[#6b7280]">{t('OrgMap.loadingMap')}</p>
       </div>
     );
   }
@@ -270,12 +270,12 @@ export default function OrganizationsMap() {
         <div className="w-12 h-12 rounded-[12px] bg-red-100 flex items-center justify-center">
           <span className="text-red-500 text-xl font-bold">!</span>
         </div>
-        <p className="text-[14px] text-red-600">Failed to load organizations map</p>
+        <p className="text-[14px] text-red-600">{t('OrgMap.loadingError')}</p>
         <button
           className="flex items-center gap-2 h-[40px] px-5 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"
           onClick={() => window.location.reload()}
         >
-          Retry
+          {t('OrgMap.retry')}
         </button>
       </div>
     );
@@ -321,7 +321,7 @@ export default function OrganizationsMap() {
               className="flex items-center gap-1.5 h-[40px] px-4 border border-[#e5e7eb] bg-white text-[14px] text-[#374151] rounded-[10px] hover:bg-[#f9fafb] transition-colors"
               onClick={handleClearSelection}
             >
-              <X className="w-[14px] h-[14px]" /> Clear
+              <X className="w-[14px] h-[14px]" /> {t('OrgMap.clearSelection')}
             </button>
           )}
         </div>
@@ -393,10 +393,10 @@ export default function OrganizationsMap() {
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 <div>
                   <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                    Agreements ({selectedOrgAgreements.reduce((s, ag) => s + ag.count, 0)})
+                    {t('OrgMap.agreementsSection', { count: selectedOrgAgreements.reduce((s, ag) => s + ag.count, 0) })}
                   </p>
                   {selectedOrgAgreements.length === 0 ? (
-                    <p className="text-[13px] text-[#9ca3af] italic">No agreements yet</p>
+                    <p className="text-[13px] text-[#9ca3af] italic">{t('OrgMap.noAgreementsYet')}</p>
                   ) : (
                     <div className="space-y-1.5">
                       {selectedOrgAgreements.map((ag, i) => {
@@ -434,7 +434,7 @@ export default function OrganizationsMap() {
                   href={`/organizations/${selectedOrg.id}`}
                   className="flex items-center justify-center gap-1.5 w-full h-[40px] rounded-[10px] border border-[#56a09a] text-[#56a09a] text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
                 >
-                  View organization <ArrowUpRight size={14} />
+                  {t('OrgMap.viewOrganization')} <ArrowUpRight size={14} />
                 </a>
               </div>
             </div>
@@ -442,12 +442,12 @@ export default function OrganizationsMap() {
             /* Stats */
             <div className="flex flex-col h-full p-4">
               <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-3">
-                Overview
+                {t('OrgMap.overview')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { icon: Building2, label: t('dataContract.consumers'),  value: organizations.length, iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
-                  { icon: Link2,     label: 'Agreements',                  value: totalAgreements,      iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
+                  { icon: Link2,     label: t('OrgMap.agreements'),        value: totalAgreements,      iconCls: 'text-[#56a09a] bg-[#eff6f5]' },
                   { icon: Database,  label: t('menu.dataProducts'),        value: data_product_count,   iconCls: 'text-blue-600 bg-blue-50' },
                   { icon: FileText,  label: t('menu.dataContracts'),       value: data_contract_count,  iconCls: 'text-purple-600 bg-purple-50' },
                 ].map(({ icon: Icon, label, value, iconCls }) => (
@@ -462,16 +462,16 @@ export default function OrganizationsMap() {
               </div>
               <div className="mt-auto pt-4">
                 <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                  Legend
+                  {t('OrgMap.legend')}
                 </p>
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-0.5 bg-[#56a09a] rounded-full" />
-                    <span className="text-[13px] text-[#6b7280]">Active agreement</span>
+                    <span className="text-[13px] text-[#6b7280]">{t('OrgMap.activeAgreement')}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-px border-t-2 border-dashed border-[#a8c8c5]" />
-                    <span className="text-[13px] text-[#6b7280]">Preview (no agreements yet)</span>
+                    <span className="text-[13px] text-[#6b7280]">{t('OrgMap.previewAgreement')}</span>
                   </div>
                 </div>
               </div>

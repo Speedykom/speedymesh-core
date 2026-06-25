@@ -2,6 +2,7 @@ import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
+import { useTranslation } from 'react-i18next';
 
 type AgreementDialogProps = {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export default function AgreementDialog({
   onClose,
   agreements,
 }: AgreementDialogProps) {
+  const { t } = useTranslation();
   if (!agreements || agreements.length === 0) {
     return null;
   }
@@ -51,7 +53,7 @@ export default function AgreementDialog({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Dialog.Title as="h3" className="text-lg font-semibold text-gray-900">
-                      Agreement Details
+                      {t('OrgMap.agreementDetails')}
                     </Dialog.Title>
                     <span className="px-2 py-0.5 text-xs bg-primary/10 text-primary rounded-full font-semibold">
                       {agreements.length}
@@ -70,7 +72,7 @@ export default function AgreementDialog({
                 <div className="max-h-[60vh] overflow-y-auto space-y-3 mt-4">
                   {isSample ? (
                     <p className="text-sm text-gray-500 italic text-center py-8">
-                      This is a preview of how agreements will appear
+                      {t('OrgMap.samplePreview')}
                     </p>
                   ) : (
                     agreements.map((agreement, index) => {
@@ -116,7 +118,7 @@ export default function AgreementDialog({
                           <div className="grid grid-cols-3 gap-3">
                             <div>
                               <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                Access Scope
+                                {t('OrgMap.accessScope')}
                               </p>
                               <p className="text-xs text-gray-700 font-medium mt-0.5">
                                 {agreement.access_scope || '—'}
@@ -124,7 +126,7 @@ export default function AgreementDialog({
                             </div>
                             <div>
                               <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                Purpose
+                                {t('OrgMap.purpose')}
                               </p>
                               <p className="text-xs text-gray-700 font-medium mt-0.5 truncate">
                                 {agreement.purpose || '—'}
@@ -132,7 +134,7 @@ export default function AgreementDialog({
                             </div>
                             <div>
                               <p className="text-[10px] text-gray-400 uppercase tracking-wide">
-                                Created
+                                {t('OrgMap.created')}
                               </p>
                               <p className="text-xs text-gray-700 font-medium mt-0.5">
                                 {agreement.creation_date

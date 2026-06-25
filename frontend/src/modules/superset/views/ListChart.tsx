@@ -343,7 +343,6 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                               ''
                             )}
                           </p>
-
                           <p className="text-xs text-gray-400">
                             {item.created_by?.first_name}{' '}
                             {item.created_by?.last_name} •{' '}

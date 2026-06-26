@@ -9,8 +9,9 @@ from typing import Any
 
 import requests
 
+from core.keycloak_impersonation import get_auth_token
 from supersets.views import SupersetAPI
-from utils.keycloak_auth import get_keycloak_admin
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_uma
 
 
 class DataLensPublishError(Exception):
@@ -80,6 +81,17 @@ def verify_datalens_publish_token(token: str, secret: str, data_product_id: str)
     return payload
 
 
+def datalens_superset_requested_subject(payload: dict[str, Any]) -> str:
+    subject = str(payload.get("username") or payload.get("user", {}).get("username") or "").strip()
+    if not subject:
+        raise DataLensPublishError(
+            "DATALENS_USER_MISSING",
+            "DataLens publish token is missing the username required for Superset publishing.",
+            401,
+        )
+    return subject
+
+
 def datalens_user_has_consume_access(user_id: str, data_product: Any) -> bool:
     data_product_id = str(getattr(data_product, "id", ""))
     try:
@@ -93,7 +105,29 @@ def datalens_user_has_consume_access(user_id: str, data_product: Any) -> bool:
     if _attributes_include_data_product(user.get("attributes") or {}, data_product_id):
         return True
 
-    for group in keycloak_admin.get_user_groups(user_id) or []:
+    user_groups = keycloak_admin.get_user_groups(user_id) or []
+    user_group_ids = {str(group.get("id")) for group in user_groups if group.get("id")}
+
+    try:
+        resource_attrs = (get_keycloak_uma().resource_set_read(data_product_id) or {}).get("attributes") or {}
+    except Exception:
+        resource_attrs = {}
+
+    if str(user_id) in _attribute_values(resource_attrs, "creator"):
+        return True
+    if str(user_id) in _attribute_values(resource_attrs, "user_consumers"):
+        return True
+
+    team_consumers = set(_attribute_values(resource_attrs, "team_consumers"))
+    if team_consumers.intersection(user_group_ids):
+        return True
+
+    resource_team_ids = set(_attribute_values(resource_attrs, "team_id"))
+    access_types = {value.replace("-", "_") for value in _attribute_values(resource_attrs, "access_type")}
+    if access_types.intersection({"public", "teamonly", "team_only"}) and resource_team_ids.intersection(user_group_ids):
+        return True
+
+    for group in user_groups:
         group_attrs = group.get("attributes") or {}
         if not group_attrs and group.get("id"):
             try:
@@ -106,11 +140,15 @@ def datalens_user_has_consume_access(user_id: str, data_product: Any) -> bool:
     return False
 
 
-def _attributes_include_data_product(attributes: dict[str, Any], data_product_id: str) -> bool:
-    values = attributes.get("consumed_data_products") or []
+def _attribute_values(attributes: dict[str, Any], key: str) -> list[str]:
+    values = attributes.get(key) or []
     if isinstance(values, str):
         values = [values]
-    return str(data_product_id) in {str(value) for value in values}
+    return [str(value) for value in values if value is not None]
+
+
+def _attributes_include_data_product(attributes: dict[str, Any], data_product_id: str) -> bool:
+    return str(data_product_id) in set(_attribute_values(attributes, "consumed_data_products"))
 
 
 def normalize_chart_request(raw: dict[str, Any]) -> dict[str, Any]:
@@ -125,6 +163,7 @@ def normalize_chart_request(raw: dict[str, Any]) -> dict[str, Any]:
     encodings = raw.get("encodings") or raw.get("encoding_map") or raw.get("encodingMap") or {}
     fields = raw.get("fields") or []
     field_lookup = {field.get("id"): field for field in fields if isinstance(field, dict) and field.get("id")}
+    field_lookup_by_name = {field.get("name"): field for field in fields if isinstance(field, dict) and field.get("name")}
 
     resolved_encodings = {}
     for channel, encoding in encodings.items():
@@ -132,11 +171,14 @@ def normalize_chart_request(raw: dict[str, Any]) -> dict[str, Any]:
             continue
         field_name = encoding.get("field") or encoding.get("fieldName")
         field_id = encoding.get("fieldID") or encoding.get("field_id")
+        field_meta = field_lookup.get(field_id) or field_lookup_by_name.get(field_name) or {}
         if not field_name and field_id in field_lookup:
             field_name = field_lookup[field_id].get("name")
         resolved_encodings[channel] = {
             **encoding,
             "field": field_name,
+            "type": encoding.get("type") or field_meta.get("type"),
+            "semantic_type": encoding.get("semantic_type") or field_meta.get("semantic_type"),
         }
 
     columns = raw.get("columns") or [field.get("name") for field in fields if isinstance(field, dict) and field.get("name")]
@@ -146,6 +188,7 @@ def normalize_chart_request(raw: dict[str, Any]) -> dict[str, Any]:
         "chart_type": chart_type,
         "encodings": resolved_encodings,
         "columns": [column for column in columns if column],
+        "fields": fields,
     }
 
 
@@ -155,8 +198,9 @@ def build_superset_chart_payload(
     dataset_id: int,
     dataset_name: str,
     data_product_name: str,
+    dataset: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    chart = normalize_chart_request(chart_request)
+    chart = _align_chart_with_dataset(normalize_chart_request(chart_request), dataset or {})
     chart_type = chart["chart_type"]
     datasource = f"{dataset_id}__table"
     slice_name = chart["chart_name"] or _default_chart_name(data_product_name, chart_type)
@@ -324,6 +368,97 @@ def _build_table_form_data(chart: dict[str, Any], datasource: str) -> dict[str, 
     return form_data
 
 
+def _align_chart_with_dataset(chart: dict[str, Any], dataset: dict[str, Any]) -> dict[str, Any]:
+    column_names = _dataset_column_names(dataset)
+    if not column_names:
+        return chart
+
+    main_dttm_col = _dataset_main_dttm_col(dataset, column_names)
+    encodings = {}
+    for channel, encoding in chart["encodings"].items():
+        if not isinstance(encoding, dict):
+            encodings[channel] = encoding
+            continue
+        field = _field_from_encoding(encoding)
+        if not field:
+            encodings[channel] = encoding
+            continue
+        encodings[channel] = {
+            **encoding,
+            "field": _resolve_dataset_field(field, encoding, column_names, main_dttm_col),
+        }
+
+    columns = []
+    field_meta = {field.get("name"): field for field in chart.get("fields") or [] if isinstance(field, dict)}
+    for column in chart.get("columns") or []:
+        columns.append(_resolve_dataset_field(column, field_meta.get(column) or {"field": column}, column_names, main_dttm_col))
+
+    return {
+        **chart,
+        "encodings": encodings,
+        "columns": columns,
+    }
+
+
+def _dataset_column_names(dataset: dict[str, Any]) -> dict[str, str]:
+    columns = dataset.get("columns") or []
+    names = {}
+    for column in columns:
+        if not isinstance(column, dict):
+            continue
+        name = str(column.get("column_name") or "").strip()
+        if name:
+            names[name] = name
+            names[name.lower()] = name
+    return names
+
+
+def _dataset_main_dttm_col(dataset: dict[str, Any], column_names: dict[str, str]) -> str:
+    main_dttm_col = str(dataset.get("main_dttm_col") or "").strip()
+    if main_dttm_col and main_dttm_col in column_names:
+        return column_names[main_dttm_col]
+
+    for column in dataset.get("columns") or []:
+        if isinstance(column, dict) and column.get("is_dttm"):
+            name = str(column.get("column_name") or "").strip()
+            if name:
+                return name
+
+    return ""
+
+
+def _resolve_dataset_field(
+    field: str,
+    encoding: dict[str, Any],
+    column_names: dict[str, str],
+    main_dttm_col: str,
+) -> str:
+    if field in column_names:
+        return column_names[field]
+    if field.lower() in column_names:
+        return column_names[field.lower()]
+    if main_dttm_col and _is_temporal_field(field, encoding):
+        return main_dttm_col
+
+    raise DataLensPublishError(
+        "SUPERSET_FIELD_NOT_FOUND",
+        f"Superset dataset does not contain the field '{field}'.",
+        422,
+    )
+
+
+def _is_temporal_field(field: str, encoding: dict[str, Any]) -> bool:
+    values = [
+        field,
+        encoding.get("dtype"),
+        encoding.get("type"),
+        encoding.get("semantic_type"),
+        encoding.get("data_type"),
+    ]
+    normalized = " ".join(str(value or "").lower() for value in values)
+    return "date" in normalized or "time" in normalized or "temporal" in normalized
+
+
 def _required_encoding(encodings: dict[str, Any], channel: str) -> dict[str, Any]:
     encoding = encodings.get(channel) or {}
     if not _field_from_encoding(encoding):
@@ -397,7 +532,26 @@ class SupersetChartClient:
                 "More than one Superset dataset matches this data product.",
                 409,
             )
-        return body["result"][0]
+        dataset = body["result"][0]
+        details = self.get_dataset(dataset["id"])
+        if dataset.get("explore_url") and not details.get("explore_url"):
+            details["explore_url"] = dataset["explore_url"]
+        return details
+
+    def get_dataset(self, dataset_id: int) -> dict[str, Any]:
+        response = requests.get(
+            self._url(f"dataset/{dataset_id}"),
+            headers=self.api.authorize({"Content-Type": "application/json"}),
+            timeout=30,
+        )
+        if response.status_code >= 400:
+            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", response.text, 502)
+
+        body = response.json()
+        result = body.get("result") if isinstance(body.get("result"), dict) else body
+        if not isinstance(result, dict) or not result.get("id"):
+            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502)
+        return result
 
     def create_chart(self, payload: dict[str, Any]) -> dict[str, Any]:
         headers = self.api.authorize({"Content-Type": "application/json"})
@@ -438,6 +592,16 @@ class SupersetChartClient:
 
     def _url(self, path: str) -> str:
         return f"{self.base_url}/{path.lstrip('/')}"
+
+
+class SupersetUserTokenAPI:
+    def __init__(self, requested_subject: str):
+        self.requested_subject = requested_subject
+
+    def authorize(self, headers: dict[str, str]) -> dict[str, str]:
+        token = get_auth_token(self.requested_subject)
+        headers["Authorization"] = f"Bearer {token['access_token']}"
+        return headers
 
 
 def _normalize_superset_api_base(base_url: str) -> str:

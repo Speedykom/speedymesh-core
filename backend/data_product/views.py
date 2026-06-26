@@ -74,8 +74,11 @@ from .serializers import (
 from .datalens_superset import (
     DataLensPublishError,
     SupersetChartClient,
+    SupersetUserTokenAPI,
     build_superset_chart_payload,
+    datalens_superset_requested_subject,
     datalens_user_has_consume_access,
+    normalize_chart_request,
     verify_datalens_publish_token,
 )
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
@@ -866,6 +869,7 @@ class DataProductViewSet(ViewSet):
 
             auth_header = request.META.get("HTTP_AUTHORIZATION", "")
             has_bearer = auth_header.lower().startswith("bearer ")
+            superset_api = None
             if has_bearer:
                 current_user = get_current_user(request)
                 if current_user is None:
@@ -894,6 +898,10 @@ class DataProductViewSet(ViewSet):
                         },
                         status=status.HTTP_403_FORBIDDEN,
                     )
+                superset_api = SupersetUserTokenAPI(datalens_superset_requested_subject(proof))
+
+            chart_request = request.data.get("chart") or request.data
+            normalize_chart_request(chart_request)
 
             superset_root_url, fallback_api_base = self._compute_superset_urls()
             superset_api_base = (os.getenv("SUPERSET_BASE_URL") or fallback_api_base or "").strip()
@@ -907,13 +915,14 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
-            client = SupersetChartClient(superset_api_base, superset_root_url)
+            client = SupersetChartClient(superset_api_base, superset_root_url, api=superset_api)
             dataset = client.find_dataset_by_table_name(dp.name)
             chart_payload = build_superset_chart_payload(
-                chart_request=request.data.get("chart") or request.data,
+                chart_request=chart_request,
                 dataset_id=int(dataset["id"]),
                 dataset_name=dataset.get("table_name") or dp.name,
                 data_product_name=dp.name,
+                dataset=dataset,
             )
             created_chart = client.create_chart(chart_payload)
 

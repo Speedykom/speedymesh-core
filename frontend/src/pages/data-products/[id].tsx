@@ -625,7 +625,7 @@ export default function DataProductDetailsPage() {
           >
             {activeTab === 'general' && <GeneralDataProducts dataProduct={dataProduct} />}
             {activeTab === 'inputPorts' && <InputPorts dataProduct={dataProduct} />}
-            {activeTab === 'outputPorts' && <OutputPorts />}
+            {activeTab === 'outputPorts' && <OutputPorts dataProduct={dataProduct} />}
             {activeTab === 'data' && (
               <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
                 <div className="flex flex-col items-center text-center w-[437px] px-4">

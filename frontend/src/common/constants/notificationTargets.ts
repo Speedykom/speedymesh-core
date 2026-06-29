@@ -14,7 +14,8 @@ export const DATA_PRODUCT_TAB_INDEXES = {
   auditTrail: 3,
   governance: 4,
   accessRequestHistory: 5,
-  preview: 6,
+  data: 6,
+  preview: 7,
 } as const;
 
 export type NotificationMetadata = Record<string, unknown> | null | undefined;

@@ -1,55 +1,189 @@
 import type { DataProduct } from '@/modules/data-product/interface';
+import { useGetDagByIdQuery } from '@/modules/process/process';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 
 interface InputPortProps {
   dataProduct: DataProduct;
 }
 
+function StatusBadge({
+  label,
+  color,
+}: {
+  active?: boolean;
+  label: string;
+  color: 'green' | 'amber' | 'red' | 'blue';
+}) {
+  const styles = {
+    green: 'bg-green-50 text-green-700 border-green-200',
+    amber: 'bg-amber-50 text-amber-700 border-amber-200',
+    red: 'bg-red-50 text-red-600 border-red-200',
+    blue: 'bg-blue-50 text-blue-700 border-blue-200',
+  };
+  const dotStyles = {
+    green: 'bg-green-500',
+    amber: 'bg-amber-500',
+    red: 'bg-red-500',
+    blue: 'bg-blue-500',
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${styles[color]}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${dotStyles[color]}`} />
+      {label}
+    </span>
+  );
+}
+
+function RunStatusBadge({ status }: { status: string | null | undefined }) {
+  if (!status) return <span className="text-sm text-[#717171]">—</span>;
+  const s = status.toLowerCase();
+  if (s === 'success')
+    return <StatusBadge active color="green" label="Success" />;
+  if (s === 'running')
+    return <StatusBadge active color="blue" label="Running" />;
+  if (s === 'failed') return <StatusBadge active color="red" label="Failed" />;
+  return (
+    <span className="text-sm font-medium text-[#0b0b0b] capitalize">
+      {status}
+    </span>
+  );
+}
+
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="px-6 py-4 flex flex-col gap-1.5">
+      <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
 export default function InputPorts({ dataProduct }: InputPortProps) {
   const { t } = useTranslation();
+  const { data: dagData } = useGetDagByIdQuery(dataProduct.data_pipeline, {
+    skip: !dataProduct.data_pipeline,
+  });
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 },
-  };
+  const isConnected = dagData?.status === true;
+  const isPaused = dagData?.status === false;
+
+  const connectionStatus = !dagData
+    ? { label: 'Not Connected', color: 'red' as const }
+    : isConnected
+      ? { label: 'Connected', color: 'green' as const }
+      : isPaused
+        ? { label: 'Paused', color: 'amber' as const }
+        : { label: 'Unknown', color: 'red' as const };
+
+  const scheduleValue = dagData?.schedule_interval?.value;
+
+  const nextRun =
+    dagData?.next_dagrun == null
+      ? t('dataProductDetails.nextExecutionOnceText')
+      : new Date(dagData.next_dagrun).toLocaleDateString(undefined, {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        });
+
+  const sources: string[] = Array.isArray(dataProduct.input_ports)
+    ? dataProduct.input_ports
+        .map((p: { source?: string }) => p?.source)
+        .filter(Boolean)
+    : [];
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={{
-        visible: {
-          transition: {
-            staggerChildren: 0.1,
-          },
-        },
-      }}
-      className="my-6 p-6 bg-white rounded-lg shadow-md"
-    >
-      <h1 className="text-2xl font-bold text-gray-900 mb-4">
-        {t('inputPorts.info')}
-      </h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <motion.div variants={itemVariants}>
-          <p className="font-semibold text-gray-700 text-lg">
-            {t('inputPorts.name')}
-          </p>
-          <p className="text-gray-800 text-base">{dataProduct.data_pipeline}</p>
-        </motion.div>
-        <motion.div variants={itemVariants}>
-          <p className="font-semibold text-gray-700 text-lg">
-            {t('inputPorts.type')}
-          </p>
-          <p className="text-gray-800 text-base">.hpl</p>
-        </motion.div>
-        <motion.div variants={itemVariants}>
-          <p className="font-semibold text-gray-700 text-lg">
-            {t('inputPorts.desc')}
-          </p>
-          <p className="text-gray-800 text-base">Empty</p>
-        </motion.div>
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold text-[#0b0b0b]">
+          {t('inputPorts.info')}
+        </h2>
+        <StatusBadge
+          active={isConnected}
+          label={connectionStatus.label}
+          color={connectionStatus.color}
+        />
       </div>
-    </motion.div>
+
+      <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
+        {/* Row 1: PORT NAME | PORT TYPE | STATUS — 3-col grid */}
+        <div className="grid grid-cols-3 divide-x divide-[#ebe6e8]">
+          <Row label={t('inputPorts.name')}>
+            <p className="text-sm font-semibold text-[#0b0b0b]">
+              {dataProduct.data_pipeline || '—'}
+            </p>
+          </Row>
+          <Row label={t('inputPorts.type')}>
+            <p className="text-sm font-semibold text-[#0b0b0b]">
+              Data Pipeline
+            </p>
+          </Row>
+          <Row label="Status">
+            <StatusBadge
+              active={isConnected}
+              label={connectionStatus.label}
+              color={connectionStatus.color}
+            />
+          </Row>
+        </div>
+
+        {/* Row 2: SCHEDULE | NEXT RUN */}
+        <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
+          <Row label="Schedule">
+            <p className="text-sm font-semibold text-[#0b0b0b]">
+              {scheduleValue || '—'}
+            </p>
+          </Row>
+          <Row label="Next Run">
+            <p className="text-sm font-semibold text-[#0b0b0b]">{nextRun}</p>
+          </Row>
+        </div>
+
+        {/* Row 3: LAST RUN STATUS */}
+        <Row label="Last Run Status">
+          <RunStatusBadge status={dagData?.latest_dag_run_status} />
+        </Row>
+
+        {/* Row 4: DATA SOURCE — only if available */}
+        {sources.length > 0 && (
+          <Row label="Data Source">
+            <div className="flex flex-wrap gap-2">
+              {sources.map((src, i) => (
+                <span
+                  key={i}
+                  className="px-3 py-1 text-xs font-medium bg-[#f5f3f4] text-[#0b0b0b] border border-[#ebe6e8] rounded-full"
+                >
+                  {src}
+                </span>
+              ))}
+            </div>
+          </Row>
+        )}
+
+        {/* Row 5: DESCRIPTION — only if dag description available */}
+        {dagData?.description?.purpose && (
+          <Row label={t('inputPorts.desc')}>
+            <p className="text-sm text-[#717171]">
+              {dagData.description.purpose}
+            </p>
+          </Row>
+        )}
+      </div>
+
+      <p className="text-xs text-[#717171]">
+        This tab shows how data enters this product — the upstream pipeline that
+        ingests and delivers raw data for processing.
+      </p>
+    </section>
   );
 }

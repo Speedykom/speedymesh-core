@@ -1644,17 +1644,10 @@ export default function AccountsPage() {
 
   const filteredUsers = useMemo(() => {
     let all = data?.users ?? [];
-    if (isSuperAdmin) {
-      all = all.filter((u) =>
-        u.realm_role?.some((r: string) =>
-          ['super_admin', 'organization_admin'].includes(r)
-        )
-      );
-    }
     if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
     if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive, isSuperAdmin]);
+  }, [data?.users, filterActive, filterInactive]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -1704,9 +1697,11 @@ export default function AccountsPage() {
     return pages;
   }, [totalPages, currentPage]);
 
-  const canAccessAccounts = ['super_admin', 'organization_admin'].includes(
-    currentUserRole
-  );
+  const canAccessAccounts = [
+    'super_admin',
+    'organization_admin',
+    'team_admin',
+  ].includes(currentUserRole);
 
   if (roleData && !canAccessAccounts) {
     return (

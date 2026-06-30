@@ -128,7 +128,6 @@ class UsersView(APIView):
                 filtered_users = [
                     u for u in members
                     if UserRole.TEAM_ADMIN.value in u['realm_role']
-                    or UserRole.STANDARD_USER.value in u['realm_role']
                 ]
                 return JsonResponse({"users": filtered_users}, status=200)
 

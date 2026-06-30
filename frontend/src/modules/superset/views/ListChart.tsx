@@ -396,23 +396,26 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             {t('charts.pageSubtitle')}
           </p>
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[463px] flex items-center justify-center shadow-sm">
-          <div className="flex flex-col items-center text-center max-w-[400px] px-6">
-            <div className="w-24 h-24 bg-teal-50 rounded-2xl flex items-center justify-center mb-8">
-              <BarChart2 className="w-12 h-12 text-teal-500" />
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+          <div className="flex flex-col items-center text-center w-[437px] px-6">
+            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+              <BarChart2 className="w-12 h-12 text-teal-600" />
             </div>
-            <h3 className="text-[24px] font-semibold text-gray-900 mb-3" style={{ letterSpacing: '-0.4px' }}>
+            <h3
+              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+              style={{ letterSpacing: '-0.6px' }}
+            >
               {t('charts.noChartsAvailable')}
             </h3>
-            <p className="text-[15px] text-gray-500 leading-6 mb-8">
+            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
               {t('charts.noChartsAvailableDescription')}
             </p>
             {!filterByDagId && (
               <button
                 onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`, '_blank')}
-                className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
+                className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
               >
-                <BarChart2 className="w-4 h-4" />
+                <BarChart2 className="w-[18px] h-[18px]" />
                 {t('charts.createChartBtn')}
               </button>
             )}
@@ -567,14 +570,14 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
 
       {/* ── Content ── */}
       {!chartsExist ? (
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[463px] flex items-center justify-center shadow-sm">
-          <div className="flex flex-col items-center text-center max-w-[400px] px-6">
-            <div className="w-24 h-24 bg-teal-50 rounded-2xl flex items-center justify-center mb-8">
-              <BarChart2 className="w-12 h-12 text-teal-500" />
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+          <div className="flex flex-col items-center text-center w-[437px] px-6">
+            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+              <BarChart2 className="w-12 h-12 text-teal-600" />
             </div>
             <h3
-              className="text-[24px] font-semibold text-gray-900 mb-3"
-              style={{ letterSpacing: '-0.4px' }}
+              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+              style={{ letterSpacing: '-0.6px' }}
             >
               {localSearch
                 ? t('charts.noSearchResults', { query: localSearch })
@@ -582,7 +585,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                   ? t('charts.noChartsForDag')
                   : t('charts.noChartsAvailable')}
             </h3>
-            <p className="text-[15px] text-gray-500 leading-6 mb-8">
+            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
               {filterByDagId
                 ? t('charts.noChartsForDagId', { dagId: filterByDagId })
                 : t('charts.noChartsAvailableDescription')}
@@ -590,7 +593,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             {hasActiveFilters ? (
               <button
                 onClick={clearAll}
-                className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
+                className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
               >
                 {t('charts.clearFilters')}
               </button>
@@ -603,9 +606,9 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                       '_blank'
                     )
                   }
-                  className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
+                  className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
                 >
-                  <BarChart2 className="w-4 h-4" />
+                  <BarChart2 className="w-[18px] h-[18px]" />
                   {t('charts.createChartBtn')}
                 </button>
               )

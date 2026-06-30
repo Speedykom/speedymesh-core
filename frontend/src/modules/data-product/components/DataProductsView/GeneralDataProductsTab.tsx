@@ -3,9 +3,7 @@ import { useCallback, useEffect } from 'react';
 import type {
   DataProduct,
   Tag,
-  TeamMember,
 } from '@/modules/data-product/interface';
-import { useGetDagByIdQuery } from '@/modules/process/process';
 import {
   dataProductApi,
   useGetTagsQuery,
@@ -74,86 +72,62 @@ export default function GeneralDataProducts({
     dataProduct.tags.includes(tag.id)
   );
 
-  const { data: dagData } = useGetDagByIdQuery(dataProduct.name);
-  const formattedNextExecution =
-    dagData?.next_dagrun === null || dagData?.next_dagrun === undefined
-      ? t('dataProductDetails.nextExecutionOnceText')
-      : new Date(dagData.next_dagrun).toLocaleDateString();
-  const scheduleInterval = dagData?.schedule_interval?.value;
-
-  const ownerName =
-    dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
-      ?.name ?? t('common.notSet');
-
   const formattedLastUpdate = dataProduct.last_update
     ? new Date(dataProduct.last_update).toLocaleDateString()
-    : '-';
+    : '—';
 
   return (
     <section className="flex flex-col gap-4">
-      {/* Row 1: NAME | DATA PIPELINE | TOTAL CONSUMERS */}
-      <div className="grid grid-cols-3 gap-4">
+      {/* Row 1: DATA PIPELINE | ACCESS TYPE */}
+      <div className="grid grid-cols-2 gap-4">
         <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.firstCardNameLabel')}
-          </p>
-          <p className="text-lg font-bold text-[#0b0b0b]">{dataProduct.name}</p>
-        </div>
-
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-1">
           <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
             {t('dataProductDetails.secondCardDataPipelineLabel')}
           </p>
-          <p className="text-sm font-semibold text-[#0b0b0b] mt-1">
-            {dataProduct.data_pipeline}
+          <p className="text-sm font-semibold text-[#0b0b0b]">
+            {dataProduct.data_pipeline || '—'}
           </p>
-          {scheduleInterval && (
-            <p className="text-xs text-[#717171]">
-              {t('dataProductDetails.secondCardScheduleIntervalLabel')}:{' '}
-              {scheduleInterval}
-            </p>
-          )}
         </div>
 
         <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
           <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.thirdCardTotalConsumersLabel')}
+            {t('dataProductDetails.firstCardAccessTypeLabel')}
           </p>
-          <p className="text-sm font-semibold text-[#0b0b0b]">
-            {dataProduct.consumers}
+          <p className="text-sm font-semibold text-[#0b0b0b] capitalize">
+            {dataProduct.access_type || '—'}
           </p>
         </div>
       </div>
 
       {/* Row 2: DESCRIPTION with PURPOSE / LIMITATIONS / USAGE */}
       <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-3">
-        <p className="text-sm font-semibold text-[#0b0b0b] uppercase tracking-wide">
+        <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
           {t('dataProductDetails.firstCardDescriptionLabel')}
         </p>
-        {dataProduct.description && (
-          <div className="border-t border-[#ebe6e8] pt-4 grid grid-cols-3 gap-4">
+        {dataProduct.description ? (
+          <div className="border-t border-[#ebe6e8] pt-4 grid grid-cols-3 gap-6">
             <div className="flex flex-col gap-2">
               <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
                 {t('dataProductDetails.descriptionPurpose')}
               </p>
-              <p className="text-sm text-[#0b0b0b]">
-                {dataProduct.description.purpose}
+              <p className="text-sm text-[#0b0b0b] leading-relaxed">
+                {dataProduct.description.purpose || '—'}
               </p>
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
                 {t('dataProductDetails.descriptionLimitations')}
               </p>
-              <p className="text-sm text-[#0b0b0b]">
-                {dataProduct.description.limitations}
+              <p className="text-sm text-[#0b0b0b] leading-relaxed">
+                {dataProduct.description.limitations || '—'}
               </p>
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
                 {t('dataProductDetails.descriptionUsage')}
               </p>
-              <p className="text-sm text-[#0b0b0b]">
-                {dataProduct.description.usage}
+              <p className="text-sm text-[#0b0b0b] leading-relaxed">
+                {dataProduct.description.usage || '—'}
               </p>
             </div>
           </Card>
@@ -246,46 +220,20 @@ export default function GeneralDataProducts({
                   </div>
                 )}
           </div>
+        ) : (
+          <p className="text-sm text-[#717171] border-t border-[#ebe6e8] pt-4">—</p>
         )}
       </div>
 
-      {/* Row 3: ACCESS TYPE | OWNER */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.firstCardAccessTypeLabel')}
-          </p>
-          <p className="text-lg font-bold text-[#0b0b0b]">
-            {dataProduct.access_type}
-          </p>
-        </div>
-
-        <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-            {t('dataProductDetails.firstCardOwnerLabel')}
-          </p>
-          <p className="text-lg font-bold text-[#0b0b0b]">{ownerName}</p>
-        </div>
-      </div>
-
-      {/* Row 4: NEXT EXECUTION */}
+      {/* Row 3: LAST UPDATE */}
       <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-2">
         <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-          {t('dataProductDetails.secondCardNextExecutionLabel')}
+          {t('common.lastUpdate') || 'Last Update'}
         </p>
-        <p className="text-sm text-[#0b0b0b]">{formattedNextExecution}</p>
-        <p className="text-xs text-[#717171]">
-          {scheduleInterval && (
-            <>
-              {t('dataProductDetails.secondCardScheduleIntervalLabel')}:{' '}
-              {scheduleInterval} •{' '}
-            </>
-          )}
-          {t('common.lastUpdate') || 'Last Update'}: {formattedLastUpdate}
-        </p>
+        <p className="text-sm font-semibold text-[#0b0b0b]">{formattedLastUpdate}</p>
       </div>
 
-      {/* Row 5: TAGS — only rendered when there are tags */}
+      {/* Row 4: TAGS — only rendered when there are tags */}
       {dataProductTags.length > 0 && (
         <div className="bg-white border border-[#ebe6e8] rounded-lg p-6 flex flex-col gap-3">
           <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">

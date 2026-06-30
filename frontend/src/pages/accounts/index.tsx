@@ -1614,7 +1614,8 @@ export default function AccountsPage() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: isRoleLoading } =
+    useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
@@ -1711,7 +1712,7 @@ export default function AccountsPage() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading || isRoleLoading) {
     return (
       <Layout>
         <TopBar route="accounts" />

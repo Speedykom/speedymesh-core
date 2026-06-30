@@ -107,7 +107,7 @@ const ManagementLinks: Array<IManagementLinks> = [
     href: '/accounts',
     text: 'menu.accounts',
     scope: '',
-    allowedRole: ['super_admin', 'organization_admin'],
+    allowedRole: ['super_admin', 'organization_admin', 'team_admin'],
     icon: Users,
   },
   {
@@ -123,13 +123,6 @@ const ManagementLinks: Array<IManagementLinks> = [
     scope: 'team:read',
     allowedRole: ['organization_admin'],
     icon: UsersRound,
-  },
-  {
-    href: '/organizations/users',
-    text: 'managementSidebarMenu.usersBtn',
-    scope: 'users:delete',
-    allowedRole: ['team_admin'],
-    icon: UserCog,
   },
 ];
 

@@ -2001,7 +2001,13 @@
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
       "errorOrgCreate": "Failed to create organisation. Please try again.",
-      "orgRequired": "Please select or create an organisation for this Organisation Admin."
+      "orgRequired": "Please select or create an organisation for this Organisation Admin.",
+      "newTeam": "New",
+      "teamNameAvailable": "Name available",
+      "teamNamePlaceholder": "Enter team name",
+      "createTeamBtn": "Create Team",
+      "errorTeamExists": "A team with this name already exists in this organisation.",
+      "errorTeamCreate": "Failed to create team. Please try again."
     },
     "successModal": {
       "title": "Invitation Sent Successfully",

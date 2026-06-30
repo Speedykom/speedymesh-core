@@ -15,7 +15,6 @@ import Layout from '@/common/components/Dashboard/Layout';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/common/components/DataProductsView/GeneralDataProductsTab';
-import MapDataProductsTab from '@/common/components/DataProductsView/MapDataProductsTab';
 import { useTranslation } from 'react-i18next';
 import AccessManagementDataProductDialog from '@/common/components/DataProductsView/AccessManagementDialog';
 import GovernanceDataProductsTab from '@/common/components/DataProductsView/GovernanceDataProductsTab';
@@ -321,6 +320,61 @@ export default function DataProductDetailsPage() {
   if (permissionLoading) return <p>Loading permissions...</p>;
   if (rolesError) return <p>Error loading roles.</p>;
   if (permissionError) return <p>Error loading permissions.</p>;
+
+  const tabClass =
+    'flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium';
+
+  const secondTabsConfig = [
+    {
+      label: t('dataProductDetails.secondTabExecution'),
+      show: isOwner() || isEditor() || isConsumer(),
+      content: <ExecutionSummary processId={dataProduct.name} />,
+    },
+    {
+      label: t('dataProductDetails.secondTabDataModel'),
+      show: true,
+      content: (
+        <>
+          {hasDataLoading ? (
+            <div className="text-sm text-gray-600">
+              {t('dataProductDetails.checkingDataForModel') ||
+                'Checking data availability for the data model...'}
+            </div>
+          ) : hasDataError ? (
+            <div className="text-sm text-red-600">
+              {t('dataProductDetails.dataModelError') ||
+                'Unable to load the data model at the moment.'}
+            </div>
+          ) : hasDataResp?.has_data === false ? (
+            <div className="text-sm text-gray-600">
+              {t('dataProductDetails.noDataForDataModel') ||
+                'No data available yet to display the data model.'}
+            </div>
+          ) : hasDataResp?.has_data ? (
+            <AnalyticsDataModel dataSourceName={dataProduct.name} />
+          ) : null}
+        </>
+      ),
+    },
+    {
+      label: t('dataProductDetails.secondTabChart'),
+      show: isOwner() || isEditor() || isConsumer(),
+      content: (
+        <Charts
+          createChartUrl={process?.dataset_url ?? null}
+          dagId={dataProduct.name}
+        />
+      ),
+    },
+    {
+      label: t('dataProductDetails.secondTabHistory'),
+      show: isOwner() || isEditor() || isConsumer(),
+      content: <ExecutionHistory dagId={dataProduct.name} />,
+    },
+  ];
+
+  const visibleSecondTabs = secondTabsConfig.filter((tab) => tab.show);
+
   return (
     <Layout>
       <TopBar route="" />
@@ -640,54 +694,19 @@ export default function DataProductDetailsPage() {
           </motion.div>
         </AnimatePresence>
 
-        <TabGroup defaultIndex={selectedTabs.tabsListTwo} className="mt-6">
+        <TabGroup
+          index={selectedTabs.tabsListTwo}
+          onIndexChange={(index) =>
+            setSelectedTabs({ ...selectedTabs, tabsListTwo: index })
+          }
+          className="mt-6"
+        >
           <TabList className="flex items-stretch w-max border-b border-gray-200">
-            <Tab
-              onClick={() =>
-                setSelectedTabs({ ...selectedTabs, tabsListTwo: 0 })
-              }
-              className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-            >
-              {t('dataProductDetails.secondTabMap')}
-            </Tab>
-            {(isOwner() || isEditor() || isConsumer()) && (
-              <Tab
-                onClick={() =>
-                  setSelectedTabs({ ...selectedTabs, tabsListTwo: 1 })
-                }
-                className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-              >
-                {t('dataProductDetails.secondTabExecution')}
+            {visibleSecondTabs.map((tab, index) => (
+              <Tab key={index} className={tabClass}>
+                {tab.label}
               </Tab>
-            )}
-            <Tab
-              onClick={() =>
-                setSelectedTabs({ ...selectedTabs, tabsListTwo: 2 })
-              }
-              className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-            >
-              {t('dataProductDetails.secondTabDataModel')}
-            </Tab>
-            {(isOwner() || isEditor() || isConsumer()) && (
-              <Tab
-                onClick={() =>
-                  setSelectedTabs({ ...selectedTabs, tabsListTwo: 3 })
-                }
-                className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-              >
-                {t('dataProductDetails.secondTabChart')}
-              </Tab>
-            )}
-            {(isOwner() || isEditor() || isConsumer()) && (
-              <Tab
-                onClick={() =>
-                  setSelectedTabs({ ...selectedTabs, tabsListTwo: 4 })
-                }
-                className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-              >
-                {t('dataProductDetails.secondTabHistory')}
-              </Tab>
-            )}
+            ))}
           </TabList>
         </TabGroup>
         <AnimatePresence mode="wait">
@@ -699,49 +718,7 @@ export default function DataProductDetailsPage() {
             transition={{ duration: 0.2 }}
             className="mt-4"
           >
-            {selectedTabs.tabsListTwo === 0 && (
-              <MapDataProductsTab
-                dataProduct={dataProduct}
-                setSelectedTabs={setSelectedTabs}
-              />
-            )}
-            {selectedTabs.tabsListTwo === 1 &&
-              (isOwner() || isEditor() || isConsumer()) && (
-                <ExecutionSummary processId={dataProduct.name} />
-              )}
-            {selectedTabs.tabsListTwo === 2 && (
-              <>
-                {hasDataLoading ? (
-                  <div className="text-sm text-gray-600">
-                    {t('dataProductDetails.checkingDataForModel') ||
-                      'Checking data availability for the data model...'}
-                  </div>
-                ) : hasDataError ? (
-                  <div className="text-sm text-red-600">
-                    {t('dataProductDetails.dataModelError') ||
-                      'Unable to load the data model at the moment.'}
-                  </div>
-                ) : hasDataResp?.has_data === false ? (
-                  <div className="text-sm text-gray-600">
-                    {t('dataProductDetails.noDataForDataModel') ||
-                      'No data available yet to display the data model.'}
-                  </div>
-                ) : hasDataResp?.has_data ? (
-                  <AnalyticsDataModel dataSourceName={dataProduct.name} />
-                ) : null}
-              </>
-            )}
-            {selectedTabs.tabsListTwo === 3 &&
-              (isOwner() || isEditor() || isConsumer()) && (
-                <Charts
-                  createChartUrl={process?.dataset_url ?? null}
-                  dagId={dataProduct.name}
-                />
-              )}
-            {selectedTabs.tabsListTwo === 4 &&
-              (isOwner() || isEditor() || isConsumer()) && (
-                <ExecutionHistory dagId={dataProduct.name} />
-              )}
+            {visibleSecondTabs[selectedTabs.tabsListTwo]?.content}
           </motion.div>
         </AnimatePresence>
       </div>

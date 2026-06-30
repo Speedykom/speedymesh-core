@@ -443,6 +443,8 @@
     "lastModified": "Last Modified on",
     "loading": "Loading audit trail...",
     "noChanges": "No changes made to the data product.",
+    "noChangesTitle": "No Changes Yet",
+    "noChangesDesc": "No configuration changes have been recorded for this data product. Changes will appear here once updates are made.",
     "title": "All changes that have been performed",
     "update": "Data Product updated"
   },
@@ -1162,6 +1164,8 @@
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
+    "emptyTitle": "No Access Requests",
+    "emptyDesc": "No access requests have been made for this data product yet. Approved and denied requests will appear here.",
     "loading": "Loading...",
     "purpose": "Purpose",
     "requester": "Requester",
@@ -1193,6 +1197,8 @@
     "firstCardOwnerLabel": "Owner",
     "firstTabAccessRequestHistory": "Access Request History",
     "firstTabAuditTrail": "Audit Trail",
+    "dataTabEmptyTitle": "No Data Available",
+    "dataTabEmptyDesc": "Data will appear here once the pipeline has run and records have been ingested into this data product.",
     "firstTabData": "Data",
     "firstTabGeneral": "General",
     "firstTabGovernance": "Governance",
@@ -1318,7 +1324,9 @@
     "usersAccessRightFeature": "Access Right",
     "usersNameFeature": "Name",
     "usersOrganizationsFeature": "Organizations",
-    "usersTeamsFeature": "Teams"
+    "usersTeamsFeature": "Teams",
+    "noUsersTitle": "No Users With Access",
+    "noUsersDesc": "No users have been granted access to this data product yet."
   },
   "dataSourceSelection": {
     "pipelineUsed": "Used Data Pipeline",
@@ -1473,6 +1481,8 @@
     "link": "link",
     "location": "Location",
     "name": "Name",
+    "noPipelineTitle": "No Pipeline Connected",
+    "noPipelineDesc": "This data product has no input pipeline linked yet. Connect a data pipeline to start ingesting data.",
     "type": "Type"
   },
   "learnMore": {
@@ -1763,7 +1773,9 @@
     "level6": "Community / Village"
   },
   "outputPorts": {
-    "info": "Information about the output port"
+    "info": "Information about the output port",
+    "noPortsTitle": "No Output Ports",
+    "noPortsDesc": "No output ports have been configured for this data product. Output ports define the data contract consumers subscribe to."
   },
   "pagination": {
     "back": "Previous Page",

@@ -439,6 +439,8 @@
     "lastModified": "Modifié le",
     "loading": "Chargement ...",
     "noChanges": "Pas de changements effectués pour ce produit de données.",
+    "noChangesTitle": "Aucune modification",
+    "noChangesDesc": "Aucune modification de configuration n'a été enregistrée pour ce produit de données. Les modifications apparaîtront ici une fois effectuées.",
     "title": "Toutes les modifications qui ont été effectuées",
     "update": "Produit de données mis à jour"
   },
@@ -1158,6 +1160,8 @@
   "dataProductAccessHistory": {
     "actions": "Actions",
     "date": "Date",
+    "emptyTitle": "Aucune demande d'accès",
+    "emptyDesc": "Aucune demande d'accès n'a encore été faite pour ce produit de données. Les demandes approuvées et refusées apparaîtront ici.",
     "loading": "Chargement...",
     "purpose": "But",
     "requester": "Consommateur",
@@ -1193,6 +1197,8 @@
     "firstCardOwnerLabel": "Propriétaire",
     "firstTabAccessRequestHistory": "Historique des demandes d'accès",
     "firstTabAuditTrail": "Historique des modifications",
+    "dataTabEmptyTitle": "Aucune donnée disponible",
+    "dataTabEmptyDesc": "Les données apparaîtront ici une fois que le pipeline aura fonctionné et que des enregistrements auront été ingérés dans ce produit de données.",
     "firstTabData": "Données",
     "firstTabGeneral": "Général",
     "firstTabGovernance": "Gouvernance",
@@ -1318,7 +1324,9 @@
     "usersNameFeature": "Nom",
     "usersOrganizationsFeature": "Organisations",
     "usersTeamsFeature": "Équipes",
-    "revokedSuccess": "Accès révoqué avec succès"
+    "revokedSuccess": "Accès révoqué avec succès",
+    "noUsersTitle": "Aucun utilisateur avec accès",
+    "noUsersDesc": "Aucun utilisateur n'a encore été autorisé à accéder à ce produit de données."
   },
   "dataSourceSelection": {
     "pipelineUsed": "Pipeline de données utilisé",
@@ -1473,6 +1481,8 @@
     "link": "lien",
     "location": "Emplacement",
     "name": "Nom",
+    "noPipelineTitle": "Aucun pipeline connecté",
+    "noPipelineDesc": "Ce produit de données n'a pas encore de pipeline d'entrée lié. Connectez un pipeline de données pour commencer à ingérer des données.",
     "type": "Type"
   },
   "learnMore": {
@@ -1698,7 +1708,9 @@
     "level6": "Communauté / Village"
   },
   "outputPorts": {
-    "info": "Informations sur le port de sortie"
+    "info": "Informations sur le port de sortie",
+    "noPortsTitle": "Aucun port de sortie",
+    "noPortsDesc": "Aucun port de sortie n'a été configuré pour ce produit de données. Les ports de sortie définissent le contrat de données auquel les consommateurs s'abonnent."
   },
   "pagination": {
     "back": "Page Précédente",

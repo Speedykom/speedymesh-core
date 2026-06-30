@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { Edit } from 'lucide-react';
+import { Edit, History } from 'lucide-react';
 import type {
   DataProduct,
   DataProductVersion,
@@ -20,7 +20,11 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
   });
 
   if (isLoading) {
-    return <div className="text-gray-600 p-4">{t('auditTrail.loading')}</div>;
+    return (
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
   }
 
   const versions = data?.versions || [];
@@ -34,7 +38,25 @@ export default function AuditTrail({ dataProduct }: AuditTrailProps) {
     });
 
   if (sortedVersions.length < 2) {
-    return <div className="text-gray-600 p-4">{t('auditTrail.noChanges')}</div>;
+    return (
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+        <div className="flex flex-col items-center text-center w-[437px] px-4">
+          <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+            <History className="w-12 h-12 text-teal-600" />
+          </div>
+          <h3
+            className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+            style={{ letterSpacing: '-0.6px' }}
+          >
+            {t('auditTrail.noChangesTitle') || 'No Changes Yet'}
+          </h3>
+          <p className="text-[15px] text-[#6b7280] leading-6">
+            {t('auditTrail.noChangesDesc') ||
+              'No configuration changes have been recorded for this data product. Changes will appear here once updates are made.'}
+          </p>
+        </div>
+      </div>
+    );
   }
 
   const itemVariants = {

@@ -2,6 +2,7 @@ import type { DataProduct } from '@/modules/data-product/interface';
 import { useGetDataContractQuery } from '@/modules/data-contract/data-contract';
 import type { DataContract } from '@/modules/data-contract/interface';
 import { useTranslation } from 'react-i18next';
+import { Share2 } from 'lucide-react';
 
 interface OutputPortsProps {
   dataProduct: DataProduct;
@@ -245,8 +246,22 @@ export default function OutputPorts({ dataProduct }: OutputPortsProps) {
       </div>
 
       {ports.length === 0 ? (
-        <div className="bg-white border border-[#ebe6e8] rounded-lg px-6 py-4 text-sm text-[#717171]">
-          No output ports configured.
+        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+          <div className="flex flex-col items-center text-center w-[437px] px-4">
+            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+              <Share2 className="w-12 h-12 text-teal-600" />
+            </div>
+            <h3
+              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+              style={{ letterSpacing: '-0.6px' }}
+            >
+              {t('outputPorts.noPortsTitle') || 'No Output Ports'}
+            </h3>
+            <p className="text-[15px] text-[#6b7280] leading-6">
+              {t('outputPorts.noPortsDesc') ||
+                'No output ports have been configured for this data product. Output ports define the data contract consumers subscribe to.'}
+            </p>
+          </div>
         </div>
       ) : (
         ports.map((port, index) => (

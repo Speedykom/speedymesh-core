@@ -8,6 +8,7 @@ import {
 } from '@tremor/react';
 import Image from 'next/image';
 import { useTranslation } from 'react-i18next';
+import { ShieldOff } from 'lucide-react';
 
 interface DataProductUserInstance {
   username: string;
@@ -25,8 +26,35 @@ export default function UsersTable({ data, isLoading }: UsersTableProps) {
   const { t } = useTranslation();
 
   if (isLoading) {
-    return <></>;
+    return (
+      <div className="flex items-center justify-center min-h-[200px]">
+        <div className="w-7 h-7 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
   }
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[300px] flex items-center justify-center">
+        <div className="flex flex-col items-center text-center w-[380px] px-4">
+          <div className="w-20 h-20 bg-teal-50 rounded-[16px] flex items-center justify-center mb-6">
+            <ShieldOff className="w-10 h-10 text-teal-600" />
+          </div>
+          <h3
+            className="text-[22px] font-normal leading-8 text-[#1f2937] mb-3"
+            style={{ letterSpacing: '-0.6px' }}
+          >
+            {t('dataProductsGovernance.noUsersTitle') || 'No Users With Access'}
+          </h3>
+          <p className="text-[14px] text-[#6b7280] leading-6">
+            {t('dataProductsGovernance.noUsersDesc') ||
+              'No users have been granted access to this data product yet.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-full">
       <div className="overflow-auto max-h-[250px]">

@@ -19,6 +19,7 @@ import {
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
+import { Users } from 'lucide-react';
 
 interface AccessRequestHistoryItem {
   id: string;
@@ -55,10 +56,36 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
 
   if (isLoading)
     return (
-      <div className="text-gray-600 p-4">
-        {t('dataProductAccessHistory.loading')}
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
+
+  const historyItems = (data?.history ?? []).filter(
+    (request: { status: string }) => request.status !== 'PENDING'
+  );
+
+  if (historyItems.length === 0) {
+    return (
+      <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+        <div className="flex flex-col items-center text-center w-[437px] px-4">
+          <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+            <Users className="w-12 h-12 text-teal-600" />
+          </div>
+          <h3
+            className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+            style={{ letterSpacing: '-0.6px' }}
+          >
+            {t('dataProductAccessHistory.emptyTitle') || 'No Access Requests'}
+          </h3>
+          <p className="text-[15px] text-[#6b7280] leading-6">
+            {t('dataProductAccessHistory.emptyDesc') ||
+              'No access requests have been made for this data product yet. Approved and denied requests will appear here.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Card className="mt-6 p-6 shadow-md rounded-lg">
@@ -90,11 +117,7 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
             </TableRow>
           </TableHead>
           <TableBody className="bg-white divide-y divide-gray-200">
-            {data?.history
-              ?.filter(
-                (request: { status: string }) => request.status !== 'PENDING'
-              )
-              ?.map((request: AccessRequestHistoryItem, index: number) => (
+            {historyItems.map((request: AccessRequestHistoryItem, index: number) => (
                 <motion.tr
                   key={request.id}
                   className="hover:bg-gray-50 transition-colors duration-150"

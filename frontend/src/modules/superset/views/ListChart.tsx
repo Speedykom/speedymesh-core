@@ -43,6 +43,7 @@ type ChartItem = {
 
 interface ChartListProps {
   filterByDagId?: string;
+  headerAction?: React.ReactNode;
 }
 
 /* ── Chart type helpers ─────────────────────────────────────────── */
@@ -298,7 +299,7 @@ const ChartCard = ({
 
 type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
-const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
+const ChartList = ({ filterByDagId = '', headerAction }: ChartListProps) => {
   const { t } = useTranslation();
   const { searchQuery } = useSearch();
   const { data, isFetching } = useGetChartsQuery(searchQuery);
@@ -388,14 +389,16 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   if (hasNoDataAtAll) {
     return (
       <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
+        {!filterByDagId && (
+          <div>
+            <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+              {t('topbar.charts')}
+            </h1>
+            <p className="text-[16px] text-[#6b7280] leading-6">
+              {t('charts.pageSubtitle')}
+            </p>
+          </div>
+        )}
         <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
           <div className="flex flex-col items-center text-center w-[437px] px-6">
             <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
@@ -410,7 +413,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
               {t('charts.noChartsAvailableDescription')}
             </p>
-            {!filterByDagId && (
+            {headerAction ?? (
               <button
                 onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`, '_blank')}
                 className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
@@ -429,14 +432,16 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
       <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
+        {!filterByDagId && (
+          <div>
+            <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+              {t('topbar.charts')}
+            </h1>
+            <p className="text-[16px] text-[#6b7280] leading-6">
+              {t('charts.pageSubtitle')}
+            </p>
+          </div>
+        )}
         {!filterByDagId && (
           <button
             onClick={() =>
@@ -598,7 +603,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                 {t('charts.clearFilters')}
               </button>
             ) : (
-              !filterByDagId && (
+              headerAction ?? (!filterByDagId && (
                 <button
                   onClick={() =>
                     window.open(
@@ -611,7 +616,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                   <BarChart2 className="w-[18px] h-[18px]" />
                   {t('charts.createChartBtn')}
                 </button>
-              )
+              ))
             )}
           </div>
         </div>

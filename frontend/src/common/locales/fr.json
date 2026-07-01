@@ -1996,7 +1996,13 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
-      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation."
+      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
+      "newTeam": "Nouveau",
+      "teamNameAvailable": "Nom disponible",
+      "teamNamePlaceholder": "Saisir le nom de l'équipe",
+      "createTeamBtn": "Créer l'équipe",
+      "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",
+      "errorTeamCreate": "Échec de la création de l'équipe. Veuillez réessayer."
     },
     "successModal": {
       "title": "Invitation envoyée avec succès",

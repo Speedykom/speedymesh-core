@@ -263,8 +263,12 @@ def get_all_teams_admins():
 
 def get_organization_admin(organization_id):
     keycloak_admin = get_keycloak_admin()
-    organization_admin = keycloak_admin.get_group_members(organization_id)[0]
-    return organization_admin
+    members = keycloak_admin.get_group_members(organization_id, {"briefRepresentation": False})
+    for member in members:
+        member_realm_roles = [realm_role["name"] for realm_role in keycloak_admin.get_realm_roles_of_user(member["id"])]
+        if "organization_admin" in member_realm_roles:
+            return member
+    return None
 
 
 

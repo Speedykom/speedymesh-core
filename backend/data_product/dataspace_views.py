@@ -327,7 +327,11 @@ class AssetPolicyView(APIView):
             pub = (
                 DataspacePublication.objects
                 .select_related("data_product")
-                .get(asset_id=asset_id, status=DataspacePublication.Status.APPROVED)
+                .get(
+                    asset_id=asset_id,
+                    status=DataspacePublication.Status.APPROVED,
+                    visibility=DataspacePublication.Visibility.LISTED,
+                )
             )
         except DataspacePublication.DoesNotExist:
             return _problem_response(

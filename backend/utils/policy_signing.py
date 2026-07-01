@@ -83,6 +83,8 @@ def sign_odrl_policy(policy_doc: dict) -> dict:
     token = jwslib.JWS(payload)
     token.add_signature(key, protected=json.dumps({"alg": "RS256"}))
     jws_compact = token.serialize(compact=True)
+    header_b64, _payload_b64, signature_b64 = jws_compact.split(".")
+    detached_jws = f"{header_b64}..{signature_b64}"
 
     return {
         **policy_doc,
@@ -90,7 +92,7 @@ def sign_odrl_policy(policy_doc: dict) -> dict:
             "type": "JsonWebSignature2020",
             "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "verificationMethod": f"{operator_did}#policy-signing-key",
-            "jws": jws_compact,
+            "jws": detached_jws,
         },
     }
 

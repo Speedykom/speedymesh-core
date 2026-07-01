@@ -5,8 +5,10 @@ import {
   useGetDataProductsPermissionsQuery,
   useBatchDagStatusMutation,
   useListDataProductsQuery,
+  useGetDataProductQuery,
 } from '../data-product';
 import ProductCard from '../components/ProductCard';
+import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { Button } from '@tremor/react';
 import AddDataProduct from './add';
 import AddLightweightProduct from './add-lightweight';
@@ -36,6 +38,42 @@ import { DataProduct, DataProductPermission, DataProductScope } from '../interfa
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 
+function GrantedProductCard({ resourceId }: { resourceId: string }) {
+  const { t } = useTranslation();
+  const { data: product, isLoading } = useGetDataProductQuery(resourceId, { skip: !resourceId });
+
+  if (isLoading) {
+    return (
+      <div className="rounded-[8px] bg-white border border-[#EBE6E8] animate-pulse">
+        <div className="px-[25px] pt-[25px] pb-[25px] flex flex-col gap-4">
+          <div className="h-4 bg-[#f5f3f4] rounded w-24" />
+          <div className="h-6 bg-[#f5f3f4] rounded w-3/4" />
+          <div className="h-4 bg-[#f5f3f4] rounded w-1/2" />
+          <div className="h-4 bg-[#f5f3f4] rounded w-2/3" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!product) return null;
+
+  const ownerName =
+    product.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
+
+  return (
+    <ProductCard
+      title={product.name}
+      owner={ownerName}
+      noConsumer={product.consumers || '0'}
+      update={product.last_update || 'Unknown'}
+      team={product.team?.name || 'Unknown'}
+      tags={[]}
+      productId={product.id}
+      disabled={false}
+    />
+  );
+}
+
 export default function DataProductList() {
   const router = useRouter();
   const { data: currentTeam } = useGetCurrentUserTeamsQuery();
@@ -54,7 +92,7 @@ export default function DataProductList() {
     useGetAllPipelinesQuery({ page: 1, pageSize: '-1' });
 
   const [filter, setFilter] = useState('All');
-  const [activeTab, setActiveTab] = useState('1');
+  const [activeTab, setActiveTab] = useState('2');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
@@ -101,9 +139,12 @@ export default function DataProductList() {
     search: searchQuery,
   });
 
-  const { data: allTabCount } = useListDataProductsQuery({
-    page: 1, filter, tab: '1', tags: selectedTags.join(','), search: searchQuery,
-  });
+  const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
+  const grantedProducts = useMemo(
+    () => (myAccessRequests?.requests ?? []).filter((r) => r.status === 'APPROVED'),
+    [myAccessRequests]
+  );
+
   const { data: myTabCount } = useListDataProductsQuery({
     page: 1, filter, tab: '2', tags: selectedTags.join(','), search: searchQuery,
   });
@@ -575,9 +616,9 @@ export default function DataProductList() {
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-[#EBE6E8] mb-6">
         {[
-          { value: '1', label: t('dataProduct.list.all'), count: (allTabCount as any)?.total_count ?? 0 },
           { value: '2', label: t('dataProduct.list.createdByMe'), count: (myTabCount as any)?.total_count ?? 0 },
           { value: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
+          { value: 'granted', label: t('dataProduct.list.grantedAccess'), count: grantedProducts.length },
         ].map((tab) => (
           <button
             key={tab.value}
@@ -605,8 +646,36 @@ export default function DataProductList() {
         ))}
       </div>
 
+      {/* Granted access tab */}
+      {activeTab === 'granted' && (
+        grantedProducts.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {grantedProducts.map((req) => (
+              <GrantedProductCard key={req.id} resourceId={req.resource.id} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+            <div className="flex flex-col items-center text-center w-[437px] px-6">
+              <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
+                <Database className="w-12 h-12 text-[#56a09a]" />
+              </div>
+              <h3
+                className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+                style={{ letterSpacing: '-0.6px' }}
+              >
+                {t('dataProduct.list.noGrantedAccess')}
+              </h3>
+              <p className="text-[15px] text-[#6b7280] leading-6">
+                {t('dataProduct.list.noGrantedAccessDesc')}
+              </p>
+            </div>
+          </div>
+        )
+      )}
+
       {/* Card grid */}
-      {currentItems.length > 0 ? (
+      {activeTab !== 'granted' && (currentItems.length > 0 ? (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {currentItems.map((product) => {
@@ -712,7 +781,7 @@ export default function DataProductList() {
                 ? t('dataProduct.list.tryDifferentSearch', { defaultValue: 'Try a different search term.' })
                 : t('dataProduct.list.getStartedCreating')}
             </p>
-            {!localSearch && filter === 'All' && selectedTags.length === 0 && ((allTabCount as any)?.total_count ?? 0) === 0 && (
+            {!localSearch && filter === 'All' && selectedTags.length === 0 && (
               <div className="flex flex-wrap justify-center gap-3">
                 <button
                   onClick={openSidebar}
@@ -735,7 +804,7 @@ export default function DataProductList() {
             )}
           </div>
         </div>
-      )}
+      ))}
 
       <AddDataProduct
         isOpen={isSidebarOpen}

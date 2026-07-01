@@ -249,8 +249,6 @@ class DataspaceAssetCursorPagination(CursorPagination):
 
 
 class DataspaceAssetsView(APIView):
-    # TODO(connector-auth): replace with mTLS / TAT-signed token check — separate ticket
-    permission_classes = [AllowAny]
     keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(

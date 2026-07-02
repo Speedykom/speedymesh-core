@@ -372,7 +372,7 @@ class KeyCloakLoginAPI(APIView):
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
             existing_container = None
-            assigned_port = 0
+            assigned_port = None
             try:
                 all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
 
@@ -419,6 +419,22 @@ class KeyCloakLoginAPI(APIView):
                         # container doesn't exist => create a new one
                         print(f"Creating new container with hop_instance: {hop_instance_string}")
                         is_new_container = True
+
+                        # no free port means every Hop slot is taken; refuse rather than
+                        # fall through with an unassigned port and create a broken hopNone container
+                        if assigned_port is None:
+                            logger.error(
+                                "No free Hop port available for user %s - all instance slots are allocated. "
+                                "Ensure free ports exist or remove any unused/stopped Hop instances.",
+                                username_suffix,
+                            )
+                            return JsonResponse(
+                                {
+                                    "status": "error",
+                                    "message": "No Hop instance slot is currently available. Please retry shortly.",
+                                },
+                                status=503,
+                            )
 
                         # final safety net: a container named hop{port} could exist without
                         # the hop_instance label (manual creation, legacy state), invisible to

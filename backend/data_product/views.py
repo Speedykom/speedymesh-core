@@ -296,7 +296,12 @@ class DataProductViewSet(ViewSet):
             )
         elif tab_filter == "3":
             team_ids = [str(t) for t in current_user.get("teams", [])]
-            data_products = data_products.filter(team__id__in=team_ids)
+            my_product_ids = list(
+                DataProduct.objects.filter(
+                    team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
+                ).values_list("id", flat=True)
+            )
+            data_products = data_products.filter(team__id__in=team_ids).exclude(id__in=my_product_ids)
         elif tab_filter == "4":
             org_names = current_user.get("organization_names", [])
             if org_names:

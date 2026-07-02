@@ -18,7 +18,7 @@ import {
   useLogoutFromHopMutation,
   useLogoutMutation,
 } from '@/modules/auth/auth';
-import { selectSidebarExpanded } from '@/common/components/Dashboard/SidebarSlice';
+import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
 import { toast } from 'react-toastify';
 import NotificationPopup from '../NotificationPopup';
 import {

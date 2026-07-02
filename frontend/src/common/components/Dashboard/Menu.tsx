@@ -20,7 +20,7 @@ import { useRouter } from 'next/router';
 import { useMeQuery } from '@modules/auth/auth';
 import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { useSelector } from 'react-redux';
-import { selectMenuVisibility } from './SidebarSlice';
+import { selectMenuVisibility } from '../../redux/SidebarSlice';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   '/speedymesh/home.png': House,

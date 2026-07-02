@@ -7,7 +7,7 @@ import { IoMdCloseCircleOutline } from 'react-icons/io';
 import {
   useGetProcessHistoryByIdQuery,
   useGetProcessHistoryTasksbyIdQuery,
-} from '../../../modules/process/process';
+} from '../../../process/process';
 import { Card } from '@tremor/react';
 
 function ExecutionHistory({ dagId }: { dagId: string }) {

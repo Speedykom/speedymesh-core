@@ -9,7 +9,7 @@ import {
   Textarea,
   Button,
 } from '@tremor/react';
-import Drawer from '../../../common/components/common/Drawer';
+import Drawer from '../../../common/components/ui/Drawer';
 import { useTranslation } from 'react-i18next';
 import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
 import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';

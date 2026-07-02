@@ -1,6 +1,6 @@
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';
 import { useMeQuery } from '@modules/auth/auth';

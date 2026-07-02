@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
 import { usePermission } from '@/common/hooks/use-permission';
 import ProcessChainList from '@/modules/process/views/list';

@@ -5,7 +5,7 @@ import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import GrowthChart, { ChartSeries } from './GrowthChart';
 import { useGetUserRolesQuery } from '@/modules/user/user';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/unauth';
 import {
   useGetDashboardStatsQuery,
   useGetDashboardMonthlyQuery,

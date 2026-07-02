@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import { useMeQuery } from '@/modules/auth/auth';

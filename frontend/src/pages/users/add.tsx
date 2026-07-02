@@ -8,7 +8,7 @@ import {
 } from '@tremor/react';
 import { useState } from 'react';
 import Layout from '@/common/components/Dashboard/Layout';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/unauth';
 import {
   EnvelopeIcon,
   ExclamationCircleIcon,

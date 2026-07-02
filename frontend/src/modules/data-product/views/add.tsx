@@ -33,7 +33,7 @@ import {
   Target,
   Building,
 } from 'lucide-react';
-import Drawer from '../../../common/components/common/Drawer';
+import Drawer from '../../../common/components/ui/Drawer';
 import { useTranslation } from 'react-i18next';
 import {
   dataProductApi,

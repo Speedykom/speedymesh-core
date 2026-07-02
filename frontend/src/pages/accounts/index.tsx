@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/unauth';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -25,7 +25,7 @@ import {
 } from '@/modules/user/user';
 import EntityTable, {
   type Column,
-} from '@/common/components/common/EntityTable';
+} from '@/common/components/ui/EntityTable';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],

@@ -11,8 +11,6 @@ import {
 } from '@tremor/react';
 import Drawer from '../../../common/components/ui/Drawer';
 import { useTranslation } from 'react-i18next';
-import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
-import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
 import {
   dataProductApi,
   useUpdateDataProductMutation,
@@ -302,41 +300,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               </div>
             </div>
           )}
-          {/* This code handles the second page of the edit form for the data product related to the data-contract field, which will be removed for now.  */}
-          {/* {currentPage === 2 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(currentPage - 1)}
-                >
-                  {t('createProduct.prev')}
-                </Button>
-                <Button
-                  className="px-7 font-normal h-8"
-                  disabled={selectedContractId == '' ? true : false}
-                  onClick={handleSubmit}
-                >
-                  {t('createProduct.fin')}
-                </Button>
-              </div>
-            </div>
-          )} */}
-          {currentPage === 51 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <Button
-                  className="px-7 font-normal h-8"
-                  onClick={() => handlePageChange(4)}
-                >
-                  {t('createProduct.prev')}
-                </Button>
-                <Button className="px-7 font-normal h-8" onClick={handleSubmit}>
-                  {t('createProduct.fin')}
-                </Button>
-              </div>
-            </div>
-          )}
         </div>
       }
     >
@@ -518,14 +481,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
               </div>
             </>
           )}
-          {/* {currentPage === 2 && (
-            <SelectDataContract
-              selectedContractId={selectedContractId}
-              setSelectedContractId={setSelectedContractId}
-              setCurrentPage={setCurrentPage}
-            />
-          )}
-          {currentPage === 51 && <CreateContractStep />} */}
         </div>
       </div>
       {isTagDialogOpen && (

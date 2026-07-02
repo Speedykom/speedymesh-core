@@ -7,7 +7,7 @@ import {
   NumberInput,
 } from '@tremor/react';
 import { useState } from 'react';
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { Unauthorized } from '@/common/components/ui/unauth';
 import {
   EnvelopeIcon,

@@ -1,4 +1,4 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { useGetTeamMemberOfTeamAdminQuery } from '@/modules/admin/admin';
 import AddTeamMember from '@/common/components/SuperAdmin/sidebars/add-team-member';
 import EditTeamMember from '@/common/components/SuperAdmin/sidebars/edit-team-member';
@@ -7,7 +7,7 @@ import { Card } from '@tremor/react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, Building, Activity, UserPlus } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 function TeamViewOfTeamAdmin() {
   const { t } = useTranslation();

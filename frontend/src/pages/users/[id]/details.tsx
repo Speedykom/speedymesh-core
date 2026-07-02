@@ -1,4 +1,4 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { Unauthorized } from '@/common/components/ui/unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import { UserDetails } from '@/modules/user/views/UserDetails';

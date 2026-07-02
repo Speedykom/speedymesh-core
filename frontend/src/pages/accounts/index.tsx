@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/unauth';
 import {
   useListAccountsQuery,
@@ -23,9 +23,7 @@ import {
   useEnableUserMutation,
   useGetCurrentUserTeamsQuery,
 } from '@/modules/user/user';
-import EntityTable, {
-  type Column,
-} from '@/common/components/ui/EntityTable';
+import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
@@ -125,57 +123,59 @@ function CustomSelect({
           className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && dropdownPos && createPortal(
-        <div
-          ref={menuRef}
-          style={{
-            position: 'fixed',
-            top: dropdownPos.top,
-            left: dropdownPos.left,
-            width: dropdownPos.width,
-            zIndex: 9999,
-          }}
-          className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
-        >
-          {options.length === 0 ? (
-            <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
-              {empty}
-            </div>
-          ) : (
-            options.map((opt) => (
-              <div
-                key={opt.value}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-                className={`px-4 py-2.5 cursor-pointer transition-colors ${
-                  opt.value === value
-                    ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
-                    : 'text-gray-700 hover:bg-[#f5fafa]'
-                }`}
-              >
-                <div className="flex items-center gap-2 text-[14px]">
-                  {opt.icon && (
-                    <span
-                      className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
-                    >
-                      {opt.icon}
-                    </span>
-                  )}
-                  {opt.label}
-                </div>
-                {opt.sublabel && (
-                  <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
-                    {opt.sublabel}
-                  </div>
-                )}
+      {open &&
+        dropdownPos &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: 'fixed',
+              top: dropdownPos.top,
+              left: dropdownPos.left,
+              width: dropdownPos.width,
+              zIndex: 9999,
+            }}
+            className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
+          >
+            {options.length === 0 ? (
+              <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
+                {empty}
               </div>
-            ))
-          )}
-        </div>,
-        document.body
-      )}
+            ) : (
+              options.map((opt) => (
+                <div
+                  key={opt.value}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={`px-4 py-2.5 cursor-pointer transition-colors ${
+                    opt.value === value
+                      ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
+                      : 'text-gray-700 hover:bg-[#f5fafa]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-[14px]">
+                    {opt.icon && (
+                      <span
+                        className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                      >
+                        {opt.icon}
+                      </span>
+                    )}
+                    {opt.label}
+                  </div>
+                  {opt.sublabel && (
+                    <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
+                      {opt.sublabel}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
@@ -878,21 +878,26 @@ function InviteUserModal({
               {/* State 1: team name staged — show chip */}
               {targetId === '__new_team__' ? (
                 <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
-                  <span className="text-[14px] text-gray-900">{pendingTeamName}</span>
+                  <span className="text-[14px] text-gray-900">
+                    {pendingTeamName}
+                  </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
                       {t('usersView.inviteModal.newTeam')}
                     </span>
                     <button
                       type="button"
-                      onClick={() => { setPendingTeamName(''); setPendingTeamOrg(''); setTargetId(''); }}
+                      onClick={() => {
+                        setPendingTeamName('');
+                        setPendingTeamOrg('');
+                        setTargetId('');
+                      }}
                       className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
                     >
                       ×
                     </button>
                   </div>
                 </div>
-
               ) : showNewTeamForm ? (
                 /* State 2: creating new team — show input form */
                 <div className="rounded-xl border border-[#5ca69e]/30 overflow-hidden">
@@ -905,32 +910,41 @@ function InviteUserModal({
                   <div className="px-4 py-3 bg-gray-50/60">
                     <input
                       type="text"
-                      placeholder={t('usersView.inviteModal.teamNamePlaceholder')}
+                      placeholder={t(
+                        'usersView.inviteModal.teamNamePlaceholder'
+                      )}
                       value={newTeamName}
                       onChange={(e) => setNewTeamName(e.target.value)}
                       className={`block w-full px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-gray-900 outline-none placeholder-gray-400 shadow-sm transition-all ${
                         teamNameTaken
                           ? 'border-red-400 ring-1 ring-red-300'
                           : newTeamName.trim().length >= 3
-                          ? 'border-green-400 ring-1 ring-green-300'
-                          : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                            ? 'border-green-400 ring-1 ring-green-300'
+                            : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
                       }`}
                       autoFocus
                     />
                     {newTeamName.trim().length > 0 && (
-                      <p className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${teamNameTaken ? 'text-red-500' : newTeamName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}>
-                        <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${teamNameTaken ? 'bg-red-500' : newTeamName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`} />
+                      <p
+                        className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${teamNameTaken ? 'text-red-500' : newTeamName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}
+                      >
+                        <span
+                          className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${teamNameTaken ? 'bg-red-500' : newTeamName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`}
+                        />
                         {teamNameTaken
                           ? t('usersView.inviteModal.errorTeamExists')
                           : newTeamName.trim().length < 3
-                          ? t('addTeamSidebar.teamNameMinLength')
-                          : t('usersView.inviteModal.teamNameAvailable')}
+                            ? t('addTeamSidebar.teamNameMinLength')
+                            : t('usersView.inviteModal.teamNameAvailable')}
                       </p>
                     )}
                     <div className="flex gap-2 mt-3">
                       <button
                         type="button"
-                        onClick={() => { setShowNewTeamForm(false); setNewTeamName(''); }}
+                        onClick={() => {
+                          setShowNewTeamForm(false);
+                          setNewTeamName('');
+                        }}
                         className="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
                       >
                         {t('usersView.inviteModal.cancel')}
@@ -938,7 +952,11 @@ function InviteUserModal({
                       <button
                         type="button"
                         onClick={handleCreateTeam}
-                        disabled={!newTeamName.trim() || teamNameTaken || newTeamName.trim().length < 3}
+                        disabled={
+                          !newTeamName.trim() ||
+                          teamNameTaken ||
+                          newTeamName.trim().length < 3
+                        }
                         className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-semibold transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {t('usersView.inviteModal.createTeamBtn')}
@@ -946,7 +964,6 @@ function InviteUserModal({
                     </div>
                   </div>
                 </div>
-
               ) : (
                 /* State 3: default — show dropdown + create link */
                 <>
@@ -959,10 +976,15 @@ function InviteUserModal({
                   />
                   <button
                     type="button"
-                    onClick={() => { setShowNewTeamForm(true); setTargetId(''); }}
+                    onClick={() => {
+                      setShowNewTeamForm(true);
+                      setTargetId('');
+                    }}
                     className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
                   >
-                    <span className="text-[18px] leading-none font-light">+</span>
+                    <span className="text-[18px] leading-none font-light">
+                      +
+                    </span>
                     {t('usersView.inviteModal.createNewTeam')}
                   </button>
                 </>

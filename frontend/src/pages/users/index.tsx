@@ -1,8 +1,8 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { Unauthorized } from '@/common/components/ui/unauth';
 import { UserList } from '@/modules/user/views/List';
 import { usePermission } from '@/common/hooks/use-permission';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 export const LoadUsers = () => {
   const { hasPermission } = usePermission();

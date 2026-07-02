@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { embedDashboard } from '@superset-ui/embedded-sdk';
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import getConfig from 'next/config';
 import { usePermission } from '@/common/hooks/use-permission';
 import { Unauthorized } from '@/common/components/ui/unauth';

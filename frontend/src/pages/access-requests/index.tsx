@@ -1,6 +1,6 @@
 import { Unauthorized } from '@/common/components/ui/unauth';
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import { useMeQuery } from '@/modules/auth/auth';
 import { useTranslation } from 'react-i18next';
 import AccessRequestsList from '@/modules/access-request/views/list';

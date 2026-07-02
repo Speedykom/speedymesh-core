@@ -1,5 +1,5 @@
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/unauth';
 import { usePermission } from '@/common/hooks/use-permission';
 import { DashboardList } from '@/modules/superset/views/List';

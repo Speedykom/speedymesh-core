@@ -1,4 +1,4 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import AddTeamMember from '@/common/components/SuperAdmin/sidebars/add-team-member';
 import EditTeamMember from '@/common/components/SuperAdmin/sidebars/edit-team-member';
 import TeamMemberManagement from '@/common/components/SuperAdmin/team-member-management';
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import { useListMemberQuery } from '@/modules/admin/admin';
 import { ArrowLeft, Users, Building, Activity } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 function TeamDetailsPage() {
   const { t } = useTranslation();

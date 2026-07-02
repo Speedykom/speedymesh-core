@@ -29,7 +29,7 @@ import {
   Settings,
 } from 'lucide-react';
 import CryptoJS from 'crypto-js';
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import {
   useGetUserQuery,
   useChangePasswordMutation,

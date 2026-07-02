@@ -1,4 +1,4 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import DifferenceViewer from '@/modules/data-product/components/DataProductsView/DifferenceViewer';
 //import Link from 'next/link';
 import { useRouter } from 'next/router';

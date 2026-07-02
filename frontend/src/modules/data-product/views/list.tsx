@@ -762,48 +762,43 @@ export default function DataProductList() {
           )}
         </>
       ) : (
-        /* Empty state */
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px] px-6">
-            <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-              <Database className="w-12 h-12 text-[#56a09a]" />
-            </div>
-            <h3
-              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-              style={{ letterSpacing: '-0.6px' }}
-            >
-              {localSearch
-                ? t('dataProduct.list.noSearchResults', { searchQuery: localSearch })
-                : t('dataProduct.list.noDataProductsFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {localSearch
-                ? t('dataProduct.list.tryDifferentSearch', { defaultValue: 'Try a different search term.' })
-                : t('dataProduct.list.getStartedCreating')}
-            </p>
-            {!localSearch && filter === 'All' && selectedTags.length === 0 && (
-              <div className="flex flex-wrap justify-center gap-3">
-                <button
-                  onClick={openSidebar}
-                  disabled={isCreatingProduct}
-                  className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap disabled:opacity-50"
+        /* Empty state — tab-aware */
+        (() => {
+          const isTeamOrOrgTab = activeTab === thirdTabValue;
+          const emptyTitle = localSearch
+            ? t('dataProduct.list.noSearchResults', { searchQuery: localSearch })
+            : isTeamOrOrgTab && isOrgAdmin
+            ? t('dataProduct.list.noProductsCreatedByOrg')
+            : isTeamOrOrgTab
+            ? t('dataProduct.list.noProductsCreatedByTeam')
+            : t('dataProduct.list.noProductsCreatedByMe');
+          const emptyDesc = localSearch
+            ? t('dataProduct.list.tryDifferentSearch', { defaultValue: 'Try a different search term.' })
+            : isTeamOrOrgTab && isOrgAdmin
+            ? t('dataProduct.list.noProductsCreatedByOrgDesc')
+            : isTeamOrOrgTab
+            ? t('dataProduct.list.noProductsCreatedByTeamDesc')
+            : t('dataProduct.list.getStartedCreating');
+
+          return (
+            <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+              <div className="flex flex-col items-center text-center w-[437px] px-6">
+                <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
+                  <Database className="w-12 h-12 text-[#56a09a]" />
+                </div>
+                <h3
+                  className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+                  style={{ letterSpacing: '-0.6px' }}
                 >
-                  <Plus className="w-[18px] h-[18px]" />
-                  {t('dataProduct.list.createDataProductButton')}
-                </button>
-                <button
-                  onClick={openLightweightSidebar}
-                  disabled={isCreatingProduct}
-                  data-testid="lightweight-open-button"
-                  className="flex items-center gap-2 h-[46px] px-6 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50"
-                >
-                  <Zap className="w-[18px] h-[18px]" />
-                  {t('dataProduct.list.lightweightButton')}
-                </button>
+                  {emptyTitle}
+                </h3>
+                <p className="text-[15px] text-[#6b7280] leading-6">
+                  {emptyDesc}
+                </p>
               </div>
-            )}
-          </div>
-        </div>
+            </div>
+          );
+        })()
       ))}
 
       <AddDataProduct

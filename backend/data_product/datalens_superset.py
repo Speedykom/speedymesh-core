@@ -48,16 +48,20 @@ def _b64url_decode(value: str) -> bytes:
 
 
 def verify_datalens_publish_token(token: str, secret: str, data_product_id: str) -> dict[str, Any]:
-    if not token:
+    if not isinstance(token, str) or not token.strip():
         raise DataLensPublishError("MISSING_DATALENS_TOKEN", "Missing DataLens publish token.", 401)
+    token = token.strip()
     if "." not in token:
         raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Malformed DataLens publish token.", 401)
     if not secret:
         raise DataLensPublishError("DATALENS_SECRET_MISSING", "DataLens session secret is not configured.", 500)
 
     payload_part, signature_part = token.split(".", 1)
-    expected = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
-    actual = _b64url_decode(signature_part)
+    try:
+        expected = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
+        actual = _b64url_decode(signature_part)
+    except Exception as exc:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens publish token signature.", 401) from exc
     if not hmac.compare_digest(expected, actual):
         raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Invalid DataLens publish token.", 401)
 
@@ -70,10 +74,16 @@ def verify_datalens_publish_token(token: str, secret: str, data_product_id: str)
         raise DataLensPublishError("INVALID_DATALENS_TOKEN", "DataLens token is not valid for Superset publishing.", 401)
     if str(payload.get("data_product_id") or "") != str(data_product_id):
         raise DataLensPublishError("DATALENS_CONTEXT_MISMATCH", "DataLens context does not match this data product.", 403)
-    if int(payload.get("exp") or 0) <= int(time.time()):
+    try:
+        exp = int(payload.get("exp") or 0)
+    except (TypeError, ValueError) as exc:
+        raise DataLensPublishError("INVALID_DATALENS_TOKEN", "Malformed expiration claim in token.", 401) from exc
+    if exp <= int(time.time()):
         raise DataLensPublishError("DATALENS_TOKEN_EXPIRED", "DataLens publish token has expired.", 401)
 
-    user_id = str(payload.get("user_id") or payload.get("user", {}).get("id") or "").strip()
+    user_data = payload.get("user")
+    user_id_from_user = user_data.get("id") if isinstance(user_data, dict) else ""
+    user_id = str(payload.get("user_id") or user_id_from_user or "").strip()
     if not user_id:
         raise DataLensPublishError("DATALENS_USER_MISSING", "DataLens publish token is missing user identity.", 401)
 
@@ -82,7 +92,9 @@ def verify_datalens_publish_token(token: str, secret: str, data_product_id: str)
 
 
 def datalens_superset_requested_subject(payload: dict[str, Any]) -> str:
-    subject = str(payload.get("username") or payload.get("user", {}).get("username") or "").strip()
+    user_data = payload.get("user")
+    username_from_user = user_data.get("username") if isinstance(user_data, dict) else ""
+    subject = str(payload.get("username") or username_from_user or "").strip()
     if not subject:
         raise DataLensPublishError(
             "DATALENS_USER_MISSING",

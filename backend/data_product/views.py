@@ -101,6 +101,13 @@ def _sign_datalens_payload(payload: dict, secret: str) -> str:
     return f"{payload_part}.{_b64url_encode(signature)}"
 
 
+def _get_datalens_session_secret() -> str:
+    secret = (os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET") or "").strip()
+    if not secret:
+        raise DataLensPublishError("DATALENS_SECRET_MISSING", "DataLens session secret is not configured.", 500)
+    return secret
+
+
 def _compact_datalens_user_context(current_user: dict) -> dict:
     if not current_user:
         return {}
@@ -807,10 +814,7 @@ class DataProductViewSet(ViewSet):
                 expires_at=expires_at,
             )
 
-            secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
-            if not secret:
-                secret = "REDACTED"
-
+            secret = _get_datalens_session_secret()
             launch_token = _sign_datalens_payload(payload, secret)
             data_lens_base_url = (
                 os.getenv("DATA_LENS_PUBLIC_URL")
@@ -835,6 +839,15 @@ class DataProductViewSet(ViewSet):
                     },
                 },
                 status=status.HTTP_200_OK,
+            )
+        except DataLensPublishError as e:
+            return Response(
+                {
+                    "status": "error",
+                    "code": e.code,
+                    "message": e.message,
+                },
+                status=e.status_code,
             )
         except Exception as e:
             logger.error("Unexpected DataLens launch error: %s", str(e), exc_info=True)
@@ -885,9 +898,7 @@ class DataProductViewSet(ViewSet):
                     )
             else:
                 token = request.META.get("HTTP_X_SPEEDYMESH_DATALENS_TOKEN") or request.data.get("datalens_token")
-                secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
-                if not secret:
-                    secret = "REDACTED"
+                secret = _get_datalens_session_secret()
                 proof = verify_datalens_publish_token(token, secret, str(pk))
                 if not datalens_user_has_consume_access(proof["user_id"], dp):
                     return Response(

@@ -39,6 +39,13 @@ _AGGREGATES = {
     "average": "AVG",
     "avg": "AVG",
     "mean": "AVG",
+    "min": "MIN",
+    "minimum": "MIN",
+    "max": "MAX",
+    "maximum": "MAX",
+    "count_distinct": "COUNT_DISTINCT",
+    "count distinct": "COUNT_DISTINCT",
+    "distinct_count": "COUNT_DISTINCT",
 }
 
 
@@ -492,7 +499,14 @@ def _field_from_encoding(encoding: dict[str, Any]) -> str:
 
 def _metric_from_encoding(encoding: dict[str, Any], default_aggregate: str) -> dict[str, Any]:
     field = _field_from_encoding(encoding)
-    aggregate = _AGGREGATES.get(str(encoding.get("aggregate") or default_aggregate).lower(), default_aggregate)
+    raw_aggregate = str(encoding.get("aggregate") or default_aggregate).strip()
+    aggregate = _AGGREGATES.get(raw_aggregate.lower())
+    if not aggregate:
+        raise DataLensPublishError(
+            "UNSUPPORTED_AGGREGATE",
+            f"{raw_aggregate or 'This aggregate'} cannot be published to Superset yet.",
+            422,
+        )
     label = f"{aggregate}({field})"
     option_name = "metric_" + re.sub(r"[^A-Za-z0-9_]+", "_", label).strip("_").lower()
     return {
@@ -521,17 +535,37 @@ class SupersetChartClient:
             "filters": [{"col": "table_name", "opr": "eq", "value": table_name}],
             "page_size": 2,
         }
-        response = requests.get(
-            self._url("dataset/"),
-            headers=self.api.authorize({"Content-Type": "application/json"}),
-            params={"q": json.dumps(query)},
-            timeout=30,
-        )
+        try:
+            response = requests.get(
+                self._url("dataset/"),
+                headers=self.api.authorize({"Content-Type": "application/json"}),
+                params={"q": json.dumps(query)},
+                timeout=30,
+            )
+        except requests.RequestException as exc:
+            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Could not reach Superset dataset API.", 502) from exc
         if response.status_code >= 400:
             raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", response.text, 502)
 
-        body = response.json()
-        count = int(body.get("count") or 0)
+        body = self._decode_json_response(
+            response,
+            "SUPERSET_DATASET_LOOKUP_FAILED",
+            "Superset did not return a valid dataset lookup response.",
+        )
+        if not isinstance(body, dict):
+            raise DataLensPublishError(
+                "SUPERSET_DATASET_LOOKUP_FAILED",
+                "Superset did not return a valid dataset lookup response.",
+                502,
+            )
+        try:
+            count = int(body.get("count") or 0)
+        except (TypeError, ValueError) as exc:
+            raise DataLensPublishError(
+                "SUPERSET_DATASET_LOOKUP_FAILED",
+                "Superset did not return a valid dataset lookup response.",
+                502,
+            ) from exc
         if count == 0:
             raise DataLensPublishError(
                 "SUPERSET_DATASET_NOT_FOUND",
@@ -544,23 +578,39 @@ class SupersetChartClient:
                 "More than one Superset dataset matches this data product.",
                 409,
             )
-        dataset = body["result"][0]
+        result = body.get("result")
+        if not isinstance(result, list) or not result:
+            raise DataLensPublishError(
+                "SUPERSET_DATASET_NOT_FOUND",
+                "This data product does not have a Superset dataset yet.",
+                404,
+            )
+        dataset = result[0]
+        if not isinstance(dataset, dict) or not dataset.get("id"):
+            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502)
         details = self.get_dataset(dataset["id"])
         if dataset.get("explore_url") and not details.get("explore_url"):
             details["explore_url"] = dataset["explore_url"]
         return details
 
     def get_dataset(self, dataset_id: int) -> dict[str, Any]:
-        response = requests.get(
-            self._url(f"dataset/{dataset_id}"),
-            headers=self.api.authorize({"Content-Type": "application/json"}),
-            timeout=30,
-        )
+        try:
+            response = requests.get(
+                self._url(f"dataset/{dataset_id}"),
+                headers=self.api.authorize({"Content-Type": "application/json"}),
+                timeout=30,
+            )
+        except requests.RequestException as exc:
+            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Could not reach Superset dataset API.", 502) from exc
         if response.status_code >= 400:
             raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", response.text, 502)
 
-        body = response.json()
-        result = body.get("result") if isinstance(body.get("result"), dict) else body
+        body = self._decode_json_response(
+            response,
+            "SUPERSET_DATASET_LOOKUP_FAILED",
+            "Superset did not return dataset details.",
+        )
+        result = body.get("result") if isinstance(body, dict) and isinstance(body.get("result"), dict) else body
         if not isinstance(result, dict) or not result.get("id"):
             raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502)
         return result
@@ -572,12 +622,25 @@ class SupersetChartClient:
             headers["X-CSRFToken"] = csrf_token
             headers["X-CSRF-TOKEN"] = csrf_token
 
-        response = requests.post(self._url("chart/"), headers=headers, json=payload, timeout=30)
+        try:
+            response = requests.post(self._url("chart/"), headers=headers, json=payload, timeout=30)
+        except requests.RequestException as exc:
+            raise DataLensPublishError("SUPERSET_CHART_CREATE_FAILED", "Could not reach Superset chart API.", 502) from exc
         if response.status_code >= 400:
             raise DataLensPublishError("SUPERSET_CHART_CREATE_FAILED", response.text, 502)
 
-        body = response.json()
-        result = body.get("result") if isinstance(body.get("result"), dict) else body
+        body = self._decode_json_response(
+            response,
+            "SUPERSET_CHART_CREATE_FAILED",
+            "Superset did not return a valid chart creation response.",
+        )
+        result = body.get("result") if isinstance(body, dict) and isinstance(body.get("result"), dict) else body
+        if not isinstance(result, dict):
+            raise DataLensPublishError(
+                "SUPERSET_CHART_CREATE_FAILED",
+                "Superset did not return a valid chart creation response.",
+                502,
+            )
         chart_id = result.get("id") or body.get("id")
         if not chart_id:
             raise DataLensPublishError("SUPERSET_CHART_CREATE_FAILED", "Superset did not return a chart id.", 502)
@@ -593,14 +656,30 @@ class SupersetChartClient:
         }
 
     def _get_csrf_token(self) -> str | None:
-        response = requests.get(
-            self._url("security/csrf_token/"),
-            headers=self.api.authorize({}),
-            timeout=30,
-        )
+        try:
+            response = requests.get(
+                self._url("security/csrf_token/"),
+                headers=self.api.authorize({}),
+                timeout=30,
+            )
+        except requests.RequestException:
+            return None
         if response.status_code >= 400:
             return None
-        return response.json().get("result")
+        try:
+            body = response.json()
+        except ValueError:
+            return None
+        if not isinstance(body, dict):
+            return None
+        return body.get("result")
+
+    @staticmethod
+    def _decode_json_response(response: requests.Response, code: str, message: str) -> Any:
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise DataLensPublishError(code, message, 502) from exc
 
     def _url(self, path: str) -> str:
         return f"{self.base_url}/{path.lstrip('/')}"

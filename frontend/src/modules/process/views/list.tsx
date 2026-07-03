@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '@tremor/react';
-import { Loader } from '@/common/components/Loader';
+import { Loader } from '@/common/components/ui/Loader';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetProcessQuery } from '../process';
 import { DagDetails, DagDetailsResponse } from '../interface';

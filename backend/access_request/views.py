@@ -28,6 +28,10 @@ from utils.audit_logger import (
     log_access_request_approved,
     log_access_request_revoked
 )
+from access_request.notification_metadata import (
+    build_access_request_list_notification_metadata,
+    build_access_request_notification_metadata,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -59,39 +63,47 @@ class AccessRequests(APIView):
         except ValueError:
             return JsonResponse({"message": "invalid uuid (request access id)"}, status=400)
 
-        access_requests = AccessRequest.objects.filter(resource_team=team_uuid).all()
+        access_requests = AccessRequest.objects.filter(
+            resource_team=team_uuid
+        ).order_by('-created_at')
 
         result = []
 
-        for i, access_request in enumerate(access_requests):
+        for access_request in access_requests:
             try:
                 user = keycloak_admin.get_user(access_request.requester)
 
-                user_groups = keycloak_admin.get_user_groups(user["id"])
-
-                user_team = user_groups[0]["name"] if user_groups else ""
+                if access_request.access_scope == AccessRequest.AccessScope.TEAM:
+                    user_team = access_request.requester_team_name or ""
+                else:
+                    user_groups = keycloak_admin.get_user_groups(user["id"])
+                    user_team = user_groups[0]["name"] if user_groups else ""
 
                 user_data = {
                     "username": user.get("username"),
                     "first_name": user.get('firstName', ''),
                     "last_name": user.get('lastName', ''),
-                    "team": user_team
+                    "team": user_team,
                 }
 
                 try:
                     data_product = DataProduct.objects.get(id=access_request.resource)
-                    e = {
+                    result.append({
+                        "id": str(access_request.id),
                         "user": user_data,
-                        "data_product": data_product.name
-                    }
-                    result.append(e)
-
+                        "data_product": data_product.name,
+                        "data_product_id": str(data_product.id),
+                        "purpose": access_request.purpose,
+                        "status": access_request.status,
+                        "access_scope": access_request.access_scope,
+                        "created_at": access_request.created_at.strftime("%Y-%m-%d") if access_request.created_at else None,
+                        "response_notes": access_request.response_notes or "",
+                        "updated_at": access_request.updated_at.strftime("%Y-%m-%d") if access_request.updated_at else None,
+                    })
                 except ObjectDoesNotExist:
-                    print(f"data product does not exist")
                     continue
 
-            except KeycloakError as e:
-                print(f"keycloak error in access requests get method")
+            except KeycloakError:
                 continue
 
         return JsonResponse({"access_requests": result}, safe=False)
@@ -209,6 +221,10 @@ class AccessRequests(APIView):
                 )
 
             access_request = self.save_access_request(data_product, purpose, selected_team, selected_team_name, current_user, access_scope)
+            notification_metadata = build_access_request_notification_metadata(
+                access_request,
+                data_product.id,
+            )
             try:
                 self.send_access_request_email(data_product_name, data_product_owner, current_user_profile["firstName"])
             except Exception as email_err:
@@ -247,7 +263,8 @@ class AccessRequests(APIView):
                     user_id=data_product.owner_id,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO'
+                    notification_type='INFO',
+                    metadata=notification_metadata
                 )
                 logger.info(f"Sent in-app notification to owner {data_product.owner_id} about new access request.")
             except Exception as e:
@@ -283,7 +300,8 @@ class AccessRequests(APIView):
                                 user_id=admin['id'],
                                 message=team_message,
                                 title=team_title,
-                                notification_type='INFO'
+                                notification_type='INFO',
+                                metadata=notification_metadata
                             )
                             logger.info(f"Notified team admin {admin['id']} about access request.")
                         except Exception as e:
@@ -336,6 +354,7 @@ class AccessRequests(APIView):
 
         language = request.data.get("user_language", "EN")
         access_request.status = request_decision
+        access_request.response_notes = request.data.get("response_notes", "")
         access_request.save()
 
         # The resource name should be queried from that database
@@ -435,7 +454,8 @@ class AccessRequests(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING'
+                    notification_type='INFO' if request_decision.upper() == STATUS_APPROVED else 'WARNING',
+                    metadata=build_access_request_notification_metadata(access_request)
                 )
                 logger.info(f"Successfully sent in-app notification for request {request_id} to user {access_request.requester}")
             except Exception as notification_error:
@@ -490,6 +510,7 @@ class AccessRequests(APIView):
                 status="PENDING",
                 resource_name=data_product.name,
                 purpose=purpose,
+                response_notes="",
                 requester_team=selected_team or "",
                 requester_team_name=selected_team_name or "",
                 access_scope=access_scope
@@ -501,7 +522,7 @@ class UserAccessRequests(APIView):
     @swagger_auto_schema(
         operation_summary="List my access requests",
         tags=["Access Requests"],
-        operation_description="Returns non-revoked access requests submitted by the current user or their teams (if the user is a team admin).",
+        operation_description="Returns access requests submitted by the current user or their teams (if the user is a team admin).",
         responses={200: openapi.Response("List of access requests")},
     )
     def get(self, request, **kwargs):
@@ -512,18 +533,18 @@ class UserAccessRequests(APIView):
         result = []
 
         try:
-            # Get non-revoked requests where user is the direct requester
+            # Get requests where user is the direct requester
             user_requests = AccessRequest.objects.filter(
                 requester=user_id
-            ).exclude(status='REVOKED').order_by('-created_at')
-            # Get non-revoked requests where user is a team admin requesting for their team
+            ).order_by('-created_at')
+            # Get requests where user is a team admin requesting for their team
             team_requests = []
             if "team_admin" in current_user["roles"]:
                 user_teams = current_user.get("teams", [])
                 if user_teams:
                     team_requests = AccessRequest.objects.filter(
                         requester_team__in=user_teams
-                    ).exclude(status='REVOKED').order_by('-created_at')
+                    ).order_by('-created_at')
 
             all_requests = list(user_requests) + list(team_requests)
             unique_requests = {req.id: req for req in all_requests}.values()
@@ -560,6 +581,13 @@ class UserAccessRequests(APIView):
                             "id": req.requester_team
                         }
 
+                    owner_name = ""
+                    try:
+                        owner_user = keycloak_admin.get_user(str(data_product.owner_id))
+                        owner_name = f"{owner_user.get('firstName', '')} {owner_user.get('lastName', '')}".strip()
+                    except Exception:
+                        pass
+
                     result.append({
                         "id": str(req.id),
                         "resource": {
@@ -577,7 +605,10 @@ class UserAccessRequests(APIView):
                             ("team_admin" in current_user["roles"] and
                             str(req.requester_team) in [str(team) for team in current_user["teams"]]
                             )
-                        )
+                        ),
+                        "owner_name": owner_name,
+                        "response_notes": req.response_notes or "",
+                        "updated_at": req.updated_at.strftime("%Y-%m-%d") if req.updated_at and req.status != 'PENDING' else None,
                     })
 
                 except Exception as e:
@@ -891,7 +922,10 @@ class RevokeAccess(APIView):
                     user_id=access_request.requester,
                     message=notification_message,
                     title=notification_title,
-                    notification_type='WARNING'
+                    notification_type='WARNING',
+                    metadata=build_access_request_list_notification_metadata(
+                        access_request
+                    )
                 )
                 logger.info(f"Successfully sent in-app revocation notification for request {request_id}")
             except Exception as notification_error:

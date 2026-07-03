@@ -345,6 +345,14 @@ class KeyCloakLoginAPI(APIView):
             username_suffix = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("preferred_username")
             user_id = jwt.decode(credentials['id_token'], options={"verify_signature": False}).get("sub")
 
+            decoded_access = jwt.decode(credentials['access_token'], options={"verify_signature": False})
+            user_realm_roles = set(decoded_access.get("realm_access", {}).get("roles", []))
+            NON_DATA_ROLES = {"super_admin", "organization_admin"}
+            needs_hop_instance = not user_realm_roles.intersection(NON_DATA_ROLES)
+
+            if not needs_hop_instance:
+                return Response(credentials, status=status.HTTP_200_OK)
+
             minio_access_key = os.getenv("MINIO_ACCESS_KEY")
             minio_secret_key = os.getenv("MINIO_SECRET_KEY")
             minio_host = os.getenv("MINIO_HOST")
@@ -364,7 +372,7 @@ class KeyCloakLoginAPI(APIView):
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
             existing_container = None
-            assigned_port = 0
+            assigned_port = None
             try:
                 all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
 
@@ -411,6 +419,22 @@ class KeyCloakLoginAPI(APIView):
                         # container doesn't exist => create a new one
                         print(f"Creating new container with hop_instance: {hop_instance_string}")
                         is_new_container = True
+
+                        # no free port means every Hop slot is taken; refuse rather than
+                        # fall through with an unassigned port and create a broken hopNone container
+                        if assigned_port is None:
+                            logger.error(
+                                "No free Hop port available for user %s - all instance slots are allocated. "
+                                "Ensure free ports exist or remove any unused/stopped Hop instances.",
+                                username_suffix,
+                            )
+                            return JsonResponse(
+                                {
+                                    "status": "error",
+                                    "message": "No Hop instance slot is currently available. Please retry shortly.",
+                                },
+                                status=503,
+                            )
 
                         # final safety net: a container named hop{port} could exist without
                         # the hop_instance label (manual creation, legacy state), invisible to

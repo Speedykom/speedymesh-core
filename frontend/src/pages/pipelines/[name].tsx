@@ -1,5 +1,6 @@
 import { Unauthorized } from '@/common/components/common/unauth';
 import Layout from '@/common/components/Dashboard/Layout';
+import TopBar from '@/common/components/Dashboard/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
 import { useRouter } from 'next/router';
@@ -12,7 +13,10 @@ export default function Pipeline() {
   return (
     <Layout>
       {hasPermission('pipeline:read') && name ? (
-        <HopUI name={name} />
+        <>
+          <TopBar />
+          <HopUI name={name} />
+        </>
       ) : (
         <Unauthorized />
       )}

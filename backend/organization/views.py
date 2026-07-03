@@ -50,8 +50,7 @@ class OrganizationsView(APIView):
             #                      if group.get("name") != "Governance Group"]
             
             for group in groups:
-                members = keycloak_admin.get_group_members(group["id"])
-                group["organization_admin"] = members[0] if members else None
+                group["organization_admin"] = get_organization_admin(group["id"])
             data = {"organizations": groups}
             return Response(data)
         else:

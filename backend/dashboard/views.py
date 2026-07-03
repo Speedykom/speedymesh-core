@@ -1,7 +1,9 @@
 import logging
 from datetime import date, timedelta
 from calendar import monthrange
+from uuid import UUID
 
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -9,8 +11,12 @@ from rest_framework import permissions, status
 
 from access_request.models import AccessRequest
 from audit_log.models import AuditLog
-from utils.keycloak_auth import get_keycloak_admin, get_current_user
-from .models import MonthlyPlatformSnapshot
+from invitations.models import UserInvitation
+from pipeline.models import Pipeline
+from data_product.models import DataProduct, ValidationResult
+from data_contract.models import DataContract
+from utils.keycloak_auth import get_keycloak_admin, get_current_user, retrieve_current_user_id
+from .models import MonthlyPlatformSnapshot, MonthlyOrgSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +50,10 @@ class DashboardStatsView(APIView):
             except Exception:
                 admin_count = 0
 
-            pending_count = AccessRequest.objects.filter(status='PENDING').count()
+            pending_count = UserInvitation.objects.filter(
+                invited_role='organization_admin',
+                status=UserInvitation.STATUS_PENDING,
+            ).count()
 
             return Response({
                 'org_count': org_count,
@@ -204,6 +213,788 @@ class DashboardRecentActivityView(APIView):
                 'event_type': log.event_type,
                 'user_name': profile['name'],
                 'user_email': profile['email'],
+                'resource_type': log.resource_type,
+                'resource_name': resource_name,
+                'timestamp': log.timestamp.isoformat(),
+                'metadata': meta,
+            })
+
+        return Response({'activities': activities})
+
+
+class IsOrgAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        try:
+            user = get_current_user(request)
+            return 'organization_admin' in user.get('roles', [])
+        except Exception:
+            return False
+
+
+def _resolve_org_context(keycloak_admin, user_id):
+    """
+    Returns (org_id, teams, member_ids) for the user's organisation.
+    teams: list of full team group dicts (includes attributes for team_admin check).
+    member_ids: set of str user IDs for everyone in the org (org-level members +
+                all team members), used to scope the recent-activity feed.
+    Returns (None, [], set()) when the user has no org group.
+    """
+    user_groups = keycloak_admin.get_user_groups(user_id)
+    org_stub = next(
+        (g for g in user_groups if g.get('path', '').count('/') == 1),
+        None,
+    )
+    if not org_stub:
+        return None, [], set()
+
+    org_id = org_stub['id']
+    # get_group() returns the group with subGroups (direct children)
+    full_org = keycloak_admin.get_group(org_id)
+    team_stubs = full_org.get('subGroups', [])
+
+    # Include org-level members (org admin and any direct org group members)
+    member_ids = {str(m['id']) for m in keycloak_admin.get_group_members(org_id)}
+
+    teams = []
+    for stub in team_stubs:
+        # Fetch each team individually to get full data (attributes, etc.)
+        full_team = keycloak_admin.get_group(stub['id'])
+        teams.append(full_team)
+        for m in keycloak_admin.get_group_members(stub['id']):
+            member_ids.add(str(m['id']))
+
+    return org_id, teams, member_ids
+
+
+class OrgDashboardStatsView(APIView):
+    permission_classes = [IsOrgAdmin]
+
+    def get(self, request):
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            keycloak_admin = get_keycloak_admin()
+            org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
+
+            if not org_id:
+                return Response({'error': 'No organisation found for this user'}, status=status.HTTP_404_NOT_FOUND)
+
+            team_count = len(teams)
+            member_count = len(member_ids)
+            team_admin_count = sum(
+                1 for t in teams if t.get('attributes', {}).get('team_admin')
+            )
+
+            team_ids = [t['id'] for t in teams]
+            target_ids = [org_id] + team_ids
+            pending_count = UserInvitation.objects.filter(
+                target_id__in=target_ids,
+                invited_role='team_admin',
+                status=UserInvitation.STATUS_PENDING,
+            ).count()
+
+            return Response({
+                'team_count': team_count,
+                'member_count': member_count,
+                'pending_count': pending_count,
+                'team_admin_count': team_admin_count,
+            })
+        except Exception as e:
+            logger.error(f"OrgDashboardStatsView error: {e}")
+            return Response({'error': 'Failed to fetch organisation stats'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class OrgDashboardMonthlyStatsView(APIView):
+    permission_classes = [IsOrgAdmin]
+
+    def get(self, request):
+        try:
+            months_count = min(int(request.query_params.get('months', 12)), 24)
+        except (ValueError, TypeError):
+            months_count = 12
+
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        today = date.today()
+        month_keys = []
+        y, m = today.year, today.month
+        for _ in range(months_count):
+            month_keys.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        month_keys.reverse()
+
+        org_id = None
+        target_ids = []
+        try:
+            keycloak_admin = get_keycloak_admin()
+            org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
+
+            if not org_id:
+                return Response({'error': 'No organisation found for this user'}, status=status.HTTP_404_NOT_FOUND)
+
+            live_team_count = len(teams)
+            live_member_count = len(member_ids)
+
+            team_ids = [t['id'] for t in teams]
+            target_ids = [org_id] + team_ids
+            live_invitation_count = UserInvitation.objects.filter(
+                target_id__in=target_ids,
+                created_at__year=today.year,
+                created_at__month=today.month,
+            ).count()
+
+            MonthlyOrgSnapshot.objects.update_or_create(
+                org_id=org_id,
+                year=today.year,
+                month=today.month,
+                defaults={
+                    'team_count': live_team_count,
+                    'member_count': live_member_count,
+                    'invitation_count': live_invitation_count,
+                },
+            )
+        except Exception as e:
+            logger.warning(f"Could not refresh current-month org snapshot: {e}")
+
+        existing = {}
+        if org_id:
+            existing = {
+                (s.year, s.month): s
+                for s in MonthlyOrgSnapshot.objects.filter(
+                    org_id=org_id,
+                    year__gte=month_keys[0][0],
+                )
+            }
+
+        team_values = []
+        member_values = []
+        invitation_values = []
+        month_labels = []
+
+        for (yr, mo) in month_keys:
+            month_labels.append(f"{yr}-{mo:02d}")
+            snap = existing.get((yr, mo))
+            team_values.append(snap.team_count if snap else 0)
+            member_values.append(snap.member_count if snap else 0)
+            if snap:
+                invitation_values.append(snap.invitation_count)
+            else:
+                try:
+                    count = UserInvitation.objects.filter(
+                        target_id__in=target_ids,
+                        created_at__year=yr,
+                        created_at__month=mo,
+                    ).count() if target_ids else 0
+                except Exception:
+                    count = 0
+                invitation_values.append(count)
+
+        return Response({
+            'months': month_labels,
+            'series': {
+                'teams': team_values,
+                'members': member_values,
+                'invitations': invitation_values,
+            },
+        })
+
+
+class OrgDashboardRecentActivityView(APIView):
+    permission_classes = [IsOrgAdmin]
+
+    def get(self, request):
+        try:
+            limit = min(int(request.query_params.get('limit', 8)), 50)
+        except (ValueError, TypeError):
+            limit = 8
+
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            keycloak_admin = get_keycloak_admin()
+            org_id, teams, member_ids = _resolve_org_context(keycloak_admin, user_id)
+
+            if not org_id:
+                return Response({'activities': []})
+        except Exception as e:
+            logger.error(f"OrgDashboardRecentActivityView setup error: {e}")
+            return Response({'error': 'Failed to fetch recent activity'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        team_ids_list = [t['id'] for t in teams]
+
+        logs = list(
+            AuditLog.objects.filter(
+                Q(user_id__in=member_ids)
+                | Q(
+                    event_type='TEAM_CREATED',
+                    metadata__organization_id=str(org_id),
+                )
+                | Q(
+                    event_type__in=['TEAM_ADMIN_INVITED', 'TEAM_ADMIN_ACCOUNT_ACTIVATED'],
+                    metadata__target_id__in=team_ids_list,
+                )
+            )
+            .distinct()
+            .order_by('-timestamp')[:limit]
+        )
+
+        user_profiles = {}
+        unique_ids = {str(log.user_id) for log in logs}
+        if unique_ids:
+            try:
+                for uid in unique_ids:
+                    try:
+                        profile = keycloak_admin.get_user(uid)
+                        first = profile.get('firstName', '')
+                        last = profile.get('lastName', '')
+                        user_profiles[uid] = {
+                            'name': f"{first} {last}".strip() or profile.get('username', uid),
+                            'email': profile.get('email', ''),
+                        }
+                    except Exception:
+                        user_profiles[uid] = {'name': uid, 'email': ''}
+            except Exception as e:
+                logger.warning(f"Keycloak user batch resolve failed: {e}")
+
+        activities = []
+        for log in logs:
+            uid = str(log.user_id)
+            profile = user_profiles.get(uid, {'name': uid, 'email': ''})
+            meta = log.metadata or {}
+            resource_name = (
+                meta.get('team_name')
+                or meta.get('data_product_name')
+                or meta.get('organization_name')
+                or meta.get('pipeline_name')
+                or meta.get('resource_name')
+                or meta.get('email')
+                or ''
+            )
+            activities.append({
+                'id': str(log.id),
+                'event_type': log.event_type,
+                'user_name': profile['name'],
+                'user_email': profile['email'],
+                'resource_type': log.resource_type,
+                'resource_name': resource_name,
+                'timestamp': log.timestamp.isoformat(),
+                'metadata': meta,
+            })
+
+        return Response({'activities': activities})
+
+
+class IsTeamAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        try:
+            user = get_current_user(request)
+            return 'team_admin' in user.get('roles', [])
+        except Exception:
+            return False
+
+
+def _resolve_team_context(keycloak_admin, user_id):
+    """Returns (team_id, member_ids: set[str]) for the team admin's team."""
+    user_groups = keycloak_admin.get_user_groups(user_id)
+    team_stub = next(
+        (g for g in user_groups if g.get('path', '').count('/') > 1), None
+    )
+    if not team_stub:
+        return None, set()
+    team_id = team_stub['id']
+    member_ids = {str(m['id']) for m in keycloak_admin.get_group_members(team_id)}
+    member_ids.add(str(user_id))
+    return team_id, member_ids
+
+
+class TeamDashboardStatsView(APIView):
+    permission_classes = [IsTeamAdmin]
+
+    def get(self, request):
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            keycloak_admin = get_keycloak_admin()
+            team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
+
+            if not team_id:
+                return Response({'error': 'No team found for this user'}, status=status.HTTP_404_NOT_FOUND)
+
+            try:
+                member_uuids = [UUID(m) for m in member_ids]
+            except Exception:
+                member_uuids = []
+
+            pipeline_count = Pipeline.objects.filter(owner_id__in=member_uuids).count()
+            data_product_count = DataProduct.objects.filter(
+                team__contains={"id": team_id}
+            ).count()
+
+            try:
+                created_dc_ids = set(AuditLog.objects.filter(
+                    event_type='DATA_CONTRACT_CREATED',
+                    user_id__in=member_uuids,
+                ).values_list('resource_id', flat=True))
+                deleted_dc_ids = set(AuditLog.objects.filter(
+                    event_type='DATA_CONTRACT_DELETED',
+                    user_id__in=member_uuids,
+                ).values_list('resource_id', flat=True))
+                data_contract_count = len(created_dc_ids - deleted_dc_ids)
+            except Exception:
+                data_contract_count = 0
+
+            pending_access_requests = AccessRequest.objects.filter(
+                resource_team=team_id, status='PENDING'
+            ).count()
+
+            pending_invitations = UserInvitation.objects.filter(
+                target_id=team_id,
+                invited_role='standard_user',
+                status=UserInvitation.STATUS_PENDING,
+            ).count()
+
+            try:
+                seven_days_ago = timezone.now() - timedelta(days=7)
+                pipeline_failures = Pipeline.objects.filter(
+                    owner_id__in=member_uuids,
+                    updated_at__gte=seven_days_ago,
+                    check_status='error',
+                ).count()
+            except Exception:
+                pipeline_failures = 0
+
+            try:
+                team_dp_ids = list(DataProduct.objects.filter(
+                    team__contains={"id": team_id}
+                ).values_list('id', flat=True))
+                products_with_errors = ValidationResult.objects.filter(
+                    data_product_id__in=team_dp_ids,
+                    result='failed',
+                ).values('data_product_id').distinct().count()
+            except Exception:
+                products_with_errors = 0
+
+            inbound_requests = AccessRequest.objects.filter(resource_team=team_id).count()
+            outbound_requests = AccessRequest.objects.filter(requester_team=team_id).count()
+            team_member_count = len(member_ids)
+
+            return Response({
+                'pipeline_count': pipeline_count,
+                'data_product_count': data_product_count,
+                'data_contract_count': data_contract_count,
+                'pending_access_requests': pending_access_requests,
+                'pending_invitations': pending_invitations,
+                'pipeline_failures': pipeline_failures,
+                'products_with_errors': products_with_errors,
+                'inbound_requests': inbound_requests,
+                'outbound_requests': outbound_requests,
+                'team_member_count': team_member_count,
+            })
+        except Exception as e:
+            logger.error(f"TeamDashboardStatsView error: {e}")
+            return Response({'error': 'Failed to fetch team dashboard stats'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class TeamDashboardMonthlyStatsView(APIView):
+    permission_classes = [IsTeamAdmin]
+
+    def get(self, request):
+        try:
+            months_count = min(int(request.query_params.get('months', 12)), 24)
+        except (ValueError, TypeError):
+            months_count = 12
+
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        today = date.today()
+        month_keys = []
+        y, m = today.year, today.month
+        for _ in range(months_count):
+            month_keys.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        month_keys.reverse()
+
+        try:
+            keycloak_admin = get_keycloak_admin()
+            team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
+            if not team_id:
+                return Response({'error': 'No team found for this user'}, status=status.HTTP_404_NOT_FOUND)
+            try:
+                member_uuids = [UUID(mid) for mid in member_ids]
+            except Exception:
+                member_uuids = []
+        except Exception as e:
+            logger.error(f"TeamDashboardMonthlyStatsView setup error: {e}")
+            return Response({'error': 'Failed to fetch team monthly stats'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        pipeline_values = []
+        product_values = []
+        contract_values = []
+        month_labels = []
+
+        for (yr, mo) in month_keys:
+            month_labels.append(f"{yr}-{mo:02d}")
+            end_of_month = date(yr, mo, monthrange(yr, mo)[1])
+            end_dt = timezone.make_aware(
+                timezone.datetime(end_of_month.year, end_of_month.month, end_of_month.day, 23, 59, 59)
+            )
+
+            pipeline_count = Pipeline.objects.filter(
+                owner_id__in=member_uuids,
+                created__lte=end_dt,
+            ).count()
+            pipeline_values.append(pipeline_count)
+
+            dp_created = AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_CREATED',
+                user_id__in=member_uuids,
+                timestamp__lte=end_dt,
+            ).count()
+            dp_deleted = AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_DELETED',
+                user_id__in=member_uuids,
+                timestamp__lte=end_dt,
+            ).count()
+            product_values.append(max(0, dp_created - dp_deleted))
+
+            dc_created = AuditLog.objects.filter(
+                event_type='DATA_CONTRACT_CREATED',
+                user_id__in=member_uuids,
+                timestamp__lte=end_dt,
+            ).count()
+            dc_deleted = AuditLog.objects.filter(
+                event_type='DATA_CONTRACT_DELETED',
+                user_id__in=member_uuids,
+                timestamp__lte=end_dt,
+            ).count()
+            contract_values.append(max(0, dc_created - dc_deleted))
+
+        return Response({
+            'months': month_labels,
+            'series': {
+                'pipeline_runs': pipeline_values,
+                'products': product_values,
+                'contracts': contract_values,
+            },
+        })
+
+
+class TeamDashboardRecentActivityView(APIView):
+    permission_classes = [IsTeamAdmin]
+
+    def get(self, request):
+        try:
+            limit = min(int(request.query_params.get('limit', 8)), 50)
+        except (ValueError, TypeError):
+            limit = 8
+
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            keycloak_admin = get_keycloak_admin()
+            team_id, member_ids = _resolve_team_context(keycloak_admin, user_id)
+
+            if not team_id:
+                return Response({'activities': []})
+        except Exception as e:
+            logger.error(f"TeamDashboardRecentActivityView setup error: {e}")
+            return Response({'error': 'Failed to fetch recent activity'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        logs = list(AuditLog.objects.filter(user_id__in=member_ids).order_by('-timestamp')[:limit])
+
+        team_user_profiles = {}
+        team_unique_ids = {str(log.user_id) for log in logs}
+        if team_unique_ids:
+            try:
+                for uid in team_unique_ids:
+                    try:
+                        profile = keycloak_admin.get_user(uid)
+                        first = profile.get('firstName', '')
+                        last = profile.get('lastName', '')
+                        team_user_profiles[uid] = {
+                            'name': f"{first} {last}".strip() or profile.get('username', uid),
+                            'email': profile.get('email', ''),
+                        }
+                    except Exception:
+                        team_user_profiles[uid] = {'name': uid, 'email': ''}
+            except Exception as e:
+                logger.warning(f"Keycloak user batch resolve failed: {e}")
+
+        team_activities = []
+        for log in logs:
+            uid = str(log.user_id)
+            profile = team_user_profiles.get(uid, {'name': uid, 'email': ''})
+            meta = log.metadata or {}
+            resource_name = (
+                meta.get('data_product_name')
+                or meta.get('organization_name')
+                or meta.get('pipeline_name')
+                or meta.get('resource_name')
+                or meta.get('email')
+                or ''
+            )
+            team_activities.append({
+                'id': str(log.id),
+                'event_type': log.event_type,
+                'user_name': profile['name'],
+                'user_email': profile['email'],
+                'resource_type': log.resource_type,
+                'resource_name': resource_name,
+                'timestamp': log.timestamp.isoformat(),
+                'metadata': meta,
+            })
+
+        return Response({'activities': team_activities})
+
+
+class TeamInboundAccessRequestsView(APIView):
+    permission_classes = [IsTeamAdmin]
+
+    def get(self, request):
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            keycloak_admin = get_keycloak_admin()
+            team_id, _ = _resolve_team_context(keycloak_admin, user_id)
+
+            if not team_id:
+                return Response({'requests': []})
+
+            qs = list(AccessRequest.objects.filter(
+                resource_team=team_id
+            ).order_by('-created_at')[:20])
+
+            requester_profiles = {}
+            for req in qs:
+                uid = req.requester
+                if uid and uid not in requester_profiles:
+                    try:
+                        profile = keycloak_admin.get_user(uid)
+                        first = profile.get('firstName', '')
+                        last = profile.get('lastName', '')
+                        requester_profiles[uid] = {
+                            'name': f"{first} {last}".strip() or profile.get('username', uid),
+                            'email': profile.get('email', uid),
+                        }
+                    except Exception:
+                        requester_profiles[uid] = {'name': uid, 'email': uid}
+
+            result = []
+            for req in qs:
+                profile = requester_profiles.get(req.requester, {'name': req.requester, 'email': req.requester})
+                result.append({
+                    'id': str(req.id),
+                    'requester': profile['email'],
+                    'requester_name': profile['name'],
+                    'resource_name': req.resource_name,
+                    'requester_team_name': req.requester_team_name or '',
+                    'status': req.status,
+                    'created_at': req.created_at.isoformat(),
+                })
+
+            return Response({'requests': result})
+        except Exception as e:
+            logger.error(f"TeamInboundAccessRequestsView error: {e}")
+            return Response({'error': 'Failed to fetch inbound access requests'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class IsAuthenticatedUser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        try:
+            user = get_current_user(request)
+            return bool(user)
+        except Exception:
+            return False
+
+
+class UserDashboardStatsView(APIView):
+    permission_classes = [IsAuthenticatedUser]
+
+    def get(self, request):
+        try:
+            user_id = retrieve_current_user_id(request)
+            if not user_id:
+                return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+            user_uuid = UUID(user_id)
+            user_id_str = str(user_id)
+
+            created_dp_ids = set(AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_CREATED', user_id=user_uuid
+            ).values_list('resource_id', flat=True))
+            deleted_dp_ids = set(AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_DELETED', user_id=user_uuid
+            ).values_list('resource_id', flat=True))
+            my_data_products = len(created_dp_ids - deleted_dp_ids)
+
+            active_pipelines = Pipeline.objects.filter(owner_id=user_uuid).count()
+            pending_requests = AccessRequest.objects.filter(requester=user_id_str, status='PENDING').count()
+            access_granted = AccessRequest.objects.filter(requester=user_id_str, status='APPROVED').count()
+            requests_declined = AccessRequest.objects.filter(requester=user_id_str, status='DENIED').count()
+            products_in_hub = DataProduct.objects.count()
+
+            return Response({
+                'my_data_products': my_data_products,
+                'products_can_access': access_granted,
+                'pending_access_requests': pending_requests,
+                'active_pipelines': active_pipelines,
+                'access_granted': access_granted,
+                'requests_declined': requests_declined,
+                'products_in_hub': products_in_hub,
+            })
+        except Exception as e:
+            logger.error(f"UserDashboardStatsView error: {e}")
+            return Response({'error': 'Failed to fetch user dashboard stats'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class UserDashboardMonthlyStatsView(APIView):
+    permission_classes = [IsAuthenticatedUser]
+
+    def get(self, request):
+        try:
+            months_count = min(int(request.query_params.get('months', 12)), 24)
+        except (ValueError, TypeError):
+            months_count = 12
+
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            user_uuid = UUID(user_id)
+            user_id_str = str(user_id)
+        except Exception as e:
+            logger.error(f"UserDashboardMonthlyStatsView UUID error: {e}")
+            return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        today = date.today()
+        month_keys = []
+        y, m = today.year, today.month
+        for _ in range(months_count):
+            month_keys.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        month_keys.reverse()
+
+        product_values = []
+        pipeline_values = []
+        request_values = []
+        month_labels = []
+
+        for (yr, mo) in month_keys:
+            month_labels.append(f"{yr}-{mo:02d}")
+            end_of_month = date(yr, mo, monthrange(yr, mo)[1])
+            end_dt = timezone.make_aware(
+                timezone.datetime(end_of_month.year, end_of_month.month, end_of_month.day, 23, 59, 59)
+            )
+
+            dp_created = AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_CREATED',
+                user_id=user_uuid,
+                timestamp__lte=end_dt,
+            ).count()
+            dp_deleted = AuditLog.objects.filter(
+                event_type='DATA_PRODUCT_DELETED',
+                user_id=user_uuid,
+                timestamp__lte=end_dt,
+            ).count()
+            product_values.append(max(0, dp_created - dp_deleted))
+
+            pipeline_count = Pipeline.objects.filter(
+                owner_id=user_uuid,
+                created__lte=end_dt,
+            ).count()
+            pipeline_values.append(pipeline_count)
+
+            requests_count = AccessRequest.objects.filter(
+                requester=user_id_str,
+                created_at__lte=end_dt,
+            ).count()
+            request_values.append(requests_count)
+
+        return Response({
+            'months': month_labels,
+            'series': {
+                'my_products': product_values,
+                'pipeline_runs': pipeline_values,
+                'requests_sent': request_values,
+            },
+        })
+
+
+class UserDashboardRecentActivityView(APIView):
+    permission_classes = [IsAuthenticatedUser]
+
+    def get(self, request):
+        try:
+            limit = min(int(request.query_params.get('limit', 8)), 50)
+        except (ValueError, TypeError):
+            limit = 8
+
+        user_id = retrieve_current_user_id(request)
+        if not user_id:
+            return Response({'error': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        try:
+            user_uuid = UUID(user_id)
+        except Exception as e:
+            logger.error(f"UserDashboardRecentActivityView UUID error: {e}")
+            return Response({'error': 'Invalid user ID'}, status=status.HTTP_400_BAD_REQUEST)
+
+        logs = list(AuditLog.objects.filter(user_id=user_uuid).order_by('-timestamp')[:limit])
+
+        user_profile = {'name': str(user_id), 'email': ''}
+        if logs:
+            try:
+                keycloak_admin = get_keycloak_admin()
+                profile = keycloak_admin.get_user(str(user_id))
+                first = profile.get('firstName', '')
+                last = profile.get('lastName', '')
+                user_profile = {
+                    'name': f"{first} {last}".strip() or profile.get('username', str(user_id)),
+                    'email': profile.get('email', ''),
+                }
+            except Exception:
+                pass
+
+        activities = []
+        for log in logs:
+            meta = log.metadata or {}
+            resource_name = (
+                meta.get('data_product_name')
+                or meta.get('organization_name')
+                or meta.get('pipeline_name')
+                or meta.get('resource_name')
+                or meta.get('email')
+                or ''
+            )
+            activities.append({
+                'id': str(log.id),
+                'event_type': log.event_type,
+                'user_name': user_profile['name'],
+                'user_email': user_profile['email'],
                 'resource_type': log.resource_type,
                 'resource_name': resource_name,
                 'timestamp': log.timestamp.isoformat(),

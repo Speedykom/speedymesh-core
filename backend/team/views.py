@@ -5,6 +5,7 @@ from rest_framework import status
 from keycloak import KeycloakOpenIDConnection
 from utils.keycloak_auth import get_keycloak_admin, retrieve_current_user_id, get_current_user_teams, get_all_teams_admins
 from utils.policy_team_manager import can_remove_from_group
+from utils.audit_logger import audit_logger
 from django.http import JsonResponse
 from keycloak.exceptions import KeycloakPostError
 from utils.generators import get_random_secret
@@ -124,58 +125,65 @@ class TeamsView(APIView):
     )
     def post(self, request):
         try:
-            if 'team_admin_id' not in request.data and 'team_name' not in request.data and 'organization_name' not in request.data:
-                return JsonResponse({"error": "missing required fields (team admin id or team name or organization name)"}, status=400)
-            
-            team_admin_id = request.data['team_admin_id']
-            team_name = request.data['team_name']
-            organization_name = request.data['organization_name']
-            
-            if not team_name or len(team_name) < 3:
+            team_name = request.data.get('team_name', '').strip()
+            organization_name = request.data.get('organization_name', '').strip()
+            team_admin_id = request.data.get('team_admin_id', '').strip() or None
+
+            if not team_name or not organization_name:
+                return JsonResponse({"error": "missing required fields (team_name and organization_name)"}, status=400)
+
+            if len(team_name) < 3:
                 return JsonResponse({"error": "team name not given or too short"}, status=400)
 
             admin = get_keycloak_admin()
-            try:
-                user = admin.get_user(team_admin_id)
-            except Exception:
-                return JsonResponse({"error": "invalid team_admin_id, user not found."}, status=400)
-            
-            user_teams = admin.get_user_groups(user_id=team_admin_id)
-            
-            for user_team in user_teams:
-                team = admin.get_group(group_id=user_team["id"])
-                if team["attributes"]:
-                    if team["attributes"]["team_admin"][3] == team_admin_id:
-                        return JsonResponse({"error": "user has already a team"}, status=400)
-                    else:
-                        continue
+
+            if team_admin_id:
+                try:
+                    user = admin.get_user(team_admin_id)
+                except Exception:
+                    return JsonResponse({"error": "invalid team_admin_id, user not found."}, status=400)
+
+                user_teams = admin.get_user_groups(user_id=team_admin_id)
+                for user_team in user_teams:
+                    team = admin.get_group(group_id=user_team["id"])
+                    if team["attributes"]:
+                        if team["attributes"]["team_admin"][3] == team_admin_id:
+                            return JsonResponse({"error": "user has already a team"}, status=400)
+                        else:
+                            continue
 
             organization = admin.get_group_by_path(f"/{organization_name}")
-            
-            extra_attributes = {
-                "team_admin": [f"{user['firstName']} {user['lastName']}", user['username'], user['email'], user['id']],
-            }
 
-            payload = {
-                "name": team_name
-            }
-
+            payload = {"name": team_name}
             new_group_id = admin.create_group(payload=payload, parent=organization['id'])
-
             new_group_details = admin.get_group(new_group_id)
 
-            if 'attributes' not in new_group_details:
-                new_group_details['attributes'] = {}
+            if team_admin_id:
+                if 'attributes' not in new_group_details:
+                    new_group_details['attributes'] = {}
+                new_group_details['attributes']['team_admin'] = [
+                    f"{user['firstName']} {user['lastName']}",
+                    user['username'],
+                    user['email'],
+                    user['id'],
+                ]
+                admin.group_user_add(user_id=team_admin_id, group_id=new_group_id)
+                admin.update_group(group_id=new_group_id, payload=new_group_details)
+                new_group_details = admin.get_group(new_group_id)
 
-            new_group_details['attributes'].update(extra_attributes)
-            admin.group_user_add(user_id=team_admin_id, group_id=new_group_id)
+            audit_logger.log_event(
+                event_type='TEAM_CREATED',
+                resource_type='team',
+                resource_id=new_group_id,
+                request=request,
+                metadata={
+                    'team_name': team_name,
+                    'organization_id': str(organization['id']),
+                },
+            )
 
-            admin.update_group(group_id=new_group_id, payload=new_group_details)
+            return JsonResponse({"id": new_group_id, "created_group": new_group_details}, status=200)
 
-            updated_group_details = admin.get_group(new_group_id)
-
-            return JsonResponse({"created_group": updated_group_details}, status=200)
-        
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)
 

@@ -22,7 +22,7 @@ function TeamViewOfTeamAdmin() {
   });
 
   useEffect(() => {
-    if (sidebar.addMember || sidebar.editTeamMember) {
+    if (sidebar.editTeamMember) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -31,7 +31,7 @@ function TeamViewOfTeamAdmin() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [sidebar.addMember, sidebar.editTeamMember]);
+  }, [sidebar.editTeamMember]);
 
   const closeSidebar = () => {
     setSidebar((prevState) => ({
@@ -45,19 +45,12 @@ function TeamViewOfTeamAdmin() {
   return (
     <Layout>
       <TopBar route="" />
-      <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
-          sidebar.addMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
-        }`}
-      >
-        <div className="h-full overflow-y-auto">
-          <AddTeamMember
-            id={data?.team.id ?? ''}
-            closeSidebar={closeSidebar}
-            sidebar={sidebar.addMember}
-          />
-        </div>
-      </div>
+
+      <AddTeamMember
+        isOpen={sidebar.addMember}
+        onClose={closeSidebar}
+        id={data?.team.id ?? ''}
+      />
 
       <div
         className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
@@ -69,7 +62,7 @@ function TeamViewOfTeamAdmin() {
         </div>
       </div>
 
-      {(sidebar.addMember || sidebar.editTeamMember) && (
+      {sidebar.editTeamMember && (
         <div
           onClick={() =>
             setSidebar(() => ({

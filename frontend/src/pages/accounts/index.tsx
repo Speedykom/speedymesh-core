@@ -585,10 +585,12 @@ function InviteUserModal({
         const result = await createOrganization({
           body: { name: pendingOrgName },
         }).unwrap();
-
-        // Backend returns HTTP 200 with { error: "..." } for duplicates
-        if (result.error) {
-          // Drop back to the create form; real-time validation will show the error
+        resolvedTargetId = result.id;
+      } catch (err: any) {
+        const isDuplicate =
+          err?.status === 409 ||
+          err?.data?.error?.toLowerCase().includes('already exists');
+        if (isDuplicate) {
           setPendingOrgName('');
           setTargetId('');
           setNewOrgName(pendingOrgName);
@@ -596,9 +598,6 @@ function InviteUserModal({
           setIsCreatingOrg(false);
           return;
         }
-
-        resolvedTargetId = result.id;
-      } catch (err: any) {
         setOrgError(t('usersView.inviteModal.errorOrgCreate'));
         setIsCreatingOrg(false);
         return;

@@ -134,7 +134,7 @@ class OrganizationsView(APIView):
         except KeycloakPostError as e:
             if e.response_code == 409:
                 error_message = f"organization '{org_name}' already exists."
-                return JsonResponse({"error": error_message})
+                return JsonResponse({"error": error_message}, status=409)
             return JsonResponse({"error": "An unexpected error occurred while creating the organization"}, status=500)
 
         if admin_id:

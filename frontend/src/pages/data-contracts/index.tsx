@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/ui/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';

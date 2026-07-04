@@ -1,5 +1,5 @@
 import Layout from '@/common/components/layout/Layout';
-import { Unauthorized } from '@/common/components/ui/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import { UserList } from '@/modules/user/views/List';
 import { usePermission } from '@/common/hooks/use-permission';
 import TopBar from '@/common/components/layout/TopBar';

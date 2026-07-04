@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
-import { Unauthorized } from '@/common/components/ui/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,

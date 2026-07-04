@@ -1,4 +1,4 @@
-import { Unauthorized } from '@/common/components/ui/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import Layout from '@/common/components/layout/Layout';
 import BackupDagList from '@/modules/backup/views/list';
 import { useTranslation } from 'react-i18next';

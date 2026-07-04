@@ -7,7 +7,7 @@ import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
 import { useGetUserRolesQuery } from '@/modules/user/user';
-import { Unauthorized } from '@/common/components/ui/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import {
   useGetDashboardStatsQuery,
   useGetDashboardMonthlyQuery,

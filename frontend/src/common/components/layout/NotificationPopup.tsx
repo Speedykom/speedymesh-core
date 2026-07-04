@@ -7,8 +7,8 @@ import {
   useMarkReadMutation,
   useMarkAllReadMutation,
   useClearMutation,
-} from '../redux/notificationsApi';
-import { getNotificationTargetHref } from '../constants/notificationTargets';
+} from '../../redux/notificationsApi';
+import { getNotificationTargetHref } from '../../constants/notificationTargets';
 
 interface Notification {
   id: string;

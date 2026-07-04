@@ -20,7 +20,7 @@ import {
 } from '@/modules/auth/auth';
 import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
 import { toast } from 'react-toastify';
-import NotificationPopup from '../NotificationPopup';
+import NotificationPopup from './NotificationPopup';
 import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,

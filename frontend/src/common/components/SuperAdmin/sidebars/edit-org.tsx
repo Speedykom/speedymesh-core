@@ -60,7 +60,7 @@ export default function EditOrgSidebar({
       setOrganizationName(data.organization_name);
     }
     if (data?.organization_admin) {
-      setSearchQuery(data?.organization_admin?.[0]?.username);
+      setSearchQuery(data?.organization_admin?.[0]?.username ?? '');
       setSelectedUserId(data?.organization_admin?.[0]?.id);
     }
   }, [data, sidebar]);

@@ -486,7 +486,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   return (
     <Drawer
-      createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={handleOnClose}
       title={

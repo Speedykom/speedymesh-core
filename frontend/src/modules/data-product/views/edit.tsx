@@ -278,7 +278,6 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
 
   return (
     <Drawer
-      createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={handleOnClose}
       title={t('createProduct.editDataTitle')}

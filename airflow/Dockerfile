@@ -10,8 +10,6 @@ RUN pip install --no-cache-dir \
     clickhouse-driver \
     airflow-clickhouse-plugin \
     "airflow-clickhouse-plugin[common.sql]"
-RUN airflow db upgrade
-
 
 CMD ["webserver"]
 

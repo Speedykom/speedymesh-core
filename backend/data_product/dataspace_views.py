@@ -538,9 +538,11 @@ class DataspaceTransferRequestView(APIView):
             .filter(idempotency_key=idem_key).first()
         )
         if existing is not None:
+            existing_asset_id = existing.publication.asset_id if existing.publication else None
             if (existing.agreement_id != agreement_id
                     or existing.consumer_did != consumer_did
-                    or existing.data_plane != data_plane):
+                    or existing.data_plane != data_plane
+                    or existing_asset_id != asset_id):
                 return _problem(
                     409, "idempotency-conflict", "Idempotency conflict",
                     "Idempotency-Key already used with different transfer parameters.",

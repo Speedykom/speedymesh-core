@@ -477,6 +477,11 @@ class DataspaceTransferRequestView(APIView):
         data_plane = data.get("data_plane")
         target = data.get("target")
         options = data.get("options") or {}
+        if not isinstance(options, dict):
+            return _problem(
+                422, "invalid-request", "Invalid transfer request",
+                "options must be an object.", request, instance,
+            )
 
         missing = [
             f for f, v in [

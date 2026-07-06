@@ -57,7 +57,7 @@
     "successNotif": "Request Sent Succefully",
     "team": "Team",
     "teamDesc": "Request access for everybody in your domain team",
-    "teamHit": "Select your team that needs access to the data.",
+    "teamHit": "You are requesting access on behalf of your team. Once approved, all members of your team will gain access to this data.",
     "teamPlaceholder": "Select your team",
     "user": "User"
   },

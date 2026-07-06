@@ -529,6 +529,11 @@ class DataspaceTransferRequestView(APIView):
             )
         endpoint = target.get("endpoint")
         if endpoint:
+            if not isinstance(endpoint, str):
+                return _problem(
+                    422, "invalid-target", "Invalid transfer target",
+                    "target.endpoint must be a string.", request, instance,
+                )
             try:
                 _validate_url(endpoint)
             except DjangoValidationError:

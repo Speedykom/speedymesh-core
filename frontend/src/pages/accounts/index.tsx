@@ -480,12 +480,24 @@ function InviteUserModal({
   const { data: currentUserTeamsRaw } = useGetCurrentUserTeamsQuery();
 
   // orgs without any admin — used by super_admin inviting org_admin
+  // also temporarily injects a newly created org (by targetId + pendingOrgName) while
+  // RTK Query hasn't refetched yet, preventing a blank dropdown after org creation succeeds
+  // but invitation fails
   const orgsWithoutAdmin = useMemo<SelectOption[]>(() => {
     const all = (orgsRaw as any)?.organizations ?? [];
-    return all
+    const list = all
       .filter((o: any) => !o.organization_admin)
       .map((o: any) => ({ value: o.id, label: o.name }));
-  }, [orgsRaw]);
+    if (
+      targetId &&
+      targetId !== '__new_org__' &&
+      pendingOrgName &&
+      !list.some((o: any) => o.value === targetId)
+    ) {
+      list.push({ value: targetId, label: pendingOrgName });
+    }
+    return list;
+  }, [orgsRaw, targetId, pendingOrgName]);
 
   const orgNameTaken = useMemo(() => {
     const trimmed = newOrgName.trim().toLowerCase();
@@ -586,6 +598,7 @@ function InviteUserModal({
           body: { name: pendingOrgName },
         }).unwrap();
         resolvedTargetId = result.id;
+        setTargetId(result.id);
       } catch (err: any) {
         const isDuplicate =
           err?.status === 409 ||

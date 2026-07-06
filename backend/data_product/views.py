@@ -46,6 +46,7 @@ from utils.keycloak_auth import (
     user_has_dp_permission,
     get_user_dp_permissions,
     get_current_user,
+    get_current_user_id,
     get_keycloak_admin,
     get_team_admins,
     list_users_with_roles_on_data_product,
@@ -260,13 +261,16 @@ class DataProductViewSet(ViewSet):
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         page_number = request.GET.get("page", 1)
-        listing_filter = request.GET.get("filter", "all")
+        listing_filter = request.GET.get("filter", "all").lower()
         tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
         tags_param = request.GET.get("tags", "")
         tags = tags_param.split(",") if tags_param else []
-        authorized_data_products = get_user_dp_permissions(request)
-        authorized_ids = [dataproduct.id for dataproduct in authorized_data_products]
+        authorized_ids = list(
+            DataProduct.objects.filter(
+                team__members__contains=[{"id": str(current_user["id"])}]
+            ).values_list("id", flat=True)
+        )
         if listing_filter == "all":
             # Include public and authorized "teamonly" DataProducts
             data_products = DataProduct.objects.filter(
@@ -1546,7 +1550,18 @@ class DataProductViewSet(ViewSet):
         """
         Get the list of data products the user has access to
         """
-        dps = [dp.to_dict() for dp in get_user_dp_permissions(request)]
+        user_id = get_current_user_id(request)
+        if not user_id:
+            return Response([], status=status.HTTP_200_OK)
+        all_scopes = [s.value for s in DataProductScope]
+        view_consume_scopes = [DataProductScope.VIEW.value, DataProductScope.CONSUME.value]
+        dps = []
+        for dp in DataProduct.objects.filter(team__members__contains=[{"id": user_id}]):
+            dps.append({"id": str(dp.id), "scopes": all_scopes})
+        owned_ids = {d["id"] for d in dps}
+        for dp in DataProduct.objects.filter(access_type="public"):
+            if str(dp.id) not in owned_ids:
+                dps.append({"id": str(dp.id), "scopes": view_consume_scopes})
         return Response(dps, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@tremor/react';
-import { useDisableUserMutation } from '../user';
 import { toast } from 'react-toastify';
+import { Ban } from 'lucide-react';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { useDisableUserMutation } from '../user';
 
 interface ModalProps {
   userId: string;
@@ -34,31 +35,19 @@ export const DisableUserModal = ({
       } else {
         toast.error(t('userModal.disable.userDisableError'));
       }
-    } finally {
-      onClose();
     }
   };
 
   return (
-    <div className="p-4">
-      <div className="mb-6">
-        <p className="mt-4 text-gray-500">
-          {t('userModal.disable.disableUserConfirmationMessage')}
-        </p>
-        <div className="mt-8 flex justify-end space-x-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            className="mr-2"
-          >
-            {t('buttons.cancel')}
-          </Button>
-          <Button variant="primary" color="orange" onClick={handleDisable}>
-            {t('buttons.disable')}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ConfirmationModal
+      variant="warning"
+      icon={<Ban className="w-6 h-6" />}
+      title={t('usersView.disableModal.title')}
+      message={t('userModal.disable.disableUserConfirmationMessage')}
+      confirmLabel={t('buttons.disable')}
+      cancelLabel={t('buttons.cancel')}
+      onConfirm={handleDisable}
+      onClose={onClose}
+    />
   );
 };

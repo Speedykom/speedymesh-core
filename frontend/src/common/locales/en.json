@@ -1389,18 +1389,23 @@
     "updateTeam": "Update Team",
     "userRequired": "A user must be selected"
   },
+  "createOrgModal": {
+    "successTitle": "Organization Created",
+    "successMessage": "The organization has been created successfully.",
+    "successMessageWithInvite": "The organization was created and an invitation has been sent to the administrator."
+  },
   "DeleteTeamSidebar": {
-    "deleteTeamSuccess": "Team deleted successfully",
-    "cancelButton": "Cancel",
+    "confirmDel": "Delete Team",
+    "textDel": "This will permanently delete this team and remove all of its members.",
     "cannotUndo": "This action cannot be undone.",
-    "confirmDel": "Delete Organization",
-    "confirmWord": "confirm",
-    "deleteButton": "Delete",
-    "deleteTeamError": "Failed to delete organization.",
-    "nameMismatch": "The name does not match.",
-    "textDel": "You are about to permanently delete this organization and all of its data.",
-    "toConfirm": "to proceed.",
-    "typeToConfirm": "Type"
+    "typeToConfirm": "Please type",
+    "toConfirm": "to confirm.",
+    "confirmWord": "delete",
+    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
+    "cancelButton": "Cancel",
+    "deleteButton": "Delete Team",
+    "deleteTeamSuccess": "Team deleted successfully",
+    "deleteTeamError": "Failed to delete team. Please try again."
   },
   "errors": {
     "accessTypeRequired": "Access type is required",

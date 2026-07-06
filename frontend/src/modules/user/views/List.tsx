@@ -17,7 +17,6 @@ import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
 import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
-import { Dialog } from '@headlessui/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -647,55 +646,27 @@ export const UserList = () => {
         </Card>
       </div>
 
-      <Dialog
-        open={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        className="relative z-[10000]"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <DeleteUserModal
-              userId={selectedUserId || ''}
-              onClose={() => setIsDeleteModalOpen(false)}
-              onSuccess={() => handleSuccess('delete')}
-            />
-          </Dialog.Panel>
-        </div>
-      </Dialog>
-      <Dialog
-        open={isDisableModalOpen}
-        onClose={() => setIsDisableModalOpen(false)}
-        className="relative z-[10000]"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <DisableUserModal
-              userId={selectedUserId || ''}
-              onClose={() => setIsDisableModalOpen(false)}
-              onSuccess={() => handleSuccess('disable')}
-            />
-          </Dialog.Panel>
-        </div>
-      </Dialog>
-
-      <Dialog
-        open={isEnableModalOpen}
-        onClose={() => setIsEnableModalOpen(false)}
-        className="relative z-[10000]"
-      >
-        <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-4">
-          <Dialog.Panel className="mx-auto max-w-sm rounded bg-white p-6">
-            <EnableUserModal
-              userId={selectedUserId || ''}
-              onClose={() => setIsEnableModalOpen(false)}
-              onSuccess={() => handleSuccess('enable')}
-            />
-          </Dialog.Panel>
-        </div>
-      </Dialog>
+      {isDeleteModalOpen && (
+        <DeleteUserModal
+          userId={selectedUserId || ''}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onSuccess={() => handleSuccess('delete')}
+        />
+      )}
+      {isDisableModalOpen && (
+        <DisableUserModal
+          userId={selectedUserId || ''}
+          onClose={() => setIsDisableModalOpen(false)}
+          onSuccess={() => handleSuccess('disable')}
+        />
+      )}
+      {isEnableModalOpen && (
+        <EnableUserModal
+          userId={selectedUserId || ''}
+          onClose={() => setIsEnableModalOpen(false)}
+          onSuccess={() => handleSuccess('enable')}
+        />
+      )}
     </div>
   );
 };

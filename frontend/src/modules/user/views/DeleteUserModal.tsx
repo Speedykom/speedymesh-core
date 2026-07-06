@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@tremor/react';
-import { useDeleteUserPermanentlyMutation } from '../user';
 import { toast } from 'react-toastify';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { useDeleteUserPermanentlyMutation } from '../user';
 
 interface ModalProps {
   userId: string;
@@ -31,31 +31,18 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
       } else {
         toast.error(t('userModal.delete.userDeletionError'));
       }
-    } finally {
-      onClose();
     }
   };
 
   return (
-    <div className="p-4">
-      <div className="mb-6">
-        <p className="mt-4 text-gray-500">
-          {t('userModal.delete.deleteUserConfirmationMessage')}
-        </p>
-        <div className="mt-8 flex justify-end space-x-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            className="mr-2"
-          >
-            {t('buttons.cancel')}
-          </Button>
-          <Button variant="primary" color="red" onClick={handleDelete}>
-            {t('buttons.delete')}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ConfirmationModal
+      variant="danger"
+      title={t('usersView.deleteModal.title')}
+      message={t('userModal.delete.deleteUserConfirmationMessage')}
+      confirmLabel={t('buttons.delete')}
+      cancelLabel={t('buttons.cancel')}
+      onConfirm={handleDelete}
+      onClose={onClose}
+    />
   );
 };

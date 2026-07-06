@@ -1389,18 +1389,23 @@
     "updateTeam": "Mettre à jour l'équipe",
     "userRequired": "Un utilisateur doit être sélectionné"
   },
+  "createOrgModal": {
+    "successTitle": "Organisation créée",
+    "successMessage": "L'organisation a été créée avec succès.",
+    "successMessageWithInvite": "L'organisation a été créée et une invitation a été envoyée à l'administrateur."
+  },
   "DeleteTeamSidebar": {
-    "deleteTeamSuccess": "Équipe supprimée avec succès",
-    "cancelButton": "Annuler",
+    "confirmDel": "Supprimer l'équipe",
+    "textDel": "Cette action supprimera définitivement cette équipe et retirera tous ses membres.",
     "cannotUndo": "Cette action est irréversible.",
-    "confirmDel": "Supprimer l'organisation",
-    "confirmWord": "confirmer",
-    "deleteButton": "Supprimer",
-    "deleteTeamError": "Échec de la suppression de l'organisation.",
-    "nameMismatch": "Le nom ne correspond pas.",
-    "textDel": "Vous êtes sur le point de supprimer définitivement cette organisation et toutes ses données.",
-    "toConfirm": "pour continuer.",
-    "typeToConfirm": "Tapez"
+    "typeToConfirm": "Veuillez saisir",
+    "toConfirm": "pour confirmer.",
+    "confirmWord": "supprimer",
+    "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation.",
+    "cancelButton": "Annuler",
+    "deleteButton": "Supprimer l'équipe",
+    "deleteTeamSuccess": "Équipe supprimée avec succès",
+    "deleteTeamError": "Échec de la suppression de l'équipe. Veuillez réessayer."
   },
   "errors": {
     "accessTypeRequired": "Type d'accès est requis",

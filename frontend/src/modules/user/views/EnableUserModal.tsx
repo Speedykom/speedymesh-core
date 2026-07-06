@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@tremor/react';
-import { useEnableUserMutation } from '../user';
 import { toast } from 'react-toastify';
+import { UserCheck } from 'lucide-react';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import { useEnableUserMutation } from '../user';
 
 interface ModalProps {
   userId: string;
@@ -20,31 +21,19 @@ export const EnableUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
       onSuccess?.();
     } catch (error) {
       toast.error(t('userModal.enable.userEnableError'));
-    } finally {
-      onClose();
     }
   };
 
   return (
-    <div className="p-4">
-      <div className="mb-6">
-        <p className="mt-4 text-gray-500">
-          {t('userModal.enable.enableUserConfirmationMessage')}
-        </p>
-        <div className="mt-8 flex justify-end space-x-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            className="mr-2"
-          >
-            {t('buttons.cancel')}
-          </Button>
-          <Button variant="primary" color="green" onClick={handleEnable}>
-            {t('buttons.enable')}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ConfirmationModal
+      variant="success"
+      icon={<UserCheck className="w-6 h-6" />}
+      title={t('usersView.enableModal.title')}
+      message={t('userModal.enable.enableUserConfirmationMessage')}
+      confirmLabel={t('buttons.enable')}
+      cancelLabel={t('buttons.cancel')}
+      onConfirm={handleEnable}
+      onClose={onClose}
+    />
   );
 };

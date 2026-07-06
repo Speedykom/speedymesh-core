@@ -13,6 +13,7 @@ import {
   Building2,
   UsersRound,
   UserCog,
+  Globe,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -30,6 +31,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   '/speedymesh/tasks.png': FileText,
   '/speedymesh/flow.png': ChartColumn,
   '/speedymesh/user.png': Users,
+  '/speedymesh/catalog.png': Globe,
 };
 
 interface MenuProps {
@@ -60,6 +62,13 @@ export const MenuData = [
         href: '/charts',
         icon: '/speedymesh/chart.png',
         scope: 'chart:read',
+        requiresMembership: true,
+      },
+      {
+        title: 'dataCatalog',
+        href: '/data-catalog',
+        icon: '/speedymesh/catalog.png',
+        scope: 'data-product:read',
         requiresMembership: true,
       },
       {

@@ -524,7 +524,7 @@ class InvitationValidateView(APIView):
                 elif len(parts) == 1:
                     organization_name = parts[0]
             except Exception:
-                pass
+                logger.exception('Failed to fetch Keycloak group %s for invitation %s', invitation.target_id, invitation.id)
 
         return Response({
             'invited_email': invitation.invited_email,

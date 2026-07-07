@@ -345,7 +345,13 @@ class AssetPolicyView(APIView):
         # timestamp embedded in the proof block.
         etag = policy_etag(policy_doc)
 
-        if request.META.get("HTTP_IF_NONE_MATCH") == etag:
+        # GZipMiddleware (and upstream proxies) rewrite our strong ETag to a
+        # weak one (W/"..."), so strip the marker before comparing or 304
+        # revalidation would silently never match.
+        if_none_match = request.META.get("HTTP_IF_NONE_MATCH", "")
+        if if_none_match.startswith("W/"):
+            if_none_match = if_none_match[2:]
+        if if_none_match == etag:
             resp = HttpResponse(status=304)
             resp["ETag"] = etag
             resp["X-Request-Id"] = req_id

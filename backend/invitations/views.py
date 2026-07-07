@@ -21,8 +21,8 @@ from .serializers import UserInvitationSerializer
 logger = logging.getLogger(__name__)
 
 ROLE_INVITE_PERMISSIONS = {
-    'super_admin':['organization_admin', 'team_admin', 'standard_user'],
-    'organization_admin':['team_admin', 'standard_user'],
+    'super_admin': ['organization_admin'],
+    'organization_admin': ['team_admin'],
     'team_admin': ['standard_user'],
 }
 

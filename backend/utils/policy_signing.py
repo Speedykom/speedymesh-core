@@ -14,24 +14,36 @@ import hashlib
 import json
 import logging
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
 
-def _load_signing_key():
-    """Return a jwcrypto JWK from settings.DATASPACE_SIGNING_KEY_PEM, or None."""
+@lru_cache(maxsize=4)
+def _key_from_pem(pem: str):
+    """
+    Parse a PEM into a jwcrypto JWK. Cached by PEM value: parsing an RSA key is
+    CPU-heavy and the key is stable for the life of the process, so we parse it
+    once instead of on every request. Keyed on the PEM (rather than a bare flag)
+    so a rotated key is picked up correctly.
+    """
     from jwcrypto import jwk
 
-    pem = getattr(settings, "DATASPACE_SIGNING_KEY_PEM", "").strip()
-    if not pem:
-        return None
     try:
         return jwk.JWK.from_pem(pem.encode("utf-8"))
     except Exception:
         logger.exception("Failed to load DATASPACE_SIGNING_KEY_PEM — policies will be unsigned")
         return None
+
+
+def _load_signing_key():
+    """Return a jwcrypto JWK from settings.DATASPACE_SIGNING_KEY_PEM, or None."""
+    pem = getattr(settings, "DATASPACE_SIGNING_KEY_PEM", "").strip()
+    if not pem:
+        return None
+    return _key_from_pem(pem)
 
 
 def build_odrl_policy(publication) -> dict:

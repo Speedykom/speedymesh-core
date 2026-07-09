@@ -18,6 +18,7 @@ from drf_yasg.utils import swagger_auto_schema
 from minio.commonconfig import REPLACE, CopySource
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -602,7 +603,7 @@ class PipelineCheckNameView(APIView):
 
 
 class PipelineDetailView(APIView):
-    permission_classes = [DenySuperAdmin]
+    permission_classes = [IsAuthenticated, DenySuperAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "PUT": "pipeline:update",

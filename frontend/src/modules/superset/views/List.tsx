@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { ListDashboardCard } from './list/ListDashboardCard';
 import { Button } from '@tremor/react';
 import getConfig from 'next/config';
-import { useSearch } from '@/common/context/SearchContext';
+import { useSearch } from '@/common/contexts/SearchContext';
 import { useDebounce } from 'use-debounce';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';

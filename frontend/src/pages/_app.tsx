@@ -15,7 +15,7 @@ import { inter } from '@/lib/typography';
 import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { useEffect } from 'react';
 import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
-import { SearchProvider } from '@/common/context/SearchContext';
+import { SearchProvider } from '@/common/contexts/SearchContext';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions

@@ -33,7 +33,7 @@ import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
-import { useSearch } from '@/common/context/SearchContext';
+import { useSearch } from '@/common/contexts/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   DataProduct,

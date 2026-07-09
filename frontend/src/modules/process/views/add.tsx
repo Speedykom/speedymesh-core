@@ -1,6 +1,6 @@
 import React from 'react';
-import Drawer from '@/common/components/common/Drawer';
-import { schedule_intervals } from '@/common/utils/processs';
+import Drawer from '@/common/components/ui/Drawer';
+import { schedule_intervals } from '@/common/utils/process';
 import {
   Button,
   DatePicker,

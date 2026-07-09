@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
-import { useSearch } from '@/common/context/SearchContext';
+import { useSearch } from '@/common/contexts/SearchContext';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 
 const PAGE_SIZE = 6;

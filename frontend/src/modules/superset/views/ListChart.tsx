@@ -12,7 +12,7 @@ import { Button } from '@tremor/react';
 import 'react-datepicker/dist/react-datepicker.css';
 
 import { useGetChartsQuery } from '../superset';
-import { useSearch } from '@/common/context/SearchContext';
+import { useSearch } from '@/common/contexts/SearchContext';
 
 type ChartItem = {
   id: number;

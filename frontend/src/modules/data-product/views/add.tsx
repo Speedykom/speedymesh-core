@@ -28,12 +28,11 @@ import {
   Plus,
   Check,
   Search,
-  Sparkles,
   Zap,
   Target,
   Building,
 } from 'lucide-react';
-import Drawer from '../../../common/components/common/Drawer';
+import Drawer from '../../../common/components/ui/Drawer';
 import { useTranslation } from 'react-i18next';
 import {
   dataProductApi,
@@ -62,8 +61,7 @@ import {
   useListDomainsQuery,
 } from '../data-product';
 import TagDialog from './TagDialog';
-import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
-import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
+import SelectDataContract from '@/modules/data-product/components/SelectDataContract';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -484,12 +482,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const steps = [
     { number: 1, icon: Target },
     { number: 2, icon: Search },
-    { number: 3, icon: Sparkles },
   ];
 
   return (
     <Drawer
-      createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={handleOnClose}
       title={
@@ -542,30 +538,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   whileTap={{ scale: 0.98 }}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                   disabled={!selectedContractId}
-                  onClick={handleSubmit}
-                >
-                  <Check className="w-4 h-4" />
-                  <span>{t('createProduct.fin')}</span>
-                </motion.button>
-              </div>
-            </div>
-          )}
-          {currentPage === 31 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors duration-200 flex items-center space-x-2 text-sm"
-                  onClick={() => handlePageChange(2)}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>{t('createProduct.prev')}</span>
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
                   onClick={handleSubmit}
                 >
                   <Check className="w-4 h-4" />
@@ -1224,19 +1196,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   setSelectedContractId={setSelectedContractId}
                   setCurrentPage={setCurrentPage}
                 />
-              </motion.div>
-            )}
-
-            {currentPage === 31 && (
-              <motion.div
-                key="step3"
-                variants={stepVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                transition={{ duration: 0.3 }}
-              >
-                <CreateContractStep />
               </motion.div>
             )}
           </AnimatePresence>

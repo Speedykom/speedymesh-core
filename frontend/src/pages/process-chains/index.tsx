@@ -1,5 +1,5 @@
-import { Unauthorized } from '@/common/components/common/unauth';
-import Layout from '@/common/components/Dashboard/Layout';
+import { Unauthorized } from '@/common/components/ui/Unauth';
+import Layout from '@/common/components/layout/Layout';
 import { usePermission } from '@/common/hooks/use-permission';
 import ProcessChainList from '@/modules/process/views/list';
 import React from 'react';

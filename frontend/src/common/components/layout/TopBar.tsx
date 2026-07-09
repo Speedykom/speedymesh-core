@@ -18,9 +18,9 @@ import {
   useLogoutFromHopMutation,
   useLogoutMutation,
 } from '@/modules/auth/auth';
-import { selectSidebarExpanded } from '@/common/components/Dashboard/SidebarSlice';
+import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
 import { toast } from 'react-toastify';
-import NotificationPopup from '../NotificationPopup';
+import NotificationPopup from './NotificationPopup';
 import {
   useGetNotificationsQuery,
   useGetUnreadCountQuery,
@@ -32,7 +32,7 @@ import {
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
-import { useSearch } from '@/common/context/SearchContext';
+import { useSearch } from '@/common/contexts/SearchContext';
 
 interface LanguageOption {
   code: string;

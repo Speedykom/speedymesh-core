@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
-import GrowthChart, { ChartSeries } from './GrowthChart';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
+import GrowthChart, {
+  ChartSeries,
+} from '@/modules/home/components/GrowthChart';
 import { useGetUserRolesQuery } from '@/modules/user/user';
-import { Unauthorized } from '@/common/components/common/unauth';
+import { Unauthorized } from '@/common/components/ui/Unauth';
 import {
   useGetDashboardStatsQuery,
   useGetDashboardMonthlyQuery,

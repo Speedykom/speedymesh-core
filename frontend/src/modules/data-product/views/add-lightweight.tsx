@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ChevronLeft, Zap, Check } from 'lucide-react';
-import Modal from '../../../common/components/common/Modal';
+import Modal from '../../../common/components/ui/Modal';
 import { useTranslation } from 'react-i18next';
 import {
   useCheckDataProductNameQuery,

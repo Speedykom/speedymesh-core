@@ -10,7 +10,6 @@ interface DrawerProps {
   placement?: 'left' | 'right' | 'top' | 'bottom';
   width?: number;
   footer?: ReactNode;
-  createContractIndex?: number;
   customHeader?: ReactNode;
 }
 
@@ -23,7 +22,6 @@ const Drawer: React.FC<DrawerProps> = ({
   title,
   isOpen,
   onClose,
-  createContractIndex,
   placement = 'left',
   footer,
   customHeader,
@@ -74,7 +72,7 @@ const Drawer: React.FC<DrawerProps> = ({
           ref={drawerRef}
           className={`
             absolute flex
-            ${createContractIndex === 51 ? 'w-[620px]' : 'w-[420px]'}
+            w-[420px]
             flex-col bg-white transition duration-500 overflow-auto
             ${drawerClasses()}
           `}

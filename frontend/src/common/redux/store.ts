@@ -10,7 +10,7 @@ import { pipelineApi } from '@/modules/pipeline/pipeline';
 import { hopApi } from '@/modules/pipeline/hop';
 import { userApi } from '@/modules/user/user';
 import { roleApi } from '@/modules/roles/role';
-import sidebarSlice from '../components/Dashboard/SidebarSlice';
+import sidebarSlice from './SidebarSlice';
 import { dataContractApi } from '../../modules/data-contract/data-contract';
 import { dataProductApi } from '../../modules/data-product/data-product';
 import { accessRequestApi } from '@/modules/access-request/access-request';

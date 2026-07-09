@@ -405,13 +405,10 @@ class OrganizationMap(APIView):
         org_agreements = {}
 
         for agreement in agreements:
-            try:
-                requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
-                resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
-                requester_org_name = requester_team['path'].split('/')[1]
-                resource_org_name = resource_team['path'].split('/')[1]
-            except Exception:
-                continue
+            requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
+            resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+            requester_org_name = requester_team['path'].split('/')[1]
+            resource_org_name = resource_team['path'].split('/')[1]
 
             org_pair = "--".join(sorted([requester_org_name, resource_org_name]))
             

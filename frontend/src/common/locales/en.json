@@ -503,7 +503,9 @@
     "noResultsDesc": "Try adjusting your search or filters.",
     "owner": "Owner",
     "domain": "Domain",
-    "accessType": "Access Type",
+    "version": "Version",
+    "created": "Created",
+    "updated": "Updated",
     "schedule": "Schedule",
     "locked": "Locked",
     "available": "Available",
@@ -511,6 +513,7 @@
     "requestAccess": "Request Access",
     "requestPending": "Request Pending",
     "viewProduct": "View Product",
+    "viewPreview": "View Preview",
     "requestAccessModal": {
       "title": "Request Access",
       "subtitle": "Request access to",

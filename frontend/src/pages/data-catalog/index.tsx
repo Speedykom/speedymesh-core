@@ -1,8 +1,12 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Globe, Lock, Clock, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import {
+  Search, Globe, Lock, Clock, ChevronLeft, ChevronRight,
+  X, SlidersHorizontal, Database, Users, Eye, ChevronDown,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
+import Layout from '@/common/components/Dashboard/Layout';
+import TopBar from '@/common/components/Dashboard/TopBar';
 import {
   useListDataProductsQuery,
   useGetDataProductsPermissionsQuery,
@@ -11,9 +15,9 @@ import {
 } from '@/modules/data-product/data-product';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
+import { useGetRealmRoleOfUserQuery } from '@/modules/admin/admin';
 import { DataProduct, DataProductScope } from '@/modules/data-product/interface';
 import { Slide, toast } from 'react-toastify';
-import { Select, SelectItem } from '@tremor/react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const PURPOSES_EN = [
@@ -38,16 +42,73 @@ const PURPOSES_FR = [
   "Projets d'innovation",
 ];
 
-const PAGE_SIZE = 12;
+function InlineSelect({
+  value,
+  onChange,
+  placeholder,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  options: { label: string; value: string }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full h-[40px] px-3 pr-9 rounded-[10px] border border-[#e5e7eb] text-[14px] text-left bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors flex items-center"
+      >
+        <span className={`flex-1 truncate ${selected ? 'text-[#111827]' : 'text-[#9ca3af]'}`}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronDown className="w-4 h-4 text-[#9ca3af] shrink-0 absolute right-3 top-1/2 -translate-y-1/2" />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-[calc(100%+4px)] bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg z-[60] max-h-[220px] overflow-y-auto">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={`w-full text-left px-3 py-2.5 text-[14px] transition-colors ${
+                value === opt.value
+                  ? 'bg-[#eff6f5] text-[#56a09a]'
+                  : 'text-[#111827] hover:bg-[#f9fafb]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function DataCatalogPage() {
   const { t, i18n } = useTranslation();
-  const router = useRouter();
 
   const [search, setSearch] = useState('');
   const [domainFilter, setDomainFilter] = useState('');
-  const [accessTypeFilter, setAccessTypeFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
 
   const [requestModalProduct, setRequestModalProduct] = useState<DataProduct | null>(null);
   const [consumerChoice, setConsumerChoice] = useState<'SINGLE_USER' | 'TEAM'>('SINGLE_USER');
@@ -60,13 +121,32 @@ export default function DataCatalogPage() {
   const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
   const { data: domains } = useListDomainsQuery();
   const { data: teamsData } = useGetCurrentUserTeamsQuery();
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const isStandardUser = roleData?.user_data.role === 'standard_user';
   const [requestAccess] = useRequestAccessMutation();
 
   const products: DataProduct[] = (productsData as any)?.resources ?? [];
   const totalPages: number = (productsData as any)?.total_pages ?? 1;
 
+  const activeFiltersCount = domainFilter ? 1 : 0;
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const pendingIds = useMemo(
-    () => new Set((myAccessRequests?.requests ?? []).filter((r) => r.status === 'PENDING').map((r) => r.dataproduct_id)),
+    () =>
+      new Set(
+        (myAccessRequests?.requests ?? [])
+          .filter((r) => r.status === 'PENDING')
+          .map((r) => r.resource.id)
+      ),
     [myAccessRequests]
   );
 
@@ -77,18 +157,16 @@ export default function DataCatalogPage() {
   );
 
   const filtered = useMemo(() => {
-    let list = products;
-    if (domainFilter) list = list.filter((p) => p.domain === domainFilter);
-    if (accessTypeFilter) list = list.filter((p) => p.access_type === accessTypeFilter);
-    return list;
-  }, [products, domainFilter, accessTypeFilter]);
+    if (!domainFilter) return products;
+    return products.filter((p) => p.domain === domainFilter);
+  }, [products, domainFilter]);
 
   const getOwnerName = (p: DataProduct) =>
     p.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
 
   const openRequestModal = (product: DataProduct) => {
     setRequestModalProduct(product);
-    setConsumerChoice('SINGLE_USER');
+    setConsumerChoice('SINGLE_USER'); // standard users always stay on this
     setSelectedTeam('');
     setSelectedPurpose('');
   };
@@ -97,11 +175,21 @@ export default function DataCatalogPage() {
 
   const handleSubmitRequest = async () => {
     if (!requestModalProduct || !selectedPurpose) {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), { position: 'bottom-right', autoClose: 2000, theme: 'colored', transition: Slide });
+      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
+        position: 'bottom-right',
+        autoClose: 2000,
+        theme: 'colored',
+        transition: Slide,
+      });
       return;
     }
     if (consumerChoice === 'TEAM' && !selectedTeam) {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), { position: 'bottom-right', autoClose: 2000, theme: 'colored', transition: Slide });
+      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
+        position: 'bottom-right',
+        autoClose: 2000,
+        theme: 'colored',
+        transition: Slide,
+      });
       return;
     }
     setSubmitting(true);
@@ -115,10 +203,20 @@ export default function DataCatalogPage() {
           ? { selected_team: selectedTeam, selected_team_name: selectedTeamObj?.name || '' }
           : {}),
       }).unwrap();
-      toast.success(t('dataCatalog.requestAccessModal.successMessage'), { position: 'bottom-right', autoClose: 2000, theme: 'colored', transition: Slide });
+      toast.success(t('dataCatalog.requestAccessModal.successMessage'), {
+        position: 'bottom-right',
+        autoClose: 2000,
+        theme: 'colored',
+        transition: Slide,
+      });
       closeRequestModal();
     } catch {
-      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), { position: 'bottom-right', autoClose: 2000, theme: 'colored', transition: Slide });
+      toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
+        position: 'bottom-right',
+        autoClose: 2000,
+        theme: 'colored',
+        transition: Slide,
+      });
     } finally {
       setSubmitting(false);
     }
@@ -126,145 +224,278 @@ export default function DataCatalogPage() {
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
 
+  const accessBadge = (accessType: string) => {
+    if (accessType === 'public') {
+      return (
+        <span className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium bg-green-100 text-green-700">
+          <Globe className="w-3 h-3" />
+          {t('dataCatalog.public')}
+        </span>
+      );
+    }
+    if (accessType === 'teamonly') {
+      return (
+        <span className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium bg-blue-100 text-blue-700">
+          <Users className="w-3 h-3" />
+          {t('dataCatalog.teamOnly')}
+        </span>
+      );
+    }
+    return (
+      <span className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium bg-[#fffbeb] text-[#bb4d00]">
+        <Lock className="w-3 h-3" />
+        {t('dataCatalog.private')}
+      </span>
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">{t('dataCatalog.title')}</h1>
-          <p className="mt-1 text-gray-500">{t('dataCatalog.description')}</p>
+    <Layout>
+      <TopBar route="" />
+
+      <div className="flex flex-col gap-6">
+
+        {/* ── Header ── */}
+        <div>
+          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {t('dataCatalog.title')}
+          </h1>
+          <p className="text-[16px] text-[#6b7280] leading-6">
+            {t('dataCatalog.description')}
+          </p>
         </div>
 
-        {/* Search & Filters */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+        {/* ── Search & Filter ── */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af]" />
             <input
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder={t('dataCatalog.searchPlaceholder')}
-              className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+              className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
             />
           </div>
-          <div className="w-full sm:w-48">
-            <Select
-              placeholder={t('dataCatalog.allDomains')}
-              value={domainFilter}
-              onValueChange={(v) => { setDomainFilter(v === '__all__' ? '' : v); setPage(1); }}
+
+          <div className="relative" ref={filterRef}>
+            <button
+              onClick={() => setFilterOpen((v) => !v)}
+              className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
+                activeFiltersCount > 0
+                  ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
+                  : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
+              }`}
             >
-              <SelectItem value="__all__">{t('dataCatalog.allDomains')}</SelectItem>
-              {(domains ?? []).map((d) => (
-                <SelectItem key={d.id} value={d.name}>{d.name}</SelectItem>
-              ))}
-            </Select>
-          </div>
-          <div className="w-full sm:w-48">
-            <Select
-              placeholder={t('dataCatalog.allAccessTypes')}
-              value={accessTypeFilter}
-              onValueChange={(v) => { setAccessTypeFilter(v === '__all__' ? '' : v); setPage(1); }}
-            >
-              <SelectItem value="__all__">{t('dataCatalog.allAccessTypes')}</SelectItem>
-              <SelectItem value="public">{t('dataCatalog.public')}</SelectItem>
-              <SelectItem value="teamonly">{t('dataCatalog.teamOnly')}</SelectItem>
-              <SelectItem value="private">{t('dataCatalog.private')}</SelectItem>
-            </Select>
+              <SlidersHorizontal className="w-[16px] h-[16px]" />
+              {t('dataCatalog.filtersTitle')}
+              {activeFiltersCount > 0 && (
+                <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </button>
+
+            {filterOpen && (
+              <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">
+                  <span className="text-[13px] font-semibold text-[#111827]">
+                    {t('dataCatalog.filtersTitle')}
+                  </span>
+                  {activeFiltersCount > 0 && (
+                    <button
+                      onClick={() => { setDomainFilter(''); setPage(1); }}
+                      className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
+                    >
+                      <X className="w-3 h-3" />
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="p-4 flex flex-col gap-5">
+                  {/* Domain */}
+                  <div>
+                    <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
+                      {t('dataCatalog.domainLabel')}
+                    </p>
+                    <div className="flex flex-col gap-[2px]">
+                      {[{ id: '', name: t('dataCatalog.allDomains') }, ...(domains ?? [])].map((d) => (
+                        <button
+                          key={d.id || '__all__'}
+                          onClick={() => { setDomainFilter(d.id === '' ? '' : d.name); setPage(1); }}
+                          className={`flex items-center w-full px-3 py-2 rounded-[8px] text-[13px] text-left transition-colors ${
+                            (d.id === '' ? domainFilter === '' : domainFilter === d.name)
+                              ? 'bg-[#eff6f5] text-[#56a09a]'
+                              : 'text-[#374151] hover:bg-[#f9fafb]'
+                          }`}
+                        >
+                          {d.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Results count */}
+        {/* ── Results count ── */}
         {filtered.length > 0 && (
-          <p className="text-sm text-gray-500 mb-4">
+          <p className="text-[14px] text-[#6b7280]">
             {t('dataCatalog.showingAll', { count: filtered.length })}
           </p>
         )}
 
-        {/* Grid */}
+        {/* ── Grid / Empty state ── */}
         {filtered.length === 0 ? (
-          <div className="text-center py-20">
-            <p className="text-gray-400 text-lg font-medium">{t('dataCatalog.noResults')}</p>
-            <p className="text-gray-400 text-sm mt-1">{t('dataCatalog.noResultsDesc')}</p>
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[463px] flex items-center justify-center">
+            <div className="flex flex-col items-center text-center max-w-[437px]">
+              <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
+                <Database className="w-12 h-12 text-[#56a09a]" />
+              </div>
+              <h3
+                className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+                style={{ letterSpacing: '-0.6px' }}
+              >
+                {t('dataCatalog.noResults')}
+              </h3>
+              <p className="text-[15px] text-[#6b7280] leading-6">
+                {t('dataCatalog.noResultsDesc')}
+              </p>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((product) => {
-              const canView = hasPermission(product.id, DataProductScope.view);
-              const isPending = pendingIds.has(product.id);
-              const ownerName = getOwnerName(product);
+              const canView    = hasPermission(product.id, DataProductScope.view);
+              const canConsume = hasPermission(product.id, DataProductScope.consume);
+              const canOwn     = hasPermission(product.id, DataProductScope.own);
+              const hasFullAccess = canConsume || canOwn;
+              // Public products are always previewable even without an explicit Keycloak view grant
+              const canPreview = canView || product.access_type === 'public';
+              const viewOnly   = canPreview && !hasFullAccess;
+              const isPending  = pendingIds.has(product.id);
+              const ownerName  = getOwnerName(product);
 
               return (
                 <div
                   key={product.id}
-                  className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col gap-3 hover:shadow-md transition-shadow"
+                  className="bg-white border border-[#e5e7eb] rounded-[10px] p-5 flex flex-col gap-4 hover:shadow-md transition-shadow"
                 >
-                  {/* Title + access type badge */}
+                  {/* Title + badge */}
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-semibold text-gray-900 leading-tight line-clamp-2">
+                    <h3 className="text-[18px] font-semibold text-[#111827] leading-tight line-clamp-2">
                       {product.name}
                     </h3>
-                    <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full font-medium ${
-                      product.access_type === 'public'
-                        ? 'bg-green-100 text-green-700'
-                        : product.access_type === 'teamonly'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {product.access_type === 'public'
-                        ? t('dataCatalog.public')
-                        : product.access_type === 'teamonly'
-                        ? t('dataCatalog.teamOnly')
-                        : t('dataCatalog.private')}
-                    </span>
+                    {accessBadge(product.access_type)}
                   </div>
 
-                  {/* Meta */}
-                  <div className="text-sm text-gray-500 space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-gray-700">{t('dataCatalog.owner')}:</span>
-                      {ownerName}
+                  {/* Meta rows */}
+                  <div className="flex flex-col gap-1.5 text-[14px] text-[#6b7280]">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[#374151] w-[90px] shrink-0">
+                        {t('dataCatalog.owner')}:
+                      </span>
+                      <span className="truncate">{ownerName}</span>
                     </div>
                     {product.domain && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-medium text-gray-700">{t('dataCatalog.domain')}:</span>
-                        {product.domain}
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
+                          {t('dataCatalog.domain')}:
+                        </span>
+                        <span className="truncate">{product.domain}</span>
+                      </div>
+                    )}
+                    {product.version && (
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
+                          {t('dataCatalog.version')}:
+                        </span>
+                        <span>v{product.version}</span>
+                      </div>
+                    )}
+                    {product.creation_date && (
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
+                          {t('dataCatalog.created')}:
+                        </span>
+                        <span>{new Date(product.creation_date).toLocaleDateString(i18n.language, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                      </div>
+                    )}
+                    {product.last_update && (
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
+                          {t('dataCatalog.updated')}:
+                        </span>
+                        <span>{new Date(product.last_update).toLocaleDateString(i18n.language, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
                       </div>
                     )}
                     {product.scheduleInterval && (
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5" />
-                        {product.scheduleInterval}
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5 shrink-0" />
+                        <span>{product.scheduleInterval}</span>
                       </div>
                     )}
                   </div>
 
-                  {/* Status + action */}
-                  <div className="mt-auto pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-medium">
-                      {canView ? (
-                        <><Globe className="w-3.5 h-3.5 text-green-500" /><span className="text-green-600">{t('dataCatalog.available')}</span></>
-                      ) : isPending ? (
-                        <><Clock className="w-3.5 h-3.5 text-amber-500" /><span className="text-amber-600">{t('dataCatalog.pending')}</span></>
-                      ) : (
-                        <><Lock className="w-3.5 h-3.5 text-gray-400" /><span className="text-gray-500">{t('dataCatalog.locked')}</span></>
-                      )}
+                  {/* Tags */}
+                  {product.tags?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {product.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2.5 py-0.5 rounded-full text-xs bg-[#eff6f5] text-[#56a09a] font-medium"
+                        >
+                          {tag}
+                        </span>
+                      ))}
                     </div>
+                  )}
 
-                    {canView ? (
+                  {/* Action */}
+                  <div className="mt-auto pt-3 border-t border-[#f3f4f6]">
+                    {hasFullAccess ? (
+                      /* Owner / Consumer → outlined teal "View Data Product" */
                       <Link
                         href={`/data-products/${product.id}`}
-                        className="text-xs px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors"
+                        className="w-full flex items-center justify-center h-[36px] px-4 text-[14px] rounded-[8px] border border-[#56a09a] text-[#56a09a] hover:bg-[#eff6f5] transition-colors"
                       >
                         {t('dataCatalog.viewProduct')}
                       </Link>
                     ) : isPending ? (
-                      <span className="text-xs px-3 py-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 cursor-default">
+                      /* Pending → orange disabled */
+                      <button
+                        disabled
+                        className="w-full flex items-center justify-center gap-1.5 h-[36px] px-4 text-[14px] rounded-[8px] bg-orange-50 text-orange-600 border border-orange-200 cursor-default"
+                      >
+                        <Clock className="w-3.5 h-3.5" />
                         {t('dataCatalog.requestPending')}
-                      </span>
+                      </button>
+                    ) : viewOnly ? (
+                      /* View-only → eye preview icon + teal "Request Access" */
+                      <div className="flex gap-2">
+                        <Link
+                          href={`/data-products/${product.id}`}
+                          className="flex items-center justify-center w-[36px] h-[36px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
+                          title={t('dataCatalog.viewPreview')}
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Link>
+                        <button
+                          onClick={() => openRequestModal(product)}
+                          className="flex-1 flex items-center justify-center h-[36px] px-3 text-[13px] rounded-[8px] bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors"
+                        >
+                          {t('dataCatalog.requestAccess')}
+                        </button>
+                      </div>
                     ) : (
+                      /* No access → teal filled "Request Access" */
                       <button
                         onClick={() => openRequestModal(product)}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-primary text-primary hover:bg-primary/5 transition-colors"
+                        className="w-full flex items-center justify-center h-[36px] px-4 text-[14px] rounded-[8px] bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors"
                       >
                         {t('dataCatalog.requestAccess')}
                       </button>
@@ -276,23 +507,23 @@ export default function DataCatalogPage() {
           </div>
         )}
 
-        {/* Pagination */}
+        {/* ── Pagination ── */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-8">
+          <div className="flex items-center justify-center gap-2 mt-4">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-2 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50"
+              className="p-2 rounded-[8px] border border-[#e5e7eb] disabled:opacity-40 hover:bg-[#f9fafb] transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm text-gray-600">
+            <span className="text-[14px] text-[#6b7280]">
               {page} / {totalPages}
             </span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="p-2 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50"
+              className="p-2 rounded-[8px] border border-[#e5e7eb] disabled:opacity-40 hover:bg-[#f9fafb] transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -300,7 +531,7 @@ export default function DataCatalogPage() {
         )}
       </div>
 
-      {/* Request Access Modal */}
+      {/* ── Request Access Modal ── */}
       <AnimatePresence>
         {requestModalProduct && (
           <motion.div
@@ -315,92 +546,106 @@ export default function DataCatalogPage() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.2 }}
-              className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6 space-y-5"
+              className="bg-white rounded-[14px] shadow-xl w-full max-w-lg p-6 space-y-5"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900">{t('dataCatalog.requestAccessModal.title')}</h2>
-                  <p className="text-sm text-gray-500 mt-0.5">
+                  <h2 className="text-xl font-bold text-[#111827]">
+                    {t('dataCatalog.requestAccessModal.title')}
+                  </h2>
+                  <p className="text-[14px] text-[#6b7280] mt-0.5">
                     {t('dataCatalog.requestAccessModal.subtitle')}{' '}
-                    <span className="font-semibold text-gray-700">{requestModalProduct.name}</span>
+                    <span className="font-semibold text-[#374151]">
+                      {requestModalProduct.name}
+                    </span>
                   </p>
                 </div>
-                <button onClick={closeRequestModal} className="text-gray-400 hover:text-gray-600">
+                <button onClick={closeRequestModal} className="text-[#9ca3af] hover:text-[#374151]">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Scope */}
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-gray-700">{t('dataCatalog.requestAccessModal.scopeLabel')}</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setConsumerChoice('SINGLE_USER')}
-                    className={`p-3 rounded-lg border-2 text-left transition-colors ${
-                      consumerChoice === 'SINGLE_USER'
-                        ? 'border-primary bg-primary/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <p className="text-sm font-semibold text-gray-800">{t('dataCatalog.requestAccessModal.scopePersonal')}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{t('dataCatalog.requestAccessModal.scopePersonalDesc')}</p>
-                  </button>
-                  <button
-                    onClick={() => setConsumerChoice('TEAM')}
-                    className={`p-3 rounded-lg border-2 text-left transition-colors ${
-                      consumerChoice === 'TEAM'
-                        ? 'border-primary bg-primary/5'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <p className="text-sm font-semibold text-gray-800">{t('dataCatalog.requestAccessModal.scopeTeam')}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{t('dataCatalog.requestAccessModal.scopeTeamDesc')}</p>
-                  </button>
+              {/* Scope — hidden for standard users (always personal) */}
+              {!isStandardUser && (
+                <div className="space-y-2">
+                  <p className="text-[14px] font-medium text-[#374151]">
+                    {t('dataCatalog.requestAccessModal.scopeLabel')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      onClick={() => setConsumerChoice('SINGLE_USER')}
+                      className={`p-3 rounded-[10px] border-2 text-left transition-colors ${
+                        consumerChoice === 'SINGLE_USER'
+                          ? 'border-[#56a09a] bg-[#eff6f5]'
+                          : 'border-[#e5e7eb] hover:border-[#d1d5db]'
+                      }`}
+                    >
+                      <p className="text-[14px] font-semibold text-[#111827]">
+                        {t('dataCatalog.requestAccessModal.scopePersonal')}
+                      </p>
+                      <p className="text-[12px] text-[#6b7280] mt-0.5">
+                        {t('dataCatalog.requestAccessModal.scopePersonalDesc')}
+                      </p>
+                    </button>
+                    <button
+                      onClick={() => setConsumerChoice('TEAM')}
+                      className={`p-3 rounded-[10px] border-2 text-left transition-colors ${
+                        consumerChoice === 'TEAM'
+                          ? 'border-[#56a09a] bg-[#eff6f5]'
+                          : 'border-[#e5e7eb] hover:border-[#d1d5db]'
+                      }`}
+                    >
+                      <p className="text-[14px] font-semibold text-[#111827]">
+                        {t('dataCatalog.requestAccessModal.scopeTeam')}
+                      </p>
+                      <p className="text-[12px] text-[#6b7280] mt-0.5">
+                        {t('dataCatalog.requestAccessModal.scopeTeamDesc')}
+                      </p>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Team picker */}
-              {consumerChoice === 'TEAM' && (
+              {!isStandardUser && consumerChoice === 'TEAM' && (
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-gray-700">{t('dataCatalog.requestAccessModal.teamLabel')}</p>
-                  <Select
-                    placeholder={t('dataCatalog.requestAccessModal.teamPlaceholder')}
+                  <p className="text-[14px] font-medium text-[#374151]">
+                    {t('dataCatalog.requestAccessModal.teamLabel')}
+                  </p>
+                  <InlineSelect
                     value={selectedTeam}
-                    onValueChange={setSelectedTeam}
-                  >
-                    {(teamsData?.teams ?? []).map((team) => (
-                      <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
-                    ))}
-                  </Select>
+                    onChange={setSelectedTeam}
+                    placeholder={t('dataCatalog.requestAccessModal.teamPlaceholder')}
+                    options={(teamsData?.teams ?? []).map((team) => ({ label: team.name, value: team.id }))}
+                  />
                 </div>
               )}
 
               {/* Purpose */}
               <div className="space-y-1">
-                <p className="text-sm font-medium text-gray-700">{t('dataCatalog.requestAccessModal.purposeLabel')}</p>
-                <Select
-                  placeholder={t('dataCatalog.requestAccessModal.purposePlaceholder')}
+                <p className="text-[14px] font-medium text-[#374151]">
+                  {t('dataCatalog.requestAccessModal.purposeLabel')}
+                </p>
+                <InlineSelect
                   value={selectedPurpose}
-                  onValueChange={setSelectedPurpose}
-                >
-                  {purposes.map((p) => (
-                    <SelectItem key={p} value={p}>{p}</SelectItem>
-                  ))}
-                </Select>
+                  onChange={setSelectedPurpose}
+                  placeholder={t('dataCatalog.requestAccessModal.purposePlaceholder')}
+                  options={purposes.map((p) => ({ label: p, value: p }))}
+                />
               </div>
 
               {/* Actions */}
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   onClick={closeRequestModal}
-                  className="px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                  className="h-[40px] px-5 text-[14px] rounded-[10px] border border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb] transition-colors"
                 >
                   {t('dataCatalog.requestAccessModal.cancelButton')}
                 </button>
                 <button
                   onClick={handleSubmitRequest}
                   disabled={submitting}
-                  className="px-4 py-2 text-sm rounded-lg bg-primary text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
+                  className="h-[40px] px-5 text-[14px] rounded-[10px] bg-[#56a09a] text-white hover:bg-[#4a908a] disabled:opacity-60 transition-colors"
                 >
                   {submitting ? '...' : t('dataCatalog.requestAccessModal.submitButton')}
                 </button>
@@ -409,6 +654,6 @@ export default function DataCatalogPage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </Layout>
   );
 }

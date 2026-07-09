@@ -499,7 +499,9 @@
     "noResultsDesc": "Essayez d'ajuster votre recherche ou vos filtres.",
     "owner": "Propriétaire",
     "domain": "Domaine",
-    "accessType": "Type d'accès",
+    "version": "Version",
+    "created": "Créé le",
+    "updated": "Mis à jour",
     "schedule": "Planification",
     "locked": "Verrouillé",
     "available": "Disponible",
@@ -507,6 +509,7 @@
     "requestAccess": "Demander l'accès",
     "requestPending": "Demande en attente",
     "viewProduct": "Voir le produit",
+    "viewPreview": "Aperçu",
     "requestAccessModal": {
       "title": "Demande d'accès",
       "subtitle": "Demander l'accès à",

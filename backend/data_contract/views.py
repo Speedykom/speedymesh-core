@@ -24,6 +24,7 @@ from minio.commonconfig import CopySource
 from minio.error import S3Error
 from portalocker.exceptions import LockException
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
@@ -81,7 +82,7 @@ class DataContractViewSet(ViewSet):
     """
     ViewSet for creating, retrieving, updating, and deleting DataContract objects in the DB.
     """
-    permission_classes = [DenySuperAdmin]
+    permission_classes = [IsAuthenticated, DenySuperAdmin]
 
     """keycloak_scopes = {
         "GET": "data-contract:read",

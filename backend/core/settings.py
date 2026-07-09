@@ -240,6 +240,7 @@ KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
     "swagger",
     "api/invitations/validate",
     "api/invitations/accept",
+    r"api/dataproduct/[^/]+/datalens-publish-chart/?$",
 ]
 CONFIG_DIR = os.path.join(os.path.dirname(__file__), os.pardir)
 KEYCLOAK_CONFIG = {

@@ -71,6 +71,16 @@ from .serializers import (
     FileMetadataSerializer,
     LightweightDataProductSerializer,
 )
+from .datalens_superset import (
+    DataLensPublishError,
+    SupersetChartClient,
+    SupersetUserTokenAPI,
+    build_superset_chart_payload,
+    datalens_superset_requested_subject,
+    datalens_user_has_consume_access,
+    normalize_chart_request,
+    verify_datalens_publish_token,
+)
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
 
 
@@ -89,6 +99,13 @@ def _sign_datalens_payload(payload: dict, secret: str) -> str:
     payload_part = _b64url_encode(payload_json)
     signature = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
     return f"{payload_part}.{_b64url_encode(signature)}"
+
+
+def _get_datalens_session_secret() -> str:
+    secret = (os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET") or "").strip()
+    if not secret:
+        raise DataLensPublishError("DATALENS_SECRET_MISSING", "DataLens session secret is not configured.", 500)
+    return secret
 
 
 def _compact_datalens_user_context(current_user: dict) -> dict:
@@ -797,10 +814,7 @@ class DataProductViewSet(ViewSet):
                 expires_at=expires_at,
             )
 
-            secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
-            if not secret:
-                secret = "REDACTED"
-
+            secret = _get_datalens_session_secret()
             launch_token = _sign_datalens_payload(payload, secret)
             data_lens_base_url = (
                 os.getenv("DATA_LENS_PUBLIC_URL")
@@ -826,6 +840,15 @@ class DataProductViewSet(ViewSet):
                 },
                 status=status.HTTP_200_OK,
             )
+        except DataLensPublishError as e:
+            return Response(
+                {
+                    "status": "error",
+                    "code": e.code,
+                    "message": e.message,
+                },
+                status=e.status_code,
+            )
         except Exception as e:
             logger.error("Unexpected DataLens launch error: %s", str(e), exc_info=True)
             return Response(
@@ -833,6 +856,119 @@ class DataProductViewSet(ViewSet):
                     "status": "error",
                     "code": "DATALENS_LAUNCH_FAILED",
                     "message": "DataLens launch failed unexpectedly.",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @swagger_auto_schema(
+        operation_summary="Publish a DataLens chart to Superset",
+        tags=["Data Products"],
+        responses={200: "Superset chart created", 401: "Unauthorized", 403: "Forbidden", 422: "Unsupported chart"},
+        security=[{"Bearer": []}],
+    )
+    def datalens_publish_chart(self, request, pk=None):
+        try:
+            try:
+                dp = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATA_PRODUCT_NOT_FOUND",
+                        "message": "Data product not found.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+            has_bearer = auth_header.lower().startswith("bearer ")
+            superset_api = None
+            if has_bearer:
+                current_user = get_current_user(request)
+                if current_user is None:
+                    return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+                if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
+                    return Response(
+                        {
+                            "status": "error",
+                            "code": "UNAUTHORIZED",
+                            "message": "You do not have permission to publish charts for this data product.",
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+            else:
+                token = request.META.get("HTTP_X_SPEEDYMESH_DATALENS_TOKEN") or request.data.get("datalens_token")
+                secret = _get_datalens_session_secret()
+                proof = verify_datalens_publish_token(token, secret, str(pk))
+                if not datalens_user_has_consume_access(proof["user_id"], dp):
+                    return Response(
+                        {
+                            "status": "error",
+                            "code": "UNAUTHORIZED",
+                            "message": "You no longer have permission to consume this data product.",
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                superset_api = SupersetUserTokenAPI(datalens_superset_requested_subject(proof))
+
+            chart_request = request.data.get("chart") or request.data
+            normalize_chart_request(chart_request)
+
+            superset_root_url, fallback_api_base = self._compute_superset_urls()
+            superset_api_base = (os.getenv("SUPERSET_BASE_URL") or fallback_api_base or "").strip()
+            if not superset_api_base:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "SUPERSET_NOT_CONFIGURED",
+                        "message": "Superset API base URL is not configured.",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            client = SupersetChartClient(superset_api_base, superset_root_url, api=superset_api)
+            dataset = client.find_dataset_by_table_name(dp.name)
+            chart_payload = build_superset_chart_payload(
+                chart_request=chart_request,
+                dataset_id=int(dataset["id"]),
+                dataset_name=dataset.get("table_name") or dp.name,
+                data_product_name=dp.name,
+                dataset=dataset,
+            )
+            created_chart = client.create_chart(chart_payload)
+
+            return Response(
+                {
+                    "status": "success",
+                    "chart": {
+                        "id": created_chart["id"],
+                        "url": created_chart["url"],
+                        "name": chart_payload["slice_name"],
+                    },
+                    "dataset": {
+                        "id": int(dataset["id"]),
+                        "name": dataset.get("table_name") or dp.name,
+                        "url": dataset.get("explore_url"),
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+        except DataLensPublishError as e:
+            return Response(
+                {
+                    "status": "error",
+                    "code": e.code,
+                    "message": e.message,
+                },
+                status=e.status_code,
+            )
+        except Exception as e:
+            logger.error("Unexpected DataLens Superset publish error: %s", str(e), exc_info=True)
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_PUBLISH_FAILED",
+                    "message": "DataLens could not publish this chart to Superset.",
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

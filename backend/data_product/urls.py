@@ -49,6 +49,11 @@ urlpatterns = [
         'post': 'datalens_launch'
     }), name='data-product-datalens-launch'),
 
+    # Publish a DataLens chart to Superset for a specific DataProduct
+    path("/<str:pk>/datalens-publish-chart/", DataProductViewSet.as_view({
+        'post': 'datalens_publish_chart'
+    }), name='data-product-datalens-publish-chart'),
+
     # List versions of a specific Data Product YAML metadata representation
     path("/<str:pk>/<str:object_name>/versions/", DataProductViewSet.as_view({
         'get': 'list_object_versions'

@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -21,7 +22,7 @@ from utils.policy_team_manager import can_remove_from_group
 
 # Create your views here.
 class TeamsView(APIView):
-    permission_classes = [DenySuperAdmin]
+    permission_classes = [IsAuthenticated, DenySuperAdmin]
     keycloak_scopes = {"GET": "team:read", "POST": "team:add", "PUT": "team:add", "DELETE": "team:remove"}
 
 

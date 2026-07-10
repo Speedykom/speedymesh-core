@@ -1221,12 +1221,14 @@ function FiltersModal({
 function InviteSuccessModal({
   email,
   onClose,
+  onViewInvitation,
 }: {
   email: string;
   onClose: () => void;
+  onViewInvitation: () => void;
 }) {
   const { t } = useTranslation();
-  const { visible, close } = useModalFade(onClose);
+  const { visible, closeWith } = useModalFade(onClose);
 
   return (
     <div
@@ -1234,7 +1236,7 @@ function InviteSuccessModal({
     >
       <div
         className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={close}
+        onClick={() => closeWith(onClose)}
       />
       <div
         className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] px-8 py-10 flex flex-col items-center text-center transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}
@@ -1264,7 +1266,7 @@ function InviteSuccessModal({
           </span>
         </p>
         <button
-          onClick={close}
+          onClick={() => closeWith(onViewInvitation)}
           className="w-full py-3 rounded-xl bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14.5px] font-medium transition-colors shadow-sm"
         >
           {t('usersView.successModal.viewUser')}
@@ -2239,6 +2241,10 @@ export default function AccountsPage() {
         <InviteSuccessModal
           email={invitedEmail}
           onClose={() => setInvitedEmail('')}
+          onViewInvitation={() => {
+            setInvitedEmail('');
+            setActiveTab('pendingInvitations');
+          }}
         />
       )}
       {disableTarget && (

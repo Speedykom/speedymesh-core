@@ -1228,7 +1228,7 @@ function InviteSuccessModal({
   onViewInvitation: () => void;
 }) {
   const { t } = useTranslation();
-  const { visible, closeWith } = useModalFade(onClose);
+  const { visible, close, closeWith } = useModalFade(onClose);
 
   return (
     <div
@@ -1236,7 +1236,7 @@ function InviteSuccessModal({
     >
       <div
         className="absolute inset-0 bg-black/30 backdrop-blur-sm"
-        onClick={() => closeWith(onClose)}
+        onClick={close}
       />
       <div
         className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] px-8 py-10 flex flex-col items-center text-center transition-transform duration-200 ${visible ? 'translate-y-0' : 'translate-y-3'}`}

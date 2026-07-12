@@ -578,10 +578,13 @@ class KeyCloakLoginAPI(APIView):
 
         
 class PasswordAPI(APIView):
-    keycloak_scopes = {
-        'PUT': 'user:update'
-    }
-     
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [AllowAny()]
+        from rest_framework.permissions import IsAuthenticated
+        return [IsAuthenticated()]
+
     """
     API view to create, update Keycloak user password after reset request
     """
@@ -601,24 +604,32 @@ class PasswordAPI(APIView):
         responses={
             200: "Password created successfully",
             400: "Invalid password or reset token",
+            401: "Token expired or invalid",
             500: "Unable to create user password",
         }
     )
     def post(self, request, *args, **kwargs):
         """
-        Endpoint for changing password 
+        Endpoint for changing password
         """
         newPassword = request.data.get("newPassword", None)
         confirmPassword = request.data.get("confirmPassword", None)
         token = request.data.get("token", None)
 
-        decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
-        user_id = get_current_user_id(request)
-
         if not newPassword or newPassword != confirmPassword:
             return Response({'errorMessage': 'Invalid password'}, status=status.HTTP_400_BAD_REQUEST)
-        elif decode['id'] != user_id:
-            return Response({'errorMessage': 'Invalid reset password token'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            if not token or not isinstance(token, str):
+                raise jwt.InvalidTokenError
+            decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            user_id = decode.get('id')
+            if not user_id:
+                raise jwt.InvalidTokenError
+        except jwt.ExpiredSignatureError:
+            return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
+        except jwt.InvalidTokenError:
+            return Response({'errorMessage': 'Invalid reset password token'}, status=status.HTTP_401_UNAUTHORIZED)
 
         try:
             keycloak_admin = get_keycloak_admin()
@@ -729,17 +740,13 @@ class ResetPasswordAPI(APIView):
 
             payload = {
                 "id": user["id"],
-                "name": user["firstName"],
-                "email": user["email"],
                 "exp": datetime.utcnow() + timedelta(hours=5),
-                "secret": APP_SECRET_KEY,
-                "algorithm": 'HS256'
             }
 
             token = jwt.encode(payload, APP_SECRET_KEY, algorithm='HS256')
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
-            SendMail("Speedymesh Reset Password", payload, redirectUri)
+            SendMail("Speedymesh Reset Password", user, redirectUri)
 
             return Response({'message': 'Reset password link has been sent to your email'}, status=status.HTTP_200_OK)
         except Exception as err:
@@ -768,14 +775,12 @@ class ResetPasswordAPI(APIView):
         """
         Endpoint for reset password token verification
         """
-        form_data = {
-            "token": request.data.get("token", None),
-        }
-
         try:
-            decode = jwt.decode(
-                form_data["token"], APP_SECRET_KEY, algorithms=['HS256'])
-            return Response(decode, status=status.HTTP_200_OK)
+            token = request.data.get("token")
+            if not token or not isinstance(token, str):
+                raise jwt.InvalidTokenError
+            jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:

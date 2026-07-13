@@ -118,6 +118,17 @@ function CustomSelect({
     setOpen((v) => !v);
   };
 
+  useEffect(() => {
+    if (!open) return;
+    const reposition = () => setDropdownPos(computeDropdownPos());
+    window.addEventListener('resize', reposition);
+    window.addEventListener('scroll', reposition, true);
+    return () => {
+      window.removeEventListener('resize', reposition);
+      window.removeEventListener('scroll', reposition, true);
+    };
+  }, [open]);
+
   const selected = options.find((o) => o.value === value);
 
   return (

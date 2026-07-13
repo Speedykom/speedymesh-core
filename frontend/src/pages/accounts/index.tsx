@@ -120,10 +120,17 @@ function CustomSelect({
 
   useEffect(() => {
     if (!open) return;
-    const reposition = () => setDropdownPos(computeDropdownPos());
+    let frameId: number;
+    const reposition = () => {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        setDropdownPos(computeDropdownPos());
+      });
+    };
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
     return () => {
+      cancelAnimationFrame(frameId);
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
     };

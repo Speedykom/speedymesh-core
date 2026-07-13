@@ -111,12 +111,17 @@ function CustomSelect({
         }`}
       >
         <span
-          className={`flex items-center gap-2 ${selected ? 'text-gray-900' : 'text-gray-400'}`}
+          className={`flex items-center gap-2 min-w-0 ${selected ? 'text-gray-900' : 'text-gray-400'}`}
         >
           {selected?.icon && (
             <span className="text-gray-500 flex-shrink-0">{selected.icon}</span>
           )}
-          {selected ? selected.label : placeholder}
+          <span
+            className="truncate"
+            title={selected ? selected.label : undefined}
+          >
+            {selected ? selected.label : placeholder}
+          </span>
         </span>
         <ChevronDown
           size={16}

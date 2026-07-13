@@ -57,9 +57,11 @@ function CustomSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [dropdownPos, setDropdownPos] = useState<{
-    top: number;
+    top?: number;
+    bottom?: number;
     left: number;
     width: number;
+    maxHeight: number;
   } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -79,15 +81,39 @@ function CustomSelect({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleToggle = () => {
-    if (disabled) return;
-    if (!open && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      setDropdownPos({
-        top: rect.bottom + 4,
+  const MAX_MENU_HEIGHT = 208; // px, matches the previous fixed max-h-52
+  const VIEWPORT_MARGIN = 8;
+  const MIN_SPACE_BELOW = 120;
+
+  const computeDropdownPos = () => {
+    if (!triggerRef.current) return null;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - VIEWPORT_MARGIN;
+
+    const openUpward = spaceBelow < MIN_SPACE_BELOW && spaceAbove > spaceBelow;
+
+    if (openUpward) {
+      return {
+        bottom: window.innerHeight - rect.top + 4,
         left: rect.left,
         width: rect.width,
-      });
+        maxHeight: Math.max(0, Math.min(MAX_MENU_HEIGHT, spaceAbove)),
+      };
+    }
+
+    return {
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: rect.width,
+      maxHeight: Math.max(0, Math.min(MAX_MENU_HEIGHT, spaceBelow)),
+    };
+  };
+
+  const handleToggle = () => {
+    if (disabled) return;
+    if (!open) {
+      setDropdownPos(computeDropdownPos());
     }
     setOpen((v) => !v);
   };
@@ -136,11 +162,13 @@ function CustomSelect({
             style={{
               position: 'fixed',
               top: dropdownPos.top,
+              bottom: dropdownPos.bottom,
               left: dropdownPos.left,
               width: dropdownPos.width,
+              maxHeight: dropdownPos.maxHeight,
               zIndex: 9999,
             }}
-            className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
+            className="bg-white border border-gray-200 rounded-lg shadow-lg overflow-y-auto"
           >
             {options.length === 0 ? (
               <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">

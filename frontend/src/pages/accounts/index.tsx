@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
@@ -85,7 +85,7 @@ function CustomSelect({
   const VIEWPORT_MARGIN = 8;
   const MIN_SPACE_BELOW = 120;
 
-  const computeDropdownPos = () => {
+  const computeDropdownPos = useCallback(() => {
     if (!triggerRef.current) return null;
     const rect = triggerRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom - VIEWPORT_MARGIN;
@@ -108,7 +108,7 @@ function CustomSelect({
       width: rect.width,
       maxHeight: Math.max(0, Math.min(MAX_MENU_HEIGHT, spaceBelow)),
     };
-  };
+  }, []);
 
   const handleToggle = () => {
     if (disabled) return;
@@ -127,7 +127,7 @@ function CustomSelect({
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
     };
-  }, [open]);
+  }, [open, computeDropdownPos]);
 
   const selected = options.find((o) => o.value === value);
 

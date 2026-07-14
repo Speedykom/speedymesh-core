@@ -3,6 +3,8 @@ import requests
 import os
 import jwt
 import logging
+import random
+import string
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -12,7 +14,11 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework.permissions import AllowAny
 from mailer.sender import SendMail
+from mailer.templates.verify_email import verifyEmailTemplateView
+from django.core.mail import send_mail
+from core.settings import EMAIL_HOST_USER
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
+from keycloak.exceptions import KeycloakAuthenticationError
 from hop.views import get_assigned_instance, start_hop_container
 from hop.instances import user_instances, available_instances
 from rest_framework.views import APIView
@@ -673,6 +679,7 @@ class PasswordAPI(APIView):
         try:
             encrypted_new_password = request.data.get("newPassword", None)
             encrypted_confirm_password = request.data.get("confirmPassword", None)
+            encrypted_current_password = request.data.get("currentPassword", None)
 
             # Function to decrypt and unpad passwords
             def decrypt_password(encrypted_password):
@@ -693,6 +700,18 @@ class PasswordAPI(APIView):
 
             user_id = request.data.get("id", None)
             keycloak_admin = get_keycloak_admin()
+
+           
+            if not encrypted_current_password:
+                return JsonResponse({'errorMessage': 'Current password is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+            current_password = decrypt_password(encrypted_current_password)
+            try:
+                username = keycloak_admin.get_user(user_id).get("username")
+                get_keycloak_openid(request).token(username, current_password)
+            except KeycloakAuthenticationError:
+                return JsonResponse({'errorMessage': 'Current password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
+
             keycloak_admin.set_user_password(user_id=user_id, password=new_password, temporary=False)
 
             return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
@@ -785,3 +804,130 @@ class ResetPasswordAPI(APIView):
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:
             return Response({'errorMessage': 'Token provided is invalid'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+OTP_EXPIRY_SECONDS = 600  # 10 minutes
+
+
+def _otp_redis_key(user_id: str) -> str:
+    return f"email_otp:{user_id}"
+
+
+def _send_otp_email(new_email: str, otp: str, name: str = '') -> None:
+    subject = "Verify Your Email Address – SpeedyMesh"
+    html_message = verifyEmailTemplateView(name=name or new_email, new_email=new_email, otp=otp)
+    try:
+        send_mail(
+            subject=subject,
+            message=f"Your SpeedyMesh email verification code is: {otp}. Valid for 10 minutes.",
+            from_email=EMAIL_HOST_USER,
+            recipient_list=[new_email],
+            fail_silently=False,
+            html_message=html_message,
+        )
+    except Exception as e:
+        logger.error(f"Failed to send OTP email: {e}")
+
+
+class EmailOTPSendAPI(APIView):
+    """Send a 6-digit OTP to a new email address for verification."""
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["userId", "newEmail"],
+            properties={
+                "userId": openapi.Schema(type=openapi.TYPE_STRING),
+                "newEmail": openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        )
+    )
+    def post(self, request, *args, **kwargs):
+        user_id = request.data.get("userId")
+        new_email = request.data.get("newEmail")
+        name = request.data.get("name", "")
+
+        if not user_id or not new_email:
+            return Response(
+                {"error": "userId and newEmail are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp = "".join(random.choices(string.digits, k=6))
+        payload = json.dumps({"otp": otp, "newEmail": new_email})
+
+        try:
+            redis_client_for_hop.setex(_otp_redis_key(user_id), OTP_EXPIRY_SECONDS, payload)
+        except Exception as e:
+            logger.error(f"Redis error storing OTP: {e}")
+            return Response(
+                {"error": "Could not store verification code. Please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        _send_otp_email(new_email, otp, name=name)
+        return Response({"message": "Verification code sent"}, status=status.HTTP_200_OK)
+
+
+class EmailOTPVerifyAPI(APIView):
+    """Verify the OTP and update the user's email in Keycloak."""
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["userId", "otp"],
+            properties={
+                "userId": openapi.Schema(type=openapi.TYPE_STRING),
+                "otp": openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        )
+    )
+    def post(self, request, *args, **kwargs):
+        user_id = request.data.get("userId")
+        otp = request.data.get("otp", "").strip()
+
+        if not user_id or not otp:
+            return Response(
+                {"error": "userId and otp are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            raw = redis_client_for_hop.get(_otp_redis_key(user_id))
+        except Exception as e:
+            logger.error(f"Redis error retrieving OTP: {e}")
+            return Response(
+                {"error": "Verification service unavailable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        if not raw:
+            return Response(
+                {"error": "Verification code expired or not found"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        stored = json.loads(raw)
+        if stored.get("otp") != otp:
+            return Response(
+                {"error": "Invalid verification code"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        new_email = stored.get("newEmail")
+        try:
+            keycloak_admin = get_keycloak_admin()
+            keycloak_admin.update_user(user_id, {"email": new_email, "emailVerified": True})
+        except Exception as e:
+            logger.error(f"Keycloak email update failed: {e}")
+            return Response(
+                {"error": "Failed to update email"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        try:
+            redis_client_for_hop.delete(_otp_redis_key(user_id))
+        except Exception:
+            pass
+
+        return Response({"message": "Email updated successfully"}, status=status.HTTP_200_OK)

@@ -55,28 +55,28 @@ export default function TeamManagement({
       </div>
 
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           addTeamSidebar ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
         <div className="h-full overflow-y-auto">
           <AddTeam
-            setSidebar={setAddTeamSidebar}
-            sidebar={addTeamSidebar}
+            isOpen={addTeamSidebar}
+            onClose={() => setAddTeamSidebar(false)}
             organization_name={organization_name}
           />
         </div>
       </div>
 
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           editSidebar ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
         <div className="h-full overflow-y-auto">
           <EditTeam
-            setEditSidebar={setEditSidebar}
-            sidebar={editSidebar}
+            isOpen={editSidebar}
+            onClose={() => setEditSidebar(false)}
             selectedTeam={teamId}
           />
         </div>
@@ -85,14 +85,14 @@ export default function TeamManagement({
       {addTeamSidebar && (
         <div
           onClick={() => setAddTeamSidebar(false)}
-          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[10000] transition-opacity duration-300"
         />
       )}
 
       {editSidebar && (
         <div
           onClick={() => setEditSidebar(false)}
-          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[10000] transition-opacity duration-300"
         />
       )}
 

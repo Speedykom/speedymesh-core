@@ -71,16 +71,6 @@ export default function ProductCard({
     >
       {/* ── Content area ── */}
       <div className="px-[25px] pt-[25px]">
-        {/* Type badge */}
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f0fdfb] border border-[#ccede9] text-[#56a09a] mb-3">
-          <Database className="w-3 h-3" />
-          <span className="text-[11px] font-semibold">
-            {isLightweight
-              ? t('dataProduct.list.lightweightBadge', { defaultValue: 'Lightweight' })
-              : t('dataProduct.list.typeBadge', { defaultValue: 'Data Product' })}
-          </span>
-        </div>
-
         {/* Title + status badge */}
         <div className={`flex items-start gap-3 ${selectable ? 'pr-5' : ''}`}>
           <h3

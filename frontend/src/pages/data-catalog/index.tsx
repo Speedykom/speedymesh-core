@@ -1,14 +1,14 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Globe, Lock, Clock, ChevronLeft, ChevronRight,
-  X, SlidersHorizontal, Database, Users, Eye, ChevronDown,
+  Search, Lock, Clock, ChevronLeft, ChevronRight,
+  X, SlidersHorizontal, Database, Eye, ChevronDown,
 } from 'lucide-react';
 import Link from 'next/link';
 import Layout from '@/common/components/Dashboard/Layout';
 import TopBar from '@/common/components/Dashboard/TopBar';
 import {
-  useListDataProductsQuery,
+  useListDataProductsCatalogQuery,
   useGetDataProductsPermissionsQuery,
   useRequestAccessMutation,
   useListDomainsQuery,
@@ -116,7 +116,7 @@ export default function DataCatalogPage() {
   const [selectedPurpose, setSelectedPurpose] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: productsData } = useListDataProductsQuery({ page, filter: 'All', tab: '1', search });
+  const { data: productsData } = useListDataProductsCatalogQuery({ page, search });
   const { data: permissionsData } = useGetDataProductsPermissionsQuery();
   const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
   const { data: domains } = useListDomainsQuery();
@@ -127,6 +127,28 @@ export default function DataCatalogPage() {
 
   const products: DataProduct[] = (productsData as any)?.resources ?? [];
   const totalPages: number = (productsData as any)?.total_pages ?? 1;
+  const totalCount: number = (productsData as any)?.total_count ?? 0;
+
+  const getPageNumbers = () => {
+    const pages: (number | string)[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (page > 3) pages.push('...');
+      for (
+        let i = Math.max(2, page - 1);
+        i <= Math.min(totalPages - 1, page + 1);
+        i++
+      ) pages.push(i);
+      if (page < totalPages - 2) pages.push('...');
+      pages.push(totalPages);
+    }
+    return pages;
+  };
+
+  const btnBase =
+    'w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
   const activeFiltersCount = domainFilter ? 1 : 0;
 
@@ -223,31 +245,6 @@ export default function DataCatalogPage() {
   };
 
   const purposes = i18n.language === 'fr' ? PURPOSES_FR : PURPOSES_EN;
-
-  const accessBadge = (accessType: string) => {
-    if (accessType === 'public') {
-      return (
-        <span className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium bg-green-100 text-green-700">
-          <Globe className="w-3 h-3" />
-          {t('dataCatalog.public')}
-        </span>
-      );
-    }
-    if (accessType === 'teamonly') {
-      return (
-        <span className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium bg-blue-100 text-blue-700">
-          <Users className="w-3 h-3" />
-          {t('dataCatalog.teamOnly')}
-        </span>
-      );
-    }
-    return (
-      <span className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium bg-[#fffbeb] text-[#bb4d00]">
-        <Lock className="w-3 h-3" />
-        {t('dataCatalog.private')}
-      </span>
-    );
-  };
 
   return (
     <Layout>
@@ -380,123 +377,151 @@ export default function DataCatalogPage() {
               const isPending  = pendingIds.has(product.id);
               const ownerName  = getOwnerName(product);
 
+              const accessTypeLabel =
+                product.access_type === 'public'
+                  ? t('dataCatalog.public')
+                  : product.access_type === 'teamonly'
+                  ? t('dataCatalog.teamOnly')
+                  : t('dataCatalog.restricted');
+
+              const purpose = product.description?.purpose;
+              const formattedUpdate = product.last_update
+                ? new Date(product.last_update).toLocaleDateString(i18n.language === 'fr' ? 'fr-FR' : 'en-GB', {
+                    day: '2-digit', month: 'short', year: 'numeric',
+                  })
+                : null;
+
               return (
                 <div
                   key={product.id}
-                  className="bg-white border border-[#e5e7eb] rounded-[10px] p-5 flex flex-col gap-4 hover:shadow-md transition-shadow"
+                  className="bg-white border border-[#e5e7eb] rounded-[12px] p-5 flex flex-col gap-4 hover:shadow-md transition-shadow"
                 >
-                  {/* Title + badge */}
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-[18px] font-semibold text-[#111827] leading-tight line-clamp-2">
-                      {product.name}
-                    </h3>
-                    {accessBadge(product.access_type)}
+                  {/* Title + badges */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-[16px] font-bold text-[#111827] leading-snug">
+                        {product.name}
+                      </h3>
+                      {purpose && (
+                        <p className="mt-1 text-[12px] text-[#6b7280] leading-[1.5] line-clamp-2">
+                          {purpose}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      {(product.access_type !== 'public' || viewOnly) && !hasFullAccess && (
+                        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#fffbeb] text-[#bb4d00]">
+                          <Lock className="w-3 h-3" />
+                          {t('dataCatalog.locked')}
+                        </span>
+                      )}
+                      {product.enable_preview && (
+                        <span className="flex items-center gap-1 text-[12px] px-2.5 py-1 rounded-full font-medium bg-[#eff6f5] text-[#56a09a] border border-[#ccede9]">
+                          <Eye className="w-3 h-3" />
+                          {t('dataCatalog.preview')}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Meta rows */}
-                  <div className="flex flex-col gap-1.5 text-[14px] text-[#6b7280]">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-[#374151] w-[90px] shrink-0">
-                        {t('dataCatalog.owner')}:
-                      </span>
-                      <span className="truncate">{ownerName}</span>
+                  {/* Meta rows — label left (gray), value right (bold dark) */}
+                  <div className="border-t border-[#f3f4f6] pt-4 flex flex-col gap-[10px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.owner')}</span>
+                      <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">{ownerName}</span>
                     </div>
+                    {product.team?.name && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.team')}</span>
+                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">{product.team.name}</span>
+                      </div>
+                    )}
                     {product.domain && (
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
-                          {t('dataCatalog.domain')}:
-                        </span>
-                        <span className="truncate">{product.domain}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.domain')}</span>
+                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">{product.domain}</span>
+                      </div>
+                    )}
+                    {formattedUpdate && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.updated')}</span>
+                        <span className="text-[13px] font-semibold text-[#111827]">{formattedUpdate}</span>
                       </div>
                     )}
                     {product.version && (
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
-                          {t('dataCatalog.version')}:
-                        </span>
-                        <span>v{product.version}</span>
-                      </div>
-                    )}
-                    {product.creation_date && (
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
-                          {t('dataCatalog.created')}:
-                        </span>
-                        <span>{new Date(product.creation_date).toLocaleDateString(i18n.language, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
-                      </div>
-                    )}
-                    {product.last_update && (
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[#374151] w-[90px] shrink-0">
-                          {t('dataCatalog.updated')}:
-                        </span>
-                        <span>{new Date(product.last_update).toLocaleDateString(i18n.language, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.version')}</span>
+                        <span className="text-[13px] font-semibold text-[#111827]">{product.version}</span>
                       </div>
                     )}
                     {product.scheduleInterval && (
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 shrink-0" />
-                        <span>{product.scheduleInterval}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.schedule')}</span>
+                        <span className="text-[13px] font-semibold text-[#111827]">{product.scheduleInterval}</span>
                       </div>
                     )}
                   </div>
 
                   {/* Tags */}
                   {product.tags?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {product.tags.map((tag) => (
+                    <div className="border-t border-[#f3f4f6] pt-4 flex flex-wrap gap-1.5">
+                      {product.tags.slice(0, 2).map((tag) => (
                         <span
                           key={tag}
-                          className="px-2.5 py-0.5 rounded-full text-xs bg-[#eff6f5] text-[#56a09a] font-medium"
+                          className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#eff6f5] text-[#56a09a] font-medium"
                         >
                           {tag}
                         </span>
                       ))}
+                      {product.tags.length > 2 && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#f3f4f6] text-[#6b7280] font-medium">
+                          +{product.tags.length - 2} more
+                        </span>
+                      )}
                     </div>
                   )}
 
                   {/* Action */}
-                  <div className="mt-auto pt-3 border-t border-[#f3f4f6]">
+                  <div className="border-t border-[#f3f4f6] pt-4 mt-auto">
                     {hasFullAccess ? (
-                      /* Owner / Consumer → outlined teal "View Data Product" */
                       <Link
                         href={`/data-products/${product.id}`}
-                        className="w-full flex items-center justify-center h-[36px] px-4 text-[14px] rounded-[8px] border border-[#56a09a] text-[#56a09a] hover:bg-[#eff6f5] transition-colors"
+                        className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-[#56a09a] text-white text-[14px] font-medium hover:bg-[#4a908a] transition-colors"
                       >
+                        <Eye className="w-4 h-4" />
                         {t('dataCatalog.viewProduct')}
                       </Link>
                     ) : isPending ? (
-                      /* Pending → orange disabled */
                       <button
                         disabled
-                        className="w-full flex items-center justify-center gap-1.5 h-[36px] px-4 text-[14px] rounded-[8px] bg-orange-50 text-orange-600 border border-orange-200 cursor-default"
+                        className="w-full flex items-center justify-center gap-1.5 h-[42px] rounded-[8px] bg-orange-50 text-orange-600 border border-orange-200 cursor-default text-[14px] font-medium"
                       >
                         <Clock className="w-3.5 h-3.5" />
                         {t('dataCatalog.requestPending')}
                       </button>
                     ) : viewOnly ? (
-                      /* View-only → eye preview icon + teal "Request Access" */
                       <div className="flex gap-2">
                         <Link
                           href={`/data-products/${product.id}`}
-                          className="flex items-center justify-center w-[36px] h-[36px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
+                          className="flex items-center justify-center w-[42px] h-[42px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
                           title={t('dataCatalog.viewPreview')}
                         >
                           <Eye className="w-4 h-4" />
                         </Link>
                         <button
                           onClick={() => openRequestModal(product)}
-                          className="flex-1 flex items-center justify-center h-[36px] px-3 text-[13px] rounded-[8px] bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors"
+                          className="flex-1 flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
                         >
+                          <Lock className="w-3.5 h-3.5" />
                           {t('dataCatalog.requestAccess')}
                         </button>
                       </div>
                     ) : (
-                      /* No access → teal filled "Request Access" */
                       <button
                         onClick={() => openRequestModal(product)}
-                        className="w-full flex items-center justify-center h-[36px] px-4 text-[14px] rounded-[8px] bg-[#56a09a] text-white hover:bg-[#4a908a] transition-colors"
+                        className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] border border-[#56a09a] text-[#56a09a] bg-transparent text-[14px] font-medium hover:bg-[#eff6f5] transition-colors"
                       >
+                        <Lock className="w-3.5 h-3.5" />
                         {t('dataCatalog.requestAccess')}
                       </button>
                     )}
@@ -508,25 +533,50 @@ export default function DataCatalogPage() {
         )}
 
         {/* ── Pagination ── */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 mt-4">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="p-2 rounded-[8px] border border-[#e5e7eb] disabled:opacity-40 hover:bg-[#f9fafb] transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="text-[14px] text-[#6b7280]">
-              {page} / {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              className="p-2 rounded-[8px] border border-[#e5e7eb] disabled:opacity-40 hover:bg-[#f9fafb] transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+        {totalCount > 6 && (
+          <div className="flex items-center justify-between mt-6">
+            <p className="text-[13px] text-[#6b7280]">
+              {t('pagination.showing')}{' '}
+              <span className="font-medium text-[#1f2937]">
+                {(page - 1) * 6 + 1}–{Math.min(page * 6, totalCount)}
+              </span>{' '}
+              {t('pagination.of')}{' '}
+              <span className="font-medium text-[#1f2937]">{totalCount}</span>{' '}
+              {t('pagination.results')}
+            </p>
+            <div className="flex items-center gap-1">
+              <button
+                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                disabled={page === 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {getPageNumbers().map((p, i) =>
+                p === '...' ? (
+                  <span key={`e-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]">…</span>
+                ) : (
+                  <button
+                    key={p}
+                    onClick={() => setPage(p as number)}
+                    className={`${btnBase} ${
+                      p === page
+                        ? 'bg-[#56a09a] text-white border border-[#56a09a]'
+                        : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+              <button
+                className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                disabled={page === totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
       </div>

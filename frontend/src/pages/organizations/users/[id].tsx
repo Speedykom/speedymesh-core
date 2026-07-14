@@ -52,7 +52,7 @@ function TeamDetailsPage() {
     <Layout>
       <TopBar route="" />
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.addMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
@@ -66,7 +66,7 @@ function TeamDetailsPage() {
       </div>
 
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.editTeamMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
@@ -84,7 +84,7 @@ function TeamDetailsPage() {
               editTeamMember: false,
             }))
           }
-          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[10000] transition-opacity duration-300"
         />
       )}
 

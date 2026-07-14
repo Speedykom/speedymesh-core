@@ -145,6 +145,14 @@ export default function DataProductList() {
     [myAccessRequests]
   );
 
+  const PAGE_SIZE = 6;
+  const grantedTotalCount = grantedProducts.length;
+  const grantedTotalPages = Math.ceil(grantedTotalCount / PAGE_SIZE) || 1;
+  const grantedPageItems = grantedProducts.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
   const { data: myTabCount } = useListDataProductsQuery({
     page: 1, filter, tab: '2', tags: selectedTags.join(','), search: searchQuery,
   });
@@ -230,7 +238,14 @@ export default function DataProductList() {
     ),
     [DataProduct, hasPermission]
   );
-  const canShowMergeButton = mergeableProducts.length >= 2;
+
+  const canShowMergeButton = useMemo(
+    () =>
+      (permissionsData ?? []).filter((dp: DataProductPermission) =>
+        dp.scopes?.includes(DataProductScope.consume)
+      ).length >= 2,
+    [permissionsData]
+  );
 
   const filteredProducts = sortedProducts
     .filter((p) => (p.name ?? '').toLowerCase().includes(searchQuery.toLowerCase()))
@@ -320,20 +335,22 @@ export default function DataProductList() {
 
   const totalPages = Math.ceil(serverTotalCount / 6) || 1;
 
+  const activeTotalPages = activeTab === 'granted' ? grantedTotalPages : totalPages;
+
   const getPageNumbers = () => {
     const pages: (number | '...')[] = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    if (activeTotalPages <= 7) {
+      for (let i = 1; i <= activeTotalPages; i++) pages.push(i);
     } else {
       pages.push(1);
       if (currentPage > 3) pages.push('...');
       for (
         let i = Math.max(2, currentPage - 1);
-        i <= Math.min(totalPages - 1, currentPage + 1);
+        i <= Math.min(activeTotalPages - 1, currentPage + 1);
         i++
       ) pages.push(i);
-      if (currentPage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
+      if (currentPage < activeTotalPages - 2) pages.push('...');
+      pages.push(activeTotalPages);
     }
     return pages;
   };
@@ -649,11 +666,60 @@ export default function DataProductList() {
       {/* Granted access tab */}
       {activeTab === 'granted' && (
         grantedProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {grantedProducts.map((req) => (
-              <GrantedProductCard key={req.id} resourceId={req.resource.id} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {grantedPageItems.map((req) => (
+                <GrantedProductCard key={req.id} resourceId={req.resource.id} />
+              ))}
+            </div>
+
+            {grantedTotalCount > PAGE_SIZE && (
+              <div className="flex items-center justify-between mt-6">
+                <p className="text-[13px] text-[#6b7280]">
+                  {t('pagination.showing')}{' '}
+                  <span className="font-medium text-[#1f2937]">
+                    {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, grantedTotalCount)}
+                  </span>{' '}
+                  {t('pagination.of')}{' '}
+                  <span className="font-medium text-[#1f2937]">{grantedTotalCount}</span>{' '}
+                  {t('pagination.results')}
+                </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => p - 1)}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  {getPageNumbers().map((p, i) =>
+                    p === '...' ? (
+                      <span key={`e-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]">…</span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setCurrentPage(p)}
+                        className={`${btnBase} ${
+                          p === currentPage
+                            ? 'bg-[#56a09a] text-white border border-[#56a09a]'
+                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  )}
+                  <button
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    disabled={currentPage === grantedTotalPages}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
             <div className="flex flex-col items-center text-center w-[437px] px-6">
@@ -752,7 +818,7 @@ export default function DataProductList() {
                 )}
                 <button
                   className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                  disabled={currentPage === totalPages}
+                  disabled={currentPage === activeTotalPages}
                   onClick={() => setCurrentPage((p) => p + 1)}
                 >
                   <ChevronRight className="w-4 h-4" />

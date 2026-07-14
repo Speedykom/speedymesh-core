@@ -32,13 +32,29 @@ environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", get_random_secret_key())
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = ["*"]
-CORS_ORIGIN_WHITELIST = os.getenv(
+def _env_bool(name, default):
+    """read a boolean flag from the environment"""
+    return os.getenv(name, str(default)).lower() in ("true", "1", "t")
+
+
+def _env_list(name, default):
+    """read a comma separated list from the env dropping blanks"""
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
+
+DEVELOPMENT_MODE = _env_bool("DEVELOPMENT_MODE", True)
+
+# SECURITY WARNING: don't run with debug turned on in production!
+# defaults to DEVELOPMENT_MODE
+DEBUG = _env_bool("DEBUG", DEVELOPMENT_MODE)
+
+
+ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", "*")
+
+CORS_ORIGIN_WHITELIST = _env_list(
     "CORS_ORIGIN_WHITELIST", "http://localhost:3000,http://localhost:8000"
-).split(",")
+)
 
 CONTROLLABLE_APPS = {
     'ai_model': 'AI_MODEL_ENABLED',
@@ -145,10 +161,26 @@ SWAGGER_SETTINGS = {
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# --- Production security hardening ----------------------------------------
+# default ON whenever DEBUG is off
+_PROD = not DEBUG
+
+# HTTP -> HTTPS redirect is already enforced at the nginx edge
+SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", False)
+
+SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", _PROD)
+CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", _PROD)
+SESSION_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+SECURE_HSTS_SECONDS = int(
+    os.getenv("SECURE_HSTS_SECONDS", "31536000" if _PROD else "0")
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", _PROD)
+SECURE_HSTS_PRELOAD = _env_bool("SECURE_HSTS_PRELOAD", _PROD)
+
 # WSGI_APPLICATION = "core.wsgi.application"
 ASGI_APPLICATION = "core.asgi.application"
-
-DEVELOPMENT_MODE = os.getenv("DEVELOPMENT_MODE", "True").lower() in ("true", "1", "t")
 
 DATABASES = {
     "default": {
@@ -212,7 +244,10 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "1000/day", "user": "150/sec"},
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.getenv("THROTTLE_RATE_ANON", "1000/day"),
+        "user": os.getenv("THROTTLE_RATE_USER", "150/sec"),
+    },
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
 }
 
@@ -221,12 +256,11 @@ REST_FRAMEWORK = {
 # if TESTING:
 #   del REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']
 
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = _env_bool("CORS_ORIGIN_ALLOW_ALL", False)
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOWED_ORIGINS = CORS_ORIGIN_WHITELIST
 
-CSRF_TRUSTED_ORIGINS = [
-    "https://portal.example.org",
-]
+CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS", "https://portal.example.org")
 
 # Excempt list - URL paths that doesn't need Keycloak Authorization
 KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [

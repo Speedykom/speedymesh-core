@@ -12,32 +12,33 @@
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f0f4f3;padding:40px 16px;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
 
           <tr>
-            <td
-              style="background:linear-gradient(135deg,#5ca69e 0%,#3a7a72 100%);border-radius:16px 16px 0 0;padding:36px 40px 32px;text-align:center;">
-              <img src="data:image/png;base64,{{ logo_b64 }}" alt="SpeedyMesh" width="160" height="160"
-                style="display:block;margin:0 auto;border-radius:24px;background:rgba(255,255,255,0.15);padding:12px;object-fit:contain;" />
+            <td style="padding:32px 40px 0;">
+              <img src="{{ logo_src }}" alt="SpeedyMesh" width="197" height="35"
+                style="display:block;width:197px;height:auto;max-width:60%;border:0;outline:none;text-decoration:none;" />
+              <p style="margin:16px 0 0;font-size:13px;color:#94a3b8;">
+                Join {{ org_name }}{% if team_name %} &middot; {{ team_name }}{% endif %}
+              </p>
             </td>
           </tr>
 
           <tr>
-            <td style="background:#ffffff;padding:40px 40px 32px;">
+            <td style="padding:20px 40px 0;">
+              <div style="height:4px;width:100%;background:{{ accent_color }};border-radius:2px;"></div>
+            </td>
+          </tr>
 
-              <div
-                style="display:inline-block;background:#eef8f7;border:1px solid #c2e0dc;border-radius:20px;padding:5px 14px;margin-bottom:24px;">
-                <span
-                  style="font-size:11px;font-weight:700;color:#5ca69e;letter-spacing:1px;text-transform:uppercase;">YOU'VE
-                  BEEN INVITED</span>
-              </div>
+          <tr>
+            <td style="padding:28px 40px 32px;">
 
               <h2 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#1a2b2a;line-height:1.3;">
-                You're invited to join SpeedyMesh
+                You're invited!
               </h2>
               <p style="margin:0 0 28px;font-size:15px;color:#64748b;line-height:1.6;">
-                An administrator has invited you to access the SpeedyMesh platform.
-                Your role and permissions have been pre-configured — just complete your profile to get started.
+                {{ inviter_name }} has invited you to <strong style="color:#1a2b2a;">join {{ org_name }}</strong>
+                as {{ role_article }} {{ role_label }}. Click below to get started.
               </p>
 
               <table width="100%" cellpadding="0" cellspacing="0" border="0"
@@ -45,10 +46,13 @@
                 <tr>
                   <td style="padding:20px 24px;">
                     <p
-                      style="margin:0 0 4px;font-size:11px;font-weight:600;color:#94a3b8;letter-spacing:1px;text-transform:uppercase;">
-                      ASSIGNED ROLE</p>
-                    <p style="margin:0;font-size:16px;font-weight:700;color:#3a7a72;">
+                      style="margin:0 0 6px;font-size:11px;font-weight:600;color:#5ca69e;letter-spacing:1px;text-transform:uppercase;">
+                      Your role</p>
+                    <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#1a2b2a;">
                       {{ role_label }}
+                    </p>
+                    <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">
+                      {{ role_description }}
                     </p>
                   </td>
                 </tr>
@@ -59,25 +63,54 @@
                   <td align="center">
                     <a href="{{ invite_link }}"
                       style="display:inline-block;background:linear-gradient(135deg,#5ca69e,#3a7a72);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 40px;border-radius:10px;letter-spacing:0.2px;">
-                      Accept Invitation &rarr;
+                      Accept Invitation
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:0 0 28px;font-size:13px;color:#94a3b8;text-align:center;line-height:1.5;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                style="background:#fffbeb;border-left:3px solid #fbbf24;border-radius:6px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:12px 16px;">
+                    <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">
+                      <strong>Note:</strong> This invitation expires in {{ expires_days }} days.
+                      {% if expires_date %}Accept before {{ expires_date }}.{% endif %}
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 20px;font-size:12px;color:#94a3b8;text-align:center;line-height:1.5;">
                 If the button doesn't work, copy and paste this link into your browser:<br />
                 <a href="{{ invite_link }}" style="color:#5ca69e;word-break:break-all;">{{ invite_link }}</a>
               </p>
 
               <table width="100%" cellpadding="0" cellspacing="0" border="0"
-                style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;">
+                style="border-top:1px solid #eef2f1;padding-top:8px;">
                 <tr>
-                  <td style="padding:14px 18px;">
-                    <p style="margin:0;font-size:13px;color:#92400e;line-height:1.5;">
-                      &#9200; &nbsp;This invitation link will expire in <strong>{{ expires_days }} days</strong>.
-                      If you were not expecting this, you can safely ignore this email.
+                  <td style="padding:16px 0 0;">
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Email:</span> {{ invited_email }}
                     </p>
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Organisation:</span> {{ org_name }}
+                    </p>
+                    {% if team_name %}
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Team:</span> {{ team_name }}
+                    </p>
+                    {% endif %}
+                    {% if inviter_name %}
+                    <p style="margin:0 0 8px;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Invited by:</span> {{ inviter_name }}{% if inviter_role_label %} ({{ inviter_role_label }}){% endif %}
+                    </p>
+                    {% endif %}
+                    {% if expires_date %}
+                    <p style="margin:0;font-size:13px;color:#64748b;">
+                      <span style="color:#94a3b8;">Expires:</span> {{ expires_date }}
+                    </p>
+                    {% endif %}
                   </td>
                 </tr>
               </table>
@@ -87,10 +120,12 @@
 
           <tr>
             <td
-              style="background:#f8fffe;border-top:1px solid #e2f0ee;border-radius:0 0 16px 16px;padding:24px 40px;text-align:center;">
-              <p style="margin:0 0 6px;font-size:13px;color:#5ca69e;font-weight:600;">The SpeedyMesh Team</p>
-              <p style="margin:0;font-size:12px;color:#94a3b8;">
-                This is an automated message. Please do not reply to this email.
+              style="background:#f8fffe;border-top:1px solid #e2f0ee;padding:20px 40px;text-align:center;">
+              <p style="margin:0 0 4px;font-size:12px;color:#94a3b8;">
+                &copy; 2026 SpeedyMesh. All rights reserved.
+              </p>
+              <p style="margin:0;font-size:11px;color:#cbd5e1;">
+                This is a secure notification.
               </p>
             </td>
           </tr>

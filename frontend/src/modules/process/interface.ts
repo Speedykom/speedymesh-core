@@ -34,6 +34,9 @@ export interface DagRun {
   dag_id: string;
   dag_run_id: string;
   state: string;
+  start_date?: string;
+  end_date?: string;
+  run_type?: string;
 }
 
 export interface DagRunTask {
@@ -48,6 +51,14 @@ export interface DagDetailsResponse {
 
 export interface DagRunsResponse {
   dag_runs: DagRun[];
+  total_entries: number;
+}
+
+export interface DagRunsRequest {
+  dag_id: string;
+  limit?: number;
+  offset?: number;
+  state?: string;
 }
 
 export interface DagPipelineResponse {

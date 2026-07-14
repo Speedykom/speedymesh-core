@@ -170,6 +170,53 @@ class AirflowInstance:
     username = os.getenv("AIRFLOW_USER")
     password = os.getenv("AIRFLOW_PASSWORD")
 
+class DataProductCatalogView(APIView):
+    """
+    Catalog listing — no Keycloak resource scope required.
+    Returns all data products so authenticated users can discover and request access.
+    """
+
+    def get(self, request):
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+
+        page_number = request.GET.get("page", 1)
+        search_query = request.GET.get("search", "").lower()
+        tags_param = request.GET.get("tags", "")
+        tags = [t for t in tags_param.split(",") if t] if tags_param else []
+
+        data_products = DataProduct.objects.all()
+
+        if search_query:
+            data_products = data_products.filter(name__icontains=search_query)
+
+        for tag_id in tags:
+            data_products = data_products.filter(tags__id=tag_id)
+
+        data_products = data_products.order_by("-creation_date").distinct()
+        paginator = Paginator(data_products, 6)
+        try:
+            page = paginator.page(page_number)
+        except PageNotAnInteger:
+            page = paginator.page(1)
+        except EmptyPage:
+            page = paginator.page(paginator.num_pages)
+
+        serializer = DataProductSerializer(page, many=True)
+        return Response(
+            {
+                "resources": serializer.data,
+                "page": page.number,
+                "total_pages": paginator.num_pages,
+                "total_count": paginator.count,
+                "has_next": page.has_next(),
+                "has_previous": page.has_previous(),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.

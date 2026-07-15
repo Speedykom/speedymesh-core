@@ -3,7 +3,7 @@ import requests
 import os
 import jwt
 import logging
-import random
+import secrets
 import string
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
@@ -853,7 +853,7 @@ class EmailOTPSendAPI(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        otp = "".join(random.choices(string.digits, k=6))
+        otp = "".join(secrets.choice(string.digits) for _ in range(6))
         payload = json.dumps({"otp": otp, "newEmail": new_email})
 
         try:

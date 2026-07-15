@@ -2069,7 +2069,13 @@
         "didntReceive": "Didn't receive a code?",
         "sendAgain": "Send Again",
         "verifyEmail": "Verify Email",
-        "back": "Back"
+        "back": "Back",
+        "errors": {
+          "enterCode": "Please enter the 6-digit code",
+          "invalidCode": "Invalid or expired verification code",
+          "emailInUse": "This email address is already in use by another account.",
+          "updateFailed": "Failed to update email. Please try again."
+        }
       },
       "givenNames": "Given Names ",
       "lastName2": "Last name ",

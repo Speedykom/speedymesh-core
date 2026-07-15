@@ -27,6 +27,7 @@ const PersonalInformationSection = () => {
   const [otp, setOtp] = useState('');
   const [otpTimer, setOtpTimer] = useState(0);
   const [isResending, setIsResending] = useState(false);
+  const [verifyError, setVerifyError] = useState('');
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const currentUser = useSelector(selectCurrentUser);
@@ -112,8 +113,9 @@ const PersonalInformationSection = () => {
   };
 
   const handleVerifyOtp = async () => {
+    setVerifyError('');
     if (otp.length !== 6) {
-      toast.error('Please enter the 6-digit code');
+      setVerifyError(t('user.profile.verify.errors.enterCode'));
       return;
     }
     try {
@@ -129,7 +131,16 @@ const PersonalInformationSection = () => {
       if (timerRef.current) clearInterval(timerRef.current);
       refetchUser();
     } catch (err: any) {
-      toast.error(err?.data?.error ?? 'Invalid verification code');
+      // Show the error inline in the modal (a toast would sit behind the
+      // dimmed backdrop and be invisible). Map the status to a translated key.
+      const statusCode = err?.status;
+      setVerifyError(
+        statusCode === 409
+          ? t('user.profile.verify.errors.emailInUse')
+          : statusCode === 400
+          ? t('user.profile.verify.errors.invalidCode')
+          : t('user.profile.verify.errors.updateFailed')
+      );
     }
   };
 
@@ -137,6 +148,7 @@ const PersonalInformationSection = () => {
     setVerifyStep('none');
     setEditEmail(false);
     setOtp('');
+    setVerifyError('');
     if (timerRef.current) clearInterval(timerRef.current);
     // restore original email in the input
     setEmailValue(displayEmail);
@@ -287,12 +299,25 @@ const PersonalInformationSection = () => {
                     inputMode="numeric"
                     maxLength={6}
                     value={otp}
-                    onChange={(e) =>
-                      setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
-                    }
+                    onChange={(e) => {
+                      setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      if (verifyError) setVerifyError('');
+                    }}
                     placeholder="000000"
-                    className="w-full text-center text-3xl tracking-[0.6em] font-mono py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-gray-400 placeholder-gray-200"
+                    className={`w-full text-center text-3xl tracking-[0.6em] font-mono py-3 border rounded-lg focus:outline-none focus:ring-1 text-gray-400 placeholder-gray-200 ${
+                      verifyError
+                        ? 'border-red-400 focus:border-red-400 focus:ring-red-400'
+                        : 'border-gray-200 focus:border-primary focus:ring-primary'
+                    }`}
                   />
+                  {verifyError && (
+                    <p
+                      role="alert"
+                      className="mt-2 text-sm text-red-600 text-center"
+                    >
+                      {verifyError}
+                    </p>
+                  )}
                 </div>
                 <p className="text-sm text-gray-500 text-center mb-6">
                   {t('user.profile.verify.didntReceive')}{' '}
@@ -334,7 +359,10 @@ const PersonalInformationSection = () => {
                   {t('user.profile.verify.verifyEmail')}
                 </button>
                 <button
-                  onClick={() => setVerifyStep('sent')}
+                  onClick={() => {
+                    setVerifyError('');
+                    setVerifyStep('sent');
+                  }}
                   className="w-full py-2.5 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                 >
                   {t('user.profile.verify.back')}

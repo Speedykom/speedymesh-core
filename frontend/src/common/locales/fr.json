@@ -1997,7 +1997,13 @@
         "didntReceive": "Vous n'avez pas reçu de code ?",
         "sendAgain": "Renvoyer",
         "verifyEmail": "Vérifier l'e-mail",
-        "back": "Retour"
+        "back": "Retour",
+        "errors": {
+          "enterCode": "Veuillez saisir le code à 6 chiffres",
+          "invalidCode": "Code de vérification invalide ou expiré",
+          "emailInUse": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+          "updateFailed": "Échec de la mise à jour de l'e-mail. Veuillez réessayer."
+        }
       },
       "givenNames": "Prénom ",
       "lastName2": "Nom de famille ",

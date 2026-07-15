@@ -926,6 +926,12 @@ class EmailOTPVerifyAPI(APIView):
             keycloak_admin.update_user(user_id, {"email": new_email, "emailVerified": True})
         except Exception as e:
             logger.error(f"Keycloak email update failed: {e}")
+            # Keycloak returns 409 when the email is already taken by another account
+            if getattr(e, "response_code", None) == 409 or "same email" in str(e).lower():
+                return Response(
+                    {"error": "This email address is already in use by another account."},
+                    status=status.HTTP_409_CONFLICT,
+                )
             return Response(
                 {"error": "Failed to update email"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,

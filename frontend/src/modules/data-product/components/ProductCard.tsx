@@ -41,8 +41,11 @@ export default function ProductCard({
   const normalizedDagStatus = (dagStatus || '').toLowerCase();
   const dagStatusLabel = t(`dataProduct.status.${normalizedDagStatus}`, {
     defaultValue: t('dataProduct.status.unknown'),
-  ;
-
+  });
+  const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
+    event.stopPropagation();
+    if (onSelect) onSelect(productId);
+  };
   return (
     <Card
       className={`p-4 border rounded shadow-md bg-white relative 

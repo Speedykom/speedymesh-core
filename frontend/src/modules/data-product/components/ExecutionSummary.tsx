@@ -162,18 +162,15 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
             </TableHead>
             <TableBody>
               {sortedTasks.map((task, index) => {
-                const badgeColor =
-                  task.state === 'success'
-                    ? 'bg-emerald-50 text-emerald-900 ring-emerald-600/30'
-                    : 'bg-red-50 text-red-900 ring-red-600/20';
-                const icon =
-                  task.state === 'success' ? (
+                const taskStatus =
+                  task.state === 'success' ? 'success' : 'failed';
+                const statusIcon =
+                  taskStatus === 'success' ? (
                     <LuArrowUp className="inline-block align-middle" />
                   ) : (
                     <LuArrowDownRight className="inline-block align-middle" />
                   );
                 const statusText = task.state === 'success' ? 'OK' : 'NOK';
-
                 return (
                   <TableRow key={task.task_id}>
                     <TableCell className="text-center py-2">
@@ -192,12 +189,12 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center py-2">
-                      <Badge
-                        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium ring-1 ring-inset ${badgeColor}`}
-                      >
-                        {icon}
-                        <span className="ml-1 align-middle">{statusText}</span>
-                      </Badge>
+                      <Status
+                        status={taskStatus}
+                        label={statusText}
+                        icon={statusIcon}
+                        className="min-w-[70px]"
+                      />
                     </TableCell>
                     <TableCell className="text-center py-2">
                       <Button

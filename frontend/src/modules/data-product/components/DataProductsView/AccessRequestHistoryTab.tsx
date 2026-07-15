@@ -5,7 +5,6 @@ import {
   useRevokeAccessMutation,
 } from '@/modules/data-product/data-product';
 import {
-  Badge,
   Button,
   Card,
   Table,
@@ -19,6 +18,7 @@ import {
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
+import { Status } from '@/common/components/ui/Status';
 
 interface AccessRequestHistoryItem {
   id: string;
@@ -118,20 +118,13 @@ export default function AccessHistoryTable({ dpId }: { dpId: string }) {
                     </Text>
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
-                    <Badge
-                      color={
-                        request.status === 'APPROVED'
-                          ? 'green'
-                          : request.status === 'DENIED'
-                            ? 'red'
-                            : request.status === 'REVOKED'
-                              ? 'orange'
-                              : 'yellow'
+                    <Status
+                      status={request.status}
+                      label={
+                        request.status.charAt(0) +
+                        request.status.slice(1).toLowerCase()
                       }
-                      className="px-2 py-1 rounded-full text-xs font-semibold"
-                    >
-                      {request.status}
-                    </Badge>
+                    />
                   </TableCell>
                   <TableCell className="px-6 py-4 whitespace-nowrap">
                     <Text className="text-sm text-gray-900">

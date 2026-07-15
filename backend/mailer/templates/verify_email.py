@@ -1,3 +1,4 @@
+import html
 from datetime import datetime
 from mailer.templates.logo import SPEEDYMESH_LOGO_SRC
 
@@ -5,6 +6,9 @@ def verifyEmailTemplateView(name: str, new_email: str, otp: str) -> str:
     current_year = datetime.now().year
     # Format OTP with spaces between digits for readability
     otp_spaced = " ".join(list(otp))
+    # Escape user-controlled values to prevent HTML injection in the email
+    name = html.escape(name)
+    new_email = html.escape(new_email)
 
     return f"""\
 <!DOCTYPE html>

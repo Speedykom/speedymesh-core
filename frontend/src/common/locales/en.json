@@ -273,7 +273,16 @@
     "sending": "Sending...",
     "successInviteDesc": "Invitation sent to",
     "successInviteTitle": "Invitation Sent",
-    "viewUser": "View Team"
+    "viewUser": "View Team",
+    "addExistingDesc": "Select from registered users",
+    "inviteByEmail": "Invite by Email",
+    "inviteByEmailDesc": "Send an email invitation",
+    "done": "Done",
+    "personalMessage": "Personal Message",
+    "errorDuplicateUsername": "A user with this username already exists.",
+    "errorDuplicateEmail": "A user with this email already exists.",
+    "successAddTitle": "Members Added!",
+    "successAddDesc": "The selected users have been added to the team."
   },
   "addOrgSidebar": {
     "addAdminLabel": "Add an Admin",
@@ -2416,7 +2425,44 @@
   },
   "teamsPage": {
     "title": "Teams",
-    "subtitle": "Manage your organization's teams"
+    "subtitle": "Manage your organization's teams",
+    "table": {
+      "statusColumn": "Status",
+      "administratorColumn": "Administrator",
+      "membersColumn": "Members",
+      "invitationSentTo": "Invitation sent to",
+      "handoverInProgress": "Handover in progress",
+      "notAssigned": "Not assigned",
+      "noResults": "No teams match your filters",
+      "membersCount": "{{count}} users"
+    },
+    "status": {
+      "active": "Active",
+      "awaitingAdmin": "Awaiting Admin",
+      "noAdmin": "No Admin"
+    },
+    "filters": "Filters",
+    "filterModal": {
+      "title": "Filters",
+      "teamStatus": "Team Status",
+      "active": "Active",
+      "awaitingAdmin": "Awaiting Admin",
+      "noAdmin": "No Admin",
+      "numberOfMembers": "Number of members",
+      "members0": "0 Members",
+      "members1to5": "1-5 Members",
+      "members6to10": "6-10 Members",
+      "members10plus": "10+ Members",
+      "reset": "Reset",
+      "apply": "Apply Filters"
+    },
+    "searchPlaceholder": "Search teams by name...",
+    "createTeamBtn": "Create Team",
+    "emptyState": {
+      "noTeamYet": "No Team Yet",
+      "description": "Create your first Team to start managing users, teams, and resources.",
+      "createBtn": "Create Team"
+    }
   },
   "createOrgModal": {
     "cancelBtn": "Cancel",
@@ -2458,7 +2504,10 @@
     "teamNameLabel": "Team Name",
     "teamNamePlaceholder": "e.g., Engineering Team",
     "title": "Create Team",
-    "viewUserBtn": "View Team"
+    "viewUserBtn": "View Team",
+    "inviteAdminLabel": "Invite Administrator (Optional)",
+    "charCounter": "{{count}}/300 characters",
+    "successDesc": "Team \"{{name}}\" has been successfully created."
   },
   "editTeamSidebar": {
     "adminAlreadyOwnsTeam": "This user is already an admin of another team.",
@@ -2485,6 +2534,7 @@
     "teamNameMinLength": "Team name must be at least 3 characters long.",
     "teamNameRequired": "Team name is required.",
     "updateBtn": "Update",
-    "updatingBtn": "Updating..."
+    "updatingBtn": "Updating...",
+    "adminOf": "Admin · {{team}}"
   }
 }

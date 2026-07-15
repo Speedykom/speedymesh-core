@@ -273,7 +273,16 @@
     "sending": "Envoi en cours...",
     "successInviteDesc": "Invitation envoyée à",
     "successInviteTitle": "Invitation envoyée",
-    "viewUser": "Voir l'équipe"
+    "viewUser": "Voir l'équipe",
+    "addExistingDesc": "Sélectionner parmi les utilisateurs enregistrés",
+    "inviteByEmail": "Inviter par e-mail",
+    "inviteByEmailDesc": "Envoyer une invitation par e-mail",
+    "done": "Terminé",
+    "personalMessage": "Message personnel",
+    "errorDuplicateUsername": "Un utilisateur avec ce nom d'utilisateur existe déjà.",
+    "errorDuplicateEmail": "Un utilisateur avec cet e-mail existe déjà.",
+    "successAddTitle": "Membres ajoutés !",
+    "successAddDesc": "Les utilisateurs sélectionnés ont été ajoutés à l'équipe."
   },
   "addOrgSidebar": {
     "addAdminLabel": "Ajouter un administrateur",
@@ -2344,7 +2353,44 @@
   },
   "teamsPage": {
     "title": "Équipes",
-    "subtitle": "Gérez les équipes de votre organisation"
+    "subtitle": "Gérez les équipes de votre organisation",
+    "table": {
+      "statusColumn": "Statut",
+      "administratorColumn": "Administrateur",
+      "membersColumn": "Membres",
+      "invitationSentTo": "Invitation envoyée à",
+      "handoverInProgress": "Transfert en cours",
+      "notAssigned": "Non assigné",
+      "noResults": "Aucune équipe ne correspond à vos filtres",
+      "membersCount": "{{count}} utilisateurs"
+    },
+    "status": {
+      "active": "Actif",
+      "awaitingAdmin": "En attente d'admin",
+      "noAdmin": "Sans admin"
+    },
+    "filters": "Filtres",
+    "filterModal": {
+      "title": "Filtres",
+      "teamStatus": "Statut de l'équipe",
+      "active": "Actif",
+      "awaitingAdmin": "En attente d'admin",
+      "noAdmin": "Sans admin",
+      "numberOfMembers": "Nombre de membres",
+      "members0": "0 Membre",
+      "members1to5": "1-5 Membres",
+      "members6to10": "6-10 Membres",
+      "members10plus": "10+ Membres",
+      "reset": "Réinitialiser",
+      "apply": "Appliquer les filtres"
+    },
+    "searchPlaceholder": "Rechercher des équipes par nom...",
+    "createTeamBtn": "Créer une équipe",
+    "emptyState": {
+      "noTeamYet": "Aucune équipe pour l'instant",
+      "description": "Créez votre première équipe pour commencer à gérer les utilisateurs, les équipes et les ressources.",
+      "createBtn": "Créer une équipe"
+    }
   },
   "createOrgModal": {
     "cancelBtn": "Annuler",
@@ -2386,7 +2432,10 @@
     "teamNameLabel": "Nom de l'équipe",
     "teamNamePlaceholder": "ex. : Équipe ingénierie",
     "title": "Créer une équipe",
-    "viewUserBtn": "Voir l'équipe"
+    "viewUserBtn": "Voir l'équipe",
+    "inviteAdminLabel": "Inviter un administrateur (Optionnel)",
+    "charCounter": "{{count}}/300 caractères",
+    "successDesc": "L'équipe \"{{name}}\" a été créée avec succès."
   },
   "editTeamSidebar": {
     "adminAlreadyOwnsTeam": "Cet utilisateur est déjà administrateur d'une autre équipe.",
@@ -2413,6 +2462,7 @@
     "teamNameMinLength": "Le nom de l'équipe doit comporter au moins 3 caractères.",
     "teamNameRequired": "Le nom de l'équipe est requis.",
     "updateBtn": "Mettre à jour",
-    "updatingBtn": "Mise à jour..."
+    "updatingBtn": "Mise à jour...",
+    "adminOf": "Admin · {{team}}"
   }
 }

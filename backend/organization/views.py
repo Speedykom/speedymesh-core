@@ -65,10 +65,16 @@ class OrganizationsView(APIView):
             members = keycloak_admin.get_group_members(id) or []
 
             
+           
+            try:
+                admin_members = keycloak_admin.get_realm_role_members('organization_admin')
+                admin_ids = {m['id'] for m in admin_members}
+            except Exception:
+                admin_ids = set()
+
             admins, others = [], []
             for member in members:
-                realm_roles = keycloak_admin.get_realm_roles_of_user(member['id'])
-                if any(role['name'] == 'organization_admin' for role in realm_roles):
+                if member['id'] in admin_ids:
                     admins.append(member)
                 else:
                     others.append(member)

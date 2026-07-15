@@ -45,7 +45,7 @@ export function Status({ status, label, icon, className }: StatusProps) {
   const variant = STATUS_VARIANT_MAP[status.toLowerCase()] ?? 'neutral';
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-semibold border ${VARIANT_CLASSES[variant]} ${className ?? ''}`}
+      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${VARIANT_CLASSES[variant]} ${className ?? ''}`}
     >
       {icon}
       {label ?? status}

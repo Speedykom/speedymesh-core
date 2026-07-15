@@ -1,13 +1,13 @@
 import {
   useListTeamQuery,
-  useListUsersWithTeamRolesQuery,
   useUpdateTeamMutation,
   useSendInvitationMutation,
 } from '@/modules/admin/admin';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, ChevronDown, Search } from 'lucide-react';
+import { X } from 'lucide-react';
 import { toast } from 'react-toastify';
+import AdminUserSelect from './AdminUserSelect';
 
 type AdminMode = 'invite' | 'existing';
 
@@ -38,7 +38,6 @@ export default function EditTeamModal({
   selectedTeam: string | null;
 }) {
   const { t } = useTranslation();
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [updateTeam, { isLoading: isUpdating }] = useUpdateTeamMutation();
   const [sendInvitation, { isLoading: isSending }] = useSendInvitationMutation();
@@ -47,11 +46,6 @@ export default function EditTeamModal({
     selectedTeam ?? '',
     { skip: !selectedTeam || !isOpen }
   );
-  // Same source as the create-team flow: only team admins not assigned to any team.
-  const { data: usersResponse, isLoading: isUsersLoading } =
-    useListUsersWithTeamRolesQuery();
-  const users = useMemo(() => usersResponse?.users || [], [usersResponse]);
-
   const currentAdmin: CurrentAdmin | undefined = useMemo(() => {
     const ta = teamData?.team?.attributes?.team_admin;
     if (ta && ta.length >= 4 && ta[3]) {
@@ -72,8 +66,6 @@ export default function EditTeamModal({
 
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedUsername, setSelectedUsername] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const [visible, setVisible] = useState(false);
 
@@ -86,16 +78,6 @@ export default function EditTeamModal({
     if (teamData?.team && isOpen) setTeamName(teamData.team.name ?? '');
   }, [teamData, isOpen, selectedTeam]);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-        setSearchQuery('');
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
 
   const reset = () => {
     setTeamNameError('');
@@ -106,25 +88,12 @@ export default function EditTeamModal({
     setInviteLang('EN');
     setSelectedUserId(null);
     setSelectedUsername('');
-    setSearchQuery('');
-    setDropdownOpen(false);
   };
 
   const handleClose = () => {
     reset();
     onClose();
   };
-
-  const filteredUsers = useMemo<User[]>(() => {
-    const q = searchQuery.toLowerCase();
-    // The endpoint already returns only unassigned team admins; just apply
-    // the search and exclude the team's current admin.
-    return (users as User[]).filter(
-      (u) =>
-        u.id !== currentAdmin?.id &&
-        (u.username?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q))
-    );
-  }, [users, searchQuery, currentAdmin]);
 
   const handleSubmit = async () => {
     const trimmed = teamName.trim();
@@ -447,96 +416,26 @@ export default function EditTeamModal({
             )}
 
             {adminMode === 'existing' && (
-              <div ref={dropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDropdownOpen((v) => !v);
-                    setSearchQuery('');
-                  }}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] shadow-sm outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] hover:border-gray-300 transition-colors"
-                >
-                  <span className={selectedUsername ? 'text-gray-900' : 'text-gray-400'}>
-                    {selectedUsername || t('editTeamSidebar.selectUser')}
-                  </span>
-                  <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                {dropdownOpen && (
-                  <div className="mt-1 border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm">
-                    <div className="px-3 py-2 border-b border-gray-100">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                        <input
-                          autoFocus
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder={t('editTeamSidebar.searchUsers')}
-                          className="w-full pl-9 pr-3 py-2 text-[14px] text-gray-900 placeholder-gray-400 border border-gray-200 rounded-lg outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]"
-                        />
-                      </div>
-                    </div>
-                    <ul className="max-h-52 overflow-y-auto divide-y divide-gray-50">
-                      {isUsersLoading ? (
-                        <li className="px-4 py-3 text-[13.5px] text-gray-500">
-                          {t('editTeamSidebar.loading')}
-                        </li>
-                      ) : filteredUsers.length > 0 ? (
-                        filteredUsers.map((user) => {
-                          const assignedTeam =
-                            user.team?.id && user.team.id !== selectedTeam
-                              ? user.team.name
-                              : undefined;
-                          return (
-                            <li
-                              key={user.id}
-                              onClick={() => {
-                                setSelectedUserId(user.id);
-                                setSelectedUsername(user.username ?? '');
-                                setSearchQuery('');
-                                setDropdownOpen(false);
-                              }}
-                              className={`px-4 py-3 cursor-pointer hover:bg-gray-50 transition-colors ${
-                                user.id === selectedUserId ? 'bg-[#eff6f5]' : ''
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className={`text-[13.5px] truncate ${user.id === selectedUserId ? 'text-[#5ca69e] font-medium' : 'text-gray-900'}`}>
-                                    {user.username}
-                                  </span>
-                                  {user.enabled === false && (
-                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 flex-shrink-0">
-                                      {t('editTeamSidebar.disabled')}
-                                    </span>
-                                  )}
-                                </div>
-                                {assignedTeam ? (
-                                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex-shrink-0 whitespace-nowrap">
-                                    {t('editTeamSidebar.adminOf', { team: assignedTeam })}
-                                  </span>
-                                ) : (
-                                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex-shrink-0">
-                                    {t('editTeamSidebar.available')}
-                                  </span>
-                                )}
-                              </div>
-                              {user.email && (
-                                <div className="text-[12px] text-gray-400 mt-0.5">{user.email}</div>
-                              )}
-                            </li>
-                          );
-                        })
-                      ) : (
-                        <li className="px-4 py-3 text-[13.5px] text-gray-500">
-                          {t('editTeamSidebar.noUsersFound')}
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              <AdminUserSelect
+                selectedUserId={selectedUserId}
+                selectedUsername={selectedUsername}
+                onSelect={(u) => {
+                  setSelectedUserId(u.id);
+                  setSelectedUsername(u.username ?? '');
+                }}
+                excludeUserId={currentAdmin?.id}
+                excludeTeamId={selectedTeam ?? undefined}
+                labels={{
+                  placeholder: t('editTeamSidebar.selectUser'),
+                  search: t('editTeamSidebar.searchUsers'),
+                  loading: t('editTeamSidebar.loading'),
+                  noUsers: t('editTeamSidebar.noUsersFound'),
+                  disabled: t('editTeamSidebar.disabled'),
+                  available: t('editTeamSidebar.available'),
+                  adminOf: (team: string) =>
+                    t('editTeamSidebar.adminOf', { team }),
+                }}
+              />
             )}
           </div>
         </div>

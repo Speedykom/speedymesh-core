@@ -187,25 +187,34 @@ class OrganizationsView(APIView):
                 if number_of_owned_orgs >= 1:
                     return JsonResponse({"error": "user already owns an organization"}, status=400)
 
-                old_admin = admin.get_group_members(id)
+                # get_group_members returns *all* members of the org group, not just
+                # the admin. Explicitly find the member holding the organization_admin
+                # role instead of assuming the first entry is the admin.
+                old_members = admin.get_group_members(id)
+                old_admin_member = None
+                for member in old_members:
+                    realm_roles = admin.get_realm_roles_of_user(member["id"])
+                    if any(r["name"] == "organization_admin" for r in realm_roles):
+                        old_admin_member = member
+                        break
 
-                if old_admin and old_admin[0]["id"] != organization_admin:
+                if old_admin_member and old_admin_member["id"] != organization_admin:
                     # Check if removal is allowed (policy team protection)
                     current_user_id = retrieve_current_user_id(request)
-                    removal_check = can_remove_from_group(old_admin[0]["id"], id, current_user_id)
+                    removal_check = can_remove_from_group(old_admin_member["id"], id, current_user_id)
 
                     if not removal_check['allowed']:
                         return JsonResponse({
                             'error': f"Cannot reassign organization admin: {removal_check['reason']}"
                         }, status=403)
 
-                    admin.group_user_remove(user_id=old_admin[0]["id"], group_id=id)
+                    admin.group_user_remove(user_id=old_admin_member["id"], group_id=id)
                     try:
-                        admin.update_user(old_admin[0]["id"], {"enabled": False})
+                        admin.update_user(old_admin_member["id"], {"enabled": False})
                     except Exception:
                         pass
 
-                if not old_admin or old_admin[0]["id"] != organization_admin:
+                if not old_admin_member or old_admin_member["id"] != organization_admin:
                     admin.group_user_add(user_id=organization_admin, group_id=id)
                     try:
                         admin.update_user(organization_admin, {"enabled": True})

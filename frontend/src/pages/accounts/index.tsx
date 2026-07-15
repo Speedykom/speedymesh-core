@@ -2162,6 +2162,31 @@ export default function AccountsPage() {
     return pages;
   }, [totalPages, currentPage]);
 
+  const userColumns = useMemo(
+    () =>
+      buildUserColumns(t, currentUserRole, {
+        enable: (u) =>
+          setEnableTarget({
+            id: u.id,
+            name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
+            email: u.email,
+          }),
+        disable: (u) =>
+          setDisableTarget({
+            id: u.id,
+            name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
+            email: u.email,
+          }),
+        del: (u) =>
+          setDeleteTarget({
+            id: u.id,
+            name: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim(),
+            email: u.email,
+          }),
+      }),
+    [t, currentUserRole]
+  );
+
   const invitationColumns = useMemo(
     () =>
       buildInvitationColumns(t, {

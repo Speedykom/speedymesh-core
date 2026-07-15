@@ -12,12 +12,12 @@ from rest_framework.views import APIView
 from rest_framework import status
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, BasePermission
 from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from django.core.mail import send_mail
 from core.settings import EMAIL_HOST_USER
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users, retrieve_current_user_id
 from keycloak.exceptions import KeycloakAuthenticationError
 from hop.views import get_assigned_instance, start_hop_container
 from hop.instances import user_instances, available_instances
@@ -583,13 +583,19 @@ class KeyCloakLoginAPI(APIView):
         return Response({"result": "Failed to get access token."}, status=status.HTTP_400_BAD_REQUEST)
 
         
+class IsKeycloakAuthenticated(BasePermission):
+
+
+    def has_permission(self, request, view):
+        return bool(retrieve_current_user_id(request))
+
+
 class PasswordAPI(APIView):
 
     def get_permissions(self):
         if self.request.method == 'POST':
             return [AllowAny()]
-        from rest_framework.permissions import IsAuthenticated
-        return [IsAuthenticated()]
+        return [IsKeycloakAuthenticated()]
 
     """
     API view to create, update Keycloak user password after reset request

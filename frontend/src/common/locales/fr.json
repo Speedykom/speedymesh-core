@@ -1254,7 +1254,33 @@
     "run": "Exécuter",
     "status": "Statut",
     "task": "Tâche",
-    "taskOrder": "Ordre de la tâche"
+    "taskOrder": "Ordre de la tâche",
+    "errorLoadingHistory": "Échec du chargement de l'historique d'exécution.",
+    "executionHistory": "Historique d'exécution",
+    "manual": "Manuel",
+    "noExecutions": "Aucune exécution trouvée. Lancez le processus pour voir l'historique ici.",
+    "noSteps": "Aucun détail de tâche disponible.",
+    "cancel": "Annuler",
+    "cancelling": "Annulation...",
+    "cancelSuccess": "Exécution annulée avec succès.",
+    "rerun": "Relancer",
+    "totalExecutions": "Exécutions totales",
+    "rerunError": "Échec du déclenchement de la relance. Vérifiez qu'un pipeline est configuré pour ce produit de données.",
+    "rerunSuccess": "Relance déclenchée avec succès.",
+    "runSuccess": "Exécution déclenchée avec succès.",
+    "running": "En cours...",
+    "scheduled": "Planifié",
+    "searchPlaceholder": "Rechercher des exécutions…",
+    "nextRun": "Prochain run",
+    "active": "Actif",
+    "paused": "En pause",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "schedule": "Planification",
+    "lastRun": "Dernier run",
+    "totalRuns": "Total des runs",
+    "noExecutionsTitle": "Aucune exécution",
+    "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données."
   },
   "dataProductHistory": {
     "loading": "Chargement...",
@@ -1290,7 +1316,8 @@
     "usersAccessRightFeature": "droit d'accès",
     "usersNameFeature": "Nom",
     "usersOrganizationsFeature": "Organisations",
-    "usersTeamsFeature": "Équipes"
+    "usersTeamsFeature": "Équipes",
+    "revokedSuccess": "Accès révoqué avec succès"
   },
   "dataSourceSelection": {
     "pipelineUsed": "Pipeline de données utilisé",
@@ -1345,7 +1372,8 @@
     "selectExistingUser": "Sélectionner un utilisateur existant",
     "successMessage": "Organisation mise à jour avec succès.",
     "successMessageWithInvite": "Organisation mise à jour et invitation envoyée.",
-    "updatingBtn": "Mise à jour..."
+    "updatingBtn": "Mise à jour...",
+    "adminOf": "Admin · {{org}}"
   },
   "EditTeamSidebar": {
     "editTeam": "Modifier l'équipe",
@@ -1540,7 +1568,8 @@
     "processChains": "Chaînes de processus",
     "Public": "Publique",
     "settings": "Paramètres",
-    "teamOnly": "Equipe Seulement"
+    "teamOnly": "Equipe Seulement",
+    "accessRequests": "Demandes d'accès"
   },
   "mergeDataProductModal": {
     "cancel": "Annuler",
@@ -1598,7 +1627,11 @@
     "requester": "Demandeur",
     "resource": "Ressource",
     "status": "Statut",
-    "title": "Mes demandes d'accès"
+    "title": "Mes demandes d'accès",
+    "tabs": {
+      "incomingRequests": "Demandes entrantes",
+      "myRequests": "Mes demandes"
+    }
   },
   "notifications": {
     "allCaughtUp": "Vous êtes à jour !",
@@ -1705,7 +1738,8 @@
     "actions": {
       "addPipeline": "Ajouter un Pipeline de Données",
       "createPipeline": "Créer un Pipeline de Données",
-      "uploadPipeline": "Charger un Pipeline de Données"
+      "uploadPipeline": "Charger un Pipeline de Données",
+      "uploadExternalFiles": "Téléverser des fichiers externes"
     },
     "add": {
       "connection": {
@@ -2464,5 +2498,70 @@
     "updateBtn": "Mettre à jour",
     "updatingBtn": "Mise à jour...",
     "adminOf": "Admin · {{team}}"
+  },
+  "accessRequestList": {
+    "title": "Demandes d'accès",
+    "subtitle": "Gérez les demandes d'accès entrantes à vos produits de données et suivez les demandes que vous avez envoyées.",
+    "statCards": {
+      "received": "Reçues",
+      "pendingReview": "En attente d'examen",
+      "sent": "Envoyées",
+      "awaitingResponse": "En attente de réponse"
+    },
+    "tabs": {
+      "received": "Reçues",
+      "sent": "Envoyées"
+    },
+    "table": {
+      "requester": "Demandeur",
+      "dataProduct": "Produit de données",
+      "date": "Date",
+      "status": "Statut",
+      "owner": "Propriétaire"
+    },
+    "emptyState": {
+      "noReceivedRequests": "Aucune demande reçue",
+      "noSentRequests": "Aucune demande envoyée",
+      "receivedDescription": "Les demandes d'accès à vos produits de données apparaîtront ici.",
+      "sentDescription": "Les demandes que vous avez envoyées à d'autres propriétaires de produits de données apparaîtront ici.",
+      "browseDataProducts": "Parcourir les produits de données"
+    },
+    "details": "Détails",
+    "statusPill": {
+      "approved": "Approuvée",
+      "declined": "Refusée",
+      "pending": "En attente",
+      "revoked": "Révoquée"
+    },
+    "modal": {
+      "requestDetails": "Détails de la demande",
+      "requester": "Demandeur",
+      "team": "Équipe",
+      "dataProduct": "Produit de données",
+      "requestDate": "Date de la demande",
+      "accessScope": "Portée d'accès",
+      "accessScopeTeam": "Équipe",
+      "accessScopeIndividual": "Individuel",
+      "reason": "Motif",
+      "responseNotesOptional": "Notes de réponse (facultatif)",
+      "responseNotes": "Notes de réponse",
+      "responseDate": "Date de réponse",
+      "decline": "Refuser",
+      "approve": "Approuver",
+      "close": "Fermer",
+      "owner": "Propriétaire",
+      "cancelRequest": "Annuler la demande",
+      "destructiveAction": "Action destructive",
+      "cancelConfirmPrefix": "Vous êtes sur le point d'annuler votre demande d'accès pour",
+      "cancelWarning": "Cette action est irréversible. Vous devrez soumettre une nouvelle demande si vous changez d'avis.",
+      "typeConfirmType": "Saisissez",
+      "typeConfirmSuffix": "pour confirmer",
+      "goBack": "Retour",
+      "yesCancelIt": "Oui, annuler",
+      "revokeAccess": "Révoquer l'accès",
+      "revokeConfirmPrefix": "Vous êtes sur le point de révoquer l'accès pour",
+      "revokeWarning": "Cela supprimera immédiatement leur accès. Ils devront soumettre une nouvelle demande si l'accès est de nouveau nécessaire.",
+      "yesRevokeIt": "Oui, révoquer"
+    }
   }
 }

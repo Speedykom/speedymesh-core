@@ -22,6 +22,7 @@ import {
 import { DagDetails } from '@/modules/process/interface';
 import { useState, useEffect } from 'react';
 import TaskLogModal from '@/modules/process/components/TaskLogModal';
+import { Status } from '@/common/components/ui/Status';
 
 const formatDate = (dateString?: string) => {
   if (!dateString) return 'Pending Execution';

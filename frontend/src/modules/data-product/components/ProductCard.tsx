@@ -2,6 +2,7 @@ import { Card, Badge } from '@tremor/react';
 import { UserGroupIcon, BoltIcon } from '@heroicons/react/24/outline';
 import { FaRegEdit, FaUsers } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
+import { Status } from '@/common/components/ui/Status';
 
 interface ProductCardProps {
   title: string;
@@ -37,22 +38,10 @@ export default function ProductCard({
   const { t } = useTranslation();
   const disabledContent = 'XXX';
 
-  const statusColorMap: Record<string, { color: string; label: string }> = {
-    success: { color: 'green', label: t('dataProduct.status.success') },
-    running: { color: 'yellow', label: t('dataProduct.status.running') },
-    queued: { color: 'yellow', label: t('dataProduct.status.queued') },
-    pending: { color: 'gray', label: t('dataProduct.status.pending') },
-    failed: { color: 'red', label: t('dataProduct.status.failed') },
-    error: { color: 'red', label: t('dataProduct.status.error') },
-    unknown: { color: 'gray', label: t('dataProduct.status.unknown') },
-  };
-  const normalized = (dagStatus || '').toLowerCase();
-  const statusMeta = statusColorMap[normalized] || statusColorMap['unknown'];
-
-  const handleCheckboxClick = (event: React.MouseEvent<HTMLInputElement>) => {
-    event.stopPropagation();
-    if (onSelect) onSelect(productId);
-  };
+  const normalizedDagStatus = (dagStatus || '').toLowerCase();
+  const dagStatusLabel = t(`dataProduct.status.${normalizedDagStatus}`, {
+    defaultValue: t('dataProduct.status.unknown'),
+  ;
 
   return (
     <Card
@@ -85,9 +74,9 @@ export default function ProductCard({
             )}
 
             {!disabled && dagStatus && (
-              <Badge color={statusMeta.color as any} className="ml-2">
-                {statusMeta.label}
-              </Badge>
+              <span className="ml-2">
+                <Status status={normalizedDagStatus} label={dagStatusLabel} />
+              </span>
             )}
           </div>
 

@@ -24,6 +24,7 @@ import {
   useGetCurrentUserTeamsQuery,
 } from '@/modules/user/user';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { Status } from '@/common/components/ui/Status';
 
 const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['organization_admin'],
@@ -342,19 +343,6 @@ const RoleBadge = ({ role, label }: { role: string; label: string }) => {
     </span>
   );
 };
-
-const StatusBadge = ({ enabled }: { enabled: boolean }) => (
-  <div className="flex items-center gap-2">
-    <div
-      className={`w-[7px] h-[7px] rounded-full flex-shrink-0 ${enabled ? 'bg-[#10b981]' : 'bg-[#ef4444]'}`}
-    />
-    <span
-      className={`text-[13.5px] font-medium ${enabled ? 'text-[#10b981]' : 'text-[#ef4444]'}`}
-    >
-      {enabled ? 'Active' : 'Disabled'}
-    </span>
-  </div>
-);
 
 const RowActions = ({
   isEnabled,
@@ -1814,7 +1802,16 @@ function buildUserColumns(
       key: 'status',
       header: t('usersView.table.status'),
       widthClass: 'w-[11%]',
-      render: (user) => <StatusBadge enabled={user.enabled} />,
+      render: (user) => (
+        <Status
+          status={user.enabled ? 'active' : 'disabled'}
+          label={t(
+            user.enabled
+              ? 'usersView.statusBadge.active'
+              : 'usersView.statusBadge.disabled'
+          )}
+        />
+      ),
     },
     {
       key: 'role',
@@ -1900,12 +1897,6 @@ type InvitationRow = {
   status: string;
 };
 
-const INV_STATUS_CLASS: Record<string, string> = {
-  pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
-  accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
-  cancelled: 'bg-red-50 text-red-500 border-red-200',
-};
-
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
   onAction: {
@@ -1985,14 +1976,10 @@ function buildInvitationColumns(
       header: t('usersView.table.status'),
       widthClass: 'w-[14%]',
       render: (inv) => (
-        <span
-          className={`inline-flex items-center px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${
-            INV_STATUS_CLASS[inv.status] ??
-            'bg-gray-100 text-gray-500 border-gray-200'
-          }`}
-        >
-          {t(`usersView.invitations.status.${inv.status}`)}
-        </span>
+        <Status
+          status={inv.status}
+          label={t(`usersView.invitations.status.${inv.status}`)}
+        />
       ),
     },
     {

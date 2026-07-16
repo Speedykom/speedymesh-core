@@ -259,7 +259,7 @@ function RequestDetailModal({
     <Transition show={!!request} as={Fragment}>
       <Dialog
         as="div"
-        className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+        className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
         onClose={handleClose}
       >
         <Transition.Child
@@ -554,7 +554,7 @@ function SentRequestDetailModal({
     <Transition show={!!request} as={Fragment}>
       <Dialog
         as="div"
-        className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+        className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
         onClose={handleClose}
       >
         <Transition.Child

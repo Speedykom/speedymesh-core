@@ -53,7 +53,7 @@ const TagDialog: React.FC<TagDialogProps> = ({ isOpen, onClose, onCreate }) => {
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50"
+          className="fixed inset-0 flex items-center justify-center z-[10000] bg-black bg-opacity-50"
           variants={overlayVariants}
           initial="hidden"
           animate="visible"

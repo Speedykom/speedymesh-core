@@ -29,8 +29,6 @@ class AuditLog(models.Model):
         ('TEAM_ADMIN_ACCOUNT_ACTIVATED', 'Team Admin Account Activated'),
         ('USER_DEACTIVATED', 'User Deactivated'),
         ('USER_REACTIVATED', 'User Reactivated'),
-        ('USER_DISABLED', 'User Disabled'),
-        ('USER_ENABLED', 'User Re-enabled'),
         ('USER_DELETED', 'User Deleted'),
         ('INVITATION_ACCEPTED', 'Invitation Accepted'),
         ('CATALOG_VIEWED', 'Dataspace Catalog Viewed'),

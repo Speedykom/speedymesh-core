@@ -1903,8 +1903,21 @@ type InvitationRow = {
 const INV_STATUS_CLASS: Record<string, string> = {
   pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
   accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+  expired: 'bg-gray-100 text-gray-500 border-gray-200',
   cancelled: 'bg-red-50 text-red-500 border-red-200',
 };
+
+function formatInvitationDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
@@ -1950,7 +1963,7 @@ function buildInvitationColumns(
     {
       key: 'role',
       header: t('usersView.invitations.role'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[20%]',
       render: (inv) => (
         <RoleBadge
           role={inv.invited_role}
@@ -1963,20 +1976,20 @@ function buildInvitationColumns(
     {
       key: 'sentDate',
       header: t('usersView.invitations.sentDate'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.created_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.created_at)}
         </span>
       ),
     },
     {
       key: 'expires',
       header: t('usersView.invitations.expires'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.expires_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.expires_at)}
         </span>
       ),
     },

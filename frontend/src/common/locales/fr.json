@@ -2127,7 +2127,7 @@
     "invitations": {
       "email": "E-mail",
       "role": "Rôle",
-      "sentDate": "Date d'envoi",
+      "sentDate": "Envoyée le",
       "expires": "Expire le",
       "resend": "Renvoyer",
       "cancel": "Annuler",

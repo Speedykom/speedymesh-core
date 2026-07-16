@@ -2192,8 +2192,8 @@
     "invitations": {
       "email": "Email",
       "role": "Role",
-      "sentDate": "Sent Date",
-      "expires": "Expires",
+      "sentDate": "Sent on",
+      "expires": "Expires on",
       "resend": "Resend",
       "cancel": "Cancel",
       "noInvitations": "No invitations sent yet.",

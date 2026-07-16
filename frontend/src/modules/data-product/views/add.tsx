@@ -206,18 +206,16 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Auto-select team when the user belongs to exactly one group
+  // Auto-select the first available team silently — no team UI shown
   useEffect(() => {
     if (!teamsList?.teams?.length) return;
-    if (formData.teamData.id) return; // already set
-    if (teamsList.teams.length === 1) {
-      const team = teamsList.teams[0];
-      setFormData((prev) => ({
-        ...prev,
-        teamData: { id: team.id, name: team.name, members: [] },
-        organization: team.organization || '',
-      }));
-    }
+    if (formData.teamData.id) return;
+    const team = teamsList.teams[0];
+    setFormData((prev) => ({
+      ...prev,
+      teamData: { id: team.id, name: team.name, members: [] },
+      organization: team.organization || '',
+    }));
   }, [teamsList]);
 
   const handleReset = () => {
@@ -298,7 +296,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         return (
           !!formData.access_type &&
           !!formData.domain &&
-          !!formData.teamData?.id &&
           formData.tags.length > 0
         );
       case 4:
@@ -344,35 +341,40 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         enable_preview: formData.enable_preview,
       };
 
-      const newProcess = {
-        name: formData.name,
-        id: formData.name,
-        pipeline: formData.data_pipeline,
-        date: formData.scheduleDate?.toISOString().split('T')[0],
-        schedule_interval: formData.scheduleInterval,
-        description: formData.description,
-      };
+      const dpResult = await createDataProduct(newDataProduct).unwrap();
 
-      const [dataProductResponse] = await Promise.all([
-        createDataProduct(newDataProduct),
-        createProcess(newProcess),
-      ]);
-
-      if (dataProductResponse.data) {
-        toast.success(t('dataProduct.add.success'), { position: 'top-right', autoClose: 5000 });
-        if (onCreationSuccess) onCreationSuccess();
-        handleOnClose();
-        await dispatch(dataProductApi.endpoints.listDataProducts.initiate({ page: 1 })).unwrap();
-        await (dispatch as any)(userApi.endpoints.getUserRoles.initiate(undefined, { forceRefetch: true })).unwrap();
-      } else {
-        toast.error('Error creating data product', { position: 'top-right', autoClose: 5000 });
+      try {
+        await createProcess({
+          name: formData.name,
+          id: formData.name,
+          pipeline: formData.data_pipeline,
+          schedule_interval: formData.scheduleInterval,
+          description: formData.description,
+          date: formData.scheduleDate?.toISOString().split('T')[0] ?? new Date().toISOString().split('T')[0],
+        }).unwrap();
+      } catch (procErr: any) {
+        toast.error(
+          procErr?.data?.message || procErr?.data?.detail || procErr?.message ||
+          t('addLightweightProduct.errors.processError'),
+          { position: 'top-right', autoClose: 5000 }
+        );
+        return;
       }
+
+      toast.success(t('dataProduct.add.success'), { position: 'top-right', autoClose: 5000 });
+      if (onCreationSuccess) onCreationSuccess();
+      handleOnClose();
+      dispatch(dataProductApi.endpoints.listDataProducts.initiate({ page: 1 }));
+      (dispatch as any)(userApi.endpoints.getUserRoles.initiate(undefined, { forceRefetch: true }));
     } catch (error: any) {
       if (error.status === 409) {
         setNameError(t('errors.nameExists'));
         toast.error(t('errors.nameExists'));
       } else {
-        toast.error(error.message || 'Error', { position: 'top-right', autoClose: 5000 });
+        toast.error(
+          error?.data?.message || error?.data?.detail || error?.message || t('dataProduct.add.error'),
+          { position: 'top-right', autoClose: 5000 }
+        );
       }
     }
   };

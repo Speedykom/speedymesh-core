@@ -77,7 +77,8 @@ export const baseQuery: BaseQueryFn<
   if (result.error) {
     if (result.error.status === 401) {
       const sentAuthHeader =
-       !!result.meta?.if (sentAuthHeader) {
+        !!result.meta?.request?.headers?.get('authorization');
+      if (sentAuthHeader) {
         api.dispatch({
           payload: undefined,
           type: 'auth/clearCredentials',

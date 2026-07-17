@@ -76,11 +76,14 @@ export const baseQuery: BaseQueryFn<
 
   if (result.error) {
     if (result.error.status === 401) {
-      api.dispatch({
-        payload: undefined,
-        type: 'auth/clearCredentials',
-      });
-      router.push('/');
+      const sentAuthHeader =
+       !!result.meta?.if (sentAuthHeader) {
+        api.dispatch({
+          payload: undefined,
+          type: 'auth/clearCredentials',
+        });
+        router.push('/');
+      }
     } /*else {
       throw new Error(
         result.error.data &&

@@ -320,6 +320,10 @@ class UserRealmRole(APIView):
 
 
 class OrganizationMap(APIView):
+    keycloak_scopes = {
+        "GET": "organization:read",
+    }
+
     @swagger_auto_schema(
         operation_summary="Get organization data map",
         operation_description="Returns all organizations with data product/contract counts and a mapping of cross-organization approved access agreements.",

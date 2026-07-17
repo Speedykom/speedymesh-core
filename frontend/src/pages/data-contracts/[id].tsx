@@ -36,6 +36,7 @@ import {
   Package,
 } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -244,9 +245,7 @@ export default function ContractDetailsPage() {
           <div className="flex items-start justify-between">
             {/* Left: title + meta */}
             <div className="flex flex-col gap-3">
-              <h1 className="text-[30px] font-bold leading-[36px] text-[#0B0B0B]">
-                {contract.name}
-              </h1>
+              <PageHeading title={contract.name} className="mb-0" />
               <div className="flex items-center gap-3 flex-wrap">
                 <span
                   className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 capitalize"

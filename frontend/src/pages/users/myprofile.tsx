@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { useGetUserRolesQuery } from '@/modules/user/user';
 import PersonalInformationSection from '@/common/components/Profile/PersonalInformationSection';
 import ChangePasswordSection from '@/common/components/Profile/ChangePasswordSection';
@@ -18,14 +19,11 @@ const ProfileShell = ({ children }: { children: React.ReactNode }) => {
   const { t } = useTranslation();
   return (
     <div className="max-w-4xl mx-auto py-8 px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">
-          {t('user.profile.title')}
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          {t('user.profile.subtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('user.profile.title')}
+        subtitle={t('user.profile.subtitle')}
+        className="mb-6"
+      />
       {children}
     </div>
   );

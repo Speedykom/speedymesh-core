@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import getConfig from 'next/config';
 import { useTranslation } from 'react-i18next';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   ChevronDown,
   BarChart2,
@@ -388,14 +389,11 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   if (hasNoDataAtAll) {
     return (
       <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
+        <PageHeading
+          title={t('topbar.charts')}
+          subtitle={t('charts.pageSubtitle')}
+          className="mb-0"
+        />
         <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[463px] flex items-center justify-center shadow-sm">
           <div className="flex flex-col items-center text-center max-w-[400px] px-6">
             <div className="w-24 h-24 bg-teal-50 rounded-2xl flex items-center justify-center mb-8">
@@ -425,30 +423,27 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
-        {!filterByDagId && (
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-10 px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm"
-          >
-            <BarChart2 className="w-4 h-4" />
-            {t('charts.createChartBtn')}
-          </button>
-        )}
-      </div>
+      <PageHeading
+        title={t('topbar.charts')}
+        subtitle={t('charts.pageSubtitle')}
+        className="mb-0 flex-wrap"
+        action={
+          !filterByDagId && (
+            <button
+              onClick={() =>
+                window.open(
+                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                  '_blank'
+                )
+              }
+              className="flex items-center gap-2 h-10 px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm"
+            >
+              <BarChart2 className="w-4 h-4" />
+              {t('charts.createChartBtn')}
+            </button>
+          )
+        }
+      />
 
       {/* ── Filter bar ── */}
       <div className="flex flex-wrap items-center gap-3">

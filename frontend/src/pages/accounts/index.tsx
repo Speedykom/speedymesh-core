@@ -5,6 +5,7 @@ import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -2276,6 +2277,10 @@ export default function AccountsPage() {
       )}
 
       <div className="max-w-[1200px] mx-auto">
+        <PageHeading
+          title={t('menu.accounts')}
+          subtitle={t('usersView.description')}
+        />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">

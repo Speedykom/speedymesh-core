@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import {
   useGetMyAccessRequestsQuery,
@@ -844,16 +845,11 @@ export default function AccessRequestList() {
   return (
     <div className="space-y-8">
       {/* Page heading */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            {t('accessRequestList.title')}
-          </h1>
-          <p className="text-gray-500 text-sm mt-1 max-w-xl">
-            {t('accessRequestList.subtitle')}
-          </p>
-        </div>
-      </div>
+      <PageHeading
+        title={t('accessRequestList.title')}
+        subtitle={t('accessRequestList.subtitle')}
+        className="mb-0"
+      />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

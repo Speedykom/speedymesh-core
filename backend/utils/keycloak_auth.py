@@ -319,9 +319,9 @@ def is_user_active_admin(user_id):
                         return True
         
         return False
-        
-    except Exception as e:
-        # If there's an error, assume user might be an admin to be safe
+
+    except Exception:
+        logger.exception("is_user_active_admin lookup failed for user %s; blocking as a precaution", user_id)
         return True
 
 

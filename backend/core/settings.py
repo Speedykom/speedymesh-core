@@ -206,7 +206,7 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.TokenAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
-        #'rest_framework.permissions.IsAuthenticated'
+        "core.permissions.IsKeycloakAuthenticated",
     ),
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
@@ -230,23 +230,31 @@ CSRF_TRUSTED_ORIGINS = [
 
 # Excempt list - URL paths that doesn't need Keycloak Authorization
 KEYCLOAK_BEARER_AUTHENTICATION_EXEMPT_PATHS = [
-    "admin",
-    "accounts",
-    "api/external/v1/exposed",
-    "api/auth/token",
-    "api/auth/login",
-    "api/auth/key-auth",
-    "api/auth/request-verify",
-    "swagger",
-    "api/invitations/validate",
-    "api/invitations/accept",
-    r"api/dataproduct/[^/]+/datalens-publish-chart/?$",
+    r"^admin(/|$)",
+    r"^static(/|$)",
+    r"^metrics/?$",
+    r"^accounts(/|$)",
+    r"^api/external/v1/exposed(/|$)",
+    r"^api/auth/token/?$",
+    r"^api/auth/login/?$",
+    r"^api/auth/key-auth/?$",
+    r"^api/auth/request-verify/?$",
+    r"^api/auth/me/?$",
+    r"^api/auth/logout/?$",
+    r"^api/auth/password/?$",
+    r"^api/superset/csrf/token/?$",
+    r"^swagger(/|$)",
+    r"^api/invitations/validate/?$",
+    r"^api/invitations/accept/?$",
+    r"^api/dataproduct/[^/]+/datalens-publish-chart/?$",
+    r"^api/datacontract/webhooks/minio/?$",
+    r"^api/dataspace/audit/?$",
 ]
 CONFIG_DIR = os.path.join(os.path.dirname(__file__), os.pardir)
 KEYCLOAK_CONFIG = {
     "KEYCLOAK_REALM": os.getenv("KEYCLOAK_REALM"),
     "KEYCLOAK_CLIENT_ID": os.getenv("CLIENT_ID"),
-    "KEYCLOAK_DEFAULT_ACCESS": "ALLOW",  # DENY or ALLOW
+    "KEYCLOAK_DEFAULT_ACCESS": "DENY",
     "KEYCLOAK_METHOD_VALIDATE_TOKEN": "DECODE",
     "KEYCLOAK_SERVER_URL": os.getenv("KEYCLOAK_SERVER_URL"),
     "KEYCLOAK_INTERNAL_SERVER_URL": os.getenv(

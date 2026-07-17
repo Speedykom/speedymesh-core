@@ -167,6 +167,10 @@ class LoginAPI(APIView):
 
 
 class Roles(APIView):
+    keycloak_scopes = {
+        "GET": "user:read",
+    }
+
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Get current user roles",

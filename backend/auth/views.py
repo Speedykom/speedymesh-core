@@ -239,10 +239,15 @@ class Logout (APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Logout",
-        operation_description="Invalidates the current user's Keycloak token, stops any associated Hop containers, and clears the session.",
+        operation_description=(
+            "Clears the caller's local session. If a valid bearer token is "
+            "presented, additionally revokes ALL of that user's Keycloak "
+            "sessions (log out everywhere) and stops their Hop containers. "
+            "A missing, expired or invalid token still returns 200 after local "
+            "cleanup and performs no privileged action."
+        ),
         responses={
             200: "Logout successful",
-            401: "Not authenticated",
         }
     )
     def post(self, request, *args, **kwargs):
@@ -293,7 +298,11 @@ class Logout (APIView):
         """Best-effort: stop the verified caller's Hop containers and revoke
         their Keycloak sessions. Each step is isolated so one failure (e.g.
         Keycloak or Docker down) never blocks the local session flush."""
-        keycloak_admin = get_keycloak_admin()
+        try:
+            keycloak_admin = get_keycloak_admin()
+        except Exception as e:
+            logger.warning("logout: keycloak admin init failed for %s: %s", user_id, e)
+            return
         try:
             username = keycloak_admin.get_user(user_id).get("username")
         except Exception as e:

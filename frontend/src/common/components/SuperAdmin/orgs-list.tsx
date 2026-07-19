@@ -1,7 +1,8 @@
 import { useListOrganizationsQuery, useListInvitationsQuery } from '@/modules/admin/admin';
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Building2, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Plus, Edit3, Trash2, Building2, Search } from 'lucide-react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
@@ -34,10 +35,8 @@ export default function OrganizationList() {
   const [editSidebar, setEditSidebar] = useState<boolean>(false);
   const [selectedOrg, setSelectedOrg] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [filterOpen, setFilterOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [teamsFilter, setTeamsFilter] = useState<TeamsFilter>('all');
-  const filterRef = useRef<HTMLDivElement>(null);
 
   const isEmpty = !testData?.organizations || testData.organizations.length === 0;
 
@@ -71,15 +70,6 @@ export default function OrganizationList() {
         return true;
       }) ?? [];
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-        setFilterOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
@@ -145,117 +135,38 @@ export default function OrganizationList() {
                 className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
               />
             </div>
-            <div className="relative" ref={filterRef}>
-              <button
-                onClick={() => setFilterOpen((v) => !v)}
-                className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
-                  activeFiltersCount > 0
-                    ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
-                    : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
-                }`}
-              >
-                <SlidersHorizontal className="w-[16px] h-[16px]" />
-                {t('adminsManagement.filtersBtn')}
-                {activeFiltersCount > 0 && (
-                  <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </button>
-
-              {filterOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden">
-
-                  {/* Panel header */}
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">
-                    <span className="text-[13px] font-semibold text-[#111827]">
-                      {t('adminsManagement.filtersBtn')}
-                    </span>
-                    {activeFiltersCount > 0 && (
-                      <button
-                        onClick={() => { setStatusFilter('all'); setTeamsFilter('all'); }}
-                        className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
-                      >
-                        <X className="w-3 h-3" />
-                        {t('adminsManagement.filterClear')}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="p-4 flex flex-col gap-5">
-
-                    {/* Status */}
-                    <div>
-                      <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                        {t('adminsManagement.filterStatus')}
-                      </p>
-                      <div className="flex flex-col gap-[2px]">
-                        {([
-                          { value: 'all',     label: t('adminsManagement.filter_all'),        count: orgCounts.total,   dot: null },
-                          { value: 'active',  label: t('adminsManagement.statusActive'),       count: orgCounts.active,  dot: '#059669' },
-                          { value: 'pending', label: t('adminsManagement.statusAwaitingAdmin'), count: orgCounts.pending, dot: '#d97706' },
-                          { value: 'draft',   label: t('adminsManagement.statusNoAdmin'),       count: orgCounts.draft,   dot: '#9ca3af' },
-                        ] as { value: StatusFilter; label: string; count: number; dot: string | null }[]).map((opt) => (
-                          <button
-                            key={opt.value}
-                            onClick={() => setStatusFilter(opt.value)}
-                            className={`flex items-center justify-between w-full px-3 py-2 rounded-[8px] text-[13px] transition-colors ${
-                              statusFilter === opt.value
-                                ? 'bg-[#eff6f5] text-[#56a09a]'
-                                : 'text-[#374151] hover:bg-[#f9fafb]'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2">
-                              {opt.dot && (
-                                <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: opt.dot }} />
-                              )}
-                              {opt.label}
-                            </span>
-                            <span className={`text-[12px] px-2 py-0.5 rounded-full ${
-                              statusFilter === opt.value
-                                ? 'bg-[#56a09a] text-white'
-                                : 'bg-[#f3f4f6] text-[#6b7280]'
-                            }`}>
-                              {opt.count}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="h-px bg-[#f3f4f6]" />
-
-                    {/* Teams */}
-                    <div>
-                      <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
-                        {t('adminsManagement.filterTeams')}
-                      </p>
-                      <div className="flex flex-wrap gap-[6px]">
-                        {([
-                          { value: 'all', label: t('adminsManagement.filter_all') },
-                          { value: '0',   label: '0' },
-                          { value: '1-5', label: '1–5' },
-                          { value: '6+',  label: '6+' },
-                        ] as { value: TeamsFilter; label: string }[]).map((opt) => (
-                          <button
-                            key={opt.value}
-                            onClick={() => setTeamsFilter(opt.value)}
-                            className={`px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
-                              teamsFilter === opt.value
-                                ? 'bg-[#56a09a] text-white border-[#56a09a]'
-                                : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                  </div>
-                </div>
-              )}
-            </div>
+            <FilterPanel
+              activeCount={activeFiltersCount}
+              onClear={() => { setStatusFilter('all'); setTeamsFilter('all'); }}
+              label={t('adminsManagement.filtersBtn')}
+              clearLabel={t('adminsManagement.filterClear')}
+              sections={[
+                {
+                  type: 'radio-list',
+                  label: t('adminsManagement.filterStatus'),
+                  value: statusFilter,
+                  onChange: (v) => setStatusFilter(v as StatusFilter),
+                  options: [
+                    { value: 'all',     label: t('adminsManagement.filter_all'),          count: orgCounts.total,   dot: null },
+                    { value: 'active',  label: t('adminsManagement.statusActive'),         count: orgCounts.active,  dot: '#059669' },
+                    { value: 'pending', label: t('adminsManagement.statusAwaitingAdmin'),  count: orgCounts.pending, dot: '#d97706' },
+                    { value: 'draft',   label: t('adminsManagement.statusNoAdmin'),        count: orgCounts.draft,   dot: '#9ca3af' },
+                  ],
+                },
+                {
+                  type: 'chip-group',
+                  label: t('adminsManagement.filterTeams'),
+                  value: teamsFilter,
+                  onChange: (v) => setTeamsFilter(v as TeamsFilter),
+                  options: [
+                    { value: 'all', label: t('adminsManagement.filter_all') },
+                    { value: '0',   label: '0' },
+                    { value: '1-5', label: '1–5' },
+                    { value: '6+',  label: '6+' },
+                  ],
+                },
+              ]}
+            />
           </div>
 
           {/* ── Table ── */}

@@ -250,10 +250,8 @@ class Logout (APIView):
         Endpoint for loggin out
         """
         client = docker.from_env()
-        # Invalidate the user's token
-        keycloak_openid = get_keycloak_openid()
         token = request.headers.get('Authorization').split(' ')[1]
-                
+
         id_of_user = jwt.decode(token, options={"verify_signature": False}).get("sub")
 
         keycloak_admin = get_keycloak_admin()
@@ -261,17 +259,26 @@ class Logout (APIView):
 
 
         username = user_payload.get("username")
-        
+
         label_value = f"hop_instance_of_{username}"
         containers = client.containers.list(all=True, filters={"label": f"hop_instance={label_value}"})
-        
+
         for container in containers:
             container.stop(timeout=0)
             container.remove(force=True)
-        
-        keycloak_openid.logout(token)
+
+        # The Authorization header carries an access token, which Keycloak's
+        # openid logout endpoint rejects (it expects a refresh token and
+        # answers 400 invalid_grant). The admin API terminates the user's
+        # sessions server-side instead. Container cleanup already happened,
+        # so a Keycloak hiccup must not turn the whole logout into a 500.
+        try:
+            keycloak_admin.user_logout(id_of_user)
+        except Exception as e:
+            logging.warning("Keycloak session invalidation failed for %s: %s", username, e)
+
         # Clear the session
-        request.session.flush() 
+        request.session.flush()
         return Response("logout successful", status=status.HTTP_200_OK)
 
 class KeyCloakLoginAPI(APIView):

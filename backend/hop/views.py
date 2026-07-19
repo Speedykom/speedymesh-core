@@ -373,44 +373,80 @@ def provision_hop_instance(username, user_id):
         client.networks.create("backup_network", driver="bridge")
 
     hop_instance_string = f"hop_instance_of_{username}"
-    hop_instance_used_ports = set()
-    number_of_running_hop_instances = 0
-    existing_container = None
-    assigned_port = None
     try:
-        all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
-
-        for cont in all_containers:
-            cont_labels = cont.labels
-
-            # reserve ports from every container (running or stopped) so a stopped
-            # hop{port} container doesn't get its name reused and trigger a 409 on create
-            if 'assigned_port' in cont_labels:
-                hop_instance_used_ports.add(cont_labels['assigned_port'])
-
-            if cont.status == 'running':
-                number_of_running_hop_instances += 1
-
-            if cont_labels.get('hop_instance') == hop_instance_string:
-                existing_container = cont
-
-        current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
-
-        MAX_RUNNING_INSTANCES = nb_instances
-        is_instance_allowed = True
-        if (hop_instance_string not in current_queue) and (existing_container is None) and (number_of_running_hop_instances >= MAX_RUNNING_INSTANCES):
-            redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
-            is_instance_allowed = False
-
-        for i in range(MAX_RUNNING_INSTANCES + 1):
-            potential_port = str(61000 + i)
-            if potential_port not in hop_instance_used_ports:
-                assigned_port = potential_port
+        # ---- allocation critical section --------------------------------
+        # serialize scan -> capacity check -> port choice -> create/start
+        # across ALL users: without this, two concurrent starts both see the
+        # same free port and one dies on a docker name clash instead of
+        # being queued. the slow one-time setup runs outside the lock.
+        allocator_acquired = False
+        for _ in range(60):  # wait up to ~30s for the allocator
+            if redis_client_for_hop.set("hop_alloc_lock", username, nx=True, ex=60):
+                allocator_acquired = True
                 break
+            time.sleep(0.5)
+        if not allocator_acquired:
+            return JsonResponse(
+                {"status": "error", "message": "Workspace allocator is busy. Please retry shortly."},
+                status=503,
+            )
 
-        if is_instance_allowed:
-            container = None
-            is_new_container = False
+        container = None
+        is_new_container = False
+        try:
+            hop_instance_used_ports = set()
+            number_of_running_hop_instances = 0
+            existing_container = None
+            assigned_port = None
+
+            all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
+
+            for cont in all_containers:
+                cont_labels = cont.labels
+
+                # reserve ports from every container (running or stopped) so a stopped
+                # hop{port} container doesn't get its name reused and trigger a 409 on create
+                if 'assigned_port' in cont_labels:
+                    hop_instance_used_ports.add(cont_labels['assigned_port'])
+
+                if cont.status == 'running':
+                    number_of_running_hop_instances += 1
+
+                if cont_labels.get('hop_instance') == hop_instance_string:
+                    existing_container = cont
+
+            MAX_RUNNING_INSTANCES = nb_instances
+            current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
+
+            # capacity rule: only an ALREADY RUNNING container of this user is
+            # exempt. a stopped container still needs a free running slot, and
+            # a user who is already queued waits for the queue consumer —
+            # starting them here would jump the line and exceed capacity.
+            already_running = existing_container is not None and existing_container.status == 'running'
+            if not already_running:
+                if hop_instance_string in current_queue:
+                    return JsonResponse(
+                        {
+                            "status": "error",
+                            "message": "No Hop instance slot is currently available. You are in the waiting queue.",
+                        },
+                        status=503,
+                    )
+                if number_of_running_hop_instances >= MAX_RUNNING_INSTANCES:
+                    redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
+                    return JsonResponse(
+                        {
+                            "status": "error",
+                            "message": "No Hop instance slot is currently available. You are in the waiting queue.",
+                        },
+                        status=503,
+                    )
+
+            for i in range(MAX_RUNNING_INSTANCES + 1):
+                potential_port = str(61000 + i)
+                if potential_port not in hop_instance_used_ports:
+                    assigned_port = potential_port
+                    break
 
             if existing_container:
                 container = existing_container
@@ -478,44 +514,48 @@ def provision_hop_instance(username, user_id):
                         "user_id": user_id,
                     }
                 )
+        finally:
+            redis_client_for_hop.delete("hop_alloc_lock")
 
-            # setup for new containers
-            if is_new_container:
-                download_commonsNetJar_cmd = "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/commons-net-3.8.0.jar"
-                download_result = container.exec_run(download_commonsNetJar_cmd)
+        # one-time setup for freshly created containers — runs OUTSIDE the
+        # allocator lock: it is slow (network downloads) and the container
+        # already reserves its name and port at this point
+        if is_new_container:
+            download_commonsNetJar_cmd = "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/commons-net-3.8.0.jar"
+            download_result = container.exec_run(download_commonsNetJar_cmd)
 
-                if download_result.exit_code != 0:
-                    print(f"failed to  download FTP jar: {download_result.output.decode()}")
-                else:
-                    print("minio FTP package jar downloaded successfully")
+            if download_result.exit_code != 0:
+                print(f"failed to  download FTP jar: {download_result.output.decode()}")
+            else:
+                print("minio FTP package jar downloaded successfully")
 
-                project_root = "/usr/local/tomcat/webapps/ROOT/config/projects"
-                project_path = f"{project_root}/default"
-                container.exec_run(f"mkdir -p {project_path}")
-                hop_projects_json = {
-                    "projects": [
-                        {
-                            "name": "default",
-                            "description": f"User-specific Hop project for {username}",
-                            "filename": project_path,
-                            "default": True
-                        }
-                    ]
-                }
-                hop_projects_content = json.dumps(hop_projects_json, indent=2)
-                container.exec_run(f"bash -c 'cat > /usr/local/tomcat/webapps/ROOT/config/hop-projects.json << \"EOF\"\n{hop_projects_content}\nEOF'")
-                container.exec_run(f"mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
-                external_files_path = f"{project_path}/external_files"
-                container.exec_run(f"mkdir -p {external_files_path}")
+            project_root = "/usr/local/tomcat/webapps/ROOT/config/projects"
+            project_path = f"{project_root}/default"
+            container.exec_run(f"mkdir -p {project_path}")
+            hop_projects_json = {
+                "projects": [
+                    {
+                        "name": "default",
+                        "description": f"User-specific Hop project for {username}",
+                        "filename": project_path,
+                        "default": True
+                    }
+                ]
+            }
+            hop_projects_content = json.dumps(hop_projects_json, indent=2)
+            container.exec_run(f"bash -c 'cat > /usr/local/tomcat/webapps/ROOT/config/hop-projects.json << \"EOF\"\n{hop_projects_content}\nEOF'")
+            container.exec_run(f"mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
+            external_files_path = f"{project_path}/external_files"
+            container.exec_run(f"mkdir -p {external_files_path}")
 
-                ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
-                download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
-                if download_result.exit_code != 0:
-                    print(f"failed to download external files from FTP: {download_result.output.decode()}")
-                else:
-                    print("external files downloaded successfully from FTP")
+            ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
+            download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
+            if download_result.exit_code != 0:
+                print(f"failed to download external files from FTP: {download_result.output.decode()}")
+            else:
+                print("external files downloaded successfully from FTP")
 
-                container.restart()
+            container.restart()
 
     except Exception as e:
         logger.exception("Hop instance setup failed for user %s", username)
@@ -576,8 +616,13 @@ def workspace_answers(container):
     the web app is not reachable yet and the proxy would show a raw 502/404.
     """
     try:
-        probe = requests.get(f"http://{container.name}:8080/ui/", timeout=2)
-        return probe.status_code < 500
+        probe = requests.get(
+            f"http://{container.name}:8080/ui/", timeout=2, allow_redirects=False
+        )
+        # only a real, expected response counts as ready. a 404 (webapp not
+        # deployed yet) or a 5xx means Hop Web is still coming up — reporting
+        # that as "running" would let the frontend mount the raw error page.
+        return 200 <= probe.status_code < 400
     except requests.RequestException:
         return False
 
@@ -605,10 +650,12 @@ def _workspace_start_worker(username, user_id):
                 message = json.loads(error.content).get("message", "provisioning failed")
             except (TypeError, ValueError):
                 message = "provisioning failed"
-            # a full house is not an error — the user is on the waiting queue,
-            # which the status endpoint reports as "queued" with a position
-            if error.status_code == 503:
-                clear_workspace_state(username)
+            # a 503 only means "queued" when the user is ACTUALLY on the waiting
+            # queue. provision also returns 503 without queuing (no free port,
+            # allocator busy) — treat those as an error so the status endpoint
+            # shows the retry screen instead of a poll loop that never resolves.
+            if error.status_code == 503 and get_queue_position(username) is not None:
+                clear_workspace_state(username)  # queued state is derived live
             else:
                 write_workspace_state(username, "error", message)
         else:
@@ -663,9 +710,13 @@ class HopProxyAPIView(APIView):
             ws_state = read_workspace_state(username)
             queue_position = get_queue_position(username)
 
-            # an explicit retry clears a stuck error state before evaluating
-            if request.query_params.get("retry") == "1" and ws_state and ws_state.get("state") == "error":
+            # an explicit retry recovers a stuck workspace: clear an error
+            # state, and also release a stale start lock + starting state so a
+            # fresh start can be kicked off (covers a worker that died mid-start
+            # and left the lock to expire only on its TTL).
+            if request.query_params.get("retry") == "1" and ws_state and ws_state.get("state") in ("error", "starting"):
                 clear_workspace_state(username)
+                redis_client_for_hop.delete(_ws_lock_key(username))
                 ws_state = None
 
             container_info = None

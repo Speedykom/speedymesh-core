@@ -125,6 +125,9 @@ export const HopUI = ({ name }: HopUIProps) => {
     setIframeLoading(true);
     try {
       pipelineQueryRefetch?.();
+      // also re-poll the workspace state, so Refresh recovers from a
+      // transient /hop/ failure without a full page reload
+      hopRefetch?.();
     } catch {}
 
     setTimeout(() => {

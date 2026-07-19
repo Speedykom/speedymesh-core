@@ -19,7 +19,7 @@ from django.core.mail import send_mail
 from core.settings import EMAIL_HOST_USER
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users, retrieve_current_user_id
 from keycloak.exceptions import KeycloakAuthenticationError
-from hop.views import get_assigned_instance, start_hop_container
+from hop.views import get_assigned_instance, start_hop_container, provision_hop_instance
 from hop.instances import user_instances, available_instances
 from rest_framework.views import APIView
 from rest_framework import status
@@ -301,12 +301,7 @@ class KeyCloakLoginAPI(APIView):
         """
         Endpoint for authenticating with Keycloak (exchange code for token)
         """
-        redis_queue_name = "hop_waiting_queue"
-        
         try:
-            nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-            base_image_of_hop_instance = "speedykom/speedy-hop-custom:2.0"
-
             config = settings.KEYCLOAK_CONFIG
             keycloak = get_keycloak_openid(request)
 
@@ -359,173 +354,15 @@ class KeyCloakLoginAPI(APIView):
             if not needs_hop_instance:
                 return Response(credentials, status=status.HTTP_200_OK)
 
-            minio_access_key = os.getenv("MINIO_ACCESS_KEY")
-            minio_secret_key = os.getenv("MINIO_SECRET_KEY")
-            minio_host = os.getenv("MINIO_HOST")
-            if not all([minio_access_key, minio_secret_key, minio_host]):
-                logger.error("Missing MinIO environment variables")
-                return Response({"result": "Missing MinIO credentials"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            # SPEED-648: in lazy mode the Hop workspace starts on first
+            # Playground use (hop.views.HopProxyAPIView) instead of blocking
+            # the login on docker work. Default is the previous behaviour.
+            if os.getenv("HOP_PROVISIONING", "login").lower() == "lazy":
+                return Response(credentials, status=status.HTTP_200_OK)
 
-            client = docker.from_env()
-
-            # ensure the network exists
-            try:
-                client.networks.get("backup_network")
-            except docker.errors.APIError:
-                client.networks.create("backup_network", driver="bridge")
-            
-            hop_instance_string = f"hop_instance_of_{username_suffix}"
-            hop_instance_used_ports = set()
-            number_of_running_hop_instances = 0
-            existing_container = None
-            assigned_port = None
-            try:
-                all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
-
-                for cont in all_containers:
-                    cont_labels = cont.labels
-
-                    # reserve ports from every container (running or stopped) so a stopped
-                    # hop{port} container doesn't get its name reused and trigger a 409 on create
-                    if 'assigned_port' in cont_labels:
-                        hop_instance_used_ports.add(cont_labels['assigned_port'])
-
-                    if cont.status == 'running':
-                        number_of_running_hop_instances += 1
-
-                    if cont_labels.get('hop_instance') == hop_instance_string:
-                        existing_container = cont
-
-                current_queue = redis_client_for_hop.lrange(redis_queue_name, 0, -1)
-
-                MAX_RUNNING_INSTANCES = nb_instances
-                is_instance_allowed = True
-                if (hop_instance_string not in current_queue) and (existing_container is None) and (number_of_running_hop_instances >= MAX_RUNNING_INSTANCES):
-                    redis_client_for_hop.lpush(redis_queue_name, hop_instance_string)
-                    is_instance_allowed = False
-
-
-                for i in range(MAX_RUNNING_INSTANCES + 1):
-                    potential_port = str(61000 + i)
-                    if potential_port not in hop_instance_used_ports:
-                        assigned_port = potential_port
-                        break
-
-                if is_instance_allowed:
-                    container = None
-                    is_new_container = False
-
-                    if existing_container:
-                        container = existing_container
-                        if container.status != 'running':
-                            container.start()
-                        else:
-                            print(f"container {container.name} is already running")
-                    else:
-                        # container doesn't exist => create a new one
-                        print(f"Creating new container with hop_instance: {hop_instance_string}")
-                        is_new_container = True
-
-                        # no free port means every Hop slot is taken; refuse rather than
-                        # fall through with an unassigned port and create a broken hopNone container
-                        if assigned_port is None:
-                            logger.error(
-                                "No free Hop port available for user %s - all instance slots are allocated. "
-                                "Ensure free ports exist or remove any unused/stopped Hop instances.",
-                                username_suffix,
-                            )
-                            return JsonResponse(
-                                {
-                                    "status": "error",
-                                    "message": "No Hop instance slot is currently available. Please retry shortly.",
-                                },
-                                status=503,
-                            )
-
-                        # final safety net: a container named hop{port} could exist without
-                        # the hop_instance label (manual creation, legacy state), invisible to
-                        # the scan above. Surface a clear error rather than a raw docker 409.
-                        container_name = f"hop{assigned_port}"
-                        try:
-                            stale = client.containers.get(container_name)
-                            return JsonResponse(
-                                {
-                                    "status": "error",
-                                    "message": f"Container name {container_name} is already in use (id={stale.id[:12]}, status={stale.status}) but is not tracked by a hop_instance label. Remove it manually and retry.",
-                                },
-                                status=409,
-                            )
-                        except docker.errors.NotFound:
-                            pass
-
-                        container = client.containers.run(
-                            base_image_of_hop_instance,
-                            tty=True,
-                            name=container_name,
-                            detach=True,
-                            user="0",
-                            mem_limit="3.8g",
-                            network="speedymesh_default",
-                            environment={
-                                "USER_ID": user_id,
-                                "MINIO_ACCESS_KEY": minio_access_key,
-                                "MINIO_SECRET_KEY": minio_secret_key,
-                                "MINIO_HOST": minio_host,
-                                "HOP_OPTIONS": "-Xms1g -Xmx3g -XX:MaxMetaspaceSize=200m -XX:+UseG1GC"
-                            },
-                            ports=None,
-                            labels={
-                                "hop_instance": hop_instance_string,
-                                "assigned_port": assigned_port,
-                                "username": username_suffix,
-                                "user_id": user_id,
-                            }
-                        )
-
-                    # setup for new containers
-                    if is_new_container:
-                        download_commonsNetJar_cmd = "wget -O /usr/local/tomcat/webapps/ROOT/WEB-INF/lib/commons-net-3.8.0.jar https://repo1.maven.org/maven2/commons-net/commons-net/3.8.0/commons-net-3.8.0.jar" 
-                        download_result = container.exec_run(download_commonsNetJar_cmd)
-                        
-                        if download_result.exit_code != 0: 
-                            print(f"failed to  download FTP jar: {download_result.output.decode()}") 
-                        else: 
-                            print("minio FTP package jar downloaded successfully")
-
-                        project_root = "/usr/local/tomcat/webapps/ROOT/config/projects"
-                        project_path = f"{project_root}/default"
-                        container.exec_run(f"mkdir -p {project_path}")
-                        hop_projects_json = {
-                            "projects": [
-                                {
-                                    "name": "default",
-                                    "description": f"User-specific Hop project for {username_suffix}",
-                                    "filename": project_path,
-                                    "default": True
-                                }
-                            ]
-                        }
-                        hop_projects_content = json.dumps(hop_projects_json, indent=2)
-                        container.exec_run(f"bash -c 'cat > /usr/local/tomcat/webapps/ROOT/config/hop-projects.json << \"EOF\"\n{hop_projects_content}\nEOF'")
-                        container.exec_run(f"mkdir -p /usr/local/tomcat/webapps/ROOT/audit/default")
-                        external_files_path = f"{project_path}/external_files"
-                        container.exec_run(f"mkdir -p {external_files_path}")
-
-                        ftp_download_cmd = f"cd {external_files_path} && wget -r -nd \"ftp://{minio_access_key}:{minio_secret_key}@{minio_host}/pipelines/external_files/{user_id}/\""
-                        download_result = container.exec_run(f"bash -c '{ftp_download_cmd}'")
-                        if download_result.exit_code != 0:
-                            print(f"failed to download external files from FTP: {download_result.output.decode()}")
-                        else:
-                            print("external files downloaded successfully from FTP")
-                        
-                        container.restart()
-
-            except Exception as e:
-                logger.exception("Hop instance setup failed for user %s", username_suffix)
-                return JsonResponse(
-                    {"status": "error", "message": str(e), "error_type": type(e).__name__},
-                    status=500,
-                )
+            provisioning_error = provision_hop_instance(username_suffix, user_id)
+            if provisioning_error is not None:
+                return provisioning_error
 
             return Response(credentials, status=status.HTTP_200_OK)
 

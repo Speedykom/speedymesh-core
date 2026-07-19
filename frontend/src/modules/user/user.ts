@@ -15,7 +15,6 @@ interface EnableResponse {
   message: string;
 }
 interface ChangePasswordRequest {
-  id: string;
   currentPassword: string;
   newPassword: string;
   confirmPassword: string;
@@ -107,11 +106,10 @@ export const userApi = createApi({
       ChangePasswordResponse,
       ChangePasswordRequest
     >({
-      query: ({ id, currentPassword, newPassword, confirmPassword }) => ({
+      query: ({ currentPassword, newPassword, confirmPassword }) => ({
         url: `auth/password`,
         method: 'PUT',
         body: {
-          id,
           currentPassword,
           newPassword,
           confirmPassword,

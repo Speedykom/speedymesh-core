@@ -17,7 +17,7 @@ from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from django.core.mail import send_mail
 from core.settings import EMAIL_HOST_USER
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
 from keycloak.exceptions import KeycloakAuthenticationError
 from hop.views import get_assigned_instance, start_hop_container
 from hop.instances import user_instances, available_instances
@@ -587,7 +587,20 @@ class IsKeycloakAuthenticated(BasePermission):
 
 
     def has_permission(self, request, view):
-        return bool(retrieve_current_user_id(request))
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "").split()
+        if len(auth_header) != 2 or auth_header[0].lower() != "bearer":
+            return False
+
+        try:
+            userinfo = get_keycloak_openid(request).userinfo(auth_header[1])
+        except Exception:
+            return False
+
+        if not isinstance(userinfo, dict) or not userinfo.get("sub"):
+            return False
+
+        request.userinfo = userinfo
+        return True
 
 
 class PasswordAPI(APIView):
@@ -657,12 +670,12 @@ class PasswordAPI(APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Change user password",
-        operation_description="Update a Keycloak user's password. Passwords are AES-CBC encrypted before being sent.",
+        operation_description="Update the authenticated Keycloak user's password. Passwords are AES-CBC encrypted before being sent.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['id', 'newPassword', 'confirmPassword'],
+            required=['currentPassword', 'newPassword', 'confirmPassword'],
             properties={
-                'id': openapi.Schema(type=openapi.TYPE_STRING, description="Keycloak user ID"),
+                'currentPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted current password (base64)"),
                 'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted new password (base64)"),
                 'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted confirmation password (base64)"),
             }
@@ -683,6 +696,20 @@ class PasswordAPI(APIView):
         iv = unhexlify(iv_hex)
 
         try:
+            if "id" in request.data:
+                return JsonResponse(
+                    {'errorMessage': 'User ID is not accepted'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            userinfo = getattr(request, "userinfo", None)
+            user_id = userinfo.get("sub") if userinfo else None
+            if not user_id:
+                return JsonResponse(
+                    {'errorMessage': 'Unable to identify authenticated user'},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+
             encrypted_new_password = request.data.get("newPassword", None)
             encrypted_confirm_password = request.data.get("confirmPassword", None)
             encrypted_current_password = request.data.get("currentPassword", None)
@@ -704,7 +731,6 @@ class PasswordAPI(APIView):
             if new_password != confirm_password:
                 return JsonResponse({'errorMessage': 'Passwords do not match'}, status=status.HTTP_400_BAD_REQUEST)
 
-            user_id = request.data.get("id", None)
             keycloak_admin = get_keycloak_admin()
 
            
@@ -721,8 +747,8 @@ class PasswordAPI(APIView):
             keycloak_admin.set_user_password(user_id=user_id, password=new_password, temporary=False)
 
             return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return JsonResponse({'errorMessage': 'Unable to decrypt or update user password', 'details': str(err)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            return JsonResponse({'errorMessage': 'Unable to decrypt or update user password'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
 
 class ResetPasswordAPI(APIView):

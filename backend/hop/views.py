@@ -527,68 +527,204 @@ def provision_hop_instance(username, user_id):
     return None
 
 
-class HopProxyAPIView(APIView):
+# ---------------------------------------------------------------------------
+# workspace state (SPEED-654): explicit lifecycle reporting + async start
+#
+# The Playground endpoint never blocks and never lets the frontend guess:
+# it reports one of none | starting | queued | running | error. Transient
+# states live in redis (shared across workers); "running" is always derived
+# from docker plus an HTTP probe, so a container that is up but whose Tomcat
+# is still booting is honestly reported as "starting".
+# ---------------------------------------------------------------------------
+
+WS_STATE_TTL = 1200  # seconds; a stale "starting"/"error" state expires on its own
+
+
+def _ws_state_key(username):
+    return f"hop_ws_state_{username}"
+
+
+def _ws_lock_key(username):
+    return f"hop_ws_lock_{username}"
+
+
+def read_workspace_state(username):
+    """The transient state stored by the async starter, or None."""
+    raw = redis_client_for_hop.get(_ws_state_key(username))
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def write_workspace_state(username, state, message=""):
+    payload = {"state": state, "since": int(time.time()), "message": message}
+    redis_client_for_hop.set(_ws_state_key(username), json.dumps(payload), ex=WS_STATE_TTL)
+    return payload
+
+
+def clear_workspace_state(username):
+    redis_client_for_hop.delete(_ws_state_key(username))
+
+
+def workspace_answers(container):
+    """True once the Tomcat inside the container actually serves the Hop UI.
+
+    container.status == "running" only means the process started; during boot
+    the web app is not reachable yet and the proxy would show a raw 502/404.
     """
-    returns the info (including the UI of instance) of the HOP container for the current user if it is running
+    try:
+        probe = requests.get(f"http://{container.name}:8080/ui/", timeout=2)
+        return probe.status_code < 500
+    except requests.RequestException:
+        return False
+
+
+def get_queue_position(username):
+    """1-based position in the waiting queue, or None if not queued."""
+    hop_instance_string = f"hop_instance_of_{username}"
+    try:
+        items = redis_client_for_hop.lrange("hop_waiting_queue", 0, -1)
+    except Exception:
+        return None
+    items = [i.decode("utf-8") if isinstance(i, bytes) else i for i in items]
+    if hop_instance_string in items:
+        # lpush adds at the head, rpop serves from the tail — count from the tail
+        return len(items) - items.index(hop_instance_string)
+    return None
+
+
+def _workspace_start_worker(username, user_id):
+    """Runs provision_hop_instance in the background and records the outcome."""
+    try:
+        error = provision_hop_instance(username, user_id)
+        if error is not None:
+            try:
+                message = json.loads(error.content).get("message", "provisioning failed")
+            except (TypeError, ValueError):
+                message = "provisioning failed"
+            # a full house is not an error — the user is on the waiting queue,
+            # which the status endpoint reports as "queued" with a position
+            if error.status_code == 503:
+                clear_workspace_state(username)
+            else:
+                write_workspace_state(username, "error", message)
+        else:
+            # success: "running" is derived from docker + probe, no state needed
+            clear_workspace_state(username)
+    except Exception as e:
+        logger.exception("workspace start failed for %s", username)
+        write_workspace_state(username, "error", str(e))
+    finally:
+        redis_client_for_hop.delete(_ws_lock_key(username))
+
+
+def start_workspace_async(username, user_id):
+    """Kick provisioning off in the background — at most one start per user."""
+    if not redis_client_for_hop.set(_ws_lock_key(username), "1", nx=True, ex=WS_STATE_TTL):
+        return  # a start is already in flight
+    write_workspace_state(username, "starting")
+    threading.Thread(
+        target=_workspace_start_worker, args=(username, user_id), daemon=True
+    ).start()
+
+
+class HopProxyAPIView(APIView):
+    """Reports the state of the current user's Hop workspace.
+
+    Never blocks and never exposes a half-started instance: the frontend
+    mounts the Hop iframe only when the reported state is "running".
     """
     @swagger_auto_schema(
-        operation_summary="Get HOP container info for the current user",
-        operation_description="Returns the running HOP container details and web UI URL for the authenticated user.",
+        operation_summary="Get HOP workspace state for the current user",
+        operation_description=(
+            "Returns the workspace lifecycle state (none | starting | queued | "
+            "running | error), the queue position when queued, and the web UI "
+            "URL once running. In lazy provisioning mode a request while no "
+            "workspace exists kicks off provisioning in the background. Pass "
+            "?retry=1 to clear an error state and try again."
+        ),
         tags=["HOP"],
-        responses={200: openapi.Response(description="Container info"), 500: "Error"},
+        responses={200: openapi.Response(description="Workspace state"), 500: "Error"},
     )
     def get(self, request):
         try:
             user_id = retrieve_current_user_id(request)
             user_payload = get_user_by_id(user_id)
-            hop_instance_string = f"hop_instance_of_{user_payload['username']}"
+            username = user_payload["username"]
+            hop_instance_string = f"hop_instance_of_{username}"
+            lazy_mode = os.getenv("HOP_PROVISIONING", "login").lower() == "lazy"
 
             client = docker.from_env()
-            container_info = None
-
             user_container = find_container_by_hop_label(client, hop_instance_string)
 
-            # SPEED-648 (lazy mode): the workspace starts on first Playground
-            # use instead of at login. This call blocks until the container is
-            # up — the same work the login used to do, just moved to the only
-            # place that needs it. A repeated request while it boots finds the
-            # existing container and returns quickly.
-            if os.getenv("HOP_PROVISIONING", "login").lower() == "lazy" and (
-                user_container is None or user_container.status != "running"
+            ws_state = read_workspace_state(username)
+            queue_position = get_queue_position(username)
+
+            # an explicit retry clears a stuck error state before evaluating
+            if request.query_params.get("retry") == "1" and ws_state and ws_state.get("state") == "error":
+                clear_workspace_state(username)
+                ws_state = None
+
+            container_info = None
+            state = "none"
+            message = ""
+            since = ws_state.get("since") if ws_state else None
+
+            if (
+                user_container
+                and user_container.status == "running"
+                and user_container.labels.get("assigned_port")
+                and workspace_answers(user_container)
             ):
-                error = provision_hop_instance(user_payload['username'], user_id)
-                if error is not None:
-                    return error
-                user_container = find_container_by_hop_label(client, hop_instance_string)
+                assigned_port = user_container.labels.get("assigned_port")
+                container_info = {
+                    "name": user_container.name,
+                    "status": user_container.status,
+                    "hop_instance": hop_instance_string,
+                    "port": int(assigned_port),
+                }
+                state = "running"
+                clear_workspace_state(username)
+            elif ws_state and ws_state.get("state") == "error":
+                state = "error"
+                message = ws_state.get("message", "")
+            elif ws_state and ws_state.get("state") == "starting":
+                state = "starting"
+            elif queue_position:
+                state = "queued"
+            elif user_container is not None and user_container.status == "running":
+                # container up but Tomcat still booting
+                state = "starting"
+            # else: state stays "none" (no container, or a stopped one)
 
-            if user_container:
-                assigned_port = user_container.labels.get('assigned_port')
-                print(f"container with hop_instance {hop_instance_string} is {user_container.status} on assigned port {assigned_port}")
-                
-                if user_container.status == "running" and assigned_port:
-                    container_info = {
-                        "name": user_container.name,
-                        "status": user_container.status,
-                        "hop_instance": hop_instance_string,
-                        "port": int(assigned_port),
-                    }
+            # SPEED-648/654: in lazy mode a workspace that does not exist (or
+            # is stopped) is started in the background on first Playground use
+            if lazy_mode and state == "none":
+                start_workspace_async(username, user_id)
+                state = "starting"
+                since = int(time.time())
 
-            
-            # server & local
             return Response({
-                'status': 'success',
-                'user': user_payload["username"],
-                'container': container_info,
-                "hop_web_ui_url": f"/hop/{container_info['port'] - 61000}/" if container_info else None
+                "status": "success",
+                "user": username,
+                "container": container_info,
+                "hop_web_ui_url": f"/hop/{container_info['port'] - 61000}/" if container_info else None,
+                "workspace": {
+                    "state": state,
+                    "queue_position": queue_position,
+                    "since": since,
+                    "message": message,
+                },
             }, status=200)
 
         except Exception as e:
             return Response({
-                'status': 'error',
-                'message': str(e),
+                "status": "error",
+                "message": str(e),
             }, status=500)
-
-
 
 
 class HopInstancesCheckout(APIView):

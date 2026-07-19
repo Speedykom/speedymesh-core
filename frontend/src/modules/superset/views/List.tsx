@@ -11,9 +11,8 @@ import {
   LayoutDashboard,
   Search,
   X,
-  ArrowUpDown,
-  ChevronDown,
 } from 'lucide-react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
@@ -33,7 +32,6 @@ export const DashboardList = () => {
   const [localSearch, setLocalSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('default');
-  const [sortOpen, setSortOpen] = useState(false);
 
   const updateFavoriteStatus = (dashboardId: string, isFavorite: boolean) =>
     setFavoriteStatuses((prev) => ({ ...prev, [dashboardId]: isFavorite }));
@@ -110,7 +108,6 @@ export const DashboardList = () => {
     { value: 'title_desc', label: t('dashboardFeature.sortTitleDesc') },
   ];
 
-  const currentSort = SORT_OPTIONS.find((s) => s.value === sortBy)!;
   const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
   if (hasNoDataAtAll) {
@@ -151,15 +148,36 @@ export const DashboardList = () => {
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.supersetDashboards')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('dashboardFeature.pageSubtitle')}
-          </p>
+      <div>
+        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+          {t('topbar.supersetDashboards')}
+        </h1>
+        <p className="text-[16px] text-[#6b7280] leading-6">
+          {t('dashboardFeature.pageSubtitle')}
+        </p>
+      </div>
+
+      {/* ── Filter bar ── */}
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af] pointer-events-none" />
+          <input
+            type="text"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            placeholder={t('dashboardFeature.searchPlaceholder')}
+            className="w-full h-[41px] pl-10 pr-8 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
+          />
+          {localSearch && (
+            <button
+              onClick={() => setLocalSearch('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
+            >
+              <X className="h-3 w-3 text-gray-400" />
+            </button>
+          )}
         </div>
+
         <button
           onClick={() =>
             window.open(
@@ -172,54 +190,14 @@ export const DashboardList = () => {
           <LayoutDashboard className="w-[18px] h-[18px]" />
           {t('dashboardFeature.createDashboardBtn')}
         </button>
-      </div>
-
-      {/* ── Filter bar ── */}
-      <div className="flex flex-wrap items-center gap-3">
-        {/* Search input */}
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('dashboardFeature.searchPlaceholder')}
-            className="w-full h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-colors"
-          />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
-        </div>
-
-        {/* Status tabs */}
-        <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
-          {STATUS_OPTIONS.map(({ value, label }) => (
-            <button
-              key={value}
-              onClick={() => setStatusFilter(value)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                statusFilter === value
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
 
         {/* Favorites toggle */}
         <button
           onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 focus:outline-none ${
+          className={`inline-flex items-center gap-2 h-[40px] px-4 rounded-[10px] text-[14px] font-medium border transition-colors ${
             showOnlyFavorites
-              ? 'bg-yellow-50 text-yellow-700 border-2 border-yellow-200'
-              : 'bg-white text-gray-600 border-2 border-gray-200 hover:bg-gray-50'
+              ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
+              : 'bg-white text-[#374151] border-[#e5e7eb] hover:bg-[#f9fafb]'
           }`}
         >
           {showOnlyFavorites ? (
@@ -232,65 +210,32 @@ export const DashboardList = () => {
             : t('dashboardFeature.favoritesOnly')}
         </button>
 
-        {/* Sort dropdown */}
-        <div
-          className="relative"
-          tabIndex={-1}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node))
-              setSortOpen(false);
-          }}
-        >
-          <button
-            onClick={() => setSortOpen(!sortOpen)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            <ArrowUpDown className="h-4 w-4 text-gray-400" />
-            {currentSort.label}
-            <ChevronDown
-              className={`h-3 w-3 text-gray-400 transition-transform ${
-                sortOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-          {sortOpen && (
-            <div className="absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-10">
-              {SORT_OPTIONS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  onClick={() => {
-                    setSortBy(value);
-                    setSortOpen(false);
-                  }}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
-                    sortBy === value
-                      ? 'text-teal-600 font-semibold'
-                      : 'text-gray-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Result count + clear */}
-        <div className="ml-auto flex items-center gap-3">
-          <span className="text-sm text-gray-400">
-            {t('dashboardFeature.resultsCount', {
-              count: filteredDashboards.length,
-            })}
-          </span>
-          {hasActiveFilters && (
-            <button
-              onClick={clearAll}
-              className="text-sm text-teal-600 hover:underline"
-            >
-              {t('dashboardFeature.clearFilters')}
-            </button>
-          )}
-        </div>
+        <FilterPanel
+          activeCount={(statusFilter !== 'all' ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)}
+          onClear={() => { setStatusFilter('all'); setSortBy('default'); }}
+          label={t('adminsManagement.filtersBtn')}
+          clearLabel={t('adminsManagement.filterClear')}
+          sections={[
+            {
+              type: 'radio-list',
+              label: t('adminsManagement.filterStatus'),
+              value: statusFilter,
+              onChange: (v) => setStatusFilter(v as StatusFilter),
+              options: [
+                { value: 'all',       label: t('dashboardFeature.filterAll'),       dot: null },
+                { value: 'published', label: t('dashboardFeature.filterPublished'), dot: '#059669' },
+                { value: 'draft',     label: t('dashboardFeature.filterDraft'),     dot: '#9ca3af' },
+              ],
+            },
+            {
+              type: 'radio-list',
+              label: t('charts.sortLabel') || 'Sort by',
+              value: sortBy,
+              onChange: (v) => setSortBy(v as SortOption),
+              options: SORT_OPTIONS.map(({ value, label }) => ({ value, label, dot: null })),
+            },
+          ]}
+        />
       </div>
 
       {/* ── Content ── */}

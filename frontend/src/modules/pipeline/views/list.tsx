@@ -3,7 +3,7 @@
 /* eslint-disable */
 import { Button } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useModal } from '@/common/hooks/use-modal';
 import { useRouter } from 'next/router';
@@ -26,7 +26,6 @@ import {
   Download,
   Trash2,
   Search,
-  SlidersHorizontal,
   CheckCircle2,
   AlertTriangle,
   MoreHorizontal,
@@ -35,6 +34,7 @@ import {
   ExternalLink,
   Workflow,
 } from 'lucide-react';
+import { FilterPanel } from '@/common/components/ui/FilterPanel';
 
 export const MyPipelines = () => {
   const router = useRouter();
@@ -48,8 +48,6 @@ export const MyPipelines = () => {
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [localSearch, setLocalSearch] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const filtersRef = useRef<HTMLDivElement>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
 
@@ -103,12 +101,6 @@ export const MyPipelines = () => {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        filtersRef.current &&
-        !filtersRef.current.contains(e.target as Node)
-      ) {
-        setShowFilters(false);
-      }
       if (!(e.target as Element).closest('[data-action-menu]')) {
         setOpenActionMenu(null);
       }
@@ -534,42 +526,37 @@ export const MyPipelines = () => {
             </>
           )}
 
-          <div className="relative" ref={filtersRef}>
-            <button
-              onClick={() => setShowFilters((v) => !v)}
-              className={`flex items-center gap-2 h-[41px] px-4 bg-white border rounded-[10px] text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap ${
-                filterValue ? 'border-[#56a09a]' : 'border-[#e5e7eb]'
-              }`}
-            >
-              <SlidersHorizontal className="w-[18px] h-[18px]" />
-              {t('dataPipelines.filters')}
-              {filterValue && (
-                <span className="w-2 h-2 bg-[#56a09a] rounded-full" />
-              )}
-            </button>
-            {showFilters && (
-              <div className="absolute right-0 top-[46px] z-10 bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg py-1 min-w-[140px]">
-                {FILTER_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => {
-                      setFilterValue(opt.value);
-                      setFilterField(opt.value ? 'check_status' : '');
-                      setCurrentPage(1);
-                      setShowFilters(false);
-                    }}
-                    className={`w-full text-left px-4 py-2 text-[14px] hover:bg-gray-50 transition-colors ${
-                      filterValue === opt.value
-                        ? 'text-[#56a09a] font-medium'
-                        : 'text-[#1f2937]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <FilterPanel
+            activeCount={filterValue ? 1 : 0}
+            onClear={() => {
+              setFilterValue('');
+              setFilterField('');
+              setCurrentPage(1);
+            }}
+            label={t('dataPipelines.filters')}
+            clearLabel={t('adminsManagement.filterClear')}
+            sections={[
+              {
+                type: 'radio-list',
+                label: t('dataPipelines.filters'),
+                value: filterValue,
+                onChange: (v) => {
+                  setFilterValue(v);
+                  setFilterField(v ? 'check_status' : '');
+                  setCurrentPage(1);
+                },
+                options: FILTER_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                  dot: opt.value === 'success'
+                    ? '#059669'
+                    : opt.value === 'failed'
+                    ? '#ef4444'
+                    : null,
+                })),
+              },
+            ]}
+          />
         </div>
       )}
 

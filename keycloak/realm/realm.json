@@ -7,7 +7,7 @@
   "defaultSignatureAlgorithm": "RS256",
   "revokeRefreshToken": false,
   "refreshTokenMaxReuse": 0,
-  "accessTokenLifespan": 7200,
+  "accessTokenLifespan": 1800,
   "accessTokenLifespanForImplicitFlow": 3600,
   "ssoSessionIdleTimeout": 7200,
   "ssoSessionMaxLifespan": 7200,
@@ -32,19 +32,19 @@
   "registrationAllowed": false,
   "registrationEmailAsUsername": false,
   "rememberMe": true,
-  "verifyEmail": false,
+  "verifyEmail": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
-  "bruteForceProtected": false,
+  "bruteForceProtected": true,
   "permanentLockout": false,
   "maxFailureWaitSeconds": 900,
   "minimumQuickLoginWaitSeconds": 60,
   "waitIncrementSeconds": 60,
   "quickLoginCheckMilliSeconds": 1000,
   "maxDeltaTimeSeconds": 43200,
-  "failureFactor": 30,
+  "failureFactor": 5,
   "roles": {
     "realm": [
       {
@@ -105,7 +105,6 @@
         "composite": true,
         "composites": {
           "client": {
-            "realm-management": ["realm-admin"],
             "superset": ["superset_gamma"],
             "${KEYCLOAK_CLIENT_ID}": ["standard_user"],
             "airflow": ["airflow_admin"],

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, Users, ChevronDown } from 'lucide-react';
+import { Building2, Users, ChevronDown, User, Mail } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
@@ -2276,6 +2277,16 @@ export default function AccountsPage() {
       )}
 
       <div className="max-w-[1200px] mx-auto">
+        {/* ── Header ── */}
+        <div className="mb-6">
+          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {t('usersView.title')}
+          </h1>
+          <p className="text-[16px] text-[#6b7280] leading-6">
+            {t('usersView.description')}
+          </p>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -2391,9 +2402,15 @@ export default function AccountsPage() {
           })}
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-          {activeTab === 'pendingInvitations' && (
-            <>
+        {activeTab === 'pendingInvitations' ? (
+          !invitationsLoading && pendingInvitations.length === 0 ? (
+            <EmptyState
+              icon={Mail}
+              title={t('usersView.invitations.noInvitations')}
+              description={t('usersView.invitations.noInvitationsDescription')}
+            />
+          ) : (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
               <EntityTable
                 bare
                 columns={invitationColumns}
@@ -2402,28 +2419,6 @@ export default function AccountsPage() {
                 isLoading={invitationsLoading}
                 loadingState={<PendingInvitationsSkeleton />}
                 minWidthClass="min-w-[900px]"
-                emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mb-3"
-                    >
-                      <rect width="20" height="16" x="2" y="4" rx="2" />
-                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                    </svg>
-                    <p className="text-[14px]">
-                      {t('usersView.invitations.noInvitations')}
-                    </p>
-                  </div>
-                }
               />
 
               {pendingInvitations.length > 0 && (
@@ -2500,11 +2495,25 @@ export default function AccountsPage() {
                   )}
                 </div>
               )}
-            </>
-          )}
-
-          {activeTab === 'allUsers' && (
-            <>
+            </div>
+          )
+        ) : (
+          !isFetching && totalUsers === 0 ? (
+            <EmptyState
+              icon={User}
+              title={
+                searchQuery
+                  ? t('usersView.noResults', { query: searchQuery })
+                  : t('usersView.noUsers')
+              }
+              description={
+                searchQuery
+                  ? t('usersView.tryDifferentSearch')
+                  : t('usersView.noUsersDescription')
+              }
+            />
+          ) : (
+            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
               <EntityTable
                 bare
                 columns={userColumns}
@@ -2514,30 +2523,6 @@ export default function AccountsPage() {
                 loadingState={<AllUsersSkeleton />}
                 minWidthClass={
                   hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
-                }
-                emptyState={
-                  <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="mb-3"
-                    >
-                      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                    <p className="text-[14px]">
-                      {searchQuery
-                        ? t('usersView.noResults', { query: searchQuery })
-                        : t('usersView.noUsers')}
-                    </p>
-                  </div>
                 }
               />
 
@@ -2614,9 +2599,9 @@ export default function AccountsPage() {
                   </div>
                 )}
               </div>
-            </>
-          )}
-        </div>
+            </div>
+          )
+        )}
       </div>
     </Layout>
   );

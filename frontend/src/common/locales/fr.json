@@ -2185,6 +2185,7 @@
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
+      "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
       "teamNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",

@@ -44,6 +44,7 @@ export const MyPipelines = () => {
   const [uploadModal, setUploadModal] = useState(false);
   const [openActionMenu, setOpenActionMenu] = useState<string | null>(null);
   const [selectedPipeline, setSelectedPipeline] = useState('');
+  const [selectedFilter, setSelectedFilter] = useState('');
   const [filterField, setFilterField] = useState('');
   const [filterValue, setFilterValue] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -60,6 +61,15 @@ export const MyPipelines = () => {
     filter_field: filterField,
     filter_value: filterValue,
   });
+
+  const { data: countAll } = useGetAllPipelinesQuery({ page: 1, pageSize: 1 });
+  const { data: countValid } = useGetAllPipelinesQuery({ page: 1, pageSize: 1, filter_field: 'check_text', filter_value: 'ValidPipeline' });
+
+  const pipelineCounts = {
+    all: countAll?.pagination?.total_items ?? 0,
+    success: countValid?.pagination?.total_items ?? 0,
+    failed: (countAll?.pagination?.total_items ?? 0) - (countValid?.pagination?.total_items ?? 0),
+  };
 
   const pipelines = data?.data || [];
   const isEmptyState =
@@ -181,6 +191,13 @@ export const MyPipelines = () => {
 
   const renderCards = () => {
     if (pipelines.length === 0) {
+      if (isFetching) {
+        return (
+          <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#56a09a]" />
+          </div>
+        );
+      }
       if (filterValue || (localSearch && localSearch.length >= 2)) {
         return (
           <div className="bg-white rounded-[16px] border border-[#e5e7eb] min-h-[200px] flex items-center justify-center">
@@ -527,10 +544,11 @@ export const MyPipelines = () => {
           )}
 
           <FilterPanel
-            activeCount={filterValue ? 1 : 0}
+            activeCount={selectedFilter ? 1 : 0}
             onClear={() => {
-              setFilterValue('');
+              setSelectedFilter('');
               setFilterField('');
+              setFilterValue('');
               setCurrentPage(1);
             }}
             label={t('dataPipelines.filters')}
@@ -539,15 +557,25 @@ export const MyPipelines = () => {
               {
                 type: 'radio-list',
                 label: t('dataPipelines.filters'),
-                value: filterValue,
+                value: selectedFilter,
                 onChange: (v) => {
-                  setFilterValue(v);
-                  setFilterField(v ? 'check_status' : '');
+                  setSelectedFilter(v);
+                  if (v === 'success') {
+                    setFilterField('check_text');
+                    setFilterValue('ValidPipeline');
+                  } else if (v === 'failed') {
+                    setFilterField('check_text__ne');
+                    setFilterValue('ValidPipeline');
+                  } else {
+                    setFilterField('');
+                    setFilterValue('');
+                  }
                   setCurrentPage(1);
                 },
                 options: FILTER_OPTIONS.map((opt) => ({
                   value: opt.value,
                   label: opt.label,
+                  count: opt.value === '' ? pipelineCounts.all : opt.value === 'success' ? pipelineCounts.success : pipelineCounts.failed,
                   dot: opt.value === 'success'
                     ? '#059669'
                     : opt.value === 'failed'

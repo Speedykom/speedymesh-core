@@ -228,10 +228,14 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
 }
 
-# TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
-
-# if TESTING:
-#   del REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']
+# In diagnostic mode, disable throttle *enforcement*: throttle history
+# accumulates in the shared cache across the suite and would 429 unrelated
+# callers. The configured rates stay in DEFAULT_THROTTLE_RATES;
+# only the classes are cleared so no request is throttled.
+# Production and dev keep the limits in force.
+TESTING = ("test" in sys.argv) or ("pytest" in sys.modules)
+if TESTING:
+    REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True

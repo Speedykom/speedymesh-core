@@ -108,7 +108,18 @@ class KeycloakMiddleware(MiddlewareMixin):
                                 status=NotAuthenticated.status_code)
 
         keycloak = get_keycloak_openid(request)
-        keycloak.authorization.load_config(self._get_client_authz_settings())
+        authz_settings = self._get_client_authz_settings()
+        if authz_settings is None:
+            # Keycloak is unreachable or the client is missing. Fail closed with
+            # a controlled 503 instead of passing None into load_config, which
+            # raises and surfaces as an uncaught 500 on the first protected
+            # request during a Keycloak outage. See SPEED-656.
+            logger.error("Keycloak client authz settings unavailable; denying request")
+            return JsonResponse(
+                {"detail": "Identity provider unavailable, please retry."},
+                status=503,
+            )
+        keycloak.authorization.load_config(authz_settings)
         config = settings.KEYCLOAK_CONFIG
         default_access = config.get('KEYCLOAK_DEFAULT_ACCESS', "DENY")
         method_validate_token = config.get('KEYCLOAK_METHOD_VALIDATE_TOKEN', "INTROSPECT")

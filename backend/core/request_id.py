@@ -8,6 +8,7 @@ every log record via ``RequestIDLogFilter``.
 """
 
 import logging
+import re
 import uuid
 from contextvars import ContextVar
 
@@ -15,6 +16,11 @@ _request_id: ContextVar[str] = ContextVar("request_id", default="-")
 
 REQUEST_ID_HEADER = "HTTP_X_REQUEST_ID"
 RESPONSE_HEADER = "X-Request-ID"
+
+# an incoming id is only trusted if it is short and well-formed; anything else
+# (control characters, oversized values, collision attempts) is replaced with a
+# fresh id so it can neither poison correlation nor be injected into log lines.
+_VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 logger = logging.getLogger("request")
 
@@ -44,7 +50,10 @@ class RequestIDMiddleware:
 
     def __call__(self, request):
         incoming = request.META.get(REQUEST_ID_HEADER)
-        request_id = incoming if incoming else uuid.uuid4().hex
+        if incoming and _VALID_REQUEST_ID.match(incoming):
+            request_id = incoming
+        else:
+            request_id = uuid.uuid4().hex
         token = _request_id.set(request_id)
         request.request_id = request_id
         try:

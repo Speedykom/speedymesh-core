@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
@@ -56,50 +55,23 @@ function CustomSelect({
   empty?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [dropdownPos, setDropdownPos] = useState<{
-    top: number;
-    left: number;
-    width: number;
-  } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        ref.current &&
-        !ref.current.contains(target) &&
-        !(menuRef.current && menuRef.current.contains(target))
-      )
-        setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleToggle = () => {
-    if (disabled) return;
-    if (!open && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      setDropdownPos({
-        top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
-      });
-    }
-    setOpen((v) => !v);
-  };
-
   const selected = options.find((o) => o.value === value);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref}>
       <button
-        ref={triggerRef}
         type="button"
-        onClick={handleToggle}
+        onClick={() => { if (!disabled) setOpen((v) => !v); }}
         className={`flex w-full items-center justify-between px-3.5 py-2.5 bg-white border rounded-lg text-[14px] text-left outline-none shadow-sm transition-all ${
           disabled
             ? 'opacity-50 cursor-not-allowed border-gray-200'
@@ -123,59 +95,46 @@ function CustomSelect({
           className={`text-gray-400 flex-shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open &&
-        dropdownPos &&
-        createPortal(
-          <div
-            ref={menuRef}
-            style={{
-              position: 'fixed',
-              top: dropdownPos.top,
-              left: dropdownPos.left,
-              width: dropdownPos.width,
-              zIndex: 9999,
-            }}
-            className="bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto"
-          >
-            {options.length === 0 ? (
-              <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
-                {empty}
-              </div>
-            ) : (
-              options.map((opt) => (
-                <div
-                  key={opt.value}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`px-4 py-2.5 cursor-pointer transition-colors ${
-                    opt.value === value
-                      ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
-                      : 'text-gray-700 hover:bg-[#f5fafa]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-[14px]">
-                    {opt.icon && (
-                      <span
-                        className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
-                      >
-                        {opt.icon}
-                      </span>
-                    )}
-                    {opt.label}
-                  </div>
-                  {opt.sublabel && (
-                    <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
-                      {opt.sublabel}
-                    </div>
+      {open && (
+        <div className="mt-1 border border-gray-200 rounded-lg bg-white shadow-lg max-h-52 overflow-y-auto">
+          {options.length === 0 ? (
+            <div className="px-4 py-3 text-[13.5px] text-gray-400 text-center">
+              {empty}
+            </div>
+          ) : (
+            options.map((opt) => (
+              <div
+                key={opt.value}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`px-4 py-2.5 cursor-pointer transition-colors ${
+                  opt.value === value
+                    ? 'bg-[#eef5f4] text-[#5ca69e] font-medium'
+                    : 'text-gray-700 hover:bg-[#f5fafa]'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-[14px]">
+                  {opt.icon && (
+                    <span
+                      className={`flex-shrink-0 ${opt.value === value ? 'text-[#5ca69e]' : 'text-gray-400'}`}
+                    >
+                      {opt.icon}
+                    </span>
                   )}
+                  {opt.label}
                 </div>
-              ))
-            )}
-          </div>,
-          document.body
-        )}
+                {opt.sublabel && (
+                  <div className="text-[12px] text-gray-400 mt-0.5 pl-5">
+                    {opt.sublabel}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -585,6 +544,10 @@ function InviteUserModal({
       setOrgError(t('usersView.inviteModal.orgRequired'));
       return;
     }
+    if (showTeamSelectorForAdmin && !targetId && !showNewTeamForm) {
+      setTeamError(t('usersView.inviteModal.teamRequired'));
+      return;
+    }
     setApiError('');
     setOrgError('');
     setTeamError('');
@@ -870,9 +833,7 @@ function InviteUserModal({
             <div>
               <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
                 {t('usersView.inviteModal.teamLabel')}{' '}
-                <span className="text-gray-400 text-[12px] font-normal">
-                  {t('usersView.inviteModal.optional')}
-                </span>
+                <span className="text-red-500">*</span>
               </label>
 
               {/* State 1: team name staged — show chip */}
@@ -1012,7 +973,8 @@ function InviteUserModal({
               isLoading ||
               isCreatingTeam ||
               !email ||
-              (showOrgSelector && !targetId && !showNewOrgForm)
+              (showOrgSelector && !targetId && !showNewOrgForm) ||
+              (showTeamSelectorForAdmin && !targetId && !showNewTeamForm)
             }
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -2072,15 +2034,16 @@ export default function AccountsPage() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const currentUserRole = roleData?.user_data?.role ?? '';
+  const isSuperAdmin = currentUserRole === 'super_admin';
+
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     ...(filterOrg ? { org: filterOrg } : {}),
     ...(filterTeam ? { team: filterTeam } : {}),
+    ...(currentUserRole === 'organization_admin' ? { role: 'team_admin' } : {}),
   });
-
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const currentUserRole = roleData?.user_data?.role ?? '';
-  const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
 

@@ -372,6 +372,15 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     setSortBy('default');
   };
 
+  const categoryCounts = useMemo(() => {
+    const all = (data?.result as unknown as ChartItem[]) ?? [];
+    const counts: Record<string, number> = { all: all.length };
+    vizCategories.forEach((cat) => {
+      counts[cat] = all.filter((c) => getChartCategory(c.viz_type) === cat).length;
+    });
+    return counts;
+  }, [data?.result, vizCategories]);
+
   const SORT_OPTIONS: { value: ChartSortOption; label: string }[] = [
     { value: 'default', label: t('charts.sortDefault') },
     { value: 'title_asc', label: t('charts.sortTitleAsc') },
@@ -478,8 +487,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               value: vizTypeFilter,
               onChange: setVizTypeFilter,
               options: [
-                { value: 'all', label: t('charts.categoryAll') },
-                ...vizCategories.map((cat) => ({ value: cat, label: CHART_STYLES[cat].label })),
+                { value: 'all', label: t('charts.categoryAll'), count: categoryCounts.all },
+                ...vizCategories.map((cat) => ({ value: cat, label: CHART_STYLES[cat].label, count: categoryCounts[cat] })),
               ],
             }] : []),
             {

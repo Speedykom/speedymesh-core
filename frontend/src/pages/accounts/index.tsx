@@ -1873,8 +1873,6 @@ export default function AccountsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
-  const [filterOrg, setFilterOrg] = useState('');
-  const [filterTeam, setFilterTeam] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [invCurrentPage, setInvCurrentPage] = useState(1);
 
@@ -1882,13 +1880,9 @@ export default function AccountsPage() {
 
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(filterOrg ? { org: filterOrg } : {}),
-    ...(filterTeam ? { team: filterTeam } : {}),
   });
 
   const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const { data: filterOrgsRaw } = useListOrganizationsQuery();
-  const { data: filterTeamsRaw } = useListTeamsQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
@@ -1919,6 +1913,22 @@ export default function AccountsPage() {
     return all;
   }, [data?.users, filterStatus, isSuperAdmin]);
 
+  const statusCounts = useMemo(() => {
+    let all = data?.users ?? [];
+    if (isSuperAdmin) {
+      all = all.filter((u) =>
+        u.realm_role?.some((r: string) =>
+          ['super_admin', 'organization_admin'].includes(r)
+        )
+      );
+    }
+    return {
+      all: all.length,
+      active: all.filter((u) => u.enabled).length,
+      inactive: all.filter((u) => !u.enabled).length,
+    };
+  }, [data?.users, isSuperAdmin]);
+
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
   const pagedUsers = filteredUsers.slice(
@@ -1928,7 +1938,7 @@ export default function AccountsPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, filterStatus, filterOrg, filterTeam]);
+  }, [debouncedSearch, filterStatus]);
 
   useEffect(() => {
     setInvCurrentPage(1);
@@ -2008,21 +2018,7 @@ export default function AccountsPage() {
     );
   }
 
-  const allFilterOrgs = ((filterOrgsRaw as any)?.organizations ?? []).map(
-    (o: any) => ({ value: o.name, label: o.name })
-  );
-  const teamsForFilterOrg = ((filterTeamsRaw as any)?.teams ?? [])
-    .filter((t: any) => !filterOrg || t.path?.split('/')?.[1] === filterOrg)
-    .map((t: any) => ({
-      value: t.name,
-      label: t.name,
-      sublabel: t.path?.split('/')?.[1] ?? '',
-    }));
-
-  const filterActiveCount =
-    (filterStatus !== 'all' ? 1 : 0) +
-    (filterOrg ? 1 : 0) +
-    (filterTeam ? 1 : 0);
+  const filterActiveCount = filterStatus !== 'all' ? 1 : 0;
 
   return (
     <Layout>
@@ -2139,11 +2135,7 @@ export default function AccountsPage() {
             </button>
             <FilterPanel
               activeCount={filterActiveCount}
-              onClear={() => {
-                setFilterStatus('all');
-                setFilterOrg('');
-                setFilterTeam('');
-              }}
+              onClear={() => setFilterStatus('all')}
               label={t('usersView.filtersButton')}
               clearLabel={t('adminsManagement.filterClear')}
               sections={[
@@ -2153,41 +2145,11 @@ export default function AccountsPage() {
                   value: filterStatus,
                   onChange: (v) => setFilterStatus(v as 'all' | 'active' | 'inactive'),
                   options: [
-                    { value: 'all', label: t('adminsManagement.filter_all'), dot: null },
-                    { value: 'active', label: t('usersView.filters.active'), dot: '#059669' },
-                    { value: 'inactive', label: t('usersView.filters.inactive'), dot: '#9ca3af' },
+                    { value: 'all',      label: t('adminsManagement.filter_all'),      count: statusCounts.all,      dot: null },
+                    { value: 'active',   label: t('usersView.filters.active'),          count: statusCounts.active,   dot: '#059669' },
+                    { value: 'inactive', label: t('usersView.filters.inactive'),        count: statusCounts.inactive, dot: '#9ca3af' },
                   ],
                 },
-                {
-                  type: 'custom',
-                  label: t('usersView.filters.organization'),
-                  content: (
-                    <CustomSelect
-                      options={allFilterOrgs}
-                      value={filterOrg}
-                      onChange={(v) => {
-                        setFilterOrg(v);
-                        setFilterTeam('');
-                      }}
-                      placeholder={t('usersView.filters.allOrganizations')}
-                    />
-                  ),
-                },
-                ...(!isSuperAdmin
-                  ? [{
-                      type: 'custom' as const,
-                      label: t('usersView.filters.team'),
-                      content: (
-                        <CustomSelect
-                          options={teamsForFilterOrg}
-                          value={filterTeam}
-                          onChange={setFilterTeam}
-                          placeholder={t('usersView.filters.allTeams')}
-                          disabled={teamsForFilterOrg.length === 0}
-                        />
-                      ),
-                    }]
-                  : []),
               ]}
             />
           </div>

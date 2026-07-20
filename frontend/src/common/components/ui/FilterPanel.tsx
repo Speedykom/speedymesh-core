@@ -11,6 +11,7 @@ type RadioListItem = {
 type ChipItem = {
   value: string;
   label: string;
+  count?: number;
 };
 
 export type FilterSection =
@@ -154,13 +155,24 @@ export function FilterPanel({
                         <button
                           key={opt.value}
                           onClick={() => section.onChange(opt.value)}
-                          className={`px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[13px] border transition-colors ${
                             section.value === opt.value
                               ? 'bg-[#56a09a] text-white border-[#56a09a]'
                               : 'bg-white text-[#374151] border-[#e5e7eb] hover:border-[#56a09a] hover:text-[#56a09a]'
                           }`}
                         >
                           {opt.label}
+                          {opt.count !== undefined && (
+                            <span
+                              className={`text-[12px] px-1.5 py-0.5 rounded-full ${
+                                section.value === opt.value
+                                  ? 'bg-[#56a09a] text-white'
+                                  : 'bg-[#f3f4f6] text-[#6b7280]'
+                              }`}
+                            >
+                              {opt.count}
+                            </span>
+                          )}
                         </button>
                       ))}
                     </div>

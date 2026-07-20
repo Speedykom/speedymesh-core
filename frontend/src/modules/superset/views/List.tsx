@@ -96,6 +96,15 @@ export const DashboardList = () => {
     setSortBy('default');
   };
 
+  const dashboardCounts = useMemo(() => {
+    const all = data?.result ?? [];
+    return {
+      all: all.length,
+      published: all.filter((d: any) => d.published).length,
+      draft: all.filter((d: any) => !d.published).length,
+    };
+  }, [data?.result]);
+
   const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: t('dashboardFeature.filterAll') },
     { value: 'published', label: t('dashboardFeature.filterPublished') },
@@ -222,9 +231,9 @@ export const DashboardList = () => {
               value: statusFilter,
               onChange: (v) => setStatusFilter(v as StatusFilter),
               options: [
-                { value: 'all',       label: t('dashboardFeature.filterAll'),       dot: null },
-                { value: 'published', label: t('dashboardFeature.filterPublished'), dot: '#059669' },
-                { value: 'draft',     label: t('dashboardFeature.filterDraft'),     dot: '#9ca3af' },
+                { value: 'all',       label: t('dashboardFeature.filterAll'),       count: dashboardCounts.all,       dot: null },
+                { value: 'published', label: t('dashboardFeature.filterPublished'), count: dashboardCounts.published, dot: '#059669' },
+                { value: 'draft',     label: t('dashboardFeature.filterDraft'),     count: dashboardCounts.draft,     dot: '#9ca3af' },
               ],
             },
             {

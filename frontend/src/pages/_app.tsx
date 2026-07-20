@@ -41,26 +41,31 @@ function HopInstancesPoller() {
 }
 
 function CsrApp({ Component, pageProps }: AppProps) {
+  // ErrorBoundary wraps the whole tree — providers, the Hop poller and the
+  // toast container included — so a render failure anywhere (e.g. a malformed
+  // poll response or a provider throwing) shows the fallback instead of a blank
+  // page. The fallback reads the shared i18n instance directly, so it does not
+  // need to sit under I18nextProvider.
   return (
-    <Provider store={store}>
-      <SearchProvider>
-        <ModalProvider>
-          <AuthProvider>
-            <I18nextProvider i18n={i18n}>
-              <WebSocketProvider>
-                <HopInstancesPoller />
-                <div className={inter.className}>
-                  <ErrorBoundary>
+    <ErrorBoundary>
+      <Provider store={store}>
+        <SearchProvider>
+          <ModalProvider>
+            <AuthProvider>
+              <I18nextProvider i18n={i18n}>
+                <WebSocketProvider>
+                  <HopInstancesPoller />
+                  <div className={inter.className}>
                     <Component {...pageProps} />
-                  </ErrorBoundary>
-                </div>
-              </WebSocketProvider>
-            </I18nextProvider>
-            <ToastContainer />
-          </AuthProvider>
-        </ModalProvider>
-      </SearchProvider>
-    </Provider>
+                  </div>
+                </WebSocketProvider>
+              </I18nextProvider>
+              <ToastContainer />
+            </AuthProvider>
+          </ModalProvider>
+        </SearchProvider>
+      </Provider>
+    </ErrorBoundary>
   );
 }
 

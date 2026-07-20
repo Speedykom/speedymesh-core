@@ -2,6 +2,7 @@ import { useListOrganizationsQuery, useListInvitationsQuery } from '@/modules/ad
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Edit3, Trash2, Building2, Search, SlidersHorizontal, X } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
@@ -82,86 +83,47 @@ export default function OrganizationList() {
   }, []);
 
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="min-h-full px-8 py-6">
 
       {/* ── Header ── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('adminsManagement.adminsManagementHeader')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('adminsManagement.manageOrganizationsDescription')}
-          </p>
-        </div>
-        {!isEmpty && (
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <Plus className="w-[18px] h-[18px]" />
-            {t('adminsManagement.createOrgBtn')}
-          </button>
-        )}
+      <div className="mb-6">
+        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+          {t('adminsManagement.adminsManagementHeader')}
+        </h1>
+        <p className="text-[16px] text-[#6b7280] leading-6">
+          {t('adminsManagement.manageOrganizationsDescription')}
+        </p>
       </div>
 
-      {/* ── Content ── */}
-      {isEmpty ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px]">
-            <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-              <Building2 className="w-12 h-12 text-[#56a09a]" />
-            </div>
-            <h3
-              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-              style={{ letterSpacing: '-0.6px' }}
-            >
-              {t('adminsManagement.noOrganizationsFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {t('adminsManagement.noOrganizationsDescription')}
-            </p>
-            <button
-              onClick={() => setCreateModalOpen(true)}
-              className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
-            >
-              <Building2 className="w-[18px] h-[18px]" />
-              {t('adminsManagement.createOrgBtn')}
-            </button>
-          </div>
+      {/* ── Toolbar ── */}
+      <div className="flex items-center gap-3 mb-6">
+        <div className="flex-1 relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('adminsManagement.searchPlaceholder')}
+            className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
+          />
         </div>
-      ) : (
-        <div className="bg-white border border-[#e5e7eb] rounded-[14px]">
-
-          {/* ── Search & Filter bar ── */}
-          <div className="flex items-center gap-3 px-5 py-4 border-b border-[#e5e7eb]">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('adminsManagement.searchPlaceholder')}
-                className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
-              />
-            </div>
-            <div className="relative" ref={filterRef}>
-              <button
-                onClick={() => setFilterOpen((v) => !v)}
-                className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
-                  activeFiltersCount > 0
-                    ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
-                    : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
-                }`}
-              >
-                <SlidersHorizontal className="w-[16px] h-[16px]" />
-                {t('adminsManagement.filtersBtn')}
-                {activeFiltersCount > 0 && (
-                  <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </button>
+        <div className="relative" ref={filterRef}>
+          <button
+            onClick={() => setFilterOpen((v) => !v)}
+            className={`flex items-center gap-2 h-[40px] px-4 border rounded-[10px] text-[14px] transition-colors whitespace-nowrap ${
+              activeFiltersCount > 0
+                ? 'bg-[#eff6f5] border-[#56a09a] text-[#56a09a]'
+                : 'bg-white border-[#e5e7eb] text-[#374151] hover:bg-[#f9fafb]'
+            }`}
+          >
+            <SlidersHorizontal className="w-[16px] h-[16px]" />
+            {t('adminsManagement.filtersBtn')}
+            {activeFiltersCount > 0 && (
+              <span className="ml-1 w-5 h-5 rounded-full bg-[#56a09a] text-white text-[11px] flex items-center justify-center">
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
 
               {filterOpen && (
                 <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden">
@@ -256,23 +218,36 @@ export default function OrganizationList() {
                 </div>
               )}
             </div>
-          </div>
 
-          {/* ── Table ── */}
-          <div className="overflow-x-auto rounded-b-[14px]">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-16 h-16 bg-[#eff6f5] rounded-[12px] flex items-center justify-center mb-4">
-                <Building2 className="w-8 h-8 text-[#56a09a]" />
-              </div>
-              <p className="text-[16px] font-medium text-[#1f2937] mb-1">
-                {t('adminsManagement.noFilterResults')}
-              </p>
-              <p className="text-[14px] text-[#6b7280]">
-                {t('adminsManagement.noFilterResultsDescription')}
-              </p>
-            </div>
-          ) : (
+          <button
+            onClick={() => setCreateModalOpen(true)}
+            className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          >
+            <Plus className="w-[18px] h-[18px]" />
+            {t('adminsManagement.createOrgBtn')}
+          </button>
+        </div>
+
+      {/* ── Content ── */}
+      {isEmpty ? (
+        <EmptyState
+          icon={Building2}
+          title={t('adminsManagement.noOrganizationsFound')}
+          description={t('adminsManagement.noOrganizationsDescription')}
+        />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title={
+            search
+              ? t('adminsManagement.noSearchResults', { query: search })
+              : t('adminsManagement.noFilterResults')
+          }
+          description={t('adminsManagement.noFilterResultsDescription')}
+        />
+      ) : (
+        <div className="bg-white border border-[#e5e7eb] rounded-[14px]">
+          <div className="overflow-x-auto rounded-[14px]">
           <table className="w-full">
             <thead>
               <tr className="bg-[#f9fafb] border-b border-[#e5e7eb]">
@@ -420,7 +395,6 @@ export default function OrganizationList() {
               ))}
             </tbody>
           </table>
-          )}
           </div>
         </div>
       )}

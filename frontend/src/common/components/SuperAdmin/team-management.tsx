@@ -2,12 +2,14 @@ import type { OrganizationResponse } from '@/modules/admin/interface';
 import EntityTable, {
   type Column,
 } from '@/common/components/ui/EntityTable';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
   Edit3,
   Trash2,
   Search,
+  Users,
   SlidersHorizontal,
   X,
   Check,
@@ -624,6 +626,16 @@ export default function TeamManagement({
         <div className="border border-gray-100 rounded-xl overflow-hidden bg-white">
           <EmptyTeamsState onCreateClick={() => setCreateModalOpen(true)} />
         </div>
+      ) : filteredTeams.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title={
+            search
+              ? t('teamsPage.table.noSearchResults', { query: search })
+              : t('teamsPage.table.noResults')
+          }
+          description={t('teamsPage.table.noResultsDescription')}
+        />
       ) : (
         <EntityTable<TeamRow>
           columns={columns}
@@ -631,12 +643,6 @@ export default function TeamManagement({
           rowKey={(item) => item.id}
           minWidthClass="min-w-[820px]"
           footer={paginationFooter}
-          emptyState={
-            <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-              <Search size={36} className="mb-3" />
-              <p className="text-sm">{t('teamsPage.table.noResults')}</p>
-            </div>
-          }
         />
       )}
         </div>

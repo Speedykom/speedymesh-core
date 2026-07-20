@@ -208,19 +208,26 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         #'rest_framework.permissions.IsAuthenticated'
     ),
+    # Keycloak-aware throttles: our bearer tokens never populate request.user,
+    # so the stock throttles would key every token request off the client IP
+    # (all users behind one NAT sharing a bucket). These key off the verified
+    # token subject instead, IP only for genuinely anonymous callers. See
+    # core/throttling.py and SPEED-659.
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
-        "rest_framework.throttling.ScopedRateThrottle",
+        "core.throttling.KeycloakAnonRateThrottle",
+        "core.throttling.KeycloakUserRateThrottle",
+        "core.throttling.KeycloakScopedRateThrottle",
     ],
     # Rate limits are a server-side brake against request storms / retry loops.
     # The previous default (user: 150/sec ≈ 13M req/day) was effectively no
-    # limit. Defaults below are generous for real UI use but bounded; every
-    # rate is overridable per deployment via env. Scoped rates protect the
-    # genuinely expensive / abuse-prone endpoints (auth, uploads, hop start).
+    # limit. The user rate is a generous ceiling — a single portal page fires a
+    # burst of calls (per-widget data + N+1 permission checks), so it must stay
+    # high enough to absorb that; the tight limits live on the scoped endpoints
+    # (auth, uploads, hop start), not the global user rate. Every rate is
+    # overridable per deployment via env.
     "DEFAULT_THROTTLE_RATES": {
-        "anon": os.getenv("THROTTLE_ANON", "60/min"),
-        "user": os.getenv("THROTTLE_USER", "20/sec"),
+        "anon": os.getenv("THROTTLE_ANON", "120/min"),
+        "user": os.getenv("THROTTLE_USER", "100/sec"),
         "auth": os.getenv("THROTTLE_AUTH", "10/min"),
         "upload": os.getenv("THROTTLE_UPLOAD", "30/min"),
         "hop": os.getenv("THROTTLE_HOP", "30/min"),

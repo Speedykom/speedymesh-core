@@ -16,6 +16,7 @@ import { WebSocketProvider } from '../common/websocket/WebSocketProvider';
 import { useEffect } from 'react';
 import { useHopInstancesCheckoutQuery } from '@/modules/pipeline/hop';
 import { SearchProvider } from '@/common/contexts/SearchContext';
+import { ErrorBoundary } from '@/common/components/ErrorBoundary';
 
 function HopInstancesPoller() {
   // please note that this polling does not affect the system or perform any harmful actions
@@ -49,7 +50,9 @@ function CsrApp({ Component, pageProps }: AppProps) {
               <WebSocketProvider>
                 <HopInstancesPoller />
                 <div className={inter.className}>
-                  <Component {...pageProps} />
+                  <ErrorBoundary>
+                    <Component {...pageProps} />
+                  </ErrorBoundary>
                 </div>
               </WebSocketProvider>
             </I18nextProvider>

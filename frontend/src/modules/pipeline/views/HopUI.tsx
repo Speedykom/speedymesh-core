@@ -59,9 +59,13 @@ export const HopUI = ({ name }: HopUIProps) => {
   const iframeUrl = hopData?.hop_web_ui_url || '';
 
   // workspace lifecycle: none | starting | queued | running | error
-  // (fallback for a backend without the workspace field: url ⇒ running)
+  // (fallback for a backend without the workspace field: url ⇒ running).
+  // a transient poll error (dev-server reload, brief 502) folds into
+  // "starting" so the page keeps polling and recovers, instead of stranding
+  // the user on a terminal error screen.
   const workspace = hopData?.workspace;
-  const wsState: string = workspace?.state ?? (iframeUrl ? 'running' : 'none');
+  const wsState: string =
+    workspace?.state ?? (iframeUrl ? 'running' : error ? 'starting' : 'none');
   const queuePosition: number | null = workspace?.queue_position ?? null;
 
   useEffect(() => {
@@ -240,54 +244,6 @@ export const HopUI = ({ name }: HopUIProps) => {
             <div className="w-10 h-10 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
             <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        {/* Breadcrumb */}
-        <button
-          onClick={navigateToPipelines}
-          className="flex items-center gap-1.5 text-[13px] text-[#56a09a] hover:text-[#4a908a] transition-colors w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {t('pipeline.backToPipelines')}
-        </button>
-
-        <PageHeader />
-
-        {/* Error card */}
-        <div className="flex items-start gap-3 p-4 bg-[#fef2f2] border border-[#fecaca] rounded-[12px]">
-          <AlertCircle className="w-5 h-5 text-[#ef4444] shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <p className="text-[14px] font-medium text-[#991b1b] mb-1">
-              {t('hop.connectionError')}
-            </p>
-            <p className="text-[13px] text-[#b91c1c]">
-              {t('addProcess.errorMessage')}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={handleRefresh}
-            disabled={iframeLoading}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <RefreshCw className="w-4 h-4" />
-            {t('pipeline.refresh')}
-          </button>
-          <button
-            onClick={navigateToPipelines}
-            className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] border border-[#e5e7eb] bg-white text-[14px] text-[#374151] hover:bg-gray-50 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('pipeline.backToPipelines')}
-          </button>
         </div>
       </div>
     );

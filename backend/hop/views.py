@@ -616,8 +616,10 @@ def workspace_answers(container):
     the web app is not reachable yet and the proxy would show a raw 502/404.
     """
     try:
+        # probe "/ui" (no trailing slash): the Hop image serves the UI there and
+        # returns 404 for "/ui/", which would keep the workspace stuck "starting".
         probe = requests.get(
-            f"http://{container.name}:8080/ui/", timeout=2, allow_redirects=False
+            f"http://{container.name}:8080/ui", timeout=2, allow_redirects=False
         )
         # only a real, expected response counts as ready. a 404 (webapp not
         # deployed yet) or a 5xx means Hop Web is still coming up — reporting
@@ -811,13 +813,24 @@ class HopInstancesCheckout(APIView):
     except docker.errors.APIError:
       client.networks.create("backup_network", driver="bridge")
 
-    # get containers by hop_instance label
-    containers = client.containers.list(filters={"label": "hop_instance"})
+    # capacity check, queue claim, port selection and container create/start
+    # must be serialized with login/lazy provisioning (provision_hop_instance),
+    # otherwise two allocators pick the same free port or exceed
+    # NB_HOP_INSTANCES, and a popped queue item can be lost on failure. Share
+    # the same global allocator lock. This is a background poll, so if another
+    # allocation currently holds the lock we skip this tick and retry on the
+    # next one instead of blocking.
+    if not redis_client_for_hop.set("hop_alloc_lock", "checkout", nx=True, ex=60):
+        return Response({'status': 'allocator busy, will retry'}, status=200)
 
-    number_of_running_hop_instances = len(containers)
+    # count running containers for capacity, but reserve ports from ALL
+    # containers (a stopped hop{port} still owns its name/port) — one all=True scan.
+    containers = client.containers.list(all=True, filters={"label": "hop_instance"})
+    number_of_running_hop_instances = sum(1 for c in containers if c.status == 'running')
     MAX_RUNNING_INSTANCES = nb_instances
-    if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
-        try:
+    queued_item = None
+    try:
+        if number_of_running_hop_instances < MAX_RUNNING_INSTANCES:
             # example of queued item: hop_instance_of_dhia
             queued_item = redis_client_for_hop.rpop(redis_queue_name)
             print(f"popped apache hop instance: {queued_item}")
@@ -847,8 +860,9 @@ class HopInstancesCheckout(APIView):
                 assigned_port = 0
                 hop_instance_used_ports = set()
                 
-                # find all used ports by reading assigned_port labels
-                containers_with_ports = client.containers.list(filters={"label": "hop_instance"})
+                # reserve ports from all containers (running or stopped) so a
+                # stopped hop{port} name/port is never reused mid-allocation
+                containers_with_ports = client.containers.list(all=True, filters={"label": "hop_instance"})
                 for container in containers_with_ports:
                     assigned_port_label = container.labels.get('assigned_port')
                     if assigned_port_label:
@@ -935,7 +949,17 @@ class HopInstancesCheckout(APIView):
                     container.restart()
 
                     print(f"container started with name: {container.name}, hop_instance: {queued_item}")
-        except Exception as e:
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    except Exception as e:
+        # restore the claimed queue item so the user isn't silently dropped;
+        # a container already created under this hop_instance label is picked up
+        # (idempotently) by the next checkout tick.
+        if queued_item:
+            try:
+                redis_client_for_hop.rpush(redis_queue_name, queued_item)
+            except Exception:
+                pass
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    finally:
+        redis_client_for_hop.delete("hop_alloc_lock")
 
     return Response({'status': 'hop instances checkout polling is activated'}, status=200)

@@ -876,11 +876,15 @@ class HopInstancesCheckout(APIView):
                         break
 
                 # no free port (every slot reserved by a stopped container):
-                # abort before creating hop0/port 0. the except path below
-                # requeues the claimed item exactly once and releases the lock.
+                # never create hop0/port 0. put the claimed item back and report
+                # a retriable capacity condition (503, like provision_hop_instance),
+                # not a 500. the finally below still releases the allocator lock.
                 if assigned_port is None:
-                    raise RuntimeError(
-                        f"No free Hop port available for {queued_item} - all slots allocated"
+                    redis_client_for_hop.rpush(redis_queue_name, queued_item)
+                    return JsonResponse(
+                        {"status": "error",
+                         "message": "No free Hop port available. Requeued; retry shortly."},
+                        status=503,
                     )
 
                 if queued_item:

@@ -1628,11 +1628,6 @@
       "browseDataProducts": "Browse Data Products"
     },
     "details": "Details",
-    "filters": {
-      "scope": "Access Scope",
-      "singleUser": "Individual",
-      "team": "Team"
-    },
     "statusPill": {
       "approved": "Approved",
       "declined": "Declined",

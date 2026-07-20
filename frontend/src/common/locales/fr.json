@@ -2531,11 +2531,6 @@
       "browseDataProducts": "Parcourir les produits de données"
     },
     "details": "Détails",
-    "filters": {
-      "scope": "Portée de l'accès",
-      "singleUser": "Individuel",
-      "team": "Équipe"
-    },
     "statusPill": {
       "approved": "Approuvée",
       "declined": "Refusée",

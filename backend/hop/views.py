@@ -857,7 +857,7 @@ class HopInstancesCheckout(APIView):
                 else:
                     print(f"container already running with hop_instance: {queued_item}")
             else:
-                assigned_port = 0
+                assigned_port = None
                 hop_instance_used_ports = set()
                 
                 # reserve ports from all containers (running or stopped) so a
@@ -874,7 +874,15 @@ class HopInstancesCheckout(APIView):
                     if potential_port not in hop_instance_used_ports:
                         assigned_port = potential_port
                         break
-                
+
+                # no free port (every slot reserved by a stopped container):
+                # abort before creating hop0/port 0. the except path below
+                # requeues the claimed item exactly once and releases the lock.
+                if assigned_port is None:
+                    raise RuntimeError(
+                        f"No free Hop port available for {queued_item} - all slots allocated"
+                    )
+
                 if queued_item:
                     username = _strip_hop_instance_prefix(queued_item)
                     # get the user id from the username (where the user is outside the Speedymesh system "logged out user")

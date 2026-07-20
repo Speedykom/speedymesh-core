@@ -211,8 +211,20 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "1000/day", "user": "150/sec"},
+    # Rate limits are a server-side brake against request storms / retry loops.
+    # The previous default (user: 150/sec ≈ 13M req/day) was effectively no
+    # limit. Defaults below are generous for real UI use but bounded; every
+    # rate is overridable per deployment via env. Scoped rates protect the
+    # genuinely expensive / abuse-prone endpoints (auth, uploads, hop start).
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.getenv("THROTTLE_ANON", "60/min"),
+        "user": os.getenv("THROTTLE_USER", "20/sec"),
+        "auth": os.getenv("THROTTLE_AUTH", "10/min"),
+        "upload": os.getenv("THROTTLE_UPLOAD", "30/min"),
+        "hop": os.getenv("THROTTLE_HOP", "30/min"),
+    },
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
 }
 

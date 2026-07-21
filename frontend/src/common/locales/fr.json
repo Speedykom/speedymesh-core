@@ -2563,5 +2563,11 @@
       "revokeWarning": "Cela supprimera immédiatement leur accès. Ils devront soumettre une nouvelle demande si l'accès est de nouveau nécessaire.",
       "yesRevokeIt": "Oui, révoquer"
     }
+  },
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "description": "Une erreur inattendue s'est produite lors de l'affichage de cette page. Vous pouvez recharger pour réessayer ou revenir à l'accueil.",
+    "reload": "Recharger",
+    "home": "Aller à l'accueil"
   }
 }

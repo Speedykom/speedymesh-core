@@ -30,25 +30,25 @@ body {
 }
 
 /* ── Pipeline card hover stroke animation ── */
-@property --pipeline-angle {
+@property --entity-card-angle {
   syntax: '<angle>';
   initial-value: 135deg;
   inherits: false;
 }
 
-.pipeline-card {
+.entity-card {
   position: relative;
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease;
 }
 
-.pipeline-card > * {
+.entity-card > * {
   position: relative;
   z-index: 1;
 }
 
-.pipeline-card::before {
+.entity-card::before {
   content: '';
   position: absolute;
   inset: -1.5px;
@@ -56,7 +56,7 @@ body {
   padding: 1.5px;
   pointer-events: none;
   background: conic-gradient(
-    from var(--pipeline-angle),
+    from var(--entity-card-angle),
     transparent 0%,
     #56a09a 20%,
     #a8d5d1 35%,
@@ -69,22 +69,22 @@ body {
   mask-composite: exclude;
   opacity: 0;
   transition: opacity 0.3s ease;
-  animation: pipeline-stroke-spin 1.8s linear infinite paused;
+  animation: entity-card-stroke-spin 1.8s linear infinite paused;
 }
 
-.pipeline-card:hover {
+.entity-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 28px rgba(86, 160, 154, 0.12);
 }
 
-.pipeline-card:hover::before {
+.entity-card:hover::before {
   opacity: 1;
   animation-play-state: running;
 }
 
-@keyframes pipeline-stroke-spin {
+@keyframes entity-card-stroke-spin {
   to {
-    --pipeline-angle: 495deg;
+    --entity-card-angle: 495deg;
   }
 }
 

@@ -1283,7 +1283,6 @@ class DataProductViewSet(ViewSet):
 
             # 2. Delete Airflow DAG metadata
             airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
-            airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
             metadata_response = requests.delete(
                 airflow_api_url,
                 auth=(AirflowInstance.username, AirflowInstance.password),

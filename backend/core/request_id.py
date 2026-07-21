@@ -12,6 +12,8 @@ import re
 import uuid
 from contextvars import ContextVar
 
+from django.http import JsonResponse
+
 _request_id: ContextVar[str] = ContextVar("request_id", default="-")
 
 REQUEST_ID_HEADER = "HTTP_X_REQUEST_ID"
@@ -71,4 +73,13 @@ class RequestIDMiddleware:
             request.path,
             exception.__class__.__name__,
         )
-        return None  # let Django's normal 500 handling proceed
+        # Fail safely: return a minimal, generic 500 instead of None. Returning
+        # None lets Django's default handling take over, which under DEBUG=True
+        # renders the technical 500 page — whose traceback frames can expose
+        # local variables (passwords, tokens). We short-circuit with a body that
+        # carries only the correlation id, so nothing sensitive is emitted.
+        return JsonResponse(
+            {"detail": "Internal server error",
+             "request_id": getattr(request, "request_id", "-")},
+            status=500,
+        )

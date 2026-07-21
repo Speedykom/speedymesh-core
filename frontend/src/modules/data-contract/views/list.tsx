@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import GridListToggle from '@/common/components/ui/GridListToggle';
 import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ export default function DataContractsList() {
   const [addComponent, setAddComponent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<Tab>('mine');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const { t } = useTranslation();
   const currentUserId = useSelector(selectCurrentUserId);
 
@@ -146,6 +148,7 @@ export default function DataContractsList() {
           {t('dataContract.addDataContract.createContractButton') ||
             'Create Data Contract'}
         </button>
+        <GridListToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {/* ── Tabs ── */}
@@ -196,20 +199,23 @@ export default function DataContractsList() {
         <>
           {/* Card grid — 3 columns, 24 px gap */}
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+            className={viewMode === 'grid'
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+              : 'flex flex-col gap-3'
+            }
             data-testid="dc-list"
           >
             {pageContracts.map((contract: DataContract) => (
-              <div key={contract.id} data-testid="dc-card-item">
-                <ContractCard
-                  id={contract.id}
-                  title={contract.name}
-                  version={contract.version}
-                  description={contract.description}
-                  status={contract.status}
-                  team={contract.team}
-                />
-              </div>
+              <ContractCard
+                key={contract.id}
+                id={contract.id}
+                title={contract.name}
+                version={contract.version}
+                description={contract.description}
+                status={contract.status}
+                team={contract.team}
+                variant={viewMode}
+              />
             ))}
           </div>
 

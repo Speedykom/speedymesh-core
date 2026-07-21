@@ -56,7 +56,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     if (filterByDagId) {
       charts = charts.filter((element: ChartItem) => {
         const datasource = element.datasource_name_text || '';
-        const [, extractedDagId] = datasource.split('druid.') || [];
+        const extractedDagId = datasource.split('.').pop() || '';
         return extractedDagId === filterByDagId;
       });
     }
@@ -339,7 +339,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
                             title={item.datasource_name_text}
                           >
                             {(item.datasource_name_text || '').replace(
-                              /^druid\./,
+                              /^[^.]+\./,
                               ''
                             )}
                           </p>

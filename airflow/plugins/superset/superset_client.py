@@ -98,7 +98,7 @@ class SupersetClient:
         create_dataset_body = {
             "database": db_id,
             "table_name": name,
-            "schema": "druid",
+            "schema": "default",
             "owners": [owner_id]
         }
         create_response = requests.post(url=create_dataset_url, headers=self.authorize({}, True), json=create_dataset_body)
@@ -152,7 +152,7 @@ class SupersetClient:
                 break
         return first_user_id
     
-    def grant_dataset_access_to_role(self,role_name: str, dataset_name: str,  dataset_id: int, cluster_name: str = "Apache Druid"):
+    def grant_dataset_access_to_role(self,role_name: str, dataset_name: str,  dataset_id: int, cluster_name: str = "SpeedyMesh ClickHouse"):
         """ Grant dataset access to role via custom API call """
         #from airflow.models import Variable ### 
         #api_key = Variable.get(" secret? ")

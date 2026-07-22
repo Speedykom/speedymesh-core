@@ -16,7 +16,6 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
   const handleDelete = async () => {
     try {
       await deleteUserPermanently(userId).unwrap();
-      toast.success(t('userModal.delete.userDeletedSuccessfully'));
       onSuccess?.();
     } catch (error: any) {
       // Check if the error is specifically about admin role assignment

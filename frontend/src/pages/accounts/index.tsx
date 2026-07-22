@@ -1268,8 +1268,18 @@ function DisableUserModal({
       detail={user.email}
       confirmLabel={t('usersView.disableModal.confirm')}
       cancelLabel={t('usersView.disableModal.cancel')}
-      confirmHoldMs={3000}
-      holdingLabel={t('usersView.disableModal.confirming')}
+      requireConfirmationText={t('usersView.disableModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.disableModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.disableModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.disableModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.disableModal.confirmWord')}
+      confirmationMismatch={t('usersView.disableModal.nameMismatch')}
       onConfirm={async () => {
         try {
           await disableUser(user.id).unwrap();
@@ -1318,6 +1328,18 @@ function EnableUserModal({
       detail={user.email}
       confirmLabel={t('usersView.enableModal.confirm')}
       cancelLabel={t('usersView.enableModal.cancel')}
+      requireConfirmationText={t('usersView.enableModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.enableModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.enableModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.enableModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.enableModal.confirmWord')}
+      confirmationMismatch={t('usersView.enableModal.nameMismatch')}
       onConfirm={async () => {
         try {
           await enableUser(user.id).unwrap();
@@ -1350,8 +1372,18 @@ function DeleteUserModal({
       detail={user.email}
       confirmLabel={t('usersView.deleteModal.confirm')}
       cancelLabel={t('usersView.deleteModal.cancel')}
-      confirmHoldMs={3000}
-      holdingLabel={t('usersView.deleteModal.confirming')}
+      requireConfirmationText={t('usersView.deleteModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.deleteModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.deleteModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.deleteModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.deleteModal.confirmWord')}
+      confirmationMismatch={t('usersView.deleteModal.nameMismatch')}
       onConfirm={async () => {
         try {
           await deleteUserPermanently(user.id).unwrap();
@@ -1843,6 +1875,9 @@ export default function AccountsPage() {
   const [disableTarget, setDisableTarget] = useState<UserTarget | null>(null);
   const [enableTarget, setEnableTarget] = useState<UserTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserTarget | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'delete' | 'enable' | 'disable' | null
+  >(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterActive, setFilterActive] = useState(false);
@@ -2030,6 +2065,7 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setDisableTarget(null);
+            setSuccessAction('disable');
           }}
         />
       )}
@@ -2040,6 +2076,7 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setEnableTarget(null);
+            setSuccessAction('enable');
           }}
         />
       )}
@@ -2050,10 +2087,21 @@ export default function AccountsPage() {
           onSuccess={() => {
             refetch();
             setDeleteTarget(null);
+            setSuccessAction('delete');
             if (pagedUsers.length === 1 && currentPage > 1) {
               setCurrentPage((p) => p - 1);
             }
           }}
+        />
+      )}
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`usersView.actionSuccess.${successAction}.title`)}
+          message={t(`usersView.actionSuccess.${successAction}.message`)}
+          confirmLabel={t('usersView.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
         />
       )}
 

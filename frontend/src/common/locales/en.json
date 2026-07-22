@@ -874,6 +874,12 @@
       "cancelButton": "Cancel",
       "deleteButton": "Delete Data Contract"
     },
+    "actionSuccess": {
+      "close": "Close",
+      "create": "Data Contract Created",
+      "update": "Data Contract Updated",
+      "delete": "Data Contract Deleted"
+    },
     "errorLoadingContract": "Error loading data contract",
     "loading": "Loading...",
     "noContractsFoundMessage": "No data contracts found",
@@ -1805,6 +1811,11 @@
     "YESTERDAY": "YESTERDAY"
   },
   "pipeline": {
+    "actionSuccess": {
+      "close": "Close",
+      "create": "Pipeline Created",
+      "delete": "Pipeline Deleted"
+    },
     "actions": {
       "addPipeline": "Add Pipeline",
       "createPipeline": "Create Pipeline",
@@ -2272,21 +2283,52 @@
       "title": "Enable User",
       "description": "Re-enabling \"{{name}}\" will restore their access to the platform.",
       "cancel": "Cancel",
-      "confirm": "Enable User"
+      "confirm": "Enable User",
+      "typeToConfirm": "Type",
+      "confirmWord": "enable",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "disableModal": {
       "title": "Disable User",
       "description": "Disabling \"{{name}}\" will prevent them from accessing the platform. You can re-enable them at any time.",
       "confirming": "Disabling user — you can still cancel...",
       "cancel": "Cancel",
-      "confirm": "Disable User"
+      "confirm": "Disable User",
+      "typeToConfirm": "Type",
+      "confirmWord": "disable",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
     },
     "deleteModal": {
       "title": "Delete User",
       "description": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
       "confirming": "Deleting user — you can still cancel...",
       "cancel": "Cancel",
-      "confirm": "Delete User"
+      "confirm": "Delete User",
+      "typeToConfirm": "Type",
+      "confirmWord": "delete",
+      "toConfirm": "to confirm.",
+      "nameMismatch": "The text does not match. Please type the confirmation word exactly."
+    },
+    "actionSuccess": {
+      "close": "Close",
+      "delete": {
+        "title": "User Deleted",
+        "message": "The user has been permanently deleted."
+      },
+      "disable": {
+        "title": "User Disabled",
+        "message": "The user has been disabled and can no longer access the platform."
+      },
+      "enable": {
+        "title": "User Enabled",
+        "message": "The user has been enabled and can access the platform again."
+      },
+      "add": {
+        "title": "User Created",
+        "message": "The new user account has been created successfully."
+      }
     },
     "tabs": {
       "allUsers": "All Users",

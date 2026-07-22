@@ -31,6 +31,7 @@ interface AddPipelineProps {
   goBack?: () => void;
   template: Template;
   refetch: () => void;
+  onSuccess?: () => void;
 }
 
 export const AddPipeline = ({
@@ -38,6 +39,7 @@ export const AddPipeline = ({
   goBack,
   template,
   refetch,
+  onSuccess,
 }: AddPipelineProps) => {
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
   const [getRessources, { isLoading: resourcesIsLoading }] =
@@ -318,11 +320,9 @@ export const AddPipeline = ({
         }
         return;
       }
-      toast.success(t('pipeline.add.pipelineCreatedSuccessfully'), {
-        position: 'top-right',
-      });
       cancel();
       refetch();
+      onSuccess?.();
     });
   };
 

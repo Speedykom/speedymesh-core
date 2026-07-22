@@ -21,7 +21,6 @@ export const DisableUserModal = ({
   const handleDisable = async () => {
     try {
       await disableUser(userId).unwrap();
-      toast.success(t('userModal.disable.userDisabledSuccessfully'));
       onSuccess?.();
     } catch (error: any) {
       // Check if the error is specifically about admin role assignment

@@ -41,6 +41,8 @@ interface VariantTokens {
   accent: string;
   /** Progress bar fill colour. */
   bar: string;
+  /** Focus ring / border colour for the confirmation input. */
+  focus: string;
   defaultIcon: LucideIcon;
 }
 
@@ -51,6 +53,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     confirmBtn: 'bg-[#5ca69e] hover:bg-[#4f928a]',
     accent: 'text-[#5ca69e]',
     bar: 'bg-[#5ca69e]',
+    focus: 'focus:ring-[#5ca69e] focus:border-[#5ca69e]',
     defaultIcon: Check,
   },
   danger: {
@@ -59,6 +62,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     confirmBtn: 'bg-[#ef4444] hover:bg-[#dc2626]',
     accent: 'text-red-500',
     bar: 'bg-[#ef4444]',
+    focus: 'focus:ring-[#ef4444] focus:border-[#ef4444]',
     defaultIcon: Trash2,
   },
   warning: {
@@ -67,6 +71,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     confirmBtn: 'bg-amber-500 hover:bg-amber-600',
     accent: 'text-amber-600',
     bar: 'bg-amber-500',
+    focus: 'focus:ring-amber-500 focus:border-amber-500',
     defaultIcon: AlertTriangle,
   },
   info: {
@@ -75,6 +80,7 @@ const VARIANTS: Record<ConfirmationVariant, VariantTokens> = {
     confirmBtn: 'bg-blue-500 hover:bg-blue-600',
     accent: 'text-blue-600',
     bar: 'bg-blue-500',
+    focus: 'focus:ring-blue-500 focus:border-blue-500',
     defaultIcon: Info,
   },
 };
@@ -323,7 +329,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                   if (e.key === 'Enter') handleConfirmClick();
                 }}
                 placeholder={confirmationPlaceholder ?? requireConfirmationText}
-                className="w-full h-[42px] px-3 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-[#5ca69e] focus:border-[#5ca69e] transition-colors"
+                className={`w-full h-[42px] px-3 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-1 transition-colors ${tokens.focus}`}
               />
               {typeMismatch && confirmationMismatch && (
                 <p className="mt-1.5 text-[12px] text-red-500">

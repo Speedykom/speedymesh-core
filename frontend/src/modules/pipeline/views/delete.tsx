@@ -39,9 +39,6 @@ export const DeletePipeline = ({
     );
     try {
       await deleteTask({ name: taskId, dags: dagIdList }).unwrap();
-      toast.success(`${t('pipeline.delete.successMessage')}`, {
-        position: 'top-right',
-      });
       onDeleteSuccess?.(taskId);
     } catch {
       toast.error(`${t('pipeline.delete.deletionErrorMessage')}`, {

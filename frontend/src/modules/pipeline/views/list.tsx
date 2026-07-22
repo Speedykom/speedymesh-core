@@ -19,6 +19,7 @@ import { TemplateModal } from './template-modal';
 import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { useDebounce } from 'use-debounce';
 import {
   Plus,
@@ -49,6 +50,9 @@ export const MyPipelines = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [localSearch, setLocalSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [successAction, setSuccessAction] = useState<
+    'create' | 'delete' | null
+  >(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
@@ -134,7 +138,11 @@ export const MyPipelines = () => {
     showModal({
       title: '',
       Component: () => (
-        <UploadPipeline hideModal={hideModal} refetch={refetch} />
+        <UploadPipeline
+          hideModal={hideModal}
+          refetch={refetch}
+          onSuccess={() => setSuccessAction('create')}
+        />
       ),
       props: { width: 'w-[500px]', height: 'h-auto' },
     });
@@ -142,7 +150,13 @@ export const MyPipelines = () => {
   const showPipelineDeleteConfirmModal = (name: string) =>
     showModal({
       title: '',
-      Component: () => <DeletePipeline hideModal={hideModal} taskId={name} />,
+      Component: () => (
+        <DeletePipeline
+          hideModal={hideModal}
+          taskId={name}
+          onDeleteSuccess={() => setSuccessAction('delete')}
+        />
+      ),
       props: { width: 'w-[560px]', height: 'h-auto' },
     });
 
@@ -174,6 +188,7 @@ export const MyPipelines = () => {
             hideModal={hideModal}
             goBack={showConfirmModal}
             refetch={refetch}
+            onSuccess={() => setSuccessAction('create')}
           />
         ),
         props: { width: 'w-[660px]', height: 'h-auto' },
@@ -584,6 +599,21 @@ export const MyPipelines = () => {
         }
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`pipeline.actionSuccess.${successAction}`)}
+          message={
+            successAction === 'create'
+              ? t('pipeline.add.pipelineCreatedSuccessfully')
+              : t('pipeline.delete.successMessage')
+          }
+          confirmLabel={t('pipeline.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 };

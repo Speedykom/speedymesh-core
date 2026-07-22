@@ -870,6 +870,12 @@
       "cancelButton": "Annuler",
       "deleteButton": "Supprimer le contrat de données"
     },
+    "actionSuccess": {
+      "close": "Fermer",
+      "create": "Contrat de données créé",
+      "update": "Contrat de données mis à jour",
+      "delete": "Contrat de données supprimé"
+    },
     "errorLoadingContract": "Échec du chargement du contrat de données",
     "loading": "Chargement...",
     "noContractsFoundMessage": "Aucun contrat de données trouvé",
@@ -1740,6 +1746,11 @@
     "YESTERDAY": "HIER"
   },
   "pipeline": {
+    "actionSuccess": {
+      "close": "Fermer",
+      "create": "Pipeline créé",
+      "delete": "Pipeline supprimé"
+    },
     "actions": {
       "addPipeline": "Ajouter un Pipeline de Données",
       "createPipeline": "Créer un Pipeline de Données",
@@ -2207,21 +2218,52 @@
       "title": "Activer l'utilisateur",
       "description": "Réactiver \"{{name}}\" lui permettra de retrouver l'accès à la plateforme.",
       "cancel": "Annuler",
-      "confirm": "Activer l'utilisateur"
+      "confirm": "Activer l'utilisateur",
+      "typeToConfirm": "Saisissez",
+      "confirmWord": "activer",
+      "toConfirm": "pour confirmer.",
+      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
     },
     "disableModal": {
       "title": "Désactiver l'utilisateur",
       "description": "Désactiver \"{{name}}\" l'empêchera d'accéder à la plateforme. Vous pourrez le réactiver à tout moment.",
       "confirming": "Désactivation en cours — vous pouvez encore annuler...",
       "cancel": "Annuler",
-      "confirm": "Désactiver l'utilisateur"
+      "confirm": "Désactiver l'utilisateur",
+      "typeToConfirm": "Saisissez",
+      "confirmWord": "désactiver",
+      "toConfirm": "pour confirmer.",
+      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
     },
     "deleteModal": {
       "title": "Supprimer l'utilisateur",
       "description": "Cela supprimera définitivement \"{{name}}\" ainsi que toutes les données associées. Cette action est irréversible.",
       "confirming": "Suppression en cours — vous pouvez encore annuler...",
       "cancel": "Annuler",
-      "confirm": "Supprimer l'utilisateur"
+      "confirm": "Supprimer l'utilisateur",
+      "typeToConfirm": "Saisissez",
+      "confirmWord": "supprimer",
+      "toConfirm": "pour confirmer.",
+      "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation."
+    },
+    "actionSuccess": {
+      "close": "Fermer",
+      "delete": {
+        "title": "Utilisateur supprimé",
+        "message": "L'utilisateur a été supprimé définitivement."
+      },
+      "disable": {
+        "title": "Utilisateur désactivé",
+        "message": "L'utilisateur a été désactivé et ne peut plus accéder à la plateforme."
+      },
+      "enable": {
+        "title": "Utilisateur activé",
+        "message": "L'utilisateur a été activé et peut de nouveau accéder à la plateforme."
+      },
+      "add": {
+        "title": "Utilisateur créé",
+        "message": "Le nouveau compte utilisateur a été créé avec succès."
+      }
     },
     "tabs": {
       "allUsers": "Tous les utilisateurs",

@@ -17,7 +17,6 @@ export const EnableUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
   const handleEnable = async () => {
     try {
       await enableUser(userId).unwrap();
-      toast.success(t('userModal.enable.userEnabledSuccessfully'));
       onSuccess?.();
     } catch (error) {
       toast.error(t('userModal.enable.userEnableError'));

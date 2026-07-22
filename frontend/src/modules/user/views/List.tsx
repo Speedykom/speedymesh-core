@@ -17,6 +17,7 @@ import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
 import { DisableUserModal } from './DisableUserModal';
 import { EnableUserModal } from './EnableUserModal';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -84,6 +85,9 @@ export const UserList = () => {
   const [isDisableModalOpen, setIsDisableModalOpen] = useState(false);
   const [isEnableModalOpen, setIsEnableModalOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [successAction, setSuccessAction] = useState<
+    'delete' | 'enable' | 'disable' | 'add' | null
+  >(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [selectedUserType, setSelectedUserType] = useState('all');
@@ -187,13 +191,17 @@ export const UserList = () => {
     setIsDeleteModalOpen(true);
   };
 
-  const handleSuccess = async (action: 'delete' | 'enable' | 'disable') => {
-    // Manually refetch the data after successful deletion
+  const handleSuccess = async (
+    action: 'delete' | 'enable' | 'disable' | 'add'
+  ) => {
+    // Manually refetch the data after a successful action
     await refetch();
     // If we're on the last page and it becomes empty after deletion, go to previous page
     if (action === 'delete' && currentUsers.length === 1 && currentPage > 1) {
       setCurrentPage(currentPage - 1);
     }
+    // Show the centered success popup for the completed action
+    setSuccessAction(action);
   };
 
   const clearAllFilters = () => {
@@ -216,7 +224,11 @@ export const UserList = () => {
         className={`overflow-y-auto bg-white fixed top-16 right-0 bottom-0 z-[10000] transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'}`}
       >
         <div className="h-full">
-          <CreateUserSidebar setSidebar={setSidebar} sidebar={sidebar} />
+          <CreateUserSidebar
+            setSidebar={setSidebar}
+            sidebar={sidebar}
+            onSuccess={() => handleSuccess('add')}
+          />
         </div>
       </div>
       <nav className="mb-5 flex justify-end items-center">
@@ -665,6 +677,16 @@ export const UserList = () => {
           userId={selectedUserId || ''}
           onClose={() => setIsEnableModalOpen(false)}
           onSuccess={() => handleSuccess('enable')}
+        />
+      )}
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`usersView.actionSuccess.${successAction}.title`)}
+          message={t(`usersView.actionSuccess.${successAction}.message`)}
+          confirmLabel={t('usersView.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
         />
       )}
     </div>

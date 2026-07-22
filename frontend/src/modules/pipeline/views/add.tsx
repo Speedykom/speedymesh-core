@@ -25,6 +25,7 @@ import getConfig from 'next/config';
 import { ChevronLeft, Info } from 'lucide-react';
 import { useCohisIntegration } from '@/hooks/useCohisIntegration';
 import { CohisConnectionForm } from '@/components/cohis/CohisConnectionForm';
+import { branding } from '@/common/config/branding';
 
 interface AddPipelineProps {
   hideModal: () => void;
@@ -94,7 +95,11 @@ export const AddPipeline = ({
   if (template) {
     condition =
       false;
-    isCohis = template.name.toLowerCase().includes('cohis');
+    // COHIS handling is gated behind a deployment feature flag; when disabled,
+    // every COHIS-specific branch below stays inert.
+    isCohis =
+      branding.features.cohis &&
+      template.name.toLowerCase().includes('cohis');
   }
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {

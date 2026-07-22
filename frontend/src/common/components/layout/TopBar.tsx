@@ -36,6 +36,7 @@ import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 import { useSearch } from '@/common/contexts/SearchContext';
+import { branding } from '@/common/config/branding';
 
 interface LanguageOption {
   code: string;
@@ -471,7 +472,7 @@ export default function TopBar({ route = '' }: TopBarProps) {
               className="p-2 lg:p-3 hover:bg-gray-50 rounded-xl relative transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
             >
               <Image
-                src="/speedymesh/notification.png"
+                src={branding.logos.notification}
                 width={24}
                 height={24}
                 alt="Notifications"

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGetAllTemplatesQuery } from '../pipeline';
 import type { Template } from '../interface';
 import { useTranslation } from 'react-i18next';
+import { branding } from '@/common/config/branding';
 import {
   Search,
   FilePlus,
@@ -154,7 +155,13 @@ export const TemplateModal = ({ onSelect, hideModal }: TemplateModalProps) => {
     hideModal();
   };
 
-  const templateList = templates?.data || [];
+  // COHIS is a deployment-specific integration; hide its template unless the
+  // feature flag is enabled for this deployment.
+  const templateList = (templates?.data || []).filter(
+    (template) =>
+      branding.features.cohis ||
+      !template.name.toLowerCase().includes('cohis')
+  );
 
   return (
     <div data-testid="template-selection-modal" className="flex flex-col gap-4">

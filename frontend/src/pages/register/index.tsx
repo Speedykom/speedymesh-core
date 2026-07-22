@@ -21,6 +21,7 @@ import {
   InvitationValidateResponse,
 } from '@/modules/public/publicApi';
 import { getRoleMeta } from '@/modules/public/onboarding-roles';
+import { branding } from '@/common/config/branding';
 
 type Step = 'review' | 'setup' | 'complete';
 
@@ -252,8 +253,8 @@ function WizardShell({
     <div className="min-h-screen bg-gray-100 font-[Poppins,sans-serif]">
       <header className="flex items-center justify-between px-5 sm:px-8 py-4">
         <Image
-          src="/speedymesh/speedymesh.png"
-          alt="SpeedyMesh"
+          src={branding.logos.main}
+          alt={branding.appName}
           width={100}
           height={28}
           className="object-contain h-7 w-auto"
@@ -273,7 +274,7 @@ function WizardShell({
             </h1>
             <p className="text-[14px] text-gray-500">
               {(() => {
-                // Always welcome users with the SpeedyMesh brand, emphasised in
+                // Always welcome users with the app brand, emphasised in
                 // place. Interpolate a marker for {{org}} then split on it so
                 // the brand lands exactly where the placeholder sits.
                 const MARKER = '__ORG__';
@@ -284,7 +285,7 @@ function WizardShell({
                   <>
                     {before}
                     <span className="font-semibold text-[#3a7a72]">
-                      SpeedyMesh
+                      {branding.appName}
                     </span>
                     {after}
                   </>
@@ -893,8 +894,8 @@ function CompleteStep({
     <div className="min-h-screen bg-gray-100 font-[Poppins,sans-serif]">
       <header className="flex items-center px-5 sm:px-8 py-4">
         <Image
-          src="/speedymesh/speedymesh.png"
-          alt="SpeedyMesh"
+          src={branding.logos.main}
+          alt={branding.appName}
           width={100}
           height={28}
           className="object-contain h-7 w-auto"

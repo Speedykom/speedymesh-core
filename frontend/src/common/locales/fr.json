@@ -1,7 +1,7 @@
 {
   "onboarding": {
     "badge": "Intégration par invitation",
-    "welcomeTitle": "Bienvenue sur SpeedyMesh",
+    "welcomeTitle": "Bienvenue sur {{appName}}",
     "welcomeSubtitle": "Commencez avec {{org}} en configurant votre compte",
     "welcomeSubtitleGeneric": "Configurez votre compte pour commencer",
     "stepReview": "Vérification",
@@ -1475,7 +1475,7 @@
     "type": "Type"
   },
   "learnMore": {
-    "learnMoreText": "Savoir plus à propos de SpeedyMesh"
+    "learnMoreText": "Savoir plus à propos de {{appName}}"
   },
   "lightweightProduct": {
     "contractStep": {
@@ -1541,7 +1541,7 @@
   },
   "login": {
     "LoginBtn": "Connexion",
-    "WelcomeMessage": "Bienvenue sur SpeedyMesh",
+    "WelcomeMessage": "Bienvenue sur {{appName}}",
     "WelcomeText": "Une plateforme sécurisée et évolutive pour le partage décentralisé de données.",
     "WelcomeText2": "Conçue pour la confiance, l’interopérabilité et la collaboration intersectorielle."
   },
@@ -1921,7 +1921,7 @@
     "teamsLabel": "Date de création"
   },
   "topbar": {
-    "homeTitle": "Speedymesh Data Space Framework",
+    "homeTitle": "{{appName}} Data Space Framework",
     "accessRequests": "Demandes d'accès",
     "admin": "Admin",
     "appAccounts": "Comptes d’applications",
@@ -2159,7 +2159,7 @@
       "noteForOrgAdmin": "Les invitations d'administrateur d'organisation sont réservées aux administrateurs d'équipe",
       "noteForTeamAdmin": "Les invitations d'administrateur d'équipe sont réservées aux utilisateurs standard",
       "emailLabel": "Adresse e-mail",
-      "emailPlaceholder": "hello@speedykom.de",
+      "emailPlaceholder": "nouvel.utilisateur@{{appDomain}}",
       "messageLabel": "Message d'invitation",
       "optional": "(Optionnel)",
       "messagePlaceholder": "Ajoutez un message personnel à l'invitation...",

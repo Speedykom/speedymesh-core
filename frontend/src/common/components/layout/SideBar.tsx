@@ -8,6 +8,7 @@ import {
   selectMenuVisibility,
   setSidebarExpanded,
 } from '@/common/redux/SidebarSlice';
+import { branding } from '@/common/config/branding';
 
 const SIDEBAR_IS_OPEN_KEY = 'sidebar_isOpen';
 
@@ -101,10 +102,10 @@ export default function SideBar() {
         >
           <div className="h-16 flex items-center px-6 border-b border-gray-100 flex-shrink-0">
             <Image
-              src="/speedymesh/speedymesh.png"
+              src={branding.logos.main}
               width={130}
               height={36}
-              alt="SpeedyMesh"
+              alt={branding.appName}
               className="object-contain"
               priority
             />
@@ -148,10 +149,10 @@ export default function SideBar() {
             transition={{ duration: 0.15, delay: 0.1 }}
           >
             <Image
-              src="/speedymesh/speedymesh.png"
+              src={branding.logos.main}
               width={120}
               height={32}
-              alt="SpeedyMesh"
+              alt={branding.appName}
               className="object-contain"
               priority
             />

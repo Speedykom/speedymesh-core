@@ -2249,6 +2249,8 @@
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
       "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "newOrg": "New",
+      "orgNameAvailable": "Name available",
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "newTeam": "New",
       "teamNameAvailable": "Name available",

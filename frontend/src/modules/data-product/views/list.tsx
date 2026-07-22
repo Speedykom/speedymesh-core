@@ -12,10 +12,11 @@ import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-req
 import { Button } from '@tremor/react';
 import AddDataProduct from './add';
 import AddLightweightProduct from './add-lightweight';
+import { Delete as DeleteDataProduct } from './delete';
 import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
-import EditDataProduct from './edit';
 import MergeDataProduct from './merge';
 import { useSelector } from 'react-redux';
+import { useModal } from '@/common/hooks/use-modal';
 import type { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import {
   Plus,
@@ -91,19 +92,18 @@ export default function DataProductList() {
   const { data: pipelineList }: { data?: PaginatedResponse<PipelineData> } =
     useGetAllPipelinesQuery({ page: 1, pageSize: '-1' });
 
-  const [filter, setFilter] = useState('All');
+  const [filter, setFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('2');
   const [currentPage, setCurrentPage] = useState(1);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isLightweightSidebarOpen, setLightweightSidebarOpen] = useState(false);
-  const [isEditSidebarOpen, setEditSidebarOpen] = useState(false);
-  const [editFormData, setEditFormData] = useState({});
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
   const [availableProducts, setAvailableProducts] = useState<string[]>([]);
 
   const { t } = useTranslation();
+  const { showModal, hideModal } = useModal();
   const currentUser = useSelector(selectCurrentUser);
   const isOrgAdmin =
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
@@ -250,11 +250,8 @@ export default function DataProductList() {
   const filteredProducts = sortedProducts
     .filter((p) => (p.name ?? '').toLowerCase().includes(searchQuery.toLowerCase()))
     .filter((p) => {
-      if (filter === 'All') return true;
-      if (filter === 'Public') return p.access_type === 'public';
-      if (filter === 'Private') return p.access_type === 'private';
-      if (filter === 'Team Only') return p.access_type === 'teamonly';
-      return false;
+      if (filter === 'all') return true;
+      return p.access_type === filter;
     });
 
   const getOwnerName = (product: DataProduct) =>
@@ -301,8 +298,20 @@ export default function DataProductList() {
   const openLightweightSidebar = () => setLightweightSidebarOpen(true);
   const closeLightweightSidebar = () => setLightweightSidebarOpen(false);
 
-  const openEditSidebar = (data: any) => { setEditSidebarOpen(true); setEditFormData(data); };
-  const closeEditSidebar = () => { setEditSidebarOpen(false); setEditFormData({}); };
+
+  const openDeleteModal = (product: DataProduct) => {
+    showModal({
+      title: t('dataProduct.delete.title'),
+      Component: () => (
+        <DeleteDataProduct
+          productId={product.id}
+          dagId={product.name}
+          hideModal={hideModal}
+          handleCancel={hideModal}
+        />
+      ),
+    });
+  };
 
   const toggleMergeMode = () => {
     const next = !isMergeMode;
@@ -532,10 +541,10 @@ export default function DataProductList() {
                   </p>
                   <div className="flex flex-col gap-[2px]">
                     {([
-                      { value: 'All',       label: t('dataProduct.list.all'),      dot: null        },
-                      { value: 'Public',    label: t('dataProduct.list.public'),   dot: '#059669'   },
-                      { value: 'Team Only', label: t('dataProduct.list.teamOnly'), dot: '#3b82f6'   },
-                      { value: 'Private',   label: t('dataProduct.list.private'),  dot: '#9ca3af'   },
+                      { value: 'all',      label: t('dataProduct.list.all'),      dot: null        },
+                      { value: 'public',   label: t('dataProduct.list.public'),   dot: '#059669'   },
+                      { value: 'teamonly', label: t('dataProduct.list.teamOnly'), dot: '#3b82f6'   },
+                      { value: 'private',  label: t('dataProduct.list.private'),  dot: '#9ca3af'   },
                     ] as { value: string; label: string; dot: string | null }[]).map((opt) => (
                       <button
                         key={opt.value}
@@ -745,9 +754,9 @@ export default function DataProductList() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {currentItems.map((product) => {
-              const canEdit = hasPermission(product, DataProductScope.edit);
               const canView = hasPermission(product, DataProductScope.view);
               const canConsume = hasPermission(product, DataProductScope.consume);
+              const canDelete = hasPermission(product, DataProductScope.own);
               const isAvailable = availableProducts.includes(product.id);
               const ownerName = getOwnerName(product);
               const resolvedTags = (product.tags || []).map(
@@ -766,7 +775,7 @@ export default function DataProductList() {
                   productId={product.id}
                   disabled={!canView || isCreatingProduct}
                   dagStatus={dagStatuses[product.name]}
-                  edit={canEdit ? () => openEditSidebar(product) : undefined}
+                  onDelete={canDelete ? () => openDeleteModal(product) : undefined}
                   selectable={isMergeMode && canConsume && !isCreatingProduct}
                   isSelected={selectedProducts.some((i) => i.id === product.id)}
                   onSelect={
@@ -878,11 +887,6 @@ export default function DataProductList() {
         onClose={closeLightweightSidebar}
         pipelineList={pipelineList}
         onCreationSuccess={handleCreationSuccess}
-      />
-      <EditDataProduct
-        formDataInput={editFormData}
-        isOpen={isEditSidebarOpen}
-        onClose={closeEditSidebar}
       />
       <MergeDataProduct
         selectedProducts={selectedProducts}

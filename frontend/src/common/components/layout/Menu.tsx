@@ -154,8 +154,12 @@ export const SideNavLinks = ({ isOpen }: MenuProps) => {
 
   const showManagementSection = filteredManagementLinks.length > 0;
 
-  const isLinkActive = (href: string) =>
-    router.pathname === href || router.pathname.startsWith(`${href}/`);
+  const fromCatalog = router.query.from === 'catalog';
+  const isLinkActive = (href: string) => {
+    if (href === '/data-catalog' && fromCatalog) return true;
+    if (href === '/data-products' && fromCatalog) return false;
+    return router.pathname === href || router.pathname.startsWith(`${href}/`);
+  };
 
   const isMenuVisible = useSelector(selectMenuVisibility);
   if (!isMenuVisible) return null;

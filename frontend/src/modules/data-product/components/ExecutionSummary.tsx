@@ -11,6 +11,7 @@ import {
 } from '@tremor/react';
 import { GiAerialSignal } from 'react-icons/gi';
 import { LuArrowDownRight, LuArrowUp } from 'react-icons/lu';
+import { Status } from '@/common/components/ui/Status';
 import { useTranslation } from 'react-i18next';
 import {
   useGetProcessHistoryByIdQuery,

@@ -1,7 +1,6 @@
 import { useListOrganizationsQuery } from '@/modules/admin/admin';
 import {
   Table,
-  Badge,
   TableHead,
   TableHeaderCell,
   Card,
@@ -12,12 +11,12 @@ import {
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TbPointFilled } from 'react-icons/tb';
 import { Plus, Edit3, Eye, Trash2 } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import AddAdminSidebar from './sidebars/add-admin';
 import EditOrgSidebar from './sidebars/edit-org';
 import OrganizationsMap from './organizations-map';
+import { Status } from '@/common/components/ui/Status';
 
 export default function OrganizationList() {
   const { t } = useTranslation();
@@ -138,25 +137,14 @@ export default function OrganizationList() {
                   {item?.name}
                 </TableCell>
                 <TableCell className="text-gray-800">
-                  {item?.access?.manage === true ? (
-                    <Badge className="bg-green-50 border-green-200 border-[1px] text-green-700">
-                      <div className="flex flex-row items-center gap-x-2">
-                        <TbPointFilled size={12} className="text-green-500" />
-                        <span className="font-medium text-sm">
-                          {t('adminsManagement.activeLabel')}
-                        </span>
-                      </div>
-                    </Badge>
-                  ) : (
-                    <Badge className="bg-red-50 border-red-200 border-[1px] text-red-700">
-                      <div className="flex flex-row items-center gap-x-2">
-                        <TbPointFilled size={12} className="text-red-500" />
-                        <span className="font-medium text-sm">
-                          {t('adminsManagement.inactiveLabel')}
-                        </span>
-                      </div>
-                    </Badge>
-                  )}
+                  <Status
+                    status={item?.access?.manage ? 'active' : 'inactive'}
+                    label={t(
+                      item?.access?.manage
+                        ? 'adminsManagement.activeLabel'
+                        : 'adminsManagement.inactiveLabel'
+                    )}
+                  />
                 </TableCell>
                 <TableCell className="text-gray-800">
                   <div className="flex flex-row gap-x-3 items-center">

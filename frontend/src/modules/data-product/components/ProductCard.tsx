@@ -1,4 +1,4 @@
-import { Eye, Database, Check, MousePointerClick, Pencil } from 'lucide-react';
+import { Eye, Database, Check, MousePointerClick, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 
@@ -15,7 +15,7 @@ interface ProductCardProps {
   onSelect?: (productId: string) => void;
   disabled?: boolean;
   dagStatus?: string;
-  edit?: () => void;
+  onDelete?: () => void;
   isLightweight?: boolean;
 }
 
@@ -42,7 +42,7 @@ export default function ProductCard({
   onSelect,
   disabled = false,
   dagStatus,
-  edit,
+  onDelete,
   isLightweight = false,
 }: ProductCardProps) {
   const { t } = useTranslation();
@@ -74,7 +74,7 @@ export default function ProductCard({
         {/* Title + status badge */}
         <div className={`flex items-start gap-3 ${selectable ? 'pr-5' : ''}`}>
           <h3
-            className="text-[18px] font-bold leading-7 text-[#0B0B0B] min-h-[56px] flex-1"
+            className="text-[18px] font-bold leading-7 text-[#0B0B0B] min-h-[56px] flex-1 line-clamp-2 break-all"
             title={disabled ? undefined : title}
           >
             {disabled ? '···' : title}
@@ -165,17 +165,17 @@ export default function ProductCard({
           <div className="flex-1 h-9 rounded-[6px] bg-gray-100" />
         )}
 
-        {edit && !disabled && !selectable && (
+        {onDelete && !disabled && !selectable && (
           <button
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              edit();
+              onDelete();
             }}
-            className="h-9 w-9 flex-shrink-0 flex items-center justify-center rounded-[6px] text-[#9ca3af] hover:text-[#56a09a] hover:bg-[#eff6f5] transition-colors"
-            aria-label="Edit data product"
+            className="h-9 w-9 flex-shrink-0 flex items-center justify-center border border-[#EBE6E8] rounded-[6px] text-[#717171] hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
+            aria-label="Delete data product"
           >
-            <Pencil className="w-[15px] h-[15px]" strokeWidth={1.8} />
+            <Trash2 className="w-[15px] h-[15px]" />
           </button>
         )}
       </div>

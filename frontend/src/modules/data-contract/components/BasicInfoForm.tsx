@@ -100,6 +100,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
             placeholder={
               t('dataContract.addDataContract.placeholders.contractName') || ''
             }
+            data-testid="dc-name"
             readOnly={readOnlyName}
             aria-invalid={nameInvalid ? 'true' : 'false'}
             aria-describedby={nameInvalid ? 'dc-name-error' : undefined}
@@ -137,6 +138,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
                   key={s.value}
                   type="button"
                   onClick={() => onChangeStatus(s.value)}
+                  data-testid={`dc-status-${s.value}`}
                   style={
                     isSelected
                       ? {
@@ -177,6 +179,7 @@ export const BasicInfoForm: React.FC<BasicInfoFormProps> = ({
               placeholder={field.placeholder}
               rows={3}
               className={TEXTAREA_CLS}
+              data-testid={`dc-desc-${field.key}`}
             />
           </div>
         ))}

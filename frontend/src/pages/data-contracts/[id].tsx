@@ -15,6 +15,7 @@ import type {
   Version,
 } from '../../modules/data-contract/interface';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
 import { useTranslation } from 'react-i18next';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
@@ -23,7 +24,6 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { RollbackButton } from '@/modules/data-contract/components/RollbackButton';
 import { useListDataProductsQuery } from '@/modules/data-product/data-product';
 import {
-  ArrowLeft,
   Edit3,
   Trash2,
   FileText,
@@ -232,13 +232,10 @@ export default function ContractDetailsPage() {
       ) : (
         <div className="min-h-full px-8 py-6 flex flex-col gap-6">
           {/* ── Back link ── */}
-          <button
+          <BackButton
+            label={t('dataContractDetails.backTitle')}
             onClick={() => router.push('/data-contracts')}
-            className="inline-flex items-center gap-2 text-[16px] leading-6 text-[#56A09A] hover:text-[#4a908a] transition-colors w-fit"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('dataContractDetails.back')}
-          </button>
+          />
 
           {/* ── Page header ── */}
           <div className="flex items-start justify-between">

@@ -1828,7 +1828,7 @@
       "urlName": "DHIS2 Domain Name"
     },
     "advancedPipeline": "Customized Data Pipeline",
-    "backToPipelines": "Back To Data Pipelines",
+    "backToPipelines": "Back to Data Pipelines",
     "delete": {
       "active": "active",
       "cancelButton": "Cancel",

@@ -10,8 +10,9 @@ import {
   TableBody,
   TableCell,
 } from '@tremor/react';
-import { ArrowLeft, BarChart3, Share2 } from 'lucide-react';
+import { BarChart3, Share2 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import { BackButton } from '@/common/components/ui/BackButton';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -343,16 +344,10 @@ export default function DataProductDetailsPage() {
       <div className="mx-2">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
           <div className="flex items-center space-x-2 flex-wrap gap-y-2">
-            <motion.button
+            <BackButton
+              label={t('dataProduct.backTitle')}
               onClick={() => router.push('/data-products')}
-              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-all duration-200 ease-in-out"
-              title={t('dataProduct.backTitle')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <ArrowLeft className="h-6 w-6" />
-              <span className="hidden sm:inline">{t('dataProduct.back')}</span>
-            </motion.button>
+            />
             <p className="text-2xl text-gray-800 font-bold ml-4">
               {dataProduct.name}
             </p>

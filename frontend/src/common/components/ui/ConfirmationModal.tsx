@@ -129,7 +129,8 @@ export interface ConfirmationModalProps {
   confirmationPlaceholder?: string;
   /** Close automatically after `onConfirm` resolves. Defaults to true. */
   closeOnConfirm?: boolean;
-  /** Tailwind z-index class for the overlay. Defaults to `z-50`. */
+  /** Tailwind z-index class for the overlay. Defaults to `z-[10000]` so it
+   *  dims over the sidebar (`z-501`). */
   zIndexClassName?: string;
 }
 
@@ -153,7 +154,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmationMismatch,
   confirmationPlaceholder,
   closeOnConfirm = true,
-  zIndexClassName = 'z-50',
+  zIndexClassName = 'z-[10000]',
 }) => {
   const tokens = VARIANTS[variant];
 

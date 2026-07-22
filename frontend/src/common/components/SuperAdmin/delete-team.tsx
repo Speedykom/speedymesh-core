@@ -40,7 +40,6 @@ export default function DeleteTeamModal({
   return (
     <ConfirmationModal
       variant="danger"
-      zIndexClassName="z-[70]"
       title={t('DeleteTeamSidebar.confirmDel')}
       warning={
         <>

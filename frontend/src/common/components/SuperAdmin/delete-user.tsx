@@ -52,7 +52,6 @@ export default function DeleteUserDialog({
     <ConfirmationModal
       variant="danger"
       icon={<AlertTriangle className="w-6 h-6" />}
-      zIndexClassName="z-[70]"
       title={t('adminModalsSidebars.confirmDel')}
       message={t('adminModalsSidebars.textDel')}
       confirmLabel={t('adminModalsSidebars.btnDel')}

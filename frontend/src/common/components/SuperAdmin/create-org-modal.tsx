@@ -152,7 +152,6 @@ export default function CreateOrgModal({
       <ConfirmationModal
         variant="success"
         solidIcon
-        zIndexClassName="z-[80]"
         title={t('createOrgModal.successTitle')}
         message={
           successState.email

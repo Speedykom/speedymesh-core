@@ -31,6 +31,7 @@ import TagDialog from './TagDialog';
 interface EditDataProductProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
   formDataInput: Partial<DataProductCreateUpdateRequest>;
 }
 
@@ -42,6 +43,7 @@ type Tag = {
 const EditDataProduct: React.FC<EditDataProductProps> = ({
   isOpen,
   onClose,
+  onSuccess,
   formDataInput,
 }) => {
   const { t } = useTranslation();
@@ -213,17 +215,8 @@ const EditDataProduct: React.FC<EditDataProductProps> = ({
       updateDataProduct({ id: formData.id, data: newDataProduct })
         .then((response: any) => {
           if (response.data) {
-            toast.success('Data Product modified!', {
-              position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-              theme: 'light',
-            });
             handleOnClose();
+            onSuccess?.();
             dispatch(
               dataProductApi.util.updateQueryData(
                 'listDataProducts',

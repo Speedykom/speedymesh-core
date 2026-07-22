@@ -73,7 +73,7 @@ export const Delete = ({
           position: 'top-right',
         });
       } else {
-        router.push('/data-products');
+        router.push('/data-products?deleted=1');
       }
     });
     hideModal();

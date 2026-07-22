@@ -1023,6 +1023,13 @@
     }
   },
   "dataProduct": {
+    "actionSuccess": {
+      "close": "Fermer",
+      "update": "Produit de données mis à jour",
+      "updateMessage": "Le produit de données a été mis à jour avec succès.",
+      "delete": "Produit de données supprimé",
+      "deleteMessage": "Le produit de données a été supprimé avec succès."
+    },
     "status": {
       "success": "Succès",
       "running": "En cours",
@@ -2547,6 +2554,12 @@
     "adminOf": "Admin · {{team}}"
   },
   "accessRequestList": {
+    "actionSuccess": {
+      "close": "Fermer",
+      "approved": "Demande approuvée",
+      "denied": "Demande refusée",
+      "revoked": "Accès révoqué"
+    },
     "title": "Demandes d'accès",
     "subtitle": "Gérez les demandes d'accès entrantes à vos produits de données et suivez les demandes que vous avez envoyées.",
     "statCards": {

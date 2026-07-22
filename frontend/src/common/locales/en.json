@@ -1027,6 +1027,13 @@
     }
   },
   "dataProduct": {
+    "actionSuccess": {
+      "close": "Close",
+      "update": "Data Product Updated",
+      "updateMessage": "The data product has been updated successfully.",
+      "delete": "Data Product Deleted",
+      "deleteMessage": "The data product has been deleted successfully."
+    },
     "status": {
       "success": "Success",
       "running": "Running",
@@ -1608,6 +1615,12 @@
     "11": "December"
   },
   "accessRequestList": {
+    "actionSuccess": {
+      "close": "Close",
+      "approved": "Request Approved",
+      "denied": "Request Denied",
+      "revoked": "Access Revoked"
+    },
     "title": "Access Requests",
     "subtitle": "Manage incoming access requests to your data products and track requests you've sent.",
     "statCards": {

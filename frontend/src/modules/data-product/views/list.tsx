@@ -23,6 +23,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import Link from 'next/link';
 import EditDataProduct from './edit';
 import MergeDataProduct from './merge';
+import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import PaginatedDataContracts from '@/modules/data-contract/components/paginatedDC';
 import { useSelector } from 'react-redux';
 import type {
@@ -74,7 +75,23 @@ export default function DataProductList() {
   const [isMergeMode, setIsMergeMode] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
   const [availableProducts, setAvailableProducts] = useState<string[]>([]);
+  const [successAction, setSuccessAction] = useState<
+    'update' | 'delete' | null
+  >(null);
   const { t } = useTranslation();
+
+  // Show the success popup after a product is deleted from the detail page.
+  useEffect(() => {
+    if (router.query.deleted) {
+      setSuccessAction('delete');
+      const rest = { ...router.query };
+      delete rest.deleted;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, {
+        shallow: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.query.deleted]);
   const currentUser = useSelector(selectCurrentUser);
   const isOrgAdmin =
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
@@ -829,6 +846,7 @@ export default function DataProductList() {
         formDataInput={editFormData}
         isOpen={isEditSidebarOpen}
         onClose={closeEditSidebar}
+        onSuccess={() => setSuccessAction('update')}
       />
 
       <MergeDataProduct
@@ -838,6 +856,17 @@ export default function DataProductList() {
         isModalOpen={isModalOpen}
         handleCloseModal={handleCloseModal}
       />
+
+      {successAction && (
+        <ConfirmationModal
+          variant="success"
+          solidIcon
+          title={t(`dataProduct.actionSuccess.${successAction}`)}
+          message={t(`dataProduct.actionSuccess.${successAction}Message`)}
+          confirmLabel={t('dataProduct.actionSuccess.close')}
+          onClose={() => setSuccessAction(null)}
+        />
+      )}
     </div>
   );
 }

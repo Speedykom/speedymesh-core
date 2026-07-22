@@ -485,8 +485,8 @@
     "submit": "Submit"
   },
   "dataCatalog": {
-    "title": "Discover Data Products",
-    "description": "Browse and request access to data products across your organization",
+    "title": "Data Catalog",
+    "description": "Browse and request access to data products from across the platform",
     "searchPlaceholder": "Search by name, owner, or description...",
     "filtersTitle": "Filters",
     "domainLabel": "Domain",

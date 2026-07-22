@@ -481,8 +481,8 @@
     "submit": "Soumettre"
   },
   "dataCatalog": {
-    "title": "Découvrir les produits de données",
-    "description": "Parcourez et demandez l'accès aux produits de données de votre organisation",
+    "title": "Catalogue de données",
+    "description": "Parcourez et demandez l'accès aux produits de données de toute la plateforme",
     "searchPlaceholder": "Rechercher par nom, propriétaire ou description...",
     "filtersTitle": "Filtres",
     "domainLabel": "Domaine",

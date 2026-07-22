@@ -1,6 +1,5 @@
 'use client';
 
-import type React from 'react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,7 +7,6 @@ import {
   ChevronDownIcon,
   ArrowLeftOnRectangleIcon,
   EnvelopeIcon,
-  MagnifyingGlassIcon,
 } from '@heroicons/react/24/solid';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
@@ -35,7 +33,6 @@ import {
 import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
-import { useSearch } from '@/common/contexts/SearchContext';
 
 interface LanguageOption {
   code: string;
@@ -47,7 +44,7 @@ interface TopBarProps {
   route?: string;
 }
 
-export default function TopBar({ route = '' }: TopBarProps) {
+export default function TopBar(_props: TopBarProps) {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
   const sidebarPadding = isSidebarExpanded ? 'md:pl-[260px]' : 'md:pl-[70px]';
@@ -57,7 +54,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
     isError,
   } = useGetUserAvatarQuery(myId ?? '', { skip: !myId });
   const [imageData, setImageData] = useState(avatarData || '');
-  const { searchQuery, setSearchQuery } = useSearch();
 
   useEffect(() => {
     if (!isLoading && !isError && avatarData) {
@@ -87,18 +83,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
       flag: 'FR',
     },
   ];
-
-  // Search-enabled routes only. Page titles are intentionally NOT rendered in
-  // the header — they are already shown in each page's section sub-header.
-  const searchConfig: Record<string, { searchPlaceholder: string }> = {
-    pipelines: { searchPlaceholder: t('topbar.searchDataPipelines') },
-    'data-products': { searchPlaceholder: t('topbar.searchDataProducts') },
-    'data-contracts': { searchPlaceholder: t('topbar.searchDataContracts') },
-    dashboards: { searchPlaceholder: t('topbar.searchDashboards') },
-    charts: { searchPlaceholder: t('topbar.searchCharts') },
-  };
-
-  const currentSearch = searchConfig[route];
 
   const handleLogout = async () => {
     logout()
@@ -174,10 +158,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
     };
   }, [showNotifications]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-  };
-
   const { data: roles } = useGetUserRolesQuery();
   const validRoles = [
     'super_admin',
@@ -199,25 +179,6 @@ export default function TopBar({ route = '' }: TopBarProps) {
             {t('topbar.homeTitle')}
           </h1>
         </div>
-
-        {currentSearch && (
-          <div className="flex-1 max-w-md mx-4 lg:mx-8">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              <div className="relative">
-                <MagnifyingGlassIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                {/* Stable identifier for the search input. */}
-                <input
-                  type="text"
-                  data-testid="global-search-input"
-                  placeholder={currentSearch.searchPlaceholder}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-all duration-200 shadow-sm"
-                />
-              </div>
-            </form>
-          </div>
-        )}
 
         <div className="flex items-center space-x-3 lg:space-x-4">
           <Menu as="div" className="relative inline-block text-left">
@@ -248,11 +209,10 @@ export default function TopBar({ route = '' }: TopBarProps) {
                       {({ active }) => (
                         <button
                           onClick={() => changeLanguage(language.code)}
-                          className={`${active ? 'bg-blue-50 text-primary' : 'text-gray-700'} ${
-                            currentLanguage.code === language.code
+                          className={`${active ? 'bg-blue-50 text-primary' : 'text-gray-700'} ${currentLanguage.code === language.code
                               ? 'bg-blue-50 text-primary font-medium'
                               : ''
-                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
+                            } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                         >
                           <div className="mr-3 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 text-xs font-bold">
                             {language.flag}
@@ -368,9 +328,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     {({ active }) => (
                       <Link
                         href="/users/myprofile"
-                        className={`${
-                          active ? 'bg-blue-50 text-primary' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
+                        className={`${active ? 'bg-blue-50 text-primary' : 'text-gray-700'
+                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
                         <UserIcon className="h-4 w-4 mr-3" />
                         {t('topbar.yourProfile')}
@@ -381,9 +340,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
                     {({ active }) => (
                       <button
                         onClick={handleLogout}
-                        className={`${
-                          active ? 'bg-red-50 text-red-700' : 'text-gray-700'
-                        } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
+                        className={`${active ? 'bg-red-50 text-red-700' : 'text-gray-700'
+                          } flex items-center w-full px-4 py-3 text-sm transition-colors duration-150`}
                       >
                         <ArrowLeftOnRectangleIcon className="h-4 w-4 mr-3" />
                         {t('topbar.logOut')}

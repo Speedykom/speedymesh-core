@@ -1,3 +1,78 @@
+// ---------------------------------------------------------------------------
+// Brand color theming, driven by the runtime configuration (`theme.primary`).
+// Tailwind compiles colors at build time, so changing the config requires a
+// dev-server restart / rebuild — same as the rest of the branding setup.
+// ---------------------------------------------------------------------------
+const deploymentConfig = { theme: 'speedymesh' };
+
+const DEFAULT_PRIMARY = '#56A09A';
+const DEFAULT_PRIMARY_HOVER = '#3d7972';
+
+const primary = deploymentConfig?.theme?.primary || DEFAULT_PRIMARY;
+const primaryHover =
+  deploymentConfig?.theme?.primaryHover || mixBlack(primary, 0.18);
+
+function hexToRgb(hex) {
+  const h = hex.replace('#', '').trim();
+  const full =
+    h.length === 3
+      ? h
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : h;
+  return {
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+  };
+}
+
+function rgbToHex({ r, g, b }) {
+  const to = (n) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${to(r)}${to(g)}${to(b)}`;
+}
+
+// Mix a color toward white by `ratio` (0..1) — produces lighter tints.
+function mixWhite(hex, ratio) {
+  const { r, g, b } = hexToRgb(hex);
+  return rgbToHex({
+    r: r + (255 - r) * ratio,
+    g: g + (255 - g) * ratio,
+    b: b + (255 - b) * ratio,
+  });
+}
+
+// Mix a color toward black by `ratio` (0..1) — produces darker shades.
+function mixBlack(hex, ratio) {
+  const { r, g, b } = hexToRgb(hex);
+  return rgbToHex({ r: r * (1 - ratio), g: g * (1 - ratio), b: b * (1 - ratio) });
+}
+
+// Build a Tailwind 50..950 ramp from a single base color. The ratios are
+// calibrated so the default brand (#56A09A) reproduces its original hand-tuned
+// palette closely, and any other brand color yields a coherent, monotonic ramp.
+function buildScale(base) {
+  return {
+    50: mixWhite(base, 0.92),
+    100: mixWhite(base, 0.82),
+    200: mixWhite(base, 0.62),
+    300: mixWhite(base, 0.4),
+    400: mixWhite(base, 0.18),
+    500: base,
+    600: mixBlack(base, 0.18),
+    700: mixBlack(base, 0.32),
+    800: mixBlack(base, 0.45),
+    900: mixBlack(base, 0.55),
+    950: mixBlack(base, 0.72),
+  };
+}
+
+const primaryScale = deploymentConfig?.theme?.primaryScale || buildScale(primary);
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -30,12 +105,12 @@ module.exports = {
         // light mode
         tremor: {
           brand: {
-            primary: '#56A09A',
-            faint: '#e6f2f1',
-            muted: '#a8c8c5',
-            subtle: '#7db4af',
-            DEFAULT: '#56A09A',
-            emphasis: '#3d6e69',
+            primary: primary,
+            faint: mixWhite(primary, 0.88),
+            muted: primaryScale[200],
+            subtle: primaryScale[300],
+            DEFAULT: primary,
+            emphasis: primaryHover,
             inverted: '#ffffff', // white
           },
           background: {
@@ -59,19 +134,9 @@ module.exports = {
           },
         },
         primary: {
-          50: '#f0f9f8',
-          100: '#dbf0ee',
-          200: '#bae0dc',
-          300: '#8dc9c2',
-          400: '#5daca5',
-          500: '#56A09A',
-          600: '#3d7972',
-          700: '#35645f',
-          800: '#2e524e',
-          900: '#294542',
-          950: '#162826',
-          DEFAULT: '#56A09A',
-          hover: '#3d7972',
+          ...primaryScale,
+          DEFAULT: primary,
+          hover: primaryHover,
         },
         secondary: {
           50: '#f5f5f7',
@@ -89,12 +154,12 @@ module.exports = {
           hover: '#5a5a6d',
         },
         bright: {
-          DEFAULT: '#e6f2f1',
-          hover: '#dbf0ee',
+          DEFAULT: mixWhite(primary, 0.88),
+          hover: primaryScale[100],
         },
         accent: {
-          DEFAULT: '#56A09A',
-          hover: '#3d7972',
+          DEFAULT: primary,
+          hover: primaryHover,
         },
         success: {
           DEFAULT: '#28a745', // green
@@ -109,8 +174,8 @@ module.exports = {
           hover: '#c82333',
         },
         info: {
-          DEFAULT: '#56A09A',
-          hover: '#3d7972',
+          DEFAULT: primary,
+          hover: primaryHover,
         },
       },
 

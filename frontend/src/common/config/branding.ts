@@ -27,6 +27,13 @@ export interface BrandingConfig {
   features: {
     cohis: boolean;
   };
+  // Brand colors are consumed by tailwind.config.js (build time); this type
+  // documents the shape but the values are not read from the TS bundle.
+  theme?: {
+    primary?: string;
+    primaryHover?: string;
+    primaryScale?: Record<string, string>;
+  };
   i18nOverrides: {
     en: Record<string, unknown>;
     fr: Record<string, unknown>;

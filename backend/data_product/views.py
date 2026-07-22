@@ -46,7 +46,6 @@ from utils.keycloak_auth import (
     user_has_dp_permission,
     get_user_dp_permissions,
     get_current_user,
-    get_current_user_id,
     get_keycloak_admin,
     get_team_admins,
     list_users_with_roles_on_data_product,
@@ -261,16 +260,13 @@ class DataProductViewSet(ViewSet):
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         page_number = request.GET.get("page", 1)
-        listing_filter = request.GET.get("filter", "all").lower()
+        listing_filter = request.GET.get("filter", "all")
         tab_filter = request.GET.get("tab", "1")
         search_query = request.GET.get("search", "").lower()
         tags_param = request.GET.get("tags", "")
         tags = tags_param.split(",") if tags_param else []
-        authorized_ids = list(
-            DataProduct.objects.filter(
-                team__members__contains=[{"id": str(current_user["id"])}]
-            ).values_list("id", flat=True)
-        )
+        authorized_data_products = get_user_dp_permissions(request)
+        authorized_ids = [dataproduct.id for dataproduct in authorized_data_products]
         if listing_filter == "all":
             # Include public and authorized "teamonly" DataProducts
             data_products = DataProduct.objects.filter(
@@ -300,12 +296,7 @@ class DataProductViewSet(ViewSet):
             )
         elif tab_filter == "3":
             team_ids = [str(t) for t in current_user.get("teams", [])]
-            my_product_ids = list(
-                DataProduct.objects.filter(
-                    team__members__contains=[{"role": "owner", "id": str(current_user["id"])}]
-                ).values_list("id", flat=True)
-            )
-            data_products = data_products.filter(team__id__in=team_ids).exclude(id__in=my_product_ids)
+            data_products = DataProduct.objects.filter(id__in=authorized_ids).exclude(team__id__in=team_ids)
         elif tab_filter == "4":
             org_names = current_user.get("organization_names", [])
             if org_names:
@@ -1550,18 +1541,7 @@ class DataProductViewSet(ViewSet):
         """
         Get the list of data products the user has access to
         """
-        user_id = get_current_user_id(request)
-        if not user_id:
-            return Response([], status=status.HTTP_200_OK)
-        all_scopes = [s.value for s in DataProductScope]
-        view_consume_scopes = [DataProductScope.VIEW.value, DataProductScope.CONSUME.value]
-        dps = []
-        for dp in DataProduct.objects.filter(team__members__contains=[{"id": user_id}]):
-            dps.append({"id": str(dp.id), "scopes": all_scopes})
-        owned_ids = {d["id"] for d in dps}
-        for dp in DataProduct.objects.filter(access_type="public"):
-            if str(dp.id) not in owned_ids:
-                dps.append({"id": str(dp.id), "scopes": view_consume_scopes})
+        dps = [dp.to_dict() for dp in get_user_dp_permissions(request)]
         return Response(dps, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(

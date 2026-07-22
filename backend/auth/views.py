@@ -357,7 +357,7 @@ class KeyCloakLoginAPI(APIView):
         
         try:
             nb_instances = int(os.getenv("NB_HOP_INSTANCES", "2"))
-            base_image_of_hop_instance = "speedykom/speedy-hop-custom:2.0"
+            base_image_of_hop_instance = os.getenv("HOP_INSTANCE_IMAGE", "speedykom/speedy-hop-custom:2.0")
 
             config = settings.KEYCLOAK_CONFIG
             keycloak = get_keycloak_openid(request)

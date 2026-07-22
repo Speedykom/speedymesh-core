@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { ReactNode } from 'react';
 import {
   LuCheck,
   LuMinus,
@@ -10,8 +9,6 @@ import {
   LuAlertTriangle,
   LuArrowRight,
 } from 'react-icons/lu';
-
-type StatusVariant = 'success' | 'warning' | 'danger' | 'neutral';
 
 // Vocabulary from every module currently rendering a status:
 // - active/disabled: Users

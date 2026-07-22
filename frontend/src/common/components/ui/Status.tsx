@@ -1,4 +1,15 @@
 import { ReactNode } from 'react';
+import { ReactNode } from 'react';
+import {
+  LuCheck,
+  LuMinus,
+  LuClock,
+  LuX,
+  LuMoreHorizontal,
+  LuPause,
+  LuAlertTriangle,
+  LuArrowRight,
+} from 'react-icons/lu';
 
 type StatusVariant = 'success' | 'warning' | 'danger' | 'neutral';
 
@@ -8,23 +19,65 @@ type StatusVariant = 'success' | 'warning' | 'danger' | 'neutral';
 // - approved/denied/revoked: Access Requests, Team Dashboard
 // - success/running/queued/failed/error/unknown: Data Product / DAG pipeline status
 
-const STATUS_VARIANT_MAP: Record<string, StatusVariant> = {
-  active: 'success',
-  enabled: 'success',
-  accepted: 'success',
-  approved: 'success',
-  success: 'success',
-  pending: 'warning',
-  queued: 'warning',
-  revoked: 'warning',
-  running: 'warning',
-  disabled: 'danger',
-  inactive: 'danger',
-  cancelled: 'danger',
-  denied: 'danger',
-  failed: 'danger',
-  error: 'danger',
-  unknown: 'neutral',
+type StatusVariant =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'neutral'
+  | 'purple'
+  | 'blue';
+
+interface StatusMeta {
+  variant: StatusVariant;
+  icon?: ReactNode;
+}
+
+const ICON_SIZE = 'h-3 w-3 flex-shrink-0';
+
+const STATUS_MAP: Record<string, StatusMeta> = {
+  active: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  enabled: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  accepted: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  approved: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  success: { variant: 'success', icon: <LuCheck className={ICON_SIZE} /> },
+  verified: { variant: 'blue', icon: <LuCheck className={ICON_SIZE} /> },
+  no_admin: { variant: 'neutral', icon: <LuMinus className={ICON_SIZE} /> },
+  unknown: { variant: 'neutral' },
+  awaiting_admin: {
+   
+   ,
+ 
+    variant:
+    'warning',
+    ,
+ 
+    icon: <LuClock className={ICON_SIZE} />,
+  },
+  pending: {
+    variant: 'warning',
+    icon: <LuMoreHorizontal className={ICON_SIZE} />,
+  },
+  queued: {
+    variant: 'warning',
+    icon: <LuMoreHorizontal className={ICON_SIZE} />,
+  },
+  running: { variant: 'warning' },
+  revoked: { variant: 'warning' },
+  invited: { variant: 'warning', icon: <LuArrowRight className={ICON_SIZE} /> },
+  inactive: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  disabled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  cancelled: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  denied: { variant: 'danger', icon: <LuX className={ICON_SIZE} /> },
+  expired: {
+    variant: 'danger',
+    icon: <LuAlertTriangle className={ICON_SIZE} />,
+  },
+  failed: {
+    variant: 'danger',
+    icon: <LuAlertTriangle className={ICON_SIZE} />,
+  },
+  error: { variant: 'danger', icon: <LuAlertTriangle className={ICON_SIZE} /> },
+  suspended: { variant: 'purple', icon: <LuPause className={ICON_SIZE} /> },
 };
 
 const VARIANT_CLASSES: Record<StatusVariant, string> = {
@@ -32,6 +85,8 @@ const VARIANT_CLASSES: Record<StatusVariant, string> = {
   warning: 'bg-yellow-50 text-yellow-600 border-yellow-200',
   danger: 'bg-red-50 text-red-500 border-red-200',
   neutral: 'bg-gray-100 text-gray-500 border-gray-200',
+  purple: 'bg-purple-50 text-purple-600 border-purple-200',
+  blue: 'bg-blue-50 text-blue-600 border-blue-200',
 };
 
 interface StatusProps {
@@ -42,12 +97,15 @@ interface StatusProps {
 }
 
 export function Status({ status, label, icon, className }: StatusProps) {
-  const variant = STATUS_VARIANT_MAP[(status ?? '').toLowerCase()] ?? 'neutral';
+  const meta = STATUS_MAP[status.toLowerCase()] ?? {
+    variant: 'neutral' as StatusVariant,
+  };
+  const resolvedIcon = icon ?? meta.icon;
   return (
     <span
-      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-md text-[12.5px] font-semibold border ${VARIANT_CLASSES[variant]} ${className ?? ''}`}
+      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-semibold border ${VARIANT_CLASSES[meta.variant]} ${className ?? ''}`}
     >
-      {icon}
+      {resolvedIcon}
       {label ?? status}
     </span>
   );

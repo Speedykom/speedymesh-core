@@ -5,13 +5,14 @@ import {
   X, SlidersHorizontal, Database, Eye, ChevronDown,
 } from 'lucide-react';
 import Link from 'next/link';
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import {
   useListDataProductsCatalogQuery,
   useGetDataProductsPermissionsQuery,
   useRequestAccessMutation,
   useListDomainsQuery,
+  useGetTagsQuery,
 } from '@/modules/data-product/data-product';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
@@ -54,33 +55,25 @@ function InlineSelect({
   options: { label: string; value: string }[];
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
   const selected = options.find((o) => o.value === value);
 
   return (
-    <div className="relative" ref={ref}>
+    <div>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full h-[40px] px-3 pr-9 rounded-[10px] border border-[#e5e7eb] text-[14px] text-left bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors flex items-center"
+        className={`w-full h-[40px] px-3 pr-9 rounded-[10px] border text-[14px] text-left bg-white outline-none transition-colors flex items-center relative ${
+          open ? 'border-[#56a09a] ring-1 ring-[#56a09a]' : 'border-[#e5e7eb]'
+        }`}
       >
         <span className={`flex-1 truncate ${selected ? 'text-[#111827]' : 'text-[#9ca3af]'}`}>
           {selected ? selected.label : placeholder}
         </span>
-        <ChevronDown className="w-4 h-4 text-[#9ca3af] shrink-0 absolute right-3 top-1/2 -translate-y-1/2" />
+        <ChevronDown className={`w-4 h-4 text-[#9ca3af] shrink-0 absolute right-3 top-1/2 -translate-y-1/2 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-[calc(100%+4px)] bg-white border border-[#e5e7eb] rounded-[10px] shadow-lg z-[60] max-h-[220px] overflow-y-auto">
+        <div className="mt-1 border border-[#e5e7eb] rounded-[10px] bg-white shadow-sm overflow-hidden">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -118,8 +111,12 @@ export default function DataCatalogPage() {
 
   const { data: productsData } = useListDataProductsCatalogQuery({ page, search });
   const { data: permissionsData } = useGetDataProductsPermissionsQuery();
-  const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
+  const { data: myAccessRequests, refetch: refetchMyAccessRequests } = useGetMyAccessRequestsQuery();
   const { data: domains } = useListDomainsQuery();
+  const { data: tagsData } = useGetTagsQuery();
+
+  const domainMap = useMemo(() => Object.fromEntries((domains ?? []).map((d) => [d.id, d.name])), [domains]);
+  const tagMap = useMemo(() => Object.fromEntries(((tagsData as any)?.tags ?? []).map((t: any) => [t.id, t.name])), [tagsData]);
   const { data: teamsData } = useGetCurrentUserTeamsQuery();
   const { data: roleData } = useGetRealmRoleOfUserQuery();
   const isStandardUser = roleData?.user_data.role === 'standard_user';
@@ -231,6 +228,7 @@ export default function DataCatalogPage() {
         theme: 'colored',
         transition: Slide,
       });
+      refetchMyAccessRequests();
       closeRequestModal();
     } catch {
       toast.error(t('dataCatalog.requestAccessModal.errorMessage'), {
@@ -439,7 +437,7 @@ export default function DataCatalogPage() {
                     {product.domain && (
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[13px] text-[#9ca3af]">{t('dataCatalog.domain')}</span>
-                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">{product.domain}</span>
+                        <span className="text-[13px] font-semibold text-[#111827] text-right truncate max-w-[60%]">{domainMap[product.domain] ?? product.domain}</span>
                       </div>
                     )}
                     {formattedUpdate && (
@@ -470,7 +468,7 @@ export default function DataCatalogPage() {
                           key={tag}
                           className="px-2.5 py-0.5 rounded-full text-[12px] bg-[#eff6f5] text-[#56a09a] font-medium"
                         >
-                          {tag}
+                          {tagMap[tag] ?? tag}
                         </span>
                       ))}
                       {product.tags.length > 2 && (
@@ -485,7 +483,7 @@ export default function DataCatalogPage() {
                   <div className="border-t border-[#f3f4f6] pt-4 mt-auto">
                     {hasFullAccess ? (
                       <Link
-                        href={`/data-products/${product.id}`}
+                        href={`/data-products/${product.id}?from=catalog`}
                         className="w-full flex items-center justify-center gap-2 h-[42px] rounded-[8px] bg-[#56a09a] text-white text-[14px] font-medium hover:bg-[#4a908a] transition-colors"
                       >
                         <Eye className="w-4 h-4" />
@@ -502,7 +500,7 @@ export default function DataCatalogPage() {
                     ) : viewOnly ? (
                       <div className="flex gap-2">
                         <Link
-                          href={`/data-products/${product.id}`}
+                          href={`/data-products/${product.id}?from=catalog`}
                           className="flex items-center justify-center w-[42px] h-[42px] rounded-[8px] border border-[#e5e7eb] text-[#6b7280] hover:bg-[#f9fafb] hover:text-[#374151] transition-colors shrink-0"
                           title={t('dataCatalog.viewPreview')}
                         >
@@ -588,7 +586,7 @@ export default function DataCatalogPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+            className="fixed inset-0 z-[600] flex items-center justify-center bg-black/50 px-4"
             onClick={(e) => { if (e.target === e.currentTarget) closeRequestModal(); }}
           >
             <motion.div

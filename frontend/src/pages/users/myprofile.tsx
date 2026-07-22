@@ -90,7 +90,7 @@ export default function ProfileLayout() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       {renderByRole()}
     </Layout>
   );

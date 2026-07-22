@@ -331,7 +331,7 @@ export default function DataProductDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <div className="shadow-inner shadow-black/10">
         <AccessManagementDataProductDialog
           isAccessManagementDialogOpen={isAccessManagementDialogOpen}

@@ -40,11 +40,7 @@ interface LanguageOption {
   flag: string;
 }
 
-interface TopBarProps {
-  route?: string;
-}
-
-export default function TopBar(_props: TopBarProps) {
+export default function TopBar() {
   const myId = selectCurrentUserId(store.getState());
   const isSidebarExpanded = useSelector(selectSidebarExpanded);
   const sidebarPadding = isSidebarExpanded ? 'md:pl-[260px]' : 'md:pl-[70px]';

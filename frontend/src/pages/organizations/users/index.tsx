@@ -45,7 +45,7 @@ function TeamViewOfTeamAdmin() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
 
       <AddTeamMember
         isOpen={sidebar.addMember}

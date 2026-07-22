@@ -12,7 +12,7 @@ export default function OrganizationDetails() {
 
   return (
     <Layout>
-      <TopBar route="teams" />
+      <TopBar />
       <div className="p-6 max-w-7xl mx-auto">
         <PageHeading
           title={t('teamsPage.title')}

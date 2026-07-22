@@ -750,7 +750,7 @@ function SuperAdminDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div
         className={`-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 text-[#1f2937] antialiased ${inter.className}`}
       >
@@ -1018,7 +1018,7 @@ function OrgAdminDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
         <div className="max-w-[1120px] mx-auto">
           <motion.header
@@ -1356,7 +1356,7 @@ function TeamAdminDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
         <div className="max-w-[1120px] mx-auto">
           <motion.header
@@ -1781,7 +1781,7 @@ function StandardUserDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
         <div className="max-w-[1120px] mx-auto">
           <motion.header
@@ -2214,7 +2214,7 @@ export default function Home() {
   if (rolesLoading) {
     return (
       <Layout>
-        <TopBar route="home" />
+        <TopBar />
         <div className="flex items-center justify-center h-full py-24">
           <p className="text-gray-500">{t('common.loading')}</p>
         </div>
@@ -2234,7 +2234,7 @@ export default function Home() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <Unauthorized />
     </Layout>
   );

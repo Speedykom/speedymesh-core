@@ -223,7 +223,7 @@ export default function ContractDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       {showEditForm ? (
         <EditDataContract
           panelState={showEditForm}

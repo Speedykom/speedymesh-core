@@ -20,7 +20,7 @@ export default function OrganizationDetails() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <div className="p-6 max-w-7xl mx-auto">
         <div className="py-4 mb-6">
           <button

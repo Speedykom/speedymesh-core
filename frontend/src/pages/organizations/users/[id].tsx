@@ -51,7 +51,7 @@ function TeamDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <div
         className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.addMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'

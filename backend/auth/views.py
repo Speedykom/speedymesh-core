@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
 from utils.env_configs import (
-    BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
+    BASE_URL, APP_REALM, REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
 
 import docker
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
@@ -41,6 +41,8 @@ import json
 minio_access_key = os.getenv("MINIO_ACCESS_KEY")
 minio_secret_key = os.getenv("MINIO_SECRET_KEY")
 minio_host = os.getenv("MINIO_HOST")
+PASSWORD_RESET_PURPOSE = "password_reset"
+PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 
 logger = logging.getLogger(__name__)
@@ -686,7 +688,9 @@ class PasswordAPI(APIView):
         try:
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
-            decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=['HS256'])
+            if decode.get('purpose') != PASSWORD_RESET_PURPOSE:
+                raise jwt.InvalidTokenError
             user_id = decode.get('id')
             if not user_id:
                 raise jwt.InvalidTokenError
@@ -815,12 +819,16 @@ class ResetPasswordAPI(APIView):
             
             user = users[0]
 
+            now = datetime.utcnow()
             payload = {
                 "id": user["id"],
-                "exp": datetime.utcnow() + timedelta(hours=5),
+                "purpose": PASSWORD_RESET_PURPOSE,
+                "jti": secrets.token_urlsafe(16),
+                "iat": now,
+                "exp": now + PASSWORD_RESET_TOKEN_TTL,
             }
 
-            token = jwt.encode(payload, APP_SECRET_KEY, algorithm='HS256')
+            token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm='HS256')
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
             SendMail("Speedymesh Reset Password", user, redirectUri)
@@ -844,7 +852,7 @@ class ResetPasswordAPI(APIView):
             }
         ),
         responses={
-            200: "Decoded token payload",
+            200: "Token is valid ({\"valid\": true})",
             401: "Token expired or invalid",
         }
     )
@@ -856,7 +864,9 @@ class ResetPasswordAPI(APIView):
             token = request.data.get("token")
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
-            jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=['HS256'])
+            if decode.get('purpose') != PASSWORD_RESET_PURPOSE:
+                raise jwt.InvalidTokenError
             return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)

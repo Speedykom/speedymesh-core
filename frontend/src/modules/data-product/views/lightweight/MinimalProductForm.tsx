@@ -24,6 +24,7 @@ interface MinimalProductFormProps {
   handleInputChange: (key: string, value: any) => void;
   errors: Record<string, string>;
   domains: Domain[];
+  isNameChecking?: boolean;
 }
 
 const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
@@ -31,6 +32,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
   handleInputChange,
   errors,
   domains,
+  isNameChecking,
 }) => {
   const { t } = useTranslation();
 
@@ -105,45 +107,76 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           {t('lightweightProduct.productStep.name')}{' '}
           <span className="text-red-500">*</span>
         </label>
-        <input
-          type="text"
-          value={formData.name}
-          onChange={(e) => handleInputChange('name', e.target.value)}
-          placeholder={t('lightweightProduct.productStep.namePlaceholder')}
-          className={`${INPUT_CLS} ${errors.name ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
-          data-testid="product-name-input"
-        />
+        <div className="relative">
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => handleInputChange('name', e.target.value)}
+            placeholder={t('lightweightProduct.productStep.namePlaceholder')}
+            className={`${INPUT_CLS} ${errors.name ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isNameChecking ? 'pr-9' : ''}`}
+            data-testid="product-name-input"
+          />
+          {isNameChecking && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+          )}
+        </div>
         {errors.name && (
           <p className="mt-1 text-[12px] text-red-500">{errors.name}</p>
         )}
       </div>
 
       {/* Description */}
-      <div>
-        <p className="text-[13px] font-medium text-[#0B0B0B] mb-1">
+      <div className="space-y-3">
+        <p className="text-[13px] font-medium text-[#0B0B0B]">
           {t('lightweightProduct.productStep.description')}{' '}
           <span className="text-red-500">*</span>
         </p>
-        <label className="block text-[12px] font-medium text-[#717171] mb-1">
-          {t('dataContract.addDataContract.labels.purpose')}
-        </label>
-        <textarea
-          value={formData.description?.purpose || ''}
-          onChange={(e) =>
-            handleInputChange('description', {
-              purpose: e.target.value,
-              limitations: formData.description?.limitations ?? '',
-              usage: formData.description?.usage ?? '',
-            })
-          }
-          placeholder={t('dataProduct.add.descriptionPurposePlaceholder')}
-          rows={3}
-          className={`${TEXTAREA_CLS} ${errors.description ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
-          data-testid="product-description-purpose"
-        />
-        {errors.description && (
-          <p className="mt-1 text-[12px] text-red-500">{errors.description}</p>
-        )}
+
+        {(
+          [
+            {
+              key: 'purpose' as const,
+              label: t('dataContract.addDataContract.labels.purpose'),
+              placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
+              required: true,
+              testId: 'product-description-purpose',
+            },
+            {
+              key: 'limitations' as const,
+              label: t('dataContract.addDataContract.labels.limitations'),
+              placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
+              required: false,
+              testId: 'product-description-limitations',
+            },
+            {
+              key: 'usage' as const,
+              label: t('dataContract.addDataContract.labels.usage'),
+              placeholder: t('dataProduct.add.descriptionUsagePlaceholder'),
+              required: false,
+              testId: 'product-description-usage',
+            },
+          ] as const
+        ).map((field) => (
+          <div key={field.key}>
+            <label className="block text-[12px] font-medium text-[#717171] mb-1">
+              {field.label}
+              {field.required && <span className="text-red-500 ml-0.5">*</span>}
+            </label>
+            <textarea
+              value={formData.description?.[field.key] || ''}
+              onChange={(e) =>
+                handleInputChange('description', { [field.key]: e.target.value })
+              }
+              placeholder={field.placeholder}
+              rows={field.key === 'purpose' ? 3 : 2}
+              className={`${TEXTAREA_CLS} ${field.key === 'purpose' && errors.description ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
+              data-testid={field.testId}
+            />
+            {field.key === 'purpose' && errors.description && (
+              <p className="mt-1 text-[12px] text-red-500">{errors.description}</p>
+            )}
+          </div>
+        ))}
       </div>
 
       {/* Schedule Date + Interval — 2-col */}

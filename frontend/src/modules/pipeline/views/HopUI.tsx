@@ -254,7 +254,7 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               ref={iframeRef}
               src={iframeUrl}
               className="w-full border-none"
-              style={{ height: '420px' }}
+              style={{ height: '640px' }}
               onLoad={() => setIframeLoading(false)}
               title={name}
             />

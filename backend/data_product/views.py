@@ -574,7 +574,7 @@ class DataProductViewSet(ViewSet):
             # append current user as owner
             members.append({
                 "id": str(current_user["id"]),
-                "name": current_user.get("name", "Owner"),
+                "name": current_user.get("name") or current_user.get("username", "Unknown"),
                 "role": "owner",
             })
 
@@ -588,7 +588,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             data_product = serializer.save(version="1.0.0")
-                
+
             # Use the pipeline name provided in the request
             if not getattr(data_product, "data_pipeline", None):
                 return Response(
@@ -596,13 +596,28 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            from process.views import ProcessView
+            # Upload YAML metadata to MinIO (same as standard create flow)
             try:
-                ProcessView().create(request)
-            except Exception as proc_e:
+                bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+                yaml_generator = DataProductYamlGenerator()
+                yaml_string = yaml_generator.generateDataProductYaml(data_product)
+                yaml_content = yaml_string.encode("utf-8")
+                yaml_file = io.BytesIO(yaml_content)
+                object_name = f"{current_user['id']}/{data_product.name}/{data_product.name}.yaml"
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=len(yaml_content),
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"},
+                )
+            except S3Error as minio_e:
                 logger.warning(
-                    "Lightweight DP created but process creation failed: %s",
-                    proc_e,
+                    "Lightweight DP created but YAML upload to MinIO failed: %s",
+                    minio_e,
                     exc_info=True,
                 )
 

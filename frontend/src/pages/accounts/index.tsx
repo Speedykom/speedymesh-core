@@ -506,16 +506,6 @@ function InviteUserModal({
     return all.some((o: any) => o.name?.toLowerCase() === trimmed);
   }, [newOrgName, orgsRaw]);
 
-  // org names owned by the loggedin org_admin
-  const myOrgNames = useMemo<Set<string>>(() => {
-    if (currentUserRole !== 'organization_admin') return new Set();
-    const all = (orgsRaw as any)?.organizations ?? [];
-    const owned = all.filter(
-      (o: any) => o.organization_admin?.id === currentUserId
-    );
-    return new Set(owned.map((o: any) => o.name as string));
-  }, [orgsRaw, currentUserRole, currentUserId]);
-
   // teams for the invite target — /teams/ is already scoped to the current user's org
   const teamsForInvite = useMemo<SelectOption[]>(() => {
     const all = (teamsRaw as any)?.teams ?? [];

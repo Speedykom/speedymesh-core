@@ -54,8 +54,10 @@ export const DashboardList = () => {
       );
     }
 
-    if (statusFilter === 'published') results = results.filter((d) => d.published);
-    else if (statusFilter === 'draft') results = results.filter((d) => !d.published);
+    if (statusFilter === 'published')
+      results = results.filter((d) => d.published);
+    else if (statusFilter === 'draft')
+      results = results.filter((d) => !d.published);
 
     if (showOnlyFavorites)
       results = results.filter((d) => favoriteStatuses[d.id]);
@@ -87,7 +89,10 @@ export const DashboardList = () => {
   ]);
 
   const hasActiveFilters =
-    !!localSearch || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
+    !!localSearch ||
+    statusFilter !== 'all' ||
+    showOnlyFavorites ||
+    sortBy !== 'default';
 
   const hasRawData = (data?.result?.length ?? 0) > 0;
   const hasNoDataAtAll = !isFetching && !hasRawData;
@@ -127,14 +132,22 @@ export const DashboardList = () => {
             <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
               <LayoutDashboard className="w-12 h-12 text-teal-600" />
             </div>
-            <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
+            <h3
+              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+              style={{ letterSpacing: '-0.6px' }}
+            >
               {t('dashboardFeature.noDashboardsFound')}
             </h3>
             <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
               {t('dashboardFeature.noDashboardsDescription')}
             </p>
             <button
-              onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`, '_blank')}
+              onClick={() =>
+                window.open(
+                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+                  '_blank'
+                )
+              }
               className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
             >
               <LayoutDashboard className="w-[18px] h-[18px]" />

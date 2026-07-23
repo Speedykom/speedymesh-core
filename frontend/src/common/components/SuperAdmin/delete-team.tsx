@@ -139,7 +139,6 @@ export default function DeleteTeamModal({
                   {t('DeleteTeamSidebar.deleteButton')}
                 </button>
               </div>
-
             </div>
           </Transition.Child>
         </div>

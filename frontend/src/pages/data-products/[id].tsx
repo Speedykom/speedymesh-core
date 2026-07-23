@@ -37,6 +37,7 @@ import AuditTrail from '@/modules/data-product/components/DataProductsView/Audit
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
 import ValidationTab from '@/modules/data-product/components/DataProductsView/ValidationTab';
 import Charts from '@/modules/process/components/StepperElements/Charts';
+import DataProductLineage from '@/modules/data-product/components/DataProductsView/DataProductLineage';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
@@ -158,6 +159,7 @@ export type TabId =
   | 'execution'
   | 'charts'
   | 'validation'
+  | 'lineage'
   | 'auditTrail'
   | 'governance';
 
@@ -382,6 +384,8 @@ export default function DataProductDetailsPage() {
           ),
         ]
       : []),
+    // Visible to all roles
+    tab('lineage', t('dataProductDetails.secondTabLineage')),
     // Editor and above
     ...(isOwner() || isEditor()
       ? [
@@ -849,6 +853,12 @@ export default function DataProductDetailsPage() {
               (isOwner() || isEditor() || isConsumer()) && (
                 <ValidationTab dataProductId={productId as string} />
               )}
+            {activeTab === 'lineage' && (
+              <DataProductLineage
+                dataProductId={productId}
+                dataProductName={dataProduct.name}
+              />
+            )}
             {activeTab === 'auditTrail' && (isOwner() || isEditor()) && (
               <AuditTrail dataProduct={dataProduct} />
             )}

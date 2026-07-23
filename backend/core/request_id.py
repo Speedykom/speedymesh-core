@@ -66,12 +66,15 @@ class RequestIDMiddleware:
             _request_id.reset(token)
 
     def process_exception(self, request, exception):
-        # log the failure once, correlated, with no request payload/PII
+        # log the failure once, correlated, with the full traceback (server-side
+        # logs only) and no request payload/PII. exc_info=True keeps the stack
+        # trace in the logs even though the response body stays minimal.
         logger.error(
             "unhandled exception on %s %s: %s",
             request.method,
             request.path,
             exception.__class__.__name__,
+            exc_info=True,
         )
         # Fail safely: return a minimal, generic 500 instead of None. Returning
         # None lets Django's default handling take over, which under DEBUG=True

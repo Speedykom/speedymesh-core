@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -11,6 +11,7 @@ import {
   FolderOpen,
   ChevronDown,
   RefreshCw,
+  Search,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
@@ -32,7 +33,6 @@ type Mode = 'create' | 'existing';
 interface HopPipelineEditorProps {
   pipelineList: PaginatedResponse<PipelineData> | undefined;
   onChange: (pipelineData: { name: string; path: string; saved: boolean }) => void;
-  onNext: () => void;
   errors: Record<string, string>;
   initialPipelineName?: string;
 }
@@ -54,19 +54,16 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [pipelineSearch, setPipelineSearch] = useState<string>('');
 
   const [createPipeline] = useCreatePipelineMutation();
   const [uploadExternalFiles, { isLoading: isUploading }] = useUploadExternalFilesMutation();
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const existsInList = Boolean(
-    pipelineList?.data?.some((p) => p?.name === pipelineName)
-  );
   const pipelineReady =
     (mode === 'create' && isSaved) ||
-    (mode === 'existing' && !!pipelineName) ||
-    existsInList;
+    (mode === 'existing' && !!pipelineName);
 
   const updateParent = (name: string, saved: boolean) => {
     onChange({ name, path: `/${name}.hpl`, saved });
@@ -194,17 +191,9 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
       }
     } finally {
       window.clearInterval(interval);
-      await new Promise((r) => setTimeout(r, 800));
       setFileStatuses(newStatuses);
     }
   };
-
-  useEffect(() => {
-    return () => {
-      document.documentElement.style.overflow = '';
-      document.body.classList.remove('hop-pipeline-fullscreen-active');
-    };
-  }, []);
 
   // ── Render ──────────────────────────────────────────────────────
   return (
@@ -326,21 +315,62 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
             <label className="block text-[13px] font-medium text-[#0B0B0B] mb-1.5">
               {t('lightweightProduct.pipelineStep.selectPipeline')} <span className="text-red-500">*</span>
             </label>
-            <select
-              value={pipelineName}
-              onChange={(e) => {
-                const name = e.target.value;
-                setPipelineName(name);
-                updateParent(name, true);
-              }}
-              className={`${INPUT_CLS} ${errors.pipeline && !pipelineName ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
-              data-testid="pipeline-select"
-            >
-              <option value="">{t('lightweightProduct.pipelineStep.selectPlaceholder')}</option>
-              {pipelineList?.data?.map((pipeline) => (
-                <option key={pipeline.name} value={pipeline.name}>{pipeline.name}</option>
-              ))}
-            </select>
+
+            {/* Search */}
+            <div className="relative mb-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
+              <input
+                type="text"
+                value={pipelineSearch}
+                onChange={(e) => setPipelineSearch(e.target.value)}
+                placeholder={t('lightweightProduct.pipelineStep.searchPlaceholder', 'Search pipelines...')}
+                className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white"
+              />
+            </div>
+
+            {/* Pipeline list */}
+            <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5" data-testid="pipeline-select">
+              {(() => {
+                const filtered = (pipelineList?.data ?? []).filter((p) =>
+                  p.name.toLowerCase().includes(pipelineSearch.toLowerCase())
+                );
+                if (!filtered.length) {
+                  return (
+                    <p className="text-[13px] text-[#717171] py-4 text-center">
+                      {t('lightweightProduct.pipelineStep.noResults', 'No pipelines found')}
+                    </p>
+                  );
+                }
+                return filtered.map((pipeline) => {
+                  const isSelected = pipelineName === pipeline.name;
+                  return (
+                    <button
+                      key={pipeline.name}
+                      type="button"
+                      onClick={() => {
+                        setPipelineName(pipeline.name);
+                        updateParent(pipeline.name, true);
+                      }}
+                      className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
+                        isSelected
+                          ? 'border-[#56A09A] bg-[#56A09A]/5'
+                          : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className={`text-[13px] font-medium truncate ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}>
+                            {pipeline.name}
+                          </p>
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />}
+                      </div>
+                    </button>
+                  );
+                });
+              })()}
+            </div>
+
             {errors.pipeline && !pipelineName && (
               <p className="mt-1.5 text-[12px] text-red-500">{errors.pipeline}</p>
             )}
@@ -475,7 +505,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
             </label>
             <div className="rounded-[8px] border border-[#EBE6E8] overflow-hidden">
               {pipelineName ? (
-                <HopUI name={pipelineName} />
+                <HopUI name={pipelineName} embedded />
               ) : (
                 <div className="h-48 bg-[#FAFAFA] flex items-center justify-center">
                   <div className="text-center">

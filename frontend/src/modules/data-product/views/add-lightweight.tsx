@@ -23,7 +23,8 @@ import type {
   Description,
   Team,
 } from '../interface';
-import { useCreateDataContractMutation } from '@/modules/data-contract/data-contract';
+import { useCreateDataContractMutation, useCheckDataContractNameQuery } from '@/modules/data-contract/data-contract';
+import { useCreatePipelineMutation, useCheckPipelineNameQuery } from '@/modules/pipeline/pipeline';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
 import { toast } from 'react-toastify';
 import { useDebounce } from 'use-debounce';
@@ -80,10 +81,12 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
   const { data: domainsData } = useListDomainsQuery();
   const [createDataContract] = useCreateDataContractMutation();
+  const [createPipeline] = useCreatePipelineMutation();
   const [createProcess] = useCreateProcessMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [createdContractId, setCreatedContractId] = useState<string | null>(null);
+  const [pipelineCreated, setPipelineCreated] = useState(false);
   const [selectedExistingContractId, setSelectedExistingContractId] = useState<string | null>(null);
   const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
 
@@ -96,7 +99,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     domain: '',
     scheduleDate: undefined as Date | undefined,
     scheduleInterval: '',
-    pipelineData: { name: '', path: '', saved: false },
+    pipelineData: { name: '', path: '', saved: false, isNew: true },
     contractData: {
       name: '',
       version: '1.0.0',
@@ -112,8 +115,38 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const { data: nameCheck, isFetching: isNameChecking } = useCheckDataProductNameQuery(debouncedName, {
     skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
   });
+  const nameHasError =
+    debouncedName === formData.name &&
+    !isNameChecking &&
+    !!(nameCheck && (nameCheck.exists === true || nameCheck.valid === false));
 
-  const nameHasError = !!(nameCheck && (nameCheck.exists === true || nameCheck.valid === false));
+  const [debouncedContractName] = useDebounce(formData.contractData.name, 300);
+  const { data: contractNameCheck, isFetching: isContractNameChecking } = useCheckDataContractNameQuery(
+    debouncedContractName,
+    { skip: !debouncedContractName || !!selectedExistingContractId }
+  );
+  const contractNameHasError =
+    debouncedContractName === formData.contractData.name &&
+    !isContractNameChecking &&
+    !!(contractNameCheck && (contractNameCheck.exists === true || contractNameCheck.valid === false));
+
+  const [debouncedPipelineName] = useDebounce(formData.pipelineData.name, 300);
+  const { data: pipelineNameCheck, isFetching: isPipelineNameChecking } = useCheckPipelineNameQuery(
+    debouncedPipelineName,
+    {
+      skip:
+        !debouncedPipelineName ||
+        !formData.pipelineData.isNew ||
+        formData.pipelineData.saved ||
+        !permittedCharactersRegex.test(debouncedPipelineName),
+    }
+  );
+  // Guard against stale RTK Query cache: only treat result as an error when the debounce
+  // has caught up to the current input (avoids false positives during the 300ms window).
+  const pipelineNameHasError =
+    debouncedPipelineName === formData.pipelineData.name &&
+    !isPipelineNameChecking &&
+    !!(pipelineNameCheck && (pipelineNameCheck.exists === true || pipelineNameCheck.valid === false));
 
   // Auto-select team silently — same as the main creation flow
   useEffect(() => {
@@ -142,10 +175,16 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       }
       return { ...prev, [key]: value };
     });
-    if (errors[key]) {
+    // Field key → error key mapping for cases where they differ
+    const errorKeysToClear: Record<string, string[]> = {
+      pipelineData: ['pipeline'],
+      contractData: ['contractName', 'contractPurpose', 'contractLimitations', 'contractUsage', 'schema'],
+    };
+    const keysToDelete = errorKeysToClear[key] ?? (errors[key] ? [key] : []);
+    if (keysToDelete.length) {
       setErrors((prev) => {
         const next = { ...prev };
-        delete next[key];
+        keysToDelete.forEach((k) => delete next[k]);
         return next;
       });
     }
@@ -156,6 +195,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     setCurrentStep(0);
     setErrors({});
     setCreatedContractId(null);
+    setPipelineCreated(false);
     setSelectedExistingContractId(null);
     setSupersetRootUrl(null);
     onClose();
@@ -179,9 +219,17 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     } else {
       if (!formData.contractData.name) {
         newErrors.contractName = t('addLightweightProduct.errors.contractNameRequired');
+      } else if (contractNameHasError) {
+        newErrors.contractName = t('addLightweightProduct.errors.contractNameAlreadyExists');
       }
       if (!formData.contractData.description?.purpose?.trim()) {
-        newErrors.contractDescription = t('addLightweightProduct.errors.descriptionRequired');
+        newErrors.contractPurpose = t('addLightweightProduct.errors.purposeRequired');
+      }
+      if (!formData.contractData.description?.limitations?.trim()) {
+        newErrors.contractLimitations = t('addLightweightProduct.errors.limitationsRequired');
+      }
+      if (!formData.contractData.description?.usage?.trim()) {
+        newErrors.contractUsage = t('addLightweightProduct.errors.usageRequired');
       }
       if (!formData.contractData.schema || formData.contractData.schema.length === 0) {
         newErrors.schema = t('addLightweightProduct.errors.schemaRequired');
@@ -196,10 +244,16 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     if (!formData.name) {
       newErrors.name = t('addLightweightProduct.errors.nameRequired');
     } else if (nameCheck && (nameCheck.exists === true || nameCheck.valid === false)) {
-      newErrors.name = nameCheck.message || t('addLightweightProduct.errors.nameAlreadyExists');
+      newErrors.name = t('addLightweightProduct.errors.nameAlreadyExists');
     }
     if (!formData.description?.purpose?.trim()) {
-      newErrors.description = t('addLightweightProduct.errors.descriptionRequired');
+      newErrors.descriptionPurpose = t('addLightweightProduct.errors.purposeRequired');
+    }
+    if (!formData.description?.limitations?.trim()) {
+      newErrors.descriptionLimitations = t('addLightweightProduct.errors.limitationsRequired');
+    }
+    if (!formData.description?.usage?.trim()) {
+      newErrors.descriptionUsage = t('addLightweightProduct.errors.usageRequired');
     }
     if (formData.tags.length === 0) {
       newErrors.tags = t('addLightweightProduct.errors.tagsRequired');
@@ -228,12 +282,16 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const isStepValid = (step: number): boolean => {
     switch (step) {
       case 0:
-        return !!formData.pipelineData.name && formData.pipelineData.saved;
+        return !!formData.pipelineData.name && formData.pipelineData.saved && !pipelineNameHasError && !isPipelineNameChecking;
       case 1:
         return selectedExistingContractId
           ? true
           : !!formData.contractData.name &&
+            !contractNameHasError &&
+            !isContractNameChecking &&
             !!formData.contractData.description?.purpose?.trim() &&
+            !!formData.contractData.description?.limitations?.trim() &&
+            !!formData.contractData.description?.usage?.trim() &&
             formData.contractData.schema.length > 0;
       case 2:
         return (
@@ -241,6 +299,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
           !nameHasError &&
           !isNameChecking &&
           !!formData.description?.purpose?.trim() &&
+          !!formData.description?.limitations?.trim() &&
+          !!formData.description?.usage?.trim() &&
           formData.tags.length > 0 &&
           !!formData.domain &&
           !!formData.scheduleDate &&
@@ -292,26 +352,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     return id;
   };
 
-  const handleNext = async () => {
+  const handleNext = () => {
     if (currentStep === 0) {
       if (!validateStep0()) return;
       setCurrentStep(1);
     } else if (currentStep === 1) {
       if (!validateStep1()) return;
-      if (selectedExistingContractId) {
-        setCurrentStep(2);
-        return;
-      }
-      setIsSubmitting(true);
-      try {
-        await createContractIfNeeded();
-        setCurrentStep(2);
-      } catch (e: any) {
-        const message = e?.data?.errors || e?.data || e?.message || t('addLightweightProduct.error');
-        toast.error(message);
-      } finally {
-        setIsSubmitting(false);
-      }
+      setCurrentStep(2);
     }
   };
 
@@ -319,6 +366,16 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     if (!validateStep2()) return;
     setIsSubmitting(true);
     try {
+      // Create the pipeline first if it's a new one (deferred from step 0)
+      if (formData.pipelineData.isNew && !pipelineCreated) {
+        await createPipeline({
+          name: formData.pipelineData.name,
+          description: `Pipeline for ${formData.name} data product`,
+          template: 'Blank-Pipeline.hpl',
+        }).unwrap();
+        setPipelineCreated(true);
+      }
+
       const contractIdToUse = selectedExistingContractId ?? await createContractIfNeeded();
       const teamPayload: Team = {
         id: formData.teamData.id,
@@ -510,6 +567,22 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto px-6 py-5">
+              {/* Unified error summary — shown after a failed Next/Publish attempt */}
+              {Object.keys(errors).length > 0 && !isDone && (
+                <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
+                  <p className="text-[12px] font-semibold text-red-700 mb-1.5">
+                    {t('addLightweightProduct.errors.formHasErrors', 'Please fix the following errors:')}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {Object.values(errors).map((msg, i) => (
+                      <li key={i} className="text-[12px] text-red-600 flex items-start gap-1.5">
+                        <span className="mt-1 w-1 h-1 rounded-full bg-red-500 flex-shrink-0" />
+                        {msg}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentStep}
@@ -527,7 +600,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                           ...pipelineData,
                         })
                       }
-                      errors={errors}
+                      errors={{
+                        ...errors,
+                        ...(pipelineNameHasError && !errors.pipeline
+                          ? { pipeline: t('pipeline.validation.pipelineAlreadyExists') }
+                          : {}),
+                      }}
+                      isPipelineNameChecking={isPipelineNameChecking}
                       initialPipelineName={formData.pipelineData.name}
                     />
                   )}
@@ -538,7 +617,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       onChange={(contractData) =>
                         handleInputChange('contractData', contractData)
                       }
-                      errors={errors}
+                      errors={{
+                        ...errors,
+                        ...(contractNameHasError && contractNameCheck && !errors.contractName
+                          ? { contractName: t('addLightweightProduct.errors.contractNameAlreadyExists') }
+                          : {}),
+                      }}
+                      isContractNameChecking={isContractNameChecking}
                       existingContractId={selectedExistingContractId ?? undefined}
                       onSelectExistingContract={setSelectedExistingContractId}
                     />
@@ -551,7 +636,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       errors={{
                         ...errors,
                         ...(nameHasError && nameCheck && !errors.name
-                          ? { name: nameCheck.message || t('addLightweightProduct.errors.nameAlreadyExists') }
+                          ? { name: t('addLightweightProduct.errors.nameAlreadyExists') }
                           : {}),
                       }}
                       domains={domainsData || []}
@@ -658,27 +743,11 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                     <button
                       type="button"
                       onClick={handleNext}
-                      disabled={isSubmitting}
-                      className={`inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${
-                        !isSubmitting
-                          ? 'bg-[#56A09A] text-white hover:bg-[#4a8f89]'
-                          : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
-                      }`}
+                      className="inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors bg-[#56A09A] text-white hover:bg-[#4a8f89]"
                       data-testid="wizard-next"
                     >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {currentStep === 1
-                            ? t('addLightweightProduct.creatingContract')
-                            : t('addLightweightProduct.loading')}
-                        </>
-                      ) : (
-                        <>
-                          {t('dataProduct.add.nextButton')}
-                          <ChevronRight className="w-4 h-4" />
-                        </>
-                      )}
+                      {t('dataProduct.add.nextButton')}
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   ) : (
                     <button

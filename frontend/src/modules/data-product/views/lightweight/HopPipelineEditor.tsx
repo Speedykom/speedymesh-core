@@ -15,10 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { HopUI } from '@/modules/pipeline/views/HopUI';
-import {
-  useCreatePipelineMutation,
-  useUploadExternalFilesMutation,
-} from '@/modules/pipeline/pipeline';
+import { useUploadExternalFilesMutation } from '@/modules/pipeline/pipeline';
 import type {
   PaginatedResponse,
   PipelineData,
@@ -32,8 +29,9 @@ type Mode = 'create' | 'existing';
 
 interface HopPipelineEditorProps {
   pipelineList: PaginatedResponse<PipelineData> | undefined;
-  onChange: (pipelineData: { name: string; path: string; saved: boolean }) => void;
+  onChange: (pipelineData: { name: string; path: string; saved: boolean; isNew: boolean }) => void;
   errors: Record<string, string>;
+  isPipelineNameChecking?: boolean;
   initialPipelineName?: string;
 }
 
@@ -41,6 +39,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
   pipelineList,
   onChange,
   errors,
+  isPipelineNameChecking = false,
   initialPipelineName = '',
 }) => {
   const { t } = useTranslation();
@@ -49,14 +48,12 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
   const [pipelineName, setPipelineName] = useState<string>(initialPipelineName);
   const [isSaved, setIsSaved] = useState<boolean>(false);
   const [nameError, setNameError] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [uploadOpen, setUploadOpen] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
   const [pipelineSearch, setPipelineSearch] = useState<string>('');
 
-  const [createPipeline] = useCreatePipelineMutation();
   const [uploadExternalFiles, { isLoading: isUploading }] = useUploadExternalFilesMutation();
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
@@ -65,8 +62,8 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     (mode === 'create' && isSaved) ||
     (mode === 'existing' && !!pipelineName);
 
-  const updateParent = (name: string, saved: boolean) => {
-    onChange({ name, path: `/${name}.hpl`, saved });
+  const updateParent = (name: string, saved: boolean, isNew: boolean) => {
+    onChange({ name, path: `/${name}.hpl`, saved, isNew });
   };
 
   const switchMode = (next: Mode) => {
@@ -75,7 +72,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     setIsSaved(false);
     setNameError('');
     setUploadOpen(false);
-    updateParent('', false);
+    updateParent('', false, next === 'create');
   };
 
   const handlePipelineNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -88,29 +85,17 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     } else {
       setNameError('');
     }
-    updateParent(name, false);
+    updateParent(name, false, true);
   };
 
-  const handleSavePipeline = async () => {
+  const handleConfirmPipeline = () => {
     if (!pipelineName.trim() || isSaved) return;
     if (!permittedCharactersRegex.test(pipelineName)) {
       setNameError(t('pipeline.validation.pipelineInvalidName', 'Pipeline name cannot contain spaces or special characters'));
       return;
     }
-    setIsLoading(true);
-    try {
-      await createPipeline({
-        name: pipelineName,
-        description: `Pipeline for ${pipelineName} data product`,
-        template: 'Blank-Pipeline.hpl',
-      }).unwrap();
-      setIsSaved(true);
-      updateParent(pipelineName, true);
-    } catch {
-      toast.error(t('pipeline.createError', 'Failed to create pipeline. Please try again.'), { position: 'top-right' });
-    } finally {
-      setIsLoading(false);
-    }
+    setIsSaved(true);
+    updateParent(pipelineName, true, true);
   };
 
   const handleReset = () => {
@@ -118,7 +103,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
     setIsSaved(false);
     setNameError('');
     setUploadOpen(false);
-    updateParent('', false);
+    updateParent('', false, true);
   };
 
   // ── File upload ────────────────────────────────────────────────
@@ -249,33 +234,37 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                   {t('lightweightProduct.pipelineStep.newPipelineName')} <span className="text-red-500">*</span>
                 </label>
                 <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={pipelineName}
-                    onChange={handlePipelineNameChange}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleSavePipeline(); }}
-                    placeholder={t('lightweightProduct.pipelineStep.namePlaceholder')}
-                    disabled={isLoading}
-                    className={`${INPUT_CLS} flex-1 ${nameError ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
-                    data-testid="pipeline-name-input"
-                  />
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={pipelineName}
+                      onChange={handlePipelineNameChange}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleConfirmPipeline(); }}
+                      placeholder={t('lightweightProduct.pipelineStep.namePlaceholder')}
+                      className={`${INPUT_CLS} w-full ${(nameError || errors.pipeline) ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isPipelineNameChecking ? 'pr-9' : ''}`}
+                      data-testid="pipeline-name-input"
+                    />
+                    {isPipelineNameChecking && (
+                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+                    )}
+                  </div>
                   <button
                     type="button"
-                    onClick={handleSavePipeline}
-                    disabled={!pipelineName.trim() || !!nameError || isLoading}
+                    onClick={handleConfirmPipeline}
+                    disabled={!pipelineName.trim() || !!nameError || !!errors.pipeline || isPipelineNameChecking}
                     className={`inline-flex items-center gap-1.5 px-4 h-[38px] text-[13px] font-medium rounded-[8px] flex-shrink-0 transition-colors ${
-                      !pipelineName.trim() || !!nameError || isLoading
+                      !pipelineName.trim() || !!nameError || !!errors.pipeline || isPipelineNameChecking
                         ? 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
                         : 'bg-[#56A09A] text-white hover:bg-[#4a8f89]'
                     }`}
                     data-testid="pipeline-save"
                   >
-                    {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    {isLoading ? t('lightweightProduct.pipelineStep.saving') : t('lightweightProduct.pipelineStep.savePipelineButton')}
+                    <Save className="w-4 h-4" />
+                    {t('lightweightProduct.pipelineStep.savePipelineButton')}
                   </button>
                 </div>
-                {(errors.pipeline || nameError) && (
-                  <p className="mt-1.5 text-[12px] text-red-500">{nameError || errors.pipeline}</p>
+                {(nameError || errors.pipeline) && (
+                  <p className="mt-1 text-[12px] text-red-500">{nameError || errors.pipeline}</p>
                 )}
               </div>
             ) : (
@@ -349,7 +338,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
                       type="button"
                       onClick={() => {
                         setPipelineName(pipeline.name);
-                        updateParent(pipeline.name, true);
+                        updateParent(pipeline.name, true, false);
                       }}
                       className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                         isSelected
@@ -378,7 +367,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
         )}
       </AnimatePresence>
 
-      {/* File upload — optional, collapsible; shown before editor so files are ready when editing */}
+      {/* File upload — optional, collapsible */}
       <AnimatePresence>
         {pipelineReady && (
           <motion.div
@@ -491,7 +480,7 @@ const HopPipelineEditor: React.FC<HopPipelineEditorProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Embedded editor — shown after upload so files are available in HopUI */}
+      {/* Embedded editor */}
       <AnimatePresence>
         {pipelineReady && (
           <motion.div

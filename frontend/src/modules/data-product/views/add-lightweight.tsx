@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import ReactDom from 'react-dom';
+import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Zap,
@@ -84,6 +84,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [createdContractId, setCreatedContractId] = useState<string | null>(null);
+  const [selectedExistingContractId, setSelectedExistingContractId] = useState<string | null>(null);
   const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
 
   const initialState = {
@@ -99,6 +100,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     contractData: {
       name: '',
       version: '1.0.0',
+      description: { purpose: '', limitations: '', usage: '' },
       schema: [] as Array<{ name: string; type: string }>,
     },
   };
@@ -107,9 +109,11 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [debouncedName] = useDebounce(formData.name, 300);
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const { data: nameCheck } = useCheckDataProductNameQuery(debouncedName, {
+  const { data: nameCheck, isFetching: isNameChecking } = useCheckDataProductNameQuery(debouncedName, {
     skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
   });
+
+  const nameHasError = !!(nameCheck && (nameCheck.exists === true || nameCheck.valid === false));
 
   // Auto-select team silently — same as the main creation flow
   useEffect(() => {
@@ -152,6 +156,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     setCurrentStep(0);
     setErrors({});
     setCreatedContractId(null);
+    setSelectedExistingContractId(null);
     setSupersetRootUrl(null);
     onClose();
   };
@@ -169,11 +174,18 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
-    if (!formData.contractData.name) {
-      newErrors.contractName = t('addLightweightProduct.errors.contractNameRequired');
-    }
-    if (!formData.contractData.schema || formData.contractData.schema.length === 0) {
-      newErrors.schema = t('addLightweightProduct.errors.schemaRequired');
+    if (selectedExistingContractId) {
+      // using an existing contract — no further validation needed
+    } else {
+      if (!formData.contractData.name) {
+        newErrors.contractName = t('addLightweightProduct.errors.contractNameRequired');
+      }
+      if (!formData.contractData.description?.purpose?.trim()) {
+        newErrors.contractDescription = t('addLightweightProduct.errors.descriptionRequired');
+      }
+      if (!formData.contractData.schema || formData.contractData.schema.length === 0) {
+        newErrors.schema = t('addLightweightProduct.errors.schemaRequired');
+      }
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -218,10 +230,16 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       case 0:
         return !!formData.pipelineData.name && formData.pipelineData.saved;
       case 1:
-        return !!formData.contractData.name && formData.contractData.schema.length > 0;
+        return selectedExistingContractId
+          ? true
+          : !!formData.contractData.name &&
+            !!formData.contractData.description?.purpose?.trim() &&
+            formData.contractData.schema.length > 0;
       case 2:
         return (
           !!formData.name &&
+          !nameHasError &&
+          !isNameChecking &&
           !!formData.description?.purpose?.trim() &&
           formData.tags.length > 0 &&
           !!formData.domain &&
@@ -258,9 +276,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       name: formData.contractData.name,
       version: formData.contractData.version || '1.0.0',
       description: {
-        purpose: formData.description?.purpose ?? '',
-        limitations: '',
-        usage: '',
+        purpose: formData.contractData.description?.purpose ?? '',
+        limitations: formData.contractData.description?.limitations ?? '',
+        usage: formData.contractData.description?.usage ?? '',
       },
       status: 'active',
       team: [],
@@ -280,6 +298,10 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       setCurrentStep(1);
     } else if (currentStep === 1) {
       if (!validateStep1()) return;
+      if (selectedExistingContractId) {
+        setCurrentStep(2);
+        return;
+      }
       setIsSubmitting(true);
       try {
         await createContractIfNeeded();
@@ -297,7 +319,7 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     if (!validateStep2()) return;
     setIsSubmitting(true);
     try {
-      const contractIdToUse = await createContractIfNeeded();
+      const contractIdToUse = selectedExistingContractId ?? await createContractIfNeeded();
       const teamPayload: Team = {
         id: formData.teamData.id,
         name: formData.teamData.name,
@@ -307,8 +329,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         name: formData.name,
         description: {
           purpose: formData.description?.purpose ?? '',
-          limitations: '',
-          usage: '',
+          limitations: formData.description?.limitations ?? '',
+          usage: formData.description?.usage ?? '',
         } as Description,
         team: teamPayload,
         organization: formData.organization,
@@ -337,8 +359,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
           schedule_interval: payloadBody.schedule_interval,
           description: {
             purpose: formData.description?.purpose ?? '',
-            limitations: '',
-            usage: '',
+            limitations: formData.description?.limitations ?? '',
+            usage: formData.description?.usage ?? '',
           },
           date: payloadBody.schedule_date ?? new Date().toISOString().split('T')[0],
         }).unwrap();
@@ -368,15 +390,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   const isDone = currentStep === 3;
   const wizardStep = Math.min(currentStep, 2);
   const StepIcon = STEP_META[wizardStep].icon;
   const stepTitle = STEP_META[wizardStep].title;
   const stepSubtitle = STEP_META[wizardStep].subtitle;
 
-  return ReactDom.createPortal(
+  return ReactDOM.createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -507,7 +527,6 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                           ...pipelineData,
                         })
                       }
-                      onNext={() => handleNext()}
                       errors={errors}
                       initialPipelineName={formData.pipelineData.name}
                     />
@@ -520,6 +539,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                         handleInputChange('contractData', contractData)
                       }
                       errors={errors}
+                      existingContractId={selectedExistingContractId ?? undefined}
+                      onSelectExistingContract={setSelectedExistingContractId}
                     />
                   )}
 
@@ -527,8 +548,14 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                     <MinimalProductForm
                       formData={formData as any}
                       handleInputChange={handleInputChange}
-                      errors={errors}
+                      errors={{
+                        ...errors,
+                        ...(nameHasError && nameCheck && !errors.name
+                          ? { name: nameCheck.message || t('addLightweightProduct.errors.nameAlreadyExists') }
+                          : {}),
+                      }}
                       domains={domainsData || []}
+                      isNameChecking={isNameChecking}
                     />
                   )}
 
@@ -642,7 +669,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       {isSubmitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('addLightweightProduct.loading')}
+                          {currentStep === 1
+                            ? t('addLightweightProduct.creatingContract')
+                            : t('addLightweightProduct.loading')}
                         </>
                       ) : (
                         <>
@@ -655,9 +684,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                     <button
                       type="button"
                       onClick={handleSubmit}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || isNameChecking}
                       className={`inline-flex items-center gap-1.5 px-5 py-2 text-[13px] font-medium rounded-[8px] transition-colors ${
-                        !isSubmitting
+                        !isSubmitting && !isNameChecking
                           ? 'bg-[#56A09A] text-white hover:bg-[#4a8f89]'
                           : 'bg-[#EBE6E8] text-[#717171] cursor-not-allowed'
                       }`}
@@ -666,7 +695,12 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       {isSubmitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          {t('addLightweightProduct.loading')}
+                          {t('addLightweightProduct.publishing')}
+                        </>
+                      ) : isNameChecking ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {t('common.checking', 'Checking...')}
                         </>
                       ) : (
                         <>

@@ -136,23 +136,23 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           [
             {
               key: 'purpose' as const,
+              errorKey: 'descriptionPurpose',
               label: t('dataContract.addDataContract.labels.purpose'),
               placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
-              required: true,
               testId: 'product-description-purpose',
             },
             {
               key: 'limitations' as const,
+              errorKey: 'descriptionLimitations',
               label: t('dataContract.addDataContract.labels.limitations'),
               placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
-              required: false,
               testId: 'product-description-limitations',
             },
             {
               key: 'usage' as const,
+              errorKey: 'descriptionUsage',
               label: t('dataContract.addDataContract.labels.usage'),
               placeholder: t('dataProduct.add.descriptionUsagePlaceholder'),
-              required: false,
               testId: 'product-description-usage',
             },
           ] as const
@@ -160,7 +160,7 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
           <div key={field.key}>
             <label className="block text-[12px] font-medium text-[#717171] mb-1">
               {field.label}
-              {field.required && <span className="text-red-500 ml-0.5">*</span>}
+              <span className="text-red-500 ml-0.5">*</span>
             </label>
             <textarea
               value={formData.description?.[field.key] || ''}
@@ -169,11 +169,11 @@ const MinimalProductForm: React.FC<MinimalProductFormProps> = ({
               }
               placeholder={field.placeholder}
               rows={field.key === 'purpose' ? 3 : 2}
-              className={`${TEXTAREA_CLS} ${field.key === 'purpose' && errors.description ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
+              className={`${TEXTAREA_CLS} ${errors[field.errorKey] ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
               data-testid={field.testId}
             />
-            {field.key === 'purpose' && errors.description && (
-              <p className="mt-1 text-[12px] text-red-500">{errors.description}</p>
+            {errors[field.errorKey] && (
+              <p className="mt-1 text-[12px] text-red-500">{errors[field.errorKey]}</p>
             )}
           </div>
         ))}

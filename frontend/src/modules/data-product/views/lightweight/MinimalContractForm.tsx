@@ -19,6 +19,7 @@ interface MinimalContractFormProps {
   };
   onChange: (contractData: any) => void;
   errors: Record<string, string>;
+  isContractNameChecking?: boolean;
   existingContractId?: string;
   onSelectExistingContract?: (id: string | null) => void;
 }
@@ -41,6 +42,7 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
   contractData,
   onChange,
   errors,
+  isContractNameChecking,
   existingContractId,
   onSelectExistingContract,
 }) => {
@@ -241,9 +243,12 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                 value={contractData.name}
                 onChange={(e) => handleContractChange('name', e.target.value)}
                 placeholder={t('lightweightProduct.contractStep.contractNamePlaceholder')}
-                className={`${INPUT_CLS} pl-9`}
+                className={`${INPUT_CLS} pl-9 ${errors.contractName ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''} ${isContractNameChecking ? 'pr-9' : ''}`}
                 data-testid="contract-name-input"
               />
+              {isContractNameChecking && (
+                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717171] animate-spin" />
+              )}
             </div>
             {errors.contractName && (
               <p className="mt-1 text-[12px] text-red-500">{errors.contractName}</p>
@@ -260,28 +265,28 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
               [
                 {
                   key: 'purpose' as const,
+                  errorKey: 'contractPurpose',
                   label: t('dataContract.addDataContract.labels.purpose'),
                   placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
-                  required: true,
                 },
                 {
                   key: 'limitations' as const,
+                  errorKey: 'contractLimitations',
                   label: t('dataContract.addDataContract.labels.limitations'),
                   placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
-                  required: false,
                 },
                 {
                   key: 'usage' as const,
+                  errorKey: 'contractUsage',
                   label: t('dataContract.addDataContract.labels.usage'),
                   placeholder: t('dataProduct.add.descriptionUsagePlaceholder'),
-                  required: false,
                 },
               ] as const
             ).map((field) => (
               <div key={field.key}>
                 <label className="block text-[12px] font-medium text-[#717171] mb-1">
                   {field.label}
-                  {field.required && <span className="text-red-500 ml-0.5">*</span>}
+                  <span className="text-red-500 ml-0.5">*</span>
                 </label>
                 <textarea
                   value={contractData.description?.[field.key] || ''}
@@ -293,10 +298,10 @@ const MinimalContractForm: React.FC<MinimalContractFormProps> = ({
                   }
                   placeholder={field.placeholder}
                   rows={field.key === 'purpose' ? 3 : 2}
-                  className={`${TEXTAREA_CLS} ${field.key === 'purpose' && errors.contractDescription ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
+                  className={`${TEXTAREA_CLS} ${errors[field.errorKey] ? 'border-red-400 focus:border-red-400 focus:ring-red-200' : ''}`}
                 />
-                {field.key === 'purpose' && errors.contractDescription && (
-                  <p className="mt-1 text-[12px] text-red-500">{errors.contractDescription}</p>
+                {errors[field.errorKey] && (
+                  <p className="mt-1 text-[12px] text-red-500">{errors[field.errorKey]}</p>
                 )}
               </div>
             ))}

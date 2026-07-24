@@ -24,6 +24,8 @@ from hop.instances import user_instances
 from urllib.parse import urljoin
 from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
+from utils.ssrf_guard import validate_allowlisted_https_url, UnsafeURLError
+from django.conf import settings
 from .models import Pipeline
 from django.core.paginator import Paginator
 from utils.keycloak_auth import get_user_by_id
@@ -215,10 +217,7 @@ class PipelineListView(APIView):
         dataElements = request.data.get("dataElements")
         period = request.data.get("period")
         orgUnitLevel = request.data.get("orgUnitLevel")
-        
-        # COHIS integration parameters
         cohis_token = request.data.get("cohisToken")
-        cohis_base_url = request.data.get("cohisBaseUrl")  # New URL parameter
         cohis_datasets = request.data.get("cohisDatasets", [])  # Support multiple datasets
         
         # Backward compatibility: if cohisDataset is provided, use it as a single-item list
@@ -312,17 +311,14 @@ class PipelineListView(APIView):
                     from shared_datasets.cohis_api import download_parquet_file_content
                     
                     print(f"DEBUG: Starting COHIS integration for {len(cohis_datasets)} datasets: {cohis_datasets}")
-                    if cohis_base_url:
-                        print(f"DEBUG: Using custom COHIS base URL: {cohis_base_url}")
-                    
+
                     downloaded_files = []
-                    
+
                     # Download each parquet file from COHIS
                     for cohis_dataset in cohis_datasets:
                         print(f"DEBUG: Processing dataset: {cohis_dataset}")
-                        
-                        # Download the parquet file from COHIS with optional custom URL
-                        file_content = download_parquet_file_content(cohis_token, cohis_dataset, cohis_base_url)
+
+                        file_content = download_parquet_file_content(cohis_token, cohis_dataset)
                         print(f"DEBUG: Downloaded file content for {cohis_dataset}, size: {len(file_content)} bytes")
                         
                         # Save the parquet file to MinIO in the pipeline folder
@@ -1338,6 +1334,11 @@ class DHIS2View(APIView):
     }
 
     def _make_request(self, base_url, endpoint, username, password): # helper function to make http requests
+        try:
+            validate_allowlisted_https_url(base_url, settings.DHIS2_ALLOWED_HOSTS)
+        except UnsafeURLError as e:
+            return {"status": "error", "message": str(e)}
+
         url = urljoin(base_url, endpoint)
         try:
             response = requests.get(url, auth=(username, password))
@@ -1376,12 +1377,21 @@ class DHIS2View(APIView):
         base_url = request.query_params.get("base_url")
         username = request.query_params.get("username")
         password = request.query_params.get("password")
-        password = decrypt_password(password)
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        try:
+            validate_allowlisted_https_url(base_url, settings.DHIS2_ALLOWED_HOSTS)
+        except UnsafeURLError as e:
+            return Response(
+                {"status": "error", "message": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        password = decrypt_password(password)
 
         if resource == "resources":
             data = self.get_resources(base_url, username, password)

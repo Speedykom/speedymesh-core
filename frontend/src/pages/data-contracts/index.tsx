@@ -1,11 +1,11 @@
-import { Unauthorized } from '@/common/components/common/unauth';
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import { Unauthorized } from '@/common/components/ui/Unauth';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import DataContractList from '@/modules/data-contract/views/list';
 import { useMeQuery } from '@modules/auth/auth';
 import { useTranslation } from 'react-i18next';
-import { SearchProvider } from '@/common/context/SearchContext';
+import { SearchProvider } from '@/common/contexts/SearchContext';
 
 export default function DataContracts() {
   const { t } = useTranslation();

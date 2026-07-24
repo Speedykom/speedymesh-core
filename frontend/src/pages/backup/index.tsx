@@ -1,5 +1,5 @@
-import { Unauthorized } from '@/common/components/common/unauth';
-import Layout from '@/common/components/Dashboard/Layout';
+import { Unauthorized } from '@/common/components/ui/Unauth';
+import Layout from '@/common/components/layout/Layout';
 import BackupDagList from '@/modules/backup/views/list';
 import { useTranslation } from 'react-i18next';
 import { useGetUserRolesQuery } from '@modules/user/user';

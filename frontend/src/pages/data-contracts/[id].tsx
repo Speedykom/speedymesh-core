@@ -14,7 +14,7 @@ import type {
   TeamMember,
   Version,
 } from '../../modules/data-contract/interface';
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { useTranslation } from 'react-i18next';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
@@ -35,7 +35,7 @@ import {
   Shield,
   Package,
 } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -1141,7 +1141,7 @@ export default function ContractDetailsPage() {
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-[10000] overflow-y-auto"
           onClose={closeDelete}
         >
           <div className="min-h-screen px-4 flex items-center justify-center">

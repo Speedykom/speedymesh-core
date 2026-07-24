@@ -149,7 +149,7 @@ export const RoleList = () => {
       <Transition appear show={open} as={Fragment}>
         <Dialog
           as="div"
-          className="relative z-10"
+          className="relative z-[10000]"
           onClose={() => setOpen(false)}
         >
           <Transition.Child

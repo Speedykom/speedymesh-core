@@ -1,4 +1,4 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { useGetTeamMemberOfTeamAdminQuery } from '@/modules/admin/admin';
 import AddTeamMember from '@/common/components/SuperAdmin/sidebars/add-team-member';
 import EditTeamMember from '@/common/components/SuperAdmin/sidebars/edit-team-member';
@@ -7,7 +7,7 @@ import { Card } from '@tremor/react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, Building, Activity, UserPlus } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 function TeamViewOfTeamAdmin() {
   const { t } = useTranslation();
@@ -53,7 +53,7 @@ function TeamViewOfTeamAdmin() {
       />
 
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.editTeamMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
@@ -71,7 +71,7 @@ function TeamViewOfTeamAdmin() {
               editTeamMember: false,
             }))
           }
-          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[10000] transition-opacity duration-300"
         />
       )}
 

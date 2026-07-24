@@ -1,6 +1,6 @@
 import os
-import base64
 import logging
+from email.mime.image import MIMEImage
 from jinja2 import Template
 
 from django.core.mail import EmailMessage
@@ -44,6 +44,60 @@ ROLE_LABELS = {
 }
 
 ROLE_PRIORITY =['super_admin', 'organization_admin', 'team_admin', 'standard_user']
+
+# Per-role display label + description used in the invitation email. Keyed by
+# language, then by the invited role. 
+ROLE_EMAIL_CONTENT = {
+    'EN': {
+        'organization_admin': {
+            'label': 'Organisation Administrator',
+            'description': (
+                "Manage your organisation's teams, members, and settings. "
+                'Appoint Team Admins and oversee all data operations within your organisation.'
+            ),
+        },
+        'team_admin': {
+            'label': 'Team Administrator',
+            'description': (
+                'Manage your team members, data pipelines, data products, and contracts. '
+                "Review and approve access requests for your team's data assets."
+            ),
+        },
+        'standard_user': {
+            'label': 'Standard User',
+            'description': (
+                'Create personal data products and pipelines, explore the Data Hub, '
+                'request access to shared data products, and build personal visualisations.'
+            ),
+        },
+    },
+    'FR': {
+        'organization_admin': {
+            'label': "Administrateur d'organisation",
+            'description': (
+                'Gérez les équipes, les membres et les paramètres de votre organisation. '
+                "Nommez des administrateurs d'équipe et supervisez toutes les opérations de "
+                'données au sein de votre organisation.'
+            ),
+        },
+        'team_admin': {
+            'label': "Administrateur d'équipe",
+            'description': (
+                'Gérez les membres de votre équipe, les pipelines de données, les produits de '
+                "données et les contrats. Examinez et approuvez les demandes d'accès aux "
+                'ressources de données de votre équipe.'
+            ),
+        },
+        'standard_user': {
+            'label': 'Utilisateur standard',
+            'description': (
+                'Créez des produits et des pipelines de données personnels, explorez le Data Hub, '
+                "demandez l'accès aux produits de données partagés et créez des visualisations "
+                'personnelles.'
+            ),
+        },
+    },
+}
 
 
 def get_primary_role(realm_roles: list) -> str:
@@ -99,33 +153,102 @@ def get_viewable_invitations(user_id: str, user_role: str, keycloak_admin) -> 'Q
         return UserInvitation.objects.none()
 
 
-def send_invitation_email(invited_email: str, invited_role: str, token: str, lang: str = 'EN') -> bool:
+def _resolve_invite_context(invitation, keycloak_admin) -> dict:
+    """Look up the inviter name and org/team names for an invitation from Keycloak."""
+    inviter_name = ''
+    try:
+        inviter = keycloak_admin.get_user(invitation.inviter_id)
+        inviter_name = (
+            f"{inviter.get('firstName', '')} {inviter.get('lastName', '')}".strip()
+            or inviter.get('username', '')
+        )
+    except Exception:
+        logger.warning('Could not resolve inviter %s for invitation email', invitation.inviter_id)
+
+    org_name, team_name = '', ''
+    if invitation.target_id:
+        try:
+            group = keycloak_admin.get_group(str(invitation.target_id))
+            parts = [p for p in group.get('path', '').split('/') if p]
+            if len(parts) == 1:
+                org_name = parts[0]
+            elif len(parts) >= 2:
+                org_name, team_name = parts[0], parts[-1]
+        except Exception:
+            logger.warning('Could not resolve target group %s for invitation email', invitation.target_id)
+
+    return {'inviter_name': inviter_name, 'org_name': org_name, 'team_name': team_name}
+
+
+def send_invitation_email(invitation, lang: str = 'EN') -> bool:
     try:
         lang = lang.upper()
+        if lang not in ('EN', 'FR'):
+            lang = 'EN'
+
+        invited_email = invitation.invited_email
+        invited_role = invitation.invited_role
+
         subject = {
             'EN': 'You have been invited to join SpeedyMesh',
             'FR': 'Vous avez été invité à rejoindre SpeedyMesh',
-        }.get(lang, 'You have been invited to join SpeedyMesh')
+        }[lang]
 
         template_file = os.path.join(_BACKEND_DIR, 'email_templates', f'invitation_{lang}.jinja.html')
         frontend_url = os.getenv('KEYCLOAK_REDIRECT_URI', '')
-        invite_link = f'{frontend_url}/register?token={token}'
+        invite_link = f'{frontend_url}/register?token={invitation.token}'
 
-        logo_b64 = ''
+        # The logo is sent as an inline CID attachment (see below) rather than a
+        # base64 data URI, because Gmail and most webmail clients refuse to render
+        # data: image URIs in email.
+        logo_bytes = b''
+        logo_cid = 'speedymesh_logo'
         logo_path = os.path.join(_BACKEND_DIR, 'email_templates', 'logo.png')
         if os.path.exists(logo_path):
             with open(logo_path, 'rb') as lf:
-                logo_b64 = base64.b64encode(lf.read()).decode('utf-8')
+                logo_bytes = lf.read()
+
+        keycloak_admin = get_keycloak_admin()
+        ctx = _resolve_invite_context(invitation, keycloak_admin)
+
+        role_content = ROLE_EMAIL_CONTENT.get(lang, ROLE_EMAIL_CONTENT['EN'])
+        rc = role_content.get(invited_role, {
+            'label': invited_role.replace('_', ' ').title(),
+            'description': '',
+        })
+        role_label = rc['label']
+        role_description = rc['description']
 
         role_labels = ROLE_LABELS.get(lang, ROLE_LABELS['EN'])
-        role_label = role_labels.get(invited_role, invited_role.replace('_', ' ').title())
+        inviter_role_label = role_labels.get(
+            invitation.inviter_role,
+            invitation.inviter_role.replace('_', ' ').title(),
+        )
+
+        # English indefinite article for the intro sentence ("as a/an <role>").
+        role_article = 'an' if role_label[:1].lower() in 'aeiou' else 'a'
+
+        expires_date = invitation.expires_at.strftime('%Y-%m-%d') if invitation.expires_at else ''
+
+        # Team-scoped invitations get a darker header accent; org-scoped invitations use teal.
+        team_name = ctx['team_name']
+        accent_color = '#1a3a5c' if team_name else '#3a7a72'
 
         with open(template_file) as f:
             body = Template(f.read()).render(
                 role_label=role_label,
+                role_description=role_description,
+                role_article=role_article,
+                inviter_name=ctx['inviter_name'],
+                inviter_role_label=inviter_role_label,
+                org_name=ctx['org_name'],
+                team_name=team_name,
+                invited_email=invited_email,
                 invite_link=invite_link,
-                logo_b64=logo_b64,
+                logo_src=f'cid:{logo_cid}',
+                accent_color=accent_color,
                 expires_days=INVITATION_EXPIRY_DAYS,
+                expires_date=expires_date,
             )
 
         msg = EmailMessage(
@@ -135,10 +258,19 @@ def send_invitation_email(invited_email: str, invited_role: str, token: str, lan
             to=[invited_email],
         )
         msg.content_subtype = 'html'
+
+        if logo_bytes:
+            # Embed the logo as a related inline part so `cid:` resolves in the client.
+            msg.mixed_subtype = 'related'
+            img = MIMEImage(logo_bytes, 'png')
+            img.add_header('Content-ID', f'<{logo_cid}>')
+            img.add_header('Content-Disposition', 'inline', filename='logo.png')
+            msg.attach(img)
+
         msg.send(fail_silently=False)
         return True
     except Exception:
-        logger.exception('Failed to send invitation email to %s', invited_email)
+        logger.exception('Failed to send invitation email to %s', getattr(invitation, 'invited_email', '?'))
         return False
 
 
@@ -253,10 +385,32 @@ class InvitationListView(APIView):
             },
         )
 
-        send_invitation_email(invited_email, invited_role, invitation.token, lang=lang)
+        send_invitation_email(invitation, lang=lang)
 
         serializer = UserInvitationSerializer(invitation)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class InvitationCheckEmailView(APIView):
+    keycloak_scopes = {
+        'GET': 'user:read',
+    }
+
+    def get(self, request):
+        email = request.query_params.get('email', '').strip().lower()
+        if not email:
+            return Response({'error': 'email is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        keycloak_admin = get_keycloak_admin()
+        existing = keycloak_admin.get_users({'email': email, 'exact': True})
+        if existing:
+            return Response({'exists': True}, status=status.HTTP_200_OK)
+
+        pending = UserInvitation.objects.filter(
+            invited_email=email,
+            status=UserInvitation.STATUS_PENDING,
+        ).exists()
+        return Response({'exists': pending}, status=status.HTTP_200_OK)
 
 
 class InvitationDetailView(APIView):
@@ -329,7 +483,7 @@ class InvitationResendView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        send_invitation_email(invitation.invited_email, invitation.invited_role, invitation.token)
+        send_invitation_email(invitation)
 
         return Response(status=status.HTTP_200_OK)
 
@@ -354,19 +508,31 @@ class InvitationValidateView(APIView):
             )
 
         target_name = None
+        organization_name = None
+        team_name = None
         if invitation.target_id:
             try:
                 keycloak_admin = get_keycloak_admin()
                 group = keycloak_admin.get_group(invitation.target_id)
                 target_name = group.get('name')
+                # Group path is like "/OrgName" (org group) or
+                # "/OrgName/TeamName" (team group). Derive both from it.
+                parts = [p for p in group.get('path', '').split('/') if p]
+                if len(parts) >= 2:
+                    organization_name = parts[0]
+                    team_name = parts[-1]
+                elif len(parts) == 1:
+                    organization_name = parts[0]
             except Exception:
-                pass
+                logger.exception('Failed to fetch Keycloak group %s for invitation %s', invitation.target_id, invitation.id)
 
         return Response({
             'invited_email': invitation.invited_email,
             'invited_role': invitation.invited_role,
             'target_id': invitation.target_id,
             'target_name': target_name,
+            'organization_name': organization_name,
+            'team_name': team_name,
             'expires_at': invitation.expires_at,
         }, status=status.HTTP_200_OK)
 
@@ -413,8 +579,8 @@ class InvitationAcceptView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            invitation.status = UserInvitation.STATUS_ACCEPTED
-            invitation.save(update_fields=['status'])
+        invitation.status = UserInvitation.STATUS_ACCEPTED
+        invitation.save(update_fields=['status'])
 
         # provision in Keycloak
         user_id = None
@@ -438,6 +604,17 @@ class InvitationAcceptView(APIView):
 
             if invitation.target_id and user_id:
                 keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
+                if invitation.invited_role == 'team_admin':
+                    group_details = keycloak_admin.get_group(str(invitation.target_id))
+                    if 'attributes' not in group_details:
+                        group_details['attributes'] = {}
+                    group_details['attributes']['team_admin'] = [
+                        f"{first_name} {last_name}",
+                        username,
+                        invitation.invited_email,
+                        user_id,
+                    ]
+                    keycloak_admin.update_group(group_id=str(invitation.target_id), payload=group_details)
         except Exception:
             logger.exception('Failed to provision user for invitation %s', invitation.id)
             cleanup_id = user_id or keycloak_admin.get_user_id(username)

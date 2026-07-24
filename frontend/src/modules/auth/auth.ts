@@ -131,6 +131,12 @@ const authSlice = createSlice({
       state.user = null;
       state.permissions = [];
     },
+    setUserEmail: (state: UserAuth, action: { payload: string }) => {
+      if (state.user) {
+        state.user.email = action.payload;
+        state.user.email_verified = true;
+      }
+    },
     setCredentials: (
       state: UserAuth,
       action: {
@@ -156,7 +162,8 @@ const authSlice = createSlice({
   extraReducers: {},
 });
 
-export const { setCredentials, clearCredentials } = authSlice.actions;
+export const { setCredentials, clearCredentials, setUserEmail } =
+  authSlice.actions;
 
 export default authSlice.reducer;
 

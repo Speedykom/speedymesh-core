@@ -3,6 +3,8 @@ import requests
 import os
 import jwt
 import logging
+import secrets
+import string
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -10,9 +12,13 @@ from rest_framework.views import APIView
 from rest_framework import status
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, BasePermission
 from mailer.sender import SendMail
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
+from mailer.templates.verify_email import verifyEmailTemplateView
+from django.core.mail import send_mail
+from core.settings import EMAIL_HOST_USER
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users, retrieve_current_user_id
+from keycloak.exceptions import KeycloakAuthenticationError
 from hop.views import get_assigned_instance, start_hop_container
 from hop.instances import user_instances, available_instances
 from rest_framework.views import APIView
@@ -233,40 +239,92 @@ class Logout (APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Logout",
-        operation_description="Invalidates the current user's Keycloak token, stops any associated Hop containers, and clears the session.",
+        operation_description=(
+            "Clears the caller's local session. If a valid bearer token is "
+            "presented, additionally revokes ALL of that user's Keycloak "
+            "sessions (log out everywhere) and stops their Hop containers. "
+            "A missing, expired or invalid token still returns 200 after local "
+            "cleanup and performs no privileged action."
+        ),
         responses={
             200: "Logout successful",
-            401: "Not authenticated",
         }
     )
     def post(self, request, *args, **kwargs):
+        """Log the caller out.
+
+        Security: the privileged side effects (stopping the user's Hop
+        containers and revoking their Keycloak sessions) are performed ONLY
+        for a subject proven by token introspection — never for a subject read
+        from an unverified JWT. A forged or unsigned token fails introspection,
+        so an attacker cannot log out or disrupt another user. A missing,
+        expired or invalid token still clears the local session but performs no
+        privileged action.
+
+        Session scope: this revokes ALL of the caller's Keycloak sessions
+        (log out everywhere), which is the safe default for an explicit logout.
         """
-        Endpoint for loggin out
-        """
-        client = docker.from_env()
-        # Invalidate the user's token
-        keycloak_openid = get_keycloak_openid()
-        token = request.headers.get('Authorization').split(' ')[1]
-                
-        id_of_user = jwt.decode(token, options={"verify_signature": False}).get("sub")
+        # Always clear the local session, regardless of what follows.
+        try:
+            verified_sub = self._verified_subject(request)
 
-        keycloak_admin = get_keycloak_admin()
-        user_payload = keycloak_admin.get_user(id_of_user)
+            if verified_sub is not None:
+                self._revoke_user(verified_sub)
+        finally:
+            request.session.flush()
 
-
-        username = user_payload.get("username")
-        
-        label_value = f"hop_instance_of_{username}"
-        containers = client.containers.list(all=True, filters={"label": f"hop_instance={label_value}"})
-        
-        for container in containers:
-            container.stop(timeout=0)
-            container.remove(force=True)
-        
-        keycloak_openid.logout(token)
-        # Clear the session
-        request.session.flush() 
         return Response("logout successful", status=status.HTTP_200_OK)
+
+    @staticmethod
+    def _verified_subject(request):
+        """Return the token subject only if introspection confirms the token is
+        active; otherwise None. Never trusts an unverified JWT."""
+        header = request.headers.get('Authorization') or ''
+        parts = header.split()
+        if len(parts) != 2 or parts[0].lower() != 'bearer':
+            return None
+        token = parts[1]
+        try:
+            token_info = get_keycloak_openid(request).introspect(token)
+        except Exception as e:
+            logger.warning("logout: token introspection failed: %s", e)
+            return None
+        if not token_info.get('active'):
+            return None
+        return token_info.get('sub')
+
+    @staticmethod
+    def _revoke_user(user_id):
+        """Best-effort: stop the verified caller's Hop containers and revoke
+        their Keycloak sessions. Each step is isolated so one failure (e.g.
+        Keycloak or Docker down) never blocks the local session flush."""
+        try:
+            keycloak_admin = get_keycloak_admin()
+        except Exception as e:
+            logger.warning("logout: keycloak admin init failed for %s: %s", user_id, e)
+            return
+        try:
+            username = keycloak_admin.get_user(user_id).get("username")
+        except Exception as e:
+            logger.warning("logout: could not resolve user %s: %s", user_id, e)
+            username = None
+
+        if username:
+            try:
+                client = docker.from_env()
+                label_value = f"hop_instance_of_{username}"
+                for container in client.containers.list(
+                        all=True, filters={"label": f"hop_instance={label_value}"}):
+                    container.stop(timeout=0)
+                    container.remove(force=True)
+            except Exception as e:
+                logger.warning("logout: hop container cleanup failed for %s: %s", username, e)
+
+        try:
+            keycloak_admin.user_logout(user_id)
+        except Exception as e:
+            logger.warning("logout: keycloak session revocation failed for %s: %s", user_id, e)
+
 
 class KeyCloakLoginAPI(APIView):
     permission_classes = [AllowAny]
@@ -372,7 +430,7 @@ class KeyCloakLoginAPI(APIView):
             hop_instance_used_ports = set()
             number_of_running_hop_instances = 0
             existing_container = None
-            assigned_port = 0
+            assigned_port = None
             try:
                 all_containers = client.containers.list(all=True, filters={"label": "hop_instance"})
 
@@ -419,6 +477,22 @@ class KeyCloakLoginAPI(APIView):
                         # container doesn't exist => create a new one
                         print(f"Creating new container with hop_instance: {hop_instance_string}")
                         is_new_container = True
+
+                        # no free port means every Hop slot is taken; refuse rather than
+                        # fall through with an unassigned port and create a broken hopNone container
+                        if assigned_port is None:
+                            logger.error(
+                                "No free Hop port available for user %s - all instance slots are allocated. "
+                                "Ensure free ports exist or remove any unused/stopped Hop instances.",
+                                username_suffix,
+                            )
+                            return JsonResponse(
+                                {
+                                    "status": "error",
+                                    "message": "No Hop instance slot is currently available. Please retry shortly.",
+                                },
+                                status=503,
+                            )
 
                         # final safety net: a container named hop{port} could exist without
                         # the hop_instance label (manual creation, legacy state), invisible to
@@ -561,11 +635,20 @@ class KeyCloakLoginAPI(APIView):
         return Response({"result": "Failed to get access token."}, status=status.HTTP_400_BAD_REQUEST)
 
         
+class IsKeycloakAuthenticated(BasePermission):
+
+
+    def has_permission(self, request, view):
+        return bool(retrieve_current_user_id(request))
+
+
 class PasswordAPI(APIView):
-    keycloak_scopes = {
-        'PUT': 'user:update'
-    }
-     
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [AllowAny()]
+        return [IsKeycloakAuthenticated()]
+
     """
     API view to create, update Keycloak user password after reset request
     """
@@ -585,24 +668,32 @@ class PasswordAPI(APIView):
         responses={
             200: "Password created successfully",
             400: "Invalid password or reset token",
+            401: "Token expired or invalid",
             500: "Unable to create user password",
         }
     )
     def post(self, request, *args, **kwargs):
         """
-        Endpoint for changing password 
+        Endpoint for changing password
         """
         newPassword = request.data.get("newPassword", None)
         confirmPassword = request.data.get("confirmPassword", None)
         token = request.data.get("token", None)
 
-        decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
-        user_id = get_current_user_id(request)
-
         if not newPassword or newPassword != confirmPassword:
             return Response({'errorMessage': 'Invalid password'}, status=status.HTTP_400_BAD_REQUEST)
-        elif decode['id'] != user_id:
-            return Response({'errorMessage': 'Invalid reset password token'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            if not token or not isinstance(token, str):
+                raise jwt.InvalidTokenError
+            decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            user_id = decode.get('id')
+            if not user_id:
+                raise jwt.InvalidTokenError
+        except jwt.ExpiredSignatureError:
+            return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
+        except jwt.InvalidTokenError:
+            return Response({'errorMessage': 'Invalid reset password token'}, status=status.HTTP_401_UNAUTHORIZED)
 
         try:
             keycloak_admin = get_keycloak_admin()
@@ -646,6 +737,7 @@ class PasswordAPI(APIView):
         try:
             encrypted_new_password = request.data.get("newPassword", None)
             encrypted_confirm_password = request.data.get("confirmPassword", None)
+            encrypted_current_password = request.data.get("currentPassword", None)
 
             # Function to decrypt and unpad passwords
             def decrypt_password(encrypted_password):
@@ -666,6 +758,18 @@ class PasswordAPI(APIView):
 
             user_id = request.data.get("id", None)
             keycloak_admin = get_keycloak_admin()
+
+           
+            if not encrypted_current_password:
+                return JsonResponse({'errorMessage': 'Current password is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+            current_password = decrypt_password(encrypted_current_password)
+            try:
+                username = keycloak_admin.get_user(user_id).get("username")
+                get_keycloak_openid(request).token(username, current_password)
+            except KeycloakAuthenticationError:
+                return JsonResponse({'errorMessage': 'Current password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
+
             keycloak_admin.set_user_password(user_id=user_id, password=new_password, temporary=False)
 
             return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
@@ -713,17 +817,13 @@ class ResetPasswordAPI(APIView):
 
             payload = {
                 "id": user["id"],
-                "name": user["firstName"],
-                "email": user["email"],
                 "exp": datetime.utcnow() + timedelta(hours=5),
-                "secret": APP_SECRET_KEY,
-                "algorithm": 'HS256'
             }
 
             token = jwt.encode(payload, APP_SECRET_KEY, algorithm='HS256')
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
-            SendMail("Speedymesh Reset Password", payload, redirectUri)
+            SendMail("Speedymesh Reset Password", user, redirectUri)
 
             return Response({'message': 'Reset password link has been sent to your email'}, status=status.HTTP_200_OK)
         except Exception as err:
@@ -752,15 +852,146 @@ class ResetPasswordAPI(APIView):
         """
         Endpoint for reset password token verification
         """
-        form_data = {
-            "token": request.data.get("token", None),
-        }
-
         try:
-            decode = jwt.decode(
-                form_data["token"], APP_SECRET_KEY, algorithms=['HS256'])
-            return Response(decode, status=status.HTTP_200_OK)
+            token = request.data.get("token")
+            if not token or not isinstance(token, str):
+                raise jwt.InvalidTokenError
+            jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)
         except jwt.InvalidTokenError:
             return Response({'errorMessage': 'Token provided is invalid'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+OTP_EXPIRY_SECONDS = 600  # 10 minutes
+
+
+def _otp_redis_key(user_id: str) -> str:
+    return f"email_otp:{user_id}"
+
+
+def _send_otp_email(new_email: str, otp: str, name: str = '') -> None:
+    subject = "Verify Your Email Address – SpeedyMesh"
+    html_message = verifyEmailTemplateView(name=name or new_email, new_email=new_email, otp=otp)
+    try:
+        send_mail(
+            subject=subject,
+            message=f"Your SpeedyMesh email verification code is: {otp}. Valid for 10 minutes.",
+            from_email=EMAIL_HOST_USER,
+            recipient_list=[new_email],
+            fail_silently=False,
+            html_message=html_message,
+        )
+    except Exception as e:
+        logger.error(f"Failed to send OTP email: {e}")
+
+
+class EmailOTPSendAPI(APIView):
+    """Send a 6-digit OTP to a new email address for verification."""
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["userId", "newEmail"],
+            properties={
+                "userId": openapi.Schema(type=openapi.TYPE_STRING),
+                "newEmail": openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        )
+    )
+    def post(self, request, *args, **kwargs):
+        user_id = request.data.get("userId")
+        new_email = request.data.get("newEmail")
+        name = request.data.get("name", "")
+
+        if not user_id or not new_email:
+            return Response(
+                {"error": "userId and newEmail are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp = "".join(secrets.choice(string.digits) for _ in range(6))
+        payload = json.dumps({"otp": otp, "newEmail": new_email})
+
+        try:
+            redis_client_for_hop.setex(_otp_redis_key(user_id), OTP_EXPIRY_SECONDS, payload)
+        except Exception as e:
+            logger.error(f"Redis error storing OTP: {e}")
+            return Response(
+                {"error": "Could not store verification code. Please try again."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        _send_otp_email(new_email, otp, name=name)
+        return Response({"message": "Verification code sent"}, status=status.HTTP_200_OK)
+
+
+class EmailOTPVerifyAPI(APIView):
+    """Verify the OTP and update the user's email in Keycloak."""
+
+    @swagger_auto_schema(
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["userId", "otp"],
+            properties={
+                "userId": openapi.Schema(type=openapi.TYPE_STRING),
+                "otp": openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        )
+    )
+    def post(self, request, *args, **kwargs):
+        user_id = request.data.get("userId")
+        otp = request.data.get("otp", "").strip()
+
+        if not user_id or not otp:
+            return Response(
+                {"error": "userId and otp are required"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            raw = redis_client_for_hop.get(_otp_redis_key(user_id))
+        except Exception as e:
+            logger.error(f"Redis error retrieving OTP: {e}")
+            return Response(
+                {"error": "Verification service unavailable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        if not raw:
+            return Response(
+                {"error": "Verification code expired or not found"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        stored = json.loads(raw)
+        if stored.get("otp") != otp:
+            return Response(
+                {"error": "Invalid verification code"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        new_email = stored.get("newEmail")
+        try:
+            keycloak_admin = get_keycloak_admin()
+            keycloak_admin.update_user(user_id, {"email": new_email, "emailVerified": True})
+        except Exception as e:
+            logger.error(f"Keycloak email update failed: {e}")
+            # Keycloak returns 409 when the email is already taken by another account
+            if getattr(e, "response_code", None) == 409 or "same email" in str(e).lower():
+                return Response(
+                    {"error": "This email address is already in use by another account."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            return Response(
+                {"error": "Failed to update email"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        try:
+            redis_client_for_hop.delete(_otp_redis_key(user_id))
+        except Exception:
+            pass
+
+        return Response({"message": "Email updated successfully"}, status=status.HTTP_200_OK)

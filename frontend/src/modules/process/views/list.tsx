@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '@tremor/react';
-import { Loader } from '@/common/components/Loader';
+import { Loader } from '@/common/components/ui/Loader';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetProcessQuery } from '../process';
 import { DagDetails, DagDetailsResponse } from '../interface';
@@ -132,8 +132,10 @@ export default function ProcessChainList() {
     <div>
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl">{t('processChain.processChain')}</h2>
-          <p className="my-2 text-gray-600">
+          <h2 className="text-[32px] font-normal leading-[48px] text-[#111827]">
+            {t('processChain.processChain')}
+          </h2>
+          <p className="text-[16px] text-[#6b7280] leading-6">
             {t('processChain.viewAndManageProcessChains')}
           </p>
         </div>

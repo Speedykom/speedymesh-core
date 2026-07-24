@@ -1,4 +1,106 @@
 {
+  "onboarding": {
+    "badge": "Intégration par invitation",
+    "welcomeTitle": "Bienvenue sur SpeedyMesh",
+    "welcomeSubtitle": "Commencez avec {{org}} en configurant votre compte",
+    "welcomeSubtitleGeneric": "Configurez votre compte pour commencer",
+    "stepReview": "Vérification",
+    "stepSetup": "Configuration",
+    "stepComplete": "Terminé",
+    "keyResponsibilities": "Responsabilités clés",
+    "importantLabel": "Important :",
+    "importantNote": "En acceptant cette invitation, vous reconnaissez comprendre votre rôle et vos responsabilités au sein de cette organisation et vous engagez à les remplir au mieux de vos capacités.",
+    "invitationTitle": "Votre invitation",
+    "labelEmail": "Adresse e-mail",
+    "labelOrg": "Organisation",
+    "labelTeam": "Équipe",
+    "labelExpires": "Expire le",
+    "continueButton": "Continuer vers la configuration du compte",
+    "setup": {
+      "accountInfoTitle": "Informations du compte",
+      "securityInfoTitle": "Informations de sécurité",
+      "orgTeamTitle": "Votre organisation et équipe",
+      "emailLabel": "Adresse e-mail",
+      "emailNote": "Cet e-mail ne peut pas être modifié",
+      "firstNameLabel": "Prénom",
+      "firstNamePlaceholder": "Entrez votre prénom",
+      "lastNameLabel": "Nom",
+      "lastNamePlaceholder": "Entrez votre nom",
+      "usernameLabel": "Nom d'utilisateur",
+      "usernamePlaceholder": "Choisissez un nom d'utilisateur",
+      "passwordLabel": "Mot de passe",
+      "passwordPlaceholder": "Créez un mot de passe fort",
+      "confirmLabel": "Confirmer le mot de passe",
+      "confirmPlaceholder": "Confirmez votre mot de passe",
+      "strengthLabel": "Force du mot de passe",
+      "strengthWeak": "Faible",
+      "strengthFair": "Moyen",
+      "strengthGood": "Bon",
+      "strengthStrong": "Fort",
+      "reqLength": "Au moins 8 caractères",
+      "reqUppercase": "Une lettre majuscule",
+      "reqLowercase": "Une lettre minuscule",
+      "reqNumber": "Un chiffre",
+      "reqSpecial": "Un caractère spécial (!@#$%^)",
+      "roleLabel": "Votre rôle",
+      "termsPrefix": "J'accepte les",
+      "termsLink": "Conditions d'utilisation",
+      "termsAnd": "et la",
+      "privacyLink": "Politique de confidentialité",
+      "termsSuffix": ". Je reconnais mon rôle et mes responsabilités.",
+      "submitButton": "Accepter l'invitation et créer le compte"
+    },
+    "complete": {
+      "title": "Bienvenue à bord !",
+      "message": "Votre compte a été créé avec succès. Vous êtes maintenant membre de {{org}}.",
+      "messageGeneric": "Votre compte a été créé avec succès.",
+      "goToLogin": "Aller à la connexion"
+    },
+    "roles": {
+      "organization_admin": {
+        "title": "Administrateur d'organisation",
+        "subtitle": "Gouvernance de l'organisation et gestion des membres",
+        "responsibilities": [
+          "Gérer les équipes et la structure de l'organisation",
+          "Inviter des utilisateurs dans l'organisation",
+          "Créer des équipes et nommer des administrateurs d'équipe",
+          "Surveiller l'activité à l'échelle de l'organisation",
+          "Gérer les paramètres de l'organisation",
+          "Rendre compte au Super Administrateur",
+          "Assurer la conformité de la gouvernance des données",
+          "Examiner et approuver les demandes d'accès des équipes"
+        ]
+      },
+      "team_admin": {
+        "title": "Administrateur d'équipe",
+        "subtitle": "Gestion de l'équipe et supervision des membres",
+        "responsibilities": [
+          "Gérer les membres et les affectations de l'équipe",
+          "Inviter de nouveaux membres dans l'équipe",
+          "Créer et attribuer des tâches et projets d'équipe",
+          "Surveiller les performances et l'avancement de l'équipe",
+          "Résoudre les problèmes liés à l'équipe",
+          "Rendre compte à l'administrateur d'organisation",
+          "Maintenir la communication et la coordination de l'équipe",
+          "Examiner et approuver les soumissions de l'équipe"
+        ]
+      },
+      "standard_user": {
+        "title": "Utilisateur standard",
+        "subtitle": "Exploration, analyse et consommation des données",
+        "responsibilities": [
+          "Créer et gérer des produits de données personnels",
+          "Exécuter des pipelines de données personnels",
+          "Parcourir le Data Hub pour les produits partagés",
+          "Demander l'accès aux produits de données verrouillés",
+          "Consulter les informations de l'équipe et de l'organisation",
+          "Rendre compte à l'administrateur d'équipe",
+          "Créer des graphiques et des visualisations",
+          "Suivre le statut des demandes d'accès"
+        ]
+      }
+    }
+  },
   "register": {
     "badge": "VOUS AVEZ ÉTÉ INVITÉ",
     "headline": "Créez votre compte",
@@ -57,7 +159,7 @@
     "successNotif": "Demande envoyée avec succès",
     "team": "Équipe",
     "teamDesc": "Demander l'accès pour tout le monde dans votre équipe de domaine",
-    "teamHit": "Sélectionnez votre équipe qui a besoin d'accéder aux données.",
+    "teamHit": "Vous demandez l'accès au nom de votre équipe. Une fois la demande approuvée, tous les membres de votre équipe auront accès à ces données.",
     "teamPlaceholder": "Sélectionnez votre équipe",
     "user": "Utilisateur"
   },
@@ -117,34 +219,6 @@
   },
   "addMemberSidebar": {
     "addExisting": "Ajouter un existant",
-    "addExistingDesc": "Sélectionner parmi les utilisateurs enregistrés",
-    "inviteByEmail": "Inviter par e-mail",
-    "inviteByEmailDesc": "Envoyer une invitation par e-mail",
-    "cancel": "Annuler",
-    "sendInvite": "Envoyer l'invitation",
-    "sending": "Envoi en cours...",
-    "done": "Terminé",
-    "personalMessage": "Message personnel",
-    "optional": "optionnel",
-    "personalMessagePlaceholder": "Rédigez un message personnel à l'invité...",
-    "errorAlreadyInvited": "Cet e-mail a déjà été invité.",
-    "errorDuplicateUsername": "Un utilisateur avec ce nom d'utilisateur existe déjà.",
-    "errorDuplicateEmail": "Un utilisateur avec cet e-mail existe déjà.",
-    "errorGeneric": "Une erreur s'est produite. Veuillez réessayer.",
-    "successInviteTitle": "Invitation envoyée avec succès",
-    "successInviteDesc": "Une invitation a été envoyée avec succès à",
-    "viewUser": "Voir l'invitation",
-    "successAddTitle": "Membres ajoutés !",
-    "successAddDesc": "Les utilisateurs sélectionnés ont été ajoutés à l'équipe.",
-    "inviteUser": "Inviter un utilisateur",
-    "inviteUserSubtitle": "Envoyer une invitation à un nouvel utilisateur pour rejoindre votre équipe.",
-    "roleBadgeTitle": "Rôle : Utilisateur standard",
-    "roleBadgeNote": "Les invitations Team Admin sont réservées aux utilisateurs standard uniquement",
-    "invitationMessage": "Message d'invitation",
-    "characters": "caractères",
-    "emailLanguage": "Langue de l'e-mail",
-    "english": "Anglais",
-    "french": "Français",
     "addTeamMember": "Ajouter un membre d'équipe",
     "addTeamMemberContent": "Remplissez les informations ci-dessous pour ajouter un nouveau membre à l'équipe.",
     "addUsers": "Ajouter des utilisateurs",
@@ -180,7 +254,35 @@
     },
     "edit": {
       "teamOnlyToPrivateNotAllowed": "Vous ne pouvez pas changer un produit de données 'Équipe Seulement' en 'Privé'. Seul le passage à 'Public' est autorisé."
-    }
+    },
+    "cancel": "Annuler",
+    "characters": "{{count}}/{{max}} caractères",
+    "emailLanguage": "Langue de l'email",
+    "english": "Anglais",
+    "errorAlreadyInvited": "Cet utilisateur a déjà été invité.",
+    "errorGeneric": "Échec de l'envoi de l'invitation.",
+    "french": "Français",
+    "invitationMessage": "Message d'invitation",
+    "inviteUser": "Inviter un membre",
+    "inviteUserSubtitle": "Envoyez une invitation pour ajouter un nouvel utilisateur standard à votre équipe.",
+    "optional": "Facultatif",
+    "personalMessagePlaceholder": "Ajouter un message personnel...",
+    "roleBadgeNote": "Il aura un accès utilisateur standard avec toutes les fonctionnalités de l'équipe.",
+    "roleBadgeTitle": "Utilisateur standard",
+    "sendInvite": "Envoyer l'invitation",
+    "sending": "Envoi en cours...",
+    "successInviteDesc": "Invitation envoyée à",
+    "successInviteTitle": "Invitation envoyée",
+    "viewUser": "Voir l'équipe",
+    "addExistingDesc": "Sélectionner parmi les utilisateurs enregistrés",
+    "inviteByEmail": "Inviter par e-mail",
+    "inviteByEmailDesc": "Envoyer une invitation par e-mail",
+    "done": "Terminé",
+    "personalMessage": "Message personnel",
+    "errorDuplicateUsername": "Un utilisateur avec ce nom d'utilisateur existe déjà.",
+    "errorDuplicateEmail": "Un utilisateur avec cet e-mail existe déjà.",
+    "successAddTitle": "Membres ajoutés !",
+    "successAddDesc": "Les utilisateurs sélectionnés ont été ajoutés à l'équipe."
   },
   "addOrgSidebar": {
     "addAdminLabel": "Ajouter un administrateur",
@@ -301,7 +403,26 @@
     "organizationHeader": "Organisation",
     "statusHeader": "Statut",
     "teamsLabel": "équipes",
-    "viewBtn": "Voir"
+    "viewBtn": "Voir",
+    "actionsHeader": "Actions",
+    "adminHandoverLabel": "Transfert d'admin en attente",
+    "adminInviteSentLabel": "Invitation envoyée",
+    "adminNotAssigned": "Aucun admin assigné",
+    "delete": "Supprimer",
+    "filterClear": "Effacer",
+    "filterStatus": "Filtrer par statut",
+    "filterTeams": "Filtrer par équipes",
+    "filter_all": "Tous",
+    "filtersBtn": "Filtres",
+    "noFilterResults": "Aucun résultat trouvé",
+    "noFilterResultsDescription": "Essayez d'ajuster vos filtres pour trouver ce que vous cherchez.",
+    "noOrganizationsDescription": "Commencez par créer votre première organisation.",
+    "noOrganizationsFound": "Aucune organisation pour l'instant",
+    "searchPlaceholder": "Rechercher des organisations...",
+    "statusActive": "Actif",
+    "statusAwaitingAdmin": "En attente d'admin",
+    "statusNoAdmin": "Pas d'admin",
+    "teamLabel": "équipe"
   },
   "analyticsDataModel": {
     "createdAt": "Créé à",
@@ -360,6 +481,16 @@
     "submit": "Soumettre"
   },
   "charts": {
+    "pageSubtitle": "Parcourez et gérez vos graphiques",
+    "searchPlaceholder": "Rechercher des graphiques...",
+    "categoryAll": "Tous",
+    "clearFilters": "Effacer les filtres",
+    "resultsCount": "{{count}} résultats",
+    "noSearchResults": "Aucun résultat pour « {{query}} »",
+    "noChartsAvailableDescription": "Il n'y a aucun graphique à afficher pour le moment.",
+    "sortDefault": "Par défaut",
+    "sortTitleAsc": "Titre (A–Z)",
+    "sortTitleDesc": "Titre (Z–A)",
     "addChart": "Ajouter un graphique",
     "apply": "Appliquer",
     "chartsAvailable": "{{count}} graphique disponible",
@@ -462,6 +593,18 @@
     "searchTitle": "Rechercher un contrat de données existant"
   },
   "dashboardFeature": {
+    "pageSubtitle": "Parcourez et gérez vos tableaux de bord",
+    "searchPlaceholder": "Rechercher des tableaux de bord...",
+    "clearFilters": "Effacer les filtres",
+    "resultsCount": "{{count}} résultats",
+    "noSearchResults": "Aucun résultat pour « {{query}} »",
+    "noDashboardsDescription": "Il n'y a aucun tableau de bord à afficher pour le moment.",
+    "filterAll": "Tous",
+    "filterPublished": "Publié",
+    "filterDraft": "Brouillon",
+    "sortDefault": "Par défaut",
+    "sortTitleAsc": "Titre (A–Z)",
+    "sortTitleDesc": "Titre (Z–A)",
     "addToFavorites": "Ajouter aux favoris",
     "changedBy": "Modifié par",
     "created": "Créé",
@@ -514,13 +657,11 @@
         "unknownPlaceholders": "Mot(s) réservé(s) inconnu(s) : {{placeholders}}.",
         "expectedAllPlaceholders": "Mots réservés manquants: {{placeholders}}.",
         "scalarResultHint": "Cette requête doit renvoyer une seule valeur (une colonne), p. ex. COUNT(*) ou EXISTS(...).",
-
         "incompleteQuery": "La requête est incomplète. Vérifiez les colonnes, mots-clés ou parenthèses manquants.",
         "incompleteQueryTyping": "Continuez à taper — la requête semble incomplète.",
         "syntaxErrorGeneric": "Erreur de syntaxe. Vérifiez virgules, parenthèses et opérateurs près de la zone surlignée.",
         "invalidSql": "Syntaxe SQL invalide.",
         "lineCol": "Ligne {{line}}, Col {{column}} : {{message}}",
-
         "helpTitle": "Comment écrire des vérifications de qualité SQL",
         "helpBullets": {
           "placeholdersLead": "Utilisez des espaces réservés entre accolades comme {table} / {column} au lieu de noms réels de table et de colonne. La CLI les remplacera.",
@@ -528,7 +669,6 @@
           "singleSelect": "Fournir une seule requête SELECT en lecture seule. Pas de DDL/DML (INSERT/UPDATE/DELETE/…), pas de requêtes multiples ; les points-virgules en fin de requête sont autorisés. ",
           "addConstraint": "Après avoir ajouté votre requête (en l'écrivant ou en la sélectionnant parmi les exemples insérables ci-dessous), attachez-y une contrainte (ex. : mustBe: 0) et un seuil"
         },
-
         "insertableExamplesLabel": "Exemples insérables :",
         "exampleNoNullsTitle": "Aucune valeur NULL",
         "exampleNoNullsDesc": " Aucune valeur manquante n'est autorisée dans la colonne choisie",
@@ -538,7 +678,6 @@
         "exampleBoundsDesc": "Toutes les valeurs d'une colonne donnée doivent être comprises dans l'intervalle ]1-100[",
         "pairWith": "À associer avec",
         "insertBtn": "Insérer",
-
         "completion": {
           "tablePlaceholderInfo": "Remplacé par le nom de la table/vue",
           "columnPlaceholderInfo": "Remplacé par le nom de la colonne",
@@ -1115,7 +1254,33 @@
     "run": "Exécuter",
     "status": "Statut",
     "task": "Tâche",
-    "taskOrder": "Ordre de la tâche"
+    "taskOrder": "Ordre de la tâche",
+    "errorLoadingHistory": "Échec du chargement de l'historique d'exécution.",
+    "executionHistory": "Historique d'exécution",
+    "manual": "Manuel",
+    "noExecutions": "Aucune exécution trouvée. Lancez le processus pour voir l'historique ici.",
+    "noSteps": "Aucun détail de tâche disponible.",
+    "cancel": "Annuler",
+    "cancelling": "Annulation...",
+    "cancelSuccess": "Exécution annulée avec succès.",
+    "rerun": "Relancer",
+    "totalExecutions": "Exécutions totales",
+    "rerunError": "Échec du déclenchement de la relance. Vérifiez qu'un pipeline est configuré pour ce produit de données.",
+    "rerunSuccess": "Relance déclenchée avec succès.",
+    "runSuccess": "Exécution déclenchée avec succès.",
+    "running": "En cours...",
+    "scheduled": "Planifié",
+    "searchPlaceholder": "Rechercher des exécutions…",
+    "nextRun": "Prochain run",
+    "active": "Actif",
+    "paused": "En pause",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "schedule": "Planification",
+    "lastRun": "Dernier run",
+    "totalRuns": "Total des runs",
+    "noExecutionsTitle": "Aucune exécution",
+    "noExecutionsDesc": "Cliquez sur Exécuter maintenant pour déclencher la première exécution de ce produit de données."
   },
   "dataProductHistory": {
     "loading": "Chargement...",
@@ -1142,7 +1307,6 @@
     "approvedSuccess": "Demander avec succès approuvé",
     "audits": "Audits",
     "deniedSuccess": "Demande refusée avec succès",
-    "revokedSuccess": "Accès révoqué avec succès",
     "denyBtn": "Refuser",
     "rules": "Règles",
     "teamName": "Équipe",
@@ -1152,7 +1316,8 @@
     "usersAccessRightFeature": "droit d'accès",
     "usersNameFeature": "Nom",
     "usersOrganizationsFeature": "Organisations",
-    "usersTeamsFeature": "Équipes"
+    "usersTeamsFeature": "Équipes",
+    "revokedSuccess": "Accès révoqué avec succès"
   },
   "dataSourceSelection": {
     "pipelineUsed": "Pipeline de données utilisé",
@@ -1192,7 +1357,23 @@
     "searchUsers": "Rechercher des utilisateurs...",
     "selectUser": "Sélectionner un utilisateur",
     "updateBtn": "Mettre à jour l'organisation",
-    "userRequired": "Un administrateur doit être sélectionné."
+    "userRequired": "Un administrateur doit être sélectionné.",
+    "adminAlreadyOwnsOrg": "Cet utilisateur est déjà administrateur d'une autre organisation.",
+    "assignAdminLabel": "Assigner un administrateur",
+    "available": "Disponible",
+    "cancelChange": "Annuler",
+    "changeAdminLabel": "Changer l'administrateur",
+    "currentAdminLabel": "Administrateur actuel",
+    "disabled": "Désactivé",
+    "errorMessage": "Une erreur s'est produite lors de la mise à jour de l'organisation.",
+    "inviteNewAdmin": "Inviter un nouvel admin",
+    "inviteNote": "L'admin actuel restera jusqu'à ce que le nouvel admin accepte l'invitation.",
+    "loading": "Chargement...",
+    "selectExistingUser": "Sélectionner un utilisateur existant",
+    "successMessage": "Organisation mise à jour avec succès.",
+    "successMessageWithInvite": "Organisation mise à jour et invitation envoyée.",
+    "updatingBtn": "Mise à jour...",
+    "adminOf": "Admin · {{org}}"
   },
   "EditTeamSidebar": {
     "editTeam": "Modifier l'équipe",
@@ -1209,7 +1390,17 @@
     "userRequired": "Un utilisateur doit être sélectionné"
   },
   "DeleteTeamSidebar": {
-    "deleteTeamSuccess": "Équipe supprimée avec succès"
+    "deleteTeamSuccess": "Équipe supprimée avec succès",
+    "cancelButton": "Annuler",
+    "cannotUndo": "Cette action est irréversible.",
+    "confirmDel": "Supprimer l'organisation",
+    "confirmWord": "confirmer",
+    "deleteButton": "Supprimer",
+    "deleteTeamError": "Échec de la suppression de l'organisation.",
+    "nameMismatch": "Le nom ne correspond pas.",
+    "textDel": "Vous êtes sur le point de supprimer définitivement cette organisation et toutes ses données.",
+    "toConfirm": "pour continuer.",
+    "typeToConfirm": "Tapez"
   },
   "errors": {
     "accessTypeRequired": "Type d'accès est requis",
@@ -1361,7 +1552,6 @@
     "usersBtn": "Mon Équipe"
   },
   "menu": {
-    "accessRequests": "Demandes d'accès",
     "accounts": "Comptes",
     "All": "Tout",
     "charts": "Graphiques",
@@ -1378,7 +1568,8 @@
     "processChains": "Chaînes de processus",
     "Public": "Publique",
     "settings": "Paramètres",
-    "teamOnly": "Equipe Seulement"
+    "teamOnly": "Equipe Seulement",
+    "accessRequests": "Demandes d'accès"
   },
   "mergeDataProductModal": {
     "cancel": "Annuler",
@@ -1404,71 +1595,6 @@
     "9": "octobre",
     "10": "novembre",
     "11": "décembre"
-  },
-  "accessRequestList": {
-    "title": "Demandes d'accès",
-    "subtitle": "Gérez les demandes d'accès entrantes à vos produits de données et suivez les demandes que vous avez envoyées.",
-    "statCards": {
-      "received": "Reçues",
-      "pendingReview": "En attente de traitement",
-      "sent": "Envoyées",
-      "awaitingResponse": "En attente de réponse"
-    },
-    "tabs": {
-      "received": "Reçues",
-      "sent": "Envoyées"
-    },
-    "table": {
-      "requester": "Demandeur",
-      "dataProduct": "Produit de données",
-      "date": "Date",
-      "status": "Statut",
-      "owner": "Propriétaire"
-    },
-    "emptyState": {
-      "noReceivedRequests": "Aucune demande reçue",
-      "noSentRequests": "Aucune demande envoyée",
-      "receivedDescription": "Les demandes d'accès à vos produits de données apparaîtront ici.",
-      "sentDescription": "Les demandes que vous avez envoyées aux propriétaires d'autres produits de données apparaîtront ici.",
-      "browseDataProducts": "Parcourir les produits de données"
-    },
-    "details": "Détails",
-    "statusPill": {
-      "approved": "Approuvée",
-      "declined": "Refusée",
-      "pending": "En attente",
-      "revoked": "Révoquée"
-    },
-    "modal": {
-      "requestDetails": "Détails de la demande",
-      "requester": "Demandeur",
-      "team": "Équipe",
-      "dataProduct": "Produit de données",
-      "requestDate": "Date de la demande",
-      "accessScope": "Portée de l'accès",
-      "accessScopeTeam": "Équipe",
-      "accessScopeIndividual": "Individuel",
-      "reason": "Motif",
-      "responseNotesOptional": "Notes de réponse (optionnel)",
-      "responseNotes": "Notes de réponse",
-      "responseDate": "Date de réponse",
-      "decline": "Refuser",
-      "approve": "Approuver",
-      "close": "Fermer",
-      "owner": "Propriétaire",
-      "cancelRequest": "Annuler la demande",
-      "destructiveAction": "Action destructive",
-      "cancelConfirmPrefix": "Vous êtes sur le point d'annuler votre demande d'accès pour",
-      "cancelWarning": "Cette action est irréversible. Vous devrez soumettre une nouvelle demande si vous changez d'avis.",
-      "typeConfirmType": "Tapez",
-      "typeConfirmSuffix": "pour confirmer",
-      "goBack": "Retour",
-      "yesCancelIt": "Oui, annuler",
-      "revokeAccess": "Révoquer l'accès",
-      "revokeConfirmPrefix": "Vous êtes sur le point de révoquer l'accès pour",
-      "revokeWarning": "Cela supprimera immédiatement leur accès. Ils devront soumettre une nouvelle demande si l'accès est à nouveau nécessaire.",
-      "yesRevokeIt": "Oui, révoquer"
-    }
   },
   "myAccessRequests": {
     "accessStatus": {
@@ -1501,11 +1627,11 @@
     "requester": "Demandeur",
     "resource": "Ressource",
     "status": "Statut",
+    "title": "Mes demandes d'accès",
     "tabs": {
-      "myRequests": "Mes demandes",
-      "incomingRequests": "Demandes reçues"
-    },
-    "title": "Demandes d'accès"
+      "incomingRequests": "Demandes entrantes",
+      "myRequests": "Mes demandes"
+    }
   },
   "notifications": {
     "allCaughtUp": "Vous êtes à jour !",
@@ -1612,7 +1738,8 @@
     "actions": {
       "addPipeline": "Ajouter un Pipeline de Données",
       "createPipeline": "Créer un Pipeline de Données",
-      "uploadPipeline": "Charger un Pipeline de Données"
+      "uploadPipeline": "Charger un Pipeline de Données",
+      "uploadExternalFiles": "Téléverser des fichiers externes"
     },
     "add": {
       "connection": {
@@ -1858,7 +1985,68 @@
         "newPass": "Nouveau mot de passe",
         "passwordChangeError": "Une erreur est survenue lors du changement de votre mot de passe.",
         "passwordChangeSuccess": "Votre mot de passe a été changé avec succès.",
-        "passwordsDoNotMatch": "Les mots de passe ne correspondent pas"
+        "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
+        "subtitle": "Mettez à jour votre mot de passe régulièrement pour sécuriser votre compte.",
+        "currentPass": "Mot de passe actuel",
+        "currentPassPlaceholder": "Saisissez votre mot de passe actuel",
+        "newPassPlaceholder": "Saisissez votre nouveau mot de passe",
+        "confirmNewPass": "Confirmer le nouveau mot de passe",
+        "confirmPassPlaceholder": "Confirmez votre nouveau mot de passe",
+        "updatePassword": "Mettre à jour le mot de passe"
+      },
+      "title": "Profil",
+      "subtitle": "Gérez les paramètres de votre compte, les informations de votre équipe et les détails de votre organisation.",
+      "personalInfo": "Informations personnelles",
+      "usernameLabel": "Nom d'utilisateur",
+      "usernameCannotChange": "(Ne peut pas être modifié)",
+      "usernameHelp": "Votre nom d'utilisateur ne peut pas être modifié. Contactez le support si vous avez besoin d'aide.",
+      "emailAddress": "Adresse e-mail",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "edit": "Modifier",
+      "teamInfo": "Informations sur l'équipe",
+      "teamName": "Nom de l'équipe",
+      "teamAdmin": "Administrateur d'équipe",
+      "organisation": "Organisation",
+      "organisationName": "Nom de l'organisation",
+      "organisationAdmin": "Administrateur d'organisation",
+      "teamMembers": "Membres de l'équipe",
+      "membersCount": "{{count}} membres",
+      "colMember": "Membre",
+      "colRole": "Rôle",
+      "colStatus": "Statut",
+      "colJoined": "Rejoint le",
+      "showingResults": "Affichage de {{from}} à {{to}} sur {{total}} résultats",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "memberStatus": {
+        "active": "Actif",
+        "pending": "En attente",
+        "inactive": "Inactif"
+      },
+      "roles": {
+        "teamMember": "Membre d'équipe",
+        "teamAdmin": "Administrateur d'équipe",
+        "organisationAdmin": "Administrateur d'organisation",
+        "superAdmin": "Super administrateur"
+      },
+      "verify": {
+        "title": "Vérifiez votre e-mail",
+        "sentTo": "Nous avons envoyé un code de vérification à",
+        "checkInbox": "Vérifiez votre boîte de réception et votre dossier spam pour un code de vérification",
+        "expiresIn": "Ce lien expirera dans",
+        "iHaveCode": "J'ai le code",
+        "enterCode": "Saisissez le code de vérification",
+        "didntReceive": "Vous n'avez pas reçu de code ?",
+        "sendAgain": "Renvoyer",
+        "verifyEmail": "Vérifier l'e-mail",
+        "back": "Retour",
+        "errors": {
+          "enterCode": "Veuillez saisir le code à 6 chiffres",
+          "invalidCode": "Code de vérification invalide ou expiré",
+          "emailInUse": "Cette adresse e-mail est déjà utilisée par un autre compte.",
+          "updateFailed": "Échec de la mise à jour de l'e-mail. Veuillez réessayer."
+        }
       },
       "givenNames": "Prénom ",
       "lastName2": "Nom de famille ",
@@ -1996,7 +2184,15 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
-      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation."
+      "newOrg": "Nouvelle",
+      "orgNameAvailable": "Nom disponible",
+      "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
+      "newTeam": "Nouveau",
+      "teamNameAvailable": "Nom disponible",
+      "teamNamePlaceholder": "Saisir le nom de l'équipe",
+      "createTeamBtn": "Créer l'équipe",
+      "errorTeamExists": "Une équipe portant ce nom existe déjà dans cette organisation.",
+      "errorTeamCreate": "Échec de la création de l'équipe. Veuillez réessayer."
     },
     "successModal": {
       "title": "Invitation envoyée avec succès",
@@ -2190,5 +2386,190 @@
     "ownerRetailBase": "RetailBase",
     "ownerTransCo": "TransCo",
     "ownerDataCo": "DataCo"
+  },
+  "teamsPage": {
+    "title": "Équipes",
+    "subtitle": "Gérez les équipes de votre organisation",
+    "table": {
+      "statusColumn": "Statut",
+      "administratorColumn": "Administrateur",
+      "membersColumn": "Membres",
+      "invitationSentTo": "Invitation envoyée à",
+      "handoverInProgress": "Transfert en cours",
+      "notAssigned": "Non assigné",
+      "noResults": "Aucune équipe ne correspond à vos filtres",
+      "membersCount": "{{count}} utilisateurs"
+    },
+    "status": {
+      "active": "Actif",
+      "awaitingAdmin": "En attente d'admin",
+      "noAdmin": "Sans admin"
+    },
+    "filters": "Filtres",
+    "filterModal": {
+      "title": "Filtres",
+      "teamStatus": "Statut de l'équipe",
+      "active": "Actif",
+      "awaitingAdmin": "En attente d'admin",
+      "noAdmin": "Sans admin",
+      "numberOfMembers": "Nombre de membres",
+      "members0": "0 Membre",
+      "members1to5": "1-5 Membres",
+      "members6to10": "6-10 Membres",
+      "members10plus": "10+ Membres",
+      "reset": "Réinitialiser",
+      "apply": "Appliquer les filtres"
+    },
+    "searchPlaceholder": "Rechercher des équipes par nom...",
+    "createTeamBtn": "Créer une équipe",
+    "emptyState": {
+      "noTeamYet": "Aucune équipe pour l'instant",
+      "description": "Créez votre première équipe pour commencer à gérer les utilisateurs, les équipes et les ressources.",
+      "createBtn": "Créer une équipe"
+    }
+  },
+  "createOrgModal": {
+    "cancelBtn": "Annuler",
+    "createBtn": "Créer",
+    "creatingBtn": "Création en cours...",
+    "emailAlreadyExists": "Cette adresse email est déjà utilisée.",
+    "emailLabel": "Adresse email",
+    "emailRequired": "L'email est requis.",
+    "errorMessage": "Échec de la création de l'organisation.",
+    "inviteAdminLabel": "Inviter un administrateur",
+    "inviteNewAdmin": "Inviter un nouvel admin",
+    "messageLabel": "Message",
+    "messagePlaceholder": "Ajouter un message personnel (facultatif)...",
+    "orgCreatedInviteEmailExists": "Organisation créée. L'adresse email est déjà utilisée.",
+    "orgCreatedInviteFailed": "Organisation créée, mais l'invitation n'a pas pu être envoyée.",
+    "orgCreatedInvitePending": "Organisation créée. Cet email a déjà une invitation en attente.",
+    "orgNameLabel": "Nom de l'organisation",
+    "orgNamePlaceholder": "ex. : Acme Corporation",
+    "subtitle": "Créez une nouvelle organisation et invitez un administrateur.",
+    "successMessage": "Organisation créée avec succès.",
+    "successMessageWithInvite": "Organisation créée et invitation envoyée.",
+    "title": "Créer une organisation"
+  },
+  "createTeamModal": {
+    "backToSelection": "Retour à la sélection",
+    "cancelBtn": "Annuler",
+    "createBtn": "Créer l'équipe",
+    "creating": "Création en cours...",
+    "emailLabel": "Adresse email",
+    "emailPlaceholder": "Entrez l'email de l'admin",
+    "inviteNewAdmin": "Inviter un nouvel admin",
+    "messageLabel": "Message d'invitation",
+    "messagePlaceholder": "Ajouter un message personnel à l'invitation...",
+    "pendingDesc": "L'invitation sera envoyée une fois l'équipe créée.",
+    "pendingTitle": "Activation en attente",
+    "selectAdminLabel": "Sélectionner un administrateur d'équipe",
+    "subtitle": "Configurez une nouvelle équipe avec un administrateur.",
+    "successTitle": "Équipe créée",
+    "teamNameLabel": "Nom de l'équipe",
+    "teamNamePlaceholder": "ex. : Équipe ingénierie",
+    "title": "Créer une équipe",
+    "viewUserBtn": "Voir l'équipe",
+    "inviteAdminLabel": "Inviter un administrateur (Optionnel)",
+    "charCounter": "{{count}}/300 caractères",
+    "successDesc": "L'équipe \"{{name}}\" a été créée avec succès."
+  },
+  "editTeamSidebar": {
+    "adminAlreadyOwnsTeam": "Cet utilisateur est déjà administrateur d'une autre équipe.",
+    "assignAdminLabel": "Assigner un administrateur",
+    "available": "Disponible",
+    "cancelChange": "Annuler",
+    "changeAdminLabel": "Changer l'administrateur",
+    "currentAdminLabel": "Administrateur actuel",
+    "disabled": "Désactivé",
+    "editTeamLabel": "Modifier l'équipe",
+    "editTeamText": "Mettez à jour les détails de l'équipe et assignez un administrateur.",
+    "errorMessage": "Une erreur s'est produite lors de la mise à jour de l'équipe.",
+    "inviteNewAdmin": "Inviter un nouvel admin",
+    "inviteNote": "L'admin actuel restera jusqu'à ce que le nouvel admin accepte l'invitation.",
+    "loading": "Chargement...",
+    "noUsersFound": "Aucun utilisateur trouvé.",
+    "searchUsers": "Rechercher des utilisateurs...",
+    "selectExistingUser": "Sélectionner un utilisateur existant",
+    "selectUser": "Sélectionner un utilisateur",
+    "successMessage": "Équipe mise à jour avec succès.",
+    "successMessageWithInvite": "Équipe mise à jour et invitation envoyée.",
+    "teamName": "Nom de l'équipe",
+    "teamNameExists": "Une équipe avec ce nom existe déjà.",
+    "teamNameMinLength": "Le nom de l'équipe doit comporter au moins 3 caractères.",
+    "teamNameRequired": "Le nom de l'équipe est requis.",
+    "updateBtn": "Mettre à jour",
+    "updatingBtn": "Mise à jour...",
+    "adminOf": "Admin · {{team}}"
+  },
+  "accessRequestList": {
+    "title": "Demandes d'accès",
+    "subtitle": "Gérez les demandes d'accès entrantes à vos produits de données et suivez les demandes que vous avez envoyées.",
+    "statCards": {
+      "received": "Reçues",
+      "pendingReview": "En attente d'examen",
+      "sent": "Envoyées",
+      "awaitingResponse": "En attente de réponse"
+    },
+    "tabs": {
+      "received": "Reçues",
+      "sent": "Envoyées"
+    },
+    "table": {
+      "requester": "Demandeur",
+      "dataProduct": "Produit de données",
+      "date": "Date",
+      "status": "Statut",
+      "owner": "Propriétaire"
+    },
+    "emptyState": {
+      "noReceivedRequests": "Aucune demande reçue",
+      "noSentRequests": "Aucune demande envoyée",
+      "receivedDescription": "Les demandes d'accès à vos produits de données apparaîtront ici.",
+      "sentDescription": "Les demandes que vous avez envoyées à d'autres propriétaires de produits de données apparaîtront ici.",
+      "browseDataProducts": "Parcourir les produits de données"
+    },
+    "details": "Détails",
+    "statusPill": {
+      "approved": "Approuvée",
+      "declined": "Refusée",
+      "pending": "En attente",
+      "revoked": "Révoquée"
+    },
+    "modal": {
+      "requestDetails": "Détails de la demande",
+      "requester": "Demandeur",
+      "team": "Équipe",
+      "dataProduct": "Produit de données",
+      "requestDate": "Date de la demande",
+      "accessScope": "Portée d'accès",
+      "accessScopeTeam": "Équipe",
+      "accessScopeIndividual": "Individuel",
+      "reason": "Motif",
+      "responseNotesOptional": "Notes de réponse (facultatif)",
+      "responseNotes": "Notes de réponse",
+      "responseDate": "Date de réponse",
+      "decline": "Refuser",
+      "approve": "Approuver",
+      "close": "Fermer",
+      "owner": "Propriétaire",
+      "cancelRequest": "Annuler la demande",
+      "destructiveAction": "Action destructive",
+      "cancelConfirmPrefix": "Vous êtes sur le point d'annuler votre demande d'accès pour",
+      "cancelWarning": "Cette action est irréversible. Vous devrez soumettre une nouvelle demande si vous changez d'avis.",
+      "typeConfirmType": "Saisissez",
+      "typeConfirmSuffix": "pour confirmer",
+      "goBack": "Retour",
+      "yesCancelIt": "Oui, annuler",
+      "revokeAccess": "Révoquer l'accès",
+      "revokeConfirmPrefix": "Vous êtes sur le point de révoquer l'accès pour",
+      "revokeWarning": "Cela supprimera immédiatement leur accès. Ils devront soumettre une nouvelle demande si l'accès est de nouveau nécessaire.",
+      "yesRevokeIt": "Oui, révoquer"
+    }
+  },
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "description": "Une erreur inattendue s'est produite lors de l'affichage de cette page. Vous pouvez recharger pour réessayer ou revenir à l'accueil.",
+    "reload": "Recharger",
+    "home": "Aller à l'accueil"
   }
 }

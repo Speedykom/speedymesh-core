@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import MergeDataProductModal from '../../../common/components/DataProductsView/MergeDialog';
+import MergeDataProductModal from '../components/DataProductsView/MergeDialog';
 import { toast, Slide } from 'react-toastify';
 import { useMergePipelineMutation } from '@/modules/pipeline/pipeline';
 import getConfig from 'next/config';

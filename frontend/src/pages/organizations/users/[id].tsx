@@ -1,4 +1,4 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import AddTeamMember from '@/common/components/SuperAdmin/sidebars/add-team-member';
 import EditTeamMember from '@/common/components/SuperAdmin/sidebars/edit-team-member';
 import TeamMemberManagement from '@/common/components/SuperAdmin/team-member-management';
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter } from 'next/router';
 import { useListMemberQuery } from '@/modules/admin/admin';
 import { ArrowLeft, Users, Building, Activity } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 function TeamDetailsPage() {
   const { t } = useTranslation();
@@ -52,7 +52,7 @@ function TeamDetailsPage() {
     <Layout>
       <TopBar route="" />
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.addMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
@@ -66,7 +66,7 @@ function TeamDetailsPage() {
       </div>
 
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.editTeamMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
@@ -84,7 +84,7 @@ function TeamDetailsPage() {
               editTeamMember: false,
             }))
           }
-          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[10000] transition-opacity duration-300"
         />
       )}
 

@@ -196,6 +196,7 @@ function ViewDetailsButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
+      data-testid="ar-details"
       className="flex items-center gap-[6px] text-[14px] text-[#6a7282] hover:text-[#374151] transition-colors"
     >
       <Eye size={15} />
@@ -259,7 +260,7 @@ function RequestDetailModal({
     <Transition show={!!request} as={Fragment}>
       <Dialog
         as="div"
-        className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+        className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
         onClose={handleClose}
       >
         <Transition.Child
@@ -403,6 +404,7 @@ function RequestDetailModal({
                       <button
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'DENIED', notes)}
+                        data-testid="ar-deny"
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 text-sm font-semibold border border-red-200 hover:bg-red-100 disabled:opacity-50 transition-colors"
                       >
                         <X className="w-4 h-4" /> {t('accessRequestList.modal.decline')}
@@ -410,6 +412,7 @@ function RequestDetailModal({
                       <button
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'APPROVED', notes)}
+                        data-testid="ar-approve"
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#56a09a] text-white text-sm font-semibold hover:bg-[#4a8f89] disabled:opacity-50 transition-colors"
                       >
                         <Check className="w-4 h-4" /> {t('accessRequestList.modal.approve')}
@@ -554,7 +557,7 @@ function SentRequestDetailModal({
     <Transition show={!!request} as={Fragment}>
       <Dialog
         as="div"
-        className="fixed inset-0 z-[600] flex items-center justify-center p-4"
+        className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
         onClose={handleClose}
       >
         <Transition.Child

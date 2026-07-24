@@ -40,6 +40,8 @@ urlpatterns = [
     ),  # Reset password and verify reset password token
     path("auth/me", auth_view.Authorization.as_view()),  # get my details
     path("auth/logout", auth_view.Logout.as_view()),  # logout
+    path("auth/email/send-otp", auth_view.EmailOTPSendAPI.as_view()),  # send email verification OTP
+    path("auth/email/verify-otp", auth_view.EmailOTPVerifyAPI.as_view()),  # verify email OTP
 
     # ---------------------- User Management Endpoints --------------------------
     path("account/user", views.UserListView.as_view()),  # Create User

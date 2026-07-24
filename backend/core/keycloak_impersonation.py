@@ -29,13 +29,14 @@ class KeycloakImpersonationMiddleware:
             oid.logout(session)
         _thread_locals.keycloak_sessions = []
 
-def get_auth_token ():
+def get_auth_token(requested_subject=None):
     keycloak = get_keycloak_openid()
+    subject = requested_subject or get_current_user_name()
     tokens = keycloak.token(
         grant_type=["urn:ietf:params:oauth:grant-type:token-exchange"],
-        client_id=os.getenv("APP_CLIENT_ID"),
-        client_secret=os.getenv("APP_SECRET_KEY"),
-        requested_subject=get_current_user_name(),
+        client_id=os.getenv("APP_CLIENT_ID") or os.getenv("CLIENT_ID"),
+        client_secret=os.getenv("CLIENT_SECRET") or os.getenv("APP_SECRET_KEY"),
+        requested_subject=subject,
         requested_token_type="urn:ietf:params:oauth:token-type:refresh_token"
     )
     sessions = getattr(_thread_locals, "keycloak_sessions", [])

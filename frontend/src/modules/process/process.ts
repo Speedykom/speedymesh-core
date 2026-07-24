@@ -4,6 +4,7 @@ import {
   DagDetails,
   DagDetailsResponse,
   DagRunsResponse,
+  DagRunsRequest,
   DagPipelineResponse,
   DagPipelineRequest,
   DagRunTasksResponse,
@@ -67,8 +68,15 @@ export const processApi = createApi({
       }),
       invalidatesTags: ['process'],
     }),
-    getProcessHistoryById: builder.query<DagRunsResponse, string>({
-      query: (dag_id) => `/process/${dag_id}/dagRuns`,
+    getProcessHistoryById: builder.query<DagRunsResponse, DagRunsRequest>({
+      query: ({ dag_id, limit = 5, offset = 0, state }) => ({
+        url: `/process/${dag_id}/dagRuns`,
+        params: {
+          limit,
+          offset,
+          ...(state ? { state } : {}),
+        },
+      }),
       providesTags: ['process'],
     }),
     getProcessHistoryTasksbyId: builder.query<
@@ -82,6 +90,13 @@ export const processApi = createApi({
       query: (dag_id) => ({
         url: `/process/${dag_id}/dagRuns`,
         method: 'POST',
+      }),
+      invalidatesTags: ['process'],
+    }),
+    cancelProcessRun: builder.mutation<void, { dag_id: string; dag_run_id: string }>({
+      query: ({ dag_id, dag_run_id }) => ({
+        url: `/process/${dag_id}/dagRuns/${dag_run_id}`,
+        method: 'PATCH',
       }),
       invalidatesTags: ['process'],
     }),
@@ -108,5 +123,6 @@ export const {
   useGetProcessHistoryByIdQuery,
   useGetProcessHistoryTasksbyIdQuery,
   useRunProcessByIdMutation,
+  useCancelProcessRunMutation,
   useGetTaskLogQuery,
 } = processApi;

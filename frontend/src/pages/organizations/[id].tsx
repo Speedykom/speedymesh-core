@@ -1,11 +1,11 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
 import { useGetOrganizationQuery } from '@/modules/admin/admin';
 import { Card } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Users, Building, Activity } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();

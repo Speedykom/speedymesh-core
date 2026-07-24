@@ -33,7 +33,7 @@ import { Plus, Filter, TagIcon, Loader2, CheckCircle } from 'lucide-react';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
-import { useSearch } from '@/common/context/SearchContext';
+import { useSearch } from '@/common/contexts/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   DataProduct,
@@ -342,7 +342,7 @@ export default function DataProductList() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[10000] flex items-center justify-center"
           >
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
@@ -430,6 +430,7 @@ export default function DataProductList() {
                 <button
                   onClick={openSidebar}
                   disabled={isCreatingProduct}
+                  data-testid="dp-open-add"
                   className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">

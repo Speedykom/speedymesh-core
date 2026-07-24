@@ -53,6 +53,10 @@ export interface OrganizationResponse {
     attributes: any;
     id: string;
     name: string;
+    pending_invitation?: {
+      email: string;
+    };
+    member_count?: number;
   }[];
 }
 
@@ -78,7 +82,7 @@ export interface OrganizationUpdateApiResponse {
 
 export interface CreateTeamRequest {
   team_name: string;
-  team_admin_id: string;
+  team_admin_id?: string;
   organization_name: string;
 }
 
@@ -146,6 +150,15 @@ export interface TeamMemberResponse {
       name: string;
     }[];
   }[];
+  // The parent organisation's admin, resolved server-side so team admins can
+  // display it without the super_admin-only /organizations/{id}/ endpoint.
+  organization_admin?: {
+    id: string;
+    username: string;
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+  } | null;
 }
 
 export interface createMemberBody {
@@ -159,6 +172,7 @@ export interface createMemberBody {
 }
 
 export interface TeamsOfOrganizationAdminResponse {
+  organization_name: string;
   user: {
     id: string;
     username: string;
@@ -297,6 +311,7 @@ export interface InvitationItem {
   invited_email: string;
   invited_role: string;
   inviter_role: string;
+  target_id: string | null;
   status: 'pending' | 'accepted' | 'expired' | 'cancelled';
   created_at: string;
   expires_at: string;

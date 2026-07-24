@@ -1,6 +1,5 @@
 import os
 import requests
-from requests.auth import HTTPBasicAuth
 import json
 import logging
 from rest_framework.response import Response
@@ -20,32 +19,6 @@ class SupersetAPI(APIView):
         return headers
 
 logger = logging.getLogger(__name__)
-
-def delete_druid_datasource(datasource_name):
-    """Delete Druid datasource"""
-    try:
-        druid_url = f"{os.getenv('DRUID_URL')}/druid/coordinator/v1/datasources/{datasource_name}"
-        response = requests.delete(
-            druid_url,
-            auth=HTTPBasicAuth("admin", os.getenv("DRUID_ADMIN_PASSWORD"))
-        )
-
-        if response.status_code in (200, 202):
-            return True, None
-        error_msg = response.json().get('error', response.text)
-        if response.status_code == 404:
-            return False, f"Datasource not found: {datasource_name}"
-
-        return False, f"Druid API error ({response.status_code}): {error_msg}"
-
-    except requests.exceptions.RequestException as e:
-        error_msg = f"Connection error: {str(e)}"
-        if e.response is not None:
-            error_msg += f" | Response: {e.response.text}"
-        return False, error_msg
-
-    except Exception as e:
-        return False, f"Unexpected error: {str(e)}"
 
 def delete_superset_dataset(dataset_name):
     """Delete Superset dataset and related charts/dashboard components"""

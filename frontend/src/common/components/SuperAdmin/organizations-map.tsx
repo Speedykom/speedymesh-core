@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import AgreementEdge from './AgreementEdge';
 import AgreementDialog from './AgreementDialog';
 import { useCallback, useMemo, useState } from 'react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 interface Organization {
   id: string;
@@ -279,29 +280,12 @@ export default function OrganizationsMap() {
         </div>
 
         <div className="flex flex-col space-y-2 md:flex-row md:items-center md:gap-2 md:space-y-0">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder={t('OrgMap.searchPlaceholder')}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8 pr-4 py-1 border border-gray-300 rounded-md text-sm w-full md:w-64 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
-            <svg
-              className="absolute left-2.5 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-          </div>
+          <SearchInput
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder={t('OrgMap.searchPlaceholder')}
+            className="md:w-64 md:flex-none"
+          />
           {selectedOrg && (
             <button
               className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-100 w-full md:w-auto"

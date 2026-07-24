@@ -20,6 +20,7 @@ import DeleteTeamModal from './delete-team';
 import { useState, useEffect } from 'react';
 import CreateTeamModal from './sidebars/add-team';
 import EditTeam from './sidebars/edit-team';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 type TeamRow = OrganizationResponse['teams'][number];
 
@@ -581,19 +582,11 @@ export default function TeamManagement({
       {/* Toolbar */}
       {teams.length > 0 && (
         <div className="flex items-center gap-3 mb-4">
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('teamsPage.searchPlaceholder')}
-              className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-            />
-          </div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={t('teamsPage.searchPlaceholder')}
+          />
           <button
             onClick={() => setCreateModalOpen(true)}
             className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"

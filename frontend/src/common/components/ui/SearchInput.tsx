@@ -1,0 +1,76 @@
+import { Loader2, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useDebounce } from '@/common/hooks/use-debounce';
+
+interface SearchInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  debounceMs?: number;
+  minChars?: number;
+  showClearButton?: boolean;
+  isLoading?: boolean;
+  'data-testid'?: string;
+  className?: string;
+}
+
+export function SearchInput({
+  value,
+  onChange,
+  placeholder,
+  debounceMs = 300,
+  minChars = 0,
+  showClearButton = true,
+  isLoading = false,
+  className = '',
+  ...rest
+}: SearchInputProps) {
+  const [inputValue, setInputValue] = useState(value);
+  const debouncedValue = useDebounce(inputValue, debounceMs);
+
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    if (debouncedValue.length >= minChars) {
+      onChange(debouncedValue);
+    } else if (debouncedValue.length === 0) {
+      onChange('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedValue, minChars]);
+
+  const handleClear = () => {
+    setInputValue('');
+    onChange('');
+  };
+
+  return (
+    <div className={`relative flex-1 ${className}`}>
+      {isLoading ? (
+        <Loader2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 animate-spin" />
+      ) : (
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+      )}
+      <input
+        type="text"
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        placeholder={placeholder}
+        data-testid={rest['data-testid']}
+        className="w-full h-10 pl-10 pr-9 rounded-lg border border-gray-200 text-sm text-gray-900 placeholder-gray-400 bg-white outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors shadow-sm"
+      />
+      {showClearButton && inputValue && (
+        <button
+          type="button"
+          onClick={handleClear}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+          aria-label="Clear search"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}

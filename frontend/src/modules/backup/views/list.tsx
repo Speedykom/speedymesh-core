@@ -18,6 +18,7 @@ import { DagDetailsResponse } from '../interface';
 import { useTranslation } from 'react-i18next';
 import BackupCard from '../components/BackupCard';
 import { toast } from 'react-toastify';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 export default function BackupList() {
   const { t } = useTranslation();
@@ -123,13 +124,13 @@ export default function BackupList() {
           </p>
         </div>
       </div>
-      <input
-        type="text"
-        placeholder={t('backups.searchForBackups')}
-        className="w-full border border-gray-300 rounded-md p-2 mt-3"
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-      />
+      <div className="mt-3">
+        <SearchInput
+          value={searchInput}
+          onChange={setSearchInput}
+          placeholder={t('backups.searchForBackups')}
+        />
+      </div>
       <div className="mt-3 flex justify-end items-center">
         <label htmlFor="switch" className="mr-2 text-gray-600">
           {t('backups.ShowDisabledBackups')}

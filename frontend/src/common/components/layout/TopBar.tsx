@@ -8,7 +8,6 @@ import {
   ChevronDownIcon,
   ArrowLeftOnRectangleIcon,
   EnvelopeIcon,
-  MagnifyingGlassIcon,
 } from '@heroicons/react/24/solid';
 import { Menu, Transition } from '@headlessui/react';
 import Link from 'next/link';
@@ -36,6 +35,7 @@ import { store } from '@/common/redux/store';
 import Image from 'next/image';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
 import { useSearch } from '@/common/contexts/SearchContext';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 interface LanguageOption {
   code: string;
@@ -96,8 +96,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
     },
     pipelines: {
       title: t('topbar.dataPipelines'),
-      hasSearch: true,
-      searchPlaceholder: t('topbar.searchDataPipelines'),
+      hasSearch: false,
+      searchPlaceholder: '',
     },
     users: {
       title: t('topbar.appAccounts'),
@@ -111,8 +111,8 @@ export default function TopBar({ route = '' }: TopBarProps) {
     },
     'data-contracts': {
       title: t('topbar.dataContracts'),
-      hasSearch: true,
-      searchPlaceholder: t('topbar.searchDataContracts'),
+      hasSearch: false,
+      searchPlaceholder: '',
     },
     dashboards: {
       title: t('topbar.supersetDashboards'),
@@ -400,18 +400,14 @@ export default function TopBar({ route = '' }: TopBarProps) {
         {currentConfig.hasSearch && (
           <div className="flex-1 max-w-md mx-4 lg:mx-8">
             <form onSubmit={handleSearchSubmit} className="relative">
-              <div className="relative">
-                <MagnifyingGlassIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                {/* Stable identifier for the search input. */}
-                <input
-                  type="text"
-                  data-testid="global-search-input"
-                  placeholder={currentConfig.searchPlaceholder}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm bg-gray-50 hover:bg-white transition-all duration-200 shadow-sm"
-                />
-              </div>
+              {/* Stable identifier for the search input. */}
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={currentConfig.searchPlaceholder}
+                debounceMs={0}
+                data-testid="global-search-input"
+              />
             </form>
           </div>
         )}

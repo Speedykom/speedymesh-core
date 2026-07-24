@@ -5,12 +5,11 @@ import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { useDebounce } from 'use-debounce';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import {
   LayoutDashboard,
-  Search,
-  X,
   ArrowUpDown,
   ChevronDown,
 } from 'lucide-react';
@@ -21,7 +20,7 @@ type SortOption = 'default' | 'title_asc' | 'title_desc';
 export const DashboardList = () => {
   const { t } = useTranslation();
   const { publicRuntimeConfig } = getConfig();
-  const { searchQuery } = useSearch();
+  const { searchQuery, setSearchQuery } = useSearch();
   const [debouncedSearch] = useDebounce(searchQuery, 500);
   const { data, isFetching } = useGetDashboardsQuery(debouncedSearch);
 
@@ -30,7 +29,6 @@ export const DashboardList = () => {
   const [favoriteStatuses, setFavoriteStatuses] = useState<
     Record<string, boolean>
   >({});
-  const [localSearch, setLocalSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [sortOpen, setSortOpen] = useState(false);
@@ -45,13 +43,6 @@ export const DashboardList = () => {
   const filteredDashboards = useMemo(() => {
     if (!data?.result) return [];
     let results: any[] = [...data.result];
-
-    if (localSearch.trim()) {
-      const q = localSearch.toLowerCase();
-      results = results.filter((d) =>
-        d.dashboard_title?.toLowerCase().includes(q)
-      );
-    }
 
     if (statusFilter === 'published') results = results.filter((d) => d.published);
     else if (statusFilter === 'draft') results = results.filter((d) => !d.published);
@@ -78,7 +69,6 @@ export const DashboardList = () => {
     return results;
   }, [
     data?.result,
-    localSearch,
     statusFilter,
     showOnlyFavorites,
     favoriteStatuses,
@@ -86,13 +76,13 @@ export const DashboardList = () => {
   ]);
 
   const hasActiveFilters =
-    !!localSearch || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
+    !!searchQuery || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
 
   const hasRawData = (data?.result?.length ?? 0) > 0;
   const hasNoDataAtAll = !isFetching && !hasRawData;
 
   const clearAll = () => {
-    setLocalSearch('');
+    setSearchQuery('');
     setStatusFilter('all');
     setShowOnlyFavorites(false);
     setSortBy('default');
@@ -177,24 +167,14 @@ export const DashboardList = () => {
       {/* ── Filter bar ── */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Search input */}
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('dashboardFeature.searchPlaceholder')}
-            className="w-full h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-colors"
-          />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t('dashboardFeature.searchPlaceholder')}
+          debounceMs={0}
+          isLoading={isFetching}
+          className="min-w-[200px] max-w-[320px]"
+        />
 
         {/* Status tabs */}
         <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
@@ -306,9 +286,9 @@ export const DashboardList = () => {
             >
               {showOnlyFavorites
                 ? t('dashboardFeature.noFavoriteDashboardsFound')
-                : localSearch
+                : searchQuery
                   ? t('dashboardFeature.noSearchResults', {
-                      query: localSearch,
+                      query: searchQuery,
                     })
                   : t('dashboardFeature.noDashboardsFound')}
             </h3>

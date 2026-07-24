@@ -14,13 +14,12 @@ import {
   Hash,
   Table2,
   Activity,
-  Search,
-  X,
   ArrowUpDown,
 } from 'lucide-react';
 
 import { useGetChartsQuery } from '../superset';
 import { useSearch } from '@/common/contexts/SearchContext';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 type ChartItem = {
   id: number;
@@ -300,11 +299,10 @@ type ChartSortOption = 'default' | 'title_asc' | 'title_desc';
 
 const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   const { t } = useTranslation();
-  const { searchQuery } = useSearch();
+  const { searchQuery, setSearchQuery } = useSearch();
   const { data, isFetching } = useGetChartsQuery(searchQuery);
   const { publicRuntimeConfig } = getConfig();
 
-  const [localSearch, setLocalSearch] = useState('');
   const [vizTypeFilter, setVizTypeFilter] = useState('all');
   const [sortBy, setSortBy] = useState<ChartSortOption>('default');
   const [sortOpen, setSortOpen] = useState(false);
@@ -331,11 +329,6 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       });
     }
 
-    if (localSearch.trim()) {
-      const q = localSearch.toLowerCase();
-      charts = charts.filter((c) => c.slice_name.toLowerCase().includes(q));
-    }
-
     if (vizTypeFilter !== 'all') {
       charts = charts.filter(
         (c) => getChartCategory(c.viz_type) === vizTypeFilter
@@ -360,16 +353,15 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   }, [
     data,
     filterByDagId,
-    localSearch,
     vizTypeFilter,
     sortBy,
   ]);
 
   const hasActiveFilters =
-    !!localSearch || vizTypeFilter !== 'all' || sortBy !== 'default';
+    !!searchQuery || vizTypeFilter !== 'all' || sortBy !== 'default';
 
   const clearAll = () => {
-    setLocalSearch('');
+    setSearchQuery('');
     setVizTypeFilter('all');
     setSortBy('default');
   };
@@ -453,24 +445,13 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
       {/* ── Filter bar ── */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Search */}
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('charts.searchPlaceholder')}
-            className="w-full h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-400 transition-colors"
-          />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t('charts.searchPlaceholder')}
+          isLoading={isFetching}
+          className="min-w-[200px] max-w-[320px]"
+        />
 
         {/* Chart type tabs */}
         {vizCategories.length > 1 && (
@@ -576,8 +557,8 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
               className="text-[24px] font-semibold text-gray-900 mb-3"
               style={{ letterSpacing: '-0.4px' }}
             >
-              {localSearch
-                ? t('charts.noSearchResults', { query: localSearch })
+              {searchQuery
+                ? t('charts.noSearchResults', { query: searchQuery })
                 : filterByDagId
                   ? t('charts.noChartsForDag')
                   : t('charts.noChartsAvailable')}

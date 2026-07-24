@@ -7,6 +7,7 @@ import { AddDataContract } from './add';
 import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 
 const PAGE_SIZE = 6;
@@ -14,7 +15,6 @@ type Tab = 'mine' | 'shared';
 
 export default function DataContractsList() {
   const { searchQuery, setSearchQuery } = useSearch();
-  const [localSearch, setLocalSearch] = useState(searchQuery);
   const [addComponent, setAddComponent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState<Tab>('mine');
@@ -23,8 +23,7 @@ export default function DataContractsList() {
 
   useEffect(() => {
     setCurrentPage(1);
-    setSearchQuery(localSearch);
-  }, [localSearch, setSearchQuery]);
+  }, [searchQuery]);
 
   // @ts-ignore
   const { data, isLoading } = useListDataContractsQuery({
@@ -84,18 +83,18 @@ export default function DataContractsList() {
         <Search className="w-7 h-7 text-gray-400" />
       </div>
       <p className="text-[18px] font-bold text-[#0B0B0B] mb-1">
-        {localSearch
-          ? t('dataContract.noSearchResults', { searchQuery: localSearch })
+        {searchQuery
+          ? t('dataContract.noSearchResults', { searchQuery })
           : t('dataContract.noContractsFoundMessage')}
       </p>
       <p className="text-[14px] text-[#717171] mb-6">
-        {localSearch
+        {searchQuery
           ? t('dataContract.tryDifferentSearch')
           : activeTab === 'mine'
             ? t('dataContract.getStartedCreating')
             : t('dataContract.noSharedContracts') || 'No shared contracts yet.'}
       </p>
-      {!localSearch && activeTab === 'mine' && (
+      {!searchQuery && activeTab === 'mine' && (
         <button
           onClick={() => setAddComponent(true)}
           className="flex items-center gap-2 h-[42px] px-4 bg-[#56A09A] text-white text-[14px] font-medium rounded-[8px] hover:bg-[#4a908a] transition-colors"
@@ -123,19 +122,14 @@ export default function DataContractsList() {
 
       {/* ── Search bar + Create button (same row) ── */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
-          <input
-            type="text"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={
-              t('dataContract.searchPlaceholder') ||
-              'Search for data contracts by name'
-            }
-            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
-          />
-        </div>
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={
+            t('dataContract.searchPlaceholder') ||
+            'Search for data contracts by name'
+          }
+        />
 
         <button
           onClick={() => setAddComponent(true)}

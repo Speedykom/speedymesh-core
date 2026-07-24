@@ -1,10 +1,11 @@
 import { useListOrganizationsQuery, useListInvitationsQuery } from '@/modules/admin/admin';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit3, Trash2, Building2, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Plus, Edit3, Trash2, Building2, SlidersHorizontal, X } from 'lucide-react';
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 type StatusFilter = 'all' | 'active' | 'pending' | 'draft';
 type TeamsFilter = 'all' | '0' | '1-5' | '6+';
@@ -135,16 +136,11 @@ export default function OrganizationList() {
 
           {/* ── Search & Filter bar ── */}
           <div className="flex items-center gap-3 px-5 py-4 border-b border-[#e5e7eb]">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[16px] h-[16px] text-[#9ca3af]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('adminsManagement.searchPlaceholder')}
-                className="w-full h-[40px] pl-9 pr-4 rounded-[10px] border border-[#e5e7eb] text-[14px] text-[#111827] placeholder-[#9ca3af] bg-white outline-none focus:border-[#56a09a] focus:ring-1 focus:ring-[#56a09a] transition-colors"
-              />
-            </div>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder={t('adminsManagement.searchPlaceholder')}
+            />
             <div className="relative" ref={filterRef}>
               <button
                 onClick={() => setFilterOpen((v) => !v)}

@@ -20,10 +20,8 @@ import { EnableUserModal } from './EnableUserModal';
 import { Dialog } from '@headlessui/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Search,
   Filter,
   ChevronDown,
-  X,
   Users,
   Activity,
   Crown,
@@ -36,6 +34,7 @@ import {
   Trash2,
   UserX,
 } from 'lucide-react';
+import { SearchInput } from '@/common/components/ui/SearchInput';
 
 const mightBeActiveAdmin = (user: { realm_role?: string[] }): boolean => {
   if (!user.realm_role || !Array.isArray(user.realm_role)) return false;
@@ -67,15 +66,6 @@ const getStatusIcon = (enabled: boolean) =>
     <XCircle className="h-4 w-4 text-red-600" />
   );
 
-const useDebounce = (value: string, delay: number) => {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-};
-
 export const UserList = () => {
   const { t } = useTranslation();
   const [sidebar, setSidebar] = useState(false);
@@ -90,16 +80,14 @@ export const UserList = () => {
   const [selectedUserType, setSelectedUserType] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
-  const debouncedSearchQuery = useDebounce(searchQuery, 300);
-
   const queryParams = useMemo(() => {
     const params: { search?: string; role?: string } = {};
 
-    if (debouncedSearchQuery.trim())
-      params.search = debouncedSearchQuery.trim();
+    if (searchQuery.trim())
+      params.search = searchQuery.trim();
     if (selectedUserType !== 'all') params.role = selectedUserType;
     return params;
-  }, [debouncedSearchQuery, selectedUserType]);
+  }, [searchQuery, selectedUserType]);
 
   const { data, refetch, isLoading, isFetching } =
     useListAccountsQuery(queryParams);
@@ -173,7 +161,7 @@ export const UserList = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearchQuery, selectedUserType, selectedStatus]);
+  }, [searchQuery, selectedUserType, selectedStatus]);
 
   const handleDisableClick = (userId: string) => {
     setSelectedUserId(userId);
@@ -203,7 +191,7 @@ export const UserList = () => {
     setSearchQuery('');
   };
 
-  const isSearching = isFetching && debouncedSearchQuery !== searchQuery;
+  const isSearching = isFetching;
 
   return (
     <div>
@@ -242,50 +230,13 @@ export const UserList = () => {
               whileFocus={{ scale: 1.02 }}
               transition={{ duration: 0.2 }}
             >
-              <div className="relative">
-                <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                  <AnimatePresence mode="wait">
-                    {isSearching ? (
-                      <motion.div
-                        key="loading"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="search"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <Search className="h-4 w-4 text-gray-400" />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <input
-                  type="text"
-                  placeholder={t('usersView.searchPlaceholder')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-sm"
-                />
-                {searchQuery && (
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                  >
-                    <X className="h-4 w-4" />
-                  </motion.button>
-                )}
-              </div>
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={t('usersView.searchPlaceholder')}
+                debounceMs={300}
+                isLoading={isSearching}
+              />
             </motion.div>
 
             <motion.button

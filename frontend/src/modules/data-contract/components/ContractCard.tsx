@@ -173,7 +173,7 @@ export default function ContractCard({
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-[10000] overflow-y-auto"
           onClose={closeDelete}
         >
           <div className="min-h-screen px-4 flex items-center justify-center">

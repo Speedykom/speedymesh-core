@@ -147,16 +147,6 @@ class DashboardMonthlyStatsView(APIView):
         })
 
 
-SUPER_ADMIN_RELEVANT_TYPES = [
-    'ORGANIZATION_CREATED',
-    'USER_INVITED',
-    'INVITATION_ACCEPTED',
-    'USER_DISABLED',
-    'USER_ENABLED',
-    'USER_DELETED',
-]
-
-
 class DashboardRecentActivityView(APIView):
     permission_classes = [IsSuperAdmin]
 
@@ -166,11 +156,7 @@ class DashboardRecentActivityView(APIView):
         except (ValueError, TypeError):
             limit = 8
 
-        logs = list(
-            AuditLog.objects
-            .filter(event_type__in=SUPER_ADMIN_RELEVANT_TYPES)
-            .order_by('-timestamp')[:limit]
-        )
+        logs = list(AuditLog.objects.order_by('-timestamp')[:limit])
 
         user_profiles = {}
         unique_ids = {str(log.user_id) for log in logs}
@@ -198,10 +184,8 @@ class DashboardRecentActivityView(APIView):
 
             meta = log.metadata or {}
             resource_name = (
-                meta.get('organization_name')
-                or meta.get('invited_email')
-                or meta.get('target_user_email')
-                or meta.get('data_product_name')
+                meta.get('data_product_name')
+                or meta.get('organization_name')
                 or meta.get('pipeline_name')
                 or meta.get('resource_name')
                 or meta.get('email')

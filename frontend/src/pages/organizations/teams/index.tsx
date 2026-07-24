@@ -2,7 +2,6 @@ import Layout from '@/common/components/layout/Layout';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
 import { useGetTeamsOfOrganizationAdminQuery } from '@/modules/admin/admin';
 import { useTranslation } from 'react-i18next';
-import { Users, Building, Activity } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 
 export default function OrganizationDetails() {

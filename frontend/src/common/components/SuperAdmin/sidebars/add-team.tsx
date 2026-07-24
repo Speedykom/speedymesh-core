@@ -55,7 +55,6 @@ export default function CreateTeamModal({
   }, [isOpen, reset]);
 
   async function onSubmit(data: any) {
-
     if (!organization_name) {
       toast.error(t('addTeamSidebar.errors.unexpectedError'));
       return;
@@ -72,7 +71,10 @@ export default function CreateTeamModal({
       newTeamId = result?.created_group?.id ?? '';
     } catch (err: any) {
       const msg = err?.data?.error || '';
-      if (msg.includes('Sibling group named') || msg.includes('already exists')) {
+      if (
+        msg.includes('Sibling group named') ||
+        msg.includes('already exists')
+      ) {
         reset();
         toast.error(t('addTeamSidebar.errors.teamNameAlreadyExists'));
       } else {

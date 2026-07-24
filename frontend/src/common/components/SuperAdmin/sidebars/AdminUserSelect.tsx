@@ -65,7 +65,8 @@ export default function AdminUserSelect({
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
 
-  const isAssigned = (u: AdminUser) => !!(u.team?.id && u.team.id !== excludeTeamId);
+  const isAssigned = (u: AdminUser) =>
+    !!(u.team?.id && u.team.id !== excludeTeamId);
 
   const filteredUsers = useMemo(() => {
     const q = query.toLowerCase();

@@ -14,12 +14,10 @@ export default function DeleteTeamModal({
   setIsOpen,
   teamId,
   orgId,
-  orgName,
 }: {
   isOpen: boolean;
   teamId: string | null;
   orgId: string | null;
-  orgName?: string;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const { t } = useTranslation();
@@ -139,7 +137,6 @@ export default function DeleteTeamModal({
                   {t('DeleteTeamSidebar.deleteButton')}
                 </button>
               </div>
-
             </div>
           </Transition.Child>
         </div>

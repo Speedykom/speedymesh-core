@@ -2249,6 +2249,8 @@
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
       "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "newOrg": "New",
+      "orgNameAvailable": "Name available",
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
@@ -2564,5 +2566,11 @@
     "updateBtn": "Update",
     "updatingBtn": "Updating...",
     "adminOf": "Admin · {{team}}"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred while rendering this page. You can reload to try again or go back to the home page.",
+    "reload": "Reload",
+    "home": "Go to home"
   }
 }

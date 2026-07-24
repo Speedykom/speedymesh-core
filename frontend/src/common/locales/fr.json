@@ -2184,6 +2184,8 @@
       "creatingOrg": "Création en cours...",
       "errorOrgExists": "Une organisation portant ce nom existe déjà.",
       "errorOrgCreate": "Échec de la création de l'organisation. Veuillez réessayer.",
+      "newOrg": "Nouvelle",
+      "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
       "newTeam": "Nouveau",
       "teamNameAvailable": "Nom disponible",
@@ -2563,5 +2565,11 @@
       "revokeWarning": "Cela supprimera immédiatement leur accès. Ils devront soumettre une nouvelle demande si l'accès est de nouveau nécessaire.",
       "yesRevokeIt": "Oui, révoquer"
     }
+  },
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "description": "Une erreur inattendue s'est produite lors de l'affichage de cette page. Vous pouvez recharger pour réessayer ou revenir à l'accueil.",
+    "reload": "Recharger",
+    "home": "Aller à l'accueil"
   }
 }

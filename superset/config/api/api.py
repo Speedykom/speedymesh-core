@@ -32,14 +32,14 @@ def ensure_base_perms(role: Role) -> None:
 @api_bp.route("/grant-dataset-access", methods=["POST"])
 def grant_dataset_access():
     """
-    Grant a role access to a Druid datasource.
+    Grant a role access to a dataset.
     """
     try:
         data = request.get_json()
         role_name = data.get("role_name")
         dataset_name = data.get("dataset_name")
         dataset_id = data.get("dataset_id")
-        cluster_name = data.get("cluster_name", "Apache Druid")
+        cluster_name = data.get("cluster_name", "SpeedyMesh ClickHouse")
         if not role_name or not dataset_id:
             return jsonify({"error": "role_name and dataset_id required"}), 400
 

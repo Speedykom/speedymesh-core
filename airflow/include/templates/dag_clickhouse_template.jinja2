@@ -247,7 +247,7 @@ class SupersetOperator(BaseOperator):
         return db_id
 
 
-with DAG("{{dag_id}}", dag_display_name="{{dag_display_name}}", default_args=default_args, start_date=datetime({{date}}), schedule_interval="{{schedule_interval}}", description="{{description}}", catchup=False, is_paused_upon_creation=False) as dag:
+with DAG("{{dag_id}}", dag_display_name="{{dag_display_name}}", default_args=default_args, start_date=datetime({{date}}), schedule_interval={% if schedule_interval and schedule_interval|string|lower not in ["none", ""] %}"{{schedule_interval}}"{% else %}None{% endif %}, description="{{description}}", catchup=False, is_paused_upon_creation=False) as dag:
 
     task_logger.debug('Setting up components of DAG')
 

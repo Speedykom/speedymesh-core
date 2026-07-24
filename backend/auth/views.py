@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 class KeycloakTokenAPI(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
     """
     endpoint for generating bearer token based on username and password
     """
@@ -116,6 +117,7 @@ class KeycloakTokenAPI(APIView):
 
 class LoginAPI(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary="Login — get Keycloak Bearer token",
@@ -330,6 +332,7 @@ class Logout (APIView):
 
 class KeyCloakLoginAPI(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
     
     """
     API for authenticating with Keycloak (exchange code for token)

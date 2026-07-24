@@ -240,18 +240,43 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         #'rest_framework.permissions.IsAuthenticated'
     ),
+    # Keycloak-aware throttles: our bearer tokens never populate request.user,
+    # so the stock throttles would key every token request off the client IP
+    # (all users behind one NAT sharing a bucket). These key off the verified
+    # token subject instead, IP only for genuinely anonymous callers. See
+    # core/throttling.py and SPEED-659.
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
+        "core.throttling.KeycloakAnonRateThrottle",
+        "core.throttling.KeycloakUserRateThrottle",
+        "core.throttling.KeycloakScopedRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "1000/day", "user": "150/sec"},
+    # Rate limits are a server-side brake against request storms / retry loops.
+    # The previous default (user: 150/sec ≈ 13M req/day) was effectively no
+    # limit. The user rate is a generous ceiling — a single portal page fires a
+    # burst of calls (per-widget data + N+1 permission checks), so it must stay
+    # high enough to absorb that; the tight limits live on the scoped endpoints
+    # (auth, uploads, hop start), not the global user rate. Every rate is
+    # overridable per deployment via env.
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.getenv("THROTTLE_ANON", "120/min"),
+        "user": os.getenv("THROTTLE_USER", "100/sec"),
+        "auth": os.getenv("THROTTLE_AUTH", "10/min"),
+        "upload": os.getenv("THROTTLE_UPLOAD", "30/min"),
+        "hop": os.getenv("THROTTLE_HOP", "30/min"),
+    },
+    # nginx is the one and only reverse proxy in front of the backend
+    "NUM_PROXIES": 1,
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
 }
 
-# TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
-
-# if TESTING:
-#   del REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']
+# In diagnostic mode, disable throttle *enforcement*: throttle history
+# accumulates in the shared cache across the suite and would 429 unrelated
+# callers. The configured rates stay in DEFAULT_THROTTLE_RATES;
+# only the classes are cleared so no request is throttled.
+# Production and dev keep the limits in force.
+TESTING = ("test" in sys.argv) or ("pytest" in sys.modules)
+if TESTING:
+    REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []
 
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True

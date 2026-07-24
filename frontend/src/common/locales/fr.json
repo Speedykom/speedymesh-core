@@ -183,10 +183,11 @@
     "error": "Erreur lors de la création du produit de données léger",
     "errors": {
       "contractNameRequired": "Le nom du contrat est requis",
+      "contractNameAlreadyExists": "Un contrat de données avec ce nom existe déjà",
       "descriptionRequired": "La description est requise",
       "domainRequired": "Le domaine est requis",
       "nameRequired": "Le nom du produit est requis",
-      "nameAlreadyExists": "Le nom du produit existe déjà",
+      "nameAlreadyExists": "Un produit de données avec ce nom existe déjà",
       "pipelineNotSaved": "Veuillez enregistrer le pipeline avant de continuer",
       "pipelineRequired": "Veuillez sélectionner ou créer un pipeline",
       "schemaRequired": "Au moins un champ de schéma est requis",
@@ -195,7 +196,11 @@
       "organizationRequired": "L'organisation est requise",
       "scheduleDateRequired": "La date de planification est requise",
       "scheduleIntervalRequired": "L'intervalle de planification est requis",
-      "processError": "Une erreur est survenue lors de la création du processus"
+      "processError": "Une erreur est survenue lors de la création du processus",
+      "purposeRequired": "L'objet est requis",
+      "limitationsRequired": "Les limitations sont requises",
+      "usageRequired": "L'usage est requis",
+      "formHasErrors": "Veuillez corriger les erreurs suivantes :"
     },
     "labels": {
       "contractName": "Nom du contrat de données",
@@ -205,6 +210,8 @@
       "scheduleInterval": "Intervalle de planification"
     },
     "loading": "Chargement...",
+    "creatingContract": "Création du contrat...",
+    "publishing": "Publication...",
     "openInSupersetButton": "Ouvrir dans Superset",
     "pollingStarted": "Démarrage du pipeline et vérification du statut...",
     "publish": "Publier",
@@ -572,6 +579,10 @@
     "DescLabel": "Description",
     "editDataDesc": "Pour modifier un produit de données, veuillez préciser les changements dans les champs ci-dessous",
     "editDataTitle": "Modifier un produit de données",
+    "editDataSubtitle": "Mettez à jour la description, le type d'accès, le domaine et les tags.",
+    "editDataLabel": "Produit de données",
+    "editSuccess": "Produit de données modifié avec succès",
+    "editFailed": "Échec de la mise à jour du produit de données",
     "FieldsLabel": "Champs",
     "fin": "Envoyer",
     "modelLabel": "Modèle",
@@ -1838,7 +1849,8 @@
       "pipelineInvalidName": "Caractères invalides. \nLe nom du Pipeline de Données doit être composé exclusivement de caractères alphanumériques, de tirets, de points et de soulignements.",
       "pipelineNameRequired": "Le nom du pipeline de données est requis",
       "urlRequired": "Le nom de domaine DHIS2 est requis",
-      "usernameRequired": "Le nom d'utilisateur est requis"
+      "usernameRequired": "Le nom d'utilisateur est requis",
+      "pipelineAlreadyExists": "Un pipeline avec ce nom existe déjà"
     }
   },
   "processChain": {

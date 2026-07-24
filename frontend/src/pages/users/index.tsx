@@ -10,7 +10,7 @@ export const LoadUsers = () => {
     <Layout>
       {hasPermission('users:delete') ? (
         <>
-          <TopBar route="users" />
+          <TopBar />
           <UserList />
         </>
       ) : (

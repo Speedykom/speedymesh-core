@@ -59,7 +59,7 @@ export default function DeleteUserDialog({
               deleteMember: false,
             }))
           }
-          className="relative z-[70]"
+          className="relative z-[10000]"
         >
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-sm"

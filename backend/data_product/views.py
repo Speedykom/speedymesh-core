@@ -38,7 +38,7 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 from utils.minio import client
-from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
+from utils.dag_cleanup import delete_superset_dataset
 from utils.yaml_generator import DataProductYamlGenerator
 from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.keycloak_auth import (
@@ -574,7 +574,7 @@ class DataProductViewSet(ViewSet):
             # append current user as owner
             members.append({
                 "id": str(current_user["id"]),
-                "name": current_user.get("name", "Owner"),
+                "name": current_user.get("name") or current_user.get("username", "Unknown"),
                 "role": "owner",
             })
 
@@ -588,7 +588,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             data_product = serializer.save(version="1.0.0")
-                
+
             # Use the pipeline name provided in the request
             if not getattr(data_product, "data_pipeline", None):
                 return Response(
@@ -596,13 +596,28 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            from process.views import ProcessView
+            # Upload YAML metadata to MinIO (same as standard create flow)
             try:
-                ProcessView().create(request)
-            except Exception as proc_e:
+                bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+                yaml_generator = DataProductYamlGenerator()
+                yaml_string = yaml_generator.generateDataProductYaml(data_product)
+                yaml_content = yaml_string.encode("utf-8")
+                yaml_file = io.BytesIO(yaml_content)
+                object_name = f"{current_user['id']}/{data_product.name}/{data_product.name}.yaml"
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=len(yaml_content),
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"},
+                )
+            except S3Error as minio_e:
                 logger.warning(
-                    "Lightweight DP created but process creation failed: %s",
-                    proc_e,
+                    "Lightweight DP created but YAML upload to MinIO failed: %s",
+                    minio_e,
                     exc_info=True,
                 )
 
@@ -1241,7 +1256,7 @@ class DataProductViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="Delete a data product",
-        operation_description="Deletes a data product and cleans up Airflow, Druid, Superset, and MinIO resources. Only private or team-only products can be deleted.",
+        operation_description="Deletes a data product and cleans up Airflow, Superset, and MinIO resources. Only private or team-only products can be deleted.",
         tags=["Data Products"],
         responses={
             204: "Deleted successfully",
@@ -1254,7 +1269,7 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
-        """Delete related Airflow DAG, Druid Datasource and Superset dataset """
+        """Delete related Airflow DAG and Superset dataset """
         current_user = get_current_user(request)
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
@@ -1281,11 +1296,7 @@ class DataProductViewSet(ViewSet):
             if not delete_superset_dataset(data_product.name):
                 return Response({"error": "Superset dataset deletion failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 2. Delete Druid datasource
-            if not delete_druid_datasource(data_product.name):
-                return Response({"error": "Druid datasource deletion failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # 3. Delete Airflow DAG metadata
+            # 2. Delete Airflow DAG metadata
             airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
             metadata_response = requests.delete(
                 airflow_api_url,
@@ -1295,7 +1306,7 @@ class DataProductViewSet(ViewSet):
                 logger.error(f"Airflow metadata deletion failed: {metadata_response.text}")
                 return Response({"error": "Airflow DAG metadata cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 4. Delete Airflow DAG file
+            # 3. Delete Airflow DAG file
             airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
             file_response = requests.delete(
                 airflow_factory_url,
@@ -1306,7 +1317,7 @@ class DataProductViewSet(ViewSet):
                 logger.error(f"Airflow file deletion failed: {file_response.text}")
                 return Response({"error": "Airflow DAG file cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 5. Delete MinIO objects
+            # 4. Delete MinIO objects
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
             base_path = f"{owner_id}/{data_product.name}/"
             try:

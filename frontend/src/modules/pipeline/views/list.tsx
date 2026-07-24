@@ -20,6 +20,7 @@ import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
 import { useDebounce } from 'use-debounce';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Plus,
   Upload,
@@ -486,14 +487,11 @@ export const MyPipelines = () => {
 
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-      <div>
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('topbar.dataPipelines')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataPipelines.pageSubtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('topbar.dataPipelines')}
+        subtitle={t('dataPipelines.pageSubtitle')}
+        className="mb-0"
+      />
 
       {!isEmptyState && (
         <div className="flex items-center gap-3">

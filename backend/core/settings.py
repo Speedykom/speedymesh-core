@@ -26,6 +26,12 @@ COPY_HOP_FILES_DIR = os.path.abspath(
 
 COHIS_BASE_URL = os.getenv("COHIS_BASE_URL", "https://portal.example.org/api/")
 
+DHIS2_ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DHIS2_ALLOWED_HOSTS", "play.dhis2.org").split(",")
+    if host.strip()
+]
+
 OPERATOR_DID = os.getenv("OPERATOR_DID", "did:web:example.org")
 
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))

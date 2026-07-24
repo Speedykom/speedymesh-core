@@ -11,16 +11,6 @@ import AdminUserSelect from './AdminUserSelect';
 
 type AdminMode = 'invite' | 'existing';
 
-interface User {
-  id: string;
-  username?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  enabled?: boolean;
-  team?: { id: string | null; name: string } | null;
-}
-
 interface CurrentAdmin {
   id: string;
   username: string;

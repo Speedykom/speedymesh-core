@@ -14,7 +14,6 @@ export default function DeleteTeamModal({
   setIsOpen,
   teamId,
   orgId,
-  orgName,
 }: {
   isOpen: boolean;
   teamId: string | null;

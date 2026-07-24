@@ -1,8 +1,4 @@
 import {
-  Tab,
-  TabGroup,
-  TabList,
-  Button,
   Table,
   TableHead,
   TableHeaderCell,
@@ -10,7 +6,7 @@ import {
   TableBody,
   TableCell,
 } from '@tremor/react';
-import { ArrowLeft, BarChart3, Share2 } from 'lucide-react';
+import { ArrowLeft, BarChart3, CalendarDays, Clock, Database, HardDrive, Layers, Share2, Tag, Trash2, User, Users } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
@@ -20,18 +16,21 @@ import AccessManagementDataProductDialog from '@/modules/data-product/components
 import GovernanceDataProductsTab from '@/modules/data-product/components/DataProductsView/GovernanceDataProductsTab';
 import AccessRequestHistoryTab from '@/modules/data-product/components/DataProductsView/AccessRequestHistoryTab';
 import InputPorts from '@/modules/data-product/components/DataProductsView/InputPorts';
+import OutputPorts from '@/modules/data-product/components/DataProductsView/OutputPorts';
 import AuditTrail from '@/modules/data-product/components/DataProductsView/AuditTrail';
 import ExecutionHistory from '@/modules/data-product/components/DataProductsView/ExecutionHistory';
-import AnalyticsDataModel from '@/modules/process/components/StepperElements/AnalyticsDataModel';
 import Charts from '@/modules/process/components/StepperElements/Charts';
-import ExecutionSummary from '@/modules/data-product/components/ExecutionSummary';
 import {
   useGetDataProductPermissionsByIdQuery,
   useGetDataProductQuery,
-  useGetDataProductPreviewQuery,
   useGetDataProductHasDataQuery,
+  useGetDataProductPreviewQuery,
 } from '@/modules/data-product/data-product';
-import { useGetProcessQuery } from '@/modules/process/process';
+import {
+  useGetProcessQuery,
+  useGetDagByIdQuery,
+  useGetDatasourceInfoQuery,
+} from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
 import { useModal } from '@/common/hooks/use-modal';
@@ -42,26 +41,21 @@ import ShareDataProductModal from '@/modules/data-product/components/ShareDataPr
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
+import { DATA_PRODUCT_TAB_INDEXES, DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 
 const { publicRuntimeConfig } = getConfig();
-export interface ISelectedTabs {
-  tabsListOne: number;
-  tabsListTwo: number;
-}
-
 function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
   const { data, isLoading, error } = useGetDataProductPreviewQuery({
     id: dataProductId,
   });
   const { t } = useTranslation();
 
-  if (isLoading) {
+  if (isLoading)
     return (
       <div className="p-4 text-gray-600">
         {t('common.loading') || 'Loading...'}
       </div>
     );
-  }
   if (error) {
     const message =
       (error as any)?.data?.error ||
@@ -69,20 +63,19 @@ function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
       'Unable to load preview';
     return <div className="p-4 text-red-600 text-sm">{message}</div>;
   }
-  if (!data || !data.rows || data.rows.length === 0) {
+  if (!data || !data.rows || data.rows.length === 0)
     return (
       <div className="p-4 text-gray-600">
         {t('dataProductDetails.noDataToPreview') || 'No data to preview.'}
       </div>
     );
-  }
 
   return (
     <div className="mt-2">
-      <div className="text-xs text-gray-600 mb-2">
+      <p className="text-xs text-gray-600 mb-2">
         {t('dataProductDetails.previewMeta') ||
           'Showing first 10 rows (masked where sensitive).'}
-      </div>
+      </p>
       <div
         className="overflow-auto max-h-[60vh] border rounded-md bg-white text-black"
         data-testid="preview-table"
@@ -122,18 +115,26 @@ function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
   );
 }
 
+export type TabId =
+  | 'general'
+  | 'inputPorts'
+  | 'outputPorts'
+  | 'data'
+  | 'preview'
+  | 'execution'
+  | 'charts'
+  | 'auditTrail'
+  | 'governance'
+  | 'accessRequests';
+
 export default function DataProductDetailsPage() {
   const { showModal, hideModal } = useModal();
   const router = useRouter();
   const { id } = router.query;
-  const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
-    tabsListOne: 0,
-    tabsListTwo: 0,
-  });
+  const [activeTab, setActiveTab] = useState<TabId>('general');
   const { t } = useTranslation();
   const [isAccessManagementDialogOpen, setIsAccessManagementDialogOpen] =
     useState<boolean>(false);
-
   const [isShareUIVisible, setIsShareUIVisible] = useState<boolean>(false);
 
   const productId = Array.isArray(id) ? id[0] : id;
@@ -180,6 +181,24 @@ export default function DataProductDetailsPage() {
     (dag) => dag.dag_id === dataProduct?.name
   );
 
+  const { data: dagData } = useGetDagByIdQuery(dataProduct?.name ?? '', {
+    skip: !dataProduct?.name,
+  });
+  const scheduleInterval = dagData?.schedule_interval?.value;
+  const formattedNextExecution =
+    dagData?.next_dagrun === null || dagData?.next_dagrun === undefined
+      ? t('dataProductDetails.nextExecutionOnceText')
+      : new Date(dagData.next_dagrun).toLocaleDateString();
+
+  const {
+    data: datasourceInfo,
+    isLoading: dsInfoLoading,
+  } = useGetDatasourceInfoQuery(
+    dataProduct?.name ?? '',
+    { skip: !dataProduct?.name }
+  );
+  const dsInfo = datasourceInfo as any;
+
   const handleCancel = () => {
     hideModal();
   };
@@ -203,10 +222,14 @@ export default function DataProductDetailsPage() {
   };
 
   const isOwner = () => hasPermission(DataProductScope.own);
-  const isViewer = () => hasPermission(DataProductScope.view);
   const isEditor = () => hasPermission(DataProductScope.edit);
   const isConsumer = () => hasPermission(DataProductScope.consume);
   const isTeamAdmin = userRoles?.roles?.includes('team_admin');
+
+  const isPublic = dataProduct?.access_type === 'public';
+  const isPrivate = dataProduct?.access_type === 'private';
+  const isTeamOnly = dataProduct?.access_type === 'teamonly';
+
   const { data: myRequestsData } = useGetMyAccessRequestsQuery();
   const existingRequest = myRequestsData?.requests?.find(
     (r) =>
@@ -214,9 +237,11 @@ export default function DataProductDetailsPage() {
       (r.status === 'PENDING' || r.status === 'APPROVED')
   );
 
-  const isPublic = dataProduct?.access_type === 'public';
-  const isPrivate = dataProduct?.access_type === 'private';
-  const isTeamOnly = dataProduct?.access_type === 'teamonly';
+  const canOpenGovernanceTab = Boolean(
+    permissionData?.scopes?.includes(DataProductScope.own) ||
+      permissionData?.scopes?.includes(DataProductScope.edit)
+  );
+
   const previewAllowed = Boolean(
     dataProduct?.enable_preview &&
       isPublic &&
@@ -233,11 +258,33 @@ export default function DataProductDetailsPage() {
     setIsShareUIVisible(false);
   };
 
+  const handleTabChange = (tab: TabId) => {
+    setActiveTab(tab);
+    const nextQuery = { ...router.query };
+    if (tab === 'governance') {
+      nextQuery.tab = DATA_PRODUCT_TAB_QUERY_VALUES.governance;
+    } else if (nextQuery.tab) {
+      delete nextQuery.tab;
+      router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+      return;
+    } else {
+      return;
+    }
+    router.replace({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+  };
+
+
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
       router.push('/data-products');
     }
   }, [productError, router]);
+
+  useEffect(() => {
+    if (router.query.tab === DATA_PRODUCT_TAB_QUERY_VALUES.governance) {
+      setActiveTab('governance');
+    }
+  }, [router.query.tab]);
 
   if (productLoading) {
     return (
@@ -274,59 +321,23 @@ export default function DataProductDetailsPage() {
   if (rolesError) return <p>Error loading roles.</p>;
   if (permissionError) return <p>Error loading permissions.</p>;
 
-  const tabClass =
-    'flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium';
+  const ownerName =
+    dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
+      ?.name ?? t('common.notSet');
 
-  const secondTabsConfig = [
-    {
-      label: t('dataProductDetails.secondTabExecution'),
-      show: isOwner() || isEditor() || isConsumer(),
-      content: <ExecutionSummary processId={dataProduct.name} />,
-    },
-    {
-      label: t('dataProductDetails.secondTabDataModel'),
-      show: true,
-      content: (
-        <>
-          {hasDataLoading ? (
-            <div className="text-sm text-gray-600">
-              {t('dataProductDetails.checkingDataForModel') ||
-                'Checking data availability for the data model...'}
-            </div>
-          ) : hasDataError ? (
-            <div className="text-sm text-red-600">
-              {t('dataProductDetails.dataModelError') ||
-                'Unable to load the data model at the moment.'}
-            </div>
-          ) : hasDataResp?.has_data === false ? (
-            <div className="text-sm text-gray-600">
-              {t('dataProductDetails.noDataForDataModel') ||
-                'No data available yet to display the data model.'}
-            </div>
-          ) : hasDataResp?.has_data ? (
-            <AnalyticsDataModel dataSourceName={dataProduct.name} />
-          ) : null}
-        </>
-      ),
-    },
-    {
-      label: t('dataProductDetails.secondTabChart'),
-      show: isOwner() || isEditor() || isConsumer(),
-      content: (
-        <Charts
-          createChartUrl={process?.dataset_url ?? null}
-          dagId={dataProduct.name}
-        />
-      ),
-    },
-    {
-      label: t('dataProductDetails.secondTabHistory'),
-      show: isOwner() || isEditor() || isConsumer(),
-      content: <ExecutionHistory dagId={dataProduct.name} />,
-    },
-  ];
-
-  const visibleSecondTabs = secondTabsConfig.filter((tab) => tab.show);
+  const tabBtn = (tab: TabId, label: string) => (
+    <button
+      key={tab}
+      onClick={() => handleTabChange(tab)}
+      className={`px-4 py-3 text-sm border-b-2 whitespace-nowrap transition-colors duration-200 ${
+        activeTab === tab
+          ? 'text-primary border-primary font-medium'
+          : 'text-[#717171] border-transparent hover:text-primary'
+      }`}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <Layout>
@@ -340,337 +351,304 @@ export default function DataProductDetailsPage() {
         />
       </div>
 
-      <div className="mx-2">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center my-4 gap-4">
-          <div className="flex items-center space-x-2 flex-wrap gap-y-2">
-            <motion.button
-              onClick={() => router.push('/data-products')}
-              className="flex items-center gap-2 px-3 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition-all duration-200 ease-in-out"
-              title={t('dataProduct.backTitle')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <ArrowLeft className="h-6 w-6" />
-              <span className="hidden sm:inline">{t('dataProduct.back')}</span>
-            </motion.button>
-            <p className="text-2xl text-gray-800 font-bold ml-4">
-              {dataProduct.name}
-            </p>
-            <div className="flex items-center space-x-2 ml-4">
-              {isViewer() && isPublic && (
-                <motion.span
-                  className="text-sm text-primary font-medium bg-green-100 px-2 py-1 rounded-md"
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3 }}
-                >
+      <div className="px-8 py-6 flex flex-col gap-6 min-w-0 w-full">
+        {/* Header */}
+        <div className="flex flex-col gap-2">
+          {/* Breadcrumb */}
+          <button
+            onClick={() => router.push('/data-products')}
+            className="flex items-center gap-1.5 w-fit text-sm font-medium text-[#717171] hover:text-[#0b0b0b] transition-colors duration-200"
+            title={t('dataProduct.backTitle')}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {t('dataProduct.back')}
+          </button>
+
+          {/* Name + badges (left) · Action buttons (right) */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 flex-wrap min-w-0">
+              <h1 className="text-2xl font-bold text-[#0b0b0b] tracking-tight truncate">
+                {dataProduct.name}
+              </h1>
+
+              {isPublic && (
+                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
                   {t('accessType.public')}
-                </motion.span>
+                </span>
               )}
-              {isViewer() && isPrivate && (
-                <motion.span
-                  className="text-sm text-red-600 font-medium bg-red-100 px-2 py-1 rounded-md"
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: 0.1 }}
-                >
+              {isPrivate && (
+                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-200 shrink-0">
                   {t('accessType.private')}
-                </motion.span>
+                </span>
               )}
-              {isViewer() && isTeamOnly && (
-                <motion.span
-                  className="text-sm text-blue-600 font-medium bg-blue-100 px-2 py-1 rounded-md"
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: 0.2 }}
-                >
+              {isTeamOnly && (
+                <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                   {t('accessType.teamOnly')}
-                </motion.span>
+                </span>
+              )}
+
+              {/* Request access / status */}
+              {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
+                <>
+                  {existingRequest?.status === 'PENDING' ? (
+                    <span className="px-3 py-1 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      {t('accessManagement.requestPending')}
+                    </span>
+                  ) : existingRequest?.status === 'APPROVED' ? (
+                    <span className="px-3 py-1 text-xs font-medium rounded-full bg-green-50 text-green-700 border border-green-200 shrink-0">
+                      {t('accessManagement.accessGranted')}
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => setIsAccessManagementDialogOpen(true)}
+                      className="flex items-center h-7 px-3 text-xs font-medium rounded-md bg-primary text-white hover:bg-primary/90 transition-colors duration-200 shrink-0"
+                    >
+                      {t('accessManagement.requestAccessBtn')}
+                    </button>
+                  )}
+                </>
               )}
             </div>
-            {isPublic && !isOwner() && !isEditor() && !isConsumer() && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.3 }}
-              >
-                {existingRequest?.status === 'PENDING' ? (
-                  <span className="px-4 py-1.5 text-sm font-medium text-yellow-700 bg-yellow-100 rounded-md sm:ml-4">
-                    {t('accessManagement.requestPending')}
-                  </span>
-                ) : existingRequest?.status === 'APPROVED' ? (
-                  <span className="px-4 py-1.5 text-sm font-medium text-green-700 bg-green-100 rounded-md sm:ml-4">
-                    {t('accessManagement.accessGranted')}
-                  </span>
-                ) : (
-                  <Button
-                    variant="light"
-                    size="xs"
-                    onClick={() => setIsAccessManagementDialogOpen(true)}
-                    className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-2 shrink-0">
+              {(isOwner() || isEditor()) && (
+                <>
+                  <button
+                    ref={shareButtonRef}
+                    data-share-button
+                    onClick={handleShareExternally}
+                    className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#0b0b0b] shadow-sm hover:bg-gray-50 transition-colors duration-200"
                   >
-                    {t('accessManagement.requestAccessBtn')}
-                  </Button>
-                )}
-              </motion.div>
-            )}
-            {previewAllowed && (
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: 0.35 }}
-              >
-                <Button
-                  variant="light"
-                  size="xs"
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListOne: 6 }))
-                  }
-                  className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
-                  data-testid="preview-button"
-                >
-                  {t('dataProductDetails.preview') || 'Preview'}
-                </Button>
-              </motion.div>
-            )}
-          </div>
-          <motion.div
-            className="flex items-center space-x-2 relative flex-wrap justify-end"
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.3, delay: 0.4 }}
-          >
-
-            {(isOwner() || isEditor()) && (
-              <motion.button
-                ref={shareButtonRef}
-                data-share-button
-                onClick={handleShareExternally}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 ease-in-out text-sm font-medium ${
-                  isShareUIVisible
-                    ? 'bg-primary/90 text-white shadow-lg'
-                    : 'bg-primary text-white hover:bg-primary/90 hover:shadow-md'
-                }`}
-                whileHover={{ scale: 1.02, y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                title="Share this data product externally"
-              >
-                <motion.div
-                  animate={{ rotate: isShareUIVisible ? 180 : 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <Share2 className="h-4 w-4" />
-                </motion.div>
-                <span className="hidden sm:inline">
-                  {t('dataProduct.share.title')}
-                </span>
-              </motion.button>
-            )}
-
-            {(isOwner() || isEditor()) && (
-              <ShareDataProductModal
-                isOpen={isShareUIVisible}
-                onClose={handleHideShareUI}
-                dataProduct={dataProduct}
-                buttonRef={shareButtonRef}
-                dataProductId={id as string}
-                ownerId={
-                  dataProduct.team?.members?.find(
-                    (m: TeamMember) => m.role === 'owner'
-                  )?.id
-                }
-              />
-            )}
-
-            {isOwner() && (
-              <Button
-                variant="secondary"
-                className="hover:bg-transparent mt-2 sm:mt-0 text-primary hover:text-primary/80 transition-all duration-200 ease-in-out"
-                size="md"
-                onClick={() =>
-                  showDataProductDeleteConfirmModal(
-                    productId ? productId : '',
-                    dataProduct.name
-                  )
-                }
-              >
-                {t('dataProductDetails.deleteButton')}
-              </Button>
-            )}
-          </motion.div>
-        </div>
-        <AnimatePresence>
-        </AnimatePresence>
-        <nav className="mb-6">
-          <div className="mx-auto space-y-4">
-            <TabGroup
-              defaultIndex={selectedTabs.tabsListOne}
-              className="w-full overflow-x-auto"
-              index={selectedTabs.tabsListOne}
-            >
-              <TabList
-                variant="line"
-                className="flex items-stretch w-max border-b border-gray-200"
-              >
-                <Tab
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListOne: 0 }))
-                  }
-                  value="general"
-                  className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                >
-                  <p className="inline-block whitespace-nowrap">
-                    {t('dataProductDetails.firstTabGeneral')}
-                  </p>
-                </Tab>
-                <Tab
-                  value="general"
-                  className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                  onClick={() =>
-                    setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
-                  }
-                >
-                  <p className="inline-block whitespace-nowrap">
-                    {t('dataProductDetails.firstTabInputPorts')}
-                  </p>
-                </Tab>
-                {(isOwner() ||
-                  (isViewer() && isPublic) ||
-                  isConsumer() ||
-                  isEditor()) && (
-                  <>
-                    <Tab
-                      value="general"
-                      className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                      onClick={() =>
-                        setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
-                      }
-                    >
-                      <p className="inline-block whitespace-nowrap">
-                        {t('dataProductDetails.firstTabOutputPorts')}
-                      </p>
-                    </Tab>
-                    {(isOwner() || isEditor()) && (
-                      <Tab
-                        value="general"
-                        onClick={() =>
-                          setSelectedTabs((prevState) => ({
-                            ...prevState,
-                            tabsListOne: 3,
-                          }))
-                        }
-                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                      >
-                        <p className="inline-block whitespace-nowrap">
-                          {t('dataProductDetails.firstTabAuditTrail')}
-                        </p>
-                      </Tab>
-                    )}
-                    {(isOwner() || isEditor()) && (
-                      <Tab
-                        value="general"
-                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                        onClick={() =>
-                          setSelectedTabs((prevState) => ({
-                            ...prevState,
-                            tabsListOne: 4,
-                          }))
-                        }
-                      >
-                        <p className="inline-block whitespace-nowrap">
-                          {t('dataProductDetails.firstTabGovernance')}
-                        </p>
-                      </Tab>
-                    )}
-                    {(isOwner() || isEditor()) && (
-                      <Tab
-                        value="general"
-                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                        onClick={() =>
-                          setSelectedTabs((prevState) => ({
-                            ...prevState,
-                            tabsListOne: 5,
-                          }))
-                        }
-                      >
-                        <p className="inline-block whitespace-nowrap">
-                          {t('dataProductDetails.firstTabAccessRequestHistory')}
-                        </p>
-                      </Tab>
-                    )}
-                  </>
-                )}
-                {previewAllowed && (
-                  <Tab
-                    value="preview"
-                    className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                    onClick={() =>
-                      setSelectedTabs((e) => ({ ...e, tabsListOne: 6 }))
+                    <Share2 className="h-4 w-4" />
+                    {t('dataProduct.share.title')}
+                  </button>
+                  <ShareDataProductModal
+                    isOpen={isShareUIVisible}
+                    onClose={handleHideShareUI}
+                    dataProduct={dataProduct}
+                    buttonRef={shareButtonRef}
+                    dataProductId={id as string}
+                    ownerId={
+                      dataProduct.team?.members?.find(
+                        (m: TeamMember) => m.role === 'owner'
+                      )?.id
                     }
-                  >
-                    <p className="inline-block whitespace-nowrap">
-                      {t('dataProductDetails.preview') || 'Preview'}
-                    </p>
-                  </Tab>
-                )}
-              </TabList>
-            </TabGroup>
-          </div>
-        </nav>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={selectedTabs.tabsListOne}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            {selectedTabs.tabsListOne === 0 && (
-              <GeneralDataProducts dataProduct={dataProduct} />
-            )}
-            {selectedTabs.tabsListOne === 1 && (
-              <InputPorts dataProduct={dataProduct} />
-            )}
-            {selectedTabs.tabsListOne === 3 && (isOwner() || isEditor()) && (
-              <AuditTrail dataProduct={dataProduct} />
-            )}
-            {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
-              <GovernanceDataProductsTab />
-            )}
-            {selectedTabs.tabsListOne === 5 && isOwner() && (
-              <AccessRequestHistoryTab dpId={dataProduct.id} />
-            )}
-            {selectedTabs.tabsListOne === 6 && previewAllowed && (
-              <DataProductPreviewTab dataProductId={productId as string} />
-            )}
-          </motion.div>
-        </AnimatePresence>
+                  />
+                </>
+              )}
 
-        <TabGroup
-          index={selectedTabs.tabsListTwo}
-          onIndexChange={(index) =>
-            setSelectedTabs({ ...selectedTabs, tabsListTwo: index })
-          }
-          className="mt-6"
-        >
-          <TabList className="flex items-stretch w-max border-b border-gray-200">
-            {visibleSecondTabs.map((tab, index) => (
-              <Tab key={index} className={tabClass}>
-                {tab.label}
-              </Tab>
+              {isOwner() && (
+                <button
+                  onClick={() =>
+                    showDataProductDeleteConfirmModal(
+                      productId ? productId : '',
+                      dataProduct.name
+                    )
+                  }
+                  className="flex items-center gap-2 h-9 px-3 border border-[#ebe6e8] rounded-md bg-white text-sm font-medium text-[#e7000b] shadow-sm hover:bg-red-50 transition-colors duration-200"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {t('dataProductDetails.deleteButton')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Description */}
+          {dataProduct.description?.purpose && (
+            <p className="text-[14px] text-[#717171] leading-relaxed max-w-3xl">
+              {dataProduct.description.purpose}
+            </p>
+          )}
+        </div>
+
+        {/* Summary stat bar */}
+        <div className="grid grid-cols-4 gap-3">
+          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
+              <User className="w-4 h-4 text-purple-500" />
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                {t('dataProductDetails.firstCardOwnerLabel')}
+              </p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{ownerName}</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
+              <Users className="w-4 h-4 text-blue-500" />
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                {t('dataProductDetails.thirdCardTotalConsumersLabel')}
+              </p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{dataProduct.consumers}</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
+              <Clock className="w-4 h-4 text-amber-500" />
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                {t('dataProductDetails.secondCardScheduleIntervalLabel')}
+              </p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug font-mono">{scheduleInterval ?? '—'}</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+            <div className="w-8 h-8 bg-teal-50 rounded-lg flex items-center justify-center">
+              <CalendarDays className="w-4 h-4 text-teal-600" />
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                {t('dataProductDetails.secondCardNextExecutionLabel')}
+              </p>
+              <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{formattedNextExecution}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Data model cards */}
+        {dsInfoLoading ? (
+          <div className="grid grid-cols-3 gap-3">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3 animate-pulse">
+                <div className="w-8 h-8 bg-gray-100 rounded-lg" />
+                <div>
+                  <div className="h-2.5 w-16 bg-gray-200 rounded mb-2" />
+                  <div className="h-4 w-24 bg-gray-200 rounded" />
+                </div>
+              </div>
             ))}
-          </TabList>
-        </TabGroup>
+          </div>
+        ) : dsInfo ? (
+          <>
+            {/* Segments · Total Size · Created At */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+                <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
+                  <Layers className="w-4 h-4 text-indigo-500" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                    {t('analyticsDataModel.segmentCount') || 'Segments'}
+                  </p>
+                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{dsInfo.segments_count ?? '—'}</p>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+                <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
+                  <HardDrive className="w-4 h-4 text-orange-500" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                    {t('analyticsDataModel.totalSize') || 'Total Size'}
+                  </p>
+                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
+                    {dsInfo.total_size != null ? `${dsInfo.total_size} Kb` : '—'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+                <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
+                  <Database className="w-4 h-4 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-1">
+                    {t('analyticsDataModel.createdAt') || 'Created At'}
+                  </p>
+                  <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">{dsInfo.properties?.created ?? '—'}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Dimensions — full-width card */}
+            <div className="bg-white border border-[#ebe6e8] rounded-xl px-5 py-4 flex flex-col gap-3">
+              <div className="w-8 h-8 bg-rose-50 rounded-lg flex items-center justify-center">
+                <Tag className="w-4 h-4 text-rose-500" />
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-[#717171] uppercase tracking-wide mb-2">
+                  {t('analyticsDataModel.dimensions') || 'Dimensions'}
+                </p>
+                {Array.isArray(dsInfo.last_segment?.dimensions) && dsInfo.last_segment.dimensions.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {dsInfo.last_segment.dimensions.map((dim: string) => (
+                      <span
+                        key={dim}
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-gray-50 border border-[#ebe6e8] text-[#0b0b0b]"
+                      >
+                        {dim}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[15px] font-semibold text-[#0b0b0b]">—</p>
+                )}
+              </div>
+            </div>
+          </>
+        ) : null}
+
+        {/* Unified tab bar */}
+        <div className="w-full overflow-x-auto border-b border-[#ebe6e8]">
+          <div className="flex items-stretch">
+            {tabBtn('general', t('dataProductDetails.firstTabGeneral'))}
+            {tabBtn('inputPorts', t('dataProductDetails.firstTabInputPorts'))}
+            {tabBtn('outputPorts', t('dataProductDetails.firstTabOutputPorts'))}
+            {tabBtn('data', t('dataProductDetails.firstTabData'))}
+            {previewAllowed && tabBtn('preview', t('dataProductDetails.preview') || 'Preview')}
+            {(isOwner() || isEditor() || isConsumer()) && tabBtn('execution', t('dataProductDetails.secondTabExecution'))}
+            {(isOwner() || isEditor() || isConsumer()) && tabBtn('charts', t('dataProductDetails.secondTabChart'))}
+            {(isOwner() || isEditor()) && tabBtn('auditTrail', t('dataProductDetails.firstTabAuditTrail'))}
+            {(isOwner() || isEditor()) && tabBtn('governance', t('dataProductDetails.firstTabGovernance'))}
+            {isOwner() && tabBtn('accessRequests', t('dataProductDetails.firstTabAccessRequestHistory'))}
+          </div>
+        </div>
+
+        {/* Tab content */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={selectedTabs.tabsListTwo + 'second'}
+            key={activeTab}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className="mt-4"
           >
-            {visibleSecondTabs[selectedTabs.tabsListTwo]?.content}
+            {activeTab === 'general' && <GeneralDataProducts dataProduct={dataProduct} />}
+            {activeTab === 'inputPorts' && <InputPorts dataProduct={dataProduct} />}
+            {activeTab === 'outputPorts' && <OutputPorts />}
+            {activeTab === 'data' && (
+              <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                <div className="flex flex-col items-center text-center w-[437px] px-4">
+                  <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+                    <Database className="w-12 h-12 text-teal-600" />
+                  </div>
+                  <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
+                    {t('dataProductDetails.dataTabEmptyTitle') || 'No Data Available'}
+                  </h3>
+                  <p className="text-[15px] text-[#6b7280] leading-6">
+                    {t('dataProductDetails.dataTabEmptyDesc') || 'Data will appear here once the pipeline has run and records have been ingested into this data product.'}
+                  </p>
+                </div>
+              </div>
+            )}
+            {activeTab === 'preview' && previewAllowed && <DataProductPreviewTab dataProductId={productId as string} />}
+            {activeTab === 'execution' && (isOwner() || isEditor() || isConsumer()) && <ExecutionHistory dagId={dataProduct.name} />}
+            {activeTab === 'charts' && (isOwner() || isEditor() || isConsumer()) && (
+              <Charts createChartUrl={process?.dataset_url ?? null} dagId={dataProduct.name} />
+            )}
+            {activeTab === 'auditTrail' && (isOwner() || isEditor()) && <AuditTrail dataProduct={dataProduct} />}
+            {activeTab === 'governance' && (isOwner() || isEditor()) && <GovernanceDataProductsTab />}
+            {activeTab === 'accessRequests' && isOwner() && <AccessRequestHistoryTab dpId={dataProduct.id} />}
           </motion.div>
         </AnimatePresence>
       </div>

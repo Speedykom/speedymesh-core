@@ -23,13 +23,8 @@ from hop.views import get_assigned_instance, start_hop_container
 from hop.instances import user_instances, available_instances
 from rest_framework.views import APIView
 from rest_framework import status
-from binascii import unhexlify
 from django.http import JsonResponse
 from django.conf import settings
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
-from cryptography.hazmat.primitives import padding
-from cryptography.hazmat.backends import default_backend
-from base64 import b64decode
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
 
@@ -709,61 +704,54 @@ class PasswordAPI(APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Change user password",
-        operation_description="Update a Keycloak user's password. Passwords are AES-CBC encrypted before being sent.",
+        operation_description="Update a Keycloak user's password. Passwords must be sent over HTTPS.",
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=['id', 'newPassword', 'confirmPassword'],
+            required=['id', 'currentPassword', 'newPassword', 'confirmPassword'],
             properties={
                 'id': openapi.Schema(type=openapi.TYPE_STRING, description="Keycloak user ID"),
-                'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted new password (base64)"),
-                'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="AES-CBC encrypted confirmation password (base64)"),
+                'currentPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Current password"),
+                'newPassword': openapi.Schema(type=openapi.TYPE_STRING, description="New password"),
+                'confirmPassword': openapi.Schema(type=openapi.TYPE_STRING, description="Must match newPassword"),
             }
         ),
         responses={
             200: "Password updated successfully",
-            400: "Passwords do not match",
-            500: "Unable to decrypt or update user password",
+            400: "Invalid password",
+            500: "Unable to update user password",
         }
     )
     def put(self, request, *args, **kwargs):
         """
-        Endpoint for changing Keycloak password 
+        Endpoint for changing Keycloak password.
+
+        Password transport is protected by HTTPS. Do not add application-level
+        symmetric encryption here: a browser-accessible symmetric key is public
+        by definition and does not add protection.
         """
-        key_hex = os.getenv("PASSWORD_HEX_KEY")
-        key = unhexlify(key_hex)
-        iv_hex = os.getenv("PASSWORD_IVHEX")
-        iv = unhexlify(iv_hex)
+        new_password = request.data.get("newPassword")
+        confirm_password = request.data.get("confirmPassword")
+        current_password = request.data.get("currentPassword")
+        user_id = request.data.get("id")
+
+        if not current_password:
+            return JsonResponse(
+                {'errorMessage': 'Current password is required'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not new_password or new_password != confirm_password:
+            return JsonResponse(
+                {'errorMessage': 'Passwords do not match'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not user_id:
+            return JsonResponse(
+                {'errorMessage': 'User ID is required'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
-            encrypted_new_password = request.data.get("newPassword", None)
-            encrypted_confirm_password = request.data.get("confirmPassword", None)
-            encrypted_current_password = request.data.get("currentPassword", None)
-
-            # Function to decrypt and unpad passwords
-            def decrypt_password(encrypted_password):
-                cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
-                decryptor = cipher.decryptor()
-                unpadder = padding.PKCS7(algorithms.AES.block_size).unpadder()
-
-                decrypted_password = decryptor.update(b64decode(encrypted_password)) + decryptor.finalize()
-                unpadded_password = unpadder.update(decrypted_password) + unpadder.finalize()
-                return unpadded_password.decode('utf-8')
-
-            # Decrypt both passwords
-            new_password = decrypt_password(encrypted_new_password)
-            confirm_password = decrypt_password(encrypted_confirm_password)
-
-            if new_password != confirm_password:
-                return JsonResponse({'errorMessage': 'Passwords do not match'}, status=status.HTTP_400_BAD_REQUEST)
-
-            user_id = request.data.get("id", None)
             keycloak_admin = get_keycloak_admin()
-
-           
-            if not encrypted_current_password:
-                return JsonResponse({'errorMessage': 'Current password is required'}, status=status.HTTP_400_BAD_REQUEST)
-
-            current_password = decrypt_password(encrypted_current_password)
             try:
                 username = keycloak_admin.get_user(user_id).get("username")
                 get_keycloak_openid(request).token(username, current_password)
@@ -773,8 +761,12 @@ class PasswordAPI(APIView):
             keycloak_admin.set_user_password(user_id=user_id, password=new_password, temporary=False)
 
             return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
-        except Exception as err:
-            return JsonResponse({'errorMessage': 'Unable to decrypt or update user password', 'details': str(err)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            logger.exception("Unable to update Keycloak user password")
+            return JsonResponse(
+                {'errorMessage': 'Unable to update user password'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
         
 
 class ResetPasswordAPI(APIView):

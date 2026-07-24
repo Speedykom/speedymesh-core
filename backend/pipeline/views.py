@@ -22,7 +22,6 @@ import logging
 from datetime import datetime, timedelta
 from hop.instances import user_instances
 from urllib.parse import urljoin
-from utils.decrypt_password import decrypt_password
 from utils.update_hpl_file import update_hpl_file_password, update_hpl_file_data, update_cohis_pipeline_template
 from .models import Pipeline
 from django.core.paginator import Paginator
@@ -211,7 +210,7 @@ class PipelineListView(APIView):
         name = request.data.get("name")
         description = request.data.get("description")
         template = request.data.get("template")
-        encrypted_password = request.data.get("password")
+        password = request.data.get("password")
         dataElements = request.data.get("dataElements")
         period = request.data.get("period")
         orgUnitLevel = request.data.get("orgUnitLevel")
@@ -263,12 +262,11 @@ class PipelineListView(APIView):
                     metadata_directive=REPLACE,
                 )
 
-            if encrypted_password and dataElements and period and orgUnitLevel:
-                password = decrypt_password(encrypted_password)
+            if password and dataElements and period and orgUnitLevel:
                 try:
                     dockerClient = docker.from_env()
                     container = dockerClient.containers.get("hop-server")
-                    command = f"/opt/hop/hop-encrypt.sh -hop {password}"
+                    command = ["/opt/hop/hop-encrypt.sh", "-hop", password]
                     result = container.exec_run(command)
                 except:
                     pipeline.delete()  # Cleanup on failure
@@ -1334,7 +1332,7 @@ class TemplateView(APIView):
             )
 class DHIS2View(APIView):
     keycloak_scopes = {
-        "GET": "pipeline:read",
+        "POST": "pipeline:read",
     }
 
     def _make_request(self, base_url, endpoint, username, password): # helper function to make http requests
@@ -1362,21 +1360,25 @@ class DHIS2View(APIView):
         operation_summary="Query DHIS2 resources",
         operation_description="Proxies requests to a DHIS2 instance. Supports `resource` path param: `resources`, `dataElements`, `organisationUnitLevels`.",
         tags=["Pipelines"],
-        manual_parameters=[
-            openapi.Parameter('base_url', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
-            openapi.Parameter('username', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
-            openapi.Parameter('password', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True),
-        ],
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['base_url', 'username', 'password'],
+            properties={
+                'base_url': openapi.Schema(type=openapi.TYPE_STRING),
+                'username': openapi.Schema(type=openapi.TYPE_STRING),
+                'password': openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        ),
         responses={
             200: openapi.Response(description="DHIS2 resource data"),
             400: "Missing or invalid params",
         },
     )
-    def get(self, request, resource : str = None): # Endpoint for querying DHIS2 resources, data elements, and organization units.
-        base_url = request.query_params.get("base_url")
-        username = request.query_params.get("username")
-        password = request.query_params.get("password")
-        password = decrypt_password(password)
+    def post(self, request, resource: str = None):
+        """Query DHIS2 without exposing credentials in a URL."""
+        base_url = request.data.get("base_url")
+        username = request.data.get("username")
+        password = request.data.get("password")
         if not base_url or not username or not password:
             return Response(
                 {"status": "error", "message": "base_url, username, and password are required"},

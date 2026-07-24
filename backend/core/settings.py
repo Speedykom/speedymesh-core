@@ -279,11 +279,11 @@ REST_FRAMEWORK = {
     # (auth, uploads, hop start), not the global user rate. Every rate is
     # overridable per deployment via env.
     "DEFAULT_THROTTLE_RATES": {
-        "anon": os.getenv("THROTTLE_ANON", "120/min"),
-        "user": os.getenv("THROTTLE_USER", "100/sec"),
-        "auth": os.getenv("THROTTLE_AUTH", "10/min"),
-        "upload": os.getenv("THROTTLE_UPLOAD", "30/min"),
-        "hop": os.getenv("THROTTLE_HOP", "30/min"),
+        "anon": env.str("THROTTLE_ANON", default="120/min"),
+        "user": env.str("THROTTLE_USER", default="100/sec"),
+        "auth": env.str("THROTTLE_AUTH", default="10/min"),
+        "upload": env.str("THROTTLE_UPLOAD", default="30/min"),
+        "hop": env.str("THROTTLE_HOP", default="30/min"),
     },
     # nginx is the one and only reverse proxy in front of the backend
     "NUM_PROXIES": 1,

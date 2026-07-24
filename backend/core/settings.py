@@ -232,6 +232,8 @@ REST_FRAMEWORK = {
         "upload": os.getenv("THROTTLE_UPLOAD", "30/min"),
         "hop": os.getenv("THROTTLE_HOP", "30/min"),
     },
+    # nginx is the one and only reverse proxy in front of the backend
+    "NUM_PROXIES": 1,
     "DEFAULT_SCHEMA_CLASS": "rest_framework.schemas.coreapi.AutoSchema",
 }
 

@@ -571,6 +571,7 @@ class ProcessRunView(ViewSet):
     keycloak_scopes = {
         "GET": "process:read",
         "POST": "process:run",
+        "PATCH": "process:run",
     }
 
     @swagger_auto_schema(
@@ -585,27 +586,38 @@ class ProcessRunView(ViewSet):
     def list(self, request, dag_id=None):
         """Listing the dag-runs of a specific dag"""
         dag_runs = []
+        limit = int(request.query_params.get("limit", 5))
+        offset = int(request.query_params.get("offset", 0))
+        state_filter = request.query_params.get("state")
+
+        params = {"limit": limit, "offset": offset, "order_by": "-execution_date"}
+        if state_filter:
+            params["state"] = state_filter
 
         route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns"
         airflow_response = requests.get(
             route,
             auth=(AirflowInstance.username, AirflowInstance.password),
-            params={"limit": 5, "order_by": "-execution_date"},
+            params=params,
         )
 
-        airflow_json = airflow_response.json()["dag_runs"]
-        if airflow_response.ok:
-            for dag_run in airflow_json:
-                dag_runs.append(
-                    DagRun(
-                        dag_id=dag_run["dag_id"],
-                        dag_run_id=dag_run["dag_run_id"],
-                        state=dag_run["state"],
-                    ).__dict__
-                )
-            return Response({"dag_runs": dag_runs}, status=status.HTTP_200_OK)
-        else:
-            return Response({"status": "failed"}, status=airflow_response.status_code)
+        if not airflow_response.ok:
+            return Response({"dag_runs": [], "total_entries": 0}, status=status.HTTP_200_OK)
+
+        airflow_data = airflow_response.json()
+        for dag_run in airflow_data.get("dag_runs", []):
+            dag_runs.append({
+                "dag_id": dag_run["dag_id"],
+                "dag_run_id": dag_run["dag_run_id"],
+                "state": dag_run["state"],
+                "start_date": dag_run.get("start_date"),
+                "end_date": dag_run.get("end_date"),
+                "run_type": dag_run.get("run_type", "manual"),
+            })
+        return Response({
+            "dag_runs": dag_runs,
+            "total_entries": airflow_data.get("total_entries", len(dag_runs)),
+        }, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
         operation_summary="Trigger a process chain DAG run",
@@ -627,6 +639,29 @@ class ProcessRunView(ViewSet):
 
         if airflow_response.ok:
             return Response({"status": "success"}, status=status.HTTP_201_CREATED)
+        else:
+            return Response({"status": "failed"}, status=airflow_response.status_code)
+
+    @swagger_auto_schema(
+        operation_summary="Cancel a queued DAG run",
+        operation_description="Marks a queued DAG run as failed, effectively cancelling it before it starts.",
+        tags=["Processes"],
+        responses={
+            200: "Cancelled",
+            400: "Run is not in a cancellable state",
+            500: "Failed",
+        },
+    )
+    def cancel(self, request, dag_id=None, dag_run_id=None):
+        """Cancel a queued dag run by marking it as failed in Airflow"""
+        route = f"{AirflowInstance.url}/dags/{dag_id}/dagRuns/{dag_run_id}"
+        airflow_response = requests.patch(
+            route,
+            auth=(AirflowInstance.username, AirflowInstance.password),
+            json={"state": "failed"},
+        )
+        if airflow_response.ok:
+            return Response({"status": "success"}, status=status.HTTP_200_OK)
         else:
             return Response({"status": "failed"}, status=airflow_response.status_code)
 

@@ -42,10 +42,6 @@ import ShareDataProductModal from '@/modules/data-product/components/ShareDataPr
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
-import {
-  DATA_PRODUCT_TAB_INDEXES,
-  DATA_PRODUCT_TAB_QUERY_VALUES,
-} from '@/common/constants/notificationTargets';
 
 const { publicRuntimeConfig } = getConfig();
 export interface ISelectedTabs {
@@ -221,10 +217,6 @@ export default function DataProductDetailsPage() {
   const isPublic = dataProduct?.access_type === 'public';
   const isPrivate = dataProduct?.access_type === 'private';
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
-  const canOpenGovernanceTab = Boolean(
-    permissionData?.scopes?.includes(DataProductScope.own) ||
-      permissionData?.scopes?.includes(DataProductScope.edit)
-  );
   const previewAllowed = Boolean(
     dataProduct?.enable_preview &&
       isPublic &&
@@ -241,50 +233,11 @@ export default function DataProductDetailsPage() {
     setIsShareUIVisible(false);
   };
 
-  const handlePrimaryTabChange = (tabIndex: number) => {
-    setSelectedTabs((current) => ({ ...current, tabsListOne: tabIndex }));
-
-    const nextQuery = { ...router.query };
-    if (tabIndex === DATA_PRODUCT_TAB_INDEXES.governance) {
-      nextQuery.tab = DATA_PRODUCT_TAB_QUERY_VALUES.governance;
-    } else if (nextQuery.tab) {
-      delete nextQuery.tab;
-    } else {
-      return;
-    }
-
-    router.replace(
-      {
-        pathname: router.pathname,
-        query: nextQuery,
-      },
-      undefined,
-      { shallow: true }
-    );
-  };
-
   useEffect(() => {
     if (productError?.status === 404 || productError?.status === 401) {
       router.push('/data-products');
     }
   }, [productError, router]);
-
-  useEffect(() => {
-    const requestedTab = Array.isArray(router.query.tab)
-      ? router.query.tab[0]
-      : router.query.tab;
-
-    if (
-      router.isReady &&
-      requestedTab === DATA_PRODUCT_TAB_QUERY_VALUES.governance &&
-      canOpenGovernanceTab
-    ) {
-      setSelectedTabs((current) => ({
-        ...current,
-        tabsListOne: DATA_PRODUCT_TAB_INDEXES.governance,
-      }));
-    }
-  }, [canOpenGovernanceTab, router.isReady, router.query.tab]);
 
   if (productLoading) {
     return (
@@ -471,7 +424,7 @@ export default function DataProductDetailsPage() {
                   variant="light"
                   size="xs"
                   onClick={() =>
-                    handlePrimaryTabChange(DATA_PRODUCT_TAB_INDEXES.preview)
+                    setSelectedTabs((e) => ({ ...e, tabsListOne: 6 }))
                   }
                   className="px-4 h-8 bg-[#777777] hover:bg-[#828282] text-white hover:text-gray-200 rounded-md sm:ml-4 transition-all duration-200 ease-in-out"
                   data-testid="preview-button"
@@ -561,7 +514,7 @@ export default function DataProductDetailsPage() {
               >
                 <Tab
                   onClick={() =>
-                    handlePrimaryTabChange(DATA_PRODUCT_TAB_INDEXES.general)
+                    setSelectedTabs((e) => ({ ...e, tabsListOne: 0 }))
                   }
                   value="general"
                   className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
@@ -574,7 +527,7 @@ export default function DataProductDetailsPage() {
                   value="general"
                   className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                   onClick={() =>
-                    handlePrimaryTabChange(DATA_PRODUCT_TAB_INDEXES.inputPorts)
+                    setSelectedTabs((e) => ({ ...e, tabsListOne: 1 }))
                   }
                 >
                   <p className="inline-block whitespace-nowrap">
@@ -590,9 +543,7 @@ export default function DataProductDetailsPage() {
                       value="general"
                       className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                       onClick={() =>
-                        handlePrimaryTabChange(
-                          DATA_PRODUCT_TAB_INDEXES.outputPorts
-                        )
+                        setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
                       }
                     >
                       <p className="inline-block whitespace-nowrap">
@@ -603,9 +554,10 @@ export default function DataProductDetailsPage() {
                       <Tab
                         value="general"
                         onClick={() =>
-                          handlePrimaryTabChange(
-                            DATA_PRODUCT_TAB_INDEXES.auditTrail
-                          )
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 3,
+                          }))
                         }
                         className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                       >
@@ -619,9 +571,10 @@ export default function DataProductDetailsPage() {
                         value="general"
                         className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                         onClick={() =>
-                          handlePrimaryTabChange(
-                            DATA_PRODUCT_TAB_INDEXES.governance
-                          )
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 4,
+                          }))
                         }
                       >
                         <p className="inline-block whitespace-nowrap">
@@ -634,9 +587,10 @@ export default function DataProductDetailsPage() {
                         value="general"
                         className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                         onClick={() =>
-                          handlePrimaryTabChange(
-                            DATA_PRODUCT_TAB_INDEXES.accessRequestHistory
-                          )
+                          setSelectedTabs((prevState) => ({
+                            ...prevState,
+                            tabsListOne: 5,
+                          }))
                         }
                       >
                         <p className="inline-block whitespace-nowrap">
@@ -651,7 +605,7 @@ export default function DataProductDetailsPage() {
                     value="preview"
                     className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                     onClick={() =>
-                      handlePrimaryTabChange(DATA_PRODUCT_TAB_INDEXES.preview)
+                      setSelectedTabs((e) => ({ ...e, tabsListOne: 6 }))
                     }
                   >
                     <p className="inline-block whitespace-nowrap">
@@ -671,26 +625,24 @@ export default function DataProductDetailsPage() {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
           >
-            {selectedTabs.tabsListOne === DATA_PRODUCT_TAB_INDEXES.general && (
+            {selectedTabs.tabsListOne === 0 && (
               <GeneralDataProducts dataProduct={dataProduct} />
             )}
-            {selectedTabs.tabsListOne ===
-              DATA_PRODUCT_TAB_INDEXES.inputPorts && (
+            {selectedTabs.tabsListOne === 1 && (
               <InputPorts dataProduct={dataProduct} />
             )}
-            {selectedTabs.tabsListOne === DATA_PRODUCT_TAB_INDEXES.auditTrail &&
-              (isOwner() || isEditor()) && (
-                <AuditTrail dataProduct={dataProduct} />
-              )}
-            {selectedTabs.tabsListOne === DATA_PRODUCT_TAB_INDEXES.governance &&
-              (isOwner() || isEditor()) && <GovernanceDataProductsTab />}
-            {selectedTabs.tabsListOne ===
-              DATA_PRODUCT_TAB_INDEXES.accessRequestHistory &&
-              isOwner() && <AccessRequestHistoryTab dpId={dataProduct.id} />}
-            {selectedTabs.tabsListOne === DATA_PRODUCT_TAB_INDEXES.preview &&
-              previewAllowed && (
-                <DataProductPreviewTab dataProductId={productId as string} />
-              )}
+            {selectedTabs.tabsListOne === 3 && (isOwner() || isEditor()) && (
+              <AuditTrail dataProduct={dataProduct} />
+            )}
+            {selectedTabs.tabsListOne === 4 && (isOwner() || isEditor()) && (
+              <GovernanceDataProductsTab />
+            )}
+            {selectedTabs.tabsListOne === 5 && isOwner() && (
+              <AccessRequestHistoryTab dpId={dataProduct.id} />
+            )}
+            {selectedTabs.tabsListOne === 6 && previewAllowed && (
+              <DataProductPreviewTab dataProductId={productId as string} />
+            )}
           </motion.div>
         </AnimatePresence>
 

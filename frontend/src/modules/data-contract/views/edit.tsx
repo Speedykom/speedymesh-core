@@ -493,7 +493,7 @@ export const EditDataContract = ({
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black/50 z-[1000] flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4">
         <div className="bg-white rounded-lg p-6 flex items-center gap-3">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
           <span className="text-lg font-medium">
@@ -506,7 +506,7 @@ export const EditDataContract = ({
 
   if (error) {
     return (
-      <div className="fixed inset-0 bg-black/50 z-[1000] flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-black/50 z-[10000] flex items-center justify-center p-4">
         <div className="bg-white rounded-lg p-6 flex items-center gap-3">
           <AlertCircle className="w-6 h-6 text-red-600" />
           <span className="text-lg font-medium text-red-600">
@@ -518,7 +518,7 @@ export const EditDataContract = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[1000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl h-[92vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-gray-200 bg-gradient-to-r from-primary/5 to-white flex items-center justify-between">

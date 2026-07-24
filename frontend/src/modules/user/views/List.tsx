@@ -210,11 +210,11 @@ export const UserList = () => {
       {sidebar && (
         <div
           onClick={() => setSidebar(false)}
-          className="fixed inset-0 bg-black bg-opacity-30 z-30"
+          className="fixed inset-0 bg-black bg-opacity-30 z-[10000]"
         ></div>
       )}
       <div
-        className={`overflow-y-auto bg-white fixed top-16 right-0 bottom-0 z-40 transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'}`}
+        className={`overflow-y-auto bg-white fixed top-16 right-0 bottom-0 z-[10000] transform transition-transform duration-300 ease-in-out ${sidebar ? 'w-[340px] translate-x-0' : 'w-0 translate-x-full'}`}
       >
         <div className="h-full">
           <CreateUserSidebar setSidebar={setSidebar} sidebar={sidebar} />
@@ -650,7 +650,7 @@ export const UserList = () => {
       <Dialog
         open={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        className="relative z-50"
+        className="relative z-[10000]"
       >
         <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
@@ -666,7 +666,7 @@ export const UserList = () => {
       <Dialog
         open={isDisableModalOpen}
         onClose={() => setIsDisableModalOpen(false)}
-        className="relative z-50"
+        className="relative z-[10000]"
       >
         <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">
@@ -683,7 +683,7 @@ export const UserList = () => {
       <Dialog
         open={isEnableModalOpen}
         onClose={() => setIsEnableModalOpen(false)}
-        className="relative z-50"
+        className="relative z-[10000]"
       >
         <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
         <div className="fixed inset-0 flex items-center justify-center p-4">

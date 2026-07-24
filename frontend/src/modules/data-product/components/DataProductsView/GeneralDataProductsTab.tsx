@@ -640,7 +640,7 @@ export default function GeneralDataProducts({
               background: `radial-gradient(circle at ${pos.x}% ${pos.y}%,  rgba(75, 85, 85, 0.25) 30%, rgba(75, 85, 85, 0.37) 45%)`,
               transition: 'background 0.05s',
             }}
-            className="fixed inset-0 bg-black/20 bg-opacity-50 flex items-center justify-center z-[600] p-4 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/20 bg-opacity-50 flex items-center justify-center z-[10000] p-4 backdrop-blur-sm"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}

@@ -130,7 +130,7 @@ export default function AccessManagementDataProductDialog({
         onRequestClose={closeModal}
         contentLabel="Access Management Modal"
         className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50"
-        overlayClassName="fixed inset-0 bg-black bg-opacity-50"
+        overlayClassName="fixed inset-0 bg-black bg-opacity-50 z-[10000]"
         closeTimeoutMS={300}
         aria-labelledby="modal-title"
         aria-describedby="modal-description"

@@ -18,31 +18,84 @@ from audit_log.models import AuditLog
 from .models import DataspacePublication, DataspaceTransfer
 
 _DSPACE_CONTEXT = "https://w3id.org/dspace/2024/1/context.json"
-_TERMINAL_STATES = frozenset({DataspaceTransfer.State.COMPLETED, DataspaceTransfer.State.TERMINATED})
 _validate_url = URLValidator()
 
-
-def _transfer_process_body(transfer):
-    return {
-        "@context": _DSPACE_CONTEXT,
-        "@type": "dspace:TransferProcess",
-        "@id": f"urn:uuid:{transfer.provider_pid}",
-        "dspace:providerPid": f"urn:uuid:{transfer.provider_pid}",
-        "dspace:consumerPid": f"urn:uuid:{transfer.consumer_pid}",
-        "dspace:state": f"dspace:{transfer.state}",
-    }
+# Adapter API contract identifiers.
+TRANSFER_URN_PREFIX = "urn:transfer:speedymesh:"
+ASSET_URN_PREFIX = "urn:uuid:"
+PROBLEM_BASE = "https://speedymesh.io/problems/"
+TRANSFER_BASE_PATH = "/api/dataspace/transfers"
 
 
-def _transfer_error_body(consumer_pid, code, reasons):
+def _transfer_urn(provider_pid):
+    return f"{TRANSFER_URN_PREFIX}{provider_pid}"
+
+
+def _transfer_status_href(transfer):
+    return f"{TRANSFER_BASE_PATH}/{_transfer_urn(transfer.provider_pid)}"
+
+
+def _parse_transfer_id(value):
+    """Accept the contract URN form or a bare UUID; return a UUID or None."""
+    try:
+        return uuid.UUID(str(value).removeprefix(TRANSFER_URN_PREFIX))
+    except (ValueError, AttributeError):
+        return None
+
+
+def _parse_asset_id(value):
+    """Accept a bare UUID or `urn:uuid:<uuid>`; return a UUID or None."""
+    try:
+        return uuid.UUID(str(value).removeprefix(ASSET_URN_PREFIX))
+    except (ValueError, AttributeError):
+        return None
+
+
+def _transfer_body(transfer):
+    """Serialize a transfer to the contract `Transfer` resource (§3.5)."""
     body = {
-        "@context": _DSPACE_CONTEXT,
-        "@type": "dspace:TransferError",
-        "dspace:code": code,
-        "dspace:reasons": [{"@language": "en", "@value": r} for r in reasons],
+        "id": _transfer_urn(transfer.provider_pid),
+        "state": transfer.state,
+        "asset_id": (
+            f"{ASSET_URN_PREFIX}{transfer.publication.asset_id}"
+            if transfer.publication_id else None
+        ),
+        "agreement_id": transfer.agreement_id,
+        "consumer_did": transfer.consumer_did,
+        "data_plane": transfer.data_plane,
+        "created_at": transfer.created_at.isoformat(),
+        "started_at": transfer.started_at.isoformat() if transfer.started_at else None,
+        "completed_at": transfer.completed_at.isoformat() if transfer.completed_at else None,
+        "bytes_transferred": transfer.bytes_transferred,
+        "error": None,
+        "status_href": _transfer_status_href(transfer),
     }
-    if consumer_pid:
-        body["dspace:consumerPid"] = f"urn:uuid:{consumer_pid}"
+    failed_states = (DataspaceTransfer.State.FAILED, DataspaceTransfer.State.TERMINATED)
+    if transfer.state in failed_states and transfer.error_code:
+        body["error"] = {
+            "code": transfer.error_code,
+            "reason": transfer.error_reason,
+            "occurred_at": (
+                transfer.error_occurred_at.isoformat()
+                if transfer.error_occurred_at else None
+            ),
+        }
     return body
+
+
+def _problem(status_code, slug, title, detail, request=None, instance=None):
+    """Build an RFC 7807 problem+json response (contract §2)."""
+    body = {
+        "type": f"{PROBLEM_BASE}{slug}",
+        "title": title,
+        "status": status_code,
+        "detail": detail,
+    }
+    if instance:
+        body["instance"] = instance
+    if request is not None and request.headers.get("X-Request-Id"):
+        body["request_id"] = request.headers["X-Request-Id"]
+    return Response(body, status=status_code, content_type="application/problem+json")
 
 
 _DCAT_CONTEXT = {
@@ -355,129 +408,172 @@ class DataspaceAssetDetailView(APIView):
 class DataspaceTransferRequestView(APIView):
     keycloak_scopes = {"POST": "data-product:read"}
 
+    # Minimal per-plane required keys in `target` (contract §3.4 target table).
+    _REQUIRED_TARGET_FIELDS = {
+        DataspaceTransfer.DataPlane.HTTP_PULL: ["endpoint"],
+        DataspaceTransfer.DataPlane.HTTP_PUSH: ["endpoint"],
+        DataspaceTransfer.DataPlane.S3: ["bucket", "region"],
+        DataspaceTransfer.DataPlane.FHIR_PUSH: ["endpoint", "profile"],
+    }
+
     @swagger_auto_schema(
-        operation_summary="Initiate a dataspace transfer",
+        operation_summary="Start a data transfer under an agreement",
         tags=["Dataspace"],
         operation_description=(
-            "Consumer-side Connector sends a TransferRequestMessage to begin a transfer "
-            "under an existing agreement. Returns a TransferProcess in REQUESTED state. "
-            "Idempotent: repeated calls with the same consumerPid return the existing transfer."
+            "Instructs the adapter to prepare and emit data for a negotiated agreement. "
+            "Asynchronous: returns 202 with a Transfer in REQUESTED state; bytes have not "
+            "moved yet. Requires an `Idempotency-Key` header (UUID); a repeat with the same "
+            "key returns the original transfer."
         ),
+        manual_parameters=[
+            openapi.Parameter(
+                "Idempotency-Key", openapi.IN_HEADER, type=openapi.TYPE_STRING,
+                required=True, description="UUID; safe retry within 24h",
+            ),
+        ],
         request_body=openapi.Schema(
             type=openapi.TYPE_OBJECT,
-            required=["dspace:consumerPid", "dspace:agreementId", "dct:format", "dspace:callbackAddress"],
+            required=["asset_id", "agreement_id", "consumer_did", "data_plane", "target"],
             properties={
-                "dspace:consumerPid": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Consumer-side process identifier (urn:uuid:<uuid>)",
-                    example="urn:uuid:6ba7b810-9dad-11d1-80b4-00c04fd430c8",
-                ),
-                "dspace:agreementId": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Agreement ID referencing a published dataspace asset",
-                    example="urn:policy:test-001",
-                ),
-                "dct:format": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Data format IRI",
-                    example="https://www.iana.org/assignments/media-types/application/vnd.apache.parquet",
-                ),
-                "dspace:callbackAddress": openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Consumer callback URL for transfer status updates",
-                    example="https://consumer.example/callback",
-                ),
+                "asset_id": openapi.Schema(type=openapi.TYPE_STRING, description="Published asset id (UUID or urn:uuid:<uuid>)"),
+                "agreement_id": openapi.Schema(type=openapi.TYPE_STRING, description="Negotiated agreement URN; logged, not validated by the adapter"),
+                "consumer_did": openapi.Schema(type=openapi.TYPE_STRING, example="did:web:smelter-malaysia.example/connector"),
+                "data_plane": openapi.Schema(type=openapi.TYPE_STRING, enum=list(DataspaceTransfer.DataPlane.values)),
+                "target": openapi.Schema(type=openapi.TYPE_OBJECT, description="Plane-specific destination descriptor"),
+                "options": openapi.Schema(type=openapi.TYPE_OBJECT, description="pseudonymize_fields / format_hint"),
             },
         ),
         responses={
-            201: openapi.Response("TransferProcess JSON-LD (state: REQUESTED)"),
-            400: openapi.Response("TransferError JSON-LD (INVALID_REQUEST / AGREEMENT_NOT_FOUND)"),
-            409: openapi.Response("TransferError JSON-LD (INVALID_REQUEST — consumerPid bound to different agreement or format)"),
+            202: openapi.Response("Transfer accepted (state: REQUESTED)"),
+            400: openapi.Response("Malformed request (problem+json)"),
+            404: openapi.Response("Asset not found or not published (problem+json)"),
+            409: openapi.Response("Idempotency conflict (problem+json)"),
+            422: openapi.Response("Unsupported data_plane or invalid target (problem+json)"),
         },
     )
     def post(self, request):
-        data = request.data
+        instance = TRANSFER_BASE_PATH
 
-        consumer_pid_raw = data.get("dspace:consumerPid")
-        agreement_id = data.get("dspace:agreementId")
-        fmt = data.get("dct:format")
-        callback_address = data.get("dspace:callbackAddress")
+        # Idempotency-Key is mandatory on POST (contract §2).
+        idem_raw = request.headers.get("Idempotency-Key")
+        if not idem_raw:
+            return _problem(
+                400, "missing-idempotency-key", "Missing Idempotency-Key",
+                "POST /transfers requires an Idempotency-Key header (UUID).",
+                request, instance,
+            )
+        try:
+            idem_key = uuid.UUID(str(idem_raw))
+        except ValueError:
+            return _problem(
+                400, "invalid-idempotency-key", "Invalid Idempotency-Key",
+                "Idempotency-Key must be a UUID.", request, instance,
+            )
+
+        data = request.data
+        asset_id_raw = data.get("asset_id")
+        agreement_id = data.get("agreement_id")
+        consumer_did = data.get("consumer_did")
+        data_plane = data.get("data_plane")
+        target = data.get("target")
+        options = data.get("options") or {}
+        if not isinstance(options, dict):
+            return _problem(
+                422, "invalid-request", "Invalid transfer request",
+                "options must be an object.", request, instance,
+            )
 
         missing = [
             f for f, v in [
-                ("dspace:consumerPid", consumer_pid_raw),
-                ("dspace:agreementId", agreement_id),
-                ("dct:format", fmt),
-                ("dspace:callbackAddress", callback_address),
+                ("asset_id", asset_id_raw),
+                ("agreement_id", agreement_id),
+                ("consumer_did", consumer_did),
+                ("data_plane", data_plane),
+                ("target", target),
             ] if not v
         ]
         if missing:
-            return Response(
-                _transfer_error_body(None, "INVALID_REQUEST", [f"Missing required field(s): {', '.join(missing)}"]),
-                status=status.HTTP_400_BAD_REQUEST,
-                content_type="application/ld+json",
+            return _problem(
+                400, "invalid-request", "Invalid transfer request",
+                f"Missing required field(s): {', '.join(missing)}", request, instance,
             )
 
-        consumer_pid_str = str(consumer_pid_raw).removeprefix("urn:uuid:")
-        try:
-            consumer_pid = uuid.UUID(consumer_pid_str)
-        except ValueError:
-            return Response(
-                _transfer_error_body(None, "INVALID_REQUEST", ["dspace:consumerPid is not a valid UUID"]),
-                status=status.HTTP_400_BAD_REQUEST,
-                content_type="application/ld+json",
+        asset_id = _parse_asset_id(asset_id_raw)
+        if asset_id is None:
+            return _problem(
+                400, "invalid-request", "Invalid transfer request",
+                "asset_id is not a valid asset identifier.", request, instance,
             )
 
-        try:
-            _validate_url(callback_address)
-        except DjangoValidationError:
-            return Response(
-                _transfer_error_body(consumer_pid, "INVALID_CALLBACK", ["dspace:callbackAddress is not a valid URL"]),
-                status=status.HTTP_400_BAD_REQUEST,
-                content_type="application/ld+json",
+        if data_plane not in DataspaceTransfer.DataPlane.values:
+            return _problem(
+                422, "unsupported-data-plane", "Unsupported data plane",
+                f"data_plane '{data_plane}' is not supported. "
+                f"Supported: {', '.join(DataspaceTransfer.DataPlane.values)}.",
+                request, instance,
             )
 
-        existing = (
-            DataspaceTransfer.objects
-            .filter(consumer_pid=consumer_pid)
-            .exclude(state__in=_TERMINAL_STATES)
-            .first()
-        )
-        if existing:
-            if existing.agreement_id != agreement_id or existing.format != fmt:
-                return Response(
-                    _transfer_error_body(
-                        consumer_pid, "INVALID_REQUEST",
-                        ["consumerPid already bound to a different agreement or format"],
-                    ),
-                    status=status.HTTP_409_CONFLICT,
-                    content_type="application/ld+json",
+        if not isinstance(target, dict):
+            return _problem(
+                422, "invalid-target", "Invalid transfer target",
+                "target must be an object.", request, instance,
+            )
+        missing_target = [
+            f for f in self._REQUIRED_TARGET_FIELDS[data_plane] if not target.get(f)
+        ]
+        if missing_target:
+            return _problem(
+                422, "invalid-target", "Invalid transfer target",
+                f"target missing field(s) for {data_plane}: {', '.join(missing_target)}",
+                request, instance,
+            )
+        endpoint = target.get("endpoint")
+        if endpoint:
+            if not isinstance(endpoint, str):
+                return _problem(
+                    422, "invalid-target", "Invalid transfer target",
+                    "target.endpoint must be a string.", request, instance,
                 )
-            return Response(
-                _transfer_process_body(existing),
-                status=status.HTTP_201_CREATED,
-                content_type="application/ld+json",
-            )
+            try:
+                _validate_url(endpoint)
+            except DjangoValidationError:
+                return _problem(
+                    422, "invalid-target", "Invalid transfer target",
+                    "target.endpoint is not a valid URL.", request, instance,
+                )
 
-        # TODO(SPEED-468): agreementId is matched against policy_template_ref (a shared template string),
+        # Idempotent replay: same key returns the original descriptor (§3.4).
+        existing = (
+            DataspaceTransfer.objects.select_related("publication")
+            .filter(idempotency_key=idem_key).first()
+        )
+        if existing is not None:
+            existing_asset_id = existing.publication.asset_id if existing.publication else None
+            if (existing.agreement_id != agreement_id
+                    or existing.consumer_did != consumer_did
+                    or existing.data_plane != data_plane
+                    or existing_asset_id != asset_id):
+                return _problem(
+                    409, "idempotency-conflict", "Idempotency conflict",
+                    "Idempotency-Key already used with different transfer parameters.",
+                    request, instance,
+                )
+            return self._accepted(existing)
+
+        # Resolve the published asset. agreement_id is logged, not validated (§3.4).
         pub = (
-            DataspacePublication.objects
-            .select_related("data_product")
+            DataspacePublication.objects.select_related("data_product")
             .filter(
-                policy_template_ref=agreement_id,
+                asset_id=asset_id,
                 status=DataspacePublication.Status.APPROVED,
                 visibility=DataspacePublication.Visibility.LISTED,
-            )
-            .first()
+            ).first()
         )
         if pub is None:
-            return Response(
-                _transfer_error_body(
-                    consumer_pid, "AGREEMENT_NOT_FOUND",
-                    [f"No approved publication found for agreement '{agreement_id}'"],
-                ),
-                status=status.HTTP_400_BAD_REQUEST,
-                content_type="application/ld+json",
+            return _problem(
+                404, "asset-not-found", "Asset not found",
+                f"No published asset found for asset_id '{asset_id_raw}'.",
+                request, instance,
             )
 
         applied_rules = {
@@ -487,61 +583,83 @@ class DataspaceTransferRequestView(APIView):
                 for port in (pub.data_product.output_ports or [])
                 if port.get("dataContractId")
             ],
-            "requested_format": fmt,
+            "pseudonymize_fields": options.get("pseudonymize_fields", []),
+            "format_hint": options.get("format_hint"),
         }
 
         try:
             transfer = DataspaceTransfer.objects.create(
-                consumer_pid=consumer_pid,
                 agreement_id=agreement_id,
                 publication=pub,
-                format=fmt,
-                callback_address=callback_address,
+                consumer_did=consumer_did,
+                data_plane=data_plane,
+                target=target,
+                options=options,
+                idempotency_key=idem_key,
                 applied_rules=applied_rules,
             )
         except IntegrityError:
+            # Concurrent request with the same key won the race; return the winner.
             existing = (
-                DataspaceTransfer.objects
-                .filter(consumer_pid=consumer_pid)
-                .exclude(state__in=_TERMINAL_STATES)
-                .first()
+                DataspaceTransfer.objects.select_related("publication")
+                .filter(idempotency_key=idem_key).first()
             )
             if existing is None:
-                return Response(
-                    _transfer_error_body(consumer_pid, "INVALID_REQUEST", ["Concurrent request conflict; please retry"]),
-                    status=status.HTTP_409_CONFLICT,
-                    content_type="application/ld+json",
+                return _problem(
+                    409, "idempotency-conflict", "Idempotency conflict",
+                    "Concurrent transfer request conflict; please retry.",
+                    request, instance,
                 )
-            return Response(
-                _transfer_process_body(existing),
-                status=status.HTTP_201_CREATED,
-                content_type="application/ld+json",
-            )
+            return self._accepted(existing)
 
-        return Response(
-            _transfer_process_body(transfer),
-            status=status.HTTP_201_CREATED,
-            content_type="application/ld+json",
+        return self._accepted(transfer)
+
+    @staticmethod
+    def _accepted(transfer):
+        resp = Response(
+            _transfer_body(transfer),
+            status=status.HTTP_202_ACCEPTED,
+            content_type="application/json",
         )
+        resp["Location"] = _transfer_status_href(transfer)
+        return resp
 
 
 class DataspaceTransferDetailView(APIView):
     keycloak_scopes = {"GET": "data-product:read"}
 
     @swagger_auto_schema(
-        operation_summary="Get transfer process status",
+        operation_summary="Transfer status",
         tags=["Dataspace"],
         operation_description=(
-            "Returns the current state of a transfer process identified by providerPid."
+            "Returns the current state of a transfer the adapter is managing "
+            "and is pollable, but connectors should prefer audit "
+            "events for state changes. Failed/terminated transfers carry an `error` "
+            "object with code, reason, and occurred_at."
         ),
         responses={
-            200: openapi.Response("TransferProcess JSON-LD"),
-            404: openapi.Response("Transfer not found"),
+            200: openapi.Response("Transfer resource"),
+            404: openapi.Response("Transfer not found (problem+json)"),
         },
     )
-    def get(self, request, provider_pid):
-        transfer = get_object_or_404(DataspaceTransfer, provider_pid=provider_pid)
-        return Response(_transfer_process_body(transfer), content_type="application/ld+json")
+    def get(self, request, transfer_id):
+        instance = f"{TRANSFER_BASE_PATH}/{transfer_id}"
+        provider_pid = _parse_transfer_id(transfer_id)
+        if provider_pid is None:
+            return _problem(
+                404, "transfer-not-found", "Transfer not found",
+                f"'{transfer_id}' is not a valid transfer identifier.", request, instance,
+            )
+        transfer = (
+            DataspaceTransfer.objects.select_related("publication")
+            .filter(provider_pid=provider_pid).first()
+        )
+        if transfer is None:
+            return _problem(
+                404, "transfer-not-found", "Transfer not found",
+                f"No transfer found with id '{transfer_id}'.", request, instance,
+            )
+        return Response(_transfer_body(transfer), content_type="application/json")
 
 
 class DataspaceAuditView(APIView):

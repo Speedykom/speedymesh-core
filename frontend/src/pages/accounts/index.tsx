@@ -359,6 +359,7 @@ const RowActions = ({
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  username,
   onEnable,
   onDisable,
   onDelete,
@@ -368,6 +369,7 @@ const RowActions = ({
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  username?: string;
   onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
@@ -376,6 +378,7 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
+      data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -391,6 +394,7 @@ const RowActions = ({
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
+      data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
@@ -1926,6 +1930,7 @@ function buildUserColumns(
         disableLabel={t('usersView.actions.disable')}
         deleteLabel={t('usersView.actions.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
+        username={user.username}
         onEnable={() => onTarget.enable(user)}
         onDisable={() => onTarget.disable(user)}
         onDelete={() => onTarget.del(user)}
@@ -2358,6 +2363,7 @@ export default function AccountsPage() {
             </div>
             <input
               type="text"
+              data-testid="um-user-search"
               placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => {

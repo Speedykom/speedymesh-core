@@ -25,6 +25,7 @@ from rest_framework.views import APIView
 from rest_framework import status
 from django.http import JsonResponse
 from django.conf import settings
+from utils.aead import decrypt_text, encrypt_text
 from utils.env_configs import (
     BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
 
@@ -39,6 +40,8 @@ minio_host = os.getenv("MINIO_HOST")
 
 
 logger = logging.getLogger(__name__)
+KEYCLOAK_CURRENT_PASSWORD_CONTEXT = "password:keycloak:current"
+KEYCLOAK_PASSWORD_CONTEXT = "password:keycloak"
 
 class KeycloakTokenAPI(APIView):
     permission_classes = [AllowAny]
@@ -725,9 +728,9 @@ class PasswordAPI(APIView):
         """
         Endpoint for changing Keycloak password.
 
-        Password transport is protected by HTTPS. Do not add application-level
-        symmetric encryption here: a browser-accessible symmetric key is public
-        by definition and does not add protection.
+        Password transport is protected by HTTPS. Within the backend, values
+        are wrapped in authenticated-encryption envelopes until the Keycloak
+        boundary needs plaintext.
         """
         new_password = request.data.get("newPassword")
         confirm_password = request.data.get("confirmPassword")
@@ -751,14 +754,38 @@ class PasswordAPI(APIView):
             )
 
         try:
+            current_password_envelope = encrypt_text(
+                current_password,
+                context=KEYCLOAK_CURRENT_PASSWORD_CONTEXT,
+            )
+            new_password_envelope = encrypt_text(
+                new_password,
+                context=KEYCLOAK_PASSWORD_CONTEXT,
+            )
+            current_password = None
+            new_password = None
+            confirm_password = None
             keycloak_admin = get_keycloak_admin()
             try:
                 username = keycloak_admin.get_user(user_id).get("username")
-                get_keycloak_openid(request).token(username, current_password)
+                get_keycloak_openid(request).token(
+                    username,
+                    decrypt_text(
+                        current_password_envelope,
+                        context=KEYCLOAK_CURRENT_PASSWORD_CONTEXT,
+                    ),
+                )
             except KeycloakAuthenticationError:
                 return JsonResponse({'errorMessage': 'Current password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
 
-            keycloak_admin.set_user_password(user_id=user_id, password=new_password, temporary=False)
+            keycloak_admin.set_user_password(
+                user_id=user_id,
+                password=decrypt_text(
+                    new_password_envelope,
+                    context=KEYCLOAK_PASSWORD_CONTEXT,
+                ),
+                temporary=False,
+            )
 
             return JsonResponse({'message': 'Password updated successfully'}, status=status.HTTP_200_OK)
         except Exception:
@@ -767,7 +794,7 @@ class PasswordAPI(APIView):
                 {'errorMessage': 'Unable to update user password'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-        
+
 
 class ResetPasswordAPI(APIView):
     """

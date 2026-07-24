@@ -349,7 +349,7 @@ const ChartCard = ({ item }: { item: ChartItem }) => {
 
   const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
   const category = getChartCategory(item.viz_type);
-  const { bg, accent, Icon, label } = CHART_STYLES[category];
+  const { bg, accent, Icon } = CHART_STYLES[category];
   const createdByName = item.created_by
     ? `${item.created_by.first_name} ${item.created_by.last_name}`.trim()
     : null;

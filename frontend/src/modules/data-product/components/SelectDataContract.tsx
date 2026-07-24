@@ -75,6 +75,7 @@ export default function SelectDataContract({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <TextInput
+              data-testid="dp-contract-search"
               placeholder={t('createProduct.searchTitle')}
               value={searchName}
               onChange={(e) => setSearchName(e.target?.value)}
@@ -127,6 +128,8 @@ export default function SelectDataContract({
                         >
                           <ListItem className="group py-2">
                             <motion.span
+                              data-testid="dp-contract-option"
+                              data-contract-name={response?.name}
                               className={`text-sm cursor-pointer transition-all duration-200 ${
                                 selectedContractId === response?.id
                                   ? 'font-semibold text-primary-700'

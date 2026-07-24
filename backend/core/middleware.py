@@ -36,21 +36,40 @@ class KeycloakMiddleware(MiddlewareMixin):
         """
         :param get_response:
         """
-        # Initialize Keycloak
-        config = settings.KEYCLOAK_CONFIG
-        client_id = config['KEYCLOAK_CLIENT_ID']
-        keycloak_admin = get_keycloak_admin()
-        clients = keycloak_admin.get_clients()
-        client = next((c for c in clients if c['clientId'] == client_id), None)
-        if client:
-            self.client_authz_settings = keycloak_admin.get_client_authz_settings(
-                client_id=client['id']
-            )
-        else:
-            logger.error(f"Client '{client_id}' not found in Keycloak realm")
-            self.client_authz_settings = None
-        # Django
+        # Django — no network here. Talking to Keycloak in __init__ makes every
+        # worker start (and every test that loads the middleware) fail when
+        # Keycloak is briefly unavailable; the client authz settings are loaded
+        # lazily on first use and cached instead. See SPEED-656.
         self.get_response = get_response
+        self._client_authz_settings = None
+        self._client_authz_loaded = False
+
+    def _get_client_authz_settings(self):
+        """Load (once, cached) the Keycloak client authorization settings.
+
+        Returns the settings dict, or None if the client is missing or Keycloak
+        is unreachable — downstream authorization then fails closed rather than
+        the whole process crashing at startup.
+        """
+        if self._client_authz_loaded:
+            return self._client_authz_settings
+        try:
+            config = settings.KEYCLOAK_CONFIG
+            client_id = config['KEYCLOAK_CLIENT_ID']
+            keycloak_admin = get_keycloak_admin()
+            clients = keycloak_admin.get_clients()
+            client = next((c for c in clients if c['clientId'] == client_id), None)
+            if client:
+                self._client_authz_settings = keycloak_admin.get_client_authz_settings(
+                    client_id=client['id']
+                )
+                self._client_authz_loaded = True  # cache only a successful load
+            else:
+                logger.error("Client '%s' not found in Keycloak realm", client_id)
+        except Exception as e:
+            # do not cache a failure — retry on the next request
+            logger.warning("Keycloak client authz settings not available yet: %s", e)
+        return self._client_authz_settings
 
     def __call__(self, request):
         """
@@ -88,7 +107,18 @@ class KeycloakMiddleware(MiddlewareMixin):
                                 status=NotAuthenticated.status_code)
 
         keycloak = get_keycloak_openid(request)
-        keycloak.authorization.load_config(self.client_authz_settings)
+        authz_settings = self._get_client_authz_settings()
+        if authz_settings is None:
+            # Keycloak is unreachable or the client is missing. Fail closed with
+            # a controlled 503 instead of passing None into load_config, which
+            # raises and surfaces as an uncaught 500 on the first protected
+            # request during a Keycloak outage. See SPEED-656.
+            logger.error("Keycloak client authz settings unavailable; denying request")
+            return JsonResponse(
+                {"detail": "Identity provider unavailable, please retry."},
+                status=503,
+            )
+        keycloak.authorization.load_config(authz_settings)
         config = settings.KEYCLOAK_CONFIG
         default_access = config.get('KEYCLOAK_DEFAULT_ACCESS', "DENY")
         method_validate_token = config.get('KEYCLOAK_METHOD_VALIDATE_TOKEN', "INTROSPECT")

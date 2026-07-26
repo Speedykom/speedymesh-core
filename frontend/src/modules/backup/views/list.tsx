@@ -8,7 +8,7 @@ import {
   TableHeaderCell,
   Switch,
 } from '@tremor/react';
-import { Loader } from '@/common/components/Loader';
+import { Loader } from '@/common/components/ui/Loader';
 import {
   useGetBackupsQuery,
   useCreateDagRunMutation,

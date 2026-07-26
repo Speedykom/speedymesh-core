@@ -7,4 +7,5 @@ urlpatterns = [
     path('accept/<str:token>/', views.InvitationAcceptView.as_view()),
     path('<uuid:pk>/', views.InvitationDetailView.as_view()),
     path('<uuid:pk>/resend/', views.InvitationResendView.as_view()),
+    path('check-email/', views.InvitationCheckEmailView.as_view()),
 ]

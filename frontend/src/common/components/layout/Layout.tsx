@@ -1,0 +1,55 @@
+import { useState, ReactNode } from 'react';
+import { useSelector } from 'react-redux';
+import SideBar from './SideBar';
+import Drawer from '../ui/Drawer';
+import { SideNavLinks } from './Menu';
+import Image from 'next/image';
+import { selectSidebarExpanded } from '@/common/redux/SidebarSlice';
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export default function Layout({ children }: LayoutProps) {
+  const [showMobileNav, setShowMobileNav] = useState(false);
+  const isSidebarExpanded = useSelector(selectSidebarExpanded);
+
+  return (
+    <>
+      <main className="flex min-h-screen">
+        <SideBar />
+        <Drawer
+          title="SpeedyMesh"
+          placement="left"
+          isOpen={showMobileNav}
+          onClose={() => setShowMobileNav(false)}
+        >
+          <div className="px-4 py-4">
+            <div className={`text-gray-500`}>
+              <div className="px-4 flex items-center justify-center flex-col mx-4 my-auto">
+                <Image
+                  width={32}
+                  height={32}
+                  className={`h-auto`}
+                  src="/speedykom/speedykom-logo.png"
+                  alt="company-logo"
+                />
+              </div>
+              <SideNavLinks isOpen={true} />
+            </div>
+          </div>
+        </Drawer>
+        <div
+          className={`w-full pt-16 ml-0 transition-[margin-left] duration-300 ease-in-out ${
+            isSidebarExpanded ? 'md:ml-[260px]' : 'md:ml-[70px]'
+          }`}
+        >
+          <div className="bg-gray-100">
+            <div className="mx-3 md:mx-16 py-10">{children}</div>
+          </div>
+        </div>
+      </main>
+      {/* <Footer /> */}
+    </>
+  );
+}

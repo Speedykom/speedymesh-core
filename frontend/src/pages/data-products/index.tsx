@@ -1,6 +1,6 @@
-import { Unauthorized } from '@/common/components/common/unauth';
-import Layout from '@/common/components/Dashboard/Layout';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import { Unauthorized } from '@/common/components/ui/Unauth';
+import Layout from '@/common/components/layout/Layout';
+import TopBar from '@/common/components/layout/TopBar';
 import { usePermission } from '@/common/hooks/use-permission';
 import DataProductList from '@/modules/data-product/views/list';
 import { useMeQuery } from '@modules/auth/auth';
@@ -19,7 +19,7 @@ export default function DataProducts() {
     <Layout>
       {hasPermission('data-product:read') && isMemberOfTeamOrOrg ? (
         <>
-          <TopBar route="data-products" />
+          <TopBar />
           <DataProductList />
         </>
       ) : (

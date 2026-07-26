@@ -14,7 +14,7 @@ import type {
   TeamMember,
   Version,
 } from '../../modules/data-contract/interface';
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
 import { useTranslation } from 'react-i18next';
 import { Dialog, Transition } from '@headlessui/react';
 import yaml from 'js-yaml';
@@ -35,7 +35,8 @@ import {
   Shield,
   Package,
 } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { YamlPreview } from '@/modules/data-contract/components/yamlPreview';
 
 const STATUS_BADGE: Record<string, { bg: string; text: string }> = {
@@ -222,7 +223,7 @@ export default function ContractDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       {showEditForm ? (
         <EditDataContract
           panelState={showEditForm}
@@ -244,9 +245,7 @@ export default function ContractDetailsPage() {
           <div className="flex items-start justify-between">
             {/* Left: title + meta */}
             <div className="flex flex-col gap-3">
-              <h1 className="text-[30px] font-bold leading-[36px] text-[#0B0B0B]">
-                {contract.name}
-              </h1>
+              <PageHeading title={contract.name} className="mb-0" />
               <div className="flex items-center gap-3 flex-wrap">
                 <span
                   className="text-[12px] font-semibold leading-4 rounded-full px-3 py-1 capitalize"
@@ -1141,7 +1140,7 @@ export default function ContractDetailsPage() {
       <Transition show={showDeleteConfirmation} as={Fragment}>
         <Dialog
           as="div"
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-[10000] overflow-y-auto"
           onClose={closeDelete}
         >
           <div className="min-h-screen px-4 flex items-center justify-center">

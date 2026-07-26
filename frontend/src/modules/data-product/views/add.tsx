@@ -28,12 +28,11 @@ import {
   Plus,
   Check,
   Search,
-  Sparkles,
   Zap,
   Target,
   Building,
 } from 'lucide-react';
-import Drawer from '../../../common/components/common/Drawer';
+import Drawer from '../../../common/components/ui/Drawer';
 import { useTranslation } from 'react-i18next';
 import {
   dataProductApi,
@@ -62,8 +61,7 @@ import {
   useListDomainsQuery,
 } from '../data-product';
 import TagDialog from './TagDialog';
-import SelectDataContract from '@/common/components/DataContractForm/SelectDataContract';
-import CreateContractStep from '@/common/components/DataContractForm/CreateDataContract';
+import SelectDataContract from '@/modules/data-product/components/SelectDataContract';
 
 interface AddDataProductProps {
   isOpen: boolean;
@@ -484,12 +482,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const steps = [
     { number: 1, icon: Target },
     { number: 2, icon: Search },
-    { number: 3, icon: Sparkles },
   ];
 
   return (
     <Drawer
-      createContractIndex={currentPage}
       isOpen={isOpen}
       onClose={handleOnClose}
       title={
@@ -514,6 +510,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <motion.button
+                  data-testid="dp-next"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
@@ -529,6 +526,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             <div className="w-full flex">
               <div className="ml-auto flex gap-2">
                 <motion.button
+                  data-testid="dp-prev"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors duration-200 flex items-center space-x-2 text-sm"
@@ -538,34 +536,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <span>{t('createProduct.prev')}</span>
                 </motion.button>
                 <motion.button
+                  data-testid="dp-submit"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                   disabled={!selectedContractId}
-                  onClick={handleSubmit}
-                >
-                  <Check className="w-4 h-4" />
-                  <span>{t('createProduct.fin')}</span>
-                </motion.button>
-              </div>
-            </div>
-          )}
-          {currentPage === 31 && (
-            <div className="w-full flex">
-              <div className="ml-auto flex gap-2">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors duration-200 flex items-center space-x-2 text-sm"
-                  onClick={() => handlePageChange(2)}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>{t('createProduct.prev')}</span>
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors duration-200 flex items-center space-x-2 text-sm"
                   onClick={handleSubmit}
                 >
                   <Check className="w-4 h-4" />
@@ -673,6 +648,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     </div>
                     <div className="relative">
                       <TextInput
+                        data-testid="dp-name"
                         value={formData.name}
                         placeholder={t('dataProduct.add.name')}
                         onChange={(e: { target: { value: any } }) => {
@@ -722,6 +698,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     </div>
                     {/* Purpose */}
                     <Textarea
+                      data-testid="dp-desc-purpose"
                       value={formData.description.purpose}
                       onChange={(e) =>
                         handleInputChange('description', {
@@ -745,6 +722,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     )}
                     {/* Limitations */}
                     <Textarea
+                      data-testid="dp-desc-limitations"
                       value={formData.description.limitations}
                       onChange={(e) =>
                         handleInputChange('description', {
@@ -759,6 +737,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                     />
                     {/* Usage */}
                     <Textarea
+                      data-testid="dp-desc-usage"
                       value={formData.description.usage}
                       onChange={(e) =>
                         handleInputChange('description', {
@@ -798,6 +777,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </h3>
                     </div>
                     <DatePicker
+                      data-testid="dp-schedule-date"
                       minDate={new Date()}
                       value={formData.scheduleDate}
                       onValueChange={handleScheduleDateChange}
@@ -830,6 +810,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </h3>
                     </div>
                     <Select
+                      data-testid="dp-interval"
                       placeholder={t('createProduct.placeholderAddType')}
                       value={formData.scheduleInterval}
                       onValueChange={(value) =>
@@ -888,6 +869,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       render={({ field: { onChange, value, ...field } }) => (
                         <SearchSelect
                           {...field}
+                          data-testid="dp-pipeline"
                           value={value}
                           onChange={(selectedPipeline) => {
                             const pipelineName =
@@ -945,6 +927,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </h3>
                     </div>
                     <Select
+                      data-testid="dp-access-type"
                       value={formData.access_type}
                       onValueChange={(value) => {
                         handleInputChange('access_type', value);
@@ -1042,6 +1025,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </p>
                     ) : (
                       <Select
+                        data-testid="dp-domain"
                         value={formData.domain}
                         onValueChange={(value) =>
                           handleInputChange('domain', value)
@@ -1096,6 +1080,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           <>
                             <SearchSelect
                               {...field}
+                              data-testid="dp-team"
                               value={selectedTeam ? selectedTeam.id : ''}
                               onChange={(selectedTeamId) => {
                                 const teamId =
@@ -1183,6 +1168,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                       </motion.button>
                     </div>
                     <MultiSelect
+                      data-testid="dp-tags"
                       value={formData.tags}
                       onValueChange={(values) =>
                         handleInputChange('tags', values)
@@ -1224,19 +1210,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   setSelectedContractId={setSelectedContractId}
                   setCurrentPage={setCurrentPage}
                 />
-              </motion.div>
-            )}
-
-            {currentPage === 31 && (
-              <motion.div
-                key="step3"
-                variants={stepVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                transition={{ duration: 0.3 }}
-              >
-                <CreateContractStep />
               </motion.div>
             )}
           </AnimatePresence>

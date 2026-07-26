@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '@tremor/react';
-import { Loader } from '@/common/components/Loader';
+import { Loader } from '@/common/components/ui/Loader';
 import { usePermission } from '@/common/hooks/use-permission';
 import { useGetProcessQuery } from '../process';
 import { DagDetails, DagDetailsResponse } from '../interface';
@@ -10,6 +10,7 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@tremor/react';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function ProcessChainList() {
   const { hasPermission } = usePermission();
@@ -130,15 +131,12 @@ export default function ProcessChainList() {
 
   return (
     <div>
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-3xl">{t('processChain.processChain')}</h2>
-          <p className="my-2 text-gray-600">
-            {t('processChain.viewAndManageProcessChains')}
-          </p>
-        </div>
-        <div>
-          {hasPermission('process:add') && (
+      <PageHeading
+        title={t('processChain.processChain')}
+        subtitle={t('processChain.viewAndManageProcessChains')}
+        className="mb-0"
+        action={
+          hasPermission('process:add') && (
             <Button
               className="bg-primary border-0"
               onClick={(event) => {
@@ -148,9 +146,9 @@ export default function ProcessChainList() {
             >
               {t('processChain.addProcessChain')}
             </Button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
       <input
         type="text"
         placeholder={t('processChain.searchForProcesscChains')}

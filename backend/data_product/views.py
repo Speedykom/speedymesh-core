@@ -38,7 +38,7 @@ from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 
 from utils.minio import client
-from utils.dag_cleanup import delete_druid_datasource, delete_superset_dataset
+from utils.dag_cleanup import delete_superset_dataset
 from utils.yaml_generator import DataProductYamlGenerator
 from utils.hop_pipeline_generator import generate_hop_pipeline
 from utils.keycloak_auth import (
@@ -67,9 +67,21 @@ from .serializers import (
     DataProductSerializer,
     ValidationResultSerializer,
     AccessTokenSerializer,
+    AccessTokenListSerializer,
     ExposedDataProductSerializer,
+    ExposedDataProductListSerializer,
     FileMetadataSerializer,
     LightweightDataProductSerializer,
+)
+from .datalens_superset import (
+    DataLensPublishError,
+    SupersetChartClient,
+    SupersetUserTokenAPI,
+    build_superset_chart_payload,
+    datalens_superset_requested_subject,
+    datalens_user_has_consume_access,
+    normalize_chart_request,
+    verify_datalens_publish_token,
 )
 from .tasks import trigger_keycloak_resource_creation, trigger_notify_users_of_data_product_creation
 
@@ -89,6 +101,13 @@ def _sign_datalens_payload(payload: dict, secret: str) -> str:
     payload_part = _b64url_encode(payload_json)
     signature = hmac.new(secret.encode("utf-8"), payload_part.encode("ascii"), hashlib.sha256).digest()
     return f"{payload_part}.{_b64url_encode(signature)}"
+
+
+def _get_datalens_session_secret() -> str:
+    secret = (os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET") or "").strip()
+    if not secret:
+        raise DataLensPublishError("DATALENS_SECRET_MISSING", "DataLens session secret is not configured.", 500)
+    return secret
 
 
 def _compact_datalens_user_context(current_user: dict) -> dict:
@@ -557,7 +576,7 @@ class DataProductViewSet(ViewSet):
             # append current user as owner
             members.append({
                 "id": str(current_user["id"]),
-                "name": current_user.get("name", "Owner"),
+                "name": current_user.get("name") or current_user.get("username", "Unknown"),
                 "role": "owner",
             })
 
@@ -571,7 +590,7 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             data_product = serializer.save(version="1.0.0")
-                
+
             # Use the pipeline name provided in the request
             if not getattr(data_product, "data_pipeline", None):
                 return Response(
@@ -579,13 +598,28 @@ class DataProductViewSet(ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            from process.views import ProcessView
+            # Upload YAML metadata to MinIO (same as standard create flow)
             try:
-                ProcessView().create(request)
-            except Exception as proc_e:
+                bucket_name = os.getenv("DATA_PRODUCTS_BUCKET") or "data-products"
+                if not client.bucket_exists(bucket_name):
+                    client.make_bucket(bucket_name)
+                yaml_generator = DataProductYamlGenerator()
+                yaml_string = yaml_generator.generateDataProductYaml(data_product)
+                yaml_content = yaml_string.encode("utf-8")
+                yaml_file = io.BytesIO(yaml_content)
+                object_name = f"{current_user['id']}/{data_product.name}/{data_product.name}.yaml"
+                client.put_object(
+                    bucket_name=bucket_name,
+                    object_name=object_name,
+                    data=yaml_file,
+                    length=len(yaml_content),
+                    content_type="application/x-yaml",
+                    metadata={"uploaded": f"{timezone.now()}"},
+                )
+            except S3Error as minio_e:
                 logger.warning(
-                    "Lightweight DP created but process creation failed: %s",
-                    proc_e,
+                    "Lightweight DP created but YAML upload to MinIO failed: %s",
+                    minio_e,
                     exc_info=True,
                 )
 
@@ -797,10 +831,7 @@ class DataProductViewSet(ViewSet):
                 expires_at=expires_at,
             )
 
-            secret = os.getenv("DATA_LENS_SESSION_SECRET") or os.getenv("SPEEDYMESH_SESSION_SECRET")
-            if not secret:
-                secret = "REDACTED"
-
+            secret = _get_datalens_session_secret()
             launch_token = _sign_datalens_payload(payload, secret)
             data_lens_base_url = (
                 os.getenv("DATA_LENS_PUBLIC_URL")
@@ -826,6 +857,15 @@ class DataProductViewSet(ViewSet):
                 },
                 status=status.HTTP_200_OK,
             )
+        except DataLensPublishError as e:
+            return Response(
+                {
+                    "status": "error",
+                    "code": e.code,
+                    "message": e.message,
+                },
+                status=e.status_code,
+            )
         except Exception as e:
             logger.error("Unexpected DataLens launch error: %s", str(e), exc_info=True)
             return Response(
@@ -833,6 +873,119 @@ class DataProductViewSet(ViewSet):
                     "status": "error",
                     "code": "DATALENS_LAUNCH_FAILED",
                     "message": "DataLens launch failed unexpectedly.",
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    @swagger_auto_schema(
+        operation_summary="Publish a DataLens chart to Superset",
+        tags=["Data Products"],
+        responses={200: "Superset chart created", 401: "Unauthorized", 403: "Forbidden", 422: "Unsupported chart"},
+        security=[{"Bearer": []}],
+    )
+    def datalens_publish_chart(self, request, pk=None):
+        try:
+            try:
+                dp = DataProduct.objects.get(id=pk)
+            except DataProduct.DoesNotExist:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "DATA_PRODUCT_NOT_FOUND",
+                        "message": "Data product not found.",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+            has_bearer = auth_header.lower().startswith("bearer ")
+            superset_api = None
+            if has_bearer:
+                current_user = get_current_user(request)
+                if current_user is None:
+                    return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
+                if not user_has_dp_permission(request, pk, DataProductScope.CONSUME):
+                    return Response(
+                        {
+                            "status": "error",
+                            "code": "UNAUTHORIZED",
+                            "message": "You do not have permission to publish charts for this data product.",
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+            else:
+                token = request.META.get("HTTP_X_SPEEDYMESH_DATALENS_TOKEN") or request.data.get("datalens_token")
+                secret = _get_datalens_session_secret()
+                proof = verify_datalens_publish_token(token, secret, str(pk))
+                if not datalens_user_has_consume_access(proof["user_id"], dp):
+                    return Response(
+                        {
+                            "status": "error",
+                            "code": "UNAUTHORIZED",
+                            "message": "You no longer have permission to consume this data product.",
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                superset_api = SupersetUserTokenAPI(datalens_superset_requested_subject(proof))
+
+            chart_request = request.data.get("chart") or request.data
+            normalize_chart_request(chart_request)
+
+            superset_root_url, fallback_api_base = self._compute_superset_urls()
+            superset_api_base = (os.getenv("SUPERSET_BASE_URL") or fallback_api_base or "").strip()
+            if not superset_api_base:
+                return Response(
+                    {
+                        "status": "error",
+                        "code": "SUPERSET_NOT_CONFIGURED",
+                        "message": "Superset API base URL is not configured.",
+                    },
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            client = SupersetChartClient(superset_api_base, superset_root_url, api=superset_api)
+            dataset = client.find_dataset_by_table_name(dp.name)
+            chart_payload = build_superset_chart_payload(
+                chart_request=chart_request,
+                dataset_id=int(dataset["id"]),
+                dataset_name=dataset.get("table_name") or dp.name,
+                data_product_name=dp.name,
+                dataset=dataset,
+            )
+            created_chart = client.create_chart(chart_payload)
+
+            return Response(
+                {
+                    "status": "success",
+                    "chart": {
+                        "id": created_chart["id"],
+                        "url": created_chart["url"],
+                        "name": chart_payload["slice_name"],
+                    },
+                    "dataset": {
+                        "id": int(dataset["id"]),
+                        "name": dataset.get("table_name") or dp.name,
+                        "url": dataset.get("explore_url"),
+                    },
+                },
+                status=status.HTTP_200_OK,
+            )
+        except DataLensPublishError as e:
+            return Response(
+                {
+                    "status": "error",
+                    "code": e.code,
+                    "message": e.message,
+                },
+                status=e.status_code,
+            )
+        except Exception as e:
+            logger.error("Unexpected DataLens Superset publish error: %s", str(e), exc_info=True)
+            return Response(
+                {
+                    "status": "error",
+                    "code": "DATALENS_PUBLISH_FAILED",
+                    "message": "DataLens could not publish this chart to Superset.",
                 },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
@@ -951,14 +1104,14 @@ class DataProductViewSet(ViewSet):
         members = [
             {"id": owner_id, "name": owner_name, "role": "owner"}
         ]
-        updated_team = {**team, "members": members}  
+        updated_team = {**team, "members": members}
+        organization = str(request.data.get("organization") or "")
         payload = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
-        payload["team"] = updated_team
 
         # Validate payload & Save DataProduct
         serializer = DataProductSerializer(data=payload)
         serializer.is_valid(raise_exception=True)
-        data_product = serializer.save()
+        data_product = serializer.save(team=updated_team, organization=organization)
 
 
         # Handle tags
@@ -1105,7 +1258,7 @@ class DataProductViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="Delete a data product",
-        operation_description="Deletes a data product and cleans up Airflow, Druid, Superset, and MinIO resources. Only private or team-only products can be deleted.",
+        operation_description="Deletes a data product and cleans up Airflow, Superset, and MinIO resources. Only private or team-only products can be deleted.",
         tags=["Data Products"],
         responses={
             204: "Deleted successfully",
@@ -1118,7 +1271,7 @@ class DataProductViewSet(ViewSet):
     @team_org_membership_required
     def destroy(self, request, pk=None):
         """Delete a DataProduct and all its versions from MinIO with role-based access control"""
-        """Delete related Airflow DAG, Druid Datasource and Superset dataset """
+        """Delete related Airflow DAG and Superset dataset """
         current_user = get_current_user(request)
         if current_user is None:
             return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
@@ -1145,11 +1298,7 @@ class DataProductViewSet(ViewSet):
             if not delete_superset_dataset(data_product.name):
                 return Response({"error": "Superset dataset deletion failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 2. Delete Druid datasource
-            if not delete_druid_datasource(data_product.name):
-                return Response({"error": "Druid datasource deletion failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-            # 3. Delete Airflow DAG metadata
+            # 2. Delete Airflow DAG metadata
             airflow_api_url = f"{AirflowInstance.url}/dags/{dag_id}"
             metadata_response = requests.delete(
                 airflow_api_url,
@@ -1159,7 +1308,7 @@ class DataProductViewSet(ViewSet):
                 logger.error(f"Airflow metadata deletion failed: {metadata_response.text}")
                 return Response({"error": "Airflow DAG metadata cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 4. Delete Airflow DAG file
+            # 3. Delete Airflow DAG file
             airflow_factory_url = AirflowInstance.url.removesuffix("/api/v1") + "/factory"
             file_response = requests.delete(
                 airflow_factory_url,
@@ -1170,7 +1319,7 @@ class DataProductViewSet(ViewSet):
                 logger.error(f"Airflow file deletion failed: {file_response.text}")
                 return Response({"error": "Airflow DAG file cleanup failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-            # 5. Delete MinIO objects
+            # 4. Delete MinIO objects
             bucket_name = os.getenv("DATA_PRODUCTS_BUCKET", "data-products")
             base_path = f"{owner_id}/{data_product.name}/"
             try:
@@ -1246,14 +1395,12 @@ class DataProductViewSet(ViewSet):
         List all versions of a specific Data Product YAML metadata representation in the MinIO bucket.
         The object name is passed directly as part of the URL.
         """
-        #current_user = get_current_user(request)
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         data_product = DataProduct.objects.get(id=pk)
-            #if not (current_user["team"] == str(data_product.team_id)):
-            #    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-            #    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-            #    has_permission = has_viewer_role or has_editor_role
-            #    if not has_permission:
-            #        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
 
         owner_id = str(data_product.owner_id)
         object_name = unquote(object_name)
@@ -1345,14 +1492,12 @@ class DataProductViewSet(ViewSet):
         """
         Get the content of a specific version of a Data Product YAML metadata representation.
         """
-        #current_user = get_current_user(request)
+        current_user = get_current_user(request)
+        if current_user is None:
+            return Response({"detail": "Not authenticated."}, status=status.HTTP_401_UNAUTHORIZED)
         data_product = DataProduct.objects.get(id=pk)
-            #if not (current_user["team"] == str(data_product.team_id)):
-            #    has_viewer_role = f"{data_product.id}_viewer" in current_user["roles"]
-            #    has_editor_role = f"{data_product.id}_editor" in current_user["roles"]
-            #    has_permission = has_viewer_role or has_editor_role
-            #    if not has_permission:
-            #        return Response({"message": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        if not user_has_dp_permission(request, pk, DataProductScope.VIEW):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
 
         owner_id = str(data_product.owner_id)
         object_name = unquote(object_name)
@@ -1637,7 +1782,6 @@ class DataProductTokenViewSet(ViewSet):
         access_token = AccessToken.objects.create(
             owner_id=data_product.owner_id,
             data_product_id=data_product.id,
-            data_product_name=data_product.name,
             token_name=token_name,
             token_value=token,
             download_url=download_url,
@@ -1650,9 +1794,9 @@ class DataProductTokenViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List access tokens for a data product",
-        operation_description="Returns all access tokens created for a specific data product.",
+        operation_description="Returns all access tokens created for a specific data product. token_value is never returned here — it is only available in the create() response.",
         tags=["Data Products"],
-        responses={200: AccessTokenSerializer(many=True)},
+        responses={200: AccessTokenListSerializer(many=True)},
     )
     def list(self, request, *args, **kwargs):
         "list access tokens for shared products by product ID"
@@ -1665,7 +1809,7 @@ class DataProductTokenViewSet(ViewSet):
             )
 
         access_tokens = AccessToken.objects.filter(data_product_id=data_product_id)
-        serializer = AccessTokenSerializer(access_tokens, many=True)
+        serializer = AccessTokenListSerializer(access_tokens, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -1880,16 +2024,16 @@ class DataProductExposureViewSet(ViewSet):
 
     @swagger_auto_schema(
         operation_summary="List exposures for a data product",
-        operation_description="Returns all public exposures (active and inactive) for a specific data product.",
+        operation_description="Returns all public exposures (active and inactive) for a specific data product. token_value is never returned here — it is only available in the create() response.",
         tags=["Data Products"],
-        responses={200: ExposedDataProductSerializer(many=True)},
+        responses={200: ExposedDataProductListSerializer(many=True)},
     )
     def list(self, request, data_product_id=None):
         if not data_product_id:
             return Response({"error": "data_product_id is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         exposures = ExposedDataProduct.objects.filter(data_product_id=data_product_id).order_by('-created_at')
-        serializer = ExposedDataProductSerializer(exposures, many=True)
+        serializer = ExposedDataProductListSerializer(exposures, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(

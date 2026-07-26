@@ -1,11 +1,12 @@
-import Layout from '@/common/components/Dashboard/Layout';
+import Layout from '@/common/components/layout/Layout';
+import PageHeading from '@/common/components/ui/PageHeading';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
 import { useGetOrganizationQuery } from '@/modules/admin/admin';
 import { Card } from '@tremor/react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Users, Building, Activity } from 'lucide-react';
-import TopBar from '@/common/components/Dashboard/TopBar';
+import TopBar from '@/common/components/layout/TopBar';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
@@ -19,9 +20,9 @@ export default function OrganizationDetails() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <div className="p-6 max-w-7xl mx-auto">
-        <div className="flex flex-row items-center justify-between py-4 mb-6">
+        <div className="py-4 mb-6">
           <button
             onClick={handleGoBack}
             className="inline-flex items-center px-4 py-2 text-primary font-medium text-sm hover:bg-primary/10 rounded-lg transition-all duration-200 gap-x-2 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
@@ -29,9 +30,10 @@ export default function OrganizationDetails() {
             <ArrowLeft size={20} />
             {t('pagination.back')}
           </button>
-          <div className="text-2xl font-bold text-primary">
-            {t('organizationDetails.orgDetailsHeader')}
-          </div>
+          <PageHeading
+            title={t('organizationDetails.orgDetailsHeader')}
+            className="mt-4 mb-0"
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

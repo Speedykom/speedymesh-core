@@ -124,7 +124,7 @@ export const adminApi = createApi({
     }),
     deleteOrganization: builder.mutation<string, { id: string }>({
       query: ({ id }) => ({
-        url: `/organizations/${id}`,
+        url: `/organizations/${id}/`,
         method: 'DELETE',
       }),
       invalidatesTags: ['admin'],
@@ -252,6 +252,12 @@ export const adminApi = createApi({
       }),
       invalidatesTags: ['admin'],
     }),
+    checkEmailAvailability: builder.mutation<{ exists: boolean }, string>({
+      query: (email) => ({
+        url: `/invitations/check-email/?email=${encodeURIComponent(email)}`,
+        method: 'GET',
+      }),
+    }),
   }),
 });
 
@@ -288,4 +294,5 @@ export const {
   useSendInvitationMutation,
   useCancelInvitationMutation,
   useResendInvitationMutation,
+  useCheckEmailAvailabilityMutation,
 } = adminApi;

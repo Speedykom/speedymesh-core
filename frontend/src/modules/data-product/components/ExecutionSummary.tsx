@@ -52,7 +52,7 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   const processStatus = processData?.dags?.[0]?.status || false;
 
   const { data: dagRunsData, refetch: refetchDagRuns } =
-    useGetProcessHistoryByIdQuery(processId);
+    useGetProcessHistoryByIdQuery({ dag_id: processId });
   const latestDagRunId = dagRunsData?.dag_runs?.[0]?.dag_run_id || null;
 
   const { data: taskData, refetch: refetchTasks } =
@@ -78,8 +78,10 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   });
 
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
-  const [runProcessById] = useRunProcessByIdMutation();
+  const [runProcessById, { isLoading: isRunning }] = useRunProcessByIdMutation();
   const [isProcessEnabled, setIsProcessEnabled] = useState(processStatus);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [runSuccess, setRunSuccess] = useState(false);
 
   useEffect(() => {
     if (processData?.dags?.[0]?.status !== undefined) {
@@ -99,9 +101,18 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   };
 
   const handleRunProcess = async () => {
-    await runProcessById(processId);
-    refetchTasks();
-    refetchDagRuns();
+    setRunError(null);
+    setRunSuccess(false);
+    const response = await runProcessById(processId);
+    if ('error' in response) {
+      const errData = (response.error as any)?.data;
+      setRunError(errData?.status || errData?.detail || 'Failed to trigger execution. Check that a pipeline is configured for this data product.');
+    } else {
+      setRunSuccess(true);
+      setTimeout(() => setRunSuccess(false), 4000);
+      refetchTasks();
+      refetchDagRuns();
+    }
   };
 
   const [selectedTask, setSelectedTask] = useState<{
@@ -122,14 +133,6 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     setSelectedTask(null);
   };
 
-  if (!latestDagRunId) {
-    return (
-      <div>
-        <h1>{t('dataProductExecution.noExecutionData')}</h1>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
@@ -140,6 +143,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
 
       <div className="flex flex-grow">
         <div className="w-2/3">
+          {!latestDagRunId ? (
+            <div className="flex items-center justify-center h-40 text-gray-500">
+              {t('dataProductExecution.noExecutionData') || 'No executions yet. Run the process to see results here.'}
+            </div>
+          ) : (
           <Table className="text-sm">
             <TableHead>
               <TableRow>
@@ -210,6 +218,7 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
               })}
             </TableBody>
           </Table>
+          )}
         </div>
 
         <div className="mx-4 border-l-2 h-auto" />
@@ -222,6 +231,17 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
               </h2>
             </div>
             <p className="mb-4">{t('dataProductExecution.controlProcess')}</p>
+
+            {runError && (
+              <div className="mb-3 p-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md">
+                {runError}
+              </div>
+            )}
+            {runSuccess && (
+              <div className="mb-3 p-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md">
+                {t('dataProductExecution.runSuccess') || 'Execution triggered successfully.'}
+              </div>
+            )}
 
             {isProcessEnabled ? (
               <Button
@@ -239,8 +259,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                   variant="primary"
                   className="mb-2 w-full"
                   onClick={handleRunProcess}
+                  disabled={isRunning}
                 >
-                  {t('dataProductExecution.run')}
+                  {isRunning
+                    ? (t('dataProductExecution.running') || 'Running...')
+                    : t('dataProductExecution.run')}
                 </Button>
                 <Button
                   size="md"

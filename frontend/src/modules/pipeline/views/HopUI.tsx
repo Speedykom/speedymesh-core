@@ -16,9 +16,10 @@ import { toast } from 'react-toastify';
 
 interface HopUIProps {
   name: string;
+  embedded?: boolean;
 }
 
-export const HopUI = ({ name }: HopUIProps) => {
+export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -132,8 +133,8 @@ export const HopUI = ({ name }: HopUIProps) => {
     }
   };
 
-  /* ── Shared page header ── */
-  const PageHeader = () => (
+  /* ── Shared page header (plain function to avoid inner-component remount) ── */
+  const renderPageHeader = () => (
     <div className="flex items-start justify-between">
       <div className="flex items-center gap-3">
         <div className="w-11 h-11 bg-[#e0f2f1] rounded-[12px] flex items-center justify-center shrink-0">
@@ -182,12 +183,10 @@ export const HopUI = ({ name }: HopUIProps) => {
 
   if (hopLoading || pipelineLoading) {
     return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <div className="flex items-center justify-center flex-1 h-[60vh]">
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-10 h-10 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
-            <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
-          </div>
+      <div className={embedded ? 'flex items-center justify-center h-48' : 'h-full flex flex-col overflow-visible px-8 py-6 gap-6'}>
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[14px] text-[#6b7280]">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -205,7 +204,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           {t('pipeline.backToPipelines')}
         </button>
 
-        <PageHeader />
+        {renderPageHeader()}
 
         {/* Error card */}
         <div className="flex items-start gap-3 p-4 bg-[#fef2f2] border border-[#fecaca] rounded-[12px]">
@@ -241,6 +240,42 @@ export const HopUI = ({ name }: HopUIProps) => {
     );
   }
 
+  if (embedded) {
+    return (
+      <div className="w-full">
+        {iframeUrl ? (
+          <div className="relative">
+            {iframeLoading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
+                <div className="w-8 h-8 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+              </div>
+            )}
+            <iframe
+              ref={iframeRef}
+              src={iframeUrl}
+              className="w-full border-none"
+              style={{ height: '640px' }}
+              onLoad={() => setIframeLoading(false)}
+              title={name}
+            />
+          </div>
+        ) : (
+          <div className="h-48 flex flex-col items-center justify-center bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[8px] gap-3">
+            <AlertCircle className="w-8 h-8 text-[#ef4444]" />
+            <p className="text-[13px] text-[#374151]">{t('hop.noContentAvailable')}</p>
+            <button
+              onClick={handleRefresh}
+              className="flex items-center gap-2 h-8 px-4 rounded-[8px] bg-[#56a09a] text-[13px] text-white transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {t('pipeline.refresh')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className={
@@ -261,7 +296,7 @@ export const HopUI = ({ name }: HopUIProps) => {
           </button>
 
           {/* Title + action buttons */}
-          <PageHeader />
+          {renderPageHeader()}
         </>
       )}
 

@@ -6,6 +6,7 @@ import TopBar from '@/common/components/layout/TopBar';
 import GrowthChart, {
   ChartSeries,
 } from '@/modules/home/components/GrowthChart';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { useGetUserRolesQuery } from '@/modules/user/user';
 import { Unauthorized } from '@/common/components/ui/Unauth';
 import {
@@ -750,7 +751,7 @@ function SuperAdminDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div
         className={`-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 text-[#1f2937] antialiased ${inter.className}`}
       >
@@ -761,12 +762,11 @@ function SuperAdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
           >
-            <h1 className="text-[32px] font-semibold text-gray-900 leading-tight">
-              {t('homeDashboard.title')}
-            </h1>
-            <p className="text-[15px] text-gray-500 mt-1">
-              {t('homeDashboard.welcomeBack')}
-            </p>
+            <PageHeading
+              title={t('homeDashboard.title')}
+              subtitle={t('homeDashboard.welcomeBack')}
+              className="mb-0"
+            />
           </motion.header>
 
           {/* KPI Cards */}
@@ -1019,7 +1019,7 @@ function OrgAdminDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
         <div className="max-w-[1120px] mx-auto">
           <motion.header
@@ -1028,12 +1028,11 @@ function OrgAdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
           >
-            <h1 className="text-[32px] font-semibold text-gray-900 leading-tight">
-              {t('orgDashboard.title')}
-            </h1>
-            <p className="text-[15px] text-gray-500 mt-1">
-              {t('orgDashboard.welcomeBack')}
-            </p>
+            <PageHeading
+              title={t('orgDashboard.title')}
+              subtitle={t('orgDashboard.welcomeBack')}
+              className="mb-0"
+            />
           </motion.header>
 
           <motion.div
@@ -1358,7 +1357,7 @@ function TeamAdminDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
         <div className="max-w-[1120px] mx-auto">
           <motion.header
@@ -1367,12 +1366,11 @@ function TeamAdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
           >
-            <h1 className="text-[32px] font-semibold text-gray-900 leading-tight">
-              {t('teamDashboard.title')}
-            </h1>
-            <p className="text-[15px] text-gray-500 mt-1">
-              {t('teamDashboard.welcomeBack')}
-            </p>
+            <PageHeading
+              title={t('teamDashboard.title')}
+              subtitle={t('teamDashboard.welcomeBack')}
+              className="mb-0"
+            />
           </motion.header>
 
           <motion.div
@@ -1774,7 +1772,7 @@ function StandardUserDashboard() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <div className="-mx-3 md:-mx-16 -my-10 bg-[#f9fafb] p-8 font-sans text-[#1f2937] antialiased">
         <div className="max-w-[1120px] mx-auto">
           <motion.header
@@ -1783,12 +1781,14 @@ function StandardUserDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
           >
-            <h1 className="text-[32px] font-semibold text-gray-900 leading-tight">
-              {t('userDashboard.title')}
-            </h1>
-            <p className="text-[15px] text-gray-500 mt-1">
-              {t('userDashboard.welcomeBack', { name: '' }).replace(', .', '.')}
-            </p>
+            <PageHeading
+              title={t('userDashboard.title')}
+              subtitle={t('userDashboard.welcomeBack', { name: '' }).replace(
+                ', .',
+                '.'
+              )}
+              className="mb-0"
+            />
           </motion.header>
 
           {/* KPI Cards */}
@@ -2195,7 +2195,7 @@ export default function Home() {
   if (rolesLoading) {
     return (
       <Layout>
-        <TopBar route="home" />
+        <TopBar />
         <div className="flex items-center justify-center h-full py-24">
           <p className="text-gray-500">{t('common.loading')}</p>
         </div>
@@ -2215,7 +2215,7 @@ export default function Home() {
 
   return (
     <Layout>
-      <TopBar route="home" />
+      <TopBar />
       <Unauthorized />
     </Layout>
   );

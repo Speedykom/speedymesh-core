@@ -98,50 +98,88 @@
         </#if>
         
         <#if realm.internationalizationEnabled && locale.supported?size gt 1>
-            <div class="absolute top-4 right-4">
-                <div class="relative">
-                    <button type="button" class="flex items-center bg-white p-3 rounded-md border border-gray-300 shadow-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#00764B]" id="language-dropdown">
-                        <span class="font-medium text-gray-800">${locale.current}</span>
-                        <svg class="ml-2 h-4 w-4 text-gray-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </button>
+            <style>
+                @keyframes sm-in  { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:scale(1)} }
+                @keyframes sm-out { from{opacity:1;transform:scale(1)}  to{opacity:0;transform:scale(.95)} }
+                #sm-lang-btn { background:none; border:none; padding:0; cursor:pointer; font-family:'Inter',sans-serif; }
+                #sm-lang-btn:focus { outline:none; }
+            </style>
 
-                    <div class="hidden absolute right-0 mt-2 w-48 bg-white border border-gray-300 rounded-md shadow-lg z-50 transition-all ease-in-out duration-200 transform scale-95 opacity-0" id="language-menu">
-                        <ul class="py-2">
-                            <#list locale.supported as l>
-                                <li>
-                                    <a href="${l.url}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                                        ${l.label}
-                                    </a>
-                                </li>
-                            </#list>
-                        </ul>
+            <#-- Derive a reliable 2-char code from each locale's URL (kc_locale=XX) -->
+            <div style="position:fixed; top:20px; right:24px; z-index:100; display:inline-block; text-align:left;">
+
+                <button type="button" id="sm-lang-btn"
+                    class="flex items-center gap-2 text-gray-600 hover:text-gray-800 focus:outline-none">
+                    <#-- Extract 2-char code from the current locale identifier -->
+                    <span class="text-sm font-medium tracking-wide">${locale.current?upper_case?substring(0,2)}</span>
+                    <#-- Find current locale's display label from the supported list -->
+                    <span class="text-sm"><#list locale.supported as l><#if l.label?lower_case == locale.current?lower_case || l.url?contains("kc_locale=" + locale.current)>${l.label}</#if></#list></span>
+                    <svg id="sm-lang-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        style="transition:transform .1s ease-in;">
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </button>
+
+                <div id="sm-lang-menu" role="listbox"
+                    class="absolute right-0 w-48 mt-2 origin-top-right bg-white rounded-xl shadow-lg z-50 border border-gray-100"
+                    style="display:none; box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -2px rgba(0,0,0,.05),0 0 0 1px rgba(0,0,0,.05);">
+                    <div class="py-2">
+                        <#list locale.supported as l>
+                        <#-- Extract 2-char code from the locale URL parameter -->
+                        <#assign lcCode = "">
+                        <#if l.url?contains("kc_locale=")>
+                            <#assign lcCode = l.url?keep_after("kc_locale=")?keep_before_last("&")?upper_case?substring(0,2)>
+                        <#else>
+                            <#assign lcCode = l.label?upper_case?substring(0,2)>
+                        </#if>
+                        <a href="${l.url}" role="option"
+                            class="sm-lang-item flex items-center w-full px-4 py-3 text-sm text-gray-700 transition-colors duration-150 <#if l.url?contains("kc_locale=" + locale.current)>font-medium text-gray-900</#if>"
+                            style="text-decoration:none; font-family:'Inter',sans-serif;">
+                            <div class="mr-3 w-6 h-6 flex items-center justify-center rounded-md bg-gray-100 text-xs font-bold">${lcCode}</div>
+                            ${l.label}
+                        </a>
+                        </#list>
                     </div>
                 </div>
             </div>
 
             <script>
-                document.getElementById('language-dropdown').addEventListener('click', function() {
-                    const languageMenu = document.getElementById('language-menu');
-                    languageMenu.classList.toggle('hidden');
+                (function() {
+                    var btn     = document.getElementById('sm-lang-btn');
+                    var menu    = document.getElementById('sm-lang-menu');
+                    var chevron = document.getElementById('sm-lang-chevron');
+                    var open    = false;
 
-                    if (languageMenu.classList.contains('hidden')) {
-                        languageMenu.classList.remove('scale-100', 'opacity-100');
-                        languageMenu.classList.add('scale-95', 'opacity-0');
-                    } else {
-                        languageMenu.classList.remove('scale-95', 'opacity-0');
-                        languageMenu.classList.add('scale-100', 'opacity-100');
-                    }
-                });
+                    document.querySelectorAll('.sm-lang-item').forEach(function(item) {
+                        item.addEventListener('mouseenter', function() { this.style.background = '#f9fafb'; });
+                        item.addEventListener('mouseleave', function() { this.style.background = ''; });
+                    });
 
-                document.addEventListener('click', function(event) {
-                    const dropdownButton = document.getElementById('language-dropdown');
-                    const languageMenu = document.getElementById('language-menu');
-                    if (!dropdownButton.contains(event.target) && !languageMenu.contains(event.target)) {
-                        languageMenu.classList.add('hidden');
+                    function show() {
+                        open = true;
+                        menu.style.display = 'block';
+                        menu.style.animation = 'sm-in 100ms ease-out forwards';
+                        chevron.style.transform = 'rotate(180deg)';
                     }
-                });
+                    function hide() {
+                        open = false;
+                        menu.style.animation = 'sm-out 75ms ease-in forwards';
+                        setTimeout(function() { if (!open) menu.style.display = 'none'; }, 75);
+                        chevron.style.transform = '';
+                    }
+
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        open ? hide() : show();
+                    });
+                    document.addEventListener('click', function(e) {
+                        if (!btn.contains(e.target) && !menu.contains(e.target)) hide();
+                    });
+                    document.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape') hide();
+                    });
+                })();
             </script>
         </#if>
         

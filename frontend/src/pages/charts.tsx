@@ -19,7 +19,7 @@ export default function Charts() {
     <Layout>
       {hasPermission('chart:read') && isMemberOfTeamOrOrg ? (
         <>
-          <TopBar route="charts" />
+          <TopBar />
           <ChartList />
         </>
       ) : (

@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
 from base64 import b64decode
 from utils.env_configs import (
-    BASE_URL, APP_SECRET_KEY, APP_REALM, REST_REDIRECT_URI)
+    BASE_URL, APP_REALM, REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
 
 import docker
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
@@ -41,12 +41,15 @@ import json
 minio_access_key = os.getenv("MINIO_ACCESS_KEY")
 minio_secret_key = os.getenv("MINIO_SECRET_KEY")
 minio_host = os.getenv("MINIO_HOST")
+PASSWORD_RESET_PURPOSE = "password_reset"
+PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 
 logger = logging.getLogger(__name__)
 
 class KeycloakTokenAPI(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
     """
     endpoint for generating bearer token based on username and password
     """
@@ -114,6 +117,7 @@ class KeycloakTokenAPI(APIView):
 
 class LoginAPI(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary="Login — get Keycloak Bearer token",
@@ -239,43 +243,96 @@ class Logout (APIView):
     @swagger_auto_schema(
         tags=["Auth"],
         operation_summary="Logout",
-        operation_description="Invalidates the current user's Keycloak token, stops any associated Hop containers, and clears the session.",
+        operation_description=(
+            "Clears the caller's local session. If a valid bearer token is "
+            "presented, additionally revokes ALL of that user's Keycloak "
+            "sessions (log out everywhere) and stops their Hop containers. "
+            "A missing, expired or invalid token still returns 200 after local "
+            "cleanup and performs no privileged action."
+        ),
         responses={
             200: "Logout successful",
-            401: "Not authenticated",
         }
     )
     def post(self, request, *args, **kwargs):
+        """Log the caller out.
+
+        Security: the privileged side effects (stopping the user's Hop
+        containers and revoking their Keycloak sessions) are performed ONLY
+        for a subject proven by token introspection — never for a subject read
+        from an unverified JWT. A forged or unsigned token fails introspection,
+        so an attacker cannot log out or disrupt another user. A missing,
+        expired or invalid token still clears the local session but performs no
+        privileged action.
+
+        Session scope: this revokes ALL of the caller's Keycloak sessions
+        (log out everywhere), which is the safe default for an explicit logout.
         """
-        Endpoint for loggin out
-        """
-        client = docker.from_env()
-        # Invalidate the user's token
-        keycloak_openid = get_keycloak_openid()
-        token = request.headers.get('Authorization').split(' ')[1]
-                
-        id_of_user = jwt.decode(token, options={"verify_signature": False}).get("sub")
+        # Always clear the local session, regardless of what follows.
+        try:
+            verified_sub = self._verified_subject(request)
 
-        keycloak_admin = get_keycloak_admin()
-        user_payload = keycloak_admin.get_user(id_of_user)
+            if verified_sub is not None:
+                self._revoke_user(verified_sub)
+        finally:
+            request.session.flush()
 
-
-        username = user_payload.get("username")
-        
-        label_value = f"hop_instance_of_{username}"
-        containers = client.containers.list(all=True, filters={"label": f"hop_instance={label_value}"})
-        
-        for container in containers:
-            container.stop(timeout=0)
-            container.remove(force=True)
-        
-        keycloak_openid.logout(token)
-        # Clear the session
-        request.session.flush() 
         return Response("logout successful", status=status.HTTP_200_OK)
+
+    @staticmethod
+    def _verified_subject(request):
+        """Return the token subject only if introspection confirms the token is
+        active; otherwise None. Never trusts an unverified JWT."""
+        header = request.headers.get('Authorization') or ''
+        parts = header.split()
+        if len(parts) != 2 or parts[0].lower() != 'bearer':
+            return None
+        token = parts[1]
+        try:
+            token_info = get_keycloak_openid(request).introspect(token)
+        except Exception as e:
+            logger.warning("logout: token introspection failed: %s", e)
+            return None
+        if not token_info.get('active'):
+            return None
+        return token_info.get('sub')
+
+    @staticmethod
+    def _revoke_user(user_id):
+        """Best-effort: stop the verified caller's Hop containers and revoke
+        their Keycloak sessions. Each step is isolated so one failure (e.g.
+        Keycloak or Docker down) never blocks the local session flush."""
+        try:
+            keycloak_admin = get_keycloak_admin()
+        except Exception as e:
+            logger.warning("logout: keycloak admin init failed for %s: %s", user_id, e)
+            return
+        try:
+            username = keycloak_admin.get_user(user_id).get("username")
+        except Exception as e:
+            logger.warning("logout: could not resolve user %s: %s", user_id, e)
+            username = None
+
+        if username:
+            try:
+                client = docker.from_env()
+                label_value = f"hop_instance_of_{username}"
+                for container in client.containers.list(
+                        all=True, filters={"label": f"hop_instance={label_value}"}):
+                    container.stop(timeout=0)
+                    container.remove(force=True)
+            except Exception as e:
+                logger.warning("logout: hop container cleanup failed for %s: %s", username, e)
+
+        try:
+            keycloak_admin.user_logout(user_id)
+        except Exception as e:
+            logger.warning("logout: keycloak session revocation failed for %s: %s", user_id, e)
+
 
 class KeyCloakLoginAPI(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
     
     """
     API for authenticating with Keycloak (exchange code for token)
@@ -647,7 +704,9 @@ class PasswordAPI(APIView):
         try:
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
-            decode = jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=['HS256'])
+            if decode.get('purpose') != PASSWORD_RESET_PURPOSE:
+                raise jwt.InvalidTokenError
             user_id = decode.get('id')
             if not user_id:
                 raise jwt.InvalidTokenError
@@ -789,12 +848,16 @@ class ResetPasswordAPI(APIView):
             
             user = users[0]
 
+            now = datetime.utcnow()
             payload = {
                 "id": user["id"],
-                "exp": datetime.utcnow() + timedelta(hours=5),
+                "purpose": PASSWORD_RESET_PURPOSE,
+                "jti": secrets.token_urlsafe(16),
+                "iat": now,
+                "exp": now + PASSWORD_RESET_TOKEN_TTL,
             }
 
-            token = jwt.encode(payload, APP_SECRET_KEY, algorithm='HS256')
+            token = jwt.encode(payload, PASSWORD_RESET_SIGNING_KEY, algorithm='HS256')
             redirectUri = f"{REST_REDIRECT_URI}?tok={token}"
 
             SendMail("Speedymesh Reset Password", user, redirectUri)
@@ -818,7 +881,7 @@ class ResetPasswordAPI(APIView):
             }
         ),
         responses={
-            200: "Decoded token payload",
+            200: "Token is valid ({\"valid\": true})",
             401: "Token expired or invalid",
         }
     )
@@ -830,7 +893,9 @@ class ResetPasswordAPI(APIView):
             token = request.data.get("token")
             if not token or not isinstance(token, str):
                 raise jwt.InvalidTokenError
-            jwt.decode(token, APP_SECRET_KEY, algorithms=['HS256'])
+            decode = jwt.decode(token, PASSWORD_RESET_SIGNING_KEY, algorithms=['HS256'])
+            if decode.get('purpose') != PASSWORD_RESET_PURPOSE:
+                raise jwt.InvalidTokenError
             return Response({"valid": True}, status=status.HTTP_200_OK)
         except jwt.ExpiredSignatureError:
             return Response({'errorMessage': 'Reset password token expired'}, status=status.HTTP_401_UNAUTHORIZED)

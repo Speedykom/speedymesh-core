@@ -207,14 +207,12 @@ function BackupDateSelector({
     restore_airflow_db: 'airflow_db',
     restore_keycloak_db: 'keycloak_db',
     restore_backend_db: 'backend_db',
-    restore_druid_db: 'druid_db',
     restore_minio_db: 'minio_db',
     restore_superset_db: 'superset_db',
     // In case DAG IDs use backup_* naming in UI, also support those mapping back
     backup_airflow_db: 'airflow_db',
     backup_keycloak_db: 'keycloak_db',
     backup_backend_db: 'backend_db',
-    backup_druid_db: 'druid_db',
     backup_minio_db: 'minio_db',
     backup_superset_db: 'superset_db',
   };

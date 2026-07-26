@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
@@ -65,8 +71,10 @@ function CustomSelect({
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (
-        ref.current && !ref.current.contains(e.target as Node) &&
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node)
+        ref.current &&
+        !ref.current.contains(e.target as Node) &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
       ) {
         setOpen(false);
       }
@@ -81,7 +89,8 @@ function CustomSelect({
       const rect = btnRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const dropdownHeight = 210;
-      const openUpward = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+      const openUpward =
+        spaceBelow < dropdownHeight && rect.top > dropdownHeight;
       setDropdownStyle({
         position: 'fixed',
         left: rect.left,
@@ -641,7 +650,11 @@ function InviteUserModal({
         role,
         lang,
       };
-      if (resolvedTargetId && resolvedTargetId !== '__new_team__' && resolvedTargetId !== '__new_org__')
+      if (
+        resolvedTargetId &&
+        resolvedTargetId !== '__new_team__' &&
+        resolvedTargetId !== '__new_org__'
+      )
         payload.target_id = resolvedTargetId;
       if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
@@ -815,21 +828,25 @@ function InviteUserModal({
               {/* State 1: org name staged — show chip */}
               {targetId === '__new_org__' ? (
                 <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
-                  <span className="text-[14px] text-gray-900">{pendingOrgName}</span>
+                  <span className="text-[14px] text-gray-900">
+                    {pendingOrgName}
+                  </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
                       {t('usersView.inviteModal.newOrg')}
                     </span>
                     <button
                       type="button"
-                      onClick={() => { setPendingOrgName(''); setTargetId(''); }}
+                      onClick={() => {
+                        setPendingOrgName('');
+                        setTargetId('');
+                      }}
                       className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
                     >
                       ×
                     </button>
                   </div>
                 </div>
-
               ) : showNewOrgForm ? (
                 /* State 2: creating new org — show only the input form */
                 <div className="rounded-xl border border-[#5ca69e]/30 overflow-hidden">
@@ -849,25 +866,32 @@ function InviteUserModal({
                         orgNameTaken
                           ? 'border-red-400 ring-1 ring-red-300'
                           : newOrgName.trim().length >= 3
-                          ? 'border-green-400 ring-1 ring-green-300'
-                          : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                            ? 'border-green-400 ring-1 ring-green-300'
+                            : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
                       }`}
                       autoFocus
                     />
                     {newOrgName.trim().length > 0 && (
-                      <p className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${orgNameTaken ? 'text-red-500' : newOrgName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}>
-                        <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${orgNameTaken ? 'bg-red-500' : newOrgName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`} />
+                      <p
+                        className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${orgNameTaken ? 'text-red-500' : newOrgName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}
+                      >
+                        <span
+                          className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${orgNameTaken ? 'bg-red-500' : newOrgName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`}
+                        />
                         {orgNameTaken
                           ? t('usersView.inviteModal.errorOrgExists')
                           : newOrgName.trim().length < 3
-                          ? t('addOrgSidebar.orgNameMinLength')
-                          : t('usersView.inviteModal.orgNameAvailable')}
+                            ? t('addOrgSidebar.orgNameMinLength')
+                            : t('usersView.inviteModal.orgNameAvailable')}
                       </p>
                     )}
                     <div className="flex gap-2 mt-3">
                       <button
                         type="button"
-                        onClick={() => { setShowNewOrgForm(false); setNewOrgName(''); }}
+                        onClick={() => {
+                          setShowNewOrgForm(false);
+                          setNewOrgName('');
+                        }}
                         className="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
                       >
                         {t('usersView.inviteModal.cancel')}
@@ -875,7 +899,11 @@ function InviteUserModal({
                       <button
                         type="button"
                         onClick={handleCreateOrg}
-                        disabled={!newOrgName.trim() || orgNameTaken || newOrgName.trim().length < 3}
+                        disabled={
+                          !newOrgName.trim() ||
+                          orgNameTaken ||
+                          newOrgName.trim().length < 3
+                        }
                         className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-medium transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {t('addOrgSidebar.createBtn')}
@@ -883,7 +911,6 @@ function InviteUserModal({
                     </div>
                   </div>
                 </div>
-
               ) : (
                 /* State 3: default — show dropdown + create link */
                 <>
@@ -899,10 +926,15 @@ function InviteUserModal({
                   />
                   <button
                     type="button"
-                    onClick={() => { setShowNewOrgForm(true); setTargetId(''); }}
+                    onClick={() => {
+                      setShowNewOrgForm(true);
+                      setTargetId('');
+                    }}
                     className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
                   >
-                    <span className="text-[18px] leading-none font-light">+</span>
+                    <span className="text-[18px] leading-none font-light">
+                      +
+                    </span>
                     {t('usersView.inviteModal.createNewOrg')}
                   </button>
                 </>

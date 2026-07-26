@@ -18,13 +18,15 @@ import {
   useCreateLightweightDataProductMutation,
   useListDomainsQuery,
 } from '../data-product';
-import type {
-  DataProductCreateUpdateRequest,
-  Description,
-  Team,
-} from '../interface';
-import { useCreateDataContractMutation, useCheckDataContractNameQuery } from '@/modules/data-contract/data-contract';
-import { useCreatePipelineMutation, useCheckPipelineNameQuery } from '@/modules/pipeline/pipeline';
+import type { Description, Team } from '../interface';
+import {
+  useCreateDataContractMutation,
+  useCheckDataContractNameQuery,
+} from '@/modules/data-contract/data-contract';
+import {
+  useCreatePipelineMutation,
+  useCheckPipelineNameQuery,
+} from '@/modules/pipeline/pipeline';
 import type { TransformedDataContract } from '@/modules/data-contract/interface';
 import { toast } from 'react-toastify';
 import { useDebounce } from 'use-debounce';
@@ -77,7 +79,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([0]));
-  const [createLightweightDataProduct] = useCreateLightweightDataProductMutation();
+  const [createLightweightDataProduct] =
+    useCreateLightweightDataProductMutation();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
   const { data: domainsData } = useListDomainsQuery();
   const [createDataContract] = useCreateDataContractMutation();
@@ -85,9 +88,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [createProcess] = useCreateProcessMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [createdContractId, setCreatedContractId] = useState<string | null>(null);
+  const [createdContractId, setCreatedContractId] = useState<string | null>(
+    null
+  );
   const [pipelineCreated, setPipelineCreated] = useState(false);
-  const [selectedExistingContractId, setSelectedExistingContractId] = useState<string | null>(null);
+  const [selectedExistingContractId, setSelectedExistingContractId] = useState<
+    string | null
+  >(null);
   const [supersetRootUrl, setSupersetRootUrl] = useState<string | null>(null);
 
   const initialState = {
@@ -112,41 +119,46 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const [debouncedName] = useDebounce(formData.name, 300);
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
 
-  const { data: nameCheck, isFetching: isNameChecking } = useCheckDataProductNameQuery(debouncedName, {
-    skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
-  });
+  const { data: nameCheck, isFetching: isNameChecking } =
+    useCheckDataProductNameQuery(debouncedName, {
+      skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
+    });
   const nameHasError =
     debouncedName === formData.name &&
     !isNameChecking &&
     !!(nameCheck && (nameCheck.exists === true || nameCheck.valid === false));
 
   const [debouncedContractName] = useDebounce(formData.contractData.name, 300);
-  const { data: contractNameCheck, isFetching: isContractNameChecking } = useCheckDataContractNameQuery(
-    debouncedContractName,
-    { skip: !debouncedContractName || !!selectedExistingContractId }
-  );
+  const { data: contractNameCheck, isFetching: isContractNameChecking } =
+    useCheckDataContractNameQuery(debouncedContractName, {
+      skip: !debouncedContractName || !!selectedExistingContractId,
+    });
   const contractNameHasError =
     debouncedContractName === formData.contractData.name &&
     !isContractNameChecking &&
-    !!(contractNameCheck && (contractNameCheck.exists === true || contractNameCheck.valid === false));
+    !!(
+      contractNameCheck &&
+      (contractNameCheck.exists === true || contractNameCheck.valid === false)
+    );
 
   const [debouncedPipelineName] = useDebounce(formData.pipelineData.name, 300);
-  const { data: pipelineNameCheck, isFetching: isPipelineNameChecking } = useCheckPipelineNameQuery(
-    debouncedPipelineName,
-    {
+  const { data: pipelineNameCheck, isFetching: isPipelineNameChecking } =
+    useCheckPipelineNameQuery(debouncedPipelineName, {
       skip:
         !debouncedPipelineName ||
         !formData.pipelineData.isNew ||
         formData.pipelineData.saved ||
         !permittedCharactersRegex.test(debouncedPipelineName),
-    }
-  );
+    });
   // Guard against stale RTK Query cache: only treat result as an error when the debounce
   // has caught up to the current input (avoids false positives during the 300ms window).
   const pipelineNameHasError =
     debouncedPipelineName === formData.pipelineData.name &&
     !isPipelineNameChecking &&
-    !!(pipelineNameCheck && (pipelineNameCheck.exists === true || pipelineNameCheck.valid === false));
+    !!(
+      pipelineNameCheck &&
+      (pipelineNameCheck.exists === true || pipelineNameCheck.valid === false)
+    );
 
   // Auto-select team silently — same as the main creation flow
   useEffect(() => {
@@ -178,7 +190,13 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     // Field key → error key mapping for cases where they differ
     const errorKeysToClear: Record<string, string[]> = {
       pipelineData: ['pipeline'],
-      contractData: ['contractName', 'contractPurpose', 'contractLimitations', 'contractUsage', 'schema'],
+      contractData: [
+        'contractName',
+        'contractPurpose',
+        'contractLimitations',
+        'contractUsage',
+        'schema',
+      ],
     };
     const keysToDelete = errorKeysToClear[key] ?? (errors[key] ? [key] : []);
     if (keysToDelete.length) {
@@ -218,20 +236,33 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       // using an existing contract — no further validation needed
     } else {
       if (!formData.contractData.name) {
-        newErrors.contractName = t('addLightweightProduct.errors.contractNameRequired');
+        newErrors.contractName = t(
+          'addLightweightProduct.errors.contractNameRequired'
+        );
       } else if (contractNameHasError) {
-        newErrors.contractName = t('addLightweightProduct.errors.contractNameAlreadyExists');
+        newErrors.contractName = t(
+          'addLightweightProduct.errors.contractNameAlreadyExists'
+        );
       }
       if (!formData.contractData.description?.purpose?.trim()) {
-        newErrors.contractPurpose = t('addLightweightProduct.errors.purposeRequired');
+        newErrors.contractPurpose = t(
+          'addLightweightProduct.errors.purposeRequired'
+        );
       }
       if (!formData.contractData.description?.limitations?.trim()) {
-        newErrors.contractLimitations = t('addLightweightProduct.errors.limitationsRequired');
+        newErrors.contractLimitations = t(
+          'addLightweightProduct.errors.limitationsRequired'
+        );
       }
       if (!formData.contractData.description?.usage?.trim()) {
-        newErrors.contractUsage = t('addLightweightProduct.errors.usageRequired');
+        newErrors.contractUsage = t(
+          'addLightweightProduct.errors.usageRequired'
+        );
       }
-      if (!formData.contractData.schema || formData.contractData.schema.length === 0) {
+      if (
+        !formData.contractData.schema ||
+        formData.contractData.schema.length === 0
+      ) {
         newErrors.schema = t('addLightweightProduct.errors.schemaRequired');
       }
     }
@@ -243,17 +274,26 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
     const newErrors: Record<string, string> = {};
     if (!formData.name) {
       newErrors.name = t('addLightweightProduct.errors.nameRequired');
-    } else if (nameCheck && (nameCheck.exists === true || nameCheck.valid === false)) {
+    } else if (
+      nameCheck &&
+      (nameCheck.exists === true || nameCheck.valid === false)
+    ) {
       newErrors.name = t('addLightweightProduct.errors.nameAlreadyExists');
     }
     if (!formData.description?.purpose?.trim()) {
-      newErrors.descriptionPurpose = t('addLightweightProduct.errors.purposeRequired');
+      newErrors.descriptionPurpose = t(
+        'addLightweightProduct.errors.purposeRequired'
+      );
     }
     if (!formData.description?.limitations?.trim()) {
-      newErrors.descriptionLimitations = t('addLightweightProduct.errors.limitationsRequired');
+      newErrors.descriptionLimitations = t(
+        'addLightweightProduct.errors.limitationsRequired'
+      );
     }
     if (!formData.description?.usage?.trim()) {
-      newErrors.descriptionUsage = t('addLightweightProduct.errors.usageRequired');
+      newErrors.descriptionUsage = t(
+        'addLightweightProduct.errors.usageRequired'
+      );
     }
     if (formData.tags.length === 0) {
       newErrors.tags = t('addLightweightProduct.errors.tagsRequired');
@@ -262,10 +302,14 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       newErrors.domain = t('addLightweightProduct.errors.domainRequired');
     }
     if (!formData.scheduleDate) {
-      newErrors.scheduleDate = t('addLightweightProduct.errors.scheduleDateRequired');
+      newErrors.scheduleDate = t(
+        'addLightweightProduct.errors.scheduleDateRequired'
+      );
     }
     if (!formData.scheduleInterval) {
-      newErrors.scheduleInterval = t('addLightweightProduct.errors.scheduleIntervalRequired');
+      newErrors.scheduleInterval = t(
+        'addLightweightProduct.errors.scheduleIntervalRequired'
+      );
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -282,17 +326,22 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
   const isStepValid = (step: number): boolean => {
     switch (step) {
       case 0:
-        return !!formData.pipelineData.name && formData.pipelineData.saved && !pipelineNameHasError && !isPipelineNameChecking;
+        return (
+          !!formData.pipelineData.name &&
+          formData.pipelineData.saved &&
+          !pipelineNameHasError &&
+          !isPipelineNameChecking
+        );
       case 1:
         return selectedExistingContractId
           ? true
           : !!formData.contractData.name &&
-            !contractNameHasError &&
-            !isContractNameChecking &&
-            !!formData.contractData.description?.purpose?.trim() &&
-            !!formData.contractData.description?.limitations?.trim() &&
-            !!formData.contractData.description?.usage?.trim() &&
-            formData.contractData.schema.length > 0;
+              !contractNameHasError &&
+              !isContractNameChecking &&
+              !!formData.contractData.description?.purpose?.trim() &&
+              !!formData.contractData.description?.limitations?.trim() &&
+              !!formData.contractData.description?.usage?.trim() &&
+              formData.contractData.schema.length > 0;
       case 2:
         return (
           !!formData.name &&
@@ -317,7 +366,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
       const v = (t || '').toLowerCase();
       if (v === 'number' || v === 'integer' || v === 'int') return 'integer';
       if (v === 'boolean' || v === 'bool') return 'boolean';
-      if (v === 'date' || v === 'datetime' || v === 'timestamp') return 'timestamp';
+      if (v === 'date' || v === 'datetime' || v === 'timestamp')
+        return 'timestamp';
       return 'string';
     };
     const yamlSchema = {
@@ -376,7 +426,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
         setPipelineCreated(true);
       }
 
-      const contractIdToUse = selectedExistingContractId ?? await createContractIfNeeded();
+      const contractIdToUse =
+        selectedExistingContractId ?? (await createContractIfNeeded());
       const teamPayload: Team = {
         id: formData.teamData.id,
         name: formData.teamData.name,
@@ -406,7 +457,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
 
       const creation = await createLightweightDataProduct(payloadBody).unwrap();
       const createdId = creation?.data_product?.id;
-      if (!createdId) throw new Error('Failed to retrieve created data product id');
+      if (!createdId)
+        throw new Error('Failed to retrieve created data product id');
 
       try {
         await createProcess({
@@ -419,7 +471,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
             limitations: formData.description?.limitations ?? '',
             usage: formData.description?.usage ?? '',
           },
-          date: payloadBody.schedule_date ?? new Date().toISOString().split('T')[0],
+          date:
+            payloadBody.schedule_date ?? new Date().toISOString().split('T')[0],
         }).unwrap();
       } catch (procErr: any) {
         toast.error(
@@ -493,7 +546,8 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                   {STEP_LABELS.map((label, idx) => {
                     const isActive = idx === currentStep;
                     const wasVisited = visitedSteps.has(idx);
-                    const isCompleted = idx < currentStep || (wasVisited && isStepValid(idx));
+                    const isCompleted =
+                      idx < currentStep || (wasVisited && isStepValid(idx));
                     const isClickable = isCompleted && !isActive;
                     return (
                       <div key={idx} className="flex items-start">
@@ -540,7 +594,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                           <div className="w-24 mx-2 mt-5">
                             <div
                               className={`h-[2px] rounded-full transition-all duration-300 ${
-                                idx < currentStep ? 'bg-[#56A09A]' : 'bg-[#EBE6E8]'
+                                idx < currentStep
+                                  ? 'bg-[#56A09A]'
+                                  : 'bg-[#EBE6E8]'
                               }`}
                             />
                           </div>
@@ -559,8 +615,12 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                   <StepIcon className="w-[18px] h-[18px] text-[#56A09A]" />
                 </div>
                 <div>
-                  <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">{stepTitle}</p>
-                  <p className="text-[12px] text-[#717171] leading-4 mt-0.5">{stepSubtitle}</p>
+                  <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
+                    {stepTitle}
+                  </p>
+                  <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
+                    {stepSubtitle}
+                  </p>
                 </div>
               </div>
             )}
@@ -571,11 +631,17 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
               {Object.keys(errors).length > 0 && !isDone && (
                 <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-[10px]">
                   <p className="text-[12px] font-semibold text-red-700 mb-1.5">
-                    {t('addLightweightProduct.errors.formHasErrors', 'Please fix the following errors:')}
+                    {t(
+                      'addLightweightProduct.errors.formHasErrors',
+                      'Please fix the following errors:'
+                    )}
                   </p>
                   <ul className="space-y-0.5">
                     {Object.values(errors).map((msg, i) => (
-                      <li key={i} className="text-[12px] text-red-600 flex items-start gap-1.5">
+                      <li
+                        key={i}
+                        className="text-[12px] text-red-600 flex items-start gap-1.5"
+                      >
                         <span className="mt-1 w-1 h-1 rounded-full bg-red-500 flex-shrink-0" />
                         {msg}
                       </li>
@@ -603,7 +669,11 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       errors={{
                         ...errors,
                         ...(pipelineNameHasError && !errors.pipeline
-                          ? { pipeline: t('pipeline.validation.pipelineAlreadyExists') }
+                          ? {
+                              pipeline: t(
+                                'pipeline.validation.pipelineAlreadyExists'
+                              ),
+                            }
                           : {}),
                       }}
                       isPipelineNameChecking={isPipelineNameChecking}
@@ -619,12 +689,20 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       }
                       errors={{
                         ...errors,
-                        ...(contractNameHasError && contractNameCheck && !errors.contractName
-                          ? { contractName: t('addLightweightProduct.errors.contractNameAlreadyExists') }
+                        ...(contractNameHasError &&
+                        contractNameCheck &&
+                        !errors.contractName
+                          ? {
+                              contractName: t(
+                                'addLightweightProduct.errors.contractNameAlreadyExists'
+                              ),
+                            }
                           : {}),
                       }}
                       isContractNameChecking={isContractNameChecking}
-                      existingContractId={selectedExistingContractId ?? undefined}
+                      existingContractId={
+                        selectedExistingContractId ?? undefined
+                      }
                       onSelectExistingContract={setSelectedExistingContractId}
                     />
                   )}
@@ -636,7 +714,11 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       errors={{
                         ...errors,
                         ...(nameHasError && nameCheck && !errors.name
-                          ? { name: t('addLightweightProduct.errors.nameAlreadyExists') }
+                          ? {
+                              name: t(
+                                'addLightweightProduct.errors.nameAlreadyExists'
+                              ),
+                            }
                           : {}),
                       }}
                       domains={domainsData || []}
@@ -660,19 +742,27 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                       <div className="w-full max-w-md grid grid-cols-2 gap-3 mb-6 text-left">
                         {[
                           {
-                            label: t('addLightweightProduct.labels.productName'),
+                            label: t(
+                              'addLightweightProduct.labels.productName'
+                            ),
                             value: formData.name,
                           },
                           {
-                            label: t('addLightweightProduct.labels.pipelineName'),
+                            label: t(
+                              'addLightweightProduct.labels.pipelineName'
+                            ),
                             value: formData.pipelineData?.name,
                           },
                           {
-                            label: t('addLightweightProduct.labels.contractName'),
+                            label: t(
+                              'addLightweightProduct.labels.contractName'
+                            ),
                             value: formData.contractData?.name,
                           },
                           {
-                            label: t('addLightweightProduct.labels.scheduleInterval'),
+                            label: t(
+                              'addLightweightProduct.labels.scheduleInterval'
+                            ),
                             value: formData.scheduleInterval,
                           },
                         ].map(({ label, value }) => (
@@ -680,7 +770,9 @@ const AddLightweightProduct: React.FC<AddLightweightProductProps> = ({
                             key={label}
                             className="px-3 py-2.5 bg-[#56A09A]/5 rounded-[8px] border border-[#56A09A]/10"
                           >
-                            <p className="text-[11px] text-[#717171] mb-0.5">{label}</p>
+                            <p className="text-[11px] text-[#717171] mb-0.5">
+                              {label}
+                            </p>
                             <p className="text-[13px] font-medium text-[#0B0B0B] truncate">
                               {value || '—'}
                             </p>

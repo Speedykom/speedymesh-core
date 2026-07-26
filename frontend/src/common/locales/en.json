@@ -183,10 +183,11 @@
     "error": "Error creating lightweight data product",
     "errors": {
       "contractNameRequired": "Contract name is required",
+      "contractNameAlreadyExists": "A data contract with this name already exists",
       "descriptionRequired": "Description is required",
       "domainRequired": "Domain is required",
       "nameRequired": "Data product name is required",
-      "nameAlreadyExists": "Data product name already exists",
+      "nameAlreadyExists": "A data product with this name already exists",
       "pipelineNotSaved": "Please save the pipeline before continuing",
       "pipelineRequired": "Please select or create a pipeline",
       "schemaRequired": "At least one schema field is required",
@@ -195,7 +196,11 @@
       "organizationRequired": "Organization is required",
       "scheduleDateRequired": "Schedule date is required",
       "scheduleIntervalRequired": "Schedule interval is required",
-      "processError": "An error occurred while creating the process chain."
+      "processError": "An error occurred while creating the process chain.",
+      "purposeRequired": "Purpose is required",
+      "limitationsRequired": "Limitations is required",
+      "usageRequired": "Usage is required",
+      "formHasErrors": "Please fix the following errors:"
     },
     "labels": {
       "contractName": "Data contract name",
@@ -205,6 +210,8 @@
       "scheduleInterval": "Schedule interval"
     },
     "loading": "Loading...",
+    "creatingContract": "Creating contract...",
+    "publishing": "Publishing...",
     "openInSupersetButton": "Open in Superset",
     "pollingStarted": "Starting pipeline and polling status...",
     "publish": "Publish",
@@ -576,6 +583,10 @@
     "DescLabel": "Description",
     "editDataDesc": "To modify a Data Product, you need to specify all the characteristics down below",
     "editDataTitle": "Edit Data Product",
+    "editDataSubtitle": "Update the description, access type, domain, and tags.",
+    "editDataLabel": "Data Product",
+    "editSuccess": "Data Product modified successfully",
+    "editFailed": "Failed to update data product",
     "FieldsLabel": "Fields",
     "fin": "Submit",
     "modelLabel": "Model",
@@ -1914,7 +1925,8 @@
       "pipelineInvalidName": "Invalid characters. Data Pipeline Name must consist exclusively of alphanumeric characters, dashes, dots and underscores.",
       "pipelineNameRequired": "Data pipeline name is required",
       "urlRequired": "DHIS2 Domain Name is required",
-      "usernameRequired": "Username is required"
+      "usernameRequired": "Username is required",
+      "pipelineAlreadyExists": "A pipeline with this name already exists"
     }
   },
   "processChain": {
@@ -2260,6 +2272,8 @@
       "creatingOrg": "Creating...",
       "errorOrgExists": "An organisation with this name already exists.",
       "errorOrgCreate": "Failed to create organisation. Please try again.",
+      "newOrg": "New",
+      "orgNameAvailable": "Name available",
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
       "newTeam": "New",
       "teamNameAvailable": "Name available",

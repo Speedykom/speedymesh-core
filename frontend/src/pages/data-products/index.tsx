@@ -19,7 +19,7 @@ export default function DataProducts() {
     <Layout>
       {hasPermission('data-product:read') && isMemberOfTeamOrOrg ? (
         <>
-          <TopBar route="data-products" />
+          <TopBar />
           <DataProductList />
         </>
       ) : (

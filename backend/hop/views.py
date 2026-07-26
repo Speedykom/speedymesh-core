@@ -169,6 +169,7 @@ class GetSingleHopAPIView(APIView):
 class NewHopAPIView(APIView):
   parser_classes = (MultiPartParser,)
   permission_classes = [AllowAny]
+  throttle_scope = 'upload'
 
   def validate_file_extension(self, value):
 
@@ -686,6 +687,8 @@ class HopProxyAPIView(APIView):
     Never blocks and never exposes a half-started instance: the frontend
     mounts the Hop iframe only when the reported state is "running".
     """
+    throttle_scope = 'hop'
+
     @swagger_auto_schema(
         operation_summary="Get HOP workspace state for the current user",
         operation_description=(

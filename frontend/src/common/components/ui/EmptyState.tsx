@@ -4,7 +4,6 @@ interface EmptyStateProps {
   icon: ComponentType<{ className?: string }>;
   title: string;
   description?: string;
-  size?: 'full' | 'compact';
   variant?: 'card' | 'flat';
 }
 
@@ -12,11 +11,8 @@ export function EmptyState({
   icon: Icon,
   title,
   description,
-  size = 'full',
   variant = 'card',
 }: EmptyStateProps) {
-  const minH = size === 'compact' ? 'min-h-[200px]' : 'min-h-[463px]';
-
   const content = (
     <div className="flex flex-col items-center text-center max-w-[437px] px-6">
       <div className={`${variant === 'flat' ? 'w-16 h-16 mb-4' : 'w-24 h-24 mb-8'} bg-teal-50 rounded-[16px] flex items-center justify-center`}>
@@ -29,7 +25,7 @@ export function EmptyState({
         {title}
       </h3>
       {description && (
-        <p className={variant === 'flat' ? 'text-[14px] text-[#6b7280]' : 'text-[15px] text-[#6b7280] leading-6'}>
+        <p className={variant === 'flat' ? 'text-[14px] text-[#6b7280]' : 'text-[15px] text-[#6b7280] leading-6 mb-8'}>
           {description}
         </p>
       )}
@@ -45,9 +41,7 @@ export function EmptyState({
   }
 
   return (
-    <div
-      className={`bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden ${minH} flex items-center justify-center`}
-    >
+    <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
       {content}
     </div>
   );

@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!--
+  SPEED-707: bind-mounting our own config.d hides the ClickHouse image's
+  default docker listen config, which would leave the server on loopback only
+  (unreachable by Superset/Airflow/Prometheus over the network). Restore the
+  network listener the container needs.
+-->
+<clickhouse>
+    <listen_host>0.0.0.0</listen_host>
+</clickhouse>

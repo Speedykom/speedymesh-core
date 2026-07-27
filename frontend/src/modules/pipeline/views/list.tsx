@@ -20,6 +20,7 @@ import { toast } from 'react-toastify';
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import UploadFilesModal from './upload-modal';
 import { useDebounce } from 'use-debounce';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Plus,
   Upload,
@@ -209,6 +210,18 @@ export const MyPipelines = () => {
           icon={Workflow}
           title={t('dataPipelines.noPipelinesFound')}
           description={t('dataPipelines.getStartedCreating')}
+          action={
+            hasPermission('pipeline:add') ? (
+              <button
+                data-testid="create-pipeline-button"
+                onClick={showConfirmModal}
+                className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
+              >
+                <Plus className="w-[18px] h-[18px]" />
+                {t('pipeline.actions.createPipeline')}
+              </button>
+            ) : undefined
+          }
         />
       );
     }
@@ -460,19 +473,15 @@ export const MyPipelines = () => {
   };
 
   return (
-    <div className="min-h-full px-8 py-6">
-      {/* ── Header ── */}
-      <div className="mb-6">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('topbar.dataPipelines')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataPipelines.pageSubtitle')}
-        </p>
-      </div>
+    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+      <PageHeading
+        title={t('topbar.dataPipelines')}
+        subtitle={t('dataPipelines.pageSubtitle')}
+        className="mb-0"
+      />
 
       {/* ── Search + Filter + Actions ── */}
-      <div className="flex items-center gap-3 mb-6">
+      {!isEmptyState && <div className="flex items-center gap-3 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
             <input
@@ -546,7 +555,7 @@ export const MyPipelines = () => {
             </button>
           </>
         )}
-      </div>
+      </div>}
 
       {renderCards()}
       {renderPagination()}

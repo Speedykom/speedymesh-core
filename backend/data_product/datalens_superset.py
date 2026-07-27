@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -530,10 +531,16 @@ class SupersetChartClient:
         if not self.base_url:
             raise DataLensPublishError("SUPERSET_NOT_CONFIGURED", "Superset API base URL is not configured.", 500)
 
+        # ClickHouse is the only analytics engine (SPEED-611/464). On a machine
+        # upgraded across the Druid removal, a dead dataset with the same table
+        # name can still sit on the old "Apache Druid" connection alongside the
+        # live one on "SpeedyMesh ClickHouse", so a name-only lookup is
+        # ambiguous. Fetch every match with its connection and prefer the one
+        # on the platform ClickHouse connection (SPEED-701).
         query = {
-            "columns": ["id", "table_name", "explore_url"],
+            "columns": ["id", "table_name", "explore_url", "database.database_name"],
             "filters": [{"col": "table_name", "opr": "eq", "value": table_name}],
-            "page_size": 2,
+            "page_size": 100,
         }
         try:
             response = requests.get(
@@ -558,36 +565,38 @@ class SupersetChartClient:
                 "Superset did not return a valid dataset lookup response.",
                 502,
             )
-        try:
-            count = int(body.get("count") or 0)
-        except (TypeError, ValueError) as exc:
+        result = body.get("result")
+        if not isinstance(result, list):
             raise DataLensPublishError(
                 "SUPERSET_DATASET_LOOKUP_FAILED",
                 "Superset did not return a valid dataset lookup response.",
                 502,
-            ) from exc
-        if count == 0:
+            )
+        candidates = [d for d in result if isinstance(d, dict) and d.get("id")]
+        if not candidates:
             raise DataLensPublishError(
                 "SUPERSET_DATASET_NOT_FOUND",
                 "This data product does not have a Superset dataset yet.",
                 404,
             )
-        if count > 1:
-            raise DataLensPublishError(
-                "SUPERSET_DATASET_AMBIGUOUS",
-                "More than one Superset dataset matches this data product.",
-                409,
-            )
-        result = body.get("result")
-        if not isinstance(result, list) or not result:
-            raise DataLensPublishError(
-                "SUPERSET_DATASET_NOT_FOUND",
-                "This data product does not have a Superset dataset yet.",
-                404,
-            )
-        dataset = result[0]
-        if not isinstance(dataset, dict) or not dataset.get("id"):
-            raise DataLensPublishError("SUPERSET_DATASET_LOOKUP_FAILED", "Superset did not return dataset details.", 502)
+
+        if len(candidates) > 1:
+            # disambiguate by the platform ClickHouse connection
+            ch_conn = os.getenv("SUPERSET_SPEEDYMESH_DB_NAME", "SpeedyMesh ClickHouse").strip('"')
+            on_clickhouse = [
+                d for d in candidates
+                if ((d.get("database") or {}).get("database_name") or "") == ch_conn
+            ]
+            if len(on_clickhouse) == 1:
+                candidates = on_clickhouse
+            else:
+                raise DataLensPublishError(
+                    "SUPERSET_DATASET_AMBIGUOUS",
+                    "More than one Superset dataset matches this data product.",
+                    409,
+                )
+
+        dataset = candidates[0]
         details = self.get_dataset(dataset["id"])
         if dataset.get("explore_url") and not details.get("explore_url"):
             details["explore_url"] = dataset["explore_url"]

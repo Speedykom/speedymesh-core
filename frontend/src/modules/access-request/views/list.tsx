@@ -15,6 +15,7 @@ import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import {
   useGetMyAccessRequestsQuery,
@@ -52,7 +53,13 @@ function StatusPill({ status }: { status: string }) {
       <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
         <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
           <circle cx="6" cy="6" r="6" fill="#d1fae5" />
-          <path d="M3.5 6l1.8 1.8L8.5 4.5" stroke="#059669" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M3.5 6l1.8 1.8L8.5 4.5"
+            stroke="#059669"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         {t('accessRequestList.statusPill.approved')}
       </span>
@@ -63,7 +70,12 @@ function StatusPill({ status }: { status: string }) {
       <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-red-50 text-red-700 border border-red-200">
         <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
           <circle cx="6" cy="6" r="6" fill="#fee2e2" />
-          <path d="M4 4l4 4M8 4l-4 4" stroke="#dc2626" strokeWidth="1.4" strokeLinecap="round" />
+          <path
+            d="M4 4l4 4M8 4l-4 4"
+            stroke="#dc2626"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
         </svg>
         {t('accessRequestList.statusPill.declined')}
       </span>
@@ -74,7 +86,12 @@ function StatusPill({ status }: { status: string }) {
       <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-gray-100 text-gray-500 border border-gray-200">
         <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
           <circle cx="6" cy="6" r="6" fill="#e5e7eb" />
-          <path d="M3.5 6h5" stroke="#9ca3af" strokeWidth="1.4" strokeLinecap="round" />
+          <path
+            d="M3.5 6h5"
+            stroke="#9ca3af"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
         </svg>
         {t('accessRequestList.statusPill.revoked')}
       </span>
@@ -84,7 +101,13 @@ function StatusPill({ status }: { status: string }) {
     <span className="inline-flex items-center gap-[6px] px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
       <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 12 12" fill="none">
         <circle cx="6" cy="6" r="6" fill="#fef3c7" />
-        <path d="M6 3.5v3l1.5 1.5" stroke="#d97706" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M6 3.5v3l1.5 1.5"
+          stroke="#d97706"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
       {t('accessRequestList.statusPill.pending')}
     </span>
@@ -145,7 +168,9 @@ function Td({
   muted?: boolean;
 }) {
   return (
-    <td className={`px-6 py-4 text-[15px] ${muted ? 'text-[#6b7280]' : 'text-[#111827]'}`}>
+    <td
+      className={`px-6 py-4 text-[15px] ${muted ? 'text-[#6b7280]' : 'text-[#111827]'}`}
+    >
       {children}
     </td>
   );
@@ -157,6 +182,7 @@ function ViewDetailsButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
+      data-testid="ar-details"
       className="flex items-center gap-[6px] text-[14px] text-[#6a7282] hover:text-[#374151] transition-colors"
     >
       <Eye size={15} />
@@ -351,7 +377,9 @@ function RequestDetailModal({
                 {/* Footer — pending vs resolved */}
                 {request.status === 'PENDING' ? (
                   <div className="flex flex-col gap-3 pt-1 border-t border-gray-100">
-                    <Field label={t('accessRequestList.modal.responseNotesOptional')}>
+                    <Field
+                      label={t('accessRequestList.modal.responseNotesOptional')}
+                    >
                       <textarea
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
@@ -364,16 +392,20 @@ function RequestDetailModal({
                       <button
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'DENIED', notes)}
+                        data-testid="ar-deny"
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 text-sm font-semibold border border-red-200 hover:bg-red-100 disabled:opacity-50 transition-colors"
                       >
-                        <X className="w-4 h-4" /> {t('accessRequestList.modal.decline')}
+                        <X className="w-4 h-4" />{' '}
+                        {t('accessRequestList.modal.decline')}
                       </button>
                       <button
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'APPROVED', notes)}
+                        data-testid="ar-approve"
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#56a09a] text-white text-sm font-semibold hover:bg-[#4a8f89] disabled:opacity-50 transition-colors"
                       >
-                        <Check className="w-4 h-4" /> {t('accessRequestList.modal.approve')}
+                        <Check className="w-4 h-4" />{' '}
+                        {t('accessRequestList.modal.approve')}
                       </button>
                     </div>
                   </div>
@@ -382,7 +414,9 @@ function RequestDetailModal({
                     {!revoking && (
                       <>
                         {request.response_notes && (
-                          <Field label={t('accessRequestList.modal.responseNotes')}>
+                          <Field
+                            label={t('accessRequestList.modal.responseNotes')}
+                          >
                             <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
                               <p className="text-sm text-gray-700 leading-relaxed">
                                 {request.response_notes}
@@ -391,7 +425,9 @@ function RequestDetailModal({
                           </Field>
                         )}
                         {request.updated_at && (
-                          <Field label={t('accessRequestList.modal.responseDate')}>
+                          <Field
+                            label={t('accessRequestList.modal.responseDate')}
+                          >
                             <p className="text-sm text-gray-700">
                               {request.updated_at}
                             </p>
@@ -433,13 +469,17 @@ function RequestDetailModal({
                         <div className="flex flex-col gap-1.5">
                           <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
                             {t('accessRequestList.modal.typeConfirmType')}{' '}
-                            <span className="font-mono text-red-600">REVOKE</span>{' '}
+                            <span className="font-mono text-red-600">
+                              REVOKE
+                            </span>{' '}
                             {t('accessRequestList.modal.typeConfirmSuffix')}
                           </label>
                           <input
                             type="text"
                             value={revokeConfirmText}
-                            onChange={(e) => setRevokeConfirmText(e.target.value)}
+                            onChange={(e) =>
+                              setRevokeConfirmText(e.target.value)
+                            }
                             placeholder="REVOKE"
                             autoFocus
                             autoComplete="off"
@@ -461,8 +501,12 @@ function RequestDetailModal({
                             {t('accessRequestList.modal.goBack')}
                           </button>
                           <button
-                            onClick={() => onRevoke(request.data_product_id, request.id)}
-                            disabled={revokeConfirmText !== 'REVOKE' || isRevoking}
+                            onClick={() =>
+                              onRevoke(request.data_product_id, request.id)
+                            }
+                            disabled={
+                              revokeConfirmText !== 'REVOKE' || isRevoking
+                            }
                             className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:bg-red-700"
                           >
                             {t('accessRequestList.modal.yesRevokeIt')}
@@ -619,7 +663,9 @@ function SentRequestDetailModal({
                     <div className="flex flex-col gap-2.5 pt-1 border-t border-gray-100">
                       {request.status !== 'PENDING' &&
                         request.response_notes && (
-                          <Field label={t('accessRequestList.modal.responseNotes')}>
+                          <Field
+                            label={t('accessRequestList.modal.responseNotes')}
+                          >
                             <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
                               <p className="text-sm text-gray-700 leading-relaxed">
                                 {request.response_notes}
@@ -628,7 +674,9 @@ function SentRequestDetailModal({
                           </Field>
                         )}
                       {request.status !== 'PENDING' && request.updated_at && (
-                        <Field label={t('accessRequestList.modal.responseDate')}>
+                        <Field
+                          label={t('accessRequestList.modal.responseDate')}
+                        >
                           <p className="text-sm text-gray-700">
                             {request.updated_at}
                           </p>
@@ -639,7 +687,8 @@ function SentRequestDetailModal({
                           onClick={() => setConfirming(true)}
                           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-sm font-semibold hover:bg-red-100 transition-colors"
                         >
-                          <X className="w-4 h-4" /> {t('accessRequestList.modal.cancelRequest')}
+                          <X className="w-4 h-4" />{' '}
+                          {t('accessRequestList.modal.cancelRequest')}
                         </button>
                       )}
                       <button
@@ -682,10 +731,11 @@ function SentRequestDetailModal({
                         placeholder="CANCEL"
                         autoFocus
                         autoComplete="off"
-                        className={`w-full border rounded-xl px-3.5 py-2.5 text-sm font-mono bg-gray-50 placeholder:text-gray-300 focus:outline-none transition-all ${confirmText === 'CANCEL'
+                        className={`w-full border rounded-xl px-3.5 py-2.5 text-sm font-mono bg-gray-50 placeholder:text-gray-300 focus:outline-none transition-all ${
+                          confirmText === 'CANCEL'
                             ? 'border-red-400 ring-2 ring-red-100 text-red-700'
                             : 'border-gray-200 text-gray-900 focus:border-gray-400'
-                          }`}
+                        }`}
                       />
                     </div>
 
@@ -778,7 +828,8 @@ export default function AccessRequestList() {
     (r) => r.status === 'PENDING'
   ).length;
 
-  const [revokeAccess, { isLoading: isRevoking }] = useRevokeAccessRequestMutation();
+  const [revokeAccess, { isLoading: isRevoking }] =
+    useRevokeAccessRequestMutation();
 
   const handleRevoke = async (dpId: string, requestId: string) => {
     try {
@@ -805,14 +856,11 @@ export default function AccessRequestList() {
   return (
     <div className="min-h-full px-8 py-6 space-y-6">
       {/* Page heading */}
-      <div>
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('accessRequestList.title')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('accessRequestList.subtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('accessRequestList.title')}
+        subtitle={t('accessRequestList.subtitle')}
+        className="mb-0"
+      />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -848,10 +896,11 @@ export default function AccessRequestList() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px ${activeTab === tab
+            className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors duration-150 border-b-2 -mb-px ${
+              activeTab === tab
                 ? 'border-primary text-primary'
                 : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
+            }`}
           >
             {tab === 'received' ? (
               <Inbox className="w-4 h-4" />
@@ -862,10 +911,11 @@ export default function AccessRequestList() {
               ? t('accessRequestList.tabs.received')
               : t('accessRequestList.tabs.sent')}
             <span
-              className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${activeTab === tab
+              className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${
+                activeTab === tab
                   ? 'bg-primary/10 text-primary'
                   : 'bg-gray-100 text-gray-400'
-                }`}
+              }`}
             >
               {tab === 'received' ? incomingRequests.length : myRequests.length}
             </span>

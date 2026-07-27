@@ -166,6 +166,7 @@ class GetSingleHopAPIView(APIView):
 class NewHopAPIView(APIView):
   parser_classes = (MultiPartParser,)
   permission_classes = [AllowAny]
+  throttle_scope = 'upload'
 
   def validate_file_extension(self, value):
 
@@ -331,6 +332,7 @@ def stop_container_after_delay(container_identifier, delay):
     #   container_threads[user_id].start()
 
 class HopProxyAPIView(APIView):
+    throttle_scope = 'hop'
     """
     returns the info (including the UI of instance) of the HOP container for the current user if it is running
     """

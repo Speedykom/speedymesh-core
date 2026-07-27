@@ -5,6 +5,7 @@ import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { useDebounce } from 'use-debounce';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import {
@@ -53,8 +54,10 @@ export const DashboardList = () => {
       );
     }
 
-    if (statusFilter === 'published') results = results.filter((d) => d.published);
-    else if (statusFilter === 'draft') results = results.filter((d) => !d.published);
+    if (statusFilter === 'published')
+      results = results.filter((d) => d.published);
+    else if (statusFilter === 'draft')
+      results = results.filter((d) => !d.published);
 
     if (showOnlyFavorites)
       results = results.filter((d) => favoriteStatuses[d.id]);
@@ -86,7 +89,13 @@ export const DashboardList = () => {
   ]);
 
   const hasActiveFilters =
-    !!localSearch || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
+    !!localSearch ||
+    statusFilter !== 'all' ||
+    showOnlyFavorites ||
+    sortBy !== 'default';
+
+  const hasNoDataAtAll =
+    !isFetching && !data?.result?.length && !debouncedSearch;
 
   const clearAll = () => {
     setLocalSearch('');
@@ -110,17 +119,59 @@ export const DashboardList = () => {
   const currentSort = SORT_OPTIONS.find((s) => s.value === sortBy)!;
   const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
+  if (hasNoDataAtAll) {
+    return (
+      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+        <PageHeading
+          title={t('topbar.supersetDashboards')}
+          subtitle={t('dashboardFeature.pageSubtitle')}
+          className="mb-0"
+        />
+        <EmptyState
+          icon={LayoutDashboard}
+          title={t('dashboardFeature.noDashboardsFound')}
+          description={t('dashboardFeature.noDashboardsDescription')}
+          action={
+            <button
+              onClick={() =>
+                window.open(
+                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+                  '_blank'
+                )
+              }
+              className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
+            >
+              <LayoutDashboard className="w-[18px] h-[18px]" />
+              {t('dashboardFeature.createDashboardBtn')}
+            </button>
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-full px-8 py-6">
       {/* ── Header ── */}
-      <div className="mb-6">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('topbar.supersetDashboards')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dashboardFeature.pageSubtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('topbar.supersetDashboards')}
+        subtitle={t('dashboardFeature.pageSubtitle')}
+        className="mb-0 flex-wrap"
+        action={
+          <button
+            onClick={() =>
+              window.open(
+                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+                '_blank'
+              )
+            }
+            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          >
+            <LayoutDashboard className="w-[18px] h-[18px]" />
+            {t('dashboardFeature.createDashboardBtn')}
+          </button>
+        }
+      />
 
       {/* ── Toolbar ── */}
       <div className="flex flex-wrap items-center gap-3 mb-6">
@@ -214,20 +265,6 @@ export const DashboardList = () => {
             </div>
           )}
         </div>
-
-        {/* Create button */}
-        <button
-          onClick={() =>
-            window.open(
-              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-              '_blank'
-            )
-          }
-          className="flex items-center gap-2 h-[41px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-        >
-          <LayoutDashboard className="w-[18px] h-[18px]" />
-          {t('dashboardFeature.createDashboardBtn')}
-        </button>
 
         {/* Result count + clear */}
         <div className="ml-auto flex items-center gap-3">

@@ -21,7 +21,7 @@ export default function DataContracts() {
       <Layout>
         {hasPermission('data-contract:read') && isMemberOfTeamOrOrg ? (
           <>
-            <TopBar route="data-contracts" />
+            <TopBar />
             <DataContractList />
           </>
         ) : (

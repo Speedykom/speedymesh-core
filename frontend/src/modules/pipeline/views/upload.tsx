@@ -1,10 +1,10 @@
-import { useDropzone } from 'react-dropzone';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useForm } from 'react-hook-form';
 import { useUploadPipelineMutation } from '../pipeline';
 import { useTranslation } from 'react-i18next';
-import { UploadCloud, CheckCircle2, FileText, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
+import { UploadZone } from '@/common/components/ui/UploadZone';
 
 interface UploadPipelineProps {
   hideModal: () => void;
@@ -24,23 +24,6 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const permittedCharactersRegex = /^[^\s!@#$%^&*()+=[\]{}\\|;:'",<>/?]*$/;
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    maxFiles: 1,
-    accept: { 'application/octet-stream': ['.hpl'] },
-    onDrop: (files) => {
-      setAcceptedFiles(files);
-      setSubmitError(null);
-    },
-    onDropRejected: (fileRejections) => {
-      const errs = fileRejections.flatMap((fr) => fr.errors);
-      if (errs.some((e) => e.code === 'too-many-files')) {
-        setSubmitError(t('pipeline.upload.fileUpload.errorTooManyFiles'));
-      } else if (errs.some((e) => e.code === 'file-invalid-type')) {
-        setSubmitError(t('pipeline.upload.fileUpload.errorInvalidType'));
-      }
-    },
-  });
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
@@ -156,54 +139,32 @@ export const UploadPipeline = ({ hideModal, refetch }: UploadPipelineProps) => {
           {t('pipeline.upload.fileUpload.pipelineFile')}{' '}
           <span className="text-red-500">*</span>
         </label>
-        <div
-          {...getRootProps()}
-          className={`bg-[#f9fafb] border border-dashed rounded-[10px] p-8 cursor-pointer transition-all ${
-            isDragActive
-              ? 'border-[#56a09a] bg-[#f0fdfb]'
-              : 'border-[#d1d5db] hover:border-[#56a09a]/50'
-          } ${isLoading ? 'pointer-events-none opacity-50' : ''}`}
-        >
-          <input {...getInputProps()} />
-          <div className="flex flex-col items-center gap-3">
-            <div className="w-12 h-12 bg-[#e0f2f1] rounded-full flex items-center justify-center shrink-0">
-              <UploadCloud className="w-6 h-6 text-[#56a09a]" />
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <p className="text-[14px] text-[#1f2937] text-center">
-                {isDragActive
-                  ? t('pipeline.upload.fileUpload.dropPipelineFileHere')
-                  : t('pipeline.upload.fileUpload.uploadPipelineFile')}
-              </p>
-              <p className="text-[12px] text-[#6b7280] text-center">
-                {t('pipeline.upload.fileUpload.fileUploadDesc')}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="bg-[#56a09a] hover:bg-[#4a908a] rounded-[10px] px-4 py-2 text-[14px] text-white transition-colors"
-            >
-              {t('pipeline.upload.fileUpload.chooseFile')}
-            </button>
-          </div>
-        </div>
-
-        {acceptedFiles.length > 0 && (
-          <div className="mt-3 flex items-center gap-3 p-3 bg-[#f0fdfb] border border-[#bbecdd] rounded-[10px]">
-            <div className="w-9 h-9 bg-[#dcfce7] rounded-[8px] flex items-center justify-center shrink-0">
-              <FileText className="w-5 h-5 text-[#166534]" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-medium text-[#1f2937] truncate">
-                {acceptedFiles[0].name}
-              </p>
-              <p className="text-[12px] text-[#6b7280]">
-                {formatFileSize(acceptedFiles[0].size)}
-              </p>
-            </div>
-            <CheckCircle2 className="w-5 h-5 text-[#166534] shrink-0" />
-          </div>
-        )}
+        <UploadZone
+          maxFiles={1}
+          accept={{ 'application/octet-stream': ['.hpl'] }}
+          disabled={isLoading}
+          onDropAccepted={(dropped) => {
+            setAcceptedFiles(dropped);
+            setSubmitError(null);
+          }}
+          onDropRejected={(fileRejections) => {
+            const errs = fileRejections.flatMap((fr) => fr.errors);
+            if (errs.some((e) => e.code === 'too-many-files')) {
+              setSubmitError(t('pipeline.upload.fileUpload.errorTooManyFiles'));
+            } else if (errs.some((e) => e.code === 'file-invalid-type')) {
+              setSubmitError(t('pipeline.upload.fileUpload.errorInvalidType'));
+            }
+          }}
+          idleLabel={t('pipeline.upload.fileUpload.uploadPipelineFile')}
+          dragActiveLabel={t('pipeline.upload.fileUpload.dropPipelineFileHere')}
+          helperText={t('pipeline.upload.fileUpload.fileUploadDesc')}
+          actionLabel={t('pipeline.upload.fileUpload.chooseFile')}
+          files={acceptedFiles.map((file) => ({
+            file,
+            status: 'success' as const,
+          }))}
+          formatFileSize={formatFileSize}
+        />
       </div>
 
       {/* Inline error */}

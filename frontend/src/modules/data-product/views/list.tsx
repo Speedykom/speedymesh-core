@@ -30,7 +30,14 @@ import type {
   PaginatedResponse,
   PipelineData,
 } from '@/modules/pipeline/interface';
-import { Plus, Filter, TagIcon, Loader2, CheckCircle, Package, Search } from 'lucide-react';
+import {
+  Plus,
+  Filter,
+  TagIcon,
+  Loader2,
+  CheckCircle,
+  Package,
+} from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
@@ -776,7 +783,9 @@ export default function DataProductList() {
               icon={Package}
               title={
                 searchQuery
-                  ? t('dataProduct.list.noSearchResultsTitle', { query: searchQuery })
+                  ? t('dataProduct.list.noSearchResultsTitle', {
+                      query: searchQuery,
+                    })
                   : t('dataProduct.list.noDataProductsFound')
               }
               description={

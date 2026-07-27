@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
+import {
+  Search,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+} from 'lucide-react';
 import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
@@ -78,7 +84,6 @@ export default function DataContractsList() {
       ))}
     </div>
   );
-
 
   return (
     <div className="min-h-full px-8 py-6">
@@ -173,7 +178,8 @@ export default function DataContractsList() {
               ? t('dataContract.tryDifferentSearch')
               : activeTab === 'mine'
                 ? t('dataContract.getStartedCreating')
-                : (t('dataContract.noSharedContracts') || 'No shared contracts yet.')
+                : t('dataContract.noSharedContracts') ||
+                  'No shared contracts yet.'
           }
         />
       ) : (

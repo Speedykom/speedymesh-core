@@ -941,7 +941,9 @@ export default function AccessRequestList() {
               <EmptyState
                 icon={Inbox}
                 title={t('accessRequestList.emptyState.noReceivedRequests')}
-                description={t('accessRequestList.emptyState.receivedDescription')}
+                description={t(
+                  'accessRequestList.emptyState.receivedDescription'
+                )}
               />
             ) : (
               <TableWrapper>

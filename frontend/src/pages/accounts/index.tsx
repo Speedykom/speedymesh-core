@@ -94,7 +94,6 @@ function CustomSelect({
     setOpen((v) => !v);
   }, [disabled, open]);
 
-
   const selected = options.find((o) => o.value === value);
 
   const dropdown = open ? (
@@ -143,7 +142,7 @@ function CustomSelect({
   ) : null;
 
   return (
-    <div ref={ref}>
+    <div ref={ref} className="relative">
       <button
         ref={btnRef}
         type="button"
@@ -576,10 +575,6 @@ function InviteUserModal({
       setOrgError(t('usersView.inviteModal.orgRequired'));
       return;
     }
-    if (showTeamSelectorForAdmin && !targetId && !showNewTeamForm) {
-      setTeamError(t('usersView.inviteModal.teamRequired'));
-      return;
-    }
     setApiError('');
     setOrgError('');
     setTeamError('');
@@ -919,7 +914,9 @@ function InviteUserModal({
             <div>
               <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
                 {t('usersView.inviteModal.teamLabel')}{' '}
-                <span className="text-red-500">*</span>
+                <span className="text-gray-400 text-[12px] font-normal">
+                  {t('usersView.inviteModal.optional')}
+                </span>
               </label>
 
               {/* State 1: team name staged — show chip */}
@@ -1060,8 +1057,7 @@ function InviteUserModal({
               isCreatingTeam ||
               isCreatingOrg ||
               !email ||
-              (showOrgSelector && !targetId && !showNewOrgForm) ||
-              (showTeamSelectorForAdmin && !targetId && !showNewTeamForm)
+              (showOrgSelector && !targetId && !showNewOrgForm)
             }
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -2121,16 +2117,15 @@ export default function AccountsPage() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
-  const currentUserRole = roleData?.user_data?.role ?? '';
-  const isSuperAdmin = currentUserRole === 'super_admin';
-
   const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     ...(filterOrg ? { org: filterOrg } : {}),
     ...(filterTeam ? { team: filterTeam } : {}),
-    ...(currentUserRole === 'organization_admin' ? { role: 'team_admin' } : {}),
   });
+
+  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const currentUserRole = roleData?.user_data?.role ?? '';
+  const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
 

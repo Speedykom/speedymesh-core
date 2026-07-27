@@ -10,6 +10,7 @@ import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { selectCurrentUserId } from '@/modules/auth/auth';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 const PAGE_SIZE = 6;
 type Tab = 'mine' | 'shared';
@@ -130,15 +131,13 @@ export default function DataContractsList() {
   return (
     <div className="min-h-full px-8 py-6">
       {/* ── Page title ── */}
-      <div className="mb-6">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('dataContract.pageTitle') || 'Data Contracts'}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataContract.pageSubtitle') ||
-            'Manage and explore your data contracts ecosystem.'}
-        </p>
-      </div>
+      <PageHeading
+        title={t('dataContract.pageTitle') || 'Data Contracts'}
+        subtitle={
+          t('dataContract.pageSubtitle') ||
+          'Manage and explore your data contracts ecosystem.'
+        }
+      />
 
       {/* ── Search bar + Create button (same row) ── */}
       <div className="flex items-center gap-3 mb-5">

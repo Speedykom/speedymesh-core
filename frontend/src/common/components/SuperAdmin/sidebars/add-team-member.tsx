@@ -11,8 +11,13 @@ interface AddTeamMemberProps {
 
 const MAX_MESSAGE = 300;
 
-export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProps) {
-  const [sendInvitation, { isLoading: isSending }] = useSendInvitationMutation();
+export default function AddTeamMember({
+  id,
+  isOpen,
+  onClose,
+}: AddTeamMemberProps) {
+  const [sendInvitation, { isLoading: isSending }] =
+    useSendInvitationMutation();
   const { t } = useTranslation();
 
   const [step, setStep] = useState<'form' | 'success'>('form');
@@ -68,7 +73,13 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
   if (step === 'success') {
     return (
       <div className="fixed inset-0 z-[10000] flex items-center justify-center">
-        <div className="absolute inset-0 bg-black/40" onClick={() => { onClose(); window.location.reload(); }} />
+        <div
+          className="absolute inset-0 bg-black/40"
+          onClick={() => {
+            onClose();
+            window.location.reload();
+          }}
+        />
         <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 px-8 py-10 flex flex-col items-center text-center">
           <div className="w-[72px] h-[72px] bg-primary rounded-full flex items-center justify-center mb-5">
             <Check className="w-9 h-9 text-white" strokeWidth={2} />
@@ -77,11 +88,17 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
             {t('addMemberSidebar.successInviteTitle')}
           </h2>
           <p className="text-sm text-gray-500 mb-7">
-            {t('addMemberSidebar.successInviteDesc')}<br />
-            <span className="font-semibold text-gray-700">&quot;{inviteEmail}&quot;</span>
+            {t('addMemberSidebar.successInviteDesc')}
+            <br />
+            <span className="font-semibold text-gray-700">
+              &quot;{inviteEmail}&quot;
+            </span>
           </p>
           <button
-            onClick={() => { onClose(); window.location.reload(); }}
+            onClick={() => {
+              onClose();
+              window.location.reload();
+            }}
             className="w-full px-4 py-3 bg-primary hover:bg-primary/90 text-white text-sm font-semibold rounded-lg transition-colors"
           >
             {t('addMemberSidebar.viewUser')}
@@ -96,7 +113,6 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
     <div className="fixed inset-0 z-[10000] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md mx-4 flex flex-col">
-
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-6 pb-4">
           <div>
@@ -107,14 +123,16 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
               {t('addMemberSidebar.inviteUserSubtitle')}
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors ml-4 mt-0.5">
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors ml-4 mt-0.5"
+          >
             <X size={18} />
           </button>
         </div>
 
         {/* Body */}
         <div className="px-6 pb-2 space-y-4">
-
           {/* Role badge */}
           <div className="px-4 py-3 bg-[#eef2ff] rounded-lg">
             <p className="text-sm font-semibold text-[#3730a3]">
@@ -132,33 +150,46 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
               <span className="text-red-500 ml-0.5">*</span>
             </label>
             <div className="relative">
-              <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Mail
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
               <input
                 type="email"
                 value={inviteEmail}
-                onChange={(e) => { setInviteEmail(e.target.value); setEmailError(''); }}
+                onChange={(e) => {
+                  setInviteEmail(e.target.value);
+                  setEmailError('');
+                }}
                 className={`w-full pl-9 pr-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white ${emailError ? 'border-red-400' : 'border-gray-300'}`}
                 placeholder={t('addMemberSidebar.emailPlaceholder')}
               />
             </div>
-            {emailError && <p className="text-red-500 text-xs mt-1">{emailError}</p>}
+            {emailError && (
+              <p className="text-red-500 text-xs mt-1">{emailError}</p>
+            )}
           </div>
 
           {/* Invitation message */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               {t('addMemberSidebar.invitationMessage')}
-              <span className="ml-1 text-xs font-normal text-gray-400">({t('addMemberSidebar.optional')})</span>
+              <span className="ml-1 text-xs font-normal text-gray-400">
+                ({t('addMemberSidebar.optional')})
+              </span>
             </label>
             <textarea
               value={inviteMessage}
-              onChange={(e) => setInviteMessage(e.target.value.slice(0, MAX_MESSAGE))}
+              onChange={(e) =>
+                setInviteMessage(e.target.value.slice(0, MAX_MESSAGE))
+              }
               rows={4}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white resize-none"
               placeholder={t('addMemberSidebar.personalMessagePlaceholder')}
             />
             <p className="text-xs text-gray-400 mt-1">
-              {inviteMessage.length}/{MAX_MESSAGE} {t('addMemberSidebar.characters')}
+              {inviteMessage.length}/{MAX_MESSAGE}{' '}
+              {t('addMemberSidebar.characters')}
             </p>
           </div>
 
@@ -189,8 +220,16 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
         {/* Error banner */}
         {apiError && (
           <div className="mx-6 mt-3 flex items-start gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-            <svg className="w-4 h-4 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            <svg
+              className="w-4 h-4 mt-0.5 flex-shrink-0"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path
+                fillRule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                clipRule="evenodd"
+              />
             </svg>
             <span>{apiError}</span>
           </div>
@@ -209,7 +248,9 @@ export default function AddTeamMember({ id, isOpen, onClose }: AddTeamMemberProp
             disabled={!inviteEmail || isSending}
             className="flex-1 px-4 py-2.5 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {isSending ? t('addMemberSidebar.sending') : t('addMemberSidebar.sendInvite')}
+            {isSending
+              ? t('addMemberSidebar.sending')
+              : t('addMemberSidebar.sendInvite')}
           </button>
         </div>
       </div>

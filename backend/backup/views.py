@@ -429,11 +429,6 @@ class BackupFilesView(APIView):
             "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "backend_db", "backup_backend")),
             "pattern": r"backup_(\d{4}-\d{2}-\d{2})_backend_db\.tar\.gz",
         },
-        "restore_druid_db": {
-            "env": "DRUID_BACKUP_DIR",
-            "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "druid_db", "backup_druid")),
-            "pattern": r"backup_(\d{4}-\d{2}-\d{2})_druid_db\.tar\.gz",
-        },
         "restore_minio_db": {
             "env": "MINIO_BACKUP_DIR",
             "default": os.path.normpath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "..", "backups", "minio_db", "backup_minio")),

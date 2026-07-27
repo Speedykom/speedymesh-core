@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { AccessRequest, IncomingAccessRequest } from '../interface';
 import ConfirmationModal from '@/common/components/ui/ConfirmationModal';
 import {
@@ -221,6 +222,7 @@ function ViewDetailsButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
+      data-testid="ar-details"
       className="flex items-center gap-[6px] text-[14px] text-[#6a7282] hover:text-[#374151] transition-colors"
     >
       <Eye size={15} />
@@ -430,6 +432,7 @@ function RequestDetailModal({
                       <button
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'DENIED', notes)}
+                        data-testid="ar-deny"
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 text-sm font-semibold border border-red-200 hover:bg-red-100 disabled:opacity-50 transition-colors"
                       >
                         <X className="w-4 h-4" />{' '}
@@ -438,6 +441,7 @@ function RequestDetailModal({
                       <button
                         disabled={isDeciding}
                         onClick={() => onDecide(request.id, 'APPROVED', notes)}
+                        data-testid="ar-approve"
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#56a09a] text-white text-sm font-semibold hover:bg-[#4a8f89] disabled:opacity-50 transition-colors"
                       >
                         <Check className="w-4 h-4" />{' '}
@@ -893,16 +897,11 @@ export default function AccessRequestList() {
   return (
     <div className="space-y-8">
       {/* Page heading */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-            {t('accessRequestList.title')}
-          </h1>
-          <p className="text-gray-500 text-sm mt-1 max-w-xl">
-            {t('accessRequestList.subtitle')}
-          </p>
-        </div>
-      </div>
+      <PageHeading
+        title={t('accessRequestList.title')}
+        subtitle={t('accessRequestList.subtitle')}
+        className="mb-0"
+      />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

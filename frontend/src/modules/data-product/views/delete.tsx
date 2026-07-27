@@ -57,7 +57,7 @@ export const Delete = ({
     if (isChartsSuccess) {
       const filtered =
         charts?.result.filter((element: any) => {
-          const chartdagId = element.datasource_name_text?.split('druid.')[1];
+          const chartdagId = element.datasource_name_text?.split('.').pop();
           return chartdagId === dagId;
         }) || [];
       setAssociatedCharts(filtered);

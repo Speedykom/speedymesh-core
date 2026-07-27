@@ -12,6 +12,7 @@ import {
 } from '@tremor/react';
 import { useTranslation } from 'react-i18next';
 import { useListAccountsQuery } from '@/modules/admin/admin';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { useState, useEffect, useMemo } from 'react';
 import { CreateUserSidebar } from './addUserSidebar';
 import { DeleteUserModal } from './DeleteUserModal';
@@ -231,14 +232,19 @@ export const UserList = () => {
           />
         </div>
       </div>
-      <nav className="mb-5 flex justify-end items-center">
-        <Button
-          className="bg-primary text-white border-0"
-          onClick={() => setSidebar(true)}
-        >
-          {t('usersView.newUserButton')}
-        </Button>
-      </nav>
+      <PageHeading
+        title={t('usersView.title')}
+        subtitle={t('usersView.description')}
+        className="mb-5 sm:items-center"
+        action={
+          <Button
+            className="bg-primary text-white border-0"
+            onClick={() => setSidebar(true)}
+          >
+            {t('usersView.newUserButton')}
+          </Button>
+        }
+      />
 
       <motion.div
         initial={{ opacity: 0, y: -10 }}

@@ -22,6 +22,8 @@ interface AccessManagementDataProductDialogProps {
   requestInfo: { name?: string; team?: { name: string } | null };
 }
 
+type ConsumerChoice = 'TEAM' | 'SINGLE_USER';
+
 const PurposesFR: Array<string> = [
   'Recherche',
   "Intégration de données (combiner ces données avec d'autres produits de données)",
@@ -75,11 +77,11 @@ export default function AccessManagementDataProductDialog({
 
   const handleRequestAccess = async () => {
     try {
-      if (!selectedPurpose || (consumerChoice === 2 && !selectedTeam)) {
+      if (!selectedPurpose || (consumerChoice === 'TEAM' && !selectedTeam)) {
         showToast('error', t('accessManagement.missingFields'));
         return;
       }
-      const access_scope = consumerChoice === 2 ? 'TEAM' : 'SINGLE_USER';
+      const access_scope = consumerChoice === 'TEAM' ? 'TEAM' : 'SINGLE_USER';
       const selectedTeamObj = teamsList?.teams.find(
         (team) => team.id === selectedTeam
       );
@@ -88,7 +90,7 @@ export default function AccessManagementDataProductDialog({
         id: id as string,
         access_scope,
         purpose: selectedPurpose,
-        ...(consumerChoice === 2 &&
+        ...(consumerChoice === 'TEAM' &&
           selectedTeam && {
             selected_team: selectedTeam,
             selected_team_name: selectedTeamName,
@@ -112,19 +114,18 @@ export default function AccessManagementDataProductDialog({
   }
 
   const { t, i18n } = useTranslation();
-  const [consumerChoice, setConsumerChoice] = useState<number>(
-    isTeamAdmin ? 2 : 3
+  const [consumerChoice, setConsumerChoice] = useState<ConsumerChoice>(
+    isTeamAdmin ? 'TEAM' : 'SINGLE_USER'
   );
 
   useEffect(() => {
-    if (isTeamAdmin && consumerChoice === 2 && teamsList?.teams?.length) {
+    if (isTeamAdmin && consumerChoice === 'TEAM' && teamsList?.teams?.length) {
       setSelectedTeam(teamsList.teams[0].id);
     }
   }, [isTeamAdmin, consumerChoice, teamsList]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 absolute top-0 left-0 shadow-inner">
-      <Modal
+    <Modal
         isOpen={isAccessManagementDialogOpen}
         appElement={document.getElementById('__next') || undefined}
         onRequestClose={closeModal}
@@ -178,11 +179,11 @@ export default function AccessManagementDataProductDialog({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     className={`flex-1 min-w-0 ${
-                      consumerChoice === 2
+                      consumerChoice === 'TEAM'
                         ? 'border-blue-600 ring-2 ring-blue-600'
                         : 'border-gray-200'
                     } border-2 rounded-lg transition-all duration-200 ease-in-out cursor-pointer`}
-                    onClick={() => setConsumerChoice(2)}
+                    onClick={() => setConsumerChoice('TEAM')}
                   >
                     <Card className="h-full p-4 flex flex-col items-center text-center">
                       <div className="border-dashed h-full w-full border-gray-400 border-[1px] rounded px-3 py-5 flex flex-col items-center justify-center">
@@ -204,11 +205,11 @@ export default function AccessManagementDataProductDialog({
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className={`flex-1 min-w-0 ${
-                    consumerChoice === 3
+                    consumerChoice === 'SINGLE_USER'
                       ? 'border-blue-600 ring-2 ring-blue-600'
                       : 'border-gray-200'
                   } border-2 rounded-lg transition-all duration-200 ease-in-out cursor-pointer`}
-                  onClick={() => setConsumerChoice(3)}
+                  onClick={() => setConsumerChoice('SINGLE_USER')}
                 >
                   <Card className="h-full p-4 flex flex-col items-center text-center">
                     <div className="border-dashed h-full w-full border-gray-400 border-[1px] rounded px-3 py-5 flex flex-col items-center justify-center">
@@ -224,7 +225,7 @@ export default function AccessManagementDataProductDialog({
                 </motion.div>
               </div>
             </div>
-            {consumerChoice === 2 && isTeamAdmin ? (
+            {consumerChoice === 'TEAM' && isTeamAdmin ? (
               <div className="space-y-2">
                 <div className="flex flex-row justify-between items-center">
                   <p className="text-gray-700 text-sm font-medium">
@@ -306,6 +307,5 @@ export default function AccessManagementDataProductDialog({
           </div>
         </motion.div>
       </Modal>
-    </div>
   );
 }

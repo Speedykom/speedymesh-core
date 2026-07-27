@@ -156,7 +156,10 @@ function OrgFiltersModal({
             </p>
             <div className="space-y-3">
               {statusOptions.map(({ key, label }) => (
-                <label key={key} className="flex items-center gap-3 cursor-pointer">
+                <label
+                  key={key}
+                  className="flex items-center gap-3 cursor-pointer"
+                >
                   <div
                     onClick={() => toggle(statuses, key, setStatuses)}
                     className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
@@ -181,7 +184,10 @@ function OrgFiltersModal({
             </p>
             <div className="space-y-3">
               {rangeOptions.map(({ key, label }) => (
-                <label key={key} className="flex items-center gap-3 cursor-pointer">
+                <label
+                  key={key}
+                  className="flex items-center gap-3 cursor-pointer"
+                >
                   <div
                     onClick={() => toggle(teamRanges, key, setTeamRanges)}
                     className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
@@ -263,7 +269,11 @@ export default function OrganizationList() {
     if (activeFilters.statuses.length > 0) {
       const hasAdmin = !!item.organization_admin;
       const hasPendingInvite = pendingOrgAdminInviteIds.has(item?.id);
-      const status = hasAdmin ? 'active' : hasPendingInvite ? 'pending' : 'draft';
+      const status = hasAdmin
+        ? 'active'
+        : hasPendingInvite
+          ? 'pending'
+          : 'draft';
       if (!activeFilters.statuses.includes(status)) return false;
     }
     if (activeFilters.teamRanges.length > 0) {
@@ -549,7 +559,9 @@ export default function OrganizationList() {
         setIsOpen={setIsOpen}
         orgId={selectedOrg}
         teamId={null}
-        orgName={testData?.organizations?.find((o) => o.id === selectedOrg)?.name}
+        orgName={
+          testData?.organizations?.find((o) => o.id === selectedOrg)?.name
+        }
       />
 
       <PageHeading

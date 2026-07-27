@@ -228,7 +228,6 @@ function FiltersModal({
   );
 }
 
-
 export default function TeamManagement({
   teams,
   organization_name,
@@ -562,44 +561,44 @@ export default function TeamManagement({
 
       {/* Toolbar */}
       <div className="flex items-center gap-3 mb-4">
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('teamsPage.searchPlaceholder')}
-              className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-            />
-          </div>
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Plus size={15} />
-            {t('teamsPage.createTeamBtn')}
-          </button>
-          <button
-            onClick={() => setFilterOpen(true)}
-            className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-              hasActiveFilters
-                ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
-                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <SlidersHorizontal size={15} />
-            {t('teamsPage.filters')}
-            {hasActiveFilters && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {activeFilters.statuses.length +
-                  activeFilters.memberRanges.length}
-              </span>
-            )}
-          </button>
+        <div className="relative flex-1">
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('teamsPage.searchPlaceholder')}
+            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
+          />
         </div>
+        <button
+          onClick={() => setCreateModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+        >
+          <Plus size={15} />
+          {t('teamsPage.createTeamBtn')}
+        </button>
+        <button
+          onClick={() => setFilterOpen(true)}
+          className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+            hasActiveFilters
+              ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
+              : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+          }`}
+        >
+          <SlidersHorizontal size={15} />
+          {t('teamsPage.filters')}
+          {hasActiveFilters && (
+            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              {activeFilters.statuses.length +
+                activeFilters.memberRanges.length}
+            </span>
+          )}
+        </button>
+      </div>
 
       {filteredTeams.length === 0 && (search || hasActiveFilters) ? (
         <EmptyState

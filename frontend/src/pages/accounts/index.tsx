@@ -2605,110 +2605,108 @@ export default function AccountsPage() {
               )}
             </div>
           )
+        ) : !isFetching && totalUsers === 0 ? (
+          <EmptyState
+            icon={User}
+            title={
+              searchQuery
+                ? t('usersView.noResults', { query: searchQuery })
+                : t('usersView.noUsers')
+            }
+            description={
+              searchQuery
+                ? t('usersView.tryDifferentSearch')
+                : t('usersView.noUsersDescription')
+            }
+          />
         ) : (
-          !isFetching && totalUsers === 0 ? (
-            <EmptyState
-              icon={User}
-              title={
-                searchQuery
-                  ? t('usersView.noResults', { query: searchQuery })
-                  : t('usersView.noUsers')
-              }
-              description={
-                searchQuery
-                  ? t('usersView.tryDifferentSearch')
-                  : t('usersView.noUsersDescription')
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+            <EntityTable
+              bare
+              columns={userColumns}
+              rows={pagedUsers as AccountUser[]}
+              rowKey={(u) => u.id}
+              isLoading={isFetching}
+              loadingState={<AllUsersSkeleton />}
+              minWidthClass={
+                hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
               }
             />
-          ) : (
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-              <EntityTable
-                bare
-                columns={userColumns}
-                rows={pagedUsers as AccountUser[]}
-                rowKey={(u) => u.id}
-                isLoading={isFetching}
-                loadingState={<AllUsersSkeleton />}
-                minWidthClass={
-                  hasContextColumn ? 'min-w-[980px]' : 'min-w-[820px]'
-                }
-              />
 
-              <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
-                <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
-                  {totalUsers > 0
-                    ? t('usersView.pagination', {
-                        from: (currentPage - 1) * PAGE_SIZE + 1,
-                        to: Math.min(currentPage * PAGE_SIZE, totalUsers),
-                        total: totalUsers,
-                      })
-                    : null}
-                </div>
-                {totalPages > 1 && (
-                  <div className="flex items-center gap-2 order-1 sm:order-2">
-                    <button
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m15 18-6-6 6-6" />
-                      </svg>
-                    </button>
-                    {pageButtons.map((p, i) =>
-                      p === '...' ? (
-                        <span
-                          key={`ellipsis-${i}`}
-                          className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
-                        >
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                          {p}
-                        </button>
-                      )
-                    )}
-                    <button
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages, p + 1))
-                      }
-                      disabled={currentPage === totalPages}
-                      className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </button>
-                  </div>
-                )}
+            <div className="border-t border-gray-100 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white">
+              <div className="text-[13px] sm:text-[14px] text-gray-500 order-2 sm:order-1">
+                {totalUsers > 0
+                  ? t('usersView.pagination', {
+                      from: (currentPage - 1) * PAGE_SIZE + 1,
+                      to: Math.min(currentPage * PAGE_SIZE, totalUsers),
+                      total: totalUsers,
+                    })
+                  : null}
               </div>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2 order-1 sm:order-2">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-400 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                  {pageButtons.map((p, i) =>
+                    p === '...' ? (
+                      <span
+                        key={`ellipsis-${i}`}
+                        className="w-[34px] h-[34px] flex items-center justify-center text-gray-400 text-[14px]"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setCurrentPage(p)}
+                        className={`w-[34px] h-[34px] flex items-center justify-center rounded-lg text-[14px] font-medium transition-colors ${p === currentPage ? 'bg-[#5ca69e] text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  )}
+                  <button
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="w-[34px] h-[34px] flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
-          )
+          </div>
         )}
       </div>
     </Layout>

@@ -2208,10 +2208,20 @@ export default function AccountsPage() {
 
   const filteredUsers = useMemo(() => {
     let all = data?.users ?? [];
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      all = all.filter(
+        (u) =>
+          u.username?.toLowerCase().includes(q) ||
+          u.firstName?.toLowerCase().includes(q) ||
+          u.lastName?.toLowerCase().includes(q) ||
+          u.email?.toLowerCase().includes(q)
+      );
+    }
     if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
     if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive]);
+  }, [data?.users, searchQuery, filterActive, filterInactive]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -2219,16 +2229,6 @@ export default function AccountsPage() {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
-
-  const isAllUsersAbsolutelyEmpty =
-    activeTab === 'allUsers' &&
-    !isFetching &&
-    totalUsers === 0 &&
-    !searchQuery &&
-    !filterActive &&
-    !filterInactive &&
-    !filterOrg &&
-    !filterTeam;
 
   useEffect(() => {
     setCurrentPage(1);
@@ -2394,7 +2394,7 @@ export default function AccountsPage() {
           title={t('menu.accounts')}
           subtitle={t('usersView.description')}
         />
-        {!isAllUsersAbsolutelyEmpty && <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
               {isFetching ? (
@@ -2476,7 +2476,7 @@ export default function AccountsPage() {
               )}
             </button>
           </div>
-        </div>}
+        </div>
 
         <div className="flex gap-5 sm:gap-8 border-b border-gray-200 mb-6 overflow-x-auto scrollbar-none">
           {(
@@ -2516,14 +2516,6 @@ export default function AccountsPage() {
               icon={Mail}
               title={t('usersView.invitations.noInvitations')}
               description={t('usersView.invitations.noInvitationsDescription')}
-              action={
-                <button
-                  onClick={() => setShowInviteModal(true)}
-                  className="flex items-center gap-2 h-[46px] px-6 bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] rounded-[10px] transition-colors"
-                >
-                  {t('usersView.newUserButton')}
-                </button>
-              }
             />
           ) : (
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
@@ -2626,16 +2618,6 @@ export default function AccountsPage() {
                 searchQuery
                   ? t('usersView.tryDifferentSearch')
                   : t('usersView.noUsersDescription')
-              }
-              action={
-                isAllUsersAbsolutelyEmpty ? (
-                  <button
-                    onClick={() => setShowInviteModal(true)}
-                    className="flex items-center gap-2 h-[46px] px-6 bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] rounded-[10px] transition-colors"
-                  >
-                    {t('usersView.newUserButton')}
-                  </button>
-                ) : undefined
               }
             />
           ) : (

@@ -210,18 +210,6 @@ export const MyPipelines = () => {
           icon={Workflow}
           title={t('dataPipelines.noPipelinesFound')}
           description={t('dataPipelines.getStartedCreating')}
-          action={
-            hasPermission('pipeline:add') ? (
-              <button
-                data-testid="create-pipeline-button"
-                onClick={showConfirmModal}
-                className="flex items-center gap-2 h-[46px] px-6 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors"
-              >
-                <Plus className="w-[18px] h-[18px]" />
-                {t('pipeline.actions.createPipeline')}
-              </button>
-            ) : undefined
-          }
         />
       );
     }
@@ -481,7 +469,7 @@ export const MyPipelines = () => {
       />
 
       {/* ── Search + Filter + Actions ── */}
-      {!isEmptyState && <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
             <input
@@ -555,7 +543,7 @@ export const MyPipelines = () => {
             </button>
           </>
         )}
-      </div>}
+      </div>
 
       {renderCards()}
       {renderPagination()}

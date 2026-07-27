@@ -94,9 +94,6 @@ export const DashboardList = () => {
     showOnlyFavorites ||
     sortBy !== 'default';
 
-  const hasNoDataAtAll =
-    !isFetching && !data?.result?.length && !debouncedSearch;
-
   const clearAll = () => {
     setLocalSearch('');
     setStatusFilter('all');
@@ -119,37 +116,6 @@ export const DashboardList = () => {
   const currentSort = SORT_OPTIONS.find((s) => s.value === sortBy)!;
   const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
-  if (hasNoDataAtAll) {
-    return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <PageHeading
-          title={t('topbar.supersetDashboards')}
-          subtitle={t('dashboardFeature.pageSubtitle')}
-          className="mb-0"
-        />
-        <EmptyState
-          icon={LayoutDashboard}
-          title={t('dashboardFeature.noDashboardsFound')}
-          description={t('dashboardFeature.noDashboardsDescription')}
-          action={
-            <button
-              onClick={() =>
-                window.open(
-                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-                  '_blank'
-                )
-              }
-              className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-            >
-              <LayoutDashboard className="w-[18px] h-[18px]" />
-              {t('dashboardFeature.createDashboardBtn')}
-            </button>
-          }
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-full px-8 py-6">
       {/* ── Header ── */}
@@ -157,20 +123,6 @@ export const DashboardList = () => {
         title={t('topbar.supersetDashboards')}
         subtitle={t('dashboardFeature.pageSubtitle')}
         className="mb-0 flex-wrap"
-        action={
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <LayoutDashboard className="w-[18px] h-[18px]" />
-            {t('dashboardFeature.createDashboardBtn')}
-          </button>
-        }
       />
 
       {/* ── Toolbar ── */}
@@ -265,6 +217,20 @@ export const DashboardList = () => {
             </div>
           )}
         </div>
+
+        {/* Create button */}
+        <button
+          onClick={() =>
+            window.open(
+              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+              '_blank'
+            )
+          }
+          className="flex items-center gap-2 h-[41px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+        >
+          <LayoutDashboard className="w-[18px] h-[18px]" />
+          {t('dashboardFeature.createDashboardBtn')}
+        </button>
 
         {/* Result count + clear */}
         <div className="ml-auto flex items-center gap-3">

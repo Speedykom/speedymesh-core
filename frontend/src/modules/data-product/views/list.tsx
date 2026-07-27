@@ -291,7 +291,7 @@ export default function DataProductList() {
   if (permissionsLoading) return <p className="p-8 text-[#6b7280]">{t('dataProduct.list.loading')}</p>;
   if (isError || permissionsError) return <p className="p-8 text-red-500">{t('dataProduct.list.errorLoadingData')}</p>;
 
-  const activeFiltersCount = (filter !== 'All' ? 1 : 0) + selectedTags.length;
+  const activeFiltersCount = (filter !== 'all' ? 1 : 0) + selectedTags.length;
 
   const openSidebar = () => setSidebarOpen(true);
   const closeSidebar = () => setSidebarOpen(false);
@@ -523,7 +523,7 @@ export default function DataProductList() {
                 </span>
                 {activeFiltersCount > 0 && (
                   <button
-                    onClick={() => { setFilter('All'); setSelectedTags([]); setCurrentPage(1); }}
+                    onClick={() => { setFilter('all'); setSelectedTags([]); setCurrentPage(1); }}
                     className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
                   >
                     <X className="w-3 h-3" />

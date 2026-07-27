@@ -339,7 +339,8 @@
     "errors": {
       "nameRequired": "You must select a user for the team admin.",
       "teamNameAlreadyExists": "Team name already exists.",
-      "unexpectedError": "An unexpected error occurred. Please contact the administrator."
+      "unexpectedError": "An unexpected error occurred. Please contact the administrator.",
+      "inviteFailedTeamCreated": "Invitation failed and the team could not be removed. Please delete it manually or contact an administrator."
     },
     "managementValidationFields": {
       "teamName": "Team name is required."
@@ -2516,6 +2517,8 @@
     "inviteAdminLabel": "Invite Administrator",
     "inviteNewAdmin": "Invite New Admin",
     "messageLabel": "Message",
+    "pendingTitle": "Pending Activation",
+    "pendingDesc": "The invitation will be sent once the organization is created.",
     "messagePlaceholder": "Add a personal message (optional)...",
     "orgCreatedInviteEmailExists": "Organization created. The email address is already in use.",
     "orgCreatedInviteFailed": "Organization created, but the invitation could not be sent.",

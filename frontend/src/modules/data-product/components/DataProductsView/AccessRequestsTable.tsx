@@ -187,10 +187,10 @@ export default function AccessRequestsTable() {
                       <button
                         onClick={() => e.id && handleRequestDecision(e.id, 'APPROVED')}
                         disabled={isUpdating}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isThisLoading ? (
-                          <span className="w-3 h-3 border border-white border-t-transparent rounded-full animate-spin" />
+                          <span className="w-3 h-3 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                         ) : (
                           <Check className="h-3.5 w-3.5" />
                         )}

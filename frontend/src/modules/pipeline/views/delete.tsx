@@ -53,7 +53,11 @@ export const DeletePipeline = ({
       dataTestId="delete-pipeline-modal"
       title={t('pipeline.delete.title')}
       detail={taskId}
-      warning={t('pipeline.delete.warningMessage')}
+      warning={
+        isSuccess && activatedProcesses.length > 0
+          ? t('pipeline.delete.warningMessage')
+          : t('pipeline.delete.warningMessageNoChains')
+      }
       requireConfirmationText={t('pipeline.delete.deleteCommand')}
       confirmationPrompt={t('pipeline.delete.confirmationMessage')}
       confirmationPlaceholder={t('pipeline.delete.confirmationPlaceholder')}

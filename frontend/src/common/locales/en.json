@@ -1876,7 +1876,8 @@
       "processStatus": "Status",
       "successMessage": "Data Pipeline deleted successfully",
       "title": "Delete Data Pipeline: ",
-      "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:"
+      "warningMessage": "Warning! After deleting the data pipeline, the following process chains will be disabled:",
+    "warningMessageNoChains": "Warning! Deleting this data pipeline cannot be undone."
     },
     "list": {
       "all": "All",

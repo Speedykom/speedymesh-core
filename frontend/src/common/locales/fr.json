@@ -1805,7 +1805,8 @@
       "processStatus": "Statut",
       "successMessage": "Le pipeline de données a été supprimé avec succès.",
       "title": "Supprimer le Pipeline de Données: ",
-      "warningMessage": "Attention! Après la suppression du pipeline de données, les chaînes de processus suivantes seront désactivées :"
+      "warningMessage": "Attention! Après la suppression du pipeline de données, les chaînes de processus suivantes seront désactivées :",
+    "warningMessageNoChains": "Attention! La suppression de ce pipeline de données est irréversible."
     },
     "list": {
       "all": "Tous",

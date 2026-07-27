@@ -12,7 +12,6 @@ import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '@/modules/auth/auth';
 import { useDispatch } from 'react-redux';
 import { useWebSocket } from '@/common/websocket/WebSocketProvider';
-import { useState } from 'react';
 
 interface GeneralDataProductsProps {
   dataProduct: DataProduct;
@@ -30,12 +29,9 @@ export default function GeneralDataProducts({
     onValidationUpdate,
     offValidationUpdate,
   } = useWebSocket();
-  const [, setIsValidationPending] = useState(false);
-
   const handleValidationUpdate = useCallback(
     (payload: { data_product_id: string; validation_id: string }) => {
       if (payload.data_product_id === dataProduct.id) {
-        setIsValidationPending(false);
         dispatch(
           dataProductApi.util.invalidateTags([
             { type: 'ValidationResult', id: payload.data_product_id },
@@ -53,7 +49,6 @@ export default function GeneralDataProducts({
     onValidationUpdate(handleValidationUpdate);
     return () => {
       offValidationUpdate(handleValidationUpdate);
-      setIsValidationPending(false);
     };
   }, [
     currentUser?.id,

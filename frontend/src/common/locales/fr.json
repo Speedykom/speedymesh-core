@@ -2209,6 +2209,7 @@
       "newOrg": "Nouvelle",
       "orgNameAvailable": "Nom disponible",
       "orgRequired": "Veuillez sélectionner ou créer une organisation pour cet Administrateur d'organisation.",
+      "teamRequired": "Veuillez sélectionner ou créer une équipe pour cet Administrateur d'équipe.",
       "newTeam": "Nouveau",
       "teamNameAvailable": "Nom disponible",
       "teamNamePlaceholder": "Saisir le nom de l'équipe",

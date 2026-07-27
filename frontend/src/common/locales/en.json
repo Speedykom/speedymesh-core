@@ -2274,6 +2274,7 @@
       "newOrg": "New",
       "orgNameAvailable": "Name available",
       "orgRequired": "Please select or create an organisation for this Organisation Admin.",
+      "teamRequired": "Please select or create a team for this Team Admin.",
       "newTeam": "New",
       "teamNameAvailable": "Name available",
       "teamNamePlaceholder": "Enter team name",

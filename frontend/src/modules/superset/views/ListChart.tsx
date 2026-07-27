@@ -20,6 +20,8 @@ import {
 import { useGetChartsQuery } from '../superset';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import PageHeading from '@/common/components/ui/PageHeading';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type ChartItem = {
   id: number;
@@ -207,7 +209,7 @@ const ChartCard = ({
 
   const chartUrl = `${process.env.NEXT_PUBLIC_SUPERSET_URL}${item.slice_url || '#'}`;
   const category = getChartCategory(item.viz_type);
-  const { bg, accent, Icon, label } = CHART_STYLES[category];
+  const { bg, accent, Icon } = CHART_STYLES[category];
   const createdByName = item.created_by
     ? `${item.created_by.first_name} ${item.created_by.last_name}`.trim()
     : null;
@@ -386,61 +388,20 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
     { value: 'title_asc', label: t('charts.sortTitleAsc') },
     { value: 'title_desc', label: t('charts.sortTitleDesc') },
   ];
-  const chartsExist = finalCharts.result.length > 0;
-  const hasRawData = (data?.result?.length ?? 0) > 0;
-  const hasNoDataAtAll = !isFetching && !hasRawData;
 
-  if (hasNoDataAtAll) {
-    return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.charts')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('charts.pageSubtitle')}
-          </p>
-        </div>
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[463px] flex items-center justify-center shadow-sm">
-          <div className="flex flex-col items-center text-center max-w-[400px] px-6">
-            <div className="w-24 h-24 bg-teal-50 rounded-2xl flex items-center justify-center mb-8">
-              <BarChart2 className="w-12 h-12 text-teal-500" />
-            </div>
-            <h3 className="text-[24px] font-semibold text-gray-900 mb-3" style={{ letterSpacing: '-0.4px' }}>
-              {t('charts.noChartsAvailable')}
-            </h3>
-            <p className="text-[15px] text-gray-500 leading-6 mb-8">
-              {t('charts.noChartsAvailableDescription')}
-            </p>
-            {!filterByDagId && (
-              <button
-                onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`, '_blank')}
-                className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
-              >
-                <BarChart2 className="w-4 h-4" />
-                {t('charts.createChartBtn')}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const isEmpty = finalCharts.result.length === 0 && !isFetching;
 
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
-      <div>
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('topbar.charts')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('charts.pageSubtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('topbar.charts')}
+        subtitle={t('charts.pageSubtitle')}
+        className="mb-0 flex-wrap"
+      />
 
-      {/* ── Filter bar ── */}
-      <div className="flex items-center gap-3">
+      {/* ── Toolbar ── */}
+      <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af] pointer-events-none" />
           <input
@@ -500,55 +461,42 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             },
           ]}
         />
+
+        {/* Result count + clear */}
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-sm text-gray-400">
+            {t('charts.resultsCount', { count: finalCharts.result.length })}
+          </span>
+          {hasActiveFilters && (
+            <button
+              onClick={clearAll}
+              className="text-[14px] text-[#56a09a] hover:underline"
+            >
+              {t('charts.clearFilters')}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── Content ── */}
-      {!chartsExist ? (
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden min-h-[463px] flex items-center justify-center shadow-sm">
-          <div className="flex flex-col items-center text-center max-w-[400px] px-6">
-            <div className="w-24 h-24 bg-teal-50 rounded-2xl flex items-center justify-center mb-8">
-              <BarChart2 className="w-12 h-12 text-teal-500" />
-            </div>
-            <h3
-              className="text-[24px] font-semibold text-gray-900 mb-3"
-              style={{ letterSpacing: '-0.4px' }}
-            >
-              {localSearch
-                ? t('charts.noSearchResults', { query: localSearch })
-                : filterByDagId
-                  ? t('charts.noChartsForDag')
-                  : t('charts.noChartsAvailable')}
-            </h3>
-            <p className="text-[15px] text-gray-500 leading-6 mb-8">
-              {filterByDagId
+      {isEmpty ? (
+        <EmptyState
+          icon={BarChart2}
+          title={
+            localSearch
+              ? t('charts.noSearchResults', { query: localSearch })
+              : filterByDagId
+                ? t('charts.noChartsForDag')
+                : t('charts.noChartsAvailable')
+          }
+          description={
+            localSearch
+              ? t('charts.tryDifferentSearch')
+              : filterByDagId
                 ? t('charts.noChartsForDagId', { dagId: filterByDagId })
-                : t('charts.noChartsAvailableDescription')}
-            </p>
-            {hasActiveFilters ? (
-              <button
-                onClick={clearAll}
-                className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
-              >
-                {t('charts.clearFilters')}
-              </button>
-            ) : (
-              !filterByDagId && (
-                <button
-                  onClick={() =>
-                    window.open(
-                      `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                      '_blank'
-                    )
-                  }
-                  className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
-                >
-                  <BarChart2 className="w-4 h-4" />
-                  {t('charts.createChartBtn')}
-                </button>
-              )
-            )}
-          </div>
-        </div>
+                : t('charts.noChartsAvailableDescription')
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {finalCharts.result.map((item) => (

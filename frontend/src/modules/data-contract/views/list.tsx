@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Search,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+} from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +16,7 @@ import { useListDataContractsQuery } from '../data-contract';
 import type { DataContract } from '../interface';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { selectCurrentUserId } from '@/modules/auth/auth';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 const PAGE_SIZE = 6;
 type Tab = 'mine' | 'shared';
@@ -95,49 +103,16 @@ export default function DataContractsList() {
     </div>
   );
 
-  /* ── Empty state ── */
-  const renderEmpty = () => (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-        <Search className="w-7 h-7 text-gray-400" />
-      </div>
-      <p className="text-[18px] font-bold text-[#0B0B0B] mb-1">
-        {localSearch
-          ? t('dataContract.noSearchResults', { searchQuery: localSearch })
-          : t('dataContract.noContractsFoundMessage')}
-      </p>
-      <p className="text-[14px] text-[#717171] mb-6">
-        {localSearch
-          ? t('dataContract.tryDifferentSearch')
-          : activeTab === 'mine'
-            ? t('dataContract.getStartedCreating')
-            : t('dataContract.noSharedContracts') || 'No shared contracts yet.'}
-      </p>
-      {!localSearch && activeTab === 'mine' && (
-        <button
-          onClick={() => setAddComponent(true)}
-          className="flex items-center gap-2 h-[42px] px-4 bg-[#56A09A] text-white text-[14px] font-medium rounded-[8px] hover:bg-[#4a908a] transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          {t('dataContract.addDataContract.createContractButton') ||
-            'Create Data Contract'}
-        </button>
-      )}
-    </div>
-  );
-
   return (
     <div className="min-h-full px-8 py-6">
       {/* ── Page title ── */}
-      <div className="mb-6">
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('dataContract.pageTitle') || 'Data Contracts'}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dataContract.pageSubtitle') ||
-            'Manage and explore your data contracts ecosystem.'}
-        </p>
-      </div>
+      <PageHeading
+        title={t('dataContract.pageTitle') || 'Data Contracts'}
+        subtitle={
+          t('dataContract.pageSubtitle') ||
+          'Manage and explore your data contracts ecosystem.'
+        }
+      />
 
       {/* ── Search bar + Filter + Create button ── */}
       <div className="flex items-center gap-3 mb-5">
@@ -230,7 +205,22 @@ export default function DataContractsList() {
       {isLoading ? (
         renderSkeletons()
       ) : contracts.length === 0 ? (
-        renderEmpty()
+        <EmptyState
+          icon={FileText}
+          title={
+            localSearch
+              ? t('dataContract.noSearchResults', { query: localSearch })
+              : t('dataContract.noContractsFoundMessage')
+          }
+          description={
+            localSearch
+              ? t('dataContract.tryDifferentSearch')
+              : activeTab === 'mine'
+                ? t('dataContract.getStartedCreating')
+                : t('dataContract.noSharedContracts') ||
+                  'No shared contracts yet.'
+          }
+        />
       ) : (
         <>
           {/* Card grid — 3 columns, 24 px gap */}

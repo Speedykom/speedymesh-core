@@ -12,6 +12,7 @@ import {
 } from '@tremor/react';
 import { ArrowLeft, BarChart3, Share2 } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import GeneralDataProducts from '@/modules/data-product/components/DataProductsView/GeneralDataProductsTab';
@@ -330,7 +331,7 @@ export default function DataProductDetailsPage() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
       <div className="shadow-inner shadow-black/10">
         <AccessManagementDataProductDialog
           isAccessManagementDialogOpen={isAccessManagementDialogOpen}
@@ -353,9 +354,7 @@ export default function DataProductDetailsPage() {
               <ArrowLeft className="h-6 w-6" />
               <span className="hidden sm:inline">{t('dataProduct.back')}</span>
             </motion.button>
-            <p className="text-2xl text-gray-800 font-bold ml-4">
-              {dataProduct.name}
-            </p>
+            <PageHeading title={dataProduct.name} className="mb-0 ml-4" />
             <div className="flex items-center space-x-2 ml-4">
               {isViewer() && isPublic && (
                 <motion.span

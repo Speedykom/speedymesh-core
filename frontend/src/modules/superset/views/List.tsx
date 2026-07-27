@@ -5,14 +5,12 @@ import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { useDebounce } from 'use-debounce';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
-import {
-  LayoutDashboard,
-  Search,
-  X,
-} from 'lucide-react';
+import { LayoutDashboard, Search, X } from 'lucide-react';
 import { FilterPanel } from '@/common/components/ui/FilterPanel';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
@@ -86,9 +84,6 @@ export const DashboardList = () => {
   const hasActiveFilters =
     !!localSearch || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
 
-  const hasRawData = (data?.result?.length ?? 0) > 0;
-  const hasNoDataAtAll = !isFetching && !hasRawData;
-
   const clearAll = () => {
     setLocalSearch('');
     setStatusFilter('all');
@@ -119,55 +114,17 @@ export const DashboardList = () => {
 
   const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
-  if (hasNoDataAtAll) {
-    return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.supersetDashboards')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('dashboardFeature.pageSubtitle')}
-          </p>
-        </div>
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px]">
-            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-              <LayoutDashboard className="w-12 h-12 text-teal-600" />
-            </div>
-            <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
-              {t('dashboardFeature.noDashboardsFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {t('dashboardFeature.noDashboardsDescription')}
-            </p>
-            <button
-              onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`, '_blank')}
-              className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-            >
-              <LayoutDashboard className="w-[18px] h-[18px]" />
-              {t('dashboardFeature.createDashboardBtn')}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
-      <div>
-        <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-          {t('topbar.supersetDashboards')}
-        </h1>
-        <p className="text-[16px] text-[#6b7280] leading-6">
-          {t('dashboardFeature.pageSubtitle')}
-        </p>
-      </div>
+      <PageHeading
+        title={t('topbar.supersetDashboards')}
+        subtitle={t('dashboardFeature.pageSubtitle')}
+        className="mb-0 flex-wrap"
+      />
 
-      {/* ── Filter bar ── */}
-      <div className="flex items-center gap-3">
+      {/* ── Toolbar ── */}
+      <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9ca3af] pointer-events-none" />
           <input
@@ -245,53 +202,44 @@ export const DashboardList = () => {
             },
           ]}
         />
+
+        {/* Result count + clear */}
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-sm text-gray-400">
+            {t('dashboardFeature.resultsCount', {
+              count: filteredDashboards.length,
+            })}
+          </span>
+          {hasActiveFilters && (
+            <button
+              onClick={clearAll}
+              className="text-[14px] text-[#56a09a] hover:underline"
+            >
+              {t('dashboardFeature.clearFilters')}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── Content ── */}
       {isEmpty ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px]">
-            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-              <LayoutDashboard className="w-12 h-12 text-teal-600" />
-            </div>
-            <h3
-              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-              style={{ letterSpacing: '-0.6px' }}
-            >
-              {showOnlyFavorites
-                ? t('dashboardFeature.noFavoriteDashboardsFound')
-                : localSearch
-                  ? t('dashboardFeature.noSearchResults', {
-                      query: localSearch,
-                    })
-                  : t('dashboardFeature.noDashboardsFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {t('dashboardFeature.noDashboardsDescription')}
-            </p>
-            {hasActiveFilters ? (
-              <button
-                onClick={clearAll}
-                className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-              >
-                {t('dashboardFeature.clearFilters')}
-              </button>
-            ) : (
-              <button
-                onClick={() =>
-                  window.open(
-                    `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-                    '_blank'
-                  )
-                }
-                className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-              >
-                <LayoutDashboard className="w-[18px] h-[18px]" />
-                {t('dashboardFeature.createDashboardBtn')}
-              </button>
-            )}
-          </div>
-        </div>
+        <EmptyState
+          icon={LayoutDashboard}
+          title={
+            showOnlyFavorites
+              ? t('dashboardFeature.noFavoriteDashboardsFound')
+              : localSearch
+                ? t('dashboardFeature.noSearchResults', { query: localSearch })
+                : t('dashboardFeature.noDashboardsFound')
+          }
+          description={
+            showOnlyFavorites
+              ? t('dashboardFeature.noFavoriteDashboardsDescription')
+              : localSearch
+                ? t('dashboardFeature.tryDifferentSearch')
+                : t('dashboardFeature.noDashboardsDescription')
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredDashboards.map((dashboard: any) => (

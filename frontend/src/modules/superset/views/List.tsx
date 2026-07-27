@@ -5,6 +5,7 @@ import { ListDashboardCard } from './list/ListDashboardCard';
 import getConfig from 'next/config';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { useDebounce } from 'use-debounce';
+import PageHeading from '@/common/components/ui/PageHeading';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import {
@@ -121,14 +122,11 @@ export const DashboardList = () => {
   if (hasNoDataAtAll) {
     return (
       <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.supersetDashboards')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('dashboardFeature.pageSubtitle')}
-          </p>
-        </div>
+        <PageHeading
+          title={t('topbar.supersetDashboards')}
+          subtitle={t('dashboardFeature.pageSubtitle')}
+          className="mb-0"
+        />
         <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
           <div className="flex flex-col items-center text-center w-[437px]">
             <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
@@ -164,28 +162,25 @@ export const DashboardList = () => {
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('topbar.supersetDashboards')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('dashboardFeature.pageSubtitle')}
-          </p>
-        </div>
-        <button
-          onClick={() =>
-            window.open(
-              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-              '_blank'
-            )
-          }
-          className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-        >
-          <LayoutDashboard className="w-[18px] h-[18px]" />
-          {t('dashboardFeature.createDashboardBtn')}
-        </button>
-      </div>
+      <PageHeading
+        title={t('topbar.supersetDashboards')}
+        subtitle={t('dashboardFeature.pageSubtitle')}
+        className="mb-0 flex-wrap"
+        action={
+          <button
+            onClick={() =>
+              window.open(
+                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+                '_blank'
+              )
+            }
+            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+          >
+            <LayoutDashboard className="w-[18px] h-[18px]" />
+            {t('dashboardFeature.createDashboardBtn')}
+          </button>
+        }
+      />
 
       {/* ── Filter bar ── */}
       <div className="flex flex-wrap items-center gap-3">

@@ -11,6 +11,7 @@ import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -36,6 +37,13 @@ const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   organization_admin: ['team_admin'],
   team_admin: ['standard_user'],
 };
+
+const ROLE_SCOPE_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(ROLE_INVITE_PERMISSIONS).map(([role, targets]) => [
+    role,
+    targets[0],
+  ])
+);
 
 type UserTarget = { id: string; name: string; email: string };
 
@@ -368,6 +376,7 @@ const RowActions = ({
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  username,
   onEnable,
   onDisable,
   onDelete,
@@ -377,6 +386,7 @@ const RowActions = ({
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  username?: string;
   onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
@@ -385,6 +395,7 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
+      data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -400,6 +411,7 @@ const RowActions = ({
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
+      data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
@@ -1958,6 +1970,7 @@ function buildUserColumns(
         disableLabel={t('usersView.actions.disable')}
         deleteLabel={t('usersView.actions.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
+        username={user.username}
         onEnable={() => onTarget.enable(user)}
         onDisable={() => onTarget.disable(user)}
         onDelete={() => onTarget.del(user)}
@@ -1980,8 +1993,21 @@ type InvitationRow = {
 const INV_STATUS_CLASS: Record<string, string> = {
   pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
   accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+  expired: 'bg-gray-100 text-gray-500 border-gray-200',
   cancelled: 'bg-red-50 text-red-500 border-red-200',
 };
+
+function formatInvitationDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
@@ -2027,7 +2053,7 @@ function buildInvitationColumns(
     {
       key: 'role',
       header: t('usersView.invitations.role'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[20%]',
       render: (inv) => (
         <RoleBadge
           role={inv.invited_role}
@@ -2040,20 +2066,20 @@ function buildInvitationColumns(
     {
       key: 'sentDate',
       header: t('usersView.invitations.sentDate'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.created_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.created_at)}
         </span>
       ),
     },
     {
       key: 'expires',
       header: t('usersView.invitations.expires'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.expires_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.expires_at)}
         </span>
       ),
     },
@@ -2149,17 +2175,24 @@ export default function AccountsPage() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(filterOrg ? { org: filterOrg } : {}),
-    ...(filterTeam ? { team: filterTeam } : {}),
-  });
-
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: isRoleLoading } =
+    useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
+
+  const { data, isLoading, isFetching, refetch } = useListAccountsQuery(
+    {
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+      ...(ROLE_SCOPE_MAP[currentUserRole]
+        ? { role: ROLE_SCOPE_MAP[currentUserRole] }
+        : {}),
+      ...(filterOrg ? { org: filterOrg } : {}),
+      ...(filterTeam ? { team: filterTeam } : {}),
+    },
+    { skip: !currentUserRole }
+  );
 
   const { data: invitationsData, isLoading: invitationsLoading } =
     useListInvitationsQuery();
@@ -2174,17 +2207,10 @@ export default function AccountsPage() {
 
   const filteredUsers = useMemo(() => {
     let all = data?.users ?? [];
-    if (isSuperAdmin) {
-      all = all.filter((u) =>
-        u.realm_role?.some((r: string) =>
-          ['super_admin', 'organization_admin'].includes(r)
-        )
-      );
-    }
     if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
     if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive, isSuperAdmin]);
+  }, [data?.users, filterActive, filterInactive]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -2278,10 +2304,10 @@ export default function AccountsPage() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading || isRoleLoading) {
     return (
       <Layout>
-        <TopBar route="accounts" />
+        <TopBar />
         <AccountsPageSkeleton activeTab={activeTab} />
       </Layout>
     );
@@ -2289,7 +2315,7 @@ export default function AccountsPage() {
 
   return (
     <Layout>
-      <TopBar route="accounts" />
+      <TopBar />
       {showInviteModal && (
         <InviteUserModal
           onClose={() => setShowInviteModal(false)}
@@ -2353,6 +2379,10 @@ export default function AccountsPage() {
       )}
 
       <div className="max-w-[1200px] mx-auto">
+        <PageHeading
+          title={t('menu.accounts')}
+          subtitle={t('usersView.description')}
+        />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -2390,6 +2420,7 @@ export default function AccountsPage() {
             </div>
             <input
               type="text"
+              data-testid="um-user-search"
               placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => {

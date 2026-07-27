@@ -11,7 +11,7 @@ export default function OrganizationsIndex() {
     <Layout>
       {hasPermission('organization:read') ? (
         <>
-          <TopBar route="" />
+          <TopBar />
           <OrganizationList />
         </>
       ) : (

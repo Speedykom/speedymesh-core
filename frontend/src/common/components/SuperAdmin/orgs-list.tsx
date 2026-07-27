@@ -16,6 +16,7 @@ import {
 import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 type StatusFilter = 'all' | 'active' | 'pending' | 'draft';
 type TeamsFilter = 'all' | '0' | '1-5' | '6+';
@@ -107,25 +108,22 @@ export default function OrganizationList() {
   return (
     <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
       {/* ── Header ── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('adminsManagement.adminsManagementHeader')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('adminsManagement.manageOrganizationsDescription')}
-          </p>
-        </div>
-        {!isEmpty && (
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <Plus className="w-[18px] h-[18px]" />
-            {t('adminsManagement.createOrgBtn')}
-          </button>
-        )}
-      </div>
+      <PageHeading
+        title={t('adminsManagement.adminsManagementHeader')}
+        subtitle={t('adminsManagement.manageOrganizationsDescription')}
+        className="mb-0 flex-wrap"
+        action={
+          !isEmpty && (
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="flex items-center gap-2 h-[40px] px-5 bg-[#56a09a] hover:bg-[#4a908a] text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-[18px] h-[18px]" />
+              {t('adminsManagement.createOrgBtn')}
+            </button>
+          )
+        }
+      />
 
       {/* ── Content ── */}
       {isEmpty ? (
@@ -563,6 +561,9 @@ export default function OrganizationList() {
         setIsOpen={setIsOpen}
         orgId={selectedOrg}
         teamId={null}
+        orgName={
+          testData?.organizations?.find((o) => o.id === selectedOrg)?.name
+        }
       />
     </div>
   );

@@ -18,6 +18,7 @@ export default function DeleteTeamModal({
   isOpen: boolean;
   teamId: string | null;
   orgId: string | null;
+  orgName?: string;
   setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const { t } = useTranslation();

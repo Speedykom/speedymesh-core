@@ -3,6 +3,7 @@ import TeamManagement from '@/common/components/SuperAdmin/team-management';
 import { useGetTeamsOfOrganizationAdminQuery } from '@/modules/admin/admin';
 import { useTranslation } from 'react-i18next';
 import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
@@ -10,16 +11,12 @@ export default function OrganizationDetails() {
 
   return (
     <Layout>
-      <TopBar route="teams" />
+      <TopBar />
       <div className="p-6 max-w-7xl mx-auto">
-        <div className="py-4 mb-8">
-          <h1 className="text-[32px] font-normal leading-[48px] text-[#111827]">
-            {t('teamsPage.title')}
-          </h1>
-          <p className="text-[16px] text-[#6b7280] leading-6">
-            {t('teamsPage.subtitle')}
-          </p>
-        </div>
+        <PageHeading
+          title={t('teamsPage.title')}
+          subtitle={t('teamsPage.subtitle')}
+        />
 
         <TeamManagement
           teams={data?.teams || []}

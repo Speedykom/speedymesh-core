@@ -392,6 +392,10 @@
     "password": "Enter password",
     "roleL": "Role",
     "textDel": "Are you sure you want to delete this item? This action cannot be undone.",
+    "typeToConfirm": "Type",
+    "confirmWord": "delete",
+    "toConfirm": "to confirm.",
+    "nameMismatch": "The text does not match. Please type the confirmation word exactly.",
     "userLabel": "Username"
   },
   "adminsManagement": {

@@ -132,6 +132,24 @@ export interface ConfirmationModalProps {
   /** Tailwind z-index class for the overlay. Defaults to `z-[10000]` so it
    *  dims over the sidebar (`z-501`). */
   zIndexClassName?: string;
+  /** Tailwind max-width class for the card. Defaults to `max-w-[440px]`.
+   *  Widen it when passing rich `children` (e.g. an affected-resources table). */
+  maxWidthClassName?: string;
+  /**
+   * Extra body content rendered full-width (left-aligned) between the
+   * message/warning and the confirm input/actions — e.g. a table of the
+   * resources a delete will affect. Keeps unique per-flow content in the flow
+   * while the confirm scaffolding stays in this shared component.
+   */
+  children?: React.ReactNode;
+  /** data-testid for the modal card container. */
+  dataTestId?: string;
+  /** data-testid for the type-to-confirm input. */
+  confirmInputTestId?: string;
+  /** data-testid for the confirm / primary button. */
+  confirmButtonTestId?: string;
+  /** data-testid for the cancel button. */
+  cancelButtonTestId?: string;
 }
 
 const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
@@ -155,6 +173,12 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   confirmationPlaceholder,
   closeOnConfirm = true,
   zIndexClassName = 'z-[10000]',
+  maxWidthClassName = 'max-w-[440px]',
+  children,
+  dataTestId,
+  confirmInputTestId,
+  confirmButtonTestId,
+  cancelButtonTestId,
 }) => {
   const tokens = VARIANTS[variant];
 
@@ -274,7 +298,8 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         onClick={handleBackdropClick}
       />
       <div
-        className={`relative bg-white rounded-2xl shadow-xl w-full max-w-[440px] overflow-hidden transition-transform duration-200 ${
+        data-testid={dataTestId}
+        className={`relative bg-white rounded-2xl shadow-xl w-full ${maxWidthClassName} overflow-hidden transition-transform duration-200 ${
           visible ? 'translate-y-0' : 'translate-y-3'
         }`}
       >
@@ -314,6 +339,10 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             </div>
           )}
 
+          {children != null && (
+            <div className="w-full mt-4 text-left">{children}</div>
+          )}
+
           {requireConfirmationText != null && (
             <div className="w-full mt-4 text-left">
               {confirmationPrompt != null && (
@@ -325,6 +354,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 type="text"
                 value={typed}
                 autoFocus
+                data-testid={confirmInputTestId}
                 onChange={(e) => setTyped(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleConfirmClick();
@@ -376,6 +406,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               {cancelLabel != null && (
                 <button
                   type="button"
+                  data-testid={cancelButtonTestId}
                   onClick={requestClose}
                   disabled={submitting}
                   className="flex-1 py-2.5 rounded-lg border border-gray-200 text-[14px] font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
@@ -385,6 +416,7 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               )}
               <button
                 type="button"
+                data-testid={confirmButtonTestId}
                 onClick={handleConfirmClick}
                 disabled={confirmDisabled}
                 className={`flex-1 py-2.5 rounded-lg text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${tokens.confirmBtn}`}

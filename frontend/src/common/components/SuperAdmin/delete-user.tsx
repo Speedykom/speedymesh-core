@@ -56,6 +56,18 @@ export default function DeleteUserDialog({
       message={t('adminModalsSidebars.textDel')}
       confirmLabel={t('adminModalsSidebars.btnDel')}
       cancelLabel={t('adminModalsSidebars.cancelBtn')}
+      requireConfirmationText={t('adminModalsSidebars.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('adminModalsSidebars.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('adminModalsSidebars.confirmWord')}&quot;
+          </span>{' '}
+          {t('adminModalsSidebars.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('adminModalsSidebars.confirmWord')}
+      confirmationMismatch={t('adminModalsSidebars.nameMismatch')}
       onConfirm={handleDelete}
       onClose={close}
     />

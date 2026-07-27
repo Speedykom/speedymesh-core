@@ -388,6 +388,10 @@
     "password": "Entrez le mot de passe",
     "roleL": "Rôle",
     "textDel": "Êtes-vous sûr de vouloir supprimer cet élément ? Cette action est irréversible.",
+    "typeToConfirm": "Saisissez",
+    "confirmWord": "supprimer",
+    "toConfirm": "pour confirmer.",
+    "nameMismatch": "Le texte ne correspond pas. Veuillez saisir exactement le mot de confirmation.",
     "userLabel": "Nom d'utilisateur"
   },
   "adminsManagement": {

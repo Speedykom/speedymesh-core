@@ -34,7 +34,6 @@ import {
 import { useGetProcessQuery } from '@/modules/process/process';
 import { useGetUserRolesQuery } from '@modules/user/user';
 import type { DagDetails } from '@/modules/process/interface';
-import { useModal } from '@/common/hooks/use-modal';
 import { Delete } from '@/modules/data-product/views/delete';
 import { motion, AnimatePresence } from 'framer-motion';
 import TopBar from '@/common/components/layout/TopBar';
@@ -123,7 +122,6 @@ function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
 }
 
 export default function DataProductDetailsPage() {
-  const { showModal, hideModal } = useModal();
   const router = useRouter();
   const { id } = router.query;
   const [selectedTabs, setSelectedTabs] = useState<ISelectedTabs>({
@@ -148,24 +146,15 @@ export default function DataProductDetailsPage() {
     { skip: !productId }
   );
 
+  const [deleteTarget, setDeleteTarget] = useState<{
+    productId: string;
+    dagId: string;
+  } | null>(null);
+
   const showDataProductDeleteConfirmModal = (
     productId: string,
     dagId: string
-  ) => {
-    showModal({
-      title: `${t('dataProduct.delete.title')}`,
-      Component: () => (
-        <div>
-          <Delete
-            productId={productId}
-            dagId={dagId}
-            hideModal={hideModal}
-            handleCancel={handleCancel}
-          />
-        </div>
-      ),
-    });
-  };
+  ) => setDeleteTarget({ productId, dagId });
 
   const {
     data: dataProduct,
@@ -179,10 +168,6 @@ export default function DataProductDetailsPage() {
   const process = (processResponse?.dags as DagDetails[])?.find(
     (dag) => dag.dag_id === dataProduct?.name
   );
-
-  const handleCancel = () => {
-    hideModal();
-  };
 
   const {
     data: userRoles,
@@ -219,10 +204,10 @@ export default function DataProductDetailsPage() {
   const isTeamOnly = dataProduct?.access_type === 'teamonly';
   const previewAllowed = Boolean(
     dataProduct?.enable_preview &&
-      isPublic &&
-      !isOwner() &&
-      !isEditor() &&
-      !isConsumer()
+    isPublic &&
+    !isOwner() &&
+    !isEditor() &&
+    !isConsumer()
   );
 
   const handleShareExternally = () => {
@@ -446,11 +431,10 @@ export default function DataProductDetailsPage() {
                 ref={shareButtonRef}
                 data-share-button
                 onClick={handleShareExternally}
-                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 ease-in-out text-sm font-medium ${
-                  isShareUIVisible
-                    ? 'bg-primary/90 text-white shadow-lg'
-                    : 'bg-primary text-white hover:bg-primary/90 hover:shadow-md'
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 ease-in-out text-sm font-medium ${isShareUIVisible
+                  ? 'bg-primary/90 text-white shadow-lg'
+                  : 'bg-primary text-white hover:bg-primary/90 hover:shadow-md'
+                  }`}
                 whileHover={{ scale: 1.02, y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 title="Share this data product externally"
@@ -538,68 +522,68 @@ export default function DataProductDetailsPage() {
                   (isViewer() && isPublic) ||
                   isConsumer() ||
                   isEditor()) && (
-                  <>
-                    <Tab
-                      value="general"
-                      className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                      onClick={() =>
-                        setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
-                      }
-                    >
-                      <p className="inline-block whitespace-nowrap">
-                        {t('dataProductDetails.firstTabOutputPorts')}
-                      </p>
-                    </Tab>
-                    {(isOwner() || isEditor()) && (
-                      <Tab
-                        value="general"
-                        onClick={() =>
-                          setSelectedTabs((prevState) => ({
-                            ...prevState,
-                            tabsListOne: 3,
-                          }))
-                        }
-                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                      >
-                        <p className="inline-block whitespace-nowrap">
-                          {t('dataProductDetails.firstTabAuditTrail')}
-                        </p>
-                      </Tab>
-                    )}
-                    {(isOwner() || isEditor()) && (
+                    <>
                       <Tab
                         value="general"
                         className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
                         onClick={() =>
-                          setSelectedTabs((prevState) => ({
-                            ...prevState,
-                            tabsListOne: 4,
-                          }))
+                          setSelectedTabs((e) => ({ ...e, tabsListOne: 2 }))
                         }
                       >
                         <p className="inline-block whitespace-nowrap">
-                          {t('dataProductDetails.firstTabGovernance')}
+                          {t('dataProductDetails.firstTabOutputPorts')}
                         </p>
                       </Tab>
-                    )}
-                    {(isOwner() || isEditor()) && (
-                      <Tab
-                        value="general"
-                        className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
-                        onClick={() =>
-                          setSelectedTabs((prevState) => ({
-                            ...prevState,
-                            tabsListOne: 5,
-                          }))
-                        }
-                      >
-                        <p className="inline-block whitespace-nowrap">
-                          {t('dataProductDetails.firstTabAccessRequestHistory')}
-                        </p>
-                      </Tab>
-                    )}
-                  </>
-                )}
+                      {(isOwner() || isEditor()) && (
+                        <Tab
+                          value="general"
+                          onClick={() =>
+                            setSelectedTabs((prevState) => ({
+                              ...prevState,
+                              tabsListOne: 3,
+                            }))
+                          }
+                          className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
+                        >
+                          <p className="inline-block whitespace-nowrap">
+                            {t('dataProductDetails.firstTabAuditTrail')}
+                          </p>
+                        </Tab>
+                      )}
+                      {(isOwner() || isEditor()) && (
+                        <Tab
+                          value="general"
+                          className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
+                          onClick={() =>
+                            setSelectedTabs((prevState) => ({
+                              ...prevState,
+                              tabsListOne: 4,
+                            }))
+                          }
+                        >
+                          <p className="inline-block whitespace-nowrap">
+                            {t('dataProductDetails.firstTabGovernance')}
+                          </p>
+                        </Tab>
+                      )}
+                      {(isOwner() || isEditor()) && (
+                        <Tab
+                          value="general"
+                          className="flex flex-col items-center flex-shrink-0 px-4 py-3 text-gray-600 hover:text-primary transition-colors duration-200 ease-in-out data-[selected=true]:text-primary data-[selected=true]:border-b-2 data-[selected=true]:border-primary data-[selected=true]:font-medium"
+                          onClick={() =>
+                            setSelectedTabs((prevState) => ({
+                              ...prevState,
+                              tabsListOne: 5,
+                            }))
+                          }
+                        >
+                          <p className="inline-block whitespace-nowrap">
+                            {t('dataProductDetails.firstTabAccessRequestHistory')}
+                          </p>
+                        </Tab>
+                      )}
+                    </>
+                  )}
                 {previewAllowed && (
                   <Tab
                     value="preview"
@@ -674,6 +658,15 @@ export default function DataProductDetailsPage() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {deleteTarget && (
+        <Delete
+          productId={deleteTarget.productId}
+          dagId={deleteTarget.dagId}
+          hideModal={() => setDeleteTarget(null)}
+          handleCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </Layout>
   );
 }

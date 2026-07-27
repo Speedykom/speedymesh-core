@@ -53,6 +53,7 @@ export const MyPipelines = () => {
   const [successAction, setSuccessAction] = useState<
     'create' | 'delete' | null
   >(null);
+  const [deletePipelineId, setDeletePipelineId] = useState<string | null>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const defaultPageSize = 6;
   const { showModal, hideModal } = useModal();
@@ -148,17 +149,7 @@ export const MyPipelines = () => {
     });
 
   const showPipelineDeleteConfirmModal = (name: string) =>
-    showModal({
-      title: '',
-      Component: () => (
-        <DeletePipeline
-          hideModal={hideModal}
-          taskId={name}
-          onDeleteSuccess={() => setSuccessAction('delete')}
-        />
-      ),
-      props: { width: 'w-[560px]', height: 'h-auto' },
-    });
+    setDeletePipelineId(name);
 
   const saveAsTemplate = (name: string) => {
     savePipelineAsTemplate(name).then((res: any) => {
@@ -287,11 +278,10 @@ export const MyPipelines = () => {
                     {item.name}
                   </h3>
                   <span
-                    className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 ${
-                      isValid
+                    className={`text-[12px] font-semibold rounded-full px-3 py-1 whitespace-nowrap flex-shrink-0 mt-1 ${isValid
                         ? 'bg-[#dcfce7] text-[#166534]'
                         : 'bg-[#fee2e2] text-[#991b1b]'
-                    }`}
+                      }`}
                   >
                     {isValid
                       ? t('dataPipelines.validB')
@@ -476,11 +466,10 @@ export const MyPipelines = () => {
                 key={p}
                 onClick={() => setCurrentPage(p)}
                 disabled={isFetching}
-                className={`${btnBase} ${
-                  p === page
+                className={`${btnBase} ${p === page
                     ? 'bg-[#56a09a] text-white border border-[#56a09a]'
                     : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
-                }`}
+                  }`}
               >
                 {p}
               </button>
@@ -552,9 +541,8 @@ export const MyPipelines = () => {
           <div className="relative" ref={filtersRef}>
             <button
               onClick={() => setShowFilters((v) => !v)}
-              className={`flex items-center gap-2 h-[41px] px-4 bg-white border rounded-[10px] text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap ${
-                filterValue ? 'border-[#56a09a]' : 'border-[#e5e7eb]'
-              }`}
+              className={`flex items-center gap-2 h-[41px] px-4 bg-white border rounded-[10px] text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors whitespace-nowrap ${filterValue ? 'border-[#56a09a]' : 'border-[#e5e7eb]'
+                }`}
             >
               <SlidersHorizontal className="w-[18px] h-[18px]" />
               {t('dataPipelines.filters')}
@@ -573,11 +561,10 @@ export const MyPipelines = () => {
                       setCurrentPage(1);
                       setShowFilters(false);
                     }}
-                    className={`w-full text-left px-4 py-2 text-[14px] hover:bg-gray-50 transition-colors ${
-                      filterValue === opt.value
+                    className={`w-full text-left px-4 py-2 text-[14px] hover:bg-gray-50 transition-colors ${filterValue === opt.value
                         ? 'text-[#56a09a] font-medium'
                         : 'text-[#1f2937]'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -599,6 +586,14 @@ export const MyPipelines = () => {
         }
         uploadFail={() => toast.error(t('pipeline.upload.fileUpload.error'))}
       />
+
+      {deletePipelineId && (
+        <DeletePipeline
+          taskId={deletePipelineId}
+          hideModal={() => setDeletePipelineId(null)}
+          onDeleteSuccess={() => setSuccessAction('delete')}
+        />
+      )}
 
       {successAction && (
         <ConfirmationModal

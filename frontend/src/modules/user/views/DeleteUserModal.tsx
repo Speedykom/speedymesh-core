@@ -40,6 +40,18 @@ export const DeleteUserModal = ({ userId, onClose, onSuccess }: ModalProps) => {
       message={t('userModal.delete.deleteUserConfirmationMessage')}
       confirmLabel={t('buttons.delete')}
       cancelLabel={t('buttons.cancel')}
+      requireConfirmationText={t('usersView.deleteModal.confirmWord')}
+      confirmationPrompt={
+        <>
+          {t('usersView.deleteModal.typeToConfirm')}{' '}
+          <span className="font-semibold text-gray-700">
+            &quot;{t('usersView.deleteModal.confirmWord')}&quot;
+          </span>{' '}
+          {t('usersView.deleteModal.toConfirm')}
+        </>
+      }
+      confirmationPlaceholder={t('usersView.deleteModal.confirmWord')}
+      confirmationMismatch={t('usersView.deleteModal.nameMismatch')}
       onConfirm={handleDelete}
       onClose={onClose}
     />

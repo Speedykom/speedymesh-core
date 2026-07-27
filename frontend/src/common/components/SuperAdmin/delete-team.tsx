@@ -14,7 +14,6 @@ export default function DeleteTeamModal({
   setIsOpen,
   teamId,
   orgId,
-  orgName,
 }: {
   isOpen: boolean;
   teamId: string | null;
@@ -139,7 +138,6 @@ export default function DeleteTeamModal({
                   {t('DeleteTeamSidebar.deleteButton')}
                 </button>
               </div>
-
             </div>
           </Transition.Child>
         </div>

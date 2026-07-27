@@ -278,7 +278,7 @@ class InvitationListView(APIView):
 
     keycloak_scopes = {
         'GET': 'user:read',
-        'POST': 'user:read',
+        'POST': 'user:add',
     }
 
     def get(self, request):
@@ -416,7 +416,7 @@ class InvitationCheckEmailView(APIView):
 class InvitationDetailView(APIView):
 
     keycloak_scopes = {
-        'DELETE': 'user:read',
+        'DELETE': 'users:delete',
     }
 
     def delete(self, request, pk):
@@ -451,7 +451,7 @@ class InvitationDetailView(APIView):
 class InvitationResendView(APIView):
 
     keycloak_scopes = {
-        'POST': 'user:read',
+        'POST': 'user:update',
     }
 
     def post(self, request, pk):
@@ -578,12 +578,6 @@ class InvitationAcceptView(APIView):
                     {'error': f'This invitation is {invitation.status}.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-
-        if invitation.target_id and user_id:
-            try:
-                keycloak_admin.group_user_add(user_id=user_id, group_id=invitation.target_id)
-            except Exception:
-                pass
 
         invitation.status = UserInvitation.STATUS_ACCEPTED
         invitation.save(update_fields=['status'])

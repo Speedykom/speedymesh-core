@@ -7,6 +7,7 @@ import {
   useListDataProductsQuery,
 } from '../data-product';
 import ProductCard from '../components/ProductCard';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   Button,
   Select,
@@ -417,19 +418,17 @@ export default function DataProductList() {
       </AnimatePresence>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-2">
-              <p className="text-gray-600 text-lg md:text-xl">
-                {t('dataProduct.list.description')}
-              </p>
-            </div>
-
-            <div className="flex-shrink-0 flex items-center gap-3">
+        <PageHeading
+          title={t('topbar.dataProducts')}
+          subtitle={t('dataProduct.list.description')}
+          className="mb-8 lg:items-center"
+          action={
+            <div className="flex items-center gap-3">
               <div className="flex gap-3">
                 <button
                   onClick={openSidebar}
                   disabled={isCreatingProduct}
+                  data-testid="dp-open-add"
                   className="flex items-center gap-4 p-2 bg-transparent border-none cursor-pointer hover:bg-gray-50 rounded-sm transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="w-8 h-8 bg-primary-200 rounded-md flex items-center justify-center">
@@ -486,8 +485,8 @@ export default function DataProductList() {
                 </button>
               )}
             </div>
-          </div>
-        </div>
+          }
+        />
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
           <div className="flex flex-col lg:flex-row gap-6">

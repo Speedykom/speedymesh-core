@@ -1,10 +1,17 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Users, ChevronDown } from 'lucide-react';
 import Layout from '@/common/components/layout/Layout';
 import TopBar from '@/common/components/layout/TopBar';
 import { Unauthorized } from '@/common/components/ui/Unauth';
+import PageHeading from '@/common/components/ui/PageHeading';
 import {
   useListAccountsQuery,
   useGetRealmRoleOfUserQuery,
@@ -64,8 +71,10 @@ function CustomSelect({
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (
-        ref.current && !ref.current.contains(e.target as Node) &&
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node)
+        ref.current &&
+        !ref.current.contains(e.target as Node) &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
       ) {
         setOpen(false);
       }
@@ -80,7 +89,8 @@ function CustomSelect({
       const rect = btnRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const dropdownHeight = 210;
-      const openUpward = spaceBelow < dropdownHeight && rect.top > dropdownHeight;
+      const openUpward =
+        spaceBelow < dropdownHeight && rect.top > dropdownHeight;
       setDropdownStyle({
         position: 'fixed',
         left: rect.left,
@@ -359,6 +369,7 @@ const RowActions = ({
   disableLabel,
   deleteLabel,
   isSuperAdmin,
+  username,
   onEnable,
   onDisable,
   onDelete,
@@ -368,6 +379,7 @@ const RowActions = ({
   disableLabel: string;
   deleteLabel: string;
   isSuperAdmin: boolean;
+  username?: string;
   onEnable: () => void;
   onDisable: () => void;
   onDelete: () => void;
@@ -376,6 +388,7 @@ const RowActions = ({
     <button
       onClick={isEnabled ? onDisable : onEnable}
       disabled={isSuperAdmin}
+      data-testid={`um-toggle-${username ?? ''}`}
       title={isEnabled ? disableLabel : enableLabel}
       aria-label={isEnabled ? disableLabel : enableLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
@@ -391,6 +404,7 @@ const RowActions = ({
     <button
       onClick={onDelete}
       disabled={isSuperAdmin}
+      data-testid={`um-delete-${username ?? ''}`}
       title={deleteLabel}
       aria-label={deleteLabel}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${isSuperAdmin ? 'text-gray-300 cursor-not-allowed' : 'text-[#ef4444] hover:bg-red-50 hover:text-[#dc2626]'}`}
@@ -636,7 +650,11 @@ function InviteUserModal({
         role,
         lang,
       };
-      if (resolvedTargetId && resolvedTargetId !== '__new_team__' && resolvedTargetId !== '__new_org__')
+      if (
+        resolvedTargetId &&
+        resolvedTargetId !== '__new_team__' &&
+        resolvedTargetId !== '__new_org__'
+      )
         payload.target_id = resolvedTargetId;
       if (message.trim()) payload.message = message.trim();
       await sendInvitation(payload).unwrap();
@@ -810,21 +828,25 @@ function InviteUserModal({
               {/* State 1: org name staged — show chip */}
               {targetId === '__new_org__' ? (
                 <div className="flex items-center justify-between px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-lg">
-                  <span className="text-[14px] text-gray-900">{pendingOrgName}</span>
+                  <span className="text-[14px] text-gray-900">
+                    {pendingOrgName}
+                  </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] text-[#5ca69e] font-semibold uppercase tracking-wide">
                       {t('usersView.inviteModal.newOrg')}
                     </span>
                     <button
                       type="button"
-                      onClick={() => { setPendingOrgName(''); setTargetId(''); }}
+                      onClick={() => {
+                        setPendingOrgName('');
+                        setTargetId('');
+                      }}
                       className="text-gray-400 hover:text-gray-600 transition-colors text-lg leading-none"
                     >
                       ×
                     </button>
                   </div>
                 </div>
-
               ) : showNewOrgForm ? (
                 /* State 2: creating new org — show only the input form */
                 <div className="rounded-xl border border-[#5ca69e]/30 overflow-hidden">
@@ -844,25 +866,32 @@ function InviteUserModal({
                         orgNameTaken
                           ? 'border-red-400 ring-1 ring-red-300'
                           : newOrgName.trim().length >= 3
-                          ? 'border-green-400 ring-1 ring-green-300'
-                          : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
+                            ? 'border-green-400 ring-1 ring-green-300'
+                            : 'border-gray-200 focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e]'
                       }`}
                       autoFocus
                     />
                     {newOrgName.trim().length > 0 && (
-                      <p className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${orgNameTaken ? 'text-red-500' : newOrgName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}>
-                        <span className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${orgNameTaken ? 'bg-red-500' : newOrgName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`} />
+                      <p
+                        className={`text-[12px] mt-1.5 flex items-center gap-1.5 ${orgNameTaken ? 'text-red-500' : newOrgName.trim().length >= 3 ? 'text-green-600' : 'text-amber-500'}`}
+                      >
+                        <span
+                          className={`inline-block w-1.5 h-1.5 rounded-full flex-shrink-0 ${orgNameTaken ? 'bg-red-500' : newOrgName.trim().length >= 3 ? 'bg-green-500' : 'bg-amber-400'}`}
+                        />
                         {orgNameTaken
                           ? t('usersView.inviteModal.errorOrgExists')
                           : newOrgName.trim().length < 3
-                          ? t('addOrgSidebar.orgNameMinLength')
-                          : t('usersView.inviteModal.orgNameAvailable')}
+                            ? t('addOrgSidebar.orgNameMinLength')
+                            : t('usersView.inviteModal.orgNameAvailable')}
                       </p>
                     )}
                     <div className="flex gap-2 mt-3">
                       <button
                         type="button"
-                        onClick={() => { setShowNewOrgForm(false); setNewOrgName(''); }}
+                        onClick={() => {
+                          setShowNewOrgForm(false);
+                          setNewOrgName('');
+                        }}
                         className="flex-1 py-2 rounded-lg border border-gray-200 text-[13px] font-medium text-gray-600 hover:bg-gray-100 transition-colors"
                       >
                         {t('usersView.inviteModal.cancel')}
@@ -870,7 +899,11 @@ function InviteUserModal({
                       <button
                         type="button"
                         onClick={handleCreateOrg}
-                        disabled={!newOrgName.trim() || orgNameTaken || newOrgName.trim().length < 3}
+                        disabled={
+                          !newOrgName.trim() ||
+                          orgNameTaken ||
+                          newOrgName.trim().length < 3
+                        }
                         className="flex-[2] py-2 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[13px] font-medium transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {t('addOrgSidebar.createBtn')}
@@ -878,7 +911,6 @@ function InviteUserModal({
                     </div>
                   </div>
                 </div>
-
               ) : (
                 /* State 3: default — show dropdown + create link */
                 <>
@@ -894,10 +926,15 @@ function InviteUserModal({
                   />
                   <button
                     type="button"
-                    onClick={() => { setShowNewOrgForm(true); setTargetId(''); }}
+                    onClick={() => {
+                      setShowNewOrgForm(true);
+                      setTargetId('');
+                    }}
                     className="mt-2.5 flex items-center gap-1.5 text-[13.5px] text-[#5ca69e] hover:text-[#4f928a] transition-colors font-medium"
                   >
-                    <span className="text-[18px] leading-none font-light">+</span>
+                    <span className="text-[18px] leading-none font-light">
+                      +
+                    </span>
                     {t('usersView.inviteModal.createNewOrg')}
                   </button>
                 </>
@@ -1926,6 +1963,7 @@ function buildUserColumns(
         disableLabel={t('usersView.actions.disable')}
         deleteLabel={t('usersView.actions.delete')}
         isSuperAdmin={user.realm_role?.includes('super_admin') ?? false}
+        username={user.username}
         onEnable={() => onTarget.enable(user)}
         onDisable={() => onTarget.disable(user)}
         onDelete={() => onTarget.del(user)}
@@ -1948,8 +1986,21 @@ type InvitationRow = {
 const INV_STATUS_CLASS: Record<string, string> = {
   pending: 'bg-yellow-50 text-yellow-600 border-yellow-200',
   accepted: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+  expired: 'bg-gray-100 text-gray-500 border-gray-200',
   cancelled: 'bg-red-50 text-red-500 border-red-200',
 };
+
+function formatInvitationDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 function buildInvitationColumns(
   t: (k: string, o?: any) => string,
@@ -1995,7 +2046,7 @@ function buildInvitationColumns(
     {
       key: 'role',
       header: t('usersView.invitations.role'),
-      widthClass: 'w-[24%]',
+      widthClass: 'w-[20%]',
       render: (inv) => (
         <RoleBadge
           role={inv.invited_role}
@@ -2008,20 +2059,20 @@ function buildInvitationColumns(
     {
       key: 'sentDate',
       header: t('usersView.invitations.sentDate'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.created_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.created_at)}
         </span>
       ),
     },
     {
       key: 'expires',
       header: t('usersView.invitations.expires'),
-      widthClass: 'w-[13%]',
+      widthClass: 'w-[15%]',
       render: (inv) => (
-        <span className="text-[13.5px] text-gray-500">
-          {new Date(inv.expires_at).toLocaleDateString()}
+        <span className="text-[13.5px] text-gray-500 whitespace-nowrap">
+          {formatInvitationDate(inv.expires_at)}
         </span>
       ),
     },
@@ -2249,7 +2300,7 @@ export default function AccountsPage() {
   if (isLoading) {
     return (
       <Layout>
-        <TopBar route="accounts" />
+        <TopBar />
         <AccountsPageSkeleton activeTab={activeTab} />
       </Layout>
     );
@@ -2257,7 +2308,7 @@ export default function AccountsPage() {
 
   return (
     <Layout>
-      <TopBar route="accounts" />
+      <TopBar />
       {showInviteModal && (
         <InviteUserModal
           onClose={() => setShowInviteModal(false)}
@@ -2321,6 +2372,10 @@ export default function AccountsPage() {
       )}
 
       <div className="max-w-[1200px] mx-auto">
+        <PageHeading
+          title={t('menu.accounts')}
+          subtitle={t('usersView.description')}
+        />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div className="relative w-full sm:flex-1 sm:max-w-[700px]">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
@@ -2358,6 +2413,7 @@ export default function AccountsPage() {
             </div>
             <input
               type="text"
+              data-testid="um-user-search"
               placeholder={t('usersView.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => {

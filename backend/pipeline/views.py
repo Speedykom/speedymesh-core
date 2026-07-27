@@ -569,6 +569,18 @@ class MergePipelineCreateView(APIView):
             )
 
 
+class PipelineCheckNameView(APIView):
+    keycloak_scopes = {"GET": "pipeline:read"}
+
+    def get(self, request):
+        name = (request.query_params.get("name") or "").strip()
+        if not name:
+            return Response({"valid": False, "exists": False}, status=status.HTTP_200_OK)
+        user_id = get_current_user_id(request)
+        exists = Pipeline.objects.filter(owner_id=user_id, name__iexact=name).exists()
+        return Response({"valid": not exists, "exists": exists}, status=status.HTTP_200_OK)
+
+
 class PipelineDetailView(APIView):
     keycloak_scopes = {
         "GET": "pipeline:read",

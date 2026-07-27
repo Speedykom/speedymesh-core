@@ -15,4 +15,13 @@ COPY run_periodic.sh .
 
 RUN chmod +x ingest_all_sources.sh run_periodic.sh
 
+# non-root user
+ARG APP_UID=1001
+ARG APP_GID=1001
+RUN groupadd -g ${APP_GID} appuser \
+    && useradd -m -u ${APP_UID} -g ${APP_GID} -s /bin/bash appuser \
+    && chown -R appuser:appuser /app
+ENV HOME=/home/appuser
+USER appuser
+
 CMD ["./run_periodic.sh"]

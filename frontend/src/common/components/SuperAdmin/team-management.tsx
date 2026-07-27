@@ -1,11 +1,13 @@
 import type { OrganizationResponse } from '@/modules/admin/interface';
 import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
   Edit3,
   Trash2,
   Search,
+  Users,
   SlidersHorizontal,
   X,
   Check,
@@ -226,36 +228,15 @@ function FiltersModal({
   );
 }
 
-function EmptyTeamsState({ onCreateClick }: { onCreateClick: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col items-center justify-center py-20 px-6">
-      <div className="w-20 h-20 bg-primary-50 rounded-2xl flex items-center justify-center mb-6">
-        <Plus size={36} className="text-primary" />
-      </div>
-      <h2 className="text-xl font-semibold text-gray-800 mb-2">
-        {t('teamsPage.emptyState.noTeamYet')}
-      </h2>
-      <p className="text-gray-500 text-sm text-center max-w-xs mb-8">
-        {t('teamsPage.emptyState.description')}
-      </p>
-      <button
-        onClick={onCreateClick}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors duration-200"
-      >
-        <Plus size={16} />
-        {t('teamsPage.emptyState.createBtn')}
-      </button>
-    </div>
-  );
-}
 
 export default function TeamManagement({
   teams,
   organization_name,
+  isLoading = false,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
+  isLoading?: boolean;
 }) {
   const { t } = useTranslation();
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -580,8 +561,7 @@ export default function TeamManagement({
       />
 
       {/* Toolbar */}
-      {teams.length > 0 && (
-        <div className="flex items-center gap-3 mb-4">
+      <div className="flex items-center gap-3 mb-4">
           <div className="relative flex-1">
             <Search
               size={15}
@@ -620,12 +600,23 @@ export default function TeamManagement({
             )}
           </button>
         </div>
-      )}
 
-      {teams.length === 0 ? (
-        <div className="border border-gray-100 rounded-xl overflow-hidden bg-white">
-          <EmptyTeamsState onCreateClick={() => setCreateModalOpen(true)} />
-        </div>
+      {filteredTeams.length === 0 && (search || hasActiveFilters) ? (
+        <EmptyState
+          icon={Users}
+          title={
+            search
+              ? t('teamsPage.table.noSearchResults', { query: search })
+              : t('teamsPage.table.noResults')
+          }
+          description={t('teamsPage.table.noResultsDescription')}
+        />
+      ) : !isLoading && teams.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title={t('teamsPage.emptyState.noTeamYet')}
+          description={t('teamsPage.emptyState.description')}
+        />
       ) : (
         <EntityTable<TeamRow>
           columns={columns}
@@ -633,12 +624,6 @@ export default function TeamManagement({
           rowKey={(item) => item.id}
           minWidthClass="min-w-[820px]"
           footer={paginationFooter}
-          emptyState={
-            <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-              <Search size={36} className="mb-3" />
-              <p className="text-sm">{t('teamsPage.table.noResults')}</p>
-            </div>
-          }
         />
       )}
     </div>

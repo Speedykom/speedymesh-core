@@ -425,8 +425,9 @@
     "filterTeams": "Filter by teams",
     "filter_all": "All",
     "filtersBtn": "Filters",
-    "noFilterResults": "No Results Found",
-    "noFilterResultsDescription": "Try adjusting your filters to find what you're looking for.",
+    "noFilterResults": "No organizations match your filters.",
+    "noSearchResults": "No organizations match \"{{query}}\".",
+    "noFilterResultsDescription": "Try adjusting your search or filter criteria.",
     "noOrganizationsDescription": "Get started by creating your first organization.",
     "noOrganizationsFound": "No Organizations Yet",
     "searchPlaceholder": "Search organizations...",
@@ -497,7 +498,7 @@
     "categoryAll": "All",
     "clearFilters": "Clear filters",
     "resultsCount": "{{count}} results",
-    "noSearchResults": "No results found for \"{{query}}\"",
+    "noSearchResults": "No charts match \"{{query}}\".",
     "noChartsAvailableDescription": "There are no charts to display yet.",
     "sortDefault": "Default",
     "sortTitleAsc": "Title (A–Z)",
@@ -527,7 +528,8 @@
     "startDate": "Start Date",
     "tryAdjustingDateRange": "Try adjusting your date range or clear the filter",
     "viewDetails": "View Data Contract",
-    "visualizationType": "Visualization Type"
+    "visualizationType": "Visualization Type",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "cohisIntegration": {
     "baseUrl": "Base URL",
@@ -612,7 +614,7 @@
     "searchPlaceholder": "Search dashboards...",
     "clearFilters": "Clear filters",
     "resultsCount": "{{count}} results",
-    "noSearchResults": "No results found for \"{{query}}\"",
+    "noSearchResults": "No dashboards match \"{{query}}\".",
     "noDashboardsDescription": "There are no dashboards to display yet.",
     "filterAll": "All",
     "filterPublished": "Published",
@@ -644,7 +646,9 @@
     "status": "Status",
     "typeAtLeast2Characters": "Type at least 2 characters",
     "updatedAgo": "Updated ago",
-    "viewBtn": "View"
+    "viewBtn": "View",
+    "noFavoriteDashboardsDescription": "Add dashboards to your favorites to see them here.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "dashboards": {
     "createDashboardBtn": "Create New Dashboard",
@@ -889,9 +893,9 @@
     "loading": "Loading...",
     "noContractsFoundMessage": "No data contracts found",
     "noQualityChecks": "No quality checks",
-    "noSearchResults": "No results found for \"{{searchQuery}}\"",
+    "noSearchResults": "No data contracts match \"{{query}}\".",
     "getStartedCreating": "Get started by creating a new data contract.",
-    "tryDifferentSearch": "Try a different search term.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
     "searchPlaceholder": "Search for data contracts by name",
     "pageTitle": "Data Contracts",
     "pageSubtitle": "Manage and explore your data contracts ecosystem.",
@@ -1029,7 +1033,10 @@
       "InvalidFilenameIncludeDatetime": "Include datetime in filename must be disabled",
       "InvalidFilenameIncludeSplit": "Include split in filename must be disabled",
       "InvalidFilenameIncludeTime": "Include time in filename must be disabled"
-    }
+    },
+    "tryDifferentSearch": "Try adjusting your search or filter criteria.",
+    "noSearchResults": "No pipelines match \"{{query}}\".",
+    "noFilterResults": "No pipelines match your filters."
   },
   "dataProduct": {
     "status": {
@@ -1106,7 +1113,7 @@
       "mergeModeActive": "Merge Mode Active",
       "mergeSelectedButton": "Merge Selected ({{count}})",
       "noDataProductsFound": "No data products found",
-      "noSearchResults": "No data products match your search for \"{{searchQuery}}\". Try adjusting your filters or search terms.",
+      "noSearchResults": "No data products match \"{{query}}\".",
       "private": "Private",
       "public": "Public",
       "resultsFoundFor": "results found for",
@@ -1114,7 +1121,9 @@
       "selectAccessTypePlaceholder": "Select access type...",
       "selectProductsToMerge": "Select {{count}} data products to merge them together",
       "team": "Team:",
-      "teamOnly": "Team Only"
+      "teamOnly": "Team Only",
+      "noSearchResultsTitle": "No data products match \"{{query}}\".",
+      "tryDifferentSearch": "Try adjusting your search or filter criteria."
     },
     "share": {
       "accessDuration": "Access Duration",
@@ -2214,7 +2223,8 @@
         "expired": "Expired",
         "accepted": "Accepted",
         "cancelled": "Cancelled"
-      }
+      },
+      "noInvitationsDescription": "Invitations you send to new users will appear here."
     },
     "filters": {
       "title": "Filters",
@@ -2313,7 +2323,9 @@
       "standardUser": "Standard User",
       "superAdmin": "Super Admin",
       "teamAdmin": "Team Admin"
-    }
+    },
+    "noUsersDescription": "Invite users to get started.",
+    "tryDifferentSearch": "Try adjusting your search or filter criteria."
   },
   "homeDashboard": {
     "title": "Dashboard",
@@ -2475,6 +2487,8 @@
       "handoverInProgress": "Handover in progress",
       "notAssigned": "Not assigned",
       "noResults": "No teams match your filters",
+      "noSearchResults": "No teams match \"{{query}}\".",
+      "noResultsDescription": "Try adjusting your search or filter criteria.",
       "membersCount": "{{count}} users"
     },
     "status": {

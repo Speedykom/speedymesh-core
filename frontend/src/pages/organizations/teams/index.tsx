@@ -7,7 +7,7 @@ import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
-  const { data } = useGetTeamsOfOrganizationAdminQuery({});
+  const { data, isLoading } = useGetTeamsOfOrganizationAdminQuery({});
 
   return (
     <Layout>
@@ -21,6 +21,7 @@ export default function OrganizationDetails() {
         <TeamManagement
           teams={data?.teams || []}
           organization_name={data?.organization_name || ''}
+          isLoading={isLoading}
         />
       </div>
     </Layout>

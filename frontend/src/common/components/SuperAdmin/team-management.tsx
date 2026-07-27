@@ -1,7 +1,5 @@
 import type { OrganizationResponse } from '@/modules/admin/interface';
-import EntityTable, {
-  type Column,
-} from '@/common/components/ui/EntityTable';
+import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
@@ -164,10 +162,11 @@ function FiltersModal({
                 >
                   <div
                     onClick={() => toggle(statuses, key, setStatuses)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${statuses.includes(key)
-                      ? 'border-primary bg-primary'
-                      : 'border-gray-300 bg-white'
-                      }`}
+                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                      statuses.includes(key)
+                        ? 'border-primary bg-primary'
+                        : 'border-gray-300 bg-white'
+                    }`}
                   >
                     {statuses.includes(key) && (
                       <Check size={10} className="text-white" strokeWidth={3} />
@@ -191,10 +190,11 @@ function FiltersModal({
                 >
                   <div
                     onClick={() => toggle(memberRanges, key, setMemberRanges)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${memberRanges.includes(key)
-                      ? 'border-primary bg-primary'
-                      : 'border-gray-300 bg-white'
-                      }`}
+                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                      memberRanges.includes(key)
+                        ? 'border-primary bg-primary'
+                        : 'border-gray-300 bg-white'
+                    }`}
                   >
                     {memberRanges.includes(key) && (
                       <Check size={10} className="text-white" strokeWidth={3} />
@@ -530,10 +530,11 @@ export default function TeamManagement({
               <button
                 key={p}
                 onClick={() => setCurrentPage(p)}
-                className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${p === currentPage
+                className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
+                  p === currentPage
                     ? 'bg-primary text-white border border-primary'
                     : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                  }`}
+                }`}
               >
                 {p}
               </button>
@@ -596,10 +597,11 @@ export default function TeamManagement({
           </button>
           <button
             onClick={() => setFilterOpen(true)}
-            className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${hasActiveFilters
-              ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
-              : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
+            className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+              hasActiveFilters
+                ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
+                : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+            }`}
           >
             <SlidersHorizontal size={15} />
             {t('teamsPage.filters')}
@@ -632,6 +634,6 @@ export default function TeamManagement({
           }
         />
       )}
-        </div>
-      );
+    </div>
+  );
 }

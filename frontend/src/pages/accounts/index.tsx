@@ -38,6 +38,13 @@ const ROLE_INVITE_PERMISSIONS: Record<string, string[]> = {
   team_admin: ['standard_user'],
 };
 
+const ROLE_SCOPE_MAP: Record<string, string> = Object.fromEntries(
+  Object.entries(ROLE_INVITE_PERMISSIONS).map(([role, targets]) => [
+    role,
+    targets[0],
+  ])
+);
+
 type UserTarget = { id: string; name: string; email: string };
 
 type SelectOption = {
@@ -2168,17 +2175,24 @@ export default function AccountsPage() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const { data, isLoading, isFetching, refetch } = useListAccountsQuery({
-    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(filterOrg ? { org: filterOrg } : {}),
-    ...(filterTeam ? { team: filterTeam } : {}),
-  });
-
-  const { data: roleData } = useGetRealmRoleOfUserQuery();
+  const { data: roleData, isLoading: isRoleLoading } =
+    useGetRealmRoleOfUserQuery();
   const currentUserRole = roleData?.user_data?.role ?? '';
   const isSuperAdmin = currentUserRole === 'super_admin';
   const allowedRoles = ROLE_INVITE_PERMISSIONS[currentUserRole] ?? [];
   const hasContextColumn = CONTEXT_COLUMN[currentUserRole] !== null;
+
+  const { data, isLoading, isFetching, refetch } = useListAccountsQuery(
+    {
+      ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+      ...(ROLE_SCOPE_MAP[currentUserRole]
+        ? { role: ROLE_SCOPE_MAP[currentUserRole] }
+        : {}),
+      ...(filterOrg ? { org: filterOrg } : {}),
+      ...(filterTeam ? { team: filterTeam } : {}),
+    },
+    { skip: !currentUserRole }
+  );
 
   const { data: invitationsData, isLoading: invitationsLoading } =
     useListInvitationsQuery();
@@ -2193,17 +2207,10 @@ export default function AccountsPage() {
 
   const filteredUsers = useMemo(() => {
     let all = data?.users ?? [];
-    if (isSuperAdmin) {
-      all = all.filter((u) =>
-        u.realm_role?.some((r: string) =>
-          ['super_admin', 'organization_admin'].includes(r)
-        )
-      );
-    }
     if (filterActive && !filterInactive) return all.filter((u) => u.enabled);
     if (filterInactive && !filterActive) return all.filter((u) => !u.enabled);
     return all;
-  }, [data?.users, filterActive, filterInactive, isSuperAdmin]);
+  }, [data?.users, filterActive, filterInactive]);
 
   const totalUsers = filteredUsers.length;
   const totalPages = Math.ceil(totalUsers / PAGE_SIZE);
@@ -2297,7 +2304,7 @@ export default function AccountsPage() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading || isRoleLoading) {
     return (
       <Layout>
         <TopBar />

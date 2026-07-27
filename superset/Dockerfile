@@ -31,8 +31,7 @@ RUN /app/.venv/bin/python -m pip install --no-cache-dir --upgrade pip \
     python-jose==3.3.0 \
     clickhouse-connect \
     flask-session redis flask-cors \
-    psycopg2-binary==2.9.9 \
-    pydruid==0.6.9
+    psycopg2-binary==2.9.9
 
 VOLUME ["/app/import"]
 

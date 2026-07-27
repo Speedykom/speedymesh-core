@@ -8,6 +8,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, Building, Activity, UserPlus } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
+import PageHeading from '@/common/components/ui/PageHeading';
 
 function TeamViewOfTeamAdmin() {
   const { t } = useTranslation();
@@ -44,7 +45,7 @@ function TeamViewOfTeamAdmin() {
 
   return (
     <Layout>
-      <TopBar route="" />
+      <TopBar />
 
       <AddTeamMember
         isOpen={sidebar.addMember}
@@ -53,7 +54,7 @@ function TeamViewOfTeamAdmin() {
       />
 
       <div
-        className={`fixed inset-y-0 right-0 z-[60] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 right-0 z-[10001] bg-white shadow-2xl border-l border-gray-200 transform transition-transform duration-300 ease-in-out ${
           sidebar.editTeamMember ? 'translate-x-0 w-96' : 'translate-x-full w-0'
         }`}
       >
@@ -71,19 +72,15 @@ function TeamViewOfTeamAdmin() {
               editTeamMember: false,
             }))
           }
-          className="fixed inset-0 bg-black bg-opacity-50 z-[55] transition-opacity duration-300"
+          className="fixed inset-0 bg-black bg-opacity-50 z-[10000] transition-opacity duration-300"
         />
       )}
 
       <div className="p-6 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-            {t('teamDetails.teamDetails')}
-          </h1>
-          <p className="text-gray-600 mt-2 text-lg">
-            Manage your team and members
-          </p>
-        </div>
+        <PageHeading
+          title={t('teamDetails.teamDetails')}
+          subtitle="Manage your team and members"
+        />
 
         <div className="flex flex-row items-center justify-between mb-6">
           <div className="text-xl font-semibold text-primary">

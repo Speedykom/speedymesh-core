@@ -21,7 +21,7 @@ export default function ListExecution({
   selected,
   setSelected,
 }: ListExecutionProps) {
-  const { data, isSuccess } = useGetProcessHistoryByIdQuery(dagId);
+  const { data, isSuccess } = useGetProcessHistoryByIdQuery({ dag_id: dagId });
   const { t } = useTranslation();
 
   return (

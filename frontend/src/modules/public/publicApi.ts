@@ -8,6 +8,8 @@ export interface InvitationValidateResponse {
   invited_role: string;
   target_id: string | null;
   target_name: string | null;
+  organization_name: string | null;
+  team_name: string | null;
   expires_at: string;
 }
 

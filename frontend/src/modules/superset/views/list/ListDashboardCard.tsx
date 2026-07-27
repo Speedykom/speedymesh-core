@@ -1,4 +1,3 @@
-import { Card, Subtitle } from '@tremor/react';
 import {
   useAddDashboardToFavoritesMutation,
   useLazyGetDashboardThumbnailQuery,
@@ -9,15 +8,14 @@ import type { FavoriteDashboardResult } from '../../interface';
 import { StarIcon as StarSolid } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import { skipToken } from '@reduxjs/toolkit/dist/query';
-import { useRouter } from 'next/router';
+import getConfig from 'next/config';
 import { useEffect, useState } from 'react';
 import {
+  ExternalLink,
   User2,
   Clock,
   CalendarDays,
-  Globe,
-  ArrowUpRight,
-  Edit,
+  LayoutDashboard,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -43,240 +41,189 @@ const ListDashboardCard = ({
   onFavoriteStatusChange?: (dashboardId: string, isFavorite: boolean) => void;
 }) => {
   const { t } = useTranslation();
+  const { publicRuntimeConfig } = getConfig();
   const [addFavorite] = useAddDashboardToFavoritesMutation();
   const [removeFavorite] = useRemoveDashboardFromFavoritesMutation();
-  const router = useRouter();
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
 
-  var { data: favoriteStatus, refetch: refetchFavouriteDashboards } =
+  const { data: favoriteStatus, refetch: refetchFavouriteDashboards } =
     useGetFavoriteDashboardsQuery(data?.id ? [Number(data.id)] : skipToken);
   const [fetchThumbnail, { data: fetchedThumbnail }] =
     useLazyGetDashboardThumbnailQuery();
 
   useEffect(() => {
-    if (data?.id) {
-      fetchThumbnail(data.id);
-    }
+    if (data?.id) fetchThumbnail(data.id);
   }, [data?.id, fetchThumbnail]);
 
   useEffect(() => {
-    if (fetchedThumbnail) {
-      setThumbnailUrl(fetchedThumbnail);
-    }
+    if (fetchedThumbnail) setThumbnailUrl(fetchedThumbnail);
   }, [fetchedThumbnail]);
 
-  const getIsFavorite = (id: number) => {
-    return favoriteStatus?.result.find(
-      (fav: FavoriteDashboardResult) => fav.id === id
-    )?.value;
-  };
+  const getIsFavorite = (id: number) =>
+    favoriteStatus?.result.find((fav: FavoriteDashboardResult) => fav.id === id)
+      ?.value;
 
   useEffect(() => {
     if (data?.id && favoriteStatus?.result) {
-      const isFavorite = getIsFavorite(Number(data.id));
-      onFavoriteStatusChange?.(data.id, isFavorite || false);
+      const isFav = getIsFavorite(Number(data.id));
+      onFavoriteStatusChange?.(data.id, isFav || false);
     }
-  }, [data?.id, favoriteStatus?.result, onFavoriteStatusChange]);
+  }, [data?.id, favoriteStatus?.result]);
 
-  const toggleFavorite = async (dashboardId: number) => {
-    const isFavorite = getIsFavorite(dashboardId);
-    if (isFavorite) {
+  const toggleFavorite = async (e: React.MouseEvent, dashboardId: number) => {
+    e.stopPropagation();
+    const isFav = getIsFavorite(dashboardId);
+    if (isFav) {
       await removeFavorite(dashboardId);
-      refetchFavouriteDashboards();
     } else {
       await addFavorite(dashboardId);
-      refetchFavouriteDashboards();
     }
+    refetchFavouriteDashboards();
   };
 
-  const embedDashboard = (id: number) => {
-    if (!Number.isFinite(id)) return;
-    router.push(`/dashboards/${id}`);
-  };
+  const isFavorite = getIsFavorite(Number(data?.id));
+  if (showOnlyFavorites && !isFavorite) return null;
 
-  const ownersList =
+  const ownerName =
     data?.owners?.map((o) => `${o.first_name} ${o.last_name}`).join(', ') ||
     t('dashboardFeature.notAvailable');
 
-  const isFavorite = getIsFavorite(Number(data?.id));
-  if (showOnlyFavorites && !isFavorite) {
-    return null;
-  }
-
   return (
-    <Card
-      className="group relative bg-white rounded-2xl shadow-sm hover:shadow-lg transition-shadow duration-300 ease-out overflow-hidden cursor-pointer border border-gray-200/60 flex flex-col h-full hover:border-primary/20" // Reduced transition duration, removed transform
-      onClick={() => embedDashboard(Number(data?.id))}
-    >
-      <div className="relative w-full h-40 bg-gradient-to-br from-gray-50 to-gray-100 flex justify-center items-center overflow-hidden rounded-t-2xl">
+    <div className="group relative bg-white rounded-2xl border border-gray-100 flex flex-col overflow-hidden shadow-sm transition-all duration-300 hover:shadow-xl hover:border-teal-200/60 hover:-translate-y-0.5">
+      {/* ── Thumbnail hero ── */}
+      <div
+        className="relative h-44 overflow-hidden bg-gradient-to-br from-teal-50 to-gray-100 cursor-pointer"
+        onClick={() =>
+          window.open(
+            `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`,
+            '_blank'
+          )
+        }
+      >
         <img
-          className="object-cover w-full h-full transition-transform duration-300" // Reduced transition, removed brightness
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           src={thumbnailUrl ?? '/dashboard-card-fallback.svg'}
-          alt={`Thumbnail for ${data?.dashboard_title || 'dashboard'}`}
+          alt={data?.dashboard_title || 'dashboard'}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src =
+              '/dashboard-card-fallback.svg';
+          }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-        <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="bg-white/95 backdrop-blur-sm rounded-full p-2 shadow-lg border border-gray-200/20">
-            <ArrowUpRight className="h-4 w-4 text-primary" />
-          </div>
+        {/* bottom gradient */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent pointer-events-none" />
+
+        {/* top-left: status badge */}
+        <div className="absolute top-3 left-3">
+          {data?.published ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-sm text-emerald-700 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              {t('dashboardFeature.published')}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-sm text-gray-500 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+              {t('dashboardFeature.draft')}
+            </span>
+          )}
         </div>
 
-        {showOnlyFavorites && isFavorite && (
-          <div className="absolute top-4 left-4 bg-yellow-400/90 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs font-semibold shadow-lg border border-yellow-300/20">
-            <div className="flex items-center gap-1">
-              <StarSolid className="w-3 h-3 text-white" />
-              <span>{t('dashboardFeature.favorite')}</span>
-            </div>
-          </div>
-        )}
-
-        <div
-          className={`absolute top-4 ${showOnlyFavorites && isFavorite ? 'right-16' : 'left-4'}`}
+        {/* top-right: favorite */}
+        <button
+          onClick={(e) => toggleFavorite(e, Number(data?.id))}
+          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm shadow-sm transition-colors ${
+            isFavorite
+              ? 'bg-yellow-400/90 hover:bg-yellow-400'
+              : 'bg-white/90 hover:bg-white text-gray-400 hover:text-yellow-400'
+          }`}
         >
-          {data?.published ? (
-            <div className="bg-primary/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-primary/20">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                {t('dashboardFeature.published')}
-              </div>
-            </div>
+          {isFavorite ? (
+            <StarSolid className="w-4 h-4 text-white" />
           ) : (
-            <div className="bg-gray-600/90 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-semibold shadow-lg border border-gray-500/20">
-              <div className="flex items-center gap-1.5">
-                <Edit className="w-3 h-3" />
-                {t('dashboardFeature.draft')}
-              </div>
-            </div>
+            <StarOutline className="w-4 h-4" />
           )}
+        </button>
+
+        {/* hover: view hint */}
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+          <div className="bg-white/90 backdrop-blur-sm rounded-xl px-4 py-2 flex items-center gap-2 shadow-lg text-teal-700 text-[13px] font-semibold">
+            <ExternalLink className="w-4 h-4" />
+            {t('dashboardFeature.viewBtn')}
+          </div>
         </div>
       </div>
 
-      <div className="p-4 flex flex-col flex-grow justify-between">
-        <div className="flex items-start justify-between mb-3">
-          <div className="flex-1 pr-3">
-            <Subtitle className="text-lg font-bold text-gray-900 leading-tight mb-1 group-hover:text-primary transition-colors duration-300">
-              {data?.dashboard_title}
-            </Subtitle>
-            <div className="w-8 h-0.5 bg-primary/20 rounded-full group-hover:bg-primary/40 transition-colors duration-300"></div>
-          </div>
-          <button
-            aria-label={
-              isFavorite
-                ? t('dashboardFeature.removeFromFavorites')
-                : t('dashboardFeature.addToFavorites')
-            }
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleFavorite(Number(data?.id));
-            }}
-            className={`p-2 rounded-xl transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 flex-shrink-0 group/btn ${
-              isFavorite ? 'hover:bg-yellow-50' : 'hover:bg-primary/10'
-            }`}
-          >
-            {getIsFavorite(Number(data?.id)) ? (
-              <StarSolid className="h-6 w-6 text-yellow-500 drop-shadow-sm" />
-            ) : (
-              <StarOutline className="h-6 w-6 text-gray-400 group-hover/btn:text-yellow-400 transition-colors duration-200" /> // Removed scale animation
-            )}
-          </button>
+      {/* ── Card body ── */}
+      <div className="px-5 pt-4 pb-2 flex flex-col gap-3 flex-1">
+        {/* type chip */}
+        <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-teal-50 border border-teal-100 text-teal-700">
+          <LayoutDashboard className="w-3 h-3" />
+          <span className="text-[11px] font-semibold tracking-wide uppercase">
+            Dashboard
+          </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mt-auto">
-          {data?.created_on_delta_humanized && (
-            <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">
-              <div className="p-1 bg-primary/10 rounded-md">
-                <CalendarDays className="h-3 w-3 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">
-                  {t('dashboardFeature.created')}
-                </div>
-                <div className="text-xs font-semibold text-gray-800 truncate">
-                  {data.created_on_delta_humanized}
-                </div>
-              </div>
+        {/* title */}
+        <h3
+          className="text-[16px] font-bold leading-snug text-gray-900 line-clamp-2 cursor-pointer hover:text-teal-700 transition-colors"
+          title={data?.dashboard_title}
+          onClick={() =>
+            window.open(
+              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`,
+              '_blank'
+            )
+          }
+        >
+          {data?.dashboard_title}
+        </h3>
+
+        {/* accent bar */}
+        <div className="w-8 h-0.5 rounded-full bg-teal-400/40 group-hover:w-16 group-hover:bg-teal-400 transition-all duration-500" />
+
+        {/* meta */}
+        <div className="space-y-2">
+          {data?.owners && data.owners.length > 0 && (
+            <div className="flex items-center gap-2 text-[13px] text-gray-500">
+              <User2 className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+              <span className="truncate">{ownerName}</span>
             </div>
           )}
           {data?.changed_on_delta_humanized && (
-            <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">
-              <div className="p-1 bg-blue-100 rounded-md">
-                <Clock className="h-3 w-3 text-blue-600" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">
-                  {t('dashboardFeature.updatedAgo')}
-                </div>
-                <div className="text-xs font-semibold text-gray-800 truncate">
-                  {data.changed_on_delta_humanized}
-                </div>
-              </div>
-            </div>
-          )}
-          {data?.changed_by_name && (
-            <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">
-              <div className="p-1 bg-green-100 rounded-md">
-                <User2 className="h-3 w-3 text-green-600" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">
-                  {t('dashboardFeature.changedBy')}
-                </div>
-                <div className="text-xs font-semibold text-gray-800 truncate">
-                  {data.changed_by_name}
-                </div>
-              </div>
-            </div>
-          )}
-          {data?.owners && data.owners.length > 0 && (
-            <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 transition-colors duration-200">
-              <div className="p-1 bg-purple-100 rounded-md">
-                <User2 className="h-3 w-3 text-purple-600" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs text-gray-500 font-medium">
-                  {t('dashboardFeature.owners')}
-                </div>
-                <div className="text-xs font-semibold text-gray-800 truncate">
-                  {ownersList}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-gray-400" />
-            <span className="text-xs text-gray-500">
-              {t('dashboardFeature.status')} :{' '}
-            </span>
-            {data?.published ? (
-              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-primary text-primary-foreground">
-                {t('dashboardFeature.published')}
+            <div className="flex items-center gap-2 text-[13px] text-gray-500">
+              <Clock className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+              <span>
+                {t('dashboardFeature.updatedAgo')}{' '}
+                {data.changed_on_delta_humanized}
               </span>
-            ) : (
-              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-800">
-                {t('dashboardFeature.draft')}
+            </div>
+          )}
+          {data?.created_on_delta_humanized && (
+            <div className="flex items-center gap-2 text-[13px] text-gray-500">
+              <CalendarDays className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+              <span>
+                {t('dashboardFeature.created')}{' '}
+                {data.created_on_delta_humanized}
               </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              embedDashboard(Number(data?.id));
-            }}
-            className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/20"
-            aria-label={t('dashboardFeature.viewBtn')}
-          >
-            <ArrowUpRight className="h-4 w-4 text-primary" />
-            <span className="text-xs font-medium text-primary">
-              {t('dashboardFeature.viewBtn')}
-            </span>
-          </button>
+            </div>
+          )}
         </div>
       </div>
-    </Card>
+
+      {/* ── Footer ── */}
+      <div className="px-5 pb-5 pt-3 mt-auto">
+        <button
+          onClick={() =>
+            window.open(
+              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/superset/dashboard/${data?.id}/`,
+              '_blank'
+            )
+          }
+          className="w-full flex items-center justify-center gap-2 h-9 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
+        >
+          <ExternalLink className="w-4 h-4" />
+          {t('dashboardFeature.viewBtn')}
+        </button>
+      </div>
+    </div>
   );
 };
 

@@ -524,43 +524,7 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
   ];
   const currentSort = SORT_OPTIONS.find((s) => s.value === sortBy)!;
 
-  const chartsExist = finalCharts.result.length > 0;
-  const hasRawData = (data?.result?.length ?? 0) > 0;
-  const hasNoDataAtAll = !isFetching && !hasRawData;
-
-  if (hasNoDataAtAll) {
-    return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <PageHeading
-          title={t('topbar.charts')}
-          subtitle={t('charts.pageSubtitle')}
-          className="mb-0"
-        />
-        <EmptyState
-          icon={BarChart2}
-          title={t('charts.noChartsAvailable')}
-          description={t('charts.noChartsAvailableDescription')}
-          action={
-            !filterByDagId ? (
-              <button
-                onClick={() =>
-                  window.open(
-                    `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                    '_blank'
-                  )
-                }
-                className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
-              >
-                <BarChart2 className="w-4 h-4" />
-                {t('charts.createChartBtn')}
-              </button>
-            ) : undefined
-          }
-        />
-      </div>
-    );
-  }
-
+  const chartsExist = isFetching || finalCharts.result.length > 0;
 
   return (
     <div className="min-h-full px-8 py-6">
@@ -569,22 +533,6 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
         title={t('topbar.charts')}
         subtitle={t('charts.pageSubtitle')}
         className="mb-0 flex-wrap"
-        action={
-          !filterByDagId && (
-            <button
-              onClick={() =>
-                window.open(
-                  `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
-                  '_blank'
-                )
-              }
-              className="flex items-center gap-2 h-10 px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors shadow-sm"
-            >
-              <BarChart2 className="w-4 h-4" />
-              {t('charts.createChartBtn')}
-            </button>
-          )
-        }
       />
 
       {/* ── Toolbar ── */}
@@ -677,6 +625,22 @@ const ChartList = ({ filterByDagId = '' }: ChartListProps) => {
             </div>
           )}
         </div>
+
+        {/* Create chart button */}
+        {!filterByDagId && (
+          <button
+            onClick={() =>
+              window.open(
+                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/chart/add`,
+                '_blank'
+              )
+            }
+            className="flex items-center gap-2 h-[41px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-[10px] transition-colors whitespace-nowrap"
+          >
+            <BarChart2 className="w-4 h-4" />
+            {t('charts.createChartBtn')}
+          </button>
+        )}
 
         {/* Result count + clear */}
         <div className="ml-auto flex items-center gap-3">

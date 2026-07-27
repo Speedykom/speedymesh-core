@@ -409,8 +409,14 @@ class OrganizationMap(APIView):
         org_agreements = {}
 
         for agreement in agreements:
+            if not agreement["requester_team"] or not agreement["resource_team"]:
+                continue
+
             requester_team = keycloak_admin.get_group(str(agreement["requester_team"]))
             resource_team = keycloak_admin.get_group(str(agreement["resource_team"]))
+            if not isinstance(requester_team, dict) or not isinstance(resource_team, dict):
+                continue
+
             requester_org_name = requester_team['path'].split('/')[1]
             resource_org_name = resource_team['path'].split('/')[1]
 

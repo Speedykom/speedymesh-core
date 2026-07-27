@@ -41,9 +41,16 @@ import ShareDataProductModal from '@/modules/data-product/components/ShareDataPr
 import { DataProductScope, TeamMember } from '@/modules/data-product/interface';
 import { useGetMyAccessRequestsQuery } from '@/modules/access-request/access-request';
 import getConfig from 'next/config';
-import { DATA_PRODUCT_TAB_INDEXES, DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
+import { DATA_PRODUCT_TAB_QUERY_VALUES } from '@/common/constants/notificationTargets';
 
 const { publicRuntimeConfig } = getConfig();
+
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
 function DataProductPreviewTab({ dataProductId }: { dataProductId: string }) {
   const { data, isLoading, error } = useGetDataProductPreviewQuery({
     id: dataProductId,
@@ -143,7 +150,6 @@ export default function DataProductDetailsPage() {
   const {
     data: hasDataResp,
     isLoading: hasDataLoading,
-    error: hasDataError,
   } = useGetDataProductHasDataQuery(
     { dataProductId: productId || '' },
     { skip: !productId }
@@ -161,7 +167,7 @@ export default function DataProductDetailsPage() {
             productId={productId}
             dagId={dagId}
             hideModal={hideModal}
-            handleCancel={handleCancel}
+            handleCancel={hideModal}
           />
         </div>
       ),
@@ -198,10 +204,6 @@ export default function DataProductDetailsPage() {
     { skip: !dataProduct?.name }
   );
   const dsInfo = datasourceInfo as any;
-
-  const handleCancel = () => {
-    hideModal();
-  };
 
   const {
     data: userRoles,
@@ -316,10 +318,24 @@ export default function DataProductDetailsPage() {
     );
   }
 
-  if (rolesLoading) return <p>Loading roles...</p>;
-  if (permissionLoading) return <p>Loading permissions...</p>;
-  if (rolesError) return <p>Error loading roles.</p>;
-  if (permissionError) return <p>Error loading permissions.</p>;
+  if (rolesLoading || permissionLoading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-gray-600">Loading...</div>
+        </div>
+      </Layout>
+    );
+  }
+  if (rolesError || permissionError) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-full">
+          <div className="text-xl text-red-600">Error</div>
+        </div>
+      </Layout>
+    );
+  }
 
   const ownerName =
     dataProduct.team?.members?.find((m: TeamMember) => m.role === 'owner')
@@ -342,14 +358,12 @@ export default function DataProductDetailsPage() {
   return (
     <Layout>
       <TopBar route="" />
-      <div className="shadow-inner shadow-black/10">
-        <AccessManagementDataProductDialog
-          isAccessManagementDialogOpen={isAccessManagementDialogOpen}
-          setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}
-          isTeamAdmin={isTeamAdmin}
-          requestInfo={dataProduct}
-        />
-      </div>
+      <AccessManagementDataProductDialog
+        isAccessManagementDialogOpen={isAccessManagementDialogOpen}
+        setIsAccessManagementDialogOpen={setIsAccessManagementDialogOpen}
+        isTeamAdmin={isTeamAdmin}
+        requestInfo={dataProduct}
+      />
 
       <div className="px-8 py-6 flex flex-col gap-6 min-w-0 w-full">
         {/* Header */}
@@ -428,7 +442,7 @@ export default function DataProductDetailsPage() {
                     onClose={handleHideShareUI}
                     dataProduct={dataProduct}
                     buttonRef={shareButtonRef}
-                    dataProductId={id as string}
+                    dataProductId={productId as string}
                     ownerId={
                       dataProduct.team?.members?.find(
                         (m: TeamMember) => m.role === 'owner'
@@ -552,7 +566,7 @@ export default function DataProductDetailsPage() {
                     {t('analyticsDataModel.totalSize') || 'Total Size'}
                   </p>
                   <p className="text-[15px] font-semibold text-[#0b0b0b] leading-snug">
-                    {dsInfo.total_size != null ? `${dsInfo.total_size} Kb` : '—'}
+                    {dsInfo.total_size != null ? formatBytes(dsInfo.total_size) : '—'}
                   </p>
                 </div>
               </div>
@@ -627,19 +641,39 @@ export default function DataProductDetailsPage() {
             {activeTab === 'inputPorts' && <InputPorts dataProduct={dataProduct} />}
             {activeTab === 'outputPorts' && <OutputPorts dataProduct={dataProduct} />}
             {activeTab === 'data' && (
-              <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-                <div className="flex flex-col items-center text-center w-[437px] px-4">
-                  <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-                    <Database className="w-12 h-12 text-teal-600" />
-                  </div>
-                  <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
-                    {t('dataProductDetails.dataTabEmptyTitle') || 'No Data Available'}
-                  </h3>
-                  <p className="text-[15px] text-[#6b7280] leading-6">
-                    {t('dataProductDetails.dataTabEmptyDesc') || 'Data will appear here once the pipeline has run and records have been ingested into this data product.'}
-                  </p>
+              hasDataLoading ? (
+                <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                  <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
                 </div>
-              </div>
+              ) : hasDataResp?.hasData ? (
+                <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                  <div className="flex flex-col items-center text-center w-[437px] px-4">
+                    <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+                      <Database className="w-12 h-12 text-teal-600" />
+                    </div>
+                    <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
+                      {t('dataProductDetails.dataTabReadyTitle') || 'Data Available'}
+                    </h3>
+                    <p className="text-[15px] text-[#6b7280] leading-6 mb-6">
+                      {t('dataProductDetails.dataTabReadyDesc') || 'Records have been ingested into this data product.'}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                  <div className="flex flex-col items-center text-center w-[437px] px-4">
+                    <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
+                      <Database className="w-12 h-12 text-teal-600" />
+                    </div>
+                    <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
+                      {t('dataProductDetails.dataTabEmptyTitle') || 'No Data Available'}
+                    </h3>
+                    <p className="text-[15px] text-[#6b7280] leading-6">
+                      {t('dataProductDetails.dataTabEmptyDesc') || 'Data will appear here once the pipeline has run and records have been ingested into this data product.'}
+                    </p>
+                  </div>
+                </div>
+              )
             )}
             {activeTab === 'preview' && previewAllowed && <DataProductPreviewTab dataProductId={productId as string} />}
             {activeTab === 'execution' && (isOwner() || isEditor() || isConsumer()) && <ExecutionHistory dagId={dataProduct.name} />}

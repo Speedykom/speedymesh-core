@@ -193,6 +193,11 @@ class Roles(APIView):
     )
     def get(self, request):
         current_user = request.current_user
+        # CurrentUserMiddleware sets current_user to None on any resolution
+        # failure (missing/invalid token, Keycloak unreachable, JWKS failure).
+        # Fail closed with 401 instead of a 500 on None.get() (SPEED-672).
+        if current_user is None:
+            return Response({'error': 'Not authenticated'}, status=status.HTTP_401_UNAUTHORIZED)
         roles = current_user.get('roles', [])
         return Response({'roles': roles}, status=status.HTTP_200_OK)
 
@@ -232,7 +237,11 @@ class Authorization (APIView):
             return Response({'error': 'Authorization token is invalid or expired'}, status=status.HTTP_401_UNAUTHORIZED)
         
         current_user = request.current_user
-        return Response({'success': True, 'team_org_membership':current_user['team_org_membership']}, status=status.HTTP_200_OK)
+        # Guard against an unresolved user (None) so we fail closed with 401
+        # instead of a 500 on None['team_org_membership'] (SPEED-672).
+        if current_user is None:
+            return Response({'error': 'Invalid or expired token'}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({'success': True, 'team_org_membership': current_user.get('team_org_membership')}, status=status.HTTP_200_OK)
     
 class Logout (APIView):
     permission_classes = [AllowAny]

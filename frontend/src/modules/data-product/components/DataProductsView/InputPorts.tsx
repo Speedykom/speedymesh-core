@@ -89,14 +89,12 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
     skip: !dataProduct.data_pipeline,
   });
 
-  const isConnected = dagData?.status === true;
-  const isPaused    = dagData?.status === false;
-
+  const isPaused = dagData?.is_paused ?? dagData?.status;
   const connectionStatus = !dagData
     ? { label: t('inputPorts.notConnected'), color: 'red'   as const }
-    : isConnected
+    : isPaused === false
     ? { label: t('inputPorts.connected'),    color: 'green' as const }
-    : isPaused
+    : isPaused === true
     ? { label: t('inputPorts.paused'),       color: 'amber' as const }
     : { label: t('inputPorts.unknown'),      color: 'red'   as const };
 
@@ -107,12 +105,6 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
     : new Date(dagData.next_dagrun).toLocaleDateString(undefined, {
         year: 'numeric', month: 'long', day: 'numeric',
       });
-
-  const sources: string[] = Array.isArray(dataProduct.input_ports)
-    ? dataProduct.input_ports
-        .map((p: { source?: string }) => p?.source)
-        .filter((s): s is string => Boolean(s))
-    : [];
 
   if (!dataProduct.data_pipeline) {
     return (
@@ -146,33 +138,14 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
       <div>
         <SectionLabel label={t('inputPorts.pipelineSection')} />
         <div className="bg-white border border-[#ebe6e8] rounded-lg divide-y divide-[#ebe6e8]">
-          <div className="grid grid-cols-3 divide-x divide-[#ebe6e8]">
+          <div className="grid grid-cols-2 divide-x divide-[#ebe6e8]">
             <Row label={t('inputPorts.name')}>
               <p className="text-sm font-semibold text-[#0b0b0b]">{dataProduct.data_pipeline}</p>
-            </Row>
-            <Row label={t('inputPorts.sourceSystem')}>
-              <p className="text-sm font-semibold text-[#0b0b0b]">{(dagData as any)?.data_source_name || '—'}</p>
             </Row>
             <Row label={t('inputPorts.status')}>
               <StatusBadge label={connectionStatus.label} color={connectionStatus.color} />
             </Row>
           </div>
-
-          {dagData?.description?.purpose && (
-            <Row label={t('inputPorts.desc')}>
-              <p className="text-sm text-[#717171] leading-relaxed">{dagData.description.purpose}</p>
-            </Row>
-          )}
-          {dagData?.description?.usage && (
-            <Row label={t('inputPorts.usage')}>
-              <p className="text-sm text-[#717171] leading-relaxed">{dagData.description.usage}</p>
-            </Row>
-          )}
-          {dagData?.description?.limitations && (
-            <Row label={t('inputPorts.limitations')}>
-              <p className="text-sm text-[#717171] leading-relaxed">{dagData.description.limitations}</p>
-            </Row>
-          )}
         </div>
       </div>
 
@@ -193,22 +166,6 @@ export default function InputPorts({ dataProduct }: InputPortProps) {
           </Row>
         </div>
       </div>
-
-      {/* Data sources section */}
-      {sources.length > 0 && (
-        <div>
-          <SectionLabel label={t('inputPorts.dataSources')} />
-          <div className="bg-white border border-[#ebe6e8] rounded-lg px-6 py-4">
-            <div className="flex flex-wrap gap-2">
-              {sources.map((src, i) => (
-                <span key={i} className="px-3 py-1.5 text-xs font-medium bg-[#f5f3f4] text-[#0b0b0b] border border-[#ebe6e8] rounded-full">
-                  {src}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

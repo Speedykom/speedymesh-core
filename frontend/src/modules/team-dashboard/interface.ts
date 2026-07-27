@@ -35,5 +35,6 @@ export interface TeamInboundRequestsResponse {
 
 export type {
   ActivityItem,
+  ActivityQueryArgs,
   RecentActivityResponse,
 } from '@/modules/superadmin-dashboard/interface';

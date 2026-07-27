@@ -106,25 +106,6 @@ export const EVENT_META: Record<string, { color: string; icon: ReactNode }> = {
   },
 };
 
-export const SUPER_ADMIN_EVENT_TYPES = new Set([
-  'ORGANIZATION_CREATED',
-  'USER_INVITED',
-  'INVITATION_ACCEPTED',
-  'USER_DEACTIVATED',
-  'USER_REACTIVATED',
-  'USER_DELETED',
-]);
-
-export const DATA_SCOPE_EVENT_TYPES = new Set([
-  'DATA_PRODUCT_CREATED',
-  'DATA_PRODUCT_DELETED',
-  'DATA_PRODUCT_DOWNLOADED',
-  'PIPELINE_CREATED',
-  'PIPELINE_DELETED',
-  'DATA_CONTRACT_CREATED',
-  'DATA_CONTRACT_DELETED',
-]);
-
 export const DEFAULT_EVENT_META = {
   color: '#5ca69e',
   icon: <Circle size={20} />,

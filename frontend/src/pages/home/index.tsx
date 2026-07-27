@@ -34,11 +34,7 @@ import { useUpdateAccessRequestMutation } from '@/modules/data-product/data-prod
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
 import { inter } from '@/lib/typography';
 import { Workflow, Database, FileCheck, KeyRound } from 'lucide-react';
-import {
-  ActivityFeed,
-  SUPER_ADMIN_EVENT_TYPES,
-  DATA_SCOPE_EVENT_TYPES,
-} from './activityShared';
+import { ActivityFeed } from './activityShared';
 
 function useCountUp(target: number, duration = 900, delay = 0) {
   const [value, setValue] = useState(0);
@@ -108,7 +104,7 @@ function SuperAdminDashboard() {
   const { data: monthly, isLoading: monthlyLoading } =
     useGetDashboardMonthlyQuery(12);
   const { data: activityData, isLoading: activityLoading } =
-    useGetRecentActivityQuery(8);
+    useGetRecentActivityQuery({ limit: 8 });
 
   const orgCount = useCountUp(stats?.org_count ?? 0, 900, 220);
   const userCount = useCountUp(stats?.user_count ?? 0, 900, 310);
@@ -129,9 +125,8 @@ function SuperAdminDashboard() {
     }));
   }, [monthly?.series]);
 
-  const activities: ActivityItem[] = (activityData?.activities ?? []).filter(
-    (a) => SUPER_ADMIN_EVENT_TYPES.has(a.event_type)
-  );
+  // Event-type scoping is applied server-side; render the page as received.
+  const activities: ActivityItem[] = activityData?.activities ?? [];
 
   return (
     <Layout>
@@ -378,7 +373,7 @@ function OrgAdminDashboard() {
   const { data: monthly, isLoading: monthlyLoading } =
     useGetOrgDashboardMonthlyQuery(12);
   const { data: activityData, isLoading: activityLoading } =
-    useGetOrgRecentActivityQuery(8);
+    useGetOrgRecentActivityQuery({ limit: 8 });
 
   const teamCount = useCountUp(stats?.team_count ?? 0, 900, 220);
   const memberCount = useCountUp(stats?.member_count ?? 0, 900, 310);
@@ -399,9 +394,8 @@ function OrgAdminDashboard() {
     }));
   }, [monthly?.series]);
 
-  const activities: ActivityItem[] = (activityData?.activities ?? []).filter(
-    (a) => !DATA_SCOPE_EVENT_TYPES.has(a.event_type)
-  );
+  // Data-scope events are excluded server-side; render the page as received.
+  const activities: ActivityItem[] = activityData?.activities ?? [];
 
   return (
     <Layout>
@@ -657,7 +651,7 @@ function TeamAdminDashboard() {
   const { data: monthly, isLoading: monthlyLoading } =
     useGetTeamDashboardMonthlyQuery(12);
   const { data: activityData, isLoading: activityLoading } =
-    useGetTeamRecentActivityQuery(8);
+    useGetTeamRecentActivityQuery({ limit: 8 });
   const {
     data: inboundData,
     isLoading: inboundLoading,
@@ -1078,7 +1072,7 @@ function StandardUserDashboard() {
     useGetUserDashboardStatsQuery();
   const { data: monthly, isLoading: monthlyLoading } =
     useGetUserDashboardMonthlyQuery(12);
-  useGetUserRecentActivityQuery(8);
+  useGetUserRecentActivityQuery({ limit: 8 });
   const { data: myRequestsData, isLoading: requestsLoading } =
     useGetMyAccessRequestsQuery();
 

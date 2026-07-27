@@ -12,39 +12,39 @@ import { useGetOrgRecentActivityQuery } from '@/modules/org-dashboard/org-dashbo
 import { useGetTeamRecentActivityQuery } from '@/modules/team-dashboard/team-dashboard';
 import { useGetUserRecentActivityQuery } from '@/modules/user-dashboard/user-dashboard';
 import type { ActivityItem } from '@/modules/superadmin-dashboard/interface';
-import {
-  ActivityFeed,
-  SUPER_ADMIN_EVENT_TYPES,
-  DATA_SCOPE_EVENT_TYPES,
-} from './activityShared';
+import { ActivityFeed } from './activityShared';
 
-// Fetch a full page's worth of history rather than the dashboard preview count.
-const ACTIVITY_LIMIT = 50;
+// One page is fetched from the server at a time (server-side limit/offset).
+// Event-type scoping per role is applied server-side, so the client renders
+// exactly the page it receives.
 const PAGE_SIZE = 10;
 
 function PaginatedActivityFeed({
   activities,
+  totalCount,
+  page,
+  onPageChange,
   isLoading,
   noActivityLabel,
 }: {
   activities: ActivityItem[];
+  totalCount: number;
+  page: number;
+  onPageChange: (page: number) => void;
   isLoading: boolean;
   noActivityLabel: string;
 }) {
   const { t } = useTranslation();
-  const [currentPage, setCurrentPage] = useState(1);
 
-  const totalPages = Math.ceil(activities.length / PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
-  // Keep the page in range as data loads or shrinks.
+  // Snap back to page 1 if the data shrinks below the current page.
   useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(1);
-  }, [currentPage, totalPages]);
+    if (page > totalPages) onPageChange(1);
+  }, [page, totalPages, onPageChange]);
 
-  const startIdx = (currentPage - 1) * PAGE_SIZE;
-  const pagedActivities = activities.slice(startIdx, startIdx + PAGE_SIZE);
-  const startItem = activities.length > 0 ? startIdx + 1 : 0;
-  const endItem = Math.min(startIdx + PAGE_SIZE, activities.length);
+  const startItem = totalCount > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const endItem = Math.min(page * PAGE_SIZE, totalCount);
 
   const getPageNumbers = (): (number | '...')[] => {
     const pages: (number | '...')[] = [];
@@ -52,15 +52,15 @@ function PaginatedActivityFeed({
       for (let i = 1; i <= totalPages; i++) pages.push(i);
     } else {
       pages.push(1);
-      if (currentPage > 3) pages.push('...');
+      if (page > 3) pages.push('...');
       for (
-        let i = Math.max(2, currentPage - 1);
-        i <= Math.min(totalPages - 1, currentPage + 1);
+        let i = Math.max(2, page - 1);
+        i <= Math.min(totalPages - 1, page + 1);
         i++
       ) {
         pages.push(i);
       }
-      if (currentPage < totalPages - 2) pages.push('...');
+      if (page < totalPages - 2) pages.push('...');
       pages.push(totalPages);
     }
     return pages;
@@ -69,12 +69,12 @@ function PaginatedActivityFeed({
   return (
     <>
       <ActivityFeed
-        activities={pagedActivities}
+        activities={activities}
         isLoading={isLoading}
         noActivityLabel={noActivityLabel}
       />
 
-      {!isLoading && activities.length > 0 && (
+      {totalCount > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6 pt-4 border-t border-gray-100">
           <p className="text-[13px] text-[#6b7280]">
             {t('pagination.showing')}{' '}
@@ -82,9 +82,7 @@ function PaginatedActivityFeed({
               {startItem}–{endItem}
             </span>{' '}
             {t('pagination.of')}{' '}
-            <span className="font-medium text-[#1f2937]">
-              {activities.length}
-            </span>{' '}
+            <span className="font-medium text-[#1f2937]">{totalCount}</span>{' '}
             {t('pagination.results')}
           </p>
 
@@ -92,8 +90,8 @@ function PaginatedActivityFeed({
             <div className="flex items-center gap-1">
               <button
                 className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => p - 1)}
+                disabled={page === 1}
+                onClick={() => onPageChange(page - 1)}
                 aria-label={t('pagination.prev')}
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -110,9 +108,9 @@ function PaginatedActivityFeed({
                 ) : (
                   <button
                     key={p}
-                    onClick={() => setCurrentPage(p)}
+                    onClick={() => onPageChange(p)}
                     className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
-                      p === currentPage
+                      p === page
                         ? 'bg-primary text-white border border-primary'
                         : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
                     }`}
@@ -124,8 +122,8 @@ function PaginatedActivityFeed({
 
               <button
                 className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => p + 1)}
+                disabled={page === totalPages}
+                onClick={() => onPageChange(page + 1)}
                 aria-label={t('pagination.next')}
               >
                 <ChevronRight className="w-4 h-4" />
@@ -182,15 +180,19 @@ function ActivityPageShell({ children }: { children: React.ReactNode }) {
 
 function SuperAdminActivity() {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetRecentActivityQuery(ACTIVITY_LIMIT);
-  const activities: ActivityItem[] = (data?.activities ?? []).filter((a) =>
-    SUPER_ADMIN_EVENT_TYPES.has(a.event_type)
-  );
+  const [page, setPage] = useState(1);
+  const { data, isFetching } = useGetRecentActivityQuery({
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  });
   return (
     <ActivityPageShell>
       <PaginatedActivityFeed
-        activities={activities}
-        isLoading={isLoading}
+        activities={data?.activities ?? []}
+        totalCount={data?.total_count ?? 0}
+        page={page}
+        onPageChange={setPage}
+        isLoading={isFetching}
         noActivityLabel={t('homeDashboard.noRecentActivity')}
       />
     </ActivityPageShell>
@@ -199,15 +201,19 @@ function SuperAdminActivity() {
 
 function OrgAdminActivity() {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetOrgRecentActivityQuery(ACTIVITY_LIMIT);
-  const activities: ActivityItem[] = (data?.activities ?? []).filter(
-    (a) => !DATA_SCOPE_EVENT_TYPES.has(a.event_type)
-  );
+  const [page, setPage] = useState(1);
+  const { data, isFetching } = useGetOrgRecentActivityQuery({
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  });
   return (
     <ActivityPageShell>
       <PaginatedActivityFeed
-        activities={activities}
-        isLoading={isLoading}
+        activities={data?.activities ?? []}
+        totalCount={data?.total_count ?? 0}
+        page={page}
+        onPageChange={setPage}
+        isLoading={isFetching}
         noActivityLabel={t('orgDashboard.noRecentActivity')}
       />
     </ActivityPageShell>
@@ -216,13 +222,19 @@ function OrgAdminActivity() {
 
 function TeamAdminActivity() {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetTeamRecentActivityQuery(ACTIVITY_LIMIT);
-  const activities: ActivityItem[] = data?.activities ?? [];
+  const [page, setPage] = useState(1);
+  const { data, isFetching } = useGetTeamRecentActivityQuery({
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  });
   return (
     <ActivityPageShell>
       <PaginatedActivityFeed
-        activities={activities}
-        isLoading={isLoading}
+        activities={data?.activities ?? []}
+        totalCount={data?.total_count ?? 0}
+        page={page}
+        onPageChange={setPage}
+        isLoading={isFetching}
         noActivityLabel={t('teamDashboard.noRecentActivity')}
       />
     </ActivityPageShell>
@@ -231,13 +243,19 @@ function TeamAdminActivity() {
 
 function StandardUserActivity() {
   const { t } = useTranslation();
-  const { data, isLoading } = useGetUserRecentActivityQuery(ACTIVITY_LIMIT);
-  const activities: ActivityItem[] = data?.activities ?? [];
+  const [page, setPage] = useState(1);
+  const { data, isFetching } = useGetUserRecentActivityQuery({
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  });
   return (
     <ActivityPageShell>
       <PaginatedActivityFeed
-        activities={activities}
-        isLoading={isLoading}
+        activities={data?.activities ?? []}
+        totalCount={data?.total_count ?? 0}
+        page={page}
+        onPageChange={setPage}
+        isLoading={isFetching}
         noActivityLabel={t('userDashboard.noRecentActivity')}
       />
     </ActivityPageShell>

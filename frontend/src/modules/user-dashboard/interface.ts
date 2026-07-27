@@ -17,4 +17,7 @@ export interface UserMonthlyStats {
   };
 }
 
-export type { RecentActivityResponse } from '@/modules/superadmin-dashboard/interface';
+export type {
+  ActivityQueryArgs,
+  RecentActivityResponse,
+} from '@/modules/superadmin-dashboard/interface';

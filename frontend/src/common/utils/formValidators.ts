@@ -5,6 +5,9 @@
 import { Property } from '@/modules/data-contract/interface';
 import { TFunction } from 'i18next';
 
+export const isValidEmail = (email: string): boolean =>
+  /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email);
+
 // List of SQL reserved keywords to disallow
 const SQL_RESERVED_KEYWORDS = new Set(
   [

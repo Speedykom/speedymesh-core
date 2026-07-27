@@ -1,15 +1,15 @@
 import { useSendInvitationMutation } from '@/modules/admin/admin';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, Mail, Check } from 'lucide-react';
+import { X, Check, AlertCircle } from 'lucide-react';
+import InviteFormFields from '../InviteFormFields';
+import { isValidEmail } from '@/common/utils/formValidators';
 
 interface AddTeamMemberProps {
   id: string;
   isOpen: boolean;
   onClose: () => void;
 }
-
-const MAX_MESSAGE = 300;
 
 export default function AddTeamMember({
   id,
@@ -40,11 +40,12 @@ export default function AddTeamMember({
 
   if (!isOpen) return null;
 
-  const validateEmail = (email: string) =>
-    /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email);
-
   const handleSendInvite = async () => {
-    if (!validateEmail(inviteEmail)) {
+    if (!inviteEmail.trim()) {
+      setEmailError(t('createOrgModal.emailRequired'));
+      return;
+    }
+    if (!isValidEmail(inviteEmail.trim())) {
       setEmailError(t('addMemberSidebar.validation.invalidEmail'));
       return;
     }
@@ -143,94 +144,22 @@ export default function AddTeamMember({
             </p>
           </div>
 
-          {/* Email */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t('addMemberSidebar.emailLabel')}
-              <span className="text-red-500 ml-0.5">*</span>
-            </label>
-            <div className="relative">
-              <Mail
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              />
-              <input
-                type="email"
-                value={inviteEmail}
-                onChange={(e) => {
-                  setInviteEmail(e.target.value);
-                  setEmailError('');
-                }}
-                className={`w-full pl-9 pr-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white ${emailError ? 'border-red-400' : 'border-gray-300'}`}
-                placeholder={t('addMemberSidebar.emailPlaceholder')}
-              />
-            </div>
-            {emailError && (
-              <p className="text-red-500 text-xs mt-1">{emailError}</p>
-            )}
-          </div>
-
-          {/* Invitation message */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t('addMemberSidebar.invitationMessage')}
-              <span className="ml-1 text-xs font-normal text-gray-400">
-                ({t('addMemberSidebar.optional')})
-              </span>
-            </label>
-            <textarea
-              value={inviteMessage}
-              onChange={(e) =>
-                setInviteMessage(e.target.value.slice(0, MAX_MESSAGE))
-              }
-              rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white resize-none"
-              placeholder={t('addMemberSidebar.personalMessagePlaceholder')}
-            />
-            <p className="text-xs text-gray-400 mt-1">
-              {inviteMessage.length}/{MAX_MESSAGE}{' '}
-              {t('addMemberSidebar.characters')}
-            </p>
-          </div>
-
-          {/* Email language toggle */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              {t('addMemberSidebar.emailLanguage')}
-            </label>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setEmailLang('EN')}
-                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${emailLang === 'EN' ? 'bg-primary text-white' : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'}`}
-              >
-                {t('addMemberSidebar.english')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEmailLang('FR')}
-                className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${emailLang === 'FR' ? 'bg-primary text-white' : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-50'}`}
-              >
-                {t('addMemberSidebar.french')}
-              </button>
-            </div>
-          </div>
+          <InviteFormFields
+            email={inviteEmail}
+            onEmailChange={(v) => { setInviteEmail(v); setEmailError(''); }}
+            emailError={emailError}
+            message={inviteMessage}
+            onMessageChange={setInviteMessage}
+            lang={emailLang}
+            onLangChange={setEmailLang}
+            disabled={isSending}
+          />
         </div>
 
         {/* Error banner */}
         {apiError && (
           <div className="mx-6 mt-3 flex items-start gap-2 px-3 py-2.5 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-            <svg
-              className="w-4 h-4 mt-0.5 flex-shrink-0"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                clipRule="evenodd"
-              />
-            </svg>
+            <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <span>{apiError}</span>
           </div>
         )}
@@ -239,7 +168,8 @@ export default function AddTeamMember({
         <div className="flex items-center gap-3 px-6 py-5 mt-2">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors"
+            disabled={isSending}
+            className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 hover:bg-gray-50 text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
           >
             {t('addMemberSidebar.cancel')}
           </button>

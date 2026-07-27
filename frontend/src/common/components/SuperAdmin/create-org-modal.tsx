@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, Plus, Mail } from 'lucide-react';
+import { X, Plus } from 'lucide-react';
 import {
   useCreateOrganizationMutation,
   useSendInvitationMutation,
   useCheckEmailAvailabilityMutation,
 } from '@/modules/admin/admin';
 import { toast } from 'react-toastify';
+import InviteFormFields from './InviteFormFields';
+import { isValidEmail } from '@/common/utils/formValidators';
 
 interface CreateOrgModalProps {
   isOpen: boolean;
@@ -66,6 +68,10 @@ export default function CreateOrgModal({
 
     if (showInvite && !email.trim()) {
       setEmailError(t('createOrgModal.emailRequired'));
+      return;
+    }
+    if (showInvite && !isValidEmail(email.trim())) {
+      setEmailError(t('addMemberSidebar.validation.invalidEmail'));
       return;
     }
     setEmailError('');
@@ -206,82 +212,25 @@ export default function CreateOrgModal({
             </div>
 
             {showInvite && (
-              <div className="space-y-4">
-                {/* Email */}
-                <div>
-                  <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('createOrgModal.emailLabel')}{' '}
-                    <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        setEmailError('');
-                      }}
-                      placeholder={t('usersView.inviteModal.emailPlaceholder')}
-                      className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
-                    />
-                  </div>
-                  {emailError && (
-                    <p className="text-[12.5px] text-red-500 mt-1.5">
-                      {emailError}
-                    </p>
-                  )}
-                </div>
-
-                {/* Message */}
-                <div>
-                  <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('createOrgModal.messageLabel')}{' '}
-                    <span className="text-gray-400 text-[12px] font-normal">
-                      {t('usersView.inviteModal.optional')}
-                    </span>
-                  </label>
-                  <textarea
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value.slice(0, 300))}
-                    placeholder={t('createOrgModal.messagePlaceholder')}
-                    rows={4}
-                    className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
-                  />
-                  <p className="text-[12px] text-gray-400 mt-1">
-                    {t('usersView.inviteModal.characters', {
-                      count: message.length,
-                      max: 300,
-                    })}
+              <div className="space-y-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
+                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
+                  <p className="text-sm font-medium text-blue-700">
+                    {t('createOrgModal.pendingTitle')}
+                  </p>
+                  <p className="text-xs text-blue-600 mt-0.5">
+                    {t('createOrgModal.pendingDesc')}
                   </p>
                 </div>
-
-                {/* Language */}
-                <div>
-                  <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('usersView.inviteModal.langLabel')}
-                  </label>
-                  <div className="flex gap-2">
-                    {(['EN', 'FR'] as const).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => setLang(l)}
-                        className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
-                          lang === l
-                            ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
-                            : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
-                        }`}
-                      >
-                        {l === 'EN'
-                          ? t('usersView.inviteModal.langEN')
-                          : t('usersView.inviteModal.langFR')}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <InviteFormFields
+                  email={email}
+                  onEmailChange={(v) => { setEmail(v); setEmailError(''); }}
+                  emailError={emailError}
+                  message={message}
+                  onMessageChange={setMessage}
+                  lang={lang}
+                  onLangChange={setLang}
+                  disabled={isLoading}
+                />
               </div>
             )}
           </div>

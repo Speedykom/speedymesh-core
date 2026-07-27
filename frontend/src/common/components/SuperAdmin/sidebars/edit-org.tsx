@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, ChevronDown, Search } from 'lucide-react';
 import { toast } from 'react-toastify';
+import InviteFormFields from '../InviteFormFields';
+import { isValidEmail } from '@/common/utils/formValidators';
 
 type AdminMode = 'invite' | 'existing';
 
@@ -145,6 +147,10 @@ export default function EditOrgModal({
     if (adminMode === 'invite') {
       if (!inviteEmail.trim()) {
         setInviteEmailError(t('createOrgModal.emailRequired'));
+        return;
+      }
+      if (!isValidEmail(inviteEmail.trim())) {
+        setInviteEmailError(t('addMemberSidebar.validation.invalidEmail'));
         return;
       }
       setInviteEmailError('');
@@ -367,97 +373,16 @@ export default function EditOrgModal({
 
             {adminMode === 'invite' && (
               <div className="space-y-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
-                {/* Email */}
-                <div>
-                  <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('usersView.inviteModal.emailLabel')}{' '}
-                    <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect width="20" height="16" x="2" y="4" rx="2" />
-                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                      </svg>
-                    </div>
-                    <input
-                      type="email"
-                      value={inviteEmail}
-                      onChange={(e) => {
-                        setInviteEmail(e.target.value);
-                        setInviteEmailError('');
-                      }}
-                      placeholder={t('usersView.inviteModal.emailPlaceholder')}
-                      className="block w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow"
-                    />
-                  </div>
-                  {inviteEmailError && (
-                    <p className="text-[12.5px] text-red-500 mt-1.5">
-                      {inviteEmailError}
-                    </p>
-                  )}
-                </div>
-
-                {/* Message */}
-                <div>
-                  <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('usersView.inviteModal.messageLabel')}{' '}
-                    <span className="text-gray-400 text-[12px] font-normal">
-                      {t('usersView.inviteModal.optional')}
-                    </span>
-                  </label>
-                  <textarea
-                    value={inviteMessage}
-                    onChange={(e) =>
-                      setInviteMessage(e.target.value.slice(0, 300))
-                    }
-                    placeholder={t('usersView.inviteModal.messagePlaceholder')}
-                    rows={3}
-                    className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
-                  />
-                  <p className="text-[12px] text-gray-400 mt-1">
-                    {t('usersView.inviteModal.characters', {
-                      count: inviteMessage.length,
-                      max: 300,
-                    })}
-                  </p>
-                </div>
-
-                {/* Language */}
-                <div>
-                  <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('usersView.inviteModal.langLabel')}
-                  </label>
-                  <div className="flex gap-2">
-                    {(['EN', 'FR'] as const).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => setInviteLang(l)}
-                        className={`flex-1 py-2 rounded-lg border text-[13.5px] font-medium transition-colors ${
-                          inviteLang === l
-                            ? 'bg-[#5ca69e] border-[#5ca69e] text-white shadow-sm'
-                            : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
-                        }`}
-                      >
-                        {l === 'EN'
-                          ? t('usersView.inviteModal.langEN')
-                          : t('usersView.inviteModal.langFR')}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
+                <InviteFormFields
+                  email={inviteEmail}
+                  onEmailChange={(v) => { setInviteEmail(v); setInviteEmailError(''); }}
+                  emailError={inviteEmailError}
+                  message={inviteMessage}
+                  onMessageChange={setInviteMessage}
+                  lang={inviteLang}
+                  onLangChange={setInviteLang}
+                  disabled={isLoading}
+                />
                 {hasAdmin && (
                   <p className="text-[12.5px] text-gray-400 leading-relaxed">
                     {t('editOrgSidebar.inviteNote')}

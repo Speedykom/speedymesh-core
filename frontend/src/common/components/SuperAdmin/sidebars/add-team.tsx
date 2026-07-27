@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { X, Mail, Check, Plus, ArrowLeft } from 'lucide-react';
+import { X, Check, Plus, ArrowLeft } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useRouter } from 'next/router';
 import {
@@ -10,6 +10,8 @@ import {
   useSendInvitationMutation,
 } from '@/modules/admin/admin';
 import AdminUserSelect from './AdminUserSelect';
+import InviteFormFields from '../InviteFormFields';
+import { isValidEmail } from '@/common/utils/formValidators';
 
 export default function CreateTeamModal({
   isOpen,
@@ -20,7 +22,7 @@ export default function CreateTeamModal({
   onClose: () => void;
   organization_name: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const [createTeam, { isLoading }] = useCreateTeamMutation();
   const [deleteTeam] = useDeleteTeamMutation();
@@ -42,14 +44,20 @@ export default function CreateTeamModal({
     id: string;
     username: string;
   } | null>(null);
-  const [message, setMessage] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteEmailError, setInviteEmailError] = useState('');
+  const [inviteMessage, setInviteMessage] = useState('');
+  const [inviteLang, setInviteLang] = useState<'EN' | 'FR'>('EN');
 
   useEffect(() => {
     if (!isOpen) {
       reset();
       setSelectedUser(null);
       setInviteMode(false);
-      setMessage('');
+      setInviteEmail('');
+      setInviteEmailError('');
+      setInviteMessage('');
+      setInviteLang('EN');
       setCreatedTeam(null);
     }
   }, [isOpen, reset]);
@@ -58,6 +66,17 @@ export default function CreateTeamModal({
     if (!organization_name) {
       toast.error(t('addTeamSidebar.errors.unexpectedError'));
       return;
+    }
+
+    if (inviteMode) {
+      if (!inviteEmail.trim()) {
+        setInviteEmailError(t('createOrgModal.emailRequired'));
+        return;
+      }
+      if (!isValidEmail(inviteEmail.trim())) {
+        setInviteEmailError(t('addMemberSidebar.validation.invalidEmail'));
+        return;
+      }
     }
 
     // Step 1: create the team
@@ -84,23 +103,30 @@ export default function CreateTeamModal({
     }
 
     // Step 2: send invitation (invite mode only, email provided) — roll back team on failure
-    if (inviteMode && data.adminEmail?.trim()) {
+    if (inviteMode && inviteEmail.trim()) {
       try {
         await sendInvitation({
-          email: data.adminEmail,
+          email: inviteEmail.trim(),
           role: 'team_admin',
           target_id: newTeamId,
-          message: message || undefined,
-          lang: i18n.language?.toUpperCase().slice(0, 2) || 'EN',
+          message: inviteMessage || undefined,
+          lang: inviteLang,
         }).unwrap();
       } catch (err: any) {
         // Roll back: delete the team that was just created
+        let rollbackFailed = false;
         try {
           await deleteTeam({ id: newTeamId }).unwrap();
-        } catch {}
-        const msg =
-          err?.data?.error || t('addTeamSidebar.errors.unexpectedError');
-        toast.error(msg);
+        } catch {
+          rollbackFailed = true;
+        }
+        if (rollbackFailed) {
+          toast.error(t('addTeamSidebar.errors.inviteFailedTeamCreated'));
+        } else {
+          const msg =
+            err?.data?.error || t('addTeamSidebar.errors.unexpectedError');
+          toast.error(msg);
+        }
         return;
       }
     }
@@ -209,8 +235,6 @@ export default function CreateTeamModal({
             </div>
 
             {!inviteMode ? (
-              /* Existing user dropdown — shared with the edit-team flow.
-                 Only lists team admins not yet assigned to a team. */
               <AdminUserSelect
                 selectedUserId={selectedUser?.id ?? null}
                 selectedUsername={selectedUser?.username}
@@ -230,8 +254,7 @@ export default function CreateTeamModal({
                 }}
               />
             ) : (
-              /* Invite new admin form */
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <button
                   type="button"
                   onClick={() => setInviteMode(false)}
@@ -241,64 +264,26 @@ export default function CreateTeamModal({
                   {t('createTeamModal.backToSelection')}
                 </button>
 
-                {/* Pending activation banner */}
-                <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
-                  <p className="text-sm font-medium text-blue-700">
-                    {t('createTeamModal.pendingTitle')}
-                  </p>
-                  <p className="text-xs text-blue-600 mt-0.5">
-                    {t('createTeamModal.pendingDesc')}
-                  </p>
-                </div>
-
-                {/* Email */}
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t('createTeamModal.emailLabel')}
-                    <span className="text-red-500 ml-0.5">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail
-                      size={15}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                    <input
-                      type="email"
-                      placeholder={t('createTeamModal.emailPlaceholder')}
-                      className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                      {...register('adminEmail', {
-                        pattern: {
-                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                          message: 'Invalid email address',
-                        },
-                      })}
-                    />
-                  </div>
-                  {errors.adminEmail && (
-                    <p className="text-red-500 text-xs">
-                      {errors.adminEmail.message as string}
+                <div className="space-y-3 p-4 border border-gray-200 rounded-xl bg-gray-50">
+                  <div className="bg-blue-50 border border-blue-100 rounded-lg p-3">
+                    <p className="text-sm font-medium text-blue-700">
+                      {t('createTeamModal.pendingTitle')}
                     </p>
-                  )}
-                </div>
+                    <p className="text-xs text-blue-600 mt-0.5">
+                      {t('createTeamModal.pendingDesc')}
+                    </p>
+                  </div>
 
-                {/* Invitation message */}
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-gray-700">
-                    {t('createTeamModal.messageLabel')}
-                  </label>
-                  <textarea
-                    placeholder={t('createTeamModal.messagePlaceholder')}
-                    maxLength={300}
-                    rows={3}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-none"
+                  <InviteFormFields
+                    email={inviteEmail}
+                    onEmailChange={(v) => { setInviteEmail(v); setInviteEmailError(''); }}
+                    emailError={inviteEmailError}
+                    message={inviteMessage}
+                    onMessageChange={setInviteMessage}
+                    lang={inviteLang}
+                    onLangChange={setInviteLang}
+                    disabled={isLoading || isSendingInvite}
                   />
-                  <p className="text-xs text-gray-400">
-                    {t('createTeamModal.charCounter', {
-                      count: message.length,
-                    })}
-                  </p>
                 </div>
               </div>
             )}
@@ -310,7 +295,8 @@ export default function CreateTeamModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
+            disabled={isLoading || isSendingInvite}
+            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
             {t('createTeamModal.cancelBtn')}
           </button>

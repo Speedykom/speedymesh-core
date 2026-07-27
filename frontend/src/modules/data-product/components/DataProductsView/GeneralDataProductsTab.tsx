@@ -100,31 +100,21 @@ export default function GeneralDataProducts({
           {t('dataProductDetails.firstCardDescriptionLabel')}
         </p>
         {dataProduct.description ? (
-          <div className="border-t border-[#ebe6e8] pt-4 grid grid-cols-3 gap-6">
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-                {t('dataProductDetails.descriptionPurpose')}
-              </p>
-              <p className="text-sm text-[#0b0b0b] leading-relaxed">
-                {dataProduct.description.purpose || '—'}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-                {t('dataProductDetails.descriptionLimitations')}
-              </p>
-              <p className="text-sm text-[#0b0b0b] leading-relaxed">
-                {dataProduct.description.limitations || '—'}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
-                {t('dataProductDetails.descriptionUsage')}
-              </p>
-              <p className="text-sm text-[#0b0b0b] leading-relaxed">
-                {dataProduct.description.usage || '—'}
-              </p>
-            </div>
+          <div className="border-t border-[#ebe6e8] divide-y divide-[#ebe6e8]">
+            {[
+              { label: t('dataProductDetails.descriptionPurpose'),    value: dataProduct.description.purpose },
+              { label: t('dataProductDetails.descriptionLimitations'), value: dataProduct.description.limitations },
+              { label: t('dataProductDetails.descriptionUsage'),      value: dataProduct.description.usage },
+            ].map(({ label, value }) => (
+              <div key={label} className="pt-4 pb-4 flex flex-col gap-1.5 last:pb-0">
+                <p className="text-xs font-semibold text-[#717171] uppercase tracking-wide">
+                  {label}
+                </p>
+                <p className="text-sm text-[#0b0b0b] leading-relaxed">
+                  {value || '—'}
+                </p>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="text-sm text-[#717171] border-t border-[#ebe6e8] pt-4">—</p>

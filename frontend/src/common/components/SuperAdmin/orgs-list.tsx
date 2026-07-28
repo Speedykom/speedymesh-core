@@ -20,6 +20,7 @@ import DeleteTeamModal from './delete-team';
 import CreateOrgModal from './create-org-modal';
 import EditOrgSidebar from './sidebars/edit-org';
 import PageHeading from '@/common/components/ui/PageHeading';
+import OrganizationsMap from './organizations-map';
 
 const PAGE_SIZE = 10;
 
@@ -508,6 +509,20 @@ export default function OrganizationList() {
           footer={paginationFooter}
         />
       )}
+
+      <div className="mt-6 bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[#e5e7eb]">
+          <h3 className="text-[20px] font-normal text-[#1f2937]" style={{ letterSpacing: '-0.4px' }}>
+            {t('OrgMap.title')}
+          </h3>
+          <p className="text-[14px] text-[#6b7280] mt-1">
+            {t('OrgMap.geographicDistribution')}
+          </p>
+        </div>
+        <div className="p-6">
+          <OrganizationsMap />
+        </div>
+      </div>
     </div>
   );
 }

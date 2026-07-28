@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from data_product.models import DataProduct
+from utils.keycloak_auth import DataProductScope, user_has_dp_permission
 
 from .datahub_client import DataHubNotConfigured
 from .lineage import LineageService
@@ -55,7 +56,9 @@ _LINEAGE_RESPONSE = openapi.Response(
 class _BaseLineageView(APIView):
     keycloak_scopes = {"GET": "data-product:read"}
 
-    def _respond(self, data_product):
+    def _respond(self, request, data_product):
+        if not user_has_dp_permission(request, data_product.id, DataProductScope.VIEW):
+            return Response({"message": "Unauthorized"}, status=status.HTTP_403_FORBIDDEN)
         try:
             document = LineageService().build_for_data_product(data_product)
         except DataHubNotConfigured as exc:
@@ -85,7 +88,7 @@ class DataProductLineageView(_BaseLineageView):
     )
     def get(self, request, data_product_id):
         data_product = get_object_or_404(DataProduct, id=data_product_id)
-        return self._respond(data_product)
+        return self._respond(request, data_product)
 
 
 class DataProductLineageByNameView(_BaseLineageView):
@@ -105,4 +108,4 @@ class DataProductLineageByNameView(_BaseLineageView):
     )
     def get(self, request, name):
         data_product = get_object_or_404(DataProduct, name=name)
-        return self._respond(data_product)
+        return self._respond(request, data_product)

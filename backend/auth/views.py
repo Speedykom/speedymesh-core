@@ -19,8 +19,8 @@ from django.core.mail import send_mail
 from core.settings import EMAIL_HOST_USER
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
 from keycloak.exceptions import KeycloakAuthenticationError
-from hop.views import get_assigned_instance, start_hop_container, provision_hop_instance
-from hop.instances import user_instances, available_instances
+from hop.views import provision_hop_instance
+from hop import manager
 from rest_framework.views import APIView
 from rest_framework import status
 from binascii import unhexlify
@@ -33,7 +33,6 @@ from base64 import b64decode
 from utils.env_configs import (
     BASE_URL, APP_REALM, REST_REDIRECT_URI, PASSWORD_RESET_SIGNING_KEY)
 
-import docker
 from utils.keycloak_auth import get_keycloak_admin, get_keycloak_admin
 from hop.views import redis_client_for_hop
 import json
@@ -324,12 +323,12 @@ class Logout (APIView):
 
         if username:
             try:
-                client = docker.from_env()
-                label_value = f"hop_instance_of_{username}"
-                for container in client.containers.list(
-                        all=True, filters={"label": f"hop_instance={label_value}"}):
-                    container.stop(timeout=0)
-                    container.remove(force=True)
+                client = manager.get_client()
+                label = manager.hop_instance_label(username)
+                for container in manager.list_hop_containers(client):
+                    if container.labels.get(manager.HOP_INSTANCE_LABEL) == label:
+                        manager.stop_container(
+                            container, remove=True, force=True, timeout=0)
             except Exception as e:
                 logger.warning("logout: hop container cleanup failed for %s: %s", username, e)
 

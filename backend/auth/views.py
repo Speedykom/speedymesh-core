@@ -17,7 +17,7 @@ from mailer.sender import SendMail
 from mailer.templates.verify_email import verifyEmailTemplateView
 from django.core.mail import send_mail
 from core.settings import EMAIL_HOST_USER
-from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users, retrieve_current_user_id
+from utils.keycloak_auth import get_keycloak_admin, get_keycloak_openid, get_current_user_id, get_number_of_logged_in_users
 from keycloak.exceptions import KeycloakAuthenticationError
 from hop.views import get_assigned_instance, start_hop_container
 from hop.instances import user_instances, available_instances
@@ -651,7 +651,20 @@ class IsKeycloakAuthenticated(BasePermission):
 
 
     def has_permission(self, request, view):
-        return bool(retrieve_current_user_id(request))
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "").split()
+        if len(auth_header) != 2 or auth_header[0].lower() != "bearer":
+            return False
+
+        try:
+            userinfo = get_keycloak_openid(request).userinfo(auth_header[1])
+        except Exception:
+            return False
+
+        if not isinstance(userinfo, dict) or not userinfo.get("sub"):
+            return False
+
+        request.userinfo = userinfo
+        return True
 
 
 class PasswordAPI(APIView):

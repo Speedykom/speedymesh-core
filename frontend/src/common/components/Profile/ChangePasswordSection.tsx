@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 import { useChangePasswordMutation } from '@/modules/user/user';
-import { selectCurrentUser } from '@/modules/auth/auth';
 
 /**
- * Reusable "Change Password" card. Self-contained (reads the current user from
- * Redux and owns its own form state), so any role's profile page can reuse it.
+ * Reusable "Change Password" card. Self-contained and owns its own form state,
+ * so any role's profile page can reuse it.
  */
 const ChangePasswordSection = () => {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -18,9 +16,7 @@ const ChangePasswordSection = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const currentUser = useSelector(selectCurrentUser);
   const { t } = useTranslation();
-  const myId = currentUser?.id || '';
 
   const [changePasswordMutation] = useChangePasswordMutation();
 
@@ -36,7 +32,6 @@ const ChangePasswordSection = () => {
     }
     try {
       await changePasswordMutation({
-        id: myId,
         currentPassword,
         newPassword,
         confirmPassword,

@@ -11,6 +11,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -172,46 +173,6 @@ function Td({
     >
       {children}
     </td>
-  );
-}
-
-// ── Empty state ────────────────────────────────────────────────
-function EmptyState({ tab }: { tab: 'received' | 'sent' }) {
-  const { t } = useTranslation();
-  return (
-    <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-      <div className="flex flex-col items-center text-center w-[437px] px-4">
-        <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-          {tab === 'received' ? (
-            <Inbox className="w-12 h-12 text-teal-600" />
-          ) : (
-            <Send className="w-12 h-12 text-teal-600" />
-          )}
-        </div>
-        <h3
-          className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-          style={{ letterSpacing: '-0.6px' }}
-        >
-          {tab === 'received'
-            ? t('accessRequestList.emptyState.noReceivedRequests')
-            : t('accessRequestList.emptyState.noSentRequests')}
-        </h3>
-        <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-          {tab === 'received'
-            ? t('accessRequestList.emptyState.receivedDescription')
-            : t('accessRequestList.emptyState.sentDescription')}
-        </p>
-        {tab === 'sent' && (
-          <Link
-            href="/data-products"
-            className="flex items-center gap-2 h-11 px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] font-medium rounded-xl transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-            {t('accessRequestList.emptyState.browseDataProducts')}
-          </Link>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -893,7 +854,7 @@ export default function AccessRequestList() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="min-h-full px-8 py-6 space-y-6">
       {/* Page heading */}
       <PageHeading
         title={t('accessRequestList.title')}
@@ -977,7 +938,13 @@ export default function AccessRequestList() {
                 <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
               </div>
             ) : incomingRequests.length === 0 ? (
-              <EmptyState tab="received" />
+              <EmptyState
+                icon={Inbox}
+                title={t('accessRequestList.emptyState.noReceivedRequests')}
+                description={t(
+                  'accessRequestList.emptyState.receivedDescription'
+                )}
+              />
             ) : (
               <TableWrapper>
                 <thead>
@@ -1055,7 +1022,11 @@ export default function AccessRequestList() {
                 <div className="w-6 h-6 border-2 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
               </div>
             ) : myRequests.length === 0 ? (
-              <EmptyState tab="sent" />
+              <EmptyState
+                icon={Send}
+                title={t('accessRequestList.emptyState.noSentRequests')}
+                description={t('accessRequestList.emptyState.sentDescription')}
+              />
             ) : (
               <TableWrapper>
                 <thead>

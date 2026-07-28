@@ -1,5 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Search,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+} from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useSelector } from 'react-redux';
 import ContractCard from '../components/ContractCard';
 import { useTranslation } from 'react-i18next';
@@ -75,37 +82,6 @@ export default function DataContractsList() {
           <div className="mt-4 h-9 bg-gray-200 rounded-[6px]" />
         </div>
       ))}
-    </div>
-  );
-
-  /* ── Empty state ── */
-  const renderEmpty = () => (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-        <Search className="w-7 h-7 text-gray-400" />
-      </div>
-      <p className="text-[18px] font-bold text-[#0B0B0B] mb-1">
-        {localSearch
-          ? t('dataContract.noSearchResults', { searchQuery: localSearch })
-          : t('dataContract.noContractsFoundMessage')}
-      </p>
-      <p className="text-[14px] text-[#717171] mb-6">
-        {localSearch
-          ? t('dataContract.tryDifferentSearch')
-          : activeTab === 'mine'
-            ? t('dataContract.getStartedCreating')
-            : t('dataContract.noSharedContracts') || 'No shared contracts yet.'}
-      </p>
-      {!localSearch && activeTab === 'mine' && (
-        <button
-          onClick={() => setAddComponent(true)}
-          className="flex items-center gap-2 h-[42px] px-4 bg-[#56A09A] text-white text-[14px] font-medium rounded-[8px] hover:bg-[#4a908a] transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          {t('dataContract.addDataContract.createContractButton') ||
-            'Create Data Contract'}
-        </button>
-      )}
     </div>
   );
 
@@ -190,7 +166,22 @@ export default function DataContractsList() {
       {isLoading ? (
         renderSkeletons()
       ) : contracts.length === 0 ? (
-        renderEmpty()
+        <EmptyState
+          icon={FileText}
+          title={
+            localSearch
+              ? t('dataContract.noSearchResults', { query: localSearch })
+              : t('dataContract.noContractsFoundMessage')
+          }
+          description={
+            localSearch
+              ? t('dataContract.tryDifferentSearch')
+              : activeTab === 'mine'
+                ? t('dataContract.getStartedCreating')
+                : t('dataContract.noSharedContracts') ||
+                  'No shared contracts yet.'
+          }
+        />
       ) : (
         <>
           {/* Card grid — 3 columns, 24 px gap */}

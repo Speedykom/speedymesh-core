@@ -2,13 +2,12 @@ import Layout from '@/common/components/layout/Layout';
 import TeamManagement from '@/common/components/SuperAdmin/team-management';
 import { useGetTeamsOfOrganizationAdminQuery } from '@/modules/admin/admin';
 import { useTranslation } from 'react-i18next';
-import { Users, Building, Activity } from 'lucide-react';
 import TopBar from '@/common/components/layout/TopBar';
 import PageHeading from '@/common/components/ui/PageHeading';
 
 export default function OrganizationDetails() {
   const { t } = useTranslation();
-  const { data } = useGetTeamsOfOrganizationAdminQuery({});
+  const { data, isLoading } = useGetTeamsOfOrganizationAdminQuery({});
 
   return (
     <Layout>
@@ -22,6 +21,7 @@ export default function OrganizationDetails() {
         <TeamManagement
           teams={data?.teams || []}
           organization_name={data?.organization_name || ''}
+          isLoading={isLoading}
         />
       </div>
     </Layout>

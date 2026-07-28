@@ -1,13 +1,13 @@
 import type { OrganizationResponse } from '@/modules/admin/interface';
-import EntityTable, {
-  type Column,
-} from '@/common/components/ui/EntityTable';
+import EntityTable, { type Column } from '@/common/components/ui/EntityTable';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 import { useTranslation } from 'react-i18next';
 import {
   Plus,
   Edit3,
   Trash2,
   Search,
+  Users,
   SlidersHorizontal,
   X,
   Check,
@@ -163,10 +163,11 @@ function FiltersModal({
                 >
                   <div
                     onClick={() => toggle(statuses, key, setStatuses)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${statuses.includes(key)
-                      ? 'border-primary bg-primary'
-                      : 'border-gray-300 bg-white'
-                      }`}
+                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                      statuses.includes(key)
+                        ? 'border-primary bg-primary'
+                        : 'border-gray-300 bg-white'
+                    }`}
                   >
                     {statuses.includes(key) && (
                       <Check size={10} className="text-white" strokeWidth={3} />
@@ -190,10 +191,11 @@ function FiltersModal({
                 >
                   <div
                     onClick={() => toggle(memberRanges, key, setMemberRanges)}
-                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${memberRanges.includes(key)
-                      ? 'border-primary bg-primary'
-                      : 'border-gray-300 bg-white'
-                      }`}
+                    className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                      memberRanges.includes(key)
+                        ? 'border-primary bg-primary'
+                        : 'border-gray-300 bg-white'
+                    }`}
                   >
                     {memberRanges.includes(key) && (
                       <Check size={10} className="text-white" strokeWidth={3} />
@@ -226,36 +228,14 @@ function FiltersModal({
   );
 }
 
-function EmptyTeamsState({ onCreateClick }: { onCreateClick: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col items-center justify-center py-20 px-6">
-      <div className="w-20 h-20 bg-primary-50 rounded-2xl flex items-center justify-center mb-6">
-        <Plus size={36} className="text-primary" />
-      </div>
-      <h2 className="text-xl font-semibold text-gray-800 mb-2">
-        {t('teamsPage.emptyState.noTeamYet')}
-      </h2>
-      <p className="text-gray-500 text-sm text-center max-w-xs mb-8">
-        {t('teamsPage.emptyState.description')}
-      </p>
-      <button
-        onClick={onCreateClick}
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors duration-200"
-      >
-        <Plus size={16} />
-        {t('teamsPage.emptyState.createBtn')}
-      </button>
-    </div>
-  );
-}
-
 export default function TeamManagement({
   teams,
   organization_name,
+  isLoading = false,
 }: {
   teams: OrganizationResponse['teams'];
   organization_name: OrganizationResponse['organization_name'];
+  isLoading?: boolean;
 }) {
   const { t } = useTranslation();
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -529,10 +509,11 @@ export default function TeamManagement({
               <button
                 key={p}
                 onClick={() => setCurrentPage(p)}
-                className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${p === currentPage
+                className={`w-9 h-9 flex items-center justify-center rounded-[8px] text-[13px] transition-colors ${
+                  p === currentPage
                     ? 'bg-primary text-white border border-primary'
                     : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-primary hover:text-primary'
-                  }`}
+                }`}
               >
                 {p}
               </button>
@@ -579,51 +560,62 @@ export default function TeamManagement({
       />
 
       {/* Toolbar */}
-      {teams.length > 0 && (
-        <div className="flex items-center gap-3 mb-4">
-          <div className="relative flex-1">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('teamsPage.searchPlaceholder')}
-              className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
-            />
-          </div>
-          <button
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Plus size={15} />
-            {t('teamsPage.createTeamBtn')}
-          </button>
-          <button
-            onClick={() => setFilterOpen(true)}
-            className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${hasActiveFilters
+      <div className="flex items-center gap-3 mb-4">
+        <div className="relative flex-1">
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('teamsPage.searchPlaceholder')}
+            className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary bg-white"
+          />
+        </div>
+        <button
+          onClick={() => setCreateModalOpen(true)}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-medium rounded-lg transition-colors whitespace-nowrap"
+        >
+          <Plus size={15} />
+          {t('teamsPage.createTeamBtn')}
+        </button>
+        <button
+          onClick={() => setFilterOpen(true)}
+          className={`relative inline-flex items-center gap-2 px-4 py-2 border text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+            hasActiveFilters
               ? 'border-primary text-primary bg-primary-50 hover:bg-primary-50'
               : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
-          >
-            <SlidersHorizontal size={15} />
-            {t('teamsPage.filters')}
-            {hasActiveFilters && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {activeFilters.statuses.length +
-                  activeFilters.memberRanges.length}
-              </span>
-            )}
-          </button>
-        </div>
-      )}
+          }`}
+        >
+          <SlidersHorizontal size={15} />
+          {t('teamsPage.filters')}
+          {hasActiveFilters && (
+            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              {activeFilters.statuses.length +
+                activeFilters.memberRanges.length}
+            </span>
+          )}
+        </button>
+      </div>
 
-      {teams.length === 0 ? (
-        <div className="border border-gray-100 rounded-xl overflow-hidden bg-white">
-          <EmptyTeamsState onCreateClick={() => setCreateModalOpen(true)} />
-        </div>
+      {filteredTeams.length === 0 && (search || hasActiveFilters) ? (
+        <EmptyState
+          icon={Users}
+          title={
+            search
+              ? t('teamsPage.table.noSearchResults', { query: search })
+              : t('teamsPage.table.noResults')
+          }
+          description={t('teamsPage.table.noResultsDescription')}
+        />
+      ) : !isLoading && teams.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title={t('teamsPage.emptyState.noTeamYet')}
+          description={t('teamsPage.emptyState.description')}
+        />
       ) : (
         <EntityTable<TeamRow>
           columns={columns}
@@ -631,14 +623,8 @@ export default function TeamManagement({
           rowKey={(item) => item.id}
           minWidthClass="min-w-[820px]"
           footer={paginationFooter}
-          emptyState={
-            <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-              <Search size={36} className="mb-3" />
-              <p className="text-sm">{t('teamsPage.table.noResults')}</p>
-            </div>
-          }
         />
       )}
-        </div>
-      );
+    </div>
+  );
 }

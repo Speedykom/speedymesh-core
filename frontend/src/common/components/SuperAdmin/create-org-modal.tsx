@@ -13,7 +13,10 @@ interface CreateOrgModalProps {
   onClose: () => void;
 }
 
-export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps) {
+export default function CreateOrgModal({
+  isOpen,
+  onClose,
+}: CreateOrgModalProps) {
   const { t } = useTranslation();
 
   const [orgName, setOrgName] = useState('');
@@ -145,7 +148,6 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
 
       {/* Modal */}
       <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[10001] bg-white rounded-[16px] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-full max-w-[448px] overflow-hidden flex flex-col">
-
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-6 pb-6 border-b border-[#e5e7eb]">
           <div className="flex flex-col gap-1">
@@ -166,7 +168,6 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
 
         {/* Form */}
         <div className="flex flex-col gap-6 px-6 py-6">
-
           {/* Organisation Name */}
           <div className="flex flex-col gap-2">
             <label className="text-[14px] leading-5 text-[#111827]">
@@ -206,7 +207,6 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
 
             {showInvite && (
               <div className="space-y-4">
-
                 {/* Email */}
                 <div>
                   <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
@@ -229,7 +229,9 @@ export default function CreateOrgModal({ isOpen, onClose }: CreateOrgModalProps)
                     />
                   </div>
                   {emailError && (
-                    <p className="text-[12.5px] text-red-500 mt-1.5">{emailError}</p>
+                    <p className="text-[12.5px] text-red-500 mt-1.5">
+                      {emailError}
+                    </p>
                   )}
                 </div>
 

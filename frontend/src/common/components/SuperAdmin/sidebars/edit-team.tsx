@@ -11,16 +11,6 @@ import AdminUserSelect from './AdminUserSelect';
 
 type AdminMode = 'invite' | 'existing';
 
-interface User {
-  id: string;
-  username?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  enabled?: boolean;
-  team?: { id: string | null; name: string } | null;
-}
-
 interface CurrentAdmin {
   id: string;
   username: string;
@@ -40,7 +30,8 @@ export default function EditTeamModal({
   const { t } = useTranslation();
 
   const [updateTeam, { isLoading: isUpdating }] = useUpdateTeamMutation();
-  const [sendInvitation, { isLoading: isSending }] = useSendInvitationMutation();
+  const [sendInvitation, { isLoading: isSending }] =
+    useSendInvitationMutation();
 
   const { data: teamData, isLoading: isTeamLoading } = useListTeamQuery(
     selectedTeam ?? '',
@@ -54,6 +45,8 @@ export default function EditTeamModal({
     return undefined;
   }, [teamData]);
   const hasAdmin = !!currentAdmin;
+
+  const organizationName = teamData?.team?.path?.split('/')?.[1];
 
   const [teamName, setTeamName] = useState('');
   const [teamNameError, setTeamNameError] = useState('');
@@ -78,7 +71,6 @@ export default function EditTeamModal({
     if (teamData?.team && isOpen) setTeamName(teamData.team.name ?? '');
   }, [teamData, isOpen, selectedTeam]);
 
-
   const reset = () => {
     setTeamNameError('');
     setAdminMode(null);
@@ -102,7 +94,9 @@ export default function EditTeamModal({
       return;
     }
     if (trimmed.length < 3) {
-      setTeamNameError(t('editTeamSidebar.teamNameMinLength', { minLength: 3 }));
+      setTeamNameError(
+        t('editTeamSidebar.teamNameMinLength', { minLength: 3 })
+      );
       return;
     }
     setTeamNameError('');
@@ -216,7 +210,10 @@ export default function EditTeamModal({
       className={`fixed inset-0 z-[10000] flex items-center justify-center px-4 py-6 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={handleClose} />
+      <div
+        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        onClick={handleClose}
+      />
 
       {/* Modal */}
       <div
@@ -247,7 +244,8 @@ export default function EditTeamModal({
           {/* Team Name */}
           <div>
             <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-              {t('editTeamSidebar.teamName')} <span className="text-red-500">*</span>
+              {t('editTeamSidebar.teamName')}{' '}
+              <span className="text-red-500">*</span>
             </label>
             {isTeamLoading ? (
               <div className="h-[42px] rounded-lg bg-gray-100 animate-pulse" />
@@ -264,7 +262,9 @@ export default function EditTeamModal({
               />
             )}
             {teamNameError && (
-              <p className="text-[12.5px] text-red-500 mt-1.5">{teamNameError}</p>
+              <p className="text-[12.5px] text-red-500 mt-1.5">
+                {teamNameError}
+              </p>
             )}
           </div>
 
@@ -282,7 +282,9 @@ export default function EditTeamModal({
                   <p className="text-[13.5px] font-semibold text-blue-700 truncate">
                     {currentAdmin!.fullName}
                   </p>
-                  <p className="text-[13px] text-blue-500 truncate">{currentAdmin!.email}</p>
+                  <p className="text-[13px] text-blue-500 truncate">
+                    {currentAdmin!.email}
+                  </p>
                 </div>
               </div>
             </div>
@@ -339,11 +341,22 @@ export default function EditTeamModal({
                 {/* Email */}
                 <div>
                   <label className="block text-[13.5px] font-medium text-gray-700 mb-1.5">
-                    {t('usersView.inviteModal.emailLabel')} <span className="text-red-500">*</span>
+                    {t('usersView.inviteModal.emailLabel')}{' '}
+                    <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <rect width="20" height="16" x="2" y="4" rx="2" />
                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                       </svg>
@@ -360,7 +373,9 @@ export default function EditTeamModal({
                     />
                   </div>
                   {inviteEmailError && (
-                    <p className="text-[12.5px] text-red-500 mt-1.5">{inviteEmailError}</p>
+                    <p className="text-[12.5px] text-red-500 mt-1.5">
+                      {inviteEmailError}
+                    </p>
                   )}
                 </div>
 
@@ -374,13 +389,18 @@ export default function EditTeamModal({
                   </label>
                   <textarea
                     value={inviteMessage}
-                    onChange={(e) => setInviteMessage(e.target.value.slice(0, 300))}
+                    onChange={(e) =>
+                      setInviteMessage(e.target.value.slice(0, 300))
+                    }
                     placeholder={t('usersView.inviteModal.messagePlaceholder')}
                     rows={3}
                     className="block w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-lg text-[14px] text-gray-900 outline-none focus:border-[#5ca69e] focus:ring-1 focus:ring-[#5ca69e] placeholder-gray-400 shadow-sm transition-shadow resize-none"
                   />
                   <p className="text-[12px] text-gray-400 mt-1">
-                    {t('usersView.inviteModal.characters', { count: inviteMessage.length, max: 300 })}
+                    {t('usersView.inviteModal.characters', {
+                      count: inviteMessage.length,
+                      max: 300,
+                    })}
                   </p>
                 </div>
 
@@ -401,7 +421,9 @@ export default function EditTeamModal({
                             : 'bg-white border-gray-200 text-gray-600 hover:border-[#5ca69e] hover:text-[#5ca69e]'
                         }`}
                       >
-                        {l === 'EN' ? t('usersView.inviteModal.langEN') : t('usersView.inviteModal.langFR')}
+                        {l === 'EN'
+                          ? t('usersView.inviteModal.langEN')
+                          : t('usersView.inviteModal.langFR')}
                       </button>
                     ))}
                   </div>
@@ -425,6 +447,7 @@ export default function EditTeamModal({
                 }}
                 excludeUserId={currentAdmin?.id}
                 excludeTeamId={selectedTeam ?? undefined}
+                organizationName={organizationName}
                 labels={{
                   placeholder: t('editTeamSidebar.selectUser'),
                   search: t('editTeamSidebar.searchUsers'),
@@ -454,7 +477,9 @@ export default function EditTeamModal({
             disabled={submitDisabled}
             className="px-5 py-2.5 rounded-lg bg-[#5ca69e] hover:bg-[#4f928a] text-white text-[14px] font-medium transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? t('editTeamSidebar.updatingBtn') : t('editTeamSidebar.updateBtn')}
+            {isLoading
+              ? t('editTeamSidebar.updatingBtn')
+              : t('editTeamSidebar.updateBtn')}
           </button>
         </div>
       </div>

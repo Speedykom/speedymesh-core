@@ -46,7 +46,10 @@ export const pipelineApi = createApi({
       query: (name) => `/pipeline/${name}`,
       providesTags: (result, error, name) => [{ type: 'pipeline', id: name }],
     }),
-    checkPipelineName: builder.query<{ valid: boolean; exists: boolean }, string>({
+    checkPipelineName: builder.query<
+      { valid: boolean; exists: boolean },
+      string
+    >({
       query: (name) => ({
         url: `/pipeline/check-name/`,
         params: { name },

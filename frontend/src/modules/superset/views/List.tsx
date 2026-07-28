@@ -11,10 +11,10 @@ import { StarIcon as StarOutline } from '@heroicons/react/24/outline';
 import {
   LayoutDashboard,
   Search,
-  X,
   ArrowUpDown,
   ChevronDown,
 } from 'lucide-react';
+import { EmptyState } from '@/common/components/ui/EmptyState';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortOption = 'default' | 'title_asc' | 'title_desc';
@@ -54,8 +54,10 @@ export const DashboardList = () => {
       );
     }
 
-    if (statusFilter === 'published') results = results.filter((d) => d.published);
-    else if (statusFilter === 'draft') results = results.filter((d) => !d.published);
+    if (statusFilter === 'published')
+      results = results.filter((d) => d.published);
+    else if (statusFilter === 'draft')
+      results = results.filter((d) => !d.published);
 
     if (showOnlyFavorites)
       results = results.filter((d) => favoriteStatuses[d.id]);
@@ -87,10 +89,10 @@ export const DashboardList = () => {
   ]);
 
   const hasActiveFilters =
-    !!localSearch || statusFilter !== 'all' || showOnlyFavorites || sortBy !== 'default';
-
-  const hasRawData = (data?.result?.length ?? 0) > 0;
-  const hasNoDataAtAll = !isFetching && !hasRawData;
+    !!localSearch ||
+    statusFilter !== 'all' ||
+    showOnlyFavorites ||
+    sortBy !== 'default';
 
   const clearAll = () => {
     setLocalSearch('');
@@ -114,93 +116,39 @@ export const DashboardList = () => {
   const currentSort = SORT_OPTIONS.find((s) => s.value === sortBy)!;
   const isEmpty = filteredDashboards.length === 0 && !isFetching;
 
-  if (hasNoDataAtAll) {
-    return (
-      <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
-        <PageHeading
-          title={t('topbar.supersetDashboards')}
-          subtitle={t('dashboardFeature.pageSubtitle')}
-          className="mb-0"
-        />
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px]">
-            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-              <LayoutDashboard className="w-12 h-12 text-teal-600" />
-            </div>
-            <h3 className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4" style={{ letterSpacing: '-0.6px' }}>
-              {t('dashboardFeature.noDashboardsFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {t('dashboardFeature.noDashboardsDescription')}
-            </p>
-            <button
-              onClick={() => window.open(`${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`, '_blank')}
-              className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-            >
-              <LayoutDashboard className="w-[18px] h-[18px]" />
-              {t('dashboardFeature.createDashboardBtn')}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="h-full flex flex-col overflow-visible px-8 py-6 gap-6">
+    <div className="min-h-full px-8 py-6">
       {/* ── Header ── */}
       <PageHeading
         title={t('topbar.supersetDashboards')}
         subtitle={t('dashboardFeature.pageSubtitle')}
         className="mb-0 flex-wrap"
-        action={
-          <button
-            onClick={() =>
-              window.open(
-                `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-                '_blank'
-              )
-            }
-            className="flex items-center gap-2 h-[40px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
-          >
-            <LayoutDashboard className="w-[18px] h-[18px]" />
-            {t('dashboardFeature.createDashboardBtn')}
-          </button>
-        }
       />
 
-      {/* ── Filter bar ── */}
-      <div className="flex flex-wrap items-center gap-3">
+      {/* ── Toolbar ── */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
         {/* Search input */}
-        <div className="relative flex-1 min-w-[200px] max-w-[320px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9ca3af] pointer-events-none" />
           <input
             type="text"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder={t('dashboardFeature.searchPlaceholder')}
-            className="w-full h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600 transition-colors"
+            className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
           />
-          {localSearch && (
-            <button
-              onClick={() => setLocalSearch('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-gray-100"
-            >
-              <X className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
         </div>
 
         {/* Status tabs */}
-        <div className="flex items-center gap-1 bg-gray-100 rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-gray-100 rounded-[10px] p-1">
           {STATUS_OPTIONS.map(({ value, label }) => (
             <button
               key={value}
               onClick={() => setStatusFilter(value)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-[8px] text-[14px] font-medium transition-colors ${
                 statusFilter === value
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white text-[#1f2937] shadow-sm'
+                  : 'text-[#717171] hover:text-[#0B0B0B]'
               }`}
             >
               {label}
@@ -211,10 +159,10 @@ export const DashboardList = () => {
         {/* Favorites toggle */}
         <button
           onClick={() => setShowOnlyFavorites(!showOnlyFavorites)}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 focus:outline-none ${
+          className={`inline-flex items-center gap-2 h-[41px] px-4 rounded-[10px] text-[14px] font-medium transition-colors focus:outline-none ${
             showOnlyFavorites
-              ? 'bg-yellow-50 text-yellow-700 border-2 border-yellow-200'
-              : 'bg-white text-gray-600 border-2 border-gray-200 hover:bg-gray-50'
+              ? 'bg-yellow-50 text-yellow-700 border border-yellow-200'
+              : 'bg-white text-[#1f2937] border border-[#e5e7eb] hover:bg-gray-50'
           }`}
         >
           {showOnlyFavorites ? (
@@ -238,18 +186,18 @@ export const DashboardList = () => {
         >
           <button
             onClick={() => setSortOpen(!sortOpen)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+            className="inline-flex items-center gap-2 h-[41px] px-4 rounded-[10px] bg-white border border-[#e5e7eb] text-[14px] text-[#1f2937] hover:bg-gray-50 transition-colors"
           >
-            <ArrowUpDown className="h-4 w-4 text-gray-400" />
+            <ArrowUpDown className="w-[18px] h-[18px] text-[#9ca3af]" />
             {currentSort.label}
             <ChevronDown
-              className={`h-3 w-3 text-gray-400 transition-transform ${
+              className={`h-3 w-3 text-[#9ca3af] transition-transform ${
                 sortOpen ? 'rotate-180' : ''
               }`}
             />
           </button>
           {sortOpen && (
-            <div className="absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-10">
+            <div className="absolute right-0 mt-1 w-48 bg-white rounded-[10px] shadow-lg border border-[#e5e7eb] py-1 z-10">
               {SORT_OPTIONS.map(({ value, label }) => (
                 <button
                   key={value}
@@ -257,10 +205,10 @@ export const DashboardList = () => {
                     setSortBy(value);
                     setSortOpen(false);
                   }}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${
+                  className={`w-full text-left px-4 py-2 text-[14px] hover:bg-gray-50 ${
                     sortBy === value
-                      ? 'text-teal-600 font-semibold'
-                      : 'text-gray-700'
+                      ? 'text-[#56a09a] font-medium'
+                      : 'text-[#1f2937]'
                   }`}
                 >
                   {label}
@@ -269,6 +217,20 @@ export const DashboardList = () => {
             </div>
           )}
         </div>
+
+        {/* Create button */}
+        <button
+          onClick={() =>
+            window.open(
+              `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
+              '_blank'
+            )
+          }
+          className="flex items-center gap-2 h-[41px] px-5 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors whitespace-nowrap"
+        >
+          <LayoutDashboard className="w-[18px] h-[18px]" />
+          {t('dashboardFeature.createDashboardBtn')}
+        </button>
 
         {/* Result count + clear */}
         <div className="ml-auto flex items-center gap-3">
@@ -280,7 +242,7 @@ export const DashboardList = () => {
           {hasActiveFilters && (
             <button
               onClick={clearAll}
-              className="text-sm text-teal-600 hover:underline"
+              className="text-[14px] text-[#56a09a] hover:underline"
             >
               {t('dashboardFeature.clearFilters')}
             </button>
@@ -290,49 +252,23 @@ export const DashboardList = () => {
 
       {/* ── Content ── */}
       {isEmpty ? (
-        <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-          <div className="flex flex-col items-center text-center w-[437px]">
-            <div className="w-24 h-24 bg-teal-50 rounded-[16px] flex items-center justify-center mb-8">
-              <LayoutDashboard className="w-12 h-12 text-teal-600" />
-            </div>
-            <h3
-              className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-              style={{ letterSpacing: '-0.6px' }}
-            >
-              {showOnlyFavorites
-                ? t('dashboardFeature.noFavoriteDashboardsFound')
-                : localSearch
-                  ? t('dashboardFeature.noSearchResults', {
-                      query: localSearch,
-                    })
-                  : t('dashboardFeature.noDashboardsFound')}
-            </h3>
-            <p className="text-[15px] text-[#6b7280] leading-6 mb-8">
-              {t('dashboardFeature.noDashboardsDescription')}
-            </p>
-            {hasActiveFilters ? (
-              <button
-                onClick={clearAll}
-                className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-              >
-                {t('dashboardFeature.clearFilters')}
-              </button>
-            ) : (
-              <button
-                onClick={() =>
-                  window.open(
-                    `${publicRuntimeConfig.NEXT_PUBLIC_SUPERSET_URL}/dashboard/new`,
-                    '_blank'
-                  )
-                }
-                className="flex items-center gap-2 h-[46px] px-6 bg-teal-600 hover:bg-teal-700 text-white text-[14px] rounded-[10px] transition-colors"
-              >
-                <LayoutDashboard className="w-[18px] h-[18px]" />
-                {t('dashboardFeature.createDashboardBtn')}
-              </button>
-            )}
-          </div>
-        </div>
+        <EmptyState
+          icon={LayoutDashboard}
+          title={
+            showOnlyFavorites
+              ? t('dashboardFeature.noFavoriteDashboardsFound')
+              : localSearch
+                ? t('dashboardFeature.noSearchResults', { query: localSearch })
+                : t('dashboardFeature.noDashboardsFound')
+          }
+          description={
+            showOnlyFavorites
+              ? t('dashboardFeature.noFavoriteDashboardsDescription')
+              : localSearch
+                ? t('dashboardFeature.tryDifferentSearch')
+                : t('dashboardFeature.noDashboardsDescription')
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredDashboards.map((dashboard: any) => (

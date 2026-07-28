@@ -78,7 +78,8 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
   });
 
   const [toggleProcessStatus] = useToggleProcessStatusMutation();
-  const [runProcessById, { isLoading: isRunning }] = useRunProcessByIdMutation();
+  const [runProcessById, { isLoading: isRunning }] =
+    useRunProcessByIdMutation();
   const [isProcessEnabled, setIsProcessEnabled] = useState(processStatus);
   const [runError, setRunError] = useState<string | null>(null);
   const [runSuccess, setRunSuccess] = useState(false);
@@ -106,7 +107,11 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
     const response = await runProcessById(processId);
     if ('error' in response) {
       const errData = (response.error as any)?.data;
-      setRunError(errData?.status || errData?.detail || 'Failed to trigger execution. Check that a pipeline is configured for this data product.');
+      setRunError(
+        errData?.status ||
+          errData?.detail ||
+          'Failed to trigger execution. Check that a pipeline is configured for this data product.'
+      );
     } else {
       setRunSuccess(true);
       setTimeout(() => setRunSuccess(false), 4000);
@@ -145,7 +150,8 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
         <div className="w-2/3">
           {!latestDagRunId ? (
             <div className="flex items-center justify-center h-40 text-gray-500">
-              {t('dataProductExecution.noExecutionData') || 'No executions yet. Run the process to see results here.'}
+              {t('dataProductExecution.noExecutionData') ||
+                'No executions yet. Run the process to see results here.'}
             </div>
           ) : (
           <Table className="text-sm">
@@ -239,7 +245,8 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
             )}
             {runSuccess && (
               <div className="mb-3 p-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md">
-                {t('dataProductExecution.runSuccess') || 'Execution triggered successfully.'}
+                {t('dataProductExecution.runSuccess') ||
+                  'Execution triggered successfully.'}
               </div>
             )}
 
@@ -262,7 +269,7 @@ export default function ExecutionSummary({ processId }: ExecutionSummaryProps) {
                   disabled={isRunning}
                 >
                   {isRunning
-                    ? (t('dataProductExecution.running') || 'Running...')
+                    ? t('dataProductExecution.running') || 'Running...'
                     : t('dataProductExecution.run')}
                 </Button>
                 <Button

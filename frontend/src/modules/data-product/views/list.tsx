@@ -773,13 +773,15 @@ export default function DataProductList() {
                   team={product.team?.name || 'Unknown'}
                   tags={resolvedTags}
                   productId={product.id}
-                  disabled={!canView || isCreatingProduct}
+                  disabled={
+                    !canView || isCreatingProduct || (isMergeMode && !isAvailable)
+                  }
                   dagStatus={dagStatuses[product.name]}
                   onDelete={canDelete ? () => openDeleteModal(product) : undefined}
-                  selectable={isMergeMode && canConsume && !isCreatingProduct}
+                  selectable={isMergeMode && canConsume && isAvailable && !isCreatingProduct}
                   isSelected={selectedProducts.some((i) => i.id === product.id)}
                   onSelect={
-                    isMergeMode && canConsume && !isCreatingProduct
+                    isMergeMode && canConsume && isAvailable && !isCreatingProduct
                       ? () => toggleProductSelection(product)
                       : undefined
                   }

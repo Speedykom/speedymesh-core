@@ -67,7 +67,9 @@ export default function AdminUserSelect({
         username: u.username,
         email: u.email,
         enabled: u.enabled,
-        team: u.team ? { id: u.team.id ?? undefined, name: u.team.name } : undefined,
+        team: u.team
+          ? { id: u.team.id ?? undefined, name: u.team.name }
+          : undefined,
         organization: u.organization
           ? { id: u.organization.id ?? undefined, name: u.organization.name }
           : undefined,

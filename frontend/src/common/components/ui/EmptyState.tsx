@@ -15,17 +15,35 @@ export function EmptyState({
 }: EmptyStateProps) {
   const content = (
     <div className="flex flex-col items-center text-center max-w-[437px] px-6">
-      <div className={`${variant === 'flat' ? 'w-16 h-16 mb-4' : 'w-24 h-24 mb-8'} bg-teal-50 rounded-[16px] flex items-center justify-center`}>
-        <Icon className={variant === 'flat' ? 'w-8 h-8 text-teal-600' : 'w-12 h-12 text-teal-600'} />
+      <div
+        className={`${variant === 'flat' ? 'w-16 h-16 mb-4' : 'w-24 h-24 mb-8'} bg-teal-50 rounded-[16px] flex items-center justify-center`}
+      >
+        <Icon
+          className={
+            variant === 'flat'
+              ? 'w-8 h-8 text-teal-600'
+              : 'w-12 h-12 text-teal-600'
+          }
+        />
       </div>
       <h3
-        className={variant === 'flat' ? 'text-[16px] font-medium text-[#1f2937] mb-1' : 'text-[24px] font-normal leading-8 text-[#1f2937] mb-4'}
+        className={
+          variant === 'flat'
+            ? 'text-[16px] font-medium text-[#1f2937] mb-1'
+            : 'text-[24px] font-normal leading-8 text-[#1f2937] mb-4'
+        }
         style={variant === 'card' ? { letterSpacing: '-0.6px' } : undefined}
       >
         {title}
       </h3>
       {description && (
-        <p className={variant === 'flat' ? 'text-[14px] text-[#6b7280]' : 'text-[15px] text-[#6b7280] leading-6 mb-8'}>
+        <p
+          className={
+            variant === 'flat'
+              ? 'text-[14px] text-[#6b7280]'
+              : 'text-[15px] text-[#6b7280] leading-6 mb-8'
+          }
+        >
           {description}
         </p>
       )}

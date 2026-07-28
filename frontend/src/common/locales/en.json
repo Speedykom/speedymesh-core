@@ -1456,6 +1456,17 @@
     "openFullScreen": "Full Screen Mode",
     "pageSubtitle": "Edit and manage your data pipeline using the Apache Hop visual editor",
     "pipelineEditor": "Pipeline Editor",
+    "queuePosition": "You are #{{position}} in line",
+    "retry": "Try again",
+    "startFailed": "Your workspace could not be started",
+    "starting": {
+      "title": "Your workspace is starting",
+      "stepPrepare": "Preparing workspace",
+      "stepEngine": "Starting the pipeline engine",
+      "stepFinish": "Syncing your files & finishing up",
+      "elapsedLabel": "Elapsed",
+      "note": "The very first start takes a few minutes while your personal environment is prepared. This page updates automatically — no need to reload."
+    },
     "waitingInQueueMessageDescription": "Please wait while we prepare your Hop instance.",
     "waitingInQueueMessageTitle": "Preparing your Hop instance..."
   },
@@ -1628,6 +1639,10 @@
     "tabs": {
       "received": "Received",
       "sent": "Sent"
+    },
+    "searchPlaceholder": {
+      "received": "Search by requester or data product…",
+      "sent": "Search by data product or owner…"
     },
     "table": {
       "requester": "Requester",

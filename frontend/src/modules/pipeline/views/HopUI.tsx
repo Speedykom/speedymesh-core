@@ -8,9 +8,13 @@ import {
   CheckCircle2,
   AlertCircle,
   FileCode2,
+  Hourglass,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useGetHopAvailabilityQuery } from '../hop';
+import {
+  useGetHopAvailabilityQuery,
+  useLazyRetryHopWorkspaceQuery,
+} from '../hop';
 import { useGetPipelineQuery, useUpdatePipelineMutation } from '../pipeline';
 import { toast } from 'react-toastify';
 
@@ -18,6 +22,12 @@ interface HopUIProps {
   name: string;
   embedded?: boolean;
 }
+
+const formatElapsed = (totalSeconds: number) => {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
 
 export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   const { t } = useTranslation();
@@ -33,16 +43,59 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
   } = useGetPipelineQuery(name, {
     refetchOnMountOrArgChange: true,
   });
+  // poll while the workspace is coming up so the page flips to the Hop UI
+  // by itself — the iframe is only mounted once the state is "running"
+  const [pollingInterval, setPollingInterval] = useState(0);
   const {
     data: hopData,
     error,
     isLoading: hopLoading,
-  } = useGetHopAvailabilityQuery();
+    refetch: hopRefetch,
+  } = useGetHopAvailabilityQuery(undefined, { pollingInterval });
+  const [triggerWorkspaceRetry] = useLazyRetryHopWorkspaceQuery();
 
   const [updatePipeline] = useUpdatePipelineMutation();
   const [isValidating, setIsValidating] = useState(false);
 
   const iframeUrl = hopData?.hop_web_ui_url || '';
+
+  // workspace lifecycle: none | starting | queued | running | error
+  // (fallback for a backend without the workspace field: url ⇒ running).
+  // a transient poll error (dev-server reload, brief 502) folds into
+  // "starting" so the page keeps polling and recovers, instead of stranding
+  // the user on a terminal error screen.
+  const workspace = hopData?.workspace;
+  const wsState: string =
+    workspace?.state ?? (iframeUrl ? 'running' : error ? 'starting' : 'none');
+  const queuePosition: number | null = workspace?.queue_position ?? null;
+
+  useEffect(() => {
+    const busy = wsState === 'starting' || wsState === 'queued';
+    setPollingInterval(busy ? 4000 : 0);
+  }, [wsState]);
+
+  // elapsed seconds since the workspace started booting
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (wsState !== 'starting') {
+      setElapsed(0);
+      return;
+    }
+    const startedAt = workspace?.since ? workspace.since * 1000 : Date.now();
+    const tick = () =>
+      setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [wsState, workspace?.since]);
+
+  const handleWorkspaceRetry = async () => {
+    try {
+      await triggerWorkspaceRetry();
+    } finally {
+      hopRefetch();
+    }
+  };
 
   useEffect(() => {
     setIframeLoading(Boolean(iframeUrl));
@@ -77,6 +130,9 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
     setIframeLoading(true);
     try {
       pipelineQueryRefetch?.();
+      // also re-poll the workspace state, so Refresh recovers from a
+      // transient /hop/ failure without a full page reload
+      hopRefetch?.();
     } catch {}
 
     setTimeout(() => {
@@ -308,9 +364,11 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
         </>
       )}
 
-      {/* iframe area */}
+      {/* iframe area — the Hop UI is only mounted once the workspace is
+          actually running, so a booting instance can never leak a raw
+          502/404 page into the app */}
       <div className={isFullscreen ? 'flex-1 relative' : 'relative'}>
-        {iframeUrl ? (
+        {wsState === 'running' && iframeUrl ? (
           <>
             {iframeLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-[14px] z-10">
@@ -337,6 +395,121 @@ export const HopUI = ({ name, embedded = false }: HopUIProps) => {
               title={name}
             />
           </>
+        ) : wsState === 'starting' ? (
+          /* workspace is booting — honest progress instead of a dead spinner */
+          <div
+            className={
+              isFullscreen
+                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb] gap-4'
+                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+            }
+            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
+          >
+            <div className="relative w-16 h-16">
+              <div className="absolute inset-0 border-4 border-[#e0f2f1] rounded-full" />
+              <div className="absolute inset-0 border-4 border-[#56a09a] border-t-transparent rounded-full animate-spin" />
+            </div>
+            <p className="text-[16px] font-medium text-[#111827]">
+              {t('hop.starting.title')}
+            </p>
+            <div className="flex flex-col gap-2">
+              {[
+                t('hop.starting.stepPrepare'),
+                t('hop.starting.stepEngine'),
+                t('hop.starting.stepFinish'),
+              ].map((label, idx) => {
+                const activeStep = elapsed < 20 ? 0 : elapsed < 75 ? 1 : 2;
+                const done = idx < activeStep;
+                const active = idx === activeStep;
+                return (
+                  <div key={label} className="flex items-center gap-2">
+                    {done ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#56a09a]" />
+                    ) : (
+                      <div
+                        className={`w-4 h-4 rounded-full border-2 ${
+                          active
+                            ? 'border-[#56a09a] animate-pulse'
+                            : 'border-[#d1d5db]'
+                        }`}
+                      />
+                    )}
+                    <span
+                      className={`text-[13px] ${
+                        active
+                          ? 'text-[#111827] font-medium'
+                          : done
+                            ? 'text-[#56a09a]'
+                            : 'text-[#9ca3af]'
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-[13px] text-[#6b7280]">
+              {t('hop.starting.elapsedLabel')}: {formatElapsed(elapsed)}
+            </p>
+            <p className="text-[13px] text-[#9ca3af] max-w-md text-center px-6">
+              {t('hop.starting.note')}
+            </p>
+          </div>
+        ) : wsState === 'queued' ? (
+          /* all workspace slots are busy — show the position, update live */
+          <div
+            className={
+              isFullscreen
+                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb] gap-4'
+                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+            }
+            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
+          >
+            <div className="w-12 h-12 bg-[#e0f2f1] rounded-full flex items-center justify-center">
+              <Hourglass className="w-6 h-6 text-[#56a09a]" />
+            </div>
+            <p className="text-[16px] font-medium text-[#111827]">
+              {t('hop.waitingInQueueMessageTitle')}
+            </p>
+            <p className="text-[13px] text-[#6b7280] max-w-md text-center px-6">
+              {t('hop.waitingInQueueMessageDescription')}
+            </p>
+            {queuePosition ? (
+              <p className="text-[14px] font-medium text-[#56a09a]">
+                {t('hop.queuePosition', { position: queuePosition })}
+              </p>
+            ) : null}
+          </div>
+        ) : wsState === 'error' ? (
+          /* provisioning failed — say so and offer a retry */
+          <div
+            className={
+              isFullscreen
+                ? 'flex flex-col items-center justify-center w-full h-full bg-[#f9fafb] gap-4'
+                : 'flex flex-col items-center justify-center w-full bg-[#f9fafb] border-2 border-dashed border-[#d1d5db] rounded-[14px] gap-4'
+            }
+            style={isFullscreen ? undefined : { height: 'calc(100vh - 220px)' }}
+          >
+            <div className="w-12 h-12 bg-[#fee2e2] rounded-full flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-[#ef4444]" />
+            </div>
+            <p className="text-[14px] font-medium text-[#374151]">
+              {t('hop.startFailed')}
+            </p>
+            {workspace?.message ? (
+              <p className="text-[13px] text-[#6b7280] max-w-md text-center px-6">
+                {workspace.message}
+              </p>
+            ) : null}
+            <button
+              onClick={handleWorkspaceRetry}
+              className="flex items-center gap-2 h-[40px] px-5 rounded-[10px] bg-[#56a09a] hover:bg-[#4a908a] text-[14px] text-white transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              {t('hop.retry')}
+            </button>
+          </div>
         ) : (
           <div
             className={

@@ -190,25 +190,49 @@ def TooManyRequestsWatcher(get_response):
     # Observability only. 429 is now an expected application response — the API
     # rate limits (SPEED-659) deliberately return it — so a burst of 429s must
     # NOT kill the process: doing so let any client that trips a throttle force a
-    # backend restart loop. We record the burst as a rate-limited warning; if we
+    # backend restart loop. We record approach / high-rate warnings only; if we
     # ever want restart-on-overload it must key off health/memory metrics, not
     # client-visible 429 responses.
-    error_log = deque(maxlen=64)
-    last_warned = [0.0]
+    threshold = max(1, int(getattr(settings, "TOO_MANY_REQUESTS_WARN_THRESHOLD", 10)))
+    window = float(getattr(settings, "TOO_MANY_REQUESTS_WARN_WINDOW_SECONDS", 30))
+    cooldown = float(getattr(settings, "TOO_MANY_REQUESTS_WARN_COOLDOWN_SECONDS", 30))
+    ratio = float(getattr(settings, "TOO_MANY_REQUESTS_APPROACH_RATIO", 0.7))
+    approach_at = max(1, int(threshold * ratio))
+
+    error_log = deque(maxlen=256)
+    last_approach_warned = [0.0]
+    last_threshold_warned = [0.0]
 
     def handle_429(response):
-        if response.status_code == 429:
-            now = time.time()
-            error_log.append(now)
-            recent = [t for t in error_log if now - t < 30]
-            # at most one warning every 30s so the log itself can't be flooded
-            if len(recent) >= 10 and now - last_warned[0] >= 30:
-                last_warned[0] = now
-                logger.warning(
-                    "High 429 rate: %d throttled responses in the last 30s "
-                    "(clients exceeding rate limits).", len(recent),
-                )
+        if response.status_code != 429:
+            return
 
+        now = time.time()
+        
+        # Purge timestamps older than the window from the left (oldest) side
+        while error_log and now - error_log[0] > window:
+            error_log.popleft()
+            
+        error_log.append(now)
+        count = len(error_log)
+
+        # Prefer the stronger signal when both apply; cooldown per level so a
+        # sustained burst cannot flood the log.
+        if count >= threshold and now - last_threshold_warned[0] >= cooldown:
+            last_threshold_warned[0] = now
+            logger.warning(
+                "High 429 rate: %d throttled responses in the last %.0fs "
+                "(threshold=%d; clients exceeding rate limits).",
+                count, window, threshold,
+            )
+        elif count >= approach_at and now - last_approach_warned[0] >= cooldown:
+            last_approach_warned[0] = now
+            logger.warning(
+                "429 rate approaching threshold: %d throttled responses in the "
+                "last %.0fs (approach=%d, threshold=%d).",
+                count, window, approach_at, threshold,
+            )
+            
     async def async_middleware(request):
         response = await get_response(request)
         handle_429(response)

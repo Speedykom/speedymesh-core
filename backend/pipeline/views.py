@@ -18,7 +18,6 @@ from drf_yasg.utils import swagger_auto_schema
 from minio.commonconfig import REPLACE, CopySource
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -103,7 +102,6 @@ class EditAccessProcess:
 
 
 class PipelineListView(APIView):
-    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "POST": "pipeline:add",
         "GET": "pipeline:read",
@@ -603,7 +601,6 @@ class PipelineCheckNameView(APIView):
 
 
 class PipelineDetailView(APIView):
-    permission_classes = [IsAuthenticated, DenySuperAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "PUT": "pipeline:update",
@@ -822,7 +819,6 @@ class PipelineDetailView(APIView):
 
 
 class PipelineDownloadView(APIView):
-    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
     }
@@ -864,7 +860,6 @@ class PipelineDownloadView(APIView):
 
 
 class PipelineUploadView(APIView):
-    permission_classes = [DenySuperAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -972,7 +967,6 @@ class PipelineUploadView(APIView):
 
 
 class PipelineUploadExternalFilesView(APIView):
-    permission_classes = [DenySuperAdmin]
     parser_classes = (MultiPartParser,)
     keycloak_scopes = {
         "POST": "pipeline:add",
@@ -1109,7 +1103,6 @@ class PipelineUploadExternalFilesView(APIView):
 
 
 class PipelineDeleteView(APIView):
-    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "DELETE": "pipeline:delete",
     }
@@ -1300,7 +1293,6 @@ class PipelineDeleteView(APIView):
 
 
 class TemplateView(APIView):
-    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "pipeline:read",
         "POST": "pipeline:add",
@@ -1387,7 +1379,6 @@ class TemplateView(APIView):
 
 
 class DHIS2View(APIView):
-    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "POST": "pipeline:read",
     }

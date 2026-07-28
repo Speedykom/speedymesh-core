@@ -21,7 +21,7 @@ from drf_yasg.utils import swagger_auto_schema
 from minio.error import S3Error
 from rest_framework import status
 from rest_framework.decorators import action, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ViewSet
@@ -217,8 +217,6 @@ class DataProductViewSet(ViewSet):
     """
     ViewSet for managing DataProduct objects in DB.
     """
-    permission_classes = [DenySuperAdmin]
-
     keycloak_scopes = {
         "GET": "data-product:read",
         "POST": "data-product:add",
@@ -1814,8 +1812,7 @@ class DataProductTokenViewSet(ViewSet):
     def get_permissions(self):
         if self.action == "download":
             return [AllowAny()]
-        return [IsAuthenticated(), DenySuperAdmin()]
-
+        return []
 
     def read_parquet_from_minio(self, dp_owner_id, dp_name):
         "read the Parquet file associated with the data product id"

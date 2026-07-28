@@ -4,7 +4,6 @@ from django.http import JsonResponse
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -22,7 +21,11 @@ from utils.policy_team_manager import can_remove_from_group
 
 # Create your views here.
 class TeamsView(APIView):
-    permission_classes = [IsAuthenticated, DenySuperAdmin]
+    # NOTE: team:read/add/update/remove are also granted via the "Organization
+    # Management" Keycloak permission, which is (intentionally) super_admin_policy
+    # only — so removing super_admin_policy from "Team Management" alone does not
+    # isolate super admins here. DenySuperAdmin stays until that overlap is resolved.
+    permission_classes = [DenySuperAdmin]
     keycloak_scopes = {"GET": "team:read", "POST": "team:add", "PUT": "team:add", "DELETE": "team:remove"}
 
 
@@ -566,6 +569,8 @@ class TeamMemberManagement(APIView):
 
 
 class TeamUsers(APIView):
+    # NOTE: see TeamsView — team:read is also granted via "Organization Management"
+    # (super_admin_policy only), so DenySuperAdmin is still required here.
     permission_classes = [DenySuperAdmin]
     keycloak_scopes = {
         "GET": "team:read",  # get free team admins

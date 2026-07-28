@@ -1456,6 +1456,17 @@
     "openFullScreen": "Mode plein écran",
     "pageSubtitle": "Modifiez et gérez votre pipeline de données avec l'éditeur visuel Apache Hop",
     "pipelineEditor": "Éditeur de pipeline",
+    "queuePosition": "Vous êtes n°{{position}} dans la file",
+    "retry": "Réessayer",
+    "startFailed": "Votre espace de travail n'a pas pu démarrer",
+    "starting": {
+      "title": "Votre espace de travail démarre",
+      "stepPrepare": "Préparation de l'espace de travail",
+      "stepEngine": "Démarrage du moteur de pipelines",
+      "stepFinish": "Synchronisation de vos fichiers et finalisation",
+      "elapsedLabel": "Temps écoulé",
+      "note": "Le tout premier démarrage prend quelques minutes pendant la préparation de votre environnement personnel. Cette page se met à jour automatiquement — inutile de recharger."
+    },
     "waitingInQueueMessageDescription": "Veuillez patienter pendant que nous préparons votre instance Hop.",
     "waitingInQueueMessageTitle": "Préparation de votre instance Hop..."
   },

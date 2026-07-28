@@ -1,4 +1,4 @@
-import { Eye, Database, Check, MousePointerClick, Trash2 } from 'lucide-react';
+import { Eye, Check, MousePointerClick, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 
@@ -16,16 +16,15 @@ interface ProductCardProps {
   disabled?: boolean;
   dagStatus?: string;
   onDelete?: () => void;
-  isLightweight?: boolean;
 }
 
 const STATUS_STYLES: Record<string, { bg: string; text: string }> = {
   success: { bg: 'bg-[#dcfce7]', text: 'text-[#166534]' },
   running: { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
-  queued:  { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
+  queued: { bg: 'bg-[#fef9c2]', text: 'text-[#854d0e]' },
   pending: { bg: 'bg-[#f3f4f6]', text: 'text-[#6b7280]' },
-  failed:  { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
-  error:   { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
+  failed: { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
+  error: { bg: 'bg-[#fee2e2]', text: 'text-[#991b1b]' },
   unknown: { bg: 'bg-[#f3f4f6]', text: 'text-[#6b7280]' },
 };
 
@@ -43,7 +42,6 @@ export default function ProductCard({
   disabled = false,
   dagStatus,
   onDelete,
-  isLightweight = false,
 }: ProductCardProps) {
   const { t } = useTranslation();
 
@@ -60,9 +58,11 @@ export default function ProductCard({
   return (
     <div
       className={`pipeline-card rounded-[8px] flex flex-col relative transition-all duration-150
-        ${isSelected
-          ? 'bg-[#f8fffe] border-2 border-[#56a09a] shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
-          : 'bg-white border border-[#EBE6E8]'}
+        ${
+          isSelected
+            ? 'bg-[#f8fffe] border-2 border-[#56a09a] shadow-[0_0_0_4px_rgba(86,160,154,0.22)]'
+            : 'bg-white border border-[#EBE6E8]'
+        }
         ${disabled ? 'opacity-60' : ''}
         ${selectable ? 'cursor-pointer' : ''}
       `}
@@ -100,7 +100,9 @@ export default function ProductCard({
             <span className="font-bold text-[#0B0B0B]">
               {t('dataProduct.list.consumers')}
             </span>{' '}
-            <span className="text-[#717171]">{disabled ? '···' : noConsumer}</span>
+            <span className="text-[#717171]">
+              {disabled ? '···' : noConsumer}
+            </span>
           </p>
           <p className="text-[14px] leading-5">
             <span className="font-bold text-[#0B0B0B]">
@@ -136,20 +138,25 @@ export default function ProductCard({
         {selectable ? (
           <div
             className={`flex-1 h-10 rounded-[6px] flex items-center justify-center gap-2 text-[13px] font-semibold border-2 transition-all duration-150
-              ${isSelected
-                ? 'bg-[#56a09a] text-white border-[#56a09a]'
-                : 'bg-[#eff6f5] text-[#56a09a] border-[#56a09a] hover:bg-[#dff4f2]'
+              ${
+                isSelected
+                  ? 'bg-[#56a09a] text-white border-[#56a09a]'
+                  : 'bg-[#eff6f5] text-[#56a09a] border-[#56a09a] hover:bg-[#dff4f2]'
               }`}
           >
             {isSelected ? (
               <>
                 <Check className="w-4 h-4" strokeWidth={2.5} />
-                {t('dataProduct.list.selectedLabel', { defaultValue: 'Selected' })}
+                {t('dataProduct.list.selectedLabel', {
+                  defaultValue: 'Selected',
+                })}
               </>
             ) : (
               <>
                 <MousePointerClick className="w-4 h-4" />
-                {t('dataProduct.list.clickToSelect', { defaultValue: 'Click to select' })}
+                {t('dataProduct.list.clickToSelect', {
+                  defaultValue: 'Click to select',
+                })}
               </>
             )}
           </div>

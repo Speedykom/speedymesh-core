@@ -1,12 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDom from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  TextInput,
-  DatePicker,
-  Select,
-  SelectItem,
-} from '@tremor/react';
+import { TextInput, DatePicker, Select, SelectItem } from '@tremor/react';
 import {
   ChevronRight,
   ChevronLeft,
@@ -22,7 +17,6 @@ import {
   X,
   ClipboardList,
   Loader2,
-  Users,
   Tag as TagIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -89,12 +83,14 @@ const STEP_META = [
   {
     icon: Lock,
     title: 'Access & Organization',
-    subtitle: 'Define who can access this product and which domain it belongs to.',
+    subtitle:
+      'Define who can access this product and which domain it belongs to.',
   },
   {
     icon: Search,
     title: 'Data Contract',
-    subtitle: 'Link this product to a data contract that defines its structure and quality standards.',
+    subtitle:
+      'Link this product to a data contract that defines its structure and quality standards.',
   },
   {
     icon: ClipboardList,
@@ -117,7 +113,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // Data queries
   const { data: tagsData, isLoading: isTagsLoading } = useGetTagsQuery();
   const tags = tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
-  const { data: domains, isLoading: isDomainsLoading, error: domainsError } = useListDomainsQuery();
+  const {
+    data: domains,
+    isLoading: isDomainsLoading,
+    error: domainsError,
+  } = useListDomainsQuery();
   const { data: teamsList } = useGetCurrentUserTeamsQuery();
 
   // Mutations
@@ -136,10 +136,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   // Contract search state (step 4)
   const [contractSearch, setContractSearch] = useState('');
-  const { data: contractsData, isLoading: isContractsLoading } = useListDataContractsQuery({
-    searchName: contractSearch,
-    active: true,
-  });
+  const { data: contractsData, isLoading: isContractsLoading } =
+    useListDataContractsQuery({
+      searchName: contractSearch,
+      active: true,
+    });
   const [selectedContractId, setSelectedContractId] = useState<string>('');
   const [selectedContractName, setSelectedContractName] = useState<string>('');
 
@@ -163,9 +164,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const [nameError, setNameError] = useState('');
   const [debouncedName] = useDebounce(formData.name, 400);
 
-  const { data: nameCheck, isFetching: isCheckingName } = useCheckDataProductNameQuery(debouncedName, {
-    skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
-  });
+  const { data: nameCheck, isFetching: isCheckingName } =
+    useCheckDataProductNameQuery(debouncedName, {
+      skip: !debouncedName || !permittedCharactersRegex.test(debouncedName),
+    });
 
   // Tag combobox state
   const [tagSearch, setTagSearch] = useState('');
@@ -183,7 +185,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   }, [currentStep]);
 
   useEffect(() => {
-    if (!formData.name) { setNameError(''); return; }
+    if (!formData.name) {
+      setNameError('');
+      return;
+    }
     if (!permittedCharactersRegex.test(formData.name)) {
       setNameError(t('errors.invalidDataProductName'));
       return;
@@ -198,7 +203,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   // Close tag dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (tagDropdownRef.current && !tagDropdownRef.current.contains(e.target as Node)) {
+      if (
+        tagDropdownRef.current &&
+        !tagDropdownRef.current.contains(e.target as Node)
+      ) {
         setTagDropdownOpen(false);
       }
     };
@@ -238,10 +246,19 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   const handleInputChange = (key: keyof typeof formData, value: any) => {
     if (key === 'teamData') {
-      const selectedTeam = teamsList?.teams?.find((team) => team.id === value.id);
-      setFormData((prev) => ({ ...prev, teamData: value, organization: selectedTeam?.organization || '' }));
+      const selectedTeam = teamsList?.teams?.find(
+        (team) => team.id === value.id
+      );
+      setFormData((prev) => ({
+        ...prev,
+        teamData: value,
+        organization: selectedTeam?.organization || '',
+      }));
     } else if (key === 'description') {
-      setFormData((prev) => ({ ...prev, description: { ...prev.description, ...value } }));
+      setFormData((prev) => ({
+        ...prev,
+        description: { ...prev.description, ...value },
+      }));
     } else {
       setFormData((prev) => ({ ...prev, [key]: value }));
     }
@@ -256,7 +273,10 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   };
 
   const handleTagRemove = (id: string) => {
-    handleInputChange('tags', formData.tags.filter((t) => t !== id));
+    handleInputChange(
+      'tags',
+      formData.tags.filter((t) => t !== id)
+    );
   };
 
   const handleTagCreate = async () => {
@@ -286,7 +306,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           permittedCharactersRegex.test(formData.name) &&
           !nameError &&
           !isCheckingName &&
-          !!(formData.description.purpose || formData.description.limitations || formData.description.usage)
+          !!(
+            formData.description.purpose ||
+            formData.description.limitations ||
+            formData.description.usage
+          )
         );
       case 1:
         return !!formData.scheduleDate && !!formData.scheduleInterval;
@@ -310,10 +334,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
   const isLastStep = currentStep === TOTAL_STEPS - 1;
 
   const prevStep = () => setCurrentStep((prev) => Math.max(0, prev - 1));
-  const nextStep = () => setCurrentStep((prev) => Math.min(TOTAL_STEPS - 1, prev + 1));
+  const nextStep = () =>
+    setCurrentStep((prev) => Math.min(TOTAL_STEPS - 1, prev + 1));
 
   const handleSubmit = async () => {
-    if (!permittedCharactersRegex.test(formData.name) || (nameCheck && !nameCheck.valid)) {
+    if (
+      !permittedCharactersRegex.test(formData.name) ||
+      (nameCheck && !nameCheck.valid)
+    ) {
       toast.error(t('errors.invalidDataProductName'));
       return;
     }
@@ -323,7 +351,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
     }
 
     try {
-      const teamPayload: Team = { id: formData.teamData.id, name: formData.teamData.name, members: [] };
+      const teamPayload: Team = {
+        id: formData.teamData.id,
+        name: formData.teamData.name,
+        members: [],
+      };
       const newDataProduct: DataProductCreateUpdateRequest = {
         name: formData.name,
         description: formData.description,
@@ -341,7 +373,7 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
         enable_preview: formData.enable_preview,
       };
 
-      const dpResult = await createDataProduct(newDataProduct).unwrap();
+      await createDataProduct(newDataProduct).unwrap();
 
       try {
         await createProcess({
@@ -350,29 +382,43 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           pipeline: formData.data_pipeline,
           schedule_interval: formData.scheduleInterval,
           description: formData.description,
-          date: formData.scheduleDate?.toISOString().split('T')[0] ?? new Date().toISOString().split('T')[0],
+          date:
+            formData.scheduleDate?.toISOString().split('T')[0] ??
+            new Date().toISOString().split('T')[0],
         }).unwrap();
       } catch (procErr: any) {
         toast.error(
-          procErr?.data?.message || procErr?.data?.detail || procErr?.message ||
-          t('addLightweightProduct.errors.processError'),
+          procErr?.data?.message ||
+            procErr?.data?.detail ||
+            procErr?.message ||
+            t('addLightweightProduct.errors.processError'),
           { position: 'top-right', autoClose: 5000 }
         );
         return;
       }
 
-      toast.success(t('dataProduct.add.success'), { position: 'top-right', autoClose: 5000 });
+      toast.success(t('dataProduct.add.success'), {
+        position: 'top-right',
+        autoClose: 5000,
+      });
       if (onCreationSuccess) onCreationSuccess();
       handleOnClose();
       dispatch(dataProductApi.endpoints.listDataProducts.initiate({ page: 1 }));
-      (dispatch as any)(userApi.endpoints.getUserRoles.initiate(undefined, { forceRefetch: true }));
+      (dispatch as any)(
+        userApi.endpoints.getUserRoles.initiate(undefined, {
+          forceRefetch: true,
+        })
+      );
     } catch (error: any) {
       if (error.status === 409) {
         setNameError(t('errors.nameExists'));
         toast.error(t('errors.nameExists'));
       } else {
         toast.error(
-          error?.data?.message || error?.data?.detail || error?.message || t('dataProduct.add.error'),
+          error?.data?.message ||
+            error?.data?.detail ||
+            error?.message ||
+            t('dataProduct.add.error'),
           { position: 'top-right', autoClose: 5000 }
         );
       }
@@ -381,9 +427,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
 
   if (!isOpen) return null;
 
-  const domainName = domains?.find((d: Domain) => d.id === formData.domain)?.name;
-  const tagNames = formData.tags.map((id) => tags.find((t: Tag) => t.id === id)?.name).filter(Boolean).join(', ');
-  const { icon: StepIcon, title: stepTitle, subtitle: stepSubtitle } = STEP_META[currentStep];
+  const domainName = domains?.find(
+    (d: Domain) => d.id === formData.domain
+  )?.name;
+  const tagNames = formData.tags
+    .map((id) => tags.find((t: Tag) => t.id === id)?.name)
+    .filter(Boolean)
+    .join(', ');
+  const {
+    icon: StepIcon,
+    title: stepTitle,
+    subtitle: stepSubtitle,
+  } = STEP_META[currentStep];
 
   return ReactDom.createPortal(
     <div
@@ -422,7 +477,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
             {STEP_LABELS.map((label, index) => {
               const isActive = index === currentStep;
               const wasVisited = visitedSteps.has(index);
-              const isCompleted = index < currentStep || (wasVisited && isStepValid(index));
+              const isCompleted =
+                index < currentStep || (wasVisited && isStepValid(index));
               const isClickable = isCompleted && !isActive;
 
               return (
@@ -499,8 +555,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   <StepIcon className="w-[18px] h-[18px] text-[#56A09A]" />
                 </div>
                 <div>
-                  <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">{stepTitle}</p>
-                  <p className="text-[12px] text-[#717171] leading-4 mt-0.5">{stepSubtitle}</p>
+                  <p className="text-[14px] font-semibold text-[#0B0B0B] leading-5">
+                    {stepTitle}
+                  </p>
+                  <p className="text-[12px] text-[#717171] leading-4 mt-0.5">
+                    {stepSubtitle}
+                  </p>
                 </div>
               </div>
 
@@ -510,7 +570,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   {/* Name */}
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.name')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.name')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <TextInput
                       value={formData.name}
@@ -519,33 +580,48 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         handleInputChange('name', e.target.value);
                         setNameError('');
                       }}
-                      error={!!(nameError)}
+                      error={!!nameError}
                     />
-                    <p className="text-[12px] text-[#717171]">This will be the main title for your data product</p>
-                    {nameError && <p className="text-red-500 text-[12px]">{nameError}</p>}
+                    <p className="text-[12px] text-[#717171]">
+                      This will be the main title for your data product
+                    </p>
+                    {nameError && (
+                      <p className="text-red-500 text-[12px]">{nameError}</p>
+                    )}
                   </div>
 
                   {/* Description */}
                   <div className="space-y-4 pt-1">
                     <p className="text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.description')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.description')}{' '}
+                      <span className="text-red-500">*</span>
                     </p>
                     {(
                       [
                         {
                           key: 'purpose' as const,
-                          label: t('dataContract.addDataContract.labels.purpose'),
-                          placeholder: t('dataProduct.add.descriptionPurposePlaceholder'),
+                          label: t(
+                            'dataContract.addDataContract.labels.purpose'
+                          ),
+                          placeholder: t(
+                            'dataProduct.add.descriptionPurposePlaceholder'
+                          ),
                         },
                         {
                           key: 'limitations' as const,
-                          label: t('dataContract.addDataContract.labels.limitations'),
-                          placeholder: t('dataProduct.add.descriptionLimitationsPlaceholder'),
+                          label: t(
+                            'dataContract.addDataContract.labels.limitations'
+                          ),
+                          placeholder: t(
+                            'dataProduct.add.descriptionLimitationsPlaceholder'
+                          ),
                         },
                         {
                           key: 'usage' as const,
                           label: t('dataContract.addDataContract.labels.usage'),
-                          placeholder: t('dataProduct.add.descriptionUsagePlaceholder'),
+                          placeholder: t(
+                            'dataProduct.add.descriptionUsagePlaceholder'
+                          ),
                         },
                       ] as const
                     ).map((field) => (
@@ -555,7 +631,11 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         </label>
                         <textarea
                           value={formData.description[field.key]}
-                          onChange={(e) => handleInputChange('description', { [field.key]: e.target.value })}
+                          onChange={(e) =>
+                            handleInputChange('description', {
+                              [field.key]: e.target.value,
+                            })
+                          }
                           placeholder={field.placeholder}
                           rows={3}
                           className="w-full px-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#0B0B0B]/30 focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors resize-none bg-white"
@@ -571,34 +651,56 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-5" data-testid="dp-step-schedule">
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.scheduleDate')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.scheduleDate')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <DatePicker
                       minDate={new Date()}
                       value={formData.scheduleDate}
-                      onValueChange={(date) => handleInputChange('scheduleDate', date)}
+                      onValueChange={(date) =>
+                        handleInputChange('scheduleDate', date)
+                      }
                       placeholder={t('createProduct.placeholderAddDate')}
                     />
-                    <p className="text-[12px] text-[#717171]">When should the first execution occur?</p>
+                    <p className="text-[12px] text-[#717171]">
+                      When should the first execution occur?
+                    </p>
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.scheduleInterval')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.scheduleInterval')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <Select
                       placeholder="Select how often to run"
                       value={formData.scheduleInterval}
-                      onValueChange={(value) => handleInputChange('scheduleInterval', value)}
+                      onValueChange={(value) =>
+                        handleInputChange('scheduleInterval', value)
+                      }
                     >
-                      <SelectItem value="@once">{t('schedule_intervals.once')}</SelectItem>
-                      <SelectItem value="@hourly">{t('schedule_intervals.hourly')}</SelectItem>
-                      <SelectItem value="@daily">{t('schedule_intervals.daily')}</SelectItem>
-                      <SelectItem value="@weekly">{t('schedule_intervals.weekly')}</SelectItem>
-                      <SelectItem value="@monthly">{t('schedule_intervals.monthly')}</SelectItem>
-                      <SelectItem value="@yearly">{t('schedule_intervals.yearly')}</SelectItem>
+                      <SelectItem value="@once">
+                        {t('schedule_intervals.once')}
+                      </SelectItem>
+                      <SelectItem value="@hourly">
+                        {t('schedule_intervals.hourly')}
+                      </SelectItem>
+                      <SelectItem value="@daily">
+                        {t('schedule_intervals.daily')}
+                      </SelectItem>
+                      <SelectItem value="@weekly">
+                        {t('schedule_intervals.weekly')}
+                      </SelectItem>
+                      <SelectItem value="@monthly">
+                        {t('schedule_intervals.monthly')}
+                      </SelectItem>
+                      <SelectItem value="@yearly">
+                        {t('schedule_intervals.yearly')}
+                      </SelectItem>
                     </Select>
-                    <p className="text-[12px] text-[#717171]">How frequently should this be updated?</p>
+                    <p className="text-[12px] text-[#717171]">
+                      How frequently should this be updated?
+                    </p>
                   </div>
                 </div>
               )}
@@ -608,7 +710,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-5" data-testid="dp-step-pipeline">
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.inputData')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.inputData')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
@@ -620,17 +723,23 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors"
                       />
                     </div>
-                    <p className="text-[12px] text-[#717171]">Choose the data source for this product</p>
+                    <p className="text-[12px] text-[#717171]">
+                      Choose the data source for this product
+                    </p>
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-[13px] font-medium text-[#0B0B0B]">Available Pipelines</p>
+                    <p className="text-[13px] font-medium text-[#0B0B0B]">
+                      Available Pipelines
+                    </p>
                     <div className="space-y-2 max-h-72 overflow-y-auto">
                       {(() => {
                         const available = (pipelineList?.data ?? []).filter(
                           (p) =>
                             p.check_status === 'success' &&
-                            p.name.toLowerCase().includes(pipelineSearch.toLowerCase())
+                            p.name
+                              .toLowerCase()
+                              .includes(pipelineSearch.toLowerCase())
                         );
                         if (!available.length)
                           return (
@@ -639,12 +748,18 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                             </p>
                           );
                         return available.map((pipeline) => {
-                          const isSelected = formData.data_pipeline === pipeline.name;
+                          const isSelected =
+                            formData.data_pipeline === pipeline.name;
                           return (
                             <button
                               key={pipeline.name}
                               type="button"
-                              onClick={() => handleInputChange('data_pipeline', pipeline.name)}
+                              onClick={() =>
+                                handleInputChange(
+                                  'data_pipeline',
+                                  pipeline.name
+                                )
+                              }
                               className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
                                 isSelected
                                   ? 'border-[#56A09A] bg-[#56A09A]/5'
@@ -653,15 +768,21 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div>
-                                  <p className={`text-[13px] font-medium ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}>
+                                  <p
+                                    className={`text-[13px] font-medium ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                                  >
                                     {pipeline.name}
                                   </p>
                                   <p className="text-[12px] text-[#717171] mt-0.5">
                                     Status:{' '}
-                                    <span className="text-[#56A09A] font-medium">Available</span>
+                                    <span className="text-[#56A09A] font-medium">
+                                      Available
+                                    </span>
                                   </p>
                                 </div>
-                                {isSelected && <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />}
+                                {isSelected && (
+                                  <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
+                                )}
                               </div>
                             </button>
                           );
@@ -678,42 +799,65 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   {/* Access Type */}
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.accessType')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.accessType')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <Select
                       value={formData.access_type}
                       onValueChange={(value) => {
                         handleInputChange('access_type', value);
-                        if (value !== 'public') handleInputChange('enable_preview', false);
+                        if (value !== 'public')
+                          handleInputChange('enable_preview', false);
                       }}
                       placeholder="Select access level"
                     >
                       <SelectItem value="public">
-                        <div className="flex items-center gap-2"><Globe className="w-4 h-4" /><span>{t('accessType.public')}</span></div>
+                        <div className="flex items-center gap-2">
+                          <Globe className="w-4 h-4" />
+                          <span>{t('accessType.public')}</span>
+                        </div>
                       </SelectItem>
                       <SelectItem value="private">
-                        <div className="flex items-center gap-2"><Lock className="w-4 h-4" /><span>{t('accessType.private')}</span></div>
+                        <div className="flex items-center gap-2">
+                          <Lock className="w-4 h-4" />
+                          <span>{t('accessType.private')}</span>
+                        </div>
                       </SelectItem>
                       <SelectItem value="teamonly">
-                        <div className="flex items-center gap-2"><Shield className="w-4 h-4" /><span>{t('accessType.teamOnly')}</span></div>
+                        <div className="flex items-center gap-2">
+                          <Shield className="w-4 h-4" />
+                          <span>{t('accessType.teamOnly')}</span>
+                        </div>
                       </SelectItem>
                     </Select>
-                    <p className="text-[12px] text-[#717171]">Who should have access to this product?</p>
+                    <p className="text-[12px] text-[#717171]">
+                      Who should have access to this product?
+                    </p>
                   </div>
 
                   {/* Enable Preview (public only) */}
                   {formData.access_type === 'public' && (
-                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
                       <label className="flex items-center justify-between p-3 border border-[#EBE6E8] rounded-[8px] cursor-pointer hover:bg-gray-50">
                         <div className="flex items-center gap-2">
                           <Shield className="w-4 h-4 text-[#56A09A]" />
-                          <span className="text-[13px] font-medium text-[#0B0B0B]">{t('addDataProduct.enablePreview')}</span>
+                          <span className="text-[13px] font-medium text-[#0B0B0B]">
+                            {t('addDataProduct.enablePreview')}
+                          </span>
                         </div>
                         <input
                           type="checkbox"
                           aria-label={t('addDataProduct.enablePreview')}
                           checked={formData.enable_preview}
-                          onChange={(e) => handleInputChange('enable_preview', e.target.checked)}
+                          onChange={(e) =>
+                            handleInputChange(
+                              'enable_preview',
+                              e.target.checked
+                            )
+                          }
                           className="w-4 h-4 accent-[#56A09A]"
                         />
                       </label>
@@ -723,30 +867,42 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   {/* Domain */}
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.domain')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.domain')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     {isDomainsLoading ? (
-                      <p className="text-[13px] text-[#717171]">{t('common.loading')}</p>
+                      <p className="text-[13px] text-[#717171]">
+                        {t('common.loading')}
+                      </p>
                     ) : domainsError ? (
-                      <p className="text-[13px] text-red-500">{t('dataProduct.add.failedToLoadDomains')}</p>
+                      <p className="text-[13px] text-red-500">
+                        {t('dataProduct.add.failedToLoadDomains')}
+                      </p>
                     ) : (
                       <Select
                         value={formData.domain}
-                        onValueChange={(value) => handleInputChange('domain', value)}
+                        onValueChange={(value) =>
+                          handleInputChange('domain', value)
+                        }
                         placeholder="Select domain"
                       >
                         {domains?.map((domain: Domain) => (
-                          <SelectItem key={domain.id} value={domain.id}>{domain.name}</SelectItem>
+                          <SelectItem key={domain.id} value={domain.id}>
+                            {domain.name}
+                          </SelectItem>
                         ))}
                       </Select>
                     )}
-                    <p className="text-[12px] text-[#717171]">Which business domain does this belong to?</p>
+                    <p className="text-[12px] text-[#717171]">
+                      Which business domain does this belong to?
+                    </p>
                   </div>
 
                   {/* Tags combobox */}
                   <div className="space-y-2">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      {t('dataProduct.add.tags')} <span className="text-red-500">*</span>
+                      {t('dataProduct.add.tags')}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
 
                     {/* Selected tag pills */}
@@ -782,18 +938,30 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         <input
                           type="text"
                           value={tagSearch}
-                          onChange={(e) => { setTagSearch(e.target.value); setTagDropdownOpen(true); }}
+                          onChange={(e) => {
+                            setTagSearch(e.target.value);
+                            setTagDropdownOpen(true);
+                          }}
                           onFocus={() => setTagDropdownOpen(true)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
-                              const exact = tags.find((t: Tag) => t.name.toLowerCase() === tagSearch.toLowerCase() && !formData.tags.includes(t.id));
+                              const exact = tags.find(
+                                (t: Tag) =>
+                                  t.name.toLowerCase() ===
+                                    tagSearch.toLowerCase() &&
+                                  !formData.tags.includes(t.id)
+                              );
                               if (exact) handleTagSelect(exact.id);
                               else if (tagSearch.trim()) handleTagCreate();
                             }
                             if (e.key === 'Escape') setTagDropdownOpen(false);
                           }}
-                          placeholder={isTagsLoading ? t('common.loading') : 'Search or create tags…'}
+                          placeholder={
+                            isTagsLoading
+                              ? t('common.loading')
+                              : 'Search or create tags…'
+                          }
                           disabled={isTagsLoading}
                           className="w-full pl-9 pr-3 py-2 border border-[#EBE6E8] rounded-[8px] text-[13px] text-[#0B0B0B] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56A09A]/20 focus:border-[#56A09A] transition-colors bg-white disabled:opacity-50"
                         />
@@ -804,11 +972,14 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                           {(() => {
                             const filtered = tags.filter(
                               (t: Tag) =>
-                                t.name.toLowerCase().includes(tagSearch.toLowerCase()) &&
+                                t.name
+                                  .toLowerCase()
+                                  .includes(tagSearch.toLowerCase()) &&
                                 !formData.tags.includes(t.id)
                             );
                             const hasExactMatch = tags.some(
-                              (t: Tag) => t.name.toLowerCase() === tagSearch.toLowerCase()
+                              (t: Tag) =>
+                                t.name.toLowerCase() === tagSearch.toLowerCase()
                             );
                             return (
                               <>
@@ -818,8 +989,12 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                       <li key={tag.id}>
                                         <button
                                           type="button"
-                                          onMouseDown={(e) => e.preventDefault()}
-                                          onClick={() => handleTagSelect(tag.id)}
+                                          onMouseDown={(e) =>
+                                            e.preventDefault()
+                                          }
+                                          onClick={() =>
+                                            handleTagSelect(tag.id)
+                                          }
                                           className="w-full text-left px-3 py-2 text-[13px] text-[#0B0B0B] hover:bg-[#56A09A]/5 hover:text-[#56A09A] transition-colors flex items-center gap-2"
                                         >
                                           <TagIcon className="w-3.5 h-3.5 text-[#9ca3af] flex-shrink-0" />
@@ -830,13 +1005,17 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                                   </ul>
                                 ) : (
                                   !tagSearch && (
-                                    <p className="px-3 py-2 text-[12px] text-[#717171]">Type to search or create a tag</p>
+                                    <p className="px-3 py-2 text-[12px] text-[#717171]">
+                                      Type to search or create a tag
+                                    </p>
                                   )
                                 )}
 
                                 {tagSearch.trim() && !hasExactMatch && (
                                   <>
-                                    {filtered.length > 0 && <div className="h-px bg-[#EBE6E8]" />}
+                                    {filtered.length > 0 && (
+                                      <div className="h-px bg-[#EBE6E8]" />
+                                    )}
                                     <button
                                       type="button"
                                       onMouseDown={(e) => e.preventDefault()}
@@ -859,7 +1038,9 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                         </div>
                       )}
                     </div>
-                    <p className="text-[12px] text-[#717171]">Search existing tags or type a new name to create one</p>
+                    <p className="text-[12px] text-[#717171]">
+                      Search existing tags or type a new name to create one
+                    </p>
                   </div>
                 </div>
               )}
@@ -869,7 +1050,8 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                 <div className="space-y-5" data-testid="dp-step-contract">
                   <div className="space-y-1.5">
                     <label className="block text-[13px] font-medium text-[#0B0B0B]">
-                      Search or Select Data Contract <span className="text-red-500">*</span>
+                      Search or Select Data Contract{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9ca3af] pointer-events-none" />
@@ -884,50 +1066,69 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <p className="text-[13px] font-medium text-[#0B0B0B]">Available Contracts</p>
+                    <p className="text-[13px] font-medium text-[#0B0B0B]">
+                      Available Contracts
+                    </p>
                     {isContractsLoading ? (
                       <div className="flex items-center gap-2 py-4 text-[#717171]">
                         <motion.div
                           animate={{ rotate: 360 }}
-                          transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                          transition={{
+                            duration: 1,
+                            repeat: Infinity,
+                            ease: 'linear',
+                          }}
                           className="w-4 h-4 border-2 border-[#56A09A] border-t-transparent rounded-full"
                         />
-                        <span className="text-[13px]">{t('dataContract.loading')}</span>
+                        <span className="text-[13px]">
+                          {t('dataContract.loading')}
+                        </span>
                       </div>
                     ) : (
                       <div className="space-y-2 max-h-72 overflow-y-auto">
-                        {contractsData?.slice(0, 5).map((contract: DataContract) => {
-                          const isSelected = selectedContractId === contract.id;
-                          return (
-                            <button
-                              key={contract.id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedContractId(contract.id);
-                                setSelectedContractName(contract.name);
-                              }}
-                              className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
-                                isSelected
-                                  ? 'border-[#56A09A] bg-[#56A09A]/5'
-                                  : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-3">
-                                <div>
-                                  <p className={`text-[13px] font-medium ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}>
-                                    {contract.name}
-                                  </p>
-                                  {contract.description?.purpose && (
-                                    <p className="text-[12px] text-[#717171] mt-0.5">{contract.description.purpose}</p>
+                        {contractsData
+                          ?.slice(0, 5)
+                          .map((contract: DataContract) => {
+                            const isSelected =
+                              selectedContractId === contract.id;
+                            return (
+                              <button
+                                key={contract.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedContractId(contract.id);
+                                  setSelectedContractName(contract.name);
+                                }}
+                                className={`w-full text-left px-4 py-3 rounded-[8px] border transition-all ${
+                                  isSelected
+                                    ? 'border-[#56A09A] bg-[#56A09A]/5'
+                                    : 'border-[#EBE6E8] hover:border-gray-300 hover:bg-gray-50'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-3">
+                                  <div>
+                                    <p
+                                      className={`text-[13px] font-medium ${isSelected ? 'text-[#56A09A]' : 'text-[#0B0B0B]'}`}
+                                    >
+                                      {contract.name}
+                                    </p>
+                                    {contract.description?.purpose && (
+                                      <p className="text-[12px] text-[#717171] mt-0.5">
+                                        {contract.description.purpose}
+                                      </p>
+                                    )}
+                                  </div>
+                                  {isSelected && (
+                                    <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />
                                   )}
                                 </div>
-                                {isSelected && <Check className="w-4 h-4 text-[#56A09A] flex-shrink-0" />}
-                              </div>
-                            </button>
-                          );
-                        })}
+                              </button>
+                            );
+                          })}
                         {contractsData?.length === 0 && (
-                          <p className="text-[13px] text-[#717171] py-4 text-center">No contracts found</p>
+                          <p className="text-[13px] text-[#717171] py-4 text-center">
+                            No contracts found
+                          </p>
                         )}
                       </div>
                     )}
@@ -939,23 +1140,39 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
               {currentStep === 5 && (
                 <div className="space-y-1" data-testid="dp-step-review">
                   {[
-                    { label: 'Product Name',        value: formData.name },
-                    { label: 'Purpose',             value: formData.description.purpose },
-                    { label: 'Limitations',         value: formData.description.limitations },
-                    { label: 'Usage',               value: formData.description.usage },
-                    { label: 'Start Date',          value: formData.scheduleDate?.toLocaleDateString() },
-                    { label: 'Execution Interval',  value: formData.scheduleInterval },
-                    { label: 'Data Pipeline',       value: formData.data_pipeline },
-                    { label: 'Access Type',         value: formData.access_type },
-                    { label: 'Domain',              value: domainName },
-                    { label: 'Team',                value: formData.teamData?.name },
-                    { label: 'Tags',                value: tagNames },
-                    { label: 'Data Contract',       value: selectedContractName },
+                    { label: 'Product Name', value: formData.name },
+                    { label: 'Purpose', value: formData.description.purpose },
+                    {
+                      label: 'Limitations',
+                      value: formData.description.limitations,
+                    },
+                    { label: 'Usage', value: formData.description.usage },
+                    {
+                      label: 'Start Date',
+                      value: formData.scheduleDate?.toLocaleDateString(),
+                    },
+                    {
+                      label: 'Execution Interval',
+                      value: formData.scheduleInterval,
+                    },
+                    { label: 'Data Pipeline', value: formData.data_pipeline },
+                    { label: 'Access Type', value: formData.access_type },
+                    { label: 'Domain', value: domainName },
+                    { label: 'Team', value: formData.teamData?.name },
+                    { label: 'Tags', value: tagNames },
+                    { label: 'Data Contract', value: selectedContractName },
                   ].map(({ label, value }) =>
                     value ? (
-                      <div key={label} className="flex gap-4 py-2.5 border-b border-[#EBE6E8] last:border-0">
-                        <span className="text-[13px] text-[#717171] w-44 flex-shrink-0">{label}</span>
-                        <span className="text-[13px] font-medium text-[#0B0B0B]">{value}</span>
+                      <div
+                        key={label}
+                        className="flex gap-4 py-2.5 border-b border-[#EBE6E8] last:border-0"
+                      >
+                        <span className="text-[13px] text-[#717171] w-44 flex-shrink-0">
+                          {label}
+                        </span>
+                        <span className="text-[13px] font-medium text-[#0B0B0B]">
+                          {value}
+                        </span>
                       </div>
                     ) : null
                   )}
@@ -1009,7 +1226,6 @@ const AddDataProduct: React.FC<AddDataProductProps> = ({
           </div>
         </div>
       </motion.div>
-
     </div>,
     document.body
   );

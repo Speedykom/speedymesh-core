@@ -17,7 +17,10 @@ import { useGetAllPipelinesQuery } from '@/modules/pipeline/pipeline';
 import MergeDataProduct from './merge';
 import { useSelector } from 'react-redux';
 import { useModal } from '@/common/hooks/use-modal';
-import type { PaginatedResponse, PipelineData } from '@/modules/pipeline/interface';
+import type {
+  PaginatedResponse,
+  PipelineData,
+} from '@/modules/pipeline/interface';
 import {
   Plus,
   Zap,
@@ -31,17 +34,21 @@ import {
   X,
 } from 'lucide-react';
 import { selectCurrentUser } from '@/modules/auth/auth';
-import { useGetCurrentUserTeamsQuery } from '@/modules/user/user';
 import { useGetTagsQuery } from '../data-product';
 import { useSearch } from '@/common/contexts/SearchContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DataProduct, DataProductPermission, DataProductScope } from '../interface';
+import {
+  DataProduct,
+  DataProductPermission,
+  DataProductScope,
+} from '../interface';
 import getConfig from 'next/config';
 import secureLocalStorage from 'react-secure-storage';
 
 function GrantedProductCard({ resourceId }: { resourceId: string }) {
-  const { t } = useTranslation();
-  const { data: product, isLoading } = useGetDataProductQuery(resourceId, { skip: !resourceId });
+  const { data: product, isLoading } = useGetDataProductQuery(resourceId, {
+    skip: !resourceId,
+  });
 
   if (isLoading) {
     return (
@@ -59,7 +66,8 @@ function GrantedProductCard({ resourceId }: { resourceId: string }) {
   if (!product) return null;
 
   const ownerName =
-    product.team?.members?.find((m: any) => m.role === 'owner')?.name || 'Unknown';
+    product.team?.members?.find((m: any) => m.role === 'owner')?.name ||
+    'Unknown';
 
   return (
     <ProductCard
@@ -77,8 +85,6 @@ function GrantedProductCard({ resourceId }: { resourceId: string }) {
 
 export default function DataProductList() {
   const router = useRouter();
-  const { data: currentTeam } = useGetCurrentUserTeamsQuery();
-  const currentTeams = currentTeam?.teams.map((team) => team.id) || [];
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -109,8 +115,10 @@ export default function DataProductList() {
     currentUser?.realm_access?.roles?.includes('organization_admin') ?? false;
 
   const { data: tagsData } = useGetTagsQuery();
-  const tags: { id: string; name: string }[] =
-    tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : [];
+  const tags: { id: string; name: string }[] = useMemo(
+    () => (tagsData && Array.isArray(tagsData.tags) ? tagsData.tags : []),
+    [tagsData]
+  );
   const tagNameMap = useMemo(
     () => Object.fromEntries(tags.map((t) => [t.id, t.name])),
     [tags]
@@ -123,7 +131,10 @@ export default function DataProductList() {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (filtersRef.current && !filtersRef.current.contains(e.target as Node)) {
+      if (
+        filtersRef.current &&
+        !filtersRef.current.contains(e.target as Node)
+      ) {
         setShowFilters(false);
       }
     };
@@ -141,7 +152,8 @@ export default function DataProductList() {
 
   const { data: myAccessRequests } = useGetMyAccessRequestsQuery();
   const grantedProducts = useMemo(
-    () => (myAccessRequests?.requests ?? []).filter((r) => r.status === 'APPROVED'),
+    () =>
+      (myAccessRequests?.requests ?? []).filter((r) => r.status === 'APPROVED'),
     [myAccessRequests]
   );
 
@@ -154,13 +166,25 @@ export default function DataProductList() {
   );
 
   const { data: myTabCount } = useListDataProductsQuery({
-    page: 1, filter, tab: '2', tags: selectedTags.join(','), search: searchQuery,
+    page: 1,
+    filter,
+    tab: '2',
+    tags: selectedTags.join(','),
+    search: searchQuery,
   });
   const { data: teamTabCount } = useListDataProductsQuery({
-    page: 1, filter, tab: '3', tags: selectedTags.join(','), search: searchQuery,
+    page: 1,
+    filter,
+    tab: '3',
+    tags: selectedTags.join(','),
+    search: searchQuery,
   });
   const { data: orgTabCount } = useListDataProductsQuery({
-    page: 1, filter, tab: '4', tags: selectedTags.join(','), search: searchQuery,
+    page: 1,
+    filter,
+    tab: '4',
+    tags: selectedTags.join(','),
+    search: searchQuery,
   });
 
   const {
@@ -179,10 +203,13 @@ export default function DataProductList() {
   );
 
   useEffect(() => {
-    if (!isMergeMode || !DataProduct?.resources?.length || !permissionsData) return;
+    if (!isMergeMode || !DataProduct?.resources?.length || !permissionsData)
+      return;
 
     const { publicRuntimeConfig } = getConfig();
-    const tokens = secureLocalStorage.getItem('tokens') as { accessToken?: string };
+    const tokens = secureLocalStorage.getItem('tokens') as {
+      accessToken?: string;
+    };
     if (!tokens?.accessToken) return;
 
     const pageProducts = DataProduct.resources.filter((p: any) =>
@@ -211,15 +238,25 @@ export default function DataProductList() {
             }
           })
         );
-        const newlyAvailable = results.filter((id): id is string => Boolean(id));
+        const newlyAvailable = results.filter((id): id is string =>
+          Boolean(id)
+        );
         if (newlyAvailable.length) {
-          setAvailableProducts((prev) => Array.from(new Set([...prev, ...newlyAvailable])));
+          setAvailableProducts((prev) =>
+            Array.from(new Set([...prev, ...newlyAvailable]))
+          );
         }
       } catch {
         // silent
       }
     })();
-  }, [isMergeMode, DataProduct, permissionsData, availableProducts, hasPermission]);
+  }, [
+    isMergeMode,
+    DataProduct,
+    permissionsData,
+    availableProducts,
+    hasPermission,
+  ]);
 
   const handleCreationSuccess = () => {
     setIsCreatingProduct(true);
@@ -229,14 +266,8 @@ export default function DataProductList() {
   };
 
   const sortedProducts = [...(DataProduct?.resources || [])].sort(
-    (a, b) => new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
-  );
-
-  const mergeableProducts = useMemo(
-    () => (DataProduct?.resources ?? []).filter((p: any) =>
-      hasPermission(p, DataProductScope.consume)
-    ),
-    [DataProduct, hasPermission]
+    (a, b) =>
+      new Date(b.creation_date).getTime() - new Date(a.creation_date).getTime()
   );
 
   const canShowMergeButton = useMemo(
@@ -248,7 +279,9 @@ export default function DataProductList() {
   );
 
   const filteredProducts = sortedProducts
-    .filter((p) => (p.name ?? '').toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((p) =>
+      (p.name ?? '').toLowerCase().includes(searchQuery.toLowerCase())
+    )
     .filter((p) => {
       if (filter === 'all') return true;
       return p.access_type === filter;
@@ -259,9 +292,11 @@ export default function DataProductList() {
 
   const tabFilteredProducts = filteredProducts;
   const currentItems = tabFilteredProducts;
-  const serverTotalCount = (DataProduct as any)?.total_count ?? tabFilteredProducts.length;
+  const serverTotalCount =
+    (DataProduct as any)?.total_count ?? tabFilteredProducts.length;
 
-  const [fetchBatchDagStatus, { data: batchStatusData }] = useBatchDagStatusMutation();
+  const [fetchBatchDagStatus, { data: batchStatusData }] =
+    useBatchDagStatusMutation();
   const [dagStatuses, setDagStatuses] = useState<Record<string, string>>({});
 
   const visibleNames = useMemo(
@@ -288,8 +323,16 @@ export default function DataProductList() {
     }
   }, [batchStatusData]);
 
-  if (permissionsLoading) return <p className="p-8 text-[#6b7280]">{t('dataProduct.list.loading')}</p>;
-  if (isError || permissionsError) return <p className="p-8 text-red-500">{t('dataProduct.list.errorLoadingData')}</p>;
+  if (permissionsLoading)
+    return (
+      <p className="p-8 text-[#6b7280]">{t('dataProduct.list.loading')}</p>
+    );
+  if (isError || permissionsError)
+    return (
+      <p className="p-8 text-red-500">
+        {t('dataProduct.list.errorLoadingData')}
+      </p>
+    );
 
   const activeFiltersCount = (filter !== 'all' ? 1 : 0) + selectedTags.length;
 
@@ -297,7 +340,6 @@ export default function DataProductList() {
   const closeSidebar = () => setSidebarOpen(false);
   const openLightweightSidebar = () => setLightweightSidebarOpen(true);
   const closeLightweightSidebar = () => setLightweightSidebarOpen(false);
-
 
   const openDeleteModal = (product: DataProduct) => {
     showModal({
@@ -324,7 +366,9 @@ export default function DataProductList() {
     if (!isMergeMode) return;
     setSelectedProducts((prev) => {
       const already = prev.some((i) => i.id === product.id);
-      return already ? prev.filter((i) => i.id !== product.id) : [...prev, product];
+      return already
+        ? prev.filter((i) => i.id !== product.id)
+        : [...prev, product];
     });
   };
 
@@ -339,12 +383,13 @@ export default function DataProductList() {
     ? t('dataProduct.list.createdByOrganisation')
     : t('dataProduct.list.createdByTeam');
   const thirdTabCount = isOrgAdmin
-    ? (orgTabCount as any)?.total_count ?? 0
-    : (teamTabCount as any)?.total_count ?? 0;
+    ? ((orgTabCount as any)?.total_count ?? 0)
+    : ((teamTabCount as any)?.total_count ?? 0);
 
   const totalPages = Math.ceil(serverTotalCount / 6) || 1;
 
-  const activeTotalPages = activeTab === 'granted' ? grantedTotalPages : totalPages;
+  const activeTotalPages =
+    activeTab === 'granted' ? grantedTotalPages : totalPages;
 
   const getPageNumbers = () => {
     const pages: (number | '...')[] = [];
@@ -357,7 +402,8 @@ export default function DataProductList() {
         let i = Math.max(2, currentPage - 1);
         i <= Math.min(activeTotalPages - 1, currentPage + 1);
         i++
-      ) pages.push(i);
+      )
+        pages.push(i);
       if (currentPage < activeTotalPages - 2) pages.push('...');
       pages.push(activeTotalPages);
     }
@@ -394,7 +440,14 @@ export default function DataProductList() {
                   {creationSuccess ? (
                     <CheckCircle className="w-8 h-8 text-green-600" />
                   ) : (
-                    <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{
+                        duration: 1,
+                        repeat: Infinity,
+                        ease: 'linear',
+                      }}
+                    >
                       <Loader2 className="w-8 h-8 text-[#56a09a]" />
                     </motion.div>
                   )}
@@ -405,7 +458,9 @@ export default function DataProductList() {
                   transition={{ delay: 0.3 }}
                   className="text-xl font-semibold text-gray-900 mb-2"
                 >
-                  {creationSuccess ? 'Data Product Created!' : 'Creating Data Product...'}
+                  {creationSuccess
+                    ? 'Data Product Created!'
+                    : 'Creating Data Product...'}
                 </motion.h3>
                 <motion.p
                   initial={{ y: 20, opacity: 0 }}
@@ -452,7 +507,9 @@ export default function DataProductList() {
             type="text"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder={t('dataProduct.list.searchPlaceholder', { defaultValue: 'Search for data products by name' })}
+            placeholder={t('dataProduct.list.searchPlaceholder', {
+              defaultValue: 'Search for data products by name',
+            })}
             className="w-full h-[41px] pl-10 pr-4 bg-white border border-[#e5e7eb] rounded-[10px] text-[14px] text-[#1f2937] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#56a09a]/20 focus:border-[#56a09a] transition-colors"
             disabled={isCreatingProduct}
           />
@@ -486,9 +543,18 @@ export default function DataProductList() {
             disabled={isCreatingProduct}
             className="flex items-center gap-2 h-[40px] px-5 bg-white border border-[#e5e7eb] text-[#1f2937] text-[14px] rounded-[10px] hover:bg-gray-50 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+              />
             </svg>
             {t('dataProduct.list.mergeButton')}
           </button>
@@ -515,40 +581,72 @@ export default function DataProductList() {
 
           {showFilters && (
             <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#e5e7eb] rounded-[14px] shadow-xl z-[30] overflow-hidden">
-
               {/* Panel header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-[#f3f4f6]">
                 <span className="text-[13px] font-semibold text-[#111827]">
-                  {t('dataProduct.list.filtersButton', { defaultValue: 'Filters' })}
+                  {t('dataProduct.list.filtersButton', {
+                    defaultValue: 'Filters',
+                  })}
                 </span>
                 {activeFiltersCount > 0 && (
                   <button
-                    onClick={() => { setFilter('all'); setSelectedTags([]); setCurrentPage(1); }}
+                    onClick={() => {
+                      setFilter('all');
+                      setSelectedTags([]);
+                      setCurrentPage(1);
+                    }}
                     className="flex items-center gap-1 text-[12px] text-[#56a09a] hover:text-[#4a908a]"
                   >
                     <X className="w-3 h-3" />
-                    {t('dataProduct.list.clearFilters', { defaultValue: 'Clear' })}
+                    {t('dataProduct.list.clearFilters', {
+                      defaultValue: 'Clear',
+                    })}
                   </button>
                 )}
               </div>
 
               <div className="p-4 flex flex-col gap-5">
-
                 {/* Access Type */}
                 <div>
                   <p className="text-[11px] font-semibold text-[#9ca3af] uppercase tracking-wide mb-2">
                     {t('dataProduct.list.accessTypeLabel')}
                   </p>
                   <div className="flex flex-col gap-[2px]">
-                    {([
-                      { value: 'all',      label: t('dataProduct.list.all'),      dot: null        },
-                      { value: 'public',   label: t('dataProduct.list.public'),   dot: '#059669'   },
-                      { value: 'teamonly', label: t('dataProduct.list.teamOnly'), dot: '#3b82f6'   },
-                      { value: 'private',  label: t('dataProduct.list.private'),  dot: '#9ca3af'   },
-                    ] as { value: string; label: string; dot: string | null }[]).map((opt) => (
+                    {(
+                      [
+                        {
+                          value: 'all',
+                          label: t('dataProduct.list.all'),
+                          dot: null,
+                        },
+                        {
+                          value: 'public',
+                          label: t('dataProduct.list.public'),
+                          dot: '#059669',
+                        },
+                        {
+                          value: 'teamonly',
+                          label: t('dataProduct.list.teamOnly'),
+                          dot: '#3b82f6',
+                        },
+                        {
+                          value: 'private',
+                          label: t('dataProduct.list.private'),
+                          dot: '#9ca3af',
+                        },
+                      ] as {
+                        value: string;
+                        label: string;
+                        dot: string | null;
+                      }[]
+                    ).map((opt) => (
                       <button
                         key={opt.value}
-                        onClick={() => { setFilter(opt.value); setCurrentPage(1); setShowFilters(false); }}
+                        onClick={() => {
+                          setFilter(opt.value);
+                          setCurrentPage(1);
+                          setShowFilters(false);
+                        }}
                         className={`flex items-center w-full px-3 py-2 rounded-[8px] text-[13px] transition-colors ${
                           filter === opt.value
                             ? 'bg-[#eff6f5] text-[#56a09a]'
@@ -557,7 +655,10 @@ export default function DataProductList() {
                       >
                         <span className="flex items-center gap-2">
                           {opt.dot && (
-                            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: opt.dot }} />
+                            <span
+                              className="w-2 h-2 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: opt.dot }}
+                            />
                           )}
                           {opt.label}
                         </span>
@@ -600,7 +701,6 @@ export default function DataProductList() {
                     </div>
                   </>
                 )}
-
               </div>
             </div>
           )}
@@ -612,10 +712,13 @@ export default function DataProductList() {
         <div className="mb-5 p-4 bg-amber-50 border border-amber-200 rounded-[10px]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="flex-1">
-              <h3 className="font-medium text-amber-900 mb-1">{t('dataProduct.list.mergeModeActive')}</h3>
+              <h3 className="font-medium text-amber-900 mb-1">
+                {t('dataProduct.list.mergeModeActive')}
+              </h3>
               <p className="text-sm text-amber-700">
                 {t('dataProduct.list.selectProductsToMerge', {
-                  count: selectedProducts.length >= 2 ? selectedProducts.length : 2,
+                  count:
+                    selectedProducts.length >= 2 ? selectedProducts.length : 2,
                 })}
               </p>
             </div>
@@ -632,7 +735,9 @@ export default function DataProductList() {
                 disabled={selectedProducts.length < 2 || isCreatingProduct}
                 className="bg-amber-600 hover:bg-amber-700 text-white border-0 font-medium px-4 py-2 rounded-[8px] text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {t('dataProduct.list.mergeSelectedButton', { count: selectedProducts.length })}
+                {t('dataProduct.list.mergeSelectedButton', {
+                  count: selectedProducts.length,
+                })}
               </Button>
             </div>
           </div>
@@ -642,14 +747,25 @@ export default function DataProductList() {
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-[#EBE6E8] mb-6">
         {[
-          { value: '2', label: t('dataProduct.list.createdByMe'), count: (myTabCount as any)?.total_count ?? 0 },
+          {
+            value: '2',
+            label: t('dataProduct.list.createdByMe'),
+            count: (myTabCount as any)?.total_count ?? 0,
+          },
           { value: thirdTabValue, label: thirdTabLabel, count: thirdTabCount },
-          { value: 'granted', label: t('dataProduct.list.grantedAccess'), count: grantedProducts.length },
+          {
+            value: 'granted',
+            label: t('dataProduct.list.grantedAccess'),
+            count: grantedProducts.length,
+          },
         ].map((tab) => (
           <button
             key={tab.value}
             onClick={() => {
-              if (!isCreatingProduct) { setActiveTab(tab.value); setCurrentPage(1); }
+              if (!isCreatingProduct) {
+                setActiveTab(tab.value);
+                setCurrentPage(1);
+              }
               resetMerge();
             }}
             className={`flex items-center gap-2 px-4 py-2.5 text-[14px] font-medium border-b-2 -mb-px transition-colors ${
@@ -673,8 +789,8 @@ export default function DataProductList() {
       </div>
 
       {/* Granted access tab */}
-      {activeTab === 'granted' && (
-        grantedProducts.length > 0 ? (
+      {activeTab === 'granted' &&
+        (grantedProducts.length > 0 ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {grantedPageItems.map((req) => (
@@ -687,10 +803,13 @@ export default function DataProductList() {
                 <p className="text-[13px] text-[#6b7280]">
                   {t('pagination.showing')}{' '}
                   <span className="font-medium text-[#1f2937]">
-                    {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, grantedTotalCount)}
+                    {(currentPage - 1) * PAGE_SIZE + 1}–
+                    {Math.min(currentPage * PAGE_SIZE, grantedTotalCount)}
                   </span>{' '}
                   {t('pagination.of')}{' '}
-                  <span className="font-medium text-[#1f2937]">{grantedTotalCount}</span>{' '}
+                  <span className="font-medium text-[#1f2937]">
+                    {grantedTotalCount}
+                  </span>{' '}
                   {t('pagination.results')}
                 </p>
                 <div className="flex items-center gap-1">
@@ -703,7 +822,12 @@ export default function DataProductList() {
                   </button>
                   {getPageNumbers().map((p, i) =>
                     p === '...' ? (
-                      <span key={`e-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]">…</span>
+                      <span
+                        key={`e-${i}`}
+                        className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
+                      >
+                        …
+                      </span>
                     ) : (
                       <button
                         key={p}
@@ -746,137 +870,166 @@ export default function DataProductList() {
               </p>
             </div>
           </div>
-        )
-      )}
+        ))}
 
       {/* Card grid */}
-      {activeTab !== 'granted' && (currentItems.length > 0 ? (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {currentItems.map((product) => {
-              const canView = hasPermission(product, DataProductScope.view);
-              const canConsume = hasPermission(product, DataProductScope.consume);
-              const canDelete = hasPermission(product, DataProductScope.own);
-              const isAvailable = availableProducts.includes(product.id);
-              const ownerName = getOwnerName(product);
-              const resolvedTags = (product.tags || []).map(
-                (tagId: string) => tagNameMap[tagId] || tagId
-              );
+      {activeTab !== 'granted' &&
+        (currentItems.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {currentItems.map((product) => {
+                const canView = hasPermission(product, DataProductScope.view);
+                const canConsume = hasPermission(
+                  product,
+                  DataProductScope.consume
+                );
+                const canDelete = hasPermission(product, DataProductScope.own);
+                const isAvailable = availableProducts.includes(product.id);
+                const ownerName = getOwnerName(product);
+                const resolvedTags = (product.tags || []).map(
+                  (tagId: string) => tagNameMap[tagId] || tagId
+                );
 
-              return (
-                <ProductCard
-                  key={product.id}
-                  title={product.name}
-                  owner={ownerName}
-                  noConsumer={product.consumers || '0'}
-                  update={product.last_update || 'Unknown'}
-                  team={product.team?.name || 'Unknown'}
-                  tags={resolvedTags}
-                  productId={product.id}
-                  disabled={
-                    !canView || isCreatingProduct || (isMergeMode && !isAvailable)
-                  }
-                  dagStatus={dagStatuses[product.name]}
-                  onDelete={canDelete ? () => openDeleteModal(product) : undefined}
-                  selectable={isMergeMode && canConsume && isAvailable && !isCreatingProduct}
-                  isSelected={selectedProducts.some((i) => i.id === product.id)}
-                  onSelect={
-                    isMergeMode && canConsume && isAvailable && !isCreatingProduct
-                      ? () => toggleProductSelection(product)
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </div>
-
-          {/* Pagination */}
-          {serverTotalCount > 6 && (
-            <div className="flex items-center justify-between mt-6">
-              <p className="text-[13px] text-[#6b7280]">
-                {t('pagination.showing')}{' '}
-                <span className="font-medium text-[#1f2937]">
-                  {(currentPage - 1) * 6 + 1}–{Math.min(currentPage * 6, serverTotalCount)}
-                </span>{' '}
-                {t('pagination.of')}{' '}
-                <span className="font-medium text-[#1f2937]">{serverTotalCount}</span>{' '}
-                {t('pagination.results')}
-              </p>
-              <div className="flex items-center gap-1">
-                <button
-                  className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => p - 1)}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                {getPageNumbers().map((p, i) =>
-                  p === '...' ? (
-                    <span key={`e-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]">…</span>
-                  ) : (
-                    <button
-                      key={p}
-                      onClick={() => setCurrentPage(p)}
-                      className={`${btnBase} ${
-                        p === currentPage
-                          ? 'bg-[#56a09a] text-white border border-[#56a09a]'
-                          : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  )
-                )}
-                <button
-                  className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
-                  disabled={currentPage === activeTotalPages}
-                  onClick={() => setCurrentPage((p) => p + 1)}
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
+                return (
+                  <ProductCard
+                    key={product.id}
+                    title={product.name}
+                    owner={ownerName}
+                    noConsumer={product.consumers || '0'}
+                    update={product.last_update || 'Unknown'}
+                    team={product.team?.name || 'Unknown'}
+                    tags={resolvedTags}
+                    productId={product.id}
+                    disabled={
+                      !canView ||
+                      isCreatingProduct ||
+                      (isMergeMode && !isAvailable)
+                    }
+                    dagStatus={dagStatuses[product.name]}
+                    onDelete={
+                      canDelete ? () => openDeleteModal(product) : undefined
+                    }
+                    selectable={
+                      isMergeMode &&
+                      canConsume &&
+                      isAvailable &&
+                      !isCreatingProduct
+                    }
+                    isSelected={selectedProducts.some(
+                      (i) => i.id === product.id
+                    )}
+                    onSelect={
+                      isMergeMode &&
+                      canConsume &&
+                      isAvailable &&
+                      !isCreatingProduct
+                        ? () => toggleProductSelection(product)
+                        : undefined
+                    }
+                  />
+                );
+              })}
             </div>
-          )}
-        </>
-      ) : (
-        /* Empty state — tab-aware */
-        (() => {
-          const isTeamOrOrgTab = activeTab === thirdTabValue;
-          const emptyTitle = localSearch
-            ? t('dataProduct.list.noSearchResults', { searchQuery: localSearch })
-            : isTeamOrOrgTab && isOrgAdmin
-            ? t('dataProduct.list.noProductsCreatedByOrg')
-            : isTeamOrOrgTab
-            ? t('dataProduct.list.noProductsCreatedByTeam')
-            : t('dataProduct.list.noProductsCreatedByMe');
-          const emptyDesc = localSearch
-            ? t('dataProduct.list.tryDifferentSearch', { defaultValue: 'Try a different search term.' })
-            : isTeamOrOrgTab && isOrgAdmin
-            ? t('dataProduct.list.noProductsCreatedByOrgDesc')
-            : isTeamOrOrgTab
-            ? t('dataProduct.list.noProductsCreatedByTeamDesc')
-            : t('dataProduct.list.getStartedCreating');
 
-          return (
-            <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
-              <div className="flex flex-col items-center text-center w-[437px] px-6">
-                <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
-                  <Database className="w-12 h-12 text-[#56a09a]" />
-                </div>
-                <h3
-                  className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
-                  style={{ letterSpacing: '-0.6px' }}
-                >
-                  {emptyTitle}
-                </h3>
-                <p className="text-[15px] text-[#6b7280] leading-6">
-                  {emptyDesc}
+            {/* Pagination */}
+            {serverTotalCount > 6 && (
+              <div className="flex items-center justify-between mt-6">
+                <p className="text-[13px] text-[#6b7280]">
+                  {t('pagination.showing')}{' '}
+                  <span className="font-medium text-[#1f2937]">
+                    {(currentPage - 1) * 6 + 1}–
+                    {Math.min(currentPage * 6, serverTotalCount)}
+                  </span>{' '}
+                  {t('pagination.of')}{' '}
+                  <span className="font-medium text-[#1f2937]">
+                    {serverTotalCount}
+                  </span>{' '}
+                  {t('pagination.results')}
                 </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => p - 1)}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  {getPageNumbers().map((p, i) =>
+                    p === '...' ? (
+                      <span
+                        key={`e-${i}`}
+                        className="w-9 h-9 flex items-center justify-center text-[13px] text-[#6b7280]"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={p}
+                        onClick={() => setCurrentPage(p)}
+                        className={`${btnBase} ${
+                          p === currentPage
+                            ? 'bg-[#56a09a] text-white border border-[#56a09a]'
+                            : 'bg-white border border-[#e5e7eb] text-[#1f2937] hover:border-[#56a09a] hover:text-[#56a09a]'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    )
+                  )}
+                  <button
+                    className={`${btnBase} border border-[#e5e7eb] bg-white text-[#6b7280] hover:border-[#56a09a] hover:text-[#56a09a]`}
+                    disabled={currentPage === activeTotalPages}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-            </div>
-          );
-        })()
-      ))}
+            )}
+          </>
+        ) : (
+          /* Empty state — tab-aware */
+          (() => {
+            const isTeamOrOrgTab = activeTab === thirdTabValue;
+            const emptyTitle = localSearch
+              ? t('dataProduct.list.noSearchResults', {
+                  searchQuery: localSearch,
+                })
+              : isTeamOrOrgTab && isOrgAdmin
+                ? t('dataProduct.list.noProductsCreatedByOrg')
+                : isTeamOrOrgTab
+                  ? t('dataProduct.list.noProductsCreatedByTeam')
+                  : t('dataProduct.list.noProductsCreatedByMe');
+            const emptyDesc = localSearch
+              ? t('dataProduct.list.tryDifferentSearch', {
+                  defaultValue: 'Try a different search term.',
+                })
+              : isTeamOrOrgTab && isOrgAdmin
+                ? t('dataProduct.list.noProductsCreatedByOrgDesc')
+                : isTeamOrOrgTab
+                  ? t('dataProduct.list.noProductsCreatedByTeamDesc')
+                  : t('dataProduct.list.getStartedCreating');
+
+            return (
+              <div className="bg-white rounded-[16px] border border-[#e5e7eb] overflow-hidden min-h-[463px] flex items-center justify-center">
+                <div className="flex flex-col items-center text-center w-[437px] px-6">
+                  <div className="w-24 h-24 bg-[#eff6f5] rounded-[16px] flex items-center justify-center mb-8">
+                    <Database className="w-12 h-12 text-[#56a09a]" />
+                  </div>
+                  <h3
+                    className="text-[24px] font-normal leading-8 text-[#1f2937] mb-4"
+                    style={{ letterSpacing: '-0.6px' }}
+                  >
+                    {emptyTitle}
+                  </h3>
+                  <p className="text-[15px] text-[#6b7280] leading-6">
+                    {emptyDesc}
+                  </p>
+                </div>
+              </div>
+            );
+          })()
+        ))}
 
       <AddDataProduct
         isOpen={isSidebarOpen}

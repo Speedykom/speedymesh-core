@@ -54,7 +54,13 @@ def migrate_consumer_roles_to_clickhouse(dry_run=False):
     permission is left untouched. Roles whose ClickHouse dataset does not exist
     yet (product not ingested) are skipped, not failed.
     """
-    summary = {"granted": 0, "druid_removed": 0, "skipped_no_dataset": 0, "roles": 0}
+    summary = {
+        "granted": 0,
+        "druid_removed": 0,
+        "skipped_no_dataset": 0,
+        "errors": 0,
+        "roles": 0,
+    }
 
     ch_db = _clickhouse_database()
     if ch_db is None:
@@ -74,51 +80,72 @@ def migrate_consumer_roles_to_clickhouse(dry_run=False):
     )
     for role in roles:
         summary["roles"] += 1
-        product = role.name[: -len(CONSUMER_SUFFIX)]
+        # Each role is committed independently so one transient failure (a
+        # replica race on add_permission_view_menu, a commit deadlock) skips
+        # only that role — logged loudly — and the rest still migrate. The
+        # migration is idempotent, so a skipped role is retried on the next run.
+        try:
+            product = role.name[: -len(CONSUMER_SUFFIX)]
 
-        dataset = _clickhouse_dataset(product, ch_db.id)
-        if dataset is None:
-            summary["skipped_no_dataset"] += 1
-            logger.debug("SPEED-730: skip %s — no ClickHouse dataset for %r", role.name, product)
+            dataset = _clickhouse_dataset(product, ch_db.id)
+            if dataset is None:
+                summary["skipped_no_dataset"] += 1
+                logger.debug(
+                    "SPEED-730: skip %s — no ClickHouse dataset for %r",
+                    role.name,
+                    product,
+                )
+                continue
+
+            # Grant the real ClickHouse dataset permission (idempotent).
+            ensure_base_perms(role)
+            ch_perm = dataset.get_perm()
+            perm_view = security_manager.add_permission_view_menu(
+                "datasource_access", ch_perm
+            )
+            granted_here = False
+            if perm_view not in role.permissions:
+                role.permissions.append(perm_view)
+                granted_here = True
+
+            # Drop the stale Druid datasource_access permission for THIS product.
+            druid_marker = f"{DRUID_PERM_PREFIX}[{product}]"
+            removed_here = 0
+            for pv in list(role.permissions):
+                perm = getattr(pv, "permission", None)
+                view_menu = getattr(pv, "view_menu", None)
+                if (
+                    perm is not None
+                    and view_menu is not None
+                    and perm.name == "datasource_access"
+                    and view_menu.name.startswith(druid_marker)
+                ):
+                    role.permissions.remove(pv)
+                    removed_here += 1
+
+            if dry_run:
+                db.session.rollback()
+            else:
+                db.session.commit()
+
+            summary["granted"] += int(granted_here)
+            summary["druid_removed"] += removed_here
+            if granted_here:
+                logger.info("SPEED-730: granted %s -> %s", role.name, ch_perm)
+        except Exception:  # noqa: BLE001 — fail loud per role, never abort the run
+            db.session.rollback()
+            summary["errors"] += 1
+            logger.exception("SPEED-730: skipping role %s after error", role.name)
             continue
-
-        # Grant the real ClickHouse dataset permission (idempotent).
-        ensure_base_perms(role)
-        ch_perm = dataset.get_perm()
-        perm_view = security_manager.add_permission_view_menu(
-            "datasource_access", ch_perm
-        )
-        if perm_view not in role.permissions:
-            role.permissions.append(perm_view)
-            summary["granted"] += 1
-            logger.info("SPEED-730: granted %s -> %s", role.name, ch_perm)
-
-        # Drop the stale Druid datasource_access permission for THIS product only.
-        druid_marker = f"{DRUID_PERM_PREFIX}[{product}]"
-        for pv in list(role.permissions):
-            perm = getattr(pv, "permission", None)
-            view_menu = getattr(pv, "view_menu", None)
-            if (
-                perm is not None
-                and view_menu is not None
-                and perm.name == "datasource_access"
-                and view_menu.name.startswith(druid_marker)
-            ):
-                role.permissions.remove(pv)
-                summary["druid_removed"] += 1
-
-    if dry_run:
-        db.session.rollback()
-    else:
-        db.session.commit()
 
     logger.info(
         "SPEED-730 consumer-role migration: roles=%s granted=%s druid_removed=%s "
-        "skipped_no_dataset=%s dry_run=%s",
+        "skipped_no_dataset=%s errors=%s dry_run=%s",
         summary["roles"],
         summary["granted"],
         summary["druid_removed"],
         summary["skipped_no_dataset"],
+        summary["errors"],
         dry_run,
     )
     return summary
